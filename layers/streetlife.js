@@ -4,6 +4,7 @@ import { SUB } from '../lib/tiles.js';
 import { atlas } from '../lib/props-art.js';
 import { GEO, propMaterial } from '../lib/props-geo.js';
 import { createPhysics } from '../lib/physics.js';
+import { Pieces } from '../lib/debris-pieces.js';
 import { getTracks } from '../lib/tracks.js';
 // Street furniture. Positions come from data/props; only what is near the player exists as instances, one draw call per model.
 // type: [mass kg, momentum in kg m/s that breaks it loose, distance it is drawn from, most at once, posts that stop people [x, z, r]...]
@@ -13,6 +14,21 @@ const INF = 1e9, T = {
   post: [60, 1500, 90, 12, [0, 0, .22]], fountain: [150, 3600, 110, 24, [0, 0, .24]], planter: [95, 1200, 140, 160, [-.25, 0, .28], [.25, 0, .28]], table: [9, 40, 110, 260], chair: [4, 12, 85, 420], parasol: [13, 60, 160, 160], menu: [6, 15, 80, 60], crate: [9, 40, 90, 140], flowers: [7, 40, 90, 160], box: [2, 6, 90, 90], cone: [2, 6, 110, 60], barrier: [12, 45, 120, 40],
   sign: [26, 900, 170, 260, [0, .03, .05]], poster: [80, 2200, 180, 30, [-1, 0, .1], [1, 0, .1], [0, 0, .1]], kiosk: [2500, INF, 260, 8, [-.9, 0, .95], [0, 0, 1], [.9, 0, .95]], stall: [130, 1500, 230, 110, [-1.1, -.3, .5], [0, -.3, .5], [1.1, -.3, .5]], fence: [25, 1100, 130, 260, [-.7, 0, .12], [0, 0, .12], [.7, 0, .12]],
   slide: [300, INF, 180, 14, [0, .9, .5]], swing: [200, INF, 180, 14, [-1.45, 0, .1], [1.45, 0, .1]], spring: [60, INF, 110, 20, [0, 0, .25]], carousel: [250, INF, 160, 10, [0, 0, .8]], statue: [9000, INF, 420, 3], pool: [9000, INF, 220, 4], shrub: [0, INF, 105, 700], hedge: [0, INF, 120, 520] };
+// How each type behaves as a rigid body: collider parts (see lib/physics.js; default one box), bounce, friction
+const B = (x, y, z, w, h, d, m) => [0, x, y, z, w/2, h/2, d/2, m], C = (x, y, z, r, h, m) => [1, x, y, z, r, h/2, 0, m];
+const BODY = {
+  chair: { shapes: [B(0, .455, 0, .43, .035, .42, .4), B(0, .74, .2, .4, .22, .03, .2), B(-.19, .22, .01, .03, .44, .44, .2), B(.19, .22, .01, .03, .44, .44, .2)], restitution: .25 },
+  table: { shapes: [C(0, .725, 0, .36, .05, .35), C(0, .38, 0, .03, .65, .15), C(0, .03, 0, .23, .06, .5)], restitution: .2 },
+  // heavy foot, thin pole, the canopy as a cone at the top
+  parasol: { shapes: [B(0, .05, 0, .55, .1, .55, .6), C(0, 1.09, 0, .03, 1.98, .15), [2, 0, 2.32, 0, 1.4, .32, 0, .25]], restitution: .15, friction: .8, calm: 1.1, damping: 1.1 },
+  // two wheels in line and the handlebar; the small foot lets an untouched bicycle stay up
+  // a bicycle stands inside its rack: the two never collide with each other (Rapier groups: member bits high, filter low)
+  rack: { groups: 0x0002fff9, restitution: .2 },
+  bike: { groups: 0x0004fffd, shapes: [B(0, .34, 0, .06, .62, 1.68, .7), B(0, .77, 0, .06, .22, .8, .2), B(0, .99, -.22, .54, .05, .08, .08), B(0, .02, .05, .24, .04, .2, .02), B(0, .92, -.52, .32, .2, .22, .03)], restitution: .3, friction: .6 },
+  bin: { shape: 'cylinder', restitution: .3, friction: .55 }, bollard: { shape: 'cylinder', restitution: .2 }, fountain: { shape: 'cylinder', restitution: .15 }, post: { restitution: .2 },
+  sign: { shapes: [C(0, 1.2, .03, .04, 2.4, .6), B(0, 2.45, .03, .62, .6, .06, .4)], restitution: .35, calm: .9 },
+  cone: { shapes: [B(0, .02, 0, .36, .04, .36, .5), C(0, .33, 0, .08, .58, .5)], restitution: .45 },
+  box: { restitution: .12, friction: .85 }, crate: { restitution: .2 }, recycle: { restitution: .12, friction: .8 }, planter: { restitution: .1, friction: .9 } };
 const hex = l => l.map(h => new THREE.Color(h)), CLOTH = hex(['#b5432c', '#e8dcc0', '#2f6149', '#26415f', '#e9e4da', '#8c2f39']), BIKE = hex(['#b8231d', '#1f4e79', '#222222', '#e6e2d8', '#2f6b46', '#c9861e', '#6d6f72', '#7a2b4d']), BINS = hex(['#2f66b0', '#e0b21f', '#2f7d3b', '#7a4a26', '#8b9093']), BLOOM = hex(['#d8315b', '#f2c335', '#e9e3f0', '#c7488f', '#e2622b', '#7a4fb0']), AWN = hex(['#b5382a', '#2f6b4a', '#d99a2b', '#2d5a86', '#b5382a', '#6b7f3a']);
 const TINT = { chair: CLOTH, table: CLOTH, parasol: CLOTH, bike: BIKE, recycle: BINS, planter: BLOOM, flowers: BLOOM, stall: AWN, kiosk: AWN, spring: hex(['#2b62a8', '#c9341f', '#e2b22c', '#2f7d3b', '#d8315b']) };
 const CELL = 20, cellKey = (x, z) => Math.floor(x/CELL)*8192 + Math.floor(z/CELL), hash = (x, z) => Math.abs(Math.sin(x*12.9898 + z*78.233)*43758.5453) % 1;
@@ -36,13 +52,13 @@ export async function add(ctx) {
       const key = cellKey(x, z), l = cells.get(key); l ? l.push(o) : cells.set(key, [o]); if (++n % 250 === 0) yield; } }
     dirty = true;
   }
-  function solidPost(o, px, pz, r) { const c = Math.cos(o.yaw), s = Math.sin(o.yaw), p = { x: o.x+px*c+pz*s, z: o.z-px*s+pz*c, r, r0: r, owner: o }; (o.posts ||= []).push(p); geo.posts.add(p.x-r, p.z-r, p.x+r, p.z+r, p); }
+  function solidPost(o, px, pz, r) { const c = Math.cos(o.yaw), s = Math.sin(o.yaw), p = { x: o.x+px*c+pz*s, z: o.z-px*s+pz*c, r, r0: r, owner: o, h: Math.max(.3, o.M.box.max.y*o.s) }; (o.posts ||= []).push(p); geo.posts.add(p.x-r, p.z-r, p.x+r, p.z+r, p); }
   const block = (o, on) => { if (o.posts) for (const p of o.posts) p.r = on ? p.r0 : -99; };    // a post of negative size can never touch anyone
   // ---- instances: refilled when the player has moved a few metres
   let dirty = true, fx = 1e9, fz = 1e9;
   function write(M, i, o) {
     const e = M.mesh.instanceMatrix.array, j = i*16; if (o.m) e.set(o.m, j); else { const sy = o.type === 'pool' ? 1 : o.s; e[j] = o.cos; e[j+1] = 0; e[j+2] = -o.sin; e[j+3] = 0; e[j+4] = 0; e[j+5] = sy; e[j+6] = 0; e[j+7] = 0; e[j+8] = o.sin; e[j+9] = 0; e[j+10] = o.cos; e[j+11] = 0; e[j+12] = o.x; e[j+13] = 0; e[j+14] = o.z; e[j+15] = 1; }
-    const a = M.iv.array, k = i*4, c = o.tint; if (c) { a[k] = c.r; a[k+1] = c.g; a[k+2] = c.b; } else if (M.mass === 0) { a[k] = .85+hash(o.z, o.x)*.4; a[k+1] = o.v; a[k+2] = hash(o.x, o.z); } else a[k] = a[k+1] = a[k+2] = 1; a[k+3] = o.v;
+    const a = M.iv.array, k = i*4, c = o.tint; if (c) { a[k] = c.r; a[k+1] = c.g; a[k+2] = c.b; } else if (M.mass === 0) { a[k] = .85+hash(o.z, o.x)*.4; a[k+1] = o.v; a[k+2] = hash(o.x, o.z); } else a[k] = a[k+1] = a[k+2] = 1; a[k+3] = o.open < 1 ? -o.open : o.v;
   }
   function flush(M) { let n = 0; M.slots ||= []; M.slots.length = 0; for (const o of M.list) if (o.state < 3 && o.state !== 1 && n < M.cap) { M.slots[n] = o; write(M, n++, o); } M.n = n; for (const o of M.list) if (o.state === 1 && n < M.cap) { write(M, n, o); M.slots[n] = o; o.slot = n++; } M.mesh.count = n; M.mesh.visible = n > 0; M.full = true; M.mesh.instanceMatrix.clearUpdateRanges(); M.mesh.instanceMatrix.needsUpdate = M.iv.needsUpdate = true; }
   function refill(x, z) {
@@ -52,19 +68,82 @@ export async function add(ctx) {
   }
   const rehome = (o, x, z) => { const a = cellKey(o.x, o.z), b = cellKey(x, z); o.x = x; o.z = z; if (a === b) return; const l = cells.get(a); l.splice(l.indexOf(o), 1); const m = cells.get(b); m ? m.push(o) : cells.set(b, [o]); };
   // ---- breaking
-  const phys = createPhysics(ctx, (x, z) => !!geo.inBuilding(x, z), 48), chips = debris(ctx); let shadowT = 0;
-  phys.onRest = b => { const o = b.o; o.m ||= new Float32Array(16); o.q ||= new Float32Array(4); phys.matrix(b, o.m); o.q.set(b.q); rehome(o, b.px, b.pz); o.state = 2; o.t = 0; o.M.live--; if (!o.lying) { o.lying = true; down.push(o); } flush(o.M); shadowT ||= .5; };
+  const phys = createPhysics(ctx, (x, z) => !!geo.inBuilding(x, z), 64), chips = debris(ctx), bits = new Pieces(ctx, [24, 44, 72]); let shadowT = 0;
+  const FLY = [20, 32, 48], room = () => phys.count < (FLY[ctx.quality] ?? 48);
+  phys.onRest = b => { const o = b.o; o.M.live--;
+    if (o.armed) { o.armed = false; o.state = o.was; if (o.state === 0) o.open = 1; ctx.physics?.forget(o); if (o.state === 0) block(o, true); flush(o.M); return; }      // it was only made solid in case: nothing touched it
+    o.m ||= new Float32Array(16); o.q ||= new Float32Array(4); phys.matrix(b, o.m); o.q.set(b.q); rehome(o, b.px, b.pz); o.state = 2; o.t = 0; if (!o.lying) { o.lying = true; down.push(o); } flush(o.M); shadowT ||= .5; };
   const sound = { x: 0, z: 0, type: '', speed: 0 };
+  // an umbrella against a house is born partly closed, so that it is not thrown out of the wall; what is drawn follows the collider
+  const canopy = (o, b) => { if (!b.top) return; b.cr = Math.min(1.4, Math.max(.3, ctx.physics.wallGap(o.x, o.z, 1.5)-.08, o.open < 1 ? o.open*1.4 : 0)); if (b.cr < 1.4) b.top.setRadius(b.cr); o.open = b.cr/1.4; };
+  // ---- what a breakable thing falls apart into: [x, y, z, width, height, depth, share of the mass, colour (null = the instance tint)]
+  const col = h => new THREE.Color(h), IRON = col('#2b3330'), WOOD = col('#8a5a34'), PALEW = col('#b98a52'), CARD = col('#b08a5a'), DARK = col('#5d3c22'), ORANGE = col('#e2541a'), WHITE = col('#f3f1ec'), STEEL = col('#9aa0a2'), BLUE = col('#24508c'), SOIL = col('#8a4a30'), LEAF = col('#3c5e26');
+  const PARTS = {
+    chair: [[0, .47, 0, .42, .035, .4, .3, null], [0, .76, .21, .4, .19, .03, .15, null], [-.19, .22, -.19, .03, .44, .03, .13, IRON], [.19, .22, -.19, .03, .44, .03, .13, IRON], [-.19, .22, .23, .03, .44, .03, .13, IRON], [.19, .22, .23, .03, .44, .03, .13, IRON]],
+    crate: [[0, .3, -.27, .76, .5, .025, .22, WOOD], [0, .3, .27, .76, .5, .025, .22, WOOD], [-.39, .3, 0, .025, .5, .46, .14, PALEW], [.39, .3, 0, .025, .5, .46, .14, PALEW], [0, .64, 0, .7, .03, .5, .2, PALEW], [-.2, .74, .05, .1, .1, .1, .03, ORANGE], [.05, .74, -.1, .1, .1, .1, .03, col('#b8271d')], [.22, .74, .08, .1, .1, .1, .02, col('#eec73c')]],
+    box: [[0, .02, 0, .5, .025, .38, .25, CARD], [0, .2, -.19, .5, .3, .02, .2, CARD], [0, .2, .19, .5, .3, .02, .2, CARD], [-.25, .2, 0, .02, .3, .32, .17, CARD], [.25, .2, 0, .02, .3, .32, .18, CARD]],
+    menu: [[0, .5, -.16, .58, .9, .025, .5, DARK], [0, .5, .16, .58, .9, .025, .5, DARK]],
+    cone: [[0, .025, 0, .36, .04, .36, .4, IRON], [0, .18, 0, .2, .22, .2, .3, ORANGE], [0, .34, 0, .15, .08, .15, .1, WHITE], [0, .52, 0, .09, .24, .09, .2, ORANGE]],
+    flowers: [[-.14, .08, 0, .2, .13, .2, .25, SOIL], [.14, .08, .05, .2, .13, .2, .25, SOIL], [0, .25, -.12, .16, .14, .16, .15, LEAF], [-.08, .26, .12, .15, .13, .15, .15, LEAF], [.16, .3, -.06, .11, .09, .11, .1, null], [0, .4, .02, .11, .09, .11, .1, null]],
+    sign: [[0, .6, .03, .07, 1.2, .07, .35, STEEL], [0, 1.66, .03, .07, .88, .07, .25, STEEL], [0, 2.4, 0, .6, .58, .04, .4, BLUE]] };
+  function shatter(o, vx, vz) {
+    const parts = PARTS[o.type], cos = Math.cos(o.yaw), sin = Math.sin(o.yaw); if (!parts) return;
+    for (const [x, y, z, w, h, d, m, tint] of parts) { const R = Math.random, X = o.x+x*cos+z*sin, Z = o.z-x*sin+z*cos, k = .45+R()*.35; if (geo.inBuilding(X, Z) || ctx.physics?.crossed(o.x, o.z, X, Z, y)) continue;
+      bits.add(X, y+.01, Z, o.yaw, w, h, d, Math.max(.15, m*o.M.mass), tint || o.tint || WOOD, vx*k+(R()-.5)*1.6, 1+R()*2.2, vz*k+(R()-.5)*1.6); }
+  }
+  // ---- whatever is in flight (ours, or any body of the shared world) meets the things still standing: they become bodies just before the contact
+  function wake(o, incoming) {
+    const M = o.M; o.home ||= [o.x, o.z]; o.was = o.state; o.armed = true; const b = phys.add(o, M.box, M.mass, 0, 0, 0, 0, 0, 0, { ...BODY[o.type], cap: incoming + 3 }); o.state = 1; M.live++; block(o, false);
+    canopy(o, b); flush(M); return b;
+  }
+  let M1 = null, ms = 0, mex = 0, mey = 0, mez = 0;
+  const meet = (o, dx, dz) => {       // dx, dz from the middle of the search to the prop
+    const b = M1, M = o.M; if (b.o === o || o.state === 1 || o.state >= 3) return;
+    const x = o.x-b.px, z = o.z-b.pz, rad = o.type !== 'parasol' ? Math.min(M.r*o.s, 1.4) : b.py+mey > 1.9 ? 1.42 : .35, /* a standing umbrella is wide only up there */ sx = b.vx*.09, sz = b.vz*.09;
+    // the swept footprint of the flying body against the prop, and only if it is low enough to touch it
+    if (x > Math.max(0, sx)+mex+rad || x < Math.min(0, sx)-mex-rad || z > Math.max(0, sz)+mez+rad || z < Math.min(0, sz)-mez-rad || b.py-mey+Math.min(0, b.vy*.09) > M.box.max.y*o.s+.05) return;
+    const solidAlready = o.state === 2 || !!o.posts;
+    if (o.hold < INF && M.mass > 0 && !o.sitters) {
+      const push = (b.mass || 1)*ms;
+      const firm = o.state === 2 ? push < M.mass*2.5 : o.hold > 100 && push < o.hold*.4;      // too weak to move it (bolted racks, benches)
+      if (!firm && room()) { wake(o, ms); return; }
+    }
+    if (solidAlready || o.type === 'rack' && b.o.type === 'bike') return;
+    // cannot be made to move (a hedge, a seat in use, too many things flying already): the body bounces off it
+    const d = Math.hypot(x, z) || 1, nx = x/d, nz = z/d, into = b.vx*nx+b.vz*nz; if (into > 0 && d < rad+Math.max(mex, mez)*.7 && b.rb) { b.vx -= 1.3*into*nx; b.vz -= 1.3*into*nz; b.rb.setLinvel({ x: b.vx, y: b.vy, z: b.vz }, true); }
+  };
+  const scan = b => {
+    if (!b.rb) return; const r = b.r; ms = Math.hypot(b.vx, b.vy, b.vz); if (ms < .6) return;
+    mex = Math.abs(r[0])*b.hx+Math.abs(r[1])*b.hy+Math.abs(r[2])*b.hz; mey = Math.abs(r[3])*b.hx+Math.abs(r[4])*b.hy+Math.abs(r[5])*b.hz; mez = Math.abs(r[6])*b.hx+Math.abs(r[7])*b.hy+Math.abs(r[8])*b.hz;
+    M1 = b; around(b.px, b.pz, Math.max(mex, mez)+.3+ms*.09, meet);
+  };
+  // ---- vehicles that nobody announces (traffic, cars sliding after a crash) run into the light things on their way
+  const cars = []; let V = null, vfx = 0, vfz = 0, vsp = 0;
+  const runOver = (o) => {
+    if (o.state >= 3 || o.state === 1 && !o.armed || o.M.mass === 0) return; const loose = V.ref?.mode === 1; if (!loose && (o.hold > 100 || vsp < 2)) return; if (o.state === 2 && vsp < 2.5) return;
+    const x = o.x-V.x, z = o.z-V.z, u = x*vfx+z*vfz, w = x*vfz-z*vfx, pad = Math.min(o.M.r*o.s, .4)*.7; if (Math.abs(w) > (V.hw || .8)+pad || u < -(V.hl || 1.5)-pad || u > (V.hl || 1.5)+pad+vsp*.05) return;
+    I = V; const n = I.mass; I.mass = V.kind === 'bus' || V.kind === 'tram' ? 9000 : V.kind === 'moto' ? 220 : 1200; strike(o, x, z); I.mass = n;
+  };
+  function traffic(x, z) {
+    ctx.movers.near(x, z, 60, cars); for (const m of cars) { if (m.hidden || m.fade === 0 || m.ref === 'player' || m.kind === 'ped' || m.kind === 'bike') continue; vsp = Math.hypot(m.vx || 0, m.vz || 0); if (vsp < 1.2) continue;
+      // forward = direction of travel; the box is the vehicle's own length along it
+      V = m; vfx = m.vx/vsp; vfz = m.vz/vsp; around(m.x, m.z, (m.hl || 1.5)+.6, runOver); }
+  }
   // knock a prop loose with a velocity; returns false when it is too heavy or already flying
   function knock(o, vx, vz, power, up) {
-    if (o.state === 1 || o.state >= 3 || o.hold >= INF) return false; const M = o.M, sp = Math.hypot(vx, vz), k = hash(o.x+sp, o.z); if (!o.home) o.home = [o.x, o.z];
+    if (o.state >= 3 || o.hold >= INF || o.state === 1 && !o.armed) return false; const M = o.M, sp = Math.hypot(vx, vz), k = hash(o.x+sp, o.z); if (!o.home) o.home = [o.x, o.z];
     const fragile = /^(box|crate|flowers|chair|menu|cone|sign)$/.test(o.type);
     if (fragile && power > Math.max(240, o.hold * 3.2) && sp > 4) {
-      o.state = 3; o.t = 0; block(o, false); if (!o.lying) { o.lying = true; down.push(o); } flush(M); shadowT ||= .45;
-      chips.burst(o.x, o.z, Math.min(1, M.box.max.y*.5), vx*.7, vz*.7, 18, o.type === 'flowers' ? 2 : o.type === 'crate' || o.type === 'box' ? 1 : 0, o.tint);
+      if (o.state === 1) { for (const b of phys.bodies) if (b.on && b.o === o) { const f = phys.onRest; phys.onRest = null; phys.sleep(b); phys.onRest = f; break; } M.live--; o.armed = false; }
+      ctx.physics?.forget(o); o.state = 3; o.t = 0; block(o, false); if (!o.lying) { o.lying = true; down.push(o); } flush(M); shadowT ||= .45;
+      shatter(o, vx, vz); chips.burst(o.x, o.z, Math.min(1, M.box.max.y*.5), vx*.7, vz*.7, 8, o.type === 'flowers' ? 2 : o.type === 'crate' || o.type === 'box' ? 1 : 0, o.tint);
       chips.dust(o.x, o.z, vx, vz, 5); ctx.bus.emit('propbreak', { x: o.x, z: o.z, type: o.type, speed: sp }); return true;
     }
-    const lift = up ?? Math.min(4.5, .6+sp*.16), tall = M.box.max.y, w = Math.min(9, sp/Math.max(.5, tall)*1.1), b = phys.add(o, M.box, M.mass, vx, lift, vz, vz/(sp || 1)*w+(k-.5)*2, (k-.5)*7*Math.min(1, sp/4), -vx/(sp || 1)*w+(hash(o.z, sp)-.5)*2); o.state = 1; M.live++; void b; block(o, false); flush(M); shadowT ||= .15;
+    const lift = up ?? Math.min(4.5, .6+sp*.16), tall = M.box.max.y, w = Math.min(9, sp/Math.max(.5, tall)*1.1), sx = vz/(sp || 1)*w+(k-.5)*2, sy = (k-.5)*7*Math.min(1, sp/4), sz = -vx/(sp || 1)*w+(hash(o.z, sp)-.5)*2;
+    let b = null; if (o.armed) for (const q of phys.bodies) if (q.on && q.o === o) b = q;
+    if (b?.rb) { b.rb.setLinvel({ x: vx, y: lift, z: vz }, true); b.rb.setAngvel({ x: sx, y: sy, z: sz }, true); b.vx = vx; b.vy = lift; b.vz = vz; }
+    else { b = phys.add(o, M.box, M.mass, vx, lift, vz, sx, sy, sz, BODY[o.type]); o.state = 1; M.live++; canopy(o, b); }
+    o.armed = false; block(o, false); flush(M); shadowT ||= .15;
     const c = o.tint; chips.burst(o.x, o.z, Math.min(1, tall*.5), vx, vz, Math.min(10, 2+sp*.7*(M.mass > 8 ? 1 : .5)), M.type === 'crate' ? 3 : M.type === 'flowers' || M.type === 'planter' ? 2 : M.type === 'box' ? 1 : 0, c); if (power > 200) chips.dust(o.x, o.z, vx, vz, 4);
     sound.x = o.x; sound.z = o.z; sound.type = M.type; sound.speed = sp; ctx.bus.emit('propbreak', sound); return true;
   }
@@ -80,11 +159,12 @@ export async function add(ctx) {
     solidNear(x, z, r, list = out) { list.length = 0; oo = list; around(x, z, r, collect); return list; },     // each: { x, z, r, mass, hold (kg m/s that breaks it), type, yaw }
     seatsNear(x, z, r, list = seats) { list.length = 0; so = list; around(x, z, r, seat); return list; },      // benches and chairs still standing; people sit facing yaw
     knock,
+    near(x, z, r, list = []) { list.length = 0; around(x, z, r, o => list.push(o)); return list; },     // every record, whatever its state
     hit(o, vx, vz, power) { if (!o || o.state !== 0 || o.hold >= INF || power < o.hold) return false; const k = Math.min(.95, power / (Math.max(1, o.mass) * Math.max(1, Math.hypot(vx, vz)))); return knock(o, vx*k, vz*k, power); },
     // Rack bicycles reserve the existing prop, then hand it to the traffic layer. The reservation survives tile rebakes.
     bikesNear(x, z, r, list = []) { list.length = 0; around(x, z, r, o => { if (o.type === 'bike' && o.state === 0) list.push(o); }); return list; },
     takeBike(o) { if (!o || o.type !== 'bike' || o.state !== 0) return false; o.state = 4; block(o, false); flush(o.M); shadowT ||= .5; return true; },
-    count: () => ({ moving: phys.count, lying: down.length, records: [...cells.values()].reduce((s, l) => s+l.length, 0) }) };
+    bits, count: () => ({ moving: phys.count, pieces: bits.live, lying: down.length, records: [...cells.values()].reduce((s, l) => s+l.length, 0) }) };
   // ---- the player pushes light things over
   let landed = 0, pace = 0; const push = (o, dx, dz) => {
     const P = ctx.player, near = .32+Math.min(o.M.r, .55), d = Math.hypot(dx, dz); if (o.state === 1 || o.state >= 3 || d > near || (o.state === 2 && pace < 6)) return;
@@ -100,11 +180,17 @@ export async function add(ctx) {
     if (jobs.length) { const t0 = performance.now(); let n = jobs.length; while (n-- > 0 && performance.now()-t0 < 1.2) { const j = jobs.shift(), r = j.next(); if (!r.done) r.value ? jobs.push(j) : (jobs.unshift(j), n++); } }
     if (high) { if (fx !== 1e9) { fx = 1e9; for (const M of models) M.mesh.visible = false; } } else if (dirty && !jobs.length || Math.hypot(x-fx, z-fz) > 9) { dirty = false; fx = x; fz = z; refill(x, z); }
     if (walk && !ctx.driver && dt > 0) { const dx = P.x-px, dz = P.z-pz, L = Math.hypot(dx, dz); landed = lift0 > .25 && P.lift === 0 ? 1 : 0; lift0 = P.lift; pace = L/dt; if (pace < 16 && (L > 1e-4 || landed)) { vx1 = L ? dx/L : 0; vz1 = L ? dz/L : 0; around(P.x, P.z, .4, push); } px = P.x; pz = P.z; }
-    if (phys.count) { phys.step(dt); for (const b of phys.bodies) if (b.on && b.o.slot >= 0 && b.o.slot < b.o.M.mesh.count && b.o.M.slots?.[b.o.slot] === b.o) { const M = b.o.M; phys.matrix(b, M.mesh.instanceMatrix.array, b.o.slot*16); if (!M.full) M.mesh.instanceMatrix.addUpdateRange(b.o.slot*16, 16); M.mesh.instanceMatrix.needsUpdate = true; // upload the moving body even if the viewer is stationary
+    if (!high) traffic(x, z);
+    if (phys.count) { phys.step(dt); for (const b of phys.bodies) { if (!b.on || !b.rb) continue; const o = b.o;
+        if (o.armed && (Math.hypot(b.vx, b.vy, b.vz) > .35 || Math.abs(b.r[4]) < .985 && !o.m)) { o.armed = false; shadowT ||= .3; sound.x = b.px; sound.z = b.pz; sound.type = o.type; sound.speed = Math.hypot(b.vx, b.vz); if (sound.speed > 1) ctx.bus.emit('propbreak', sound); }
+        if (b.top && b.cr < 1.4) { const gap = ctx.physics.wallGap(b.px + b.r[1]*(2.32-b.oy), b.pz + b.r[7]*(2.32-b.oy), 1.6)-.08; if (gap > b.cr+.04) { b.top.setRadius(b.cr = Math.min(1.4, b.cr+dt*3)); o.open = b.cr/1.4; if (o.M.slots?.[o.slot] === o) { o.M.iv.array[o.slot*4+3] = -o.open; o.M.iv.needsUpdate = true; } } } } }
+    // our own bodies, then those of every other layer (vehicle parts, posts, masonry), against standing props
+    if (ctx.physics?.active) ctx.physics.moving(scan, .6);
+    if (phys.count) { for (const b of phys.bodies) if (b.on && b.o.slot >= 0 && b.o.slot < b.o.M.mesh.count && b.o.M.slots?.[b.o.slot] === b.o) { const M = b.o.M; phys.matrix(b, M.mesh.instanceMatrix.array, b.o.slot*16); if (!M.full) M.mesh.instanceMatrix.addUpdateRange(b.o.slot*16, 16); M.mesh.instanceMatrix.needsUpdate = true; // upload the moving body even if the viewer is stationary
       if (b.hit > 2.5 && b.age > .1) chips.dust(b.px, b.pz, b.vx*.3, b.vz*.3, 1); } }
-    for (const M of models) M.full = false; chips.update(dt);
+    for (const M of models) M.full = false; chips.update(dt); bits.update(dt);
     if (shadowT && (shadowT -= dt) <= 0) { shadowT = 0; ctx.shadowsDirty = true; }          // the static shadow map is redrawn once, not while things roll
-    if ((slow += dt) > 1) { for (let i = down.length-1; i >= 0; i--) { const o = down[i]; if (o.state !== 2 && o.state !== 3) continue; o.t += slow; if (o.t > 20 && Math.hypot(o.home[0]-x, o.home[1]-z) > 140 && Math.hypot(o.x-x, o.z-z) > 140) { ctx.physics?.forget(o); rehome(o, o.home[0], o.home[1]); o.m = o.q = null; o.state = 0; o.lying = false; o.t = 0; block(o, true); down.splice(i, 1); dirty = true; } } slow = 0; }
+    if ((slow += dt) > 1) { for (let i = down.length-1; i >= 0; i--) { const o = down[i]; if (o.state !== 2 && o.state !== 3) continue; o.t += slow; if (o.t > 20 && Math.hypot(o.home[0]-x, o.home[1]-z) > 140 && Math.hypot(o.x-x, o.z-z) > 140) { ctx.physics?.forget(o); rehome(o, o.home[0], o.home[1]); o.m = o.q = null; o.open = 1; o.state = 0; o.lying = false; o.t = 0; block(o, true); down.splice(i, 1); dirty = true; } } slow = 0; }
   };
 }
 // Bushes and clipped hedges: a lumpy mass with a leafy look from the shader, like the trees
