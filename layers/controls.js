@@ -86,17 +86,26 @@ export async function add(ctx) {
   // Firefox-based browsers (Zen included) can leave the whole computer's mouse stuck after a real capture, so they never get one.
   const CAPTURE = !/Firefox\//.test(navigator.userAgent);
   let want = false;                              // false after Esc: nothing may grab the mouse again until the next click
-  const goSoft = () => { if (!want || touch || ctx.mode !== 'walk' || locked()) return; soft = true; hint(); };
+  // The phone is a side panel: the game and the keyboard keep running, only the mouse is freed so its buttons can be clicked.
+  let phoneLook = false, phoneResume = false;
+  const goSoft = () => { if (!want || phoneLook || touch || ctx.mode !== 'walk' || locked()) return; soft = true; hint(); };
   function lock() {
-    if (touch || ctx.mode !== 'walk' || locked()) return;
+    if (phoneLook || touch || ctx.mode !== 'walk' || locked()) return;
     want = true; if (!CAPTURE) return goSoft();
     try { cv.requestPointerLock()?.catch?.(goSoft); setTimeout(goSoft, 400); } catch { goSoft(); }
   }
+  function setPhoneLook(on) {
+    if (on === phoneLook) return;
+    phoneLook = on;
+    if (on) { phoneResume = locked() || soft; if (locked()) unlock(); want = soft = false; mouse = null; hint(); }
+    else { const resume = phoneResume; phoneResume = false; hint(); if (resume && !menuOpen) lock(); }
+  }
+  ctx.setPhoneLook = setPhoneLook;
   document.addEventListener('pointerlockchange', () => {
     if (locked()) { if (!want) { unlock(); return; } gotAt = performance.now(); soft = false; wasLocked = true; }
     else {
       const was = wasLocked && !mine; wasLocked = mine = false;
-      const panel = !document.getElementById('tobacco-panel')?.hidden || !document.getElementById('shop-panel')?.hidden || !document.getElementById('phone')?.hidden || !document.getElementById('dealer-panel')?.hidden || !document.getElementById('bar-panel')?.hidden;
+      const panel = !document.getElementById('tobacco-panel')?.hidden || !document.getElementById('shop-panel')?.hidden || !document.getElementById('phone')?.hidden || !document.getElementById('dealer-panel')?.hidden || !document.getElementById('bar-panel')?.hidden || document.getElementById('rave-bar')?.hidden === false;
       // the browser can swallow Esc while the mouse is captured: losing the capture without us asking means "open the menu"
       if (was && !menuOpen && performance.now() - unlockAt > 300 && !panel) openMenu();
       else if (performance.now() - gotAt < 500) goSoft();
@@ -104,7 +113,7 @@ export async function add(ctx) {
     hint();
   });
   document.addEventListener('pointerlockerror', goSoft);
-  const release = () => { want = soft = false; mouse = null; keys.clear(); unlock(); hint(); };
+  const release = () => { want = soft = false; phoneResume = false; mouse = null; keys.clear(); unlock(); hint(); };
   for (const n of ['blur', 'pagehide']) addEventListener(n, release);
   document.addEventListener('visibilitychange', () => { if (document.hidden) release(); });
   function hint(text) {
@@ -235,20 +244,23 @@ export async function add(ctx) {
   addEventListener('keyup', e => { if (SLOW.has(e.code)) slowKey = false; }); addEventListener('blur', () => { slowKey = false; });
   addEventListener('keydown', e => {
     if (e.code !== 'Escape') return;
-    const panel = !document.getElementById('tobacco-panel')?.hidden || !document.getElementById('shop-panel')?.hidden || !document.getElementById('phone')?.hidden || !document.getElementById('dealer-panel')?.hidden || !document.getElementById('bar-panel')?.hidden;
+    const panel = !document.getElementById('tobacco-panel')?.hidden || !document.getElementById('shop-panel')?.hidden || !document.getElementById('phone')?.hidden || !document.getElementById('dealer-panel')?.hidden || !document.getElementById('bar-panel')?.hidden || document.getElementById('rave-bar')?.hidden === false;
     if (panel) return;                                   // the bag, shop or phone closes itself on Esc
     e.preventDefault(); if (menuOpen) closeMenu(); else openMenu();
   }, true);
-  addEventListener('keydown', e => { if (menuOpen || !document.getElementById('phone')?.hidden || e.metaKey || e.ctrlKey || e.altKey) return; if (e.code.startsWith('Arrow') && e.target === $menu('#menu-time')) return; keys.add(e.code);
-    if (ctx.mode === 'walk' && playing() && /^(Key[WASDFMEQT]|Shift|Digit|Space|Quote|Slash)/.test(e.code)) e.preventDefault();   // no browser shortcuts while playing
+  const isTyping = t => !!t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable);
+  addEventListener('keydown', e => { if (menuOpen || isTyping(e.target) || e.metaKey || e.ctrlKey || e.altKey) return; if (e.code.startsWith('Arrow') && e.target === $menu('#menu-time')) return; keys.add(e.code);
+    // the phone keeps the game running: its keys still walk, run and drive, but never type into focused phone buttons
+    if (ctx.mode === 'walk' && (playing() || phoneLook) && /^(Key[WASDFMEQT]|Shift|Digit|Space|Quote|Slash)/.test(e.code)) e.preventDefault();   // no browser shortcuts while playing
     if (!e.repeat) { if (e.code === 'KeyM') { toggleMap(); return; }
-      if (e.code === 'Space' && ctx.mode === 'walk' && e.target.tagName !== 'BUTTON' && lift === 0) rise = 4.9 * (ctx.high?.jump ?? 1);
+      if (e.code === 'Space' && ctx.mode === 'walk' && (phoneLook || e.target.tagName !== 'BUTTON') && lift === 0) rise = 4.9 * (ctx.high?.jump ?? 1);
       if (!ctx.driver) { const hit = acts.find(a => String(a.key || 'e').toLowerCase() === e.code.replace(/^Key/, '').toLowerCase()); if (hit) { hit.run(); e.preventDefault(); return; } }
       if (ctx.driver) { if (/^(Shift|Space|KeyE|KeyC)/.test(e.code)) ctx.driver.key?.(e.code); return; }
       if (e.code === 'KeyQ' && ctx.mode === 'walk') { punch(); return; }
       if (e.code === 'KeyF') { toggleMap(); return; } if (e.code === 'Enter' && pin && e.target.tagName !== 'BUTTON') startAt(pin.x, pin.z); const n = /^Digit([1-4])$/.exec(e.code); if (n) { ctx.goTo(n[1] - 1, 'walk'); lock(); } }
     if (e.code.startsWith('Arrow')) e.preventDefault(); });
   addEventListener('keyup', e => keys.delete(e.code)); addEventListener('blur', () => keys.clear());
+  document.addEventListener('focusin', e => { if (isTyping(e.target)) { keys.clear(); joy.x = joy.y = 0; } });   // typing in a field must not move the player
   const turn = (dx, dy, k) => { yaw -= dx * k; pitch = Math.max(-1.45, Math.min(1.45, pitch - dy * k)); };
   const ptr = new Map();                         // walk-mode pointers: thumbstick or look
   let down = null;
@@ -276,7 +288,7 @@ export async function add(ctx) {
   const nearPlane = n => { if (Math.abs(camera.near - n) > camera.near * .2) { camera.near = n; camera.updateProjectionMatrix(); } };
   const on = (...c) => c.some(k => keys.has(k)) ? 1 : 0; let bob = 0;
   return dt => {
-    if (menuOpen || !document.getElementById('phone')?.hidden) { input.x = input.y = 0; input.run = input.brake = false; if (ctx.mode === 'fly' && !menuOpen) { map.push(0, 0); map.update(dt); } return; }
+    if (menuOpen) { input.x = input.y = 0; input.run = input.brake = false; if (ctx.mode === 'fly') { map.push(0, 0); map.update(dt); } return; }   // the phone never pauses the game
     const sx = on('KeyD', 'ArrowRight') - on('KeyA', 'ArrowLeft') + joy.x, sz = on('KeyS', 'ArrowDown') - on('KeyW', 'ArrowUp') + joy.y;
     const P = ctx.player; input.x = Math.max(-1, Math.min(1, sx)); input.y = Math.max(-1, Math.min(1, -sz)); input.run = !!run; input.brake = !!on('Space'); input.yaw = yaw; input.pitch = pitch;
     findAction(dt); animatePunch(dt);

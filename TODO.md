@@ -22,6 +22,9 @@ Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/b
 - [ ] **A volte non si riesce a picchiare nessuno**: sistemare la selezione/raycast del pugno.
 - [x] **Braccia in prima persona**: nuovo braccio con manica per il pugno (pugno chiuso, dal basso dello schermo) e mano del fumo con manica che esce dallo schermo; con mano destra occupata (sigaretta/joint/cibo/bevanda) il pugno usa solo il braccio sinistro.
 - [x] **POI sulla minimappa**: punti colorati delle categorie attive, aggiornati col menu Punti di interesse (Seleziona/Deseleziona tutto).
+- [x] **Telefono a destra senza pausa**: pannello sul lato destro (desktop/mobile), il gioco non si ferma, si cammina/guida col telefono aperto, non fa uscire dai veicoli; chiusura con P/Esc/× (`layers/phone.js`, `layers/controls.js`, `lib/driving.js`, `lib/transit-driving.js`).
+- [x] **Droghe cumulative, mix e guida alterata**: fumare la stessa sostanza più volte aumenta gli effetti; erba+hashish+alcol si sommano; guidare sotto sostanze altera sterzo, accelerazione, frenata, deriva e rollio in proporzione, e torna normale da sobri (`lib/high.js`, `lib/driving.js`, `layers/tobacco.js`).
+- [x] **Effetto visivo dell'alcol**: visione doppia/soft-focus, tinta calda, zoom/ondeggiamento che si somma ai visuali di erba e hashish (`lib/high.js`).
 - [ ] **Prima persona dentro i veicoli**: sistemare e renderla bella (mani/volante, cruscotto, visuale).
 - [ ] **Bici incastrate nei muri** a caso: correggere collisioni/spawn/ripresa.
 - [ ] **Fisica ragionevole** per umani, veicoli e props.
@@ -40,7 +43,7 @@ Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/b
 - [ ] **Aumentare il parco auto e moto** e renderle più belle e dettagliate, ispirandosi a modelli reali (più varietà di auto, scooter, moto; forme, fari, dettagli interni/esterni curati).
 - [ ] **Auto parcheggiate**: spawnarle bene negli stalli lungo la strada, senza compenetrazioni tra auto né con edifici, marciapiedi, pali, fermate, props o altre vetture; rispettare i parcheggi reali e la larghezza della carreggiata.
 - [ ] **Auto più resistenti e danno realistico**: ora si rompono subito; aumentare la resistenza e far sì che i danni dipendano dal tipo di impatto subito (velocità, angolo, ostacolo urtato, zona colpita).
-- [~] **Ferraresi da sistemare**: prompt generico come le altre auto, ingresso/uscita dal lato guida e sedili dentro la carrozzeria sono in stage (`stage-ferrari`, in attesa di pubblicazione). **Ancora un po' buggata dopo il primo fix: da rifinire/verificare** (modello, interni, camera/guida, ecc.).
+- [~] **Ferraresi da sistemare**: pubblicati su main prompt generico come le altre auto, ingresso/uscita dal lato guida e sedili dentro la carrozzeria (`layers/traffic.js`, `lib/vehicles.js`, `lib/boarding.js`). **Ancora un po' buggata dopo il primo fix: da rifinire/verificare** (modello, interni, camera/guida, ecc.).
 - [ ] **RideBolo e-bike sparse per la città**: trovare e-bike in giro anche fuori dalle stazioni, in punti casuali (marciapiedi, angoli, vicino ai portici), ma con batteria più scarica (es. 10–45%); prelevabili e restituibili come le altre.
 
 ## Personaggi, fisica e animazioni
