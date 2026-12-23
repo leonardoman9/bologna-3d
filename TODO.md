@@ -1,0 +1,59 @@
+# TODO — Bologna in 3D
+
+Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/bologna-3d`), quelle `[~]` sono in stage e vanno testate/pubblicate.
+
+## In corso / richieste già fatte in precedenza
+
+- [x] **Densità di veicoli e persone**: 4 livelli (Bassa / Media / Alta / Elevata) in Menu → Impostazioni, con salvataggio in `localStorage` (`layers/controls.js`, `lib/density.js`).
+- [~] **Minimi garantiti**: sempre pedoni e auto nelle strade dove si trova il giocatore, anche di notte, in zone tranquille e con densità Bassa (`PEOPLE_MIN`, `CARS_MIN`, `LOCAL_CARS` in `lib/density.js`; spawn locale in `lib/vehicles-ai.js`).
+- [~] **Ciclo giorno/notte da 10 minuti a testa**: `DAY_SECONDS = 600`, `NIGHT_SECONDS = 600` in `layers/sky.js` (10 min di giorno + 10 min di notte).
+- [~] **Fermate bus e lampioni rompibili**: paline, totem, pensiline (bus e tram), pali filobus e lampioni solidi che si piegano/cadono come i semafori (`lib/transit-fixed.js`, `lib/transit-models.js`, `layers/effects.js`, `lib/driving.js`).
+- [ ] **Rumore scooter/moto**: campioni fissi con cambi marcia a soglie e loop ripetitivo; sistemare per renderlo realistico e non ripetitivo (`layers/audio.js`).
+- [ ] **Auto e persone che compaiono/scompaiono**: niente pop visibile di veicoli o pedoni mentre si cammina/guida, a qualsiasi densità (spawn/despawn fuori vista o con occlusione, niente comparsa a vista).
+
+## Fix e miglioramenti gameplay
+
+- [ ] **Meteo / condizioni atmosferiche**: sereno, nuvoloso, pioggia, nebbia, ecc. (selezionabili o ciclo), integrati con cielo, luci, suolo bagnato e suoni.
+- [ ] **Tutti i personaggi investibili e uccidibili**: anche quelli scriptati (studenti, artisti, spacciatori, gente in Piazza Verdi, gruppi notturni, ecc.) devono reagire a veicoli e pugni.
+- [ ] **A volte non si riesce a picchiare nessuno**: sistemare la selezione/raycast del pugno.
+- [ ] **Braccia staccate dal corpo** quando si picchia o si fuma (vista in prima persona).
+- [ ] **Prima persona dentro i veicoli**: sistemare e renderla bella (mani/volante, cruscotto, visuale).
+- [ ] **Bici incastrate nei muri** a caso: correggere collisioni/spawn/ripresa.
+- [ ] **Fisica ragionevole** per umani, veicoli e props.
+- [ ] **Ragionare su quali altre app aggiungere** al telefono.
+
+## Luoghi, edifici e ambiente
+
+- [ ] **Una delle Due Torri scalabile** (almeno una).
+- [ ] **San Luca**: entrabile e il più possibile identica all'originale; sistemare l'ambiente attorno (salita, elevazione, terreno, sentieri) senza problemi.
+- [ ] **Cinema Modernissimo** uguale all'originale (sotterraneo, pensilina Mario Nanni, sala Basili).
+- [ ] **Sale studio e biblioteche usabili e fedeli**: Aula Studio Unione, Paleotti, **Salaborsa tutta**, **Palazzo Hercolani tutto**, **Biblioteca dell'Archiginnasio**.
+- [ ] **Via del Pratello**: divertente, interessante e molto simile all'originale.
+- [ ] **Canali di Via Reno**: acqua fatta bene.
+- [ ] **Cassero**: utilizzabile, identico all'originale, con eventi la sera.
+- [ ] **Labas**: esplorabile come l'originale, mercatini dentro, eventi anche di giorno.
+- [ ] **Dumbo**: esplorabile come l'originale, eventi anche di giorno.
+- [ ] **Stazione Centrale** uguale all'originale.
+- [ ] **Binari dei treni** sistemati e **linee dei treni** attive.
+- [ ] **Ponti**: sistemare tutti i ponti almeno nel centro città; **Ponte di Stalingrado** e la banca col ponte su Stalingrado; valutare tangenziale e autostrada.
+
+## Audio / telefono
+
+- [ ] **Radio di Bologna**: app radio con solo radio bolognesi.
+
+## Altri TODO precedenti (da `scratchpad/TODO.md`)
+
+- [ ] B4: San Petronio — organo volante, più realistico, fedeli preti/frati/suore, illuminazione interni in generale; La Scuderia vera con barista e clienti.
+- [ ] B6: tossicodipendenti nei vicoli, senzatetto con coperte sotto i portici, materassi (non splatter).
+- [ ] B7: Fiera di Santa Lucia ai Servi uguale al vero; albero di Natale in mezzo alla strada da togliere; dislivello portico Servi invertito (verificare foto).
+- [ ] B9: altezze LiDAR; Mazzini (elevazione); Autostazione interni.
+- [ ] Locali vegani: iniziare da Zen Vegan, Via Mascarella 76a, poi altri.
+- [ ] Graffiti Piazza Verdi: falce e martello + striscioni “Free Palestine” (come foto reali; NON sul memoriale della Shoah).
+- [ ] Prova guida manuale sul ponte Matteotti dopo il merge guida.
+- [ ] Due Torri: base sfarfalla, texture sovrapposte.
+- [ ] Piazza Verdi: persona ferma in strada che blocca il traffico (verificare se ancora presente).
+- [ ] Memoriale Shoah: rifiniture se necessarie (già pubblicato).
+
+## Scartato / non fare
+
+- ~~Scaravilli di notte (dj set techno, casse, folla, stand alcolici)~~ — su richiesta dell'utente: **non farlo**.
