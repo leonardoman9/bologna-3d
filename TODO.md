@@ -35,6 +35,7 @@ Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/b
 
 - [ ] **Aumentare il parco auto e moto** e renderle più belle e dettagliate, ispirandosi a modelli reali (più varietà di auto, scooter, moto; forme, fari, dettagli interni/esterni curati).
 - [ ] **Auto parcheggiate**: spawnarle bene negli stalli lungo la strada, senza compenetrazioni tra auto né con edifici, marciapiedi, pali, fermate, props o altre vetture; rispettare i parcheggi reali e la larghezza della carreggiata.
+- [ ] **Auto più resistenti e danno realistico**: ora si rompono subito; aumentare la resistenza e far sì che i danni dipendano dal tipo di impatto subito (velocità, angolo, ostacolo urtato, zona colpita).
 
 ## Grafica generale
 
