@@ -83,7 +83,7 @@ Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/b
 
 ## Altri TODO precedenti (da `scratchpad/TODO.md`)
 
-- [ ] B4: San Petronio — organo volante, più realistico, fedeli preti/frati/suore, illuminazione interni in generale; La Scuderia vera con barista e clienti.
+- [ ] B4: San Petronio — organo volante, più realistico, fedeli preti/frati/suore, illuminazione interni in generale; La Scuderia vera con barista e clienti. _(Scuderia fatta, non pubblicata: portico reale con `tools/patch-scuderia.mjs`, `lib/portico.js` (look dedicato), `layers/scuderia.js`, `lib/scuderia-hours.js`; POI “Bar e locali”. Il resto della voce, San Petronio, è a parte.)_
 - [ ] B6: tossicodipendenti nei vicoli, senzatetto con coperte sotto i portici, materassi (non splatter).
 - [ ] B7: Fiera di Santa Lucia ai Servi uguale al vero; dislivello portico Servi invertito (verificare foto).
 - [ ] **Colonne di Via dei Servi** (portico/Fiera): sono ancora sospese nell'aria, vanno appoggiate a terra. (Albero di Natale non più volante: ok. Base Due Torri e persona in strada a Piazza Verdi: risolti.)
