@@ -27,7 +27,7 @@ Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/b
 - [ ] **Una delle Due Torri scalabile** (almeno una).
 - [ ] **San Luca**: entrabile e il più possibile identica all'originale; sistemare l'ambiente attorno (salita, elevazione, terreno, sentieri) senza problemi.
 - [ ] **Cinema Modernissimo** uguale all'originale (sotterraneo, pensilina Mario Nanni, sala Basili).
-- [ ] **Sale studio e biblioteche usabili e fedeli**: Aula Studio Unione, Paleotti, **Salaborsa tutta**, **Palazzo Hercolani tutto**, **Biblioteca dell'Archiginnasio**.
+- [ ] **Sale studio e biblioteche usabili e fedeli**: Aula Studio Unione, Paleotti, **Salaborsa tutta**, **Palazzo Hercolani tutto**, **Biblioteca dell'Archiginnasio**, **Biblioteca Walter Bigiavi** (Giurisprudenza). Servono per la meccanica "studio" che verrà aggiunta più avanti (posti a sedere, scrivanie/lampade, silenzio, tempo di studio, ecc.).
 - [ ] **Via del Pratello**: divertente, interessante e molto simile all'originale.
 - [ ] **Canali di Via Reno**: acqua fatta bene.
 - [ ] **Cassero**: utilizzabile, identico all'originale, con eventi la sera.
