@@ -26,6 +26,10 @@ Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/b
 - [ ] **Fisica ragionevole** per umani, veicoli e props.
 - [ ] **Ragionare su quali altre app aggiungere** al telefono.
 
+## Veicoli
+
+- [ ] **Aumentare il parco auto e moto** e renderle più belle e dettagliate, ispirandosi a modelli reali (più varietà di auto, scooter, moto; forme, fari, dettagli interni/esterni curati).
+
 ## Luoghi, edifici e ambiente
 
 - [ ] **Una delle Due Torri scalabile** (almeno una).
