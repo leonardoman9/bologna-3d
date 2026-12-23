@@ -4,7 +4,7 @@ Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/b
 
 ## Da fare per PRIMA da Claude (sessione principale, al riavvio 18:10)
 
-- [ ] **Scaravilli di notte** (dopo le 23, angolo nord-ovest): dj set techno, 4-5 casse grandi, musica techno vera (royalty free), folla che balla, stand per comprare alcolici (vanno in inventario). Era già iniziato da Claude: tracce CC0 in `scratchpad/dl/oga/` (`deep.ogg` S31 "Going Deep", 135 bpm, ~100 s, ~2 MB — la migliore; `tunnel.ogg`, `sewer.ogg`, `technogeek.mp3`...), helper audio posizionale `ctx.audio.music(url, x, z, reach)` già in `layers/audio.js` (non ancora usato), piazza/portici in `lib/places-scaravilli.js`, inventario/Bag e cibo/bevande in mano già pronti. Da fare: copiare la traccia in `sounds/` + crediti, scena DJ/casse/LED, folla che balla, stand alcolici → Bag, attivazione dopo le 23, test.
+- [x] **Scaravilli di notte** (23:00–05:00, angolo nord-ovest del cortile): DJ e console, 5 casse, LED wall e fasci di luce, traccia techno CC0 “Going Deep” posizionale, folla che balla, banchetto drink (E) che mette le bevande nello zaino. File: `layers/rave.js`, `lib/merge.js`, `main.js`, `sounds/rave-going-deep.ogg`; corretto `ctx.audio.music` (`layers/audio.js`) e aggiunto `age` a `ctx.people.spawn`.
 
 ## In corso / richieste già fatte in precedenza
 

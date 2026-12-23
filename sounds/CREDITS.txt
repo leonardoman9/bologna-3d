@@ -24,3 +24,6 @@ wood.mp3          "crate_break3"                 by K-Forces                http
 
 choir.ogg         "chantsloop1mp3"  (Gregorian chant loop)  Internet Archive, public domain mark 1.0   https://archive.org/details/chantsloop1mp3
 Used by layers/sanpetronio.js as the ambient choir inside the basilica.
+
+rave-going-deep.ogg "Going Deep" by section31, CC0, https://opengameart.org/content/going-deep
+Used by layers/rave.js as the techno set in Piazza Scaravilli at night.
