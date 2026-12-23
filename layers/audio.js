@@ -1,9 +1,11 @@
 // Real CC0 recordings in sounds/ (see sounds/CREDITS.txt) drive horns, crowds, engines, impacts and footsteps.
-// Engines loop a real idle recording and change pitch through simulated gearboxes; the crowd mixes two long recordings.
+// Car and bus engines loop a real idle recording and change pitch through simulated gearboxes; scooters and motorbikes
+// have their own layered synth (lib/engine-two.js). The crowd mixes two long recordings.
+import { engineBank, TWO } from '../lib/engine-two.js';
 const FILES = {
   hornCar: 'horn-car.mp3', hornCar2: 'horn-car2.mp3', hornBus: 'horn-bus.mp3', hornTram: 'horn-tram.mp3', bell: 'bell-bike.mp3',
   crowd1: 'crowd-1.mp3', crowd2: 'crowd-2.mp3',
-  engineCar1: 'engine-car-1.mp3', engineCar2: 'engine-car-2.mp3', engineMoto: 'engine-moto.mp3', engineScooter: 'engine-scooter.mp3', engineBus: 'engine-bus.mp3', tramRun: 'tram-run.mp3',
+  engineCar1: 'engine-car-1.mp3', engineCar2: 'engine-car-2.mp3', engineMoto: 'engine-moto.mp3', scooterIdle: 'scooter-idle.mp3', scooterRide: 'scooter-ride.mp3', motoRide: 'moto-ride.mp3', engineBus: 'engine-bus.mp3', tramRun: 'tram-run.mp3',
   crash1: 'crash-1.mp3', crash2: 'crash-2.mp3', glass: 'glass.mp3', punch: 'punch.mp3', steps: 'steps.mp3', door: 'door.mp3', wood: 'wood.mp3',
 };
 // Families of takes: one is picked at random each time, never the same twice in a row. A number n means name-1 ... name-n.
@@ -27,7 +29,7 @@ const ENGINE = {
   lorry: { gears: [0, 4.5, 8, 12, 16.5, 21.5, 27], gain: 1.05, pitch: .76 },
   bus: { gears: [0, 4.5, 8.5, 13, 18, 24], gain: 1.1, pitch: .80 }, artic: { gears: [0, 4.2, 7.8, 12, 16.5, 22], gain: 1.1, pitch: .80 },
   trolley: { gears: [0, 4.5, 8.5, 13, 18, 24], gain: 1.05, pitch: .82 },
-  scooter: { gears: [0, 6, 12, 19], gain: .95, cvt: 1 }, moto: { gears: [0, 5, 10, 15, 21, 28], gain: 1.05 },
+  scooter: { gain: .95 }, moto: { gain: 1.05 },
   tram: { gears: [0, 100], gain: 1.0 }, bike: { gears: [0, 100], gain: 0 },
 };
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -49,7 +51,7 @@ export async function add(ctx) {
   const raw = {};                                // fetch the small sound files while the map is still loading
   for (const [k, f] of Object.entries(FILES)) fetch(`sounds/${f}`).then(r => r.ok ? r.arrayBuffer() : null).then(ab => { if (ab) raw[k] = ab; }).catch(() => {});
   const buffers = {};
-  let ac, master, white, wind, crowdA, crowdB, crowdLevel = 0, voices = [], muted = false, init = false, loading = false, elapsed = 0, stepT = 0, lastImpact = -1, lastCrash = -1;
+  let ac, master, white, wind, crowdA, crowdB, crowdLevel = 0, voices = [], muted = false, init = false, loading = false, elapsed = 0, engines = null, stepT = 0, lastImpact = -1, lastCrash = -1;
   try { muted = localStorage.getItem('bologna-muted') === '1'; } catch {}
   const tools = document.getElementById('tools'), button = document.createElement('button'); button.id = 'audio-toggle'; if (tools) tools.append(button); else { button.hidden = true; document.body.append(button); }
   function label() { button.textContent = muted ? 'Sound off' : 'Sound on'; button.setAttribute('aria-pressed', String(!muted)); }
@@ -60,7 +62,7 @@ export async function add(ctx) {
     await Promise.all(Object.keys(FILES).map(async k => {
       try { const ab = raw[k] || await fetch(`sounds/${FILES[k]}`).then(r => r.ok ? r.arrayBuffer() : null); if (ab) buffers[k] = await ac.decodeAudioData(ab); } catch {}
     }));
-    startCrowd(); loading = false;
+    startCrowd(); engines = engineBank(ac, buffers, white); setTimeout(() => engines.prepare(), 0); loading = false;
   }
   function startCrowd() {                        // two long different crowd recordings, slowly mixed against each other
     if (!buffers.crowd1 || !buffers.crowd2 || crowdA) return;
@@ -208,6 +210,29 @@ export async function add(ctx) {
     if (!buf) return;
     const s = ac.createBufferSource(); s.buffer = buf; s.loop = true; s.playbackRate.value = .8; s.connect(v.tone); s.start(0, Math.random() * Math.max(.05, buf.duration - .05)); v.src = s;
   }
+  // A scooter or motorbike: the player's gas and gears, or for the others what their speed says; Doppler and distance
+  function twoWheeler(v, q, kind, t) {
+    if (v.two && (v.two.kind !== kind || v.two.mover !== q.m)) stopTwo(v);
+    if (!v.two) { v.two = engines?.start(kind, v.tone); if (!v.two) return; v.two.mover = q.m; v.at = t; v.prevSpeed = q.speed; v.accel = 0; v.range = null; setEngineBuffer(v, null); }
+    const dt = clamp(t - v.at, .02, .25); v.at = t; v.accel += (clamp((q.speed - v.prevSpeed) / dt, -8, 8) - v.accel) * .4; v.prevSpeed = q.speed;
+    const D = ctx.traffic?.driving, mine = q.m.ref === 'player' && D?.v ? D : null, riding = mine && ctx.driver === mine.api;
+    let throttle = q.speed < .4 && v.accel < .3 || v.accel < -.7 ? 0 : clamp(.3 + v.accel * .28, 0, 1), gear, cut, doppler = 1;
+    if (mine) throttle = riding ? mine.gas : 0;
+    let speed = q.speed; if (riding && mine.v.u < -.3) { speed = Math.min(speed, 1.5); throttle = .2; }     // backing up: just above idle
+    if (riding && mine.v.t.gears) { gear = mine.gear; cut = Math.max(0, mine.cut || 0); }
+    if (riding && mine.v.dmg > .7 && Math.random() < .35) throttle = 0;                          // a damaged engine that stumbles
+    const c = ctx.camera.position, range = Math.hypot(q.m.x - c.x, q.m.z - c.z, c.y - 1);
+    if (!mine && v.range !== null) { const vr = (range - v.range) / dt; v.vr += ((Math.abs(vr) < 60 ? vr : 0) - v.vr) * .35; doppler = clamp(343 / (343 + v.vr), .85, 1.18); } else v.vr = 0;
+    v.range = range;
+    const st = v.two.update({ speed, throttle, gear, cut, dt }, doppler), spec = TWO[kind];
+    v.doppler = doppler;
+    smooth(v.tone.frequency, (1100 + st.load * 3200 + st.rpm * .28) / (1 + q.distance / 40), ac, .07);
+    smooth(v.gain.gain, ENGINE[kind].gain * spec.gain * (.48 + st.load * .34 + st.rpm / spec.red * .25) / (1 + (q.distance / 9) ** 2), ac, .09);
+    smooth(v.roadGain.gain, .015 + Math.min(q.speed / 25, 1) * .1 / (1 + (q.distance / 8) ** 2), ac, .2);
+    smooth(v.roadFilter.frequency, 300 + q.speed * 35, ac, .2);
+    smooth(v.pan.pan, listen(q.m.x, q.m.z).pan, ac, .12);
+  }
+  function stopTwo(v) { v.two?.stop(); v.two = null; }
   function refresh() {
     if (!init || !ac) return;
     const c = ctx.camera.position, foot = ctx.mode === 'walk' && !ctx.driver, t = ac.currentTime;
@@ -218,26 +243,28 @@ export async function add(ctx) {
       const speed = Math.hypot(m.vx || 0, m.vz || 0), ref = m.ref;
       if (ref?.slot || ref?.burnt || ref?.mode === 3 && !ref.driver || distance > 65) continue;
       if (m.kind === 'bike' && speed < .5) continue;
+      if (m.kind === 'moto' && m.ref !== 'player' && ref?.driver === false) continue;                 // left there: engine off
       candidates.push({ m, distance, speed });
     }
     candidates.sort((a, b) => a.distance - b.distance); candidates.length = Math.min(candidates.length, voices.length);
     for (const v of voices) {
       let q = candidates.find(q => q.m === v.mover && !q.used);
-      if (q) q.used = true; else { v.mover = null; smooth(v.gain.gain, 0, ac, .16); smooth(v.roadGain.gain, 0, ac, .2); }
+      if (q) q.used = true; else { v.mover = null; stopTwo(v); smooth(v.gain.gain, 0, ac, .16); smooth(v.roadGain.gain, 0, ac, .2); }
     }
     for (const q of candidates) if (!q.used) { const v = voices.find(v => !v.mover); if (!v) break; v.mover = q.m; q.used = true; v.prevSpeed = q.speed; }
     for (const v of voices) {
       if (!v.mover) continue;
       const q = candidates.find(q => q.m === v.mover); if (!q) continue;
       const key = engineKey(q.m), spec = ENGINE[key] || ENGINE.hatch, bike = key === 'bike' || key === 'ebike', tram = key === 'tram';
+      if (key === 'scooter' || key === 'moto') { twoWheeler(v, q, key, t); continue; }
+      if (v.two) stopTwo(v);
       if (bike) { smooth(v.pan.pan,listen(q.m.x,q.m.z).pan,ac,.12); setEngineBuffer(v, null); smooth(v.gain.gain, 0, ac, .12); smooth(v.roadGain.gain, .55 * clamp(q.speed / 6, 0, 1) / (1 + (q.distance / 7) ** 2), ac, .2); smooth(v.roadFilter.frequency, 950 + q.speed * 55, ac, .2); continue; }
-      const bufKey = tram ? 'tramRun' : key === 'scooter' ? 'engineScooter' : key === 'moto' ? 'engineMoto' : (key === 'bus' || key === 'artic' || key === 'trolley' || key === 'lorry' || key === 'van') ? 'engineBus' : (v.variant ? 'engineCar2' : 'engineCar1');
+      const bufKey = tram ? 'tramRun' : (key === 'bus' || key === 'artic' || key === 'trolley' || key === 'lorry' || key === 'van') ? 'engineBus' : (v.variant ? 'engineCar2' : 'engineCar1');
       setEngineBuffer(v, buffers[bufKey] || null);
       if (!v.src) continue;
       const dt = Math.max(.05, t - (v.at || 0)), accel = clamp((q.speed - v.prevSpeed) / dt, -8, 8); v.prevSpeed = q.speed; v.at = t;
       let rev;
       if (tram) rev = clamp(.16 + q.speed * .045, .16, 1.05);
-      else if (spec.cvt) rev = clamp(.12 + q.speed / 14, .12, 1.1);
       else {
         const g = spec.gears; let i = 1; while (i < g.length - 1 && q.speed > g[i]) i++;
         const f = clamp((q.speed - g[i - 1]) / (g[i] - g[i - 1]), 0, 1), throttle = q.speed < .3 ? .04 : clamp(.3 + clamp(accel * .22, 0, .7), .1, 1);
@@ -247,7 +274,6 @@ export async function add(ctx) {
       v.rev += (rev - v.rev) * .32;
       let rate;
       if (tram) rate = .58 + v.rev * 1.15;
-      else if (spec.cvt) rate = .92 + v.rev * 2.05;
       else rate = .72 + v.rev * 2.55;
       rate *= (spec.pitch || 1) * (1 + Math.sin(t * 17 + v.phase) * .012);
       smooth(v.src.playbackRate, rate, ac, .045);
@@ -324,7 +350,7 @@ export async function add(ctx) {
     m.tick = () => { if (!m.on) return 0; if (!el) begin(); if (!el || !ac) return 0; const L = listen(x, z), d = L.distance, near = Math.max(0, 1 - d/reach), k = ac.currentTime; if (!el.paused && el.currentTime > 0) since = now() - el.currentTime; else if (el.src && el.paused && !el.ended && !el.error && !document.hidden) el.play().catch(() => {}); gain.gain.setTargetAtTime(near*near*.95/(1 + (d/38)**2), k, .15); lp.frequency.setTargetAtTime(d < 18 ? 18000 : Math.max(170, 18000*Math.exp(-(d-18)/14)), k, .15); pan.pan.setTargetAtTime(L.pan*Math.min(1, d/12), k, .1); an.getByteFrequencyData(bins); return (bins[1]+bins[2])/510; };
     return m;
   }
-  ctx.audio = { sip, music, play: pulse, get enabled() { return !muted; }, get state() { return ac?.state || 'waiting'; }, get loaded() { return Object.keys(buffers).length; }, files: FILES, stats };
+  ctx.audio = { sip, music, play: pulse, get engines() { return voices.filter(v => v.two).map(v => ({ kind: v.two.kind, player: v.mover?.ref === 'player', ...v.two.state, doppler: v.doppler, pops: v.two.pops, gain: v.gain.gain.value, levels: v.two.levels })); }, get context() { return ac; }, get output() { return master; }, get enabled() { return !muted; }, get state() { return ac?.state || 'waiting'; }, get loaded() { return Object.keys(buffers).length; }, files: FILES, stats };
   let beatT = 0, noteI = 0; const NOTES = [196, 220, 247, 294, 262, 220, 175, 196];
   return dt => {
     if (!init || muted || document.hidden || ac.state !== 'running') return;
