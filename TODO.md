@@ -55,7 +55,5 @@ Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/b
 - [ ] Locali vegani: iniziare da Zen Vegan, Via Mascarella 76a, poi altri.
 - [ ] Graffiti Piazza Verdi: falce e martello + striscioni “Free Palestine” (come foto reali; NON sul memoriale della Shoah).
 - [ ] Prova guida manuale sul ponte Matteotti dopo il merge guida.
-- [ ] Due Torri: base sfarfalla, texture sovrapposte.
-- [ ] Piazza Verdi: persona ferma in strada che blocca il traffico (verificare se ancora presente).
 - [ ] Memoriale Shoah: rifiniture se necessarie (già pubblicato).
 
