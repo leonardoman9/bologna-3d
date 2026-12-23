@@ -24,6 +24,7 @@ Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/b
 - [ ] **Prima persona dentro i veicoli**: sistemare e renderla bella (mani/volante, cruscotto, visuale).
 - [ ] **Bici incastrate nei muri** a caso: correggere collisioni/spawn/ripresa.
 - [ ] **Fisica ragionevole** per umani, veicoli e props.
+- [ ] **Distruzione degli edifici (più avanti)**: sbattendo con l'auto/mezzi non deve uscire solo una texture diversa, ma deve modificarsi il modello 3D dell'edificio nel mondo (brecce/buchi, mattoni e calcinacci che cadono, parti mancanti, polvere e detriti, danno persistente).
 - [ ] **Colonne dei portici distruttibili**: sbattendoci con l'auto si possono abbattere/scheggiare, ma sono più dure del resto (soglia di rottura più alta, più danno all'auto); poi cadono/restano a terra.
 - [x] **Cartelli con i nomi di vie e piazze distruggibili**: come semafori, lampioni e fermate; se investiti si piegano/cadono e non ostacolano più.
 - [ ] **Pali del filobus e fili**: se si rompono abbastanza pali del filobus, i fili cadono e i filobus si staccano (perdono il contatto dalla linea, si fermano o vanno a batteria, ecc.).
