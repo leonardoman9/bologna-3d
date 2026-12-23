@@ -48,6 +48,8 @@ Il primo caricamento scarica i dati locali (`data/`); non serve alcuna connessio
 
 Nel menu (Esc → **Impostazioni**) si regolano ora del giorno, suono, qualità grafica, **densità di veicoli e persone** (Bassa / Media / Alta / Elevata) e si apre la mappa. Le scelte di qualità e densità sono salvate in `localStorage`.
 
+**Meteo** (Esc → Impostazioni → Meteo): Auto (ciclo lento, default), Sereno, Poco nuvoloso, Coperto, Pioggia, Temporale, Nebbia, Neve (solo da menu). Il meteo attuale si legge anche sul telefono; per le prove si può aprire `?weather=storm`.
+
 In alto a destra c’è una piccola **legenda dei comandi rapidi** (cliccabile): Menu e impostazioni, Inventario, Telefono. La barra in basso è stata rimossa: tutte le funzioni restano accessibili da tastiera (`Esc`, `I`, `P`, `M`) o dal menu.
 
 ---

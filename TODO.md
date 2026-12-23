@@ -18,7 +18,7 @@ Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/b
 
 ## Fix e miglioramenti gameplay
 
-- [ ] **Meteo / condizioni atmosferiche**: sereno, nuvoloso, pioggia, nebbia, ecc. (selezionabili o ciclo), integrati con cielo, luci, suolo bagnato e suoni.
+- [~] **Meteo / condizioni atmosferiche**: sereno, nuvoloso, pioggia, nebbia, ecc. (selezionabili o ciclo), integrati con cielo, luci, suolo bagnato e suoni. Fatto (menu Esc → Meteo, ciclo automatico, neve, temporale con lampi e tuoni, portici asciutti, ombrelli, aderenza ridotta): `layers/weather.js`, `lib/weather-*.js`; da pubblicare.
 - [ ] **Tutti i personaggi investibili e uccidibili**: anche quelli scriptati (studenti, artisti, spacciatori, gente in Piazza Verdi, gruppi notturni, ecc.) devono reagire a veicoli e pugni.
 - [ ] **A volte non si riesce a picchiare nessuno**: sistemare la selezione/raycast del pugno.
 - [x] **Braccia in prima persona**: nuovo braccio con manica per il pugno (pugno chiuso, dal basso dello schermo) e mano del fumo con manica che esce dallo schermo; con mano destra occupata (sigaretta/joint/cibo/bevanda) il pugno usa solo il braccio sinistro.
@@ -58,7 +58,7 @@ Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/b
 ## Alberi e vento
 
 - [ ] **Sistemare il render degli alberi e renderli più belli** (forme/chiome più naturali, varietà, materiali e texture, LOD, ombre).
-- [ ] **Vento** (da aggiungere in seguito): oscillazione di chiome, erba, oggetti leggeri, effetti atmosferici.
+- [ ] **Vento** (da aggiungere in seguito): oscillazione di chiome, erba, oggetti leggeri, effetti atmosferici. In parte: le chiome oscillano secondo il meteo, pioggia e neve sono inclinate, c’è il suono del vento; restano erba e oggetti leggeri.
 
 ## Luoghi, edifici e ambiente
 

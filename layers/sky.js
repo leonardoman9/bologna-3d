@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { patch } from '../lib/lights.js';
+import { patchWeather } from '../lib/weather-surface.js';
 // Sky, sun, moon and the clock. setTime is called on every frame, so it only does arithmetic on objects made once.
 const ramp = l => l.map(([x, c]) => [x, new THREE.Color(c)]);           // colour by height of the sun (sine of its elevation)
 const mix = (stops, x, out) => { let i = 0; while (i < stops.length - 2 && x > stops[i + 1][0]) i++; const a = stops[i], b = stops[i + 1]; return out.copy(a[1]).lerp(b[1], THREE.MathUtils.clamp((x - a[0]) / (b[0] - a[0]), 0, 1)); };
@@ -9,25 +10,27 @@ const OPP = ramp([[-.36, '#1a2136'], [-.2, '#252c4c'], [-.11, '#3f4470'], [-.05,
 const SUN = ramp([[0, '#ff7f45'], [.07, '#ffa266'], [.16, '#ffc48c'], [.35, '#ffe0b8'], [.8, '#fff4e2']]);
 const { clamp, smoothstep } = THREE.MathUtils;
 export async function add(ctx) {
-  patch();                                     // lamp light goes into the shared shaders before anything is drawn
+  patch(); patchWeather();                     // lamp light and wet ground go into the shared shaders before anything is drawn
   const { scene, camera, renderer, uniforms } = ctx, v3 = () => ({ value: new THREE.Vector3() }), col = () => ({ value: new THREE.Color() });
-  const u = { haze: col(), zen: col(), hor: col(), opp: col(), sunC: col(), sun: v3(), moon: v3(), night: uniforms.uNight, low: { value: 0 }, time: { value: 0 } };
+  const u = { haze: col(), zen: col(), hor: col(), opp: col(), sunC: col(), sun: v3(), moon: v3(), night: uniforms.uNight, low: { value: 0 }, time: { value: 0 },
+    wxCover: { value: -.14 }, wxOver: { value: 0 }, wxFog: { value: 0 }, wxFlash: { value: 0 }, wxHor: col(), wxZen: col() };   // written by layers/weather.js
+  ctx.skyU = u;
   // Clouds are soft, so they are computed in a small map of the whole sky a few times per second instead of for every pixel
   const NOISE = `float h(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
 float n(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }`;
   const cloudMap = new THREE.WebGLRenderTarget(ctx.touch ? 512 : 1024, ctx.touch ? 512 : 1024, { depthBuffer: false }); u.clouds = { value: cloudMap.texture };
-  const cloudScene = new THREE.Scene(), cloudCam = new THREE.Camera(), cloudQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, toneMapped: false, uniforms: { sun: u.sun, time: u.time },
+  const cloudScene = new THREE.Scene(), cloudCam = new THREE.Camera(), cloudQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, toneMapped: false, uniforms: { sun: u.sun, time: u.time, wxCover: u.wxCover },
     vertexShader: 'varying vec2 v; void main(){ v = position.xy; gl_Position = vec4(position.xy,0.,1.); }',
-    fragmentShader: `uniform vec3 sun; uniform float time; varying vec2 v; ${NOISE}
+    fragmentShader: `uniform vec3 sun; uniform float time, wxCover; varying vec2 v; ${NOISE}
 const mat2 R=mat2(.8,.6,-.6,.8);
 float fbm(vec2 p){ float a=n(p)*.5; p=R*p*2.07+3.; a+=n(p)*.25; p=R*p*2.1+9.; a+=n(p)*.14; p=R*p*2.2; return a+n(p)*.075; }
 void main(){ float k=dot(v,v), y=(1.-k)/(1.+k); if(y<=0.){ gl_FragColor=vec4(0.); return; } vec2 q=2.*v/(1.+k)/(y+.16)*1.35+vec2(time*.004,time*.0017); q+=.35*n(q*.7);
  float a=fbm(q), b=fbm(q+normalize(sun.xz+1e-4)*.16);                                     // compare with the density towards the sun: which side is lit
- gl_FragColor=vec4(smoothstep(.44,.74,a), clamp(.55+(a-b)*4.,0.,1.), 0., 1.); }` }));
+ gl_FragColor=vec4(smoothstep(.44-wxCover,.74-wxCover,a), clamp(.55+(a-b)*4.,0.,1.), 0., 1.); }` }));
   cloudQuad.material.userData.noTerrain = true; cloudQuad.frustumCulled = false; cloudScene.add(cloudQuad); let cloudT = 1;
   const dome = new THREE.Mesh(new THREE.SphereGeometry(4500, 32, 20), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, depthTest: false, uniforms: u,
     vertexShader: 'varying vec3 d; void main(){ d = position; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-    fragmentShader: `uniform vec3 haze,zen,hor,opp,sunC,sun,moon; uniform sampler2D clouds; uniform float night,time,low; varying vec3 d;
+    fragmentShader: `uniform vec3 haze,zen,hor,opp,sunC,sun,moon; uniform sampler2D clouds; uniform float night,time,low,wxOver,wxFog,wxFlash; uniform vec3 wxHor,wxZen; varying vec3 d;
 ${NOISE}
 void main(){ vec3 r=normalize(d); float y=max(r.y,0.); vec2 az=normalize(sun.xz+1e-4), rz=normalize(r.xz+1e-4);
  float toSun=.5+.5*dot(az,rz); vec3 ho=mix(opp,hor,smoothstep(.25,1.,toSun)), c=mix(ho,zen,1.-pow(1.-min(y*1.15,1.),3.2));
@@ -41,7 +44,11 @@ void main(){ vec3 r=normalize(d); float y=max(r.y,0.); vec2 az=normalize(sun.xz+
   bright+=sunC*pow(s,12.)*.35*day; c+=sunC*disc*3.*(1.-cl); c=mix(c,mix(dark,bright,lit),cl*.8);
   if(night>.3){ vec2 g=r.xz/(y+.35)*95., o=fract(g)-.5; float st=h(floor(g)); c+=smoothstep(.3,1.,night)*step(.982,st)*smoothstep(.2,.0,length(o))*(st-.978)*42.*(.75+.25*sin(time*2.+st*9e3))*smoothstep(.05,.35,y)*(1.-cl); }
  } else c+=sunC*disc*3.;
+ if(wxOver>0.){ vec2 k=textureLod(clouds, r.xz/(1.+r.y)*.5+.5, 0.).rg; float m=mix(.5,k.x*.6+k.y*.4,smoothstep(.0,.25,y));
+  vec3 deck=mix(wxHor,wxZen,smoothstep(0.,.5,y))*(.8+.4*m)+sunC*pow(s,9.)*.1*day*(1.-.7*m); c=mix(c,deck,wxOver); }
  c=mix(haze,c,smoothstep(0.,.075,y));                          // meets the haze over the far city without a seam
+ c=mix(c,haze,wxFog*(1.-.55*smoothstep(.05,.8,y)));
+ c+=vec3(.55,.6,.8)*wxFlash*(.35+.65*textureLod(clouds, r.xz/(1.+r.y)*.5+.5, 0.).r);
  gl_FragColor=vec4(c,1.);
  #include <colorspace_fragment>
  gl_FragColor.rgb+=(h(gl_FragCoord.xy*.013)-.5)/255.;            // hides the steps in slow gradients
@@ -81,6 +88,7 @@ void main(){ vec3 r=normalize(d); float y=max(r.y,0.); vec2 az=normalize(sun.xz+
     ctx.lightDir.copy(moonlit ? moon : dir); ctx.lightDir.y = Math.max(ctx.lightDir.y, .05); ctx.lightDir.normalize();
     hemi.color.copy(NIGHT_UP).lerp(DUSK_UP, low * .8).lerp(DAY_UP, day); hemi.groundColor.copy(NIGHT_LO).lerp(DAY_LO, day); hemi.intensity = 1.3 + .95 * day + .95 * low * (1 - day);
     renderer.toneMappingExposure = 1.05 + .12 * night;
+    ctx.weatherLight?.(sun, hemi);
   };
   ctx.setTime(9.5);
   const f = new THREE.Vector3(), c = new THREE.Vector3(), used = new THREE.Vector3(); let X = 1e9, Z = 0, HS = 0, area = 120; const LX = new THREE.Vector3(), LY = new THREE.Vector3();
