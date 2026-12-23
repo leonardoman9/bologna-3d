@@ -20,7 +20,8 @@ Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/b
 - [ ] **Meteo / condizioni atmosferiche**: sereno, nuvoloso, pioggia, nebbia, ecc. (selezionabili o ciclo), integrati con cielo, luci, suolo bagnato e suoni.
 - [ ] **Tutti i personaggi investibili e uccidibili**: anche quelli scriptati (studenti, artisti, spacciatori, gente in Piazza Verdi, gruppi notturni, ecc.) devono reagire a veicoli e pugni.
 - [ ] **A volte non si riesce a picchiare nessuno**: sistemare la selezione/raycast del pugno.
-- [ ] **Braccia staccate dal corpo** quando si picchia o si fuma (vista in prima persona).
+- [x] **Braccia in prima persona**: nuovo braccio con manica per il pugno (pugno chiuso, dal basso dello schermo) e mano del fumo con manica che esce dallo schermo; con mano destra occupata (sigaretta/joint/cibo/bevanda) il pugno usa solo il braccio sinistro.
+- [x] **POI sulla minimappa**: punti colorati delle categorie attive, aggiornati col menu Punti di interesse (Seleziona/Deseleziona tutto).
 - [ ] **Prima persona dentro i veicoli**: sistemare e renderla bella (mani/volante, cruscotto, visuale).
 - [ ] **Bici incastrate nei muri** a caso: correggere collisioni/spawn/ripresa.
 - [ ] **Fisica ragionevole** per umani, veicoli e props.

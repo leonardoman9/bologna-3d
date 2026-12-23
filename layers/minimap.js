@@ -63,6 +63,9 @@ export async function add(ctx) {
     names = names.filter(n => n.on || n.a > 0);
   }
   let slow = 1, range = WALK, tiles = [], shown = null;
+  // Points of interest selected in the menu, drawn as coloured dots on the minimap too
+  let poiLists = new Map(), poiAt = 0;
+  function poisFor(c) { const now = performance.now(); if (now - poiAt > 1000) { poiLists = new Map(); poiAt = now; } let l = poiLists.get(c.id); if (!l) { try { l = (typeof c.list === 'function' ? c.list() : c.list) || []; } catch { l = []; } poiLists.set(c.id, l); } return l; }
   return dt => {
     const walk = ctx.mode === 'walk'; if (walk !== shown) { shown = walk; box.style.display = walk ? '' : 'none'; info.hidden = true; slow = 1; if (walk) { resize(); if (S.ss < DPR * 1.5) S.reset(DPR); } } if (!walk) return;
     slow += dt; const often = slow > .25; if (often) slow = 0;
@@ -87,6 +90,10 @@ export async function add(ctx) {
     if (ctx.transit?.list) for (const v of ctx.transit.list) { const e = v.sec[0]; if (Math.hypot(e.x - px, e.z - pz) > range - 4) continue;
       const tram = v.r.type.tram; g.fillStyle = tram ? (v.r.line.ref === 'Verde' ? '#2f8f46' : '#c8202a') : '#c07a22';
       g.beginPath(); g.arc(e.x, e.z, tram ? 4.2 : 3.2, 0, Math.PI * 2); g.fill(); g.lineWidth = 1; g.strokeStyle = '#fff8ee'; g.stroke(); }
+    // selected points of interest (restaurants, churches, stops, stations...) as small coloured dots
+    if (ctx.poi?.active?.size) for (const c of ctx.poi.cats) { if (!ctx.poi.active.has(c.id)) continue;
+      const r = (c.icon ? 2.5 : 3.5) * DPR / k; g.fillStyle = c.color || '#a8432a'; g.strokeStyle = '#fffaf1'; g.lineWidth = 1.3 * DPR / k;
+      for (const e of poisFor(c)) for (const q of (c.split && e.parts ? e.parts : [e])) { const dx = q.x - px, dz = q.z - pz; if (dx * dx + dz * dz > (range - 4) ** 2) continue; g.beginPath(); g.arc(q.x, q.z, r, 0, Math.PI * 2); g.fill(); g.stroke(); } }
     // street names lie along their street but are never upside down: past the vertical they fade, turn round and come back
     S.frame(2); for (const l of names) {
       const ux = l.dx * c - l.dz * s, uy = l.dx * s + l.dz * c; if (l.flip === null) l.flip = ux < 0; const q = l.flip ? -1 : 1, wrong = ux * q < -.3, spr = S.get(STYLE, l.text); if (!spr) continue;

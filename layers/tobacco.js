@@ -296,7 +296,7 @@ export async function add(ctx) {
       const dc = Math.hypot(P.x - s.counter[0], P.z - s.counter[1]); if (dc < bd) { bd = dc; best = s; } }
     if (!best) return null; actIn.label = `Compra in Tabaccheria · ${best.name}`; actIn.dist = bd * .5; actIn.run = () => openShop(best); return actIn;
   });
-  drawInv(); hudText(); ctx.tobacco = { canJoint, holdToRoll, lightJoint, shops, state, roll, smoke, smokeFx, say, stopSmoking() { smokingT = 0; smokeGroup.visible = false; }, save, refreshHud, openShop, openInv };
+  drawInv(); hudText(); ctx.tobacco = { canJoint, holdToRoll, lightJoint, shops, state, roll, smoke, smokeFx, say, stopSmoking() { smokingT = 0; smokeGroup.visible = false; }, get smoking() { return smokingT > 0; }, save, refreshHud, openShop, openInv };
 
   // ---- per frame: culling, smoking animation, puffs
   let puffI = 0, clerkT = 0; const tmp = new THREE.Vector3();

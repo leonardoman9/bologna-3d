@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { MapCamera } from '../lib/map-camera.js';
+import { makePunchArm } from '../lib/first-person-arm.js';
 const EYE = 1.7, R = .4;
 // walk: stand at [x, z] looking at [x, y, z]; fly: camera and target
 const PLACES = [
@@ -59,20 +60,12 @@ export async function add(ctx) {
   // target, so it glides over the hills in one piece; T.lift is that ground level, and T.before() adds it while drawing.
   const H = (a, b) => T ? T.height(a, b) : 0, land0 = () => { if (T) T.lift = H(map.target.x, map.target.z); };
   let yaw = 0, pitch = 0, x = 0, z = 0, lift = 0, rise = 0; const keys = new Set(), joy = { x: 0, y: 0 }, v = new THREE.Vector3(), q = new THREE.Vector3();
-  const arm = new THREE.Group();
-  const skin = new THREE.MeshBasicMaterial({ color: 0xb98062, depthTest: false }), sleeve = new THREE.MeshBasicMaterial({ color: 0x333e50, depthTest: false });
-  skin.userData.noTerrain = sleeve.userData.noTerrain = true;
-  function armPart(geometry, material, z) {
-    const mesh = new THREE.Mesh(geometry, material); mesh.rotation.x = Math.PI / 2; mesh.position.z = z; mesh.renderOrder = 1000; arm.add(mesh);
-  }
-  armPart(new THREE.CapsuleGeometry(.071, .19, 3, 8), sleeve, .15);
-  armPart(new THREE.CapsuleGeometry(.058, .055, 3, 8), skin, -.012);
-  armPart(new THREE.BoxGeometry(.13, .11, .13), skin, -.09);
-  arm.visible = false; camera.add(arm); if (!camera.parent) ctx.scene.add(camera);
+  const arm = makePunchArm(); camera.add(arm); if (!camera.parent) ctx.scene.add(camera);
   let strikeTime = -1, strikeSide = 1, struck = false;
+  const rightBusy = () => !!ctx.food?.held || !!ctx.tobacco?.smoking;   // cigarette, joint, food or drink in the right hand
   function punch() {
     if (ctx.mode !== 'walk' || ctx.driver || !ctx.people?.punch || strikeTime >= 0) return;
-    strikeTime = 0; strikeSide = -strikeSide; struck = false;
+    strikeTime = 0; strikeSide = rightBusy() ? -1 : -strikeSide; struck = false;
     ctx.audio?.play?.('swing');
   }
   function animatePunch(dt) {
@@ -82,7 +75,7 @@ export async function add(ctx) {
     if (!struck && strikeTime >= .11) { struck = true; if (ctx.people?.punch(yaw, pitch)) ctx.audio?.play?.('punch'); }
     if (strikeTime >= .42) { arm.visible = false; strikeTime = -1; return; }
     const reach = Math.sin(Math.PI * Math.min(1, strikeTime / .42));
-    arm.visible = true; arm.position.set(strikeSide * (.32 - .23 * reach), -.32 + .22 * reach, -.52 - .38 * reach); arm.rotation.set(-.25 + .22 * reach, strikeSide * (.45 - .4 * reach), strikeSide * .1);
+    arm.visible = true; arm.scale.x = strikeSide; arm.position.set(strikeSide * (.34 - .18 * reach), -.46 + .22 * reach, -.30 + .04 * reach); arm.rotation.set(.06 + .20 * reach, strikeSide * (.10 + .10 * reach), strikeSide * (-.04 + .05 * reach));
   }
 
   // ---- mouse look: the cursor is captured, as in a game, until Esc
