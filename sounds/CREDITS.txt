@@ -27,3 +27,53 @@ Used by layers/sanpetronio.js as the ambient choir inside the basilica.
 
 rave-going-deep.ogg "Going Deep" by section31, CC0, https://opengameart.org/content/going-deep
 Used by layers/rave.js as the techno set in Piazza Scaravilli at night.
+
+Impacts, punches and voices (all freesound.org, CC0; taken from the public hq MP3 previews, cut, levelled and soft-limited):
+punch-1.mp3: "Punch" by danlucaz  https://freesound.org/s/517744/
+punch-2.mp3: "punch2.wav" by deoking  https://freesound.org/s/411693/
+punch-3/4/5.mp3, body-2.mp3: "Face Punch, Body Impact, 4x" by Kinoton  https://freesound.org/s/503277/
+punch-6/7.mp3: "Hitting in a Face" by florianreichelt  https://freesound.org/s/460509/
+body-1.mp3: "body_hit.wav" by insanity54  https://freesound.org/s/276600/
+body-3.mp3: "Hits & Fight - Punching" by Vrymaa  https://freesound.org/s/753427/
+body-4.mp3, knock-3.mp3, smash-2.mp3: "_choque_ 3.wav" by juliandmc4  https://freesound.org/s/443520/
+scream-f-1.mp3: "Female scream 1.mp3" by mariallinas  https://freesound.org/s/222646/
+scream-f-2.mp3: "WomanScream.wav" by Archeos  https://freesound.org/s/261419/
+scream-f-3.mp3: "woman scream.wav" by starnezio  https://freesound.org/s/609973/
+scream-f-4.mp3: "Woman Screaming.wav" by JalynCatbtg  https://freesound.org/s/618193/
+scream-f-5.mp3: "Girl Screaming_01.wav" by tomattka  https://freesound.org/s/400183/
+scream-f-6.mp3: "Woman Scream" by courtneyeck  https://freesound.org/s/673306/
+scream-m-1.mp3: "Male Scream" by Guy110  https://freesound.org/s/353189/
+scream-m-2.mp3: "Male_Scream_3.wav" by tonsil5  https://freesound.org/s/416543/
+scream-m-3.mp3: "manshout.wav" by Ellenskellington  https://freesound.org/s/220311/
+scream-m-4/5.mp3: "Cry of fear - Man.wav" by guamorims  https://freesound.org/s/391362/
+scream-m-6.mp3: "man scream" by alexaxy  https://freesound.org/s/278177/
+pain-f-1.mp3: "FemaleGrunt2.wav" by BranndyBottle  https://freesound.org/s/464674/
+pain-f-2.mp3: "FemaleGrunt1.wav" by BranndyBottle  https://freesound.org/s/464675/
+pain-f-3.mp3: "FemaleGrunt3.wav" by BranndyBottle  https://freesound.org/s/464673/
+pain-f-4.mp3: "Woman getting pain" by Guinamun  https://freesound.org/s/796094/
+pain-f-5.mp3: "Ouch !" by Legnalegna55  https://freesound.org/s/547344/
+pain-f-6.mp3: "Woman expressing pain" by hetsumani  https://freesound.org/s/475296/
+pain-m-1/2/3.mp3: "Male Grunts" by Kodack  https://freesound.org/s/256603/
+pain-m-4.mp3: "Male_Hurt_03" by Artmasterrich  https://freesound.org/s/345439/
+pain-m-5.mp3: "Short Ouch" by qubodup  https://freesound.org/s/743350/
+pain-m-6.mp3: "Short Oww" by qubodup  https://freesound.org/s/743351/
+pain-m-7.mp3: "Voice_AdultMale_PainGrunts_09.wav" by MrFossy  https://freesound.org/s/547209/
+knock-1.mp3: "can dent type sd.wav" by cognito perceptu  https://freesound.org/s/16939/
+knock-2.mp3: "PlasticImpactA9.wav" by jomse  https://freesound.org/s/525099/
+crunch-1.mp3: "crash" by Feed_  https://freesound.org/s/545692/
+crunch-2.mp3: "car crash long 1" by Logicogonist  https://freesound.org/s/807437/
+crunch-3.mp3: "Crash.wav" by CogFireStudios  https://freesound.org/s/420356/
+crunch-4.mp3: "Clank Car Crash Collision" by qubodup  https://freesound.org/s/151624/
+smash-1.mp3: "Car Crash" by squareal  https://freesound.org/s/237375/
+pole-1.mp3: "Metal Pole Hit" by Ev-Dawg  https://freesound.org/s/336000/
+pole-2.mp3: "Hitting metal pole" by colorsCrimsonTears  https://freesound.org/s/531378/
+pole-3.mp3: "Metal Pole Hit" by alegemaate  https://freesound.org/s/667282/
+pole-4.mp3: "metal pole.wav" by denalwa  https://freesound.org/s/57918/
+plastic-1.mp3: "PlasticImpactB5.wav" by jomse  https://freesound.org/s/525105/
+plastic-2.mp3: "S022_Plastic_Impact_Mono.wav" by Pól  https://freesound.org/s/385940/
+plastic-3.mp3: "flashlight big chunky plastic emergency light fall on gritty concrete cellar floor and bounce and rock close nice impact.wav" by kyles  https://freesound.org/s/452622/
+wood-2.mp3: "Smash.ogg" by egomassive  https://freesound.org/s/536777/
+glass-2.mp3: "glass shatter" by ccen18  https://freesound.org/s/686849/
+glass-3.mp3: "Glass Break" by unfa  https://freesound.org/s/221528/
+glass-4.mp3: "glass break 3.wav" by mccormick_iain  https://freesound.org/s/371092/
+glass-5.mp3: "Picture frame dropped on wood floor, shatters.wav" by SpliceSound  https://freesound.org/s/156578/
