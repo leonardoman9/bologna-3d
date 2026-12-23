@@ -53,7 +53,7 @@ export async function add(ctx) {
   let openShopRef = null, msg = '', shopMsg = '';
   state.money = Infinity;       // infinite money for now
   const money = () => Number.isFinite(state.money) ? '€' + state.money.toFixed(2).replace('.', ',') : '∞';
-  let lastHigh = ''; function hudText() { const j = state.jErba + state.jHash; hud.textContent = `${money()} · sigarette ${state.rolled}${j ? ` · canne ${j}` : ''} · cartine ${state.papers} · filtri ${state.filters}${high.text ? ` · ${high.text}` : ''}`; }
+  let lastHigh = ''; function hudText() { hud.textContent = money(); }
   function drawInv() {
     const tob = (id, label) => `<div class="tc-row"><span><b>${label}</b> × ${state[id]}</span><button class="tc-btn" data-roll="${id}" ${state[id] < 1 || state.papers < 1 || state.filters < 1 ? 'disabled' : ''}>Rolla</button></div>`;
     inv.innerHTML = `<h2>Zaino</h2><p class="tc-sub">Portafoglio: <b>${money()}</b> · Sigarette rollate: <b>${state.rolled}</b></p>

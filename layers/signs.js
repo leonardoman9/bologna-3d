@@ -42,7 +42,18 @@ export async function add(ctx) {
   }
   }
   const lists = new Map(); let signs = [], stale = false; const refresh = () => { signs = ctx.signs = [...lists.values()].flat(); stale = true; };
-  ctx.detail.push(function* (t, g, e) { const l = []; yield* find(t, l); lists.set(e, l); refresh(); const off = e.off; e.off = () => { off?.(); lists.delete(e); refresh(); }; });
+  // Street name signs on poles can be knocked down by a hard crash; what has fallen stays down even when its tile is rebuilt.
+  const broken = new Map(), moving = new Set(), UP = new THREE.Vector3(0, 1, 0), AX = new THREE.Vector3(), QT = new THREE.Quaternion(), QY = new THREE.Quaternion(), PV = new THREE.Vector3(), A4 = new THREE.Matrix4(), B4 = new THREE.Matrix4(), C4 = new THREE.Matrix4();
+  ctx.detail.push(function* (t, g, e) { const l = []; yield* find(t, l);
+    for (const s of l) {
+      if (!s.pole) continue; const key = Math.round(s.x * 10) + ',' + Math.round(s.z * 10), b = broken.get(key); s.key = key;
+      if (b) { s.dead = true; s.state = b; continue; }
+      s.need = 2800; s.posts = []; const h = texture(s.n).w * .56 / 2 - .06;
+      for (const side of [-1, 1]) { const post = geo.addPost(s.x + Math.cos(s.r) * h * side, s.z - Math.sin(s.r) * h * side, .07); post.signHit = s; s.posts.push(post); }
+    }
+    lists.set(e, l); refresh(); const off = e.off;
+    e.off = () => { off?.(); for (const s of l) if (s.posts) for (const p of s.posts) { p.off = true; p.r = -99; } lists.delete(e); refresh(); };
+  });
   const texs = new Map(), aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
   await document.fonts?.ready;
   const FONT = '600 62px "Optima","Palatino Linotype",Palatino,Georgia,serif';
@@ -60,15 +71,35 @@ export async function add(ctx) {
   const geom = new THREE.BoxGeometry(1, 1, .06), edge = new THREE.MeshLambertMaterial({ color: '#c9c0ab' });
   const pool = Array.from({ length: POOL }, () => { const f = new THREE.MeshLambertMaterial({ emissive: '#ffffff', emissiveIntensity: 0 }); const m = new THREE.Mesh(geom, [edge, edge, edge, edge, f, f]); m.visible = false; scene.add(m); return m; });
   const poleG = new THREE.CylinderGeometry(.035, .035, 2.85, 6).translate(0, 1.425, 0), poles = new THREE.InstancedMesh(poleG, new THREE.MeshLambertMaterial({ color: '#8b8d8c' }), POOL * 2), pm = new THREE.Matrix4(); poles.count = 0; poles.frustumCulled = false; scene.add(poles);
-  let px = 1e9, pz = 0, py = 0; ctx.signs = signs;
-  return () => {
-    const p = camera.position;
+  function breakSign(s, e) {
+    if (s.dead || !s.key) return; const dx = -(e.nx || 0), dz = -(e.nz || 0), l = Math.hypot(dx, dz) || 1;
+    const st = { tilt: .03, to: geo.inBuilding(s.x + dx / l * 1.6, s.z + dz / l * 1.6) ? .55 : 1.5, w: 1 + Math.min(3.2, (e.speed || 4) * .15), fx: dx / l, fz: dz / l, down: false, x: s.x, z: s.z };
+    s.dead = true; s.state = st; broken.set(s.key, st); moving.add(st);
+    if (s.posts) for (const p of s.posts) { p.r = -99; p.off = true; }
+    ctx.fx?.sparks?.(s.x, .5, s.z, dx / l, dz / l, 10, 4); ctx.audio?.play?.('snap', .85, { x: s.x, z: s.z }); ctx.bus.emit('propbreak', { x: s.x, z: s.z, type: 'sign', speed: e.speed });
+  }
+  ctx.bus?.on('crash', e => { const s = e.post?.signHit; if (s && !s.dead) breakSign(s, e); });
+  let px = 1e9, pz = 0, py = 0, near = [], drawn = false; ctx.signs = signs;
+  const tick = dt => {
+    if (!moving.size) return false;
+    for (const q of moving) { q.w += 5.2 * Math.sin(Math.max(.12, Math.min(1.55, q.tilt))) * dt; q.tilt = Math.min(q.to, q.tilt + q.w * dt); if (q.tilt >= q.to) { q.tilt = q.to; q.w = 0; moving.delete(q); if (!q.down) { q.down = true; ctx.audio?.play?.('crash', .45, { x: q.x, z: q.z }); } } }
+    return true;
+  };
+  return dt => {
+    const p = camera.position, anim = tick(dt || 0), moved = Math.hypot(p.x - px, p.y - py, p.z - pz) >= 2.5 || stale;
+    if (!moved && !anim && drawn) return;
+    if (moved) { stale = false; px = p.x; py = p.y; pz = p.z; near = p.y > 60 ? [] : signs.map(s => [Math.hypot(s.x - p.x, s.z - p.z), s]).filter(q => q[0] < RANGE).sort((a, b) => a[0] - b[0]).slice(0, POOL); }
     for (const m of pool) m.material[4].emissiveIntensity = ctx.uniforms.uNight.value * .35;
-    if (Math.hypot(p.x - px, p.y - py, p.z - pz) < 2.5 && !stale) return; stale = false; px = p.x; py = p.y; pz = p.z;
-    const near = p.y > 60 ? [] : signs.map(s => [Math.hypot(s.x - p.x, s.z - p.z), s]).filter(q => q[0] < RANGE).sort((a, b) => a[0] - b[0]).slice(0, POOL);
-    let k = 0; for (const [, s] of near) if (s.pole) for (const e of [-1, 1]) { const h = texture(s.n).w * .56 / 2 - .06; poles.setMatrixAt(k++, pm.makeTranslation(s.x + Math.cos(s.r)*h*e, 0, s.z - Math.sin(s.r)*h*e)); }
-    poles.count = k; poles.instanceMatrix.needsUpdate = true;
-    pool.forEach((m, i) => { m.visible = !!near[i]; if (!near[i]) return; const s = near[i][1], { t, w } = texture(s.n);
-      m.position.set(s.x, s.y, s.z); m.rotation.y = s.r; m.scale.set(.56 * w, .56, 1); const f = m.material[4]; if (f.map !== t) { const first = !f.map; f.map = f.emissiveMap = t; if (first) f.needsUpdate = true; } });
+    let k = 0;
+    const poleAt = (s, side, h) => { const X = s.x + Math.cos(s.r) * h * side, Z = s.z - Math.sin(s.r) * h * side, q = s.state;
+      if (!s.dead || !q) return pm.makeTranslation(X, 0, Z);
+      A4.makeTranslation(s.x, 0, s.z).multiply(C4.makeRotationAxis(AX.set(q.fz, 0, -q.fx), q.tilt)).multiply(B4.makeTranslation(-s.x, 0, -s.z)); return pm.copy(A4).multiply(C4.makeTranslation(X, 0, Z)); };
+    pool.forEach((m, i) => { m.visible = !!near[i]; if (!near[i]) return; const s = near[i][1], { t, w } = texture(s.n), sc = .56 * w;
+      if (s.pole) { const h = w * .56 / 2 - .06; for (const e of [-1, 1]) poles.setMatrixAt(k++, poleAt(s, e, h)); }
+      if (!s.dead || !s.state) m.rotation.set(0, s.r, 0);
+      else { const q = s.state; QT.setFromAxisAngle(AX.set(q.fz, 0, -q.fx), q.tilt); QY.setFromAxisAngle(UP, s.r); PV.set(0, s.y, 0).applyQuaternion(QT); m.position.set(s.x + PV.x, PV.y, s.z + PV.z); m.quaternion.copy(QT).multiply(QY); }
+      if (!s.dead || !s.state) m.position.set(s.x, s.y, s.z);
+      m.scale.set(sc, .56, 1); const f = m.material[4]; if (f.map !== t) { const first = !f.map; f.map = f.emissiveMap = t; if (first) f.needsUpdate = true; } });
+    poles.count = k; poles.instanceMatrix.needsUpdate = true; drawn = true;
   };
 }

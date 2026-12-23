@@ -83,6 +83,7 @@ export async function add(ctx) {
 .poi-check em { margin-left: auto; font-style: normal; font-size: 12px; color: #8a6f5c; padding-right: 4px; }
 .poi-more { background: none; padding: 0; min-height: 34px; width: 32px; color: #6b5748; } .poi-more:hover { background: #ead9c1; } .poi-more[aria-expanded=true] { transform: rotate(90deg); }
 .poi-list { padding: 2px 4px 8px 30px; display: flex; flex-direction: column; gap: 1px; } .poi-list[hidden] { display: none; } .poi-rows { display: flex; flex-direction: column; gap: 1px; }
+.poi-all { display: flex; gap: 6px; padding: 2px 2px 6px; } .poi-all button { flex: 1 1 0; background: #ead9c1; min-height: 36px; padding: 0 8px; font-size: 13px; font-weight: 600; border-radius: 6px; } .poi-all button:hover { background: #dfc9aa; }
 .poi-find { width: 100%; height: 32px; margin: 2px 0 4px; padding: 0 9px; border: 1px solid var(--line); border-radius: 6px; background: #fffaf1; font-size: 13px; }
 .poi-list button em { font-style: normal; display: block; font-size: 11px; color: #8a6f5c; }
 .poi-list button { text-align: left; padding: 5px 8px; min-height: 32px; font-size: 13px; white-space: normal; display: flex; justify-content: space-between; gap: 8px; align-items: baseline; border-radius: 5px; }
@@ -99,6 +100,12 @@ export async function add(ctx) {
   const panel = box.querySelector('#poi-panel'), toggle = box.querySelector('#poi-toggle');
   const rows = new Map();
   const closePanel = () => { panel.hidden = true; toggle.setAttribute('aria-expanded', 'false'); };
+  const allRow = document.createElement('div'); allRow.className = 'poi-all';
+  allRow.innerHTML = `<button type="button" data-all="1">Seleziona tutto</button><button type="button" data-all="0">Deseleziona tutto</button>`;
+  panel.append(allRow);
+  const setAll = on => { for (const c of CATS) { if (on) ctx.poi.active.add(c.id); else ctx.poi.active.delete(c.id); } for (const r of rows.values()) { r.input.checked = on; r.refresh(); } };
+  allRow.querySelector('[data-all="1"]').addEventListener('click', () => setAll(true));
+  allRow.querySelector('[data-all="0"]').addEventListener('click', () => setAll(false));
   for (const c of CATS) {
     const row = document.createElement('div'); row.className = 'poi-row';
     row.innerHTML = `<label class="poi-check"><input type="checkbox" ${ctx.poi.active.has(c.id) ? 'checked' : ''} aria-label="${c.name}"><span class="dot" style="background:${c.color}"></span><span>${c.name}</span><em></em></label><button class="poi-more" aria-expanded="false" aria-label="Elenco ${c.name}">▸</button>`;
