@@ -6,6 +6,7 @@ import { GEO, propMaterial } from '../lib/props-geo.js';
 import { createPhysics } from '../lib/physics.js';
 import { Pieces } from '../lib/debris-pieces.js';
 import { getTracks } from '../lib/tracks.js';
+import { collide, tear, contact, motion, boxInertia } from '../lib/impact.js';
 // Street furniture. Positions come from data/props; only what is near the player exists as instances, one draw call per model.
 // type: [mass kg, momentum in kg m/s that breaks it loose, distance it is drawn from, most at once, posts that stop people [x, z, r]...]
 // Things without posts are light: people push through them and they fall over.
@@ -90,8 +91,8 @@ export async function add(ctx) {
     sign: [[0, .6, .03, .07, 1.2, .07, .35, STEEL], [0, 1.66, .03, .07, .88, .07, .25, STEEL], [0, 2.4, 0, .6, .58, .04, .4, BLUE]] };
   function shatter(o, vx, vz) {
     const parts = PARTS[o.type], cos = Math.cos(o.yaw), sin = Math.sin(o.yaw); if (!parts) return;
-    for (const [x, y, z, w, h, d, m, tint] of parts) { const R = Math.random, X = o.x+x*cos+z*sin, Z = o.z-x*sin+z*cos, k = .45+R()*.35; if (geo.inBuilding(X, Z) || ctx.physics?.crossed(o.x, o.z, X, Z, y)) continue;
-      bits.add(X, y+.01, Z, o.yaw, w, h, d, Math.max(.15, m*o.M.mass), tint || o.tint || WOOD, vx*k+(R()-.5)*1.6, 1+R()*2.2, vz*k+(R()-.5)*1.6); }
+    for (const [x, y, z, w, h, d, m, tint] of parts) { const R = Math.random, X = o.x+x*cos+z*sin, Z = o.z-x*sin+z*cos, k = .85+R()*.3; if (geo.inBuilding(X, Z) || ctx.physics?.crossed(o.x, o.z, X, Z, y)) continue;
+      bits.add(X, y+.01, Z, o.yaw, w, h, d, Math.max(.15, m*o.M.mass), tint || o.tint || WOOD, vx*k+(R()-.5)*1.6, 1+R()*2.2, vz*k+(R()-.5)*1.6); }      // on average the velocity of the whole
   }
   // ---- whatever is in flight (ours, or any body of the shared world) meets the things still standing: they become bodies just before the contact
   function wake(o, incoming) {
@@ -119,20 +120,36 @@ export async function add(ctx) {
     mex = Math.abs(r[0])*b.hx+Math.abs(r[1])*b.hy+Math.abs(r[2])*b.hz; mey = Math.abs(r[3])*b.hx+Math.abs(r[4])*b.hy+Math.abs(r[5])*b.hz; mez = Math.abs(r[6])*b.hx+Math.abs(r[7])*b.hy+Math.abs(r[8])*b.hz;
     M1 = b; around(b.px, b.pz, Math.max(mex, mez)+.3+ms*.09, meet);
   };
-  // ---- vehicles that nobody announces (traffic, cars sliding after a crash) run into the light things on their way
-  const cars = []; let V = null, vfx = 0, vfz = 0, vsp = 0;
+  // ---- vehicles run into what stands: one exchange of momentum (lib/impact.js) when the outline reaches it
+  const cars = []; let V = null, veh = null, vfx = 0, vfz = 0, vsp = 0, vdt = 0;
+  // a vehicle against a standing prop: nothing happens below the momentum that breaks it loose; anchored things also take
+  // energy out of the blow. Returns false if it stays where it is.
+  function ram(o, v, m) {
+    if (o.state >= 3 || o.hold >= INF || o.state === 1 && !o.armed || !o.M.mass) return false;
+    const c = motion(v, m), C = contact(v, o.x, o.z), H = o.M.box.max.y*o.s, r = Math.min(o.M.r*o.s, .5), vn = c.x*C.nx + c.z*C.nz; if (vn <= 0 || v.t.mass*vn < o.hold) return false;
+    const mass = o.M.mass, B = o.M.box, hx = (B.max.x-B.min.x)/2, hy = (B.max.y-B.min.y)/2, hz = (B.max.z-B.min.z)/2, I = boxInertia(mass, hx, hy, hz);
+    if (o.posts || o.hold > 100) tear(v, m, C.nx, C.nz, C.px, C.pz, o.hold*1.5);
+    // the contact is on the face of the prop turned towards the vehicle, at bumper height
+    const px = Math.max(o.x-r, Math.min(o.x+r, C.px)), pz = Math.max(o.z-r, Math.min(o.z+r, C.pz)), y = Math.min(.5, H), cy = o.M.box.max.y*o.s/2;
+    const j = collide(v, m, { mass, I, x: o.x, y: cy, z: o.z, vx: 0, vy: 0, vz: 0, wx: 0, wy: 0, wz: 0 }, C.nx, C.nz, px, y, pz); if (!j) return false;
+    const rx = px-o.x, ry = y-cy, rz = pz-o.z, k = w => Math.max(-25, Math.min(25, w/I));
+    return knock(o, j.x/mass, j.z/mass, v.t.mass*vn, j.y/mass, { x: k(ry*j.z - rz*j.y), y: k(rz*j.x - rx*j.z), z: k(rx*j.y - ry*j.x) });
+  }
   const runOver = (o) => {
-    if (o.state >= 3 || o.state === 1 && !o.armed || o.M.mass === 0) return; const loose = V.ref?.mode === 1; if (!loose && (o.hold > 100 || vsp < 2)) return; if (o.state === 2 && vsp < 2.5) return;
-    const x = o.x-V.x, z = o.z-V.z, u = x*vfx+z*vfz, w = x*vfz-z*vfx, pad = Math.min(o.M.r*o.s, .4)*.7; if (Math.abs(w) > (V.hw || .8)+pad || u < -(V.hl || 1.5)-pad || u > (V.hl || 1.5)+pad+vsp*.05) return;
-    I = V; const n = I.mass; I.mass = V.kind === 'bus' || V.kind === 'tram' ? 9000 : V.kind === 'moto' ? 220 : 1200; strike(o, x, z); I.mass = n;
+    if (o.state >= 3 || o.state === 1 && !o.armed || o.state === 2) return;      // lying things: lib/lying.js
+    const lane = veh && !veh.mode; if (lane && (o.hold > 100 || vsp < 2)) return;
+    const x = o.x-V.x, z = o.z-V.z, u = x*vfx+z*vfz, w = x*vfz-z*vfx, pad = Math.min(o.M.r*o.s, .4)*.7; if (Math.abs(w) > (V.hw || .8)+pad || u < -(V.hl || 1.5)-pad || u > (V.hl || 1.5)+pad+vsp*vdt) return;
+    if (o.M.mass === 0 || !veh) { I = { vx: V.vx, vz: V.vz, mass: V.kind === 'bus' || V.kind === 'tram' ? 9000 : V.kind === 'moto' ? 220 : 1200 }; strike(o, x, z); return; }
+    ram(o, veh, V);
   };
-  function traffic(x, z) {
-    ctx.movers.near(x, z, 60, cars); for (const m of cars) { if (m.hidden || m.fade === 0 || m.ref === 'player' || m.kind === 'ped' || m.kind === 'bike') continue; vsp = Math.hypot(m.vx || 0, m.vz || 0); if (vsp < 1.2) continue;
+  function traffic(x, z, dt) {
+    vdt = Math.min(dt, .05);
+    ctx.movers.near(x, z, 60, cars); for (const m of cars) { const mine = m.ref === 'player'; if (m.hidden || m.fade === 0 || m.kind === 'ped' || m.kind === 'bike' && !mine) continue; vsp = Math.hypot(m.vx || 0, m.vz || 0); if (vsp < 1.2) continue;
       // forward = direction of travel; the box is the vehicle's own length along it
-      V = m; vfx = m.vx/vsp; vfz = m.vz/vsp; around(m.x, m.z, (m.hl || 1.5)+.6, runOver); }
+      V = m; veh = mine ? m.veh || ctx.traffic?.driving?.v : m.ref?.t ? m.ref : null; vfx = m.vx/vsp; vfz = m.vz/vsp; around(m.x, m.z, (m.hl || 1.5)+.6, runOver); }
   }
   // knock a prop loose with a velocity; returns false when it is too heavy or already flying
-  function knock(o, vx, vz, power, up) {
+  function knock(o, vx, vz, power, up, spin) {
     if (o.state >= 3 || o.hold >= INF || o.state === 1 && !o.armed) return false; const M = o.M, sp = Math.hypot(vx, vz), k = hash(o.x+sp, o.z); if (!o.home) o.home = [o.x, o.z];
     const fragile = /^(box|crate|flowers|chair|menu|cone|sign)$/.test(o.type);
     if (fragile && power > Math.max(240, o.hold * 3.2) && sp > 4) {
@@ -142,9 +159,10 @@ export async function add(ctx) {
       chips.dust(o.x, o.z, vx, vz, 5); ctx.bus.emit('propbreak', { x: o.x, z: o.z, type: o.type, speed: sp }); return true;
     }
     const lift = up ?? Math.min(4.5, .6+sp*.16), tall = M.box.max.y, w = Math.min(9, sp/Math.max(.5, tall)*1.1), sx = vz/(sp || 1)*w+(k-.5)*2, sy = (k-.5)*7*Math.min(1, sp/4), sz = -vx/(sp || 1)*w+(hash(o.z, sp)-.5)*2;
+    const ax = spin ? spin.x : sx, ay = spin ? spin.y : sy, az = spin ? spin.z : sz;
     let b = null; if (o.armed) for (const q of phys.bodies) if (q.on && q.o === o) b = q;
-    if (b?.rb) { b.rb.setLinvel({ x: vx, y: lift, z: vz }, true); b.rb.setAngvel({ x: sx, y: sy, z: sz }, true); b.vx = vx; b.vy = lift; b.vz = vz; }
-    else { b = phys.add(o, M.box, M.mass, vx, lift, vz, sx, sy, sz, BODY[o.type]); o.state = 1; M.live++; canopy(o, b); }
+    if (b?.rb) { b.rb.setLinvel({ x: vx, y: lift, z: vz }, true); b.rb.setAngvel({ x: ax, y: ay, z: az }, true); b.cap = Math.max(b.cap, Math.hypot(vx, lift, vz)+3); b.vx = vx; b.vy = lift; b.vz = vz; }
+    else { b = phys.add(o, M.box, M.mass, vx, lift, vz, ax, ay, az, BODY[o.type]); o.state = 1; M.live++; canopy(o, b); }
     o.armed = false; block(o, false); flush(M); shadowT ||= .15;
     const c = o.tint; chips.burst(o.x, o.z, Math.min(1, tall*.5), vx, vz, Math.min(10, 2+sp*.7*(M.mass > 8 ? 1 : .5)), M.type === 'crate' ? 3 : M.type === 'flowers' || M.type === 'planter' ? 2 : M.type === 'box' ? 1 : 0, c); if (power > 200) chips.dust(o.x, o.z, vx, vz, 4);
     sound.x = o.x; sound.z = o.z; sound.type = M.type; sound.speed = sp; ctx.bus.emit('propbreak', sound); return true;
@@ -152,8 +170,8 @@ export async function add(ctx) {
   function around(x, z, r, f) { for (let i = Math.floor((x-r)/CELL); i <= Math.floor((x+r)/CELL); i++) for (let j = Math.floor((z-r)/CELL); j <= Math.floor((z+r)/CELL); j++) { const l = cells.get(i*8192+j); if (l) for (const o of l) { const dx = o.x-x, dz = o.z-z, q = r+o.r; if (dx*dx+dz*dz < q*q) f(o, dx, dz); } } }
   let I = null; const strike = (o, dx, dz) => {
     const sp = Math.hypot(I.vx, I.vz); if (o.state >= 3) return; if (o.M.mass === 0) { if ((I.mass || 80)*sp > 1600 && sp > 3) { o.home ||= [o.x, o.z]; o.state = 3; o.t = 0; o.lying = true; down.push(o); flush(o.M); shadowT ||= .5; chips.burst(o.x, o.z, .5, I.vx*.4, I.vz*.4, 16, 2, null); } return; } const p = (I.mass || 80)*sp; if (o.state !== 2 && p < o.hold) return;
-    const share = Math.min(1.05, 1.5*(I.mass || 80)/((I.mass || 80)+o.M.mass)), d = Math.hypot(dx, dz) || 1, side = .18*sp, a = share*(.75+hash(o.x, sp)*.35); knock(o, Math.max(-24, Math.min(24, I.vx*a+dx/d*side)), Math.max(-24, Math.min(24, I.vz*a+dz/d*side)), p); };
-  ctx.bus.on('impact', e => { I = e; around(e.x, e.z, e.r || 1, strike); });
+    const share = 1.25*(I.mass || 80)/((I.mass || 80)+o.M.mass), d = Math.hypot(dx, dz) || 1, side = .18*sp, a = share*(.75+hash(o.x, sp)*.35); knock(o, I.vx*a+dx/d*side, I.vz*a+dz/d*side, p); };
+  ctx.bus.on('impact', e => { if (e.veh) return; I = e; around(e.x, e.z, e.r || 1, strike); });      // vehicles settle their own, in traffic()
   // ---- shared with the other layers
   const out = []; let oo = null; const collect = o => { if (o.state === 0 && (o.posts || o.M.mass >= 60)) oo.push(o); };
   const seats = []; let so = null; const seat = o => { if (o.state === 0 && (o.type === 'chair' || o.type === 'bench')) so.push(o); };
@@ -162,7 +180,7 @@ export async function add(ctx) {
     seatsNear(x, z, r, list = seats) { list.length = 0; so = list; around(x, z, r, seat); return list; },      // benches and chairs still standing; people sit facing yaw
     knock,
     near(x, z, r, list = []) { list.length = 0; around(x, z, r, o => list.push(o)); return list; },     // every record, whatever its state
-    hit(o, vx, vz, power) { if (!o || o.state !== 0 || o.hold >= INF || power < o.hold) return false; const k = Math.min(.95, power / (Math.max(1, o.mass) * Math.max(1, Math.hypot(vx, vz)))); return knock(o, vx*k, vz*k, power); },
+    hit(o, vx, vz, power, v) { if (!o || o.state !== 0 || o.hold >= INF || power < o.hold) return false; if (v?.t) return ram(o, v, v.m); const k = Math.min(.95, power / (Math.max(1, o.mass) * Math.max(1, Math.hypot(vx, vz)))); return knock(o, vx*k, vz*k, power); },
     // Rack bicycles reserve the existing prop, then hand it to the traffic layer. The reservation survives tile rebakes.
     bikesNear(x, z, r, list = []) { list.length = 0; around(x, z, r, o => { if (o.type === 'bike' && o.state === 0) list.push(o); }); return list; },
     takeBike(o) { if (!o || o.type !== 'bike' || o.state !== 0) return false; o.state = 4; block(o, false); flush(o.M); shadowT ||= .5; return true; },
@@ -182,7 +200,7 @@ export async function add(ctx) {
     if (jobs.length) { const t0 = performance.now(); let n = jobs.length; while (n-- > 0 && performance.now()-t0 < 1.2) { const j = jobs.shift(), r = j.next(); if (!r.done) r.value ? jobs.push(j) : (jobs.unshift(j), n++); } }
     if (high) { if (fx !== 1e9) { fx = 1e9; for (const M of models) M.mesh.visible = false; } } else if (dirty && !jobs.length || Math.hypot(x-fx, z-fz) > 9) { dirty = false; fx = x; fz = z; refill(x, z); }
     if (walk && !ctx.driver && dt > 0) { const dx = P.x-px, dz = P.z-pz, L = Math.hypot(dx, dz); landed = lift0 > .25 && P.lift === 0 ? 1 : 0; lift0 = P.lift; pace = L/dt; if (pace < 16 && (L > 1e-4 || landed)) { vx1 = L ? dx/L : 0; vz1 = L ? dz/L : 0; around(P.x, P.z, .4, push); } px = P.x; pz = P.z; }
-    if (!high) traffic(x, z);
+    if (!high) traffic(x, z, dt);
     if (phys.count) { phys.step(dt); for (const b of phys.bodies) { if (!b.on || !b.rb) continue; const o = b.o;
         if (o.armed && (Math.hypot(b.vx, b.vy, b.vz) > .35 || Math.abs(b.r[4]) < .985 && !o.m)) { o.armed = false; shadowT ||= .3; sound.x = b.px; sound.z = b.pz; sound.type = o.type; sound.speed = Math.hypot(b.vx, b.vz); if (sound.speed > 1) ctx.bus.emit('propbreak', sound); }
         if (b.top && b.cr < 1.4) { const gap = ctx.physics.wallGap(b.px + b.r[1]*(2.32-b.oy), b.pz + b.r[7]*(2.32-b.oy), 1.6)-.08; if (gap > b.cr+.04) { b.top.setRadius(b.cr = Math.min(1.4, b.cr+dt*3)); o.open = b.cr/1.4; if (o.M.slots?.[o.slot] === o) { o.M.iv.array[o.slot*4+3] = -o.open; o.M.iv.needsUpdate = true; } } } } }
