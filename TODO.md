@@ -27,6 +27,7 @@ Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/b
 - [ ] **Fisica ragionevole** per umani, veicoli e props.
 - [ ] **Distruzione degli edifici (più avanti)**: sbattendo con l'auto/mezzi non deve uscire solo una texture diversa, ma deve modificarsi il modello 3D dell'edificio nel mondo (brecce/buchi, mattoni e calcinacci che cadono, parti mancanti, polvere e detriti, danno persistente).
 - [ ] **Colonne dei portici distruttibili**: sbattendoci con l'auto si possono abbattere/scheggiare, ma sono più dure del resto (soglia di rottura più alta, più danno all'auto); poi cadono/restano a terra.
+- [ ] **Alberi distruttibili**: anche gli alberi devono poter essere distrutti/abbattuti, con diversi gradi di distruzione (rami/chioma che cadono, tronco spezzato, ceppo, ecc.); stesso blocco/task delle colonne dei portici distruttibili.
 - [x] **Cartelli con i nomi di vie e piazze distruggibili**: come semafori, lampioni e fermate; se investiti si piegano/cadono e non ostacolano più.
 - [ ] **Pali del filobus e fili**: se si rompono abbastanza pali del filobus, i fili cadono e i filobus si staccano (perdono il contatto dalla linea, si fermano o vanno a batteria, ecc.).
 - [ ] **Ragionare su quali altre app aggiungere** al telefono.
