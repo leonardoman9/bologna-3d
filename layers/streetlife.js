@@ -7,6 +7,7 @@ import { createPhysics } from '../lib/physics.js';
 import { Pieces } from '../lib/debris-pieces.js';
 import { getTracks } from '../lib/tracks.js';
 import { collide, tear, contact, motion, boxInertia } from '../lib/impact.js';
+import { clear } from '../lib/unstick.js';
 // Street furniture. Positions come from data/props; only what is near the player exists as instances, one draw call per model.
 // type: [mass kg, momentum in kg m/s that breaks it loose, distance it is drawn from, most at once, posts that stop people [x, z, r]...]
 // Things without posts are light: people push through them and they fall over.
@@ -62,9 +63,11 @@ export async function add(ctx) {
     const a = M.iv.array, k = i*4, c = o.tint; if (c) { a[k] = c.r; a[k+1] = c.g; a[k+2] = c.b; } else if (M.mass === 0) { a[k] = .85+hash(o.z, o.x)*.4; a[k+1] = o.v; a[k+2] = hash(o.x, o.z); } else a[k] = a[k+1] = a[k+2] = 1; a[k+3] = o.open < 1 ? -o.open : o.v;
   }
   function flush(M) { let n = 0; M.slots ||= []; M.slots.length = 0; for (const o of M.list) if (o.state < 3 && o.state !== 1 && n < M.cap) { M.slots[n] = o; write(M, n++, o); } M.n = n; for (const o of M.list) if (o.state === 1 && n < M.cap) { write(M, n, o); M.slots[n] = o; o.slot = n++; } M.mesh.count = n; M.mesh.visible = n > 0; M.full = true; M.mesh.instanceMatrix.clearUpdateRanges(); M.mesh.instanceMatrix.needsUpdate = M.iv.needsUpdate = true; }
+  // a bicycle that the data puts into a wall is left out, rather than shown half inside it
+  const fit = o => { o.checked = true; if (!clear(geo, o.x, o.z, o.yaw, { hw: .25, hl: .8 })) { o.state = 4; block(o, false); } };
   function refill(x, z) {
     const lq = ctx.quality, f = lq === 2 ? 1 : lq === 1 ? .6 : .35; for (const M of models) { M.list.length = 0; M.n = 0; M.cap = Math.ceil(M.max*f); M.far = M.reach*(lq === 2 ? 1 : .65); } const R = 230, c0 = Math.floor(x/CELL), d0 = Math.floor(z/CELL), n = Math.ceil(R/CELL);
-    for (let ring = 0; ring <= n; ring++) for (let i = -ring; i <= ring; i++) for (let j = -ring; j <= ring; j += Math.abs(i) === ring ? 1 : ring*2 || 1) { const l = cells.get((c0+i)*8192+d0+j); if (!l) continue; for (const o of l) { const M = o.M; if (o.state < 3 && M.list.length < M.cap && Math.max(Math.abs(o.x-x), Math.abs(o.z-z)) < M.far) M.list.push(o); } }   // nearest rings first, so a full model loses only its farthest copies
+    for (let ring = 0; ring <= n; ring++) for (let i = -ring; i <= ring; i++) for (let j = -ring; j <= ring; j += Math.abs(i) === ring ? 1 : ring*2 || 1) { const l = cells.get((c0+i)*8192+d0+j); if (!l) continue; for (const o of l) { const M = o.M; if (o.type === 'bike' && !o.checked && o.state === 0 && ctx.tiles.ready(o.x, o.z)) fit(o); if (o.state < 3 && M.list.length < M.cap && Math.max(Math.abs(o.x-x), Math.abs(o.z-z)) < M.far) M.list.push(o); } }   // nearest rings first, so a full model loses only its farthest copies
     for (const M of models) flush(M);
   }
   const rehome = (o, x, z) => { const a = cellKey(o.x, o.z), b = cellKey(x, z); o.x = x; o.z = z; if (a === b) return; const l = cells.get(a); l.splice(l.indexOf(o), 1); const m = cells.get(b); m ? m.push(o) : cells.set(b, [o]); };
