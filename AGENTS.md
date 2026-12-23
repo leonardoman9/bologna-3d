@@ -1,0 +1,65 @@
+# AGENTS.md — istruzioni per gli agenti che lavorano su Bologna in 3D
+
+Questo file vale per qualsiasi agente (Claude, Codex, OpenCode o altri) che lavora su questa repo.
+
+## 1. Prima di tutto: leggi i documenti
+
+All'inizio di **ogni** sessione, prima di modificare qualsiasi cosa, leggi in quest'ordine:
+
+1. **`TODO.md`** — la lista delle richieste aperte, le priorità, le cose già fatte/pubblicate e quelle scartate. È la fonte di verità su *cosa* bisogna fare.
+2. **`README.md`** — come lanciare il progetto, comandi, struttura, come sviluppare, test e rigenerare i dati.
+3. **`NOTES.md`** — coordinate, formato dei dati, terrain, preferenze del proprietario.
+4. **`CONTRACT.md`** — interfacce condivise tra i layer, eventi, budget di prestazioni e stile.
+
+## 2. Come agire con il TODO
+
+- **Leggi `TODO.md` a ogni nuova sessione e prima di ogni blocco di lavoro.** Non improvvisare richieste che non siano tracciate: se l'utente chiede una cosa nuova, aggiungila a `TODO.md` prima di iniziare.
+- La sezione **“Da fare per PRIMA da Claude”** va eseguita per prima dalla sessione principale di Claude (es. *Scaravilli di notte*): gli altri agenti non la toccano salvo richiesta esplicita dell'utente.
+- Scegli le voci in base a ciò che chiede l'utente; se non specificato, parti dalle voci più semplici/rapide e procedi a blocchi piccoli e pubblicabili.
+- Quando finisci una voce: segnala `[x]` in `TODO.md` (o `[~]` se è in stage ma non ancora pubblicata) e aggiorna la nota con i file toccati. Aggiungi nuove voci emerse durante il lavoro.
+- Non segnare `[x]` senza aver testato e pubblicato su `main`.
+- Le voci già pubblicate restano in `TODO.md` come storico; non cancellarle senza motivo.
+- **Non fare** le voci marcate come scartate o riservate ad altri agenti.
+
+## 3. Workflow di sviluppo e pubblicazione
+
+- **Stage:** lavora in `/private/tmp/bologna-work/stage` e servila con `PORT=8150 python3 tools/serve.py` (http://127.0.0.1:8150/).
+- **Main:** la copia pubblicata è `/Users/leonardomannini/bologna-3d` (http://127.0.0.1:8017/).
+- **Testa sempre in stage** con Playwright/Chrome headless: caricamento senza errori in console, comportamento atteso, fps ragionevoli. Usa gli helper esistenti in `/private/tmp/bologna-work/test/` quando utili.
+- **Pubblica solo dopo che i test passano:** `rsync -a /private/tmp/bologna-work/stage/ /Users/leonardomannini/bologna-3d/` (senza `--delete`, per non cancellare `README.md`/`TODO.md`/`AGENTS.md`/`.git`). Verifica la copia su `:8017`.
+- **Allinea sempre lo stage a main** dopo la pubblicazione e aggiorna `TODO.md` in entrambi.
+- **GitHub:** la repo è `https://github.com/leonardoman9/bologna-3d` (branch `main`). Dopo ogni pubblicazione fai commit e push anche dei file di documentazione (`TODO.md`, `README.md`, `AGENTS.md`):
+  ```sh
+  cd /Users/leonardomannini/bologna-3d
+  git add -A && git commit -m "..." && git push origin main
+  ```
+  Commit piccoli, messaggio in inglese che descrive il blocco.
+- Non pubblicare mai modifiche non testate né rompere `main`.
+
+## 4. Regole del progetto
+
+- **Nessuna dipendenza esterna**: solo Three.js in `vendor/`, librerie locali e campioni in `sounds/`; niente CDN o asset remoti a runtime.
+- **Grafica procedurale** e di qualità: niente modellini rozzi/sbrigativi; l'utente rifiuta i modelli brutti. I monumenti devono stare sui footprint OSM reali e non duplicare edifici generici.
+- **Layer opzionali:** ogni layer in `layers/` esporta `async add(ctx)` e può restituire `update(dt, now)`; se un layer “vivo” fallisce, la mappa deve continuare a funzionare. Usa `ctx.x?.y`.
+- **Terreno:** i layer lavorano in coordinate piatte (`y` = altezza dal suolo locale); `lib/terrain.js` alza gli shader. Materiali camera-attached/particelle: `material.userData.noTerrain = true`.
+- **Coordinate:** metri da Piazza Maggiore (44.4938, 11.3430); `x` est, `z` sud, `y` su; `yaw 0` guarda a nord.
+- **Firefox/Zen:** mai usare il pointer lock (blocca il mouse a livello di sistema); `Esc` deve sempre liberare il mouse/chiudere i pannelli.
+- **Test utente:** l'utente parla italiano, è sintetico e vuole implementazioni funzionanti, verificate e già sincronizzate su main; indica sempre cosa testare e dove (`http://127.0.0.1:8017/`, Cmd+Shift+R).
+- **Crediti obbligatori:** mantieni `© OpenStreetMap contributors` (ODbL) e i crediti DTM (CC BY 4.0) e `sounds/CREDITS.txt`.
+- **Prestazioni:** rispetta i budget in `CONTRACT.md` (instancing, geometrie unite, niente allocazioni per frame, nessun ridisegno ombre dell'intera città per frame).
+- **Rigenerazione dati:** segui `README.md` (build-city → build-props → build-transit → build-roadgraph → build-crowd → terrain → patch). Dopo ogni rebuild esegui le patch idempotenti (`patch-montagnola`, `patch-scaravilli`, `patch-cuore`).
+
+## 5. Cosa non fare
+
+- Non rubare il lavoro riservato alla sessione principale di Claude (in particolare *Scaravilli di notte*).
+- Non fare *Scaravilli di notte* da altri agenti salvo richiesta esplicita.
+- Non cancellare file di altri agenti/utenti senza averli ispezionati; non usare `rsync --delete` verso main.
+- Non lasciare la console con errori/warning nuovi, non lasciare TODO non aggiornato, non lasciare modifiche solo in stage senza dirlo all'utente.
+
+## 6. Stato tecnico da conoscere
+
+- Densità veicoli/persone: `lib/density.js`, menu in `layers/controls.js` (4 livelli, minimi garantiti attorno al giocatore).
+- Ciclo giorno/notte: `layers/sky.js`, 10 minuti di giorno + 10 di notte (`DAY_SECONDS = NIGHT_SECONDS = 600`).
+- Rompibili: semafori (`lib/signals.js`), lampioni (`layers/effects.js`), fermate/pensiline/totem/pali filobus (`lib/transit-fixed.js`), cartelli con nomi di vie (`layers/signs.js`); collisione auto in `lib/driving.js` (`post.pole`, `post.lamp`, `post.stopHit`, `post.wireHit`, `post.signHit`).
+- Niente pop visibile: `lib/vehicles-ai.js` (`seen`, regole di despawn/spawn) e `layers/people.js` (fade invece di drop a vista).
+- UI: legenda comandi rapidi in alto a destra (`#quickhelp` in `layers/controls.js`), niente barra strumenti in basso; menu con Esc.
