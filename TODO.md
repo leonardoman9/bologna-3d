@@ -2,6 +2,10 @@
 
 Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/bologna-3d`), quelle `[~]` sono in stage e vanno testate/pubblicate.
 
+## Da fare per PRIMA da Claude (sessione principale, al riavvio 18:10)
+
+- [ ] **Scaravilli di notte** (dopo le 23, angolo nord-ovest): dj set techno, 4-5 casse grandi, musica techno vera (royalty free), folla che balla, stand per comprare alcolici (vanno in inventario). Era già iniziato da Claude: tracce CC0 in `scratchpad/dl/oga/` (`deep.ogg` S31 "Going Deep", 135 bpm, ~100 s, ~2 MB — la migliore; `tunnel.ogg`, `sewer.ogg`, `technogeek.mp3`...), helper audio posizionale `ctx.audio.music(url, x, z, reach)` già in `layers/audio.js` (non ancora usato), piazza/portici in `lib/places-scaravilli.js`, inventario/Bag e cibo/bevande in mano già pronti. Da fare: copiare la traccia in `sounds/` + crediti, scena DJ/casse/LED, folla che balla, stand alcolici → Bag, attivazione dopo le 23, test.
+
 ## In corso / richieste già fatte in precedenza
 
 - [x] **Densità di veicoli e persone**: 4 livelli (Bassa / Media / Alta / Elevata) in Menu → Impostazioni, con salvataggio in `localStorage` (`layers/controls.js`, `lib/density.js`).
@@ -54,6 +58,3 @@ Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/b
 - [ ] Piazza Verdi: persona ferma in strada che blocca il traffico (verificare se ancora presente).
 - [ ] Memoriale Shoah: rifiniture se necessarie (già pubblicato).
 
-## Scartato / non fare
-
-- ~~Scaravilli di notte (dj set techno, casse, folla, stand alcolici)~~ — su richiesta dell'utente: **non farlo**.
