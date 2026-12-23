@@ -49,15 +49,31 @@ export async function add(ctx) {
   }
   // Manual driving of a bus or tram: T near a vehicle takes the wheel, E gets out. A bus left off its line stays parked where it was left.
   const releaseTransit = v => {
-    v.abandoned = false; v.occupied = false; v.manual = false; v.manualPose = null; v.force = 0; v.wait = -1; v.open = 0; v.exchanged = false; v.stuck = 0;
+    v.abandoned = false; v.dead = false; v.occupied = false; v.manual = false; v.manualPose = null; v.force = 0; v.wait = -1; v.open = 0; v.exchanged = false; v.stuck = 0;
     let n = v.r.stops.findIndex(s => s.s > v.s + .5); v.next = n < 0 ? v.r.stops.length - 1 : n;
   };
   const manual = new ManualTransit(ctx, pose, releaseTransit);
   const doorAt = (v, i, d, out) => { const q = v.r.type.sec[i], e = v.sec[i], f = q.flip ? -1 : 1, c = Math.cos(e.yaw), s = Math.sin(e.yaw), lx = d.side * f * (M[q.m].W / 2 + out), lz = d.z * f; D.x = e.x + c*lx + s*lz; D.z = e.z - s*lx + c*lz; D.yaw = e.yaw; D.side = d.side * f; D.along = (q.a + q.b) / 2 + lz; return D; };
   function spawn(r, k, key, t) {
     r.place(t - (late.get(key) || 0), O); r.point(O.s, A); for (const o of list) if (Math.hypot(o.sec[0].x - A.x, o.sec[0].z - A.z) < 16 && Math.abs(wrap(o.sec[0].yaw - r.yaw(O.s))) < .8) return;
-    const T = r.type, v = { r, k, key, s: O.s, v: O.v, next: O.next, wait: O.at ? O.wait : -1, open: O.at && O.wait > 2 ? 1 : 0, gap: 1e9, gv: 0, red: 1e9, stuck: 0, patience: 14, force: 0, over: 0, near: false, d: 0, tick: key % 12, n: 0, load: 0, seed: key * 13 % 9973, exchanged: !!O.at, sec: T.sec.map((q, i) => ({ i: 0, j: 0, x: 0, z: 0, yaw: 0, dx: 0, dz: 0, ax: 0, az: 0, m: { x: 0, z: 0, yaw: 0, hw: T.w / 2, hl: (q.b - q.a) / 2, vx: 0, vz: 0, kind: T.tram ? 'tram' : 'bus', ref: null } })) };
-    v.load = Math.round(T.cap * crowd(ctx.time) * (.35 + rnd(v.seed) * .6)); pose(v); for (const e of v.sec) { e.m.ref = v; ctx.movers?.add(e.m); } live.set(key, v); list.push(v);
+    const T = r.type, dead = lost(r, O.s); if (dead) { let n = 0; for (const o of list) if (o.dead && Math.hypot(o.sec[0].x - A.x, o.sec[0].z - A.z) < 80) n++; if (n > 1) return; }   // do not pile up under a fallen line
+    const v = { r, k, key, s: O.s, v: O.v, next: O.next, wait: O.at ? O.wait : -1, open: O.at && O.wait > 2 ? 1 : 0, gap: 1e9, gv: 0, red: 1e9, stuck: 0, patience: 14, force: 0, over: 0, near: false, d: 0, tick: key % 12, n: 0, load: 0, seed: key * 13 % 9973, exchanged: !!O.at, sec: T.sec.map((q, i) => ({ i: 0, j: 0, x: 0, z: 0, yaw: 0, dx: 0, dz: 0, ax: 0, az: 0, m: { x: 0, z: 0, yaw: 0, hw: T.w / 2, hl: (q.b - q.a) / 2, vx: 0, vz: 0, kind: T.tram ? 'tram' : 'bus', ref: null } })) };
+    v.load = Math.round(T.cap * crowd(ctx.time) * (.35 + rnd(v.seed) * .6)); pose(v); for (const e of v.sec) { e.m.ref = v; ctx.movers?.add(e.m); } live.set(key, v); list.push(v); if (dead) lose(v, true);
+  }
+  // ---- fallen wires (lib/wires-fall.js): a trolleybus or tram that reaches them loses the line, coasts and stands there
+  function lost(r, s) {                      // is the line lying in the street where this one takes its power?
+    const T = r.type; if (!(T.trolley || T.tram) || !wires.net.deadCount) return false; const at = s - (T.tram ? 17 : 16), y = r.yaw(at); r.point(at, B); return wires.net.dead(B.x, B.z, -Math.sin(y), -Math.cos(y));
+  }
+  function lose(v, quiet) {
+    v.dead = true; if (quiet) v.v = 0; if (!v.r.type.trolley) return;
+    if (quiet) { v.poles = { on: false, x: 0, z: 0, rods: [0, 1].map(() => ({ yaw: 0, wy: 0, el: .03, we: 0, len: 6.4 })), broken: [] }; v.dewired = true; }   // appeared like this: no sparks
+    else { manual.poles(v, 0); manual.dewire(v); }
+  }
+  function coast(v, dt) {
+    if ((v.tick += dt * 60) > 12) { v.tick = 0; look(v); }
+    const near = v.gap < 6 || v.red < 6; v.gap = Math.max(0, v.gap - (v.v - v.gv) * dt); v.red -= v.v * dt;
+    v.v = Math.max(0, v.v - (near ? 4.5 : 1.1) * dt); v.s = Math.min(v.r.end, v.s + v.v * dt);
+    v.wait = v.v < .05 ? 30 : -1; v.open = clamp(v.open + (v.wait > 0 ? dt : -dt) / 1.1, 0, 1); pose(v);   // once stopped the doors open and stay open
   }
   function remove(v) { const t = clock - departure(v.r, v.k); late.set(v.key, clamp(t - v.r.time(v.s) - (v.wait > 0 ? v.r.stops[v.next].wait - v.wait : 0), 0, 900)); if (late.size > 300) late.delete(late.keys().next().value); for (const e of v.sec) ctx.movers?.remove(e.m); live.delete(v.key); const i = list.indexOf(v); list[i] = list[list.length-1]; list.pop(); }
   function scan(r, range) {                  // which trips of this route are near enough to exist?
@@ -69,7 +85,7 @@ export async function add(ctx) {
     const r = v.r, reach = 14 + v.v * v.v / 1.6, w = r.type.w / 2 + .3; v.gap = 1e9; v.gv = 0; v.red = 1e9; r.point(v.s + reach / 2, A); ctx.movers?.near(A.x, A.z, reach / 2 + 16, near); const p = ctx.player, walk = ctx.mode === 'walk' && !ctx.driver;
     for (let d = .6; d < reach && v.gap > 1e8; d += 1.6) { r.point(v.s + d, A, v.sec[0].i); if (walk && Math.hypot(p.x - A.x, p.z - A.z) < w + .08) { v.gap = d - .6; v.gv = 0; v.player = true; break; }
       for (const o of near) { if (o.ref === v) continue; const dx = A.x - o.x, dz = A.z - o.z, c = Math.cos(o.yaw), s = Math.sin(o.yaw), lx = Math.abs(dx*c - dz*s), lz = Math.abs(dx*s + dz*c); if (lx > o.hw + w * .82 || lz > o.hl + .5) continue; if ((o.kind === 'ped' && lx > o.hw + w * .7) || (o.kind === 'car' && lx > o.hw + w * .55 && o.vx*o.vx + o.vz*o.vz < .1)) continue;   // squeeze past what is badly parked
-        const e = v.sec[0]; v.gap = Math.max(0, d - .8); v.gv = Math.max(0, o.vx * e.dx + o.vz * e.dz); v.ped = o.kind === 'ped' ? o : null; v.patience = o.kind === 'ped' ? 25 : o.ref?.r && Math.cos(o.yaw - e.yaw) > .6 ? 70 : 7; v.player = false; break; } }
+        const e = v.sec[0]; v.gap = Math.max(0, d - .8); v.gv = Math.max(0, o.vx * e.dx + o.vz * e.dz); v.ped = o.kind === 'ped' ? o : null; v.patience = o.ref?.r && o.ref.dead ? 1e9 : o.kind === 'ped' ? 25 : o.ref?.r && Math.cos(o.yaw - e.yaw) > .6 ? 70 : 7; v.player = false; break; } }
     if (ctx.signals?.state && v.d < 320) {  // state() tells the next light within some distance; the stop line is where it stops answering
       const e = v.sec[0]; r.point(v.s, A); const st = ctx.signals.state(A.x, A.z, e.yaw); if (st === 'red' || (st === 'amber' && v.v < 6)) { let d = 0; while (d < 54) { d += 3; r.point(v.s + d, A, e.i); if (!ctx.signals.state(A.x, A.z, r.yaw(v.s + d))) break; } if (d > 4) v.red = d - 4; } }
   }
@@ -82,6 +98,7 @@ export async function add(ctx) {
   const queue = []; const setTimeoutish = (s, f) => queue.push([s, f]);      // follows the simulation clock, so a paused tab stays consistent
 
   function drive(v, dt) {
+    if (v.dead) return coast(v, dt); if (v.tick + dt * 60 > 12 && lost(v.r, v.s)) lose(v);
     const r = v.r, st = r.stops[v.next], ctxStop = net.stops[st.id], last = v.next === r.stops.length - 1;
     if (v.wait >= 0) {                       // at a stop
       v.v = 0; v.wait -= dt; const mine = ride && ride.v === v; if (!v.exchanged && v.open > .8) { v.near ? exchange(v) : (v.exchanged = true); }
@@ -102,7 +119,7 @@ export async function add(ctx) {
     const r = v.r, T = r.type, e0 = v.sec[0], cam = camera.position, mine = ride && ride.v === v, i0 = v.sec.length >> 1; v.d = Math.hypot(v.sec[i0].x - cam.x, v.sec[i0].z - cam.z); const D3 = Math.hypot(v.d, cam.y); v.near = D3 < Q.near[ctx.quality]; if (!mine && !inView(v.sec[i0].x, v.sec[i0].z, T.len * .6 + 1)) return; if (D3 > 1500) return;
     const side = T.tram ? net.stops[r.stops[v.next].id].side : 1, close = D3 < Q.doors[ctx.quality], night = ctx.uniforms.uNight.value;
     for (let i = 0; i < v.sec.length; i++) { const e = v.sec[i], q = T.sec[i], m = M[q.m], yaw = q.flip ? e.yaw + Math.PI : e.yaw, len = q.b - q.a; if (D3 < 420) shade.put(e.x, .015, e.z, e.yaw, T.w * 1.55, 1, len * 1.16);
-      if (!v.near) { m.far.put(e.x, 0, e.z, yaw); continue; } m.body.put(e.x, 0, e.z, yaw); m.glass.put(e.x, 0, e.z, yaw); if (q.m === 'pan') { let on = false; for (const w of r.wire) if (w < v.s - 17) on = !on; const y = on ? 1 : .32; panto.put(e.x, on ? 0 : 3.35 * (1 - y), e.z, yaw, 1, y, 1); }
+      if (!v.near) { m.far.put(e.x, 0, e.z, yaw); continue; } m.body.put(e.x, 0, e.z, yaw); m.glass.put(e.x, 0, e.z, yaw); if (q.m === 'pan') { let on = false; for (const w of r.wire) if (w < v.s - 17) on = !on; const y = on && !v.dead ? 1 : .32; panto.put(e.x, 3.35 * (1 - y), e.z, yaw, 1, y, 1); }
       for (const d of m.doors) { const f = q.flip ? -1 : 1, ws = d.side * f, o = ws === side ? v.open : 0; if (!close && !o) { doorLeafs(v, i, d, 0, ws); continue; } doorLeafs(v, i, d, o, ws); }
       if (close) passengers(v, i, e, m, yaw, mine); }
     if (v.near) drive1(v, v.d);
@@ -111,7 +128,7 @@ export async function add(ctx) {
     // destination displays: front, right side, back
     if (D3 < 180) { const m = M[T.sec[0].m], L = T.sec[0].b - T.sec[0].a, y = T.tram ? 2.92 : 2.75, f = L/2 + (T.tram ? -.72 : .0), c = Math.cos(e0.yaw), s = Math.sin(e0.yaw), W = T.w/2 + .012; putSign(e0.x + e0.dx*f, y, e0.z + e0.dz*f, e0.yaw, T.tram ? 1.3 : 1.75, T.tram ? .2 : .28, r.id); const z = T.tram ? .5 : 1.7; for (const k of T.tram ? [1, -1] : [1]) putSign(e0.x + c*W*k + e0.dx*z, T.tram ? 2.62 : 2.62, e0.z - s*W*k + e0.dz*z, e0.yaw - Math.PI/2*k, 1.4, .2, r.id);
       const el = v.sec[v.sec.length-1], ql = T.sec[T.sec.length-1], g = (ql.b - ql.a)/2 + (T.tram ? -.72 : .035); putSign(el.x - el.dx*g, T.tram ? 2.92 : 2.62, el.z - el.dz*g, el.yaw + Math.PI, T.tram ? 1.3 : .52, T.tram ? .2 : .28, r.id, !T.tram); }
-    if (T.trolley && v.near && v.poles) drawPoles(v); else if (T.trolley && v.near) { const e = v.sec[1], c = 12.4 - T.sec[1].p, x = e.ax - e.dx*c, z = e.az - e.dz*c, y = r.yaw(v.s - 18.2), cy = Math.cos(y), sy = Math.sin(y), c1 = Math.cos(e.yaw), s1 = Math.sin(e.yaw); r.point(v.s - 18.2, B); for (const k of [-.3, .3]) rod.span(x + c1*k, 3.2, z - s1*k, B.x + cy*k, WIRE[0], B.z - sy*k, .055); }
+    if (T.trolley && v.near && v.poles) drawPoles(v); else if (T.trolley && v.near) { const e = v.sec[1], c = 12.4 - T.sec[1].p, x = e.ax - e.dx*c, z = e.az - e.dz*c, y = r.yaw(v.s - 18.2), cy = Math.cos(y), sy = Math.sin(y), c1 = Math.cos(e.yaw), s1 = Math.sin(e.yaw); r.point(v.s - 18.2, B); const top = WIRE[0] - wires.net.dip(B.x, B.z); for (const k of [-.3, .3]) rod.span(x + c1*k, 3.2, z - s1*k, B.x + cy*k, top, B.z - sy*k, .055); }
     if (night > .05 && D3 < 260) { beam.put(e0.x + e0.dx * 10.5, .03, e0.z + e0.dz * 10.5, e0.yaw, 5, 1, 13); for (const e of v.sec) beam.put(e.x, .025, e.z, e.yaw, T.w * 2.5, 1, e.m.hl * 2.5); }
   }
   function drawPoles(v) {                    // on the wire they reach to the shoes; off it they hang from their springs
@@ -180,7 +197,7 @@ export async function add(ctx) {
   let driveAct = null;
   ctx.actions.push(() => {
     if (ride) { const v = ride.v; ride.act ||= { label: '', dist: 0, run: ask }; ride.act.label = doorsOpen(v) ? 'Get off here' : ride.want ? 'Stay on board' : 'Get off at the next stop'; return ride.act; } if (ctx.driver) return null;
-    let best = null, bd = 2.4; const W = ctx.player; for (const v of list) { if (v.d > 45 || v.manual || v.abandoned || !doorsOpen(v) || v.wait < 2 || v.next === v.r.stops.length - 1) continue; const d = nearestDoor(v, W.x, W.z); if (d.d < bd) { bd = d.d; best = v; } } if (!best) { boardAct = null; return null; }
+    let best = null, bd = 2.4; const W = ctx.player; for (const v of list) { if (v.d > 45 || v.manual || v.abandoned || v.dead || !doorsOpen(v) || v.wait < 2 || v.next === v.r.stops.length - 1) continue; const d = nearestDoor(v, W.x, W.z); if (d.d < bd) { bd = d.d; best = v; } } if (!best) { boardAct = null; return null; }
     if (boardAct?.v !== best) boardAct = { v: best, label: `Get on ${lineName(best.r.line)}, direction ${best.r.to}`, dist: 0, run: () => { if (doorsOpen(best)) getOn(best); } }; boardAct.dist = bd * .5; return boardAct;
   });
   // Sit / stand button for touch and mouse while riding as a passenger (C works too)
@@ -197,7 +214,7 @@ export async function add(ctx) {
     driveAct.dist = bd; return driveAct;
   });
   function arrivals(st) {                    // next departures of a stop, worked out from the timetable plus the real delay
-    const out = []; for (const { r, k, s } of st.calls) { if (k === r.stops.length - 1) continue; const T = r.time(s); let n = 0; for (let i = Math.floor((clock - T - r.phase - 900) / r.head); n < 1 && i < 1e7; i++) { if (!runs(i, ctx.time, r.id)) continue; const key = r.id * 1000000 + (i % 1000000), v = live.get(key); let eta = departure(r, i) + T - clock; if (v) { if (v.next > k) continue; eta = v.next === k && v.wait >= 0 ? 0 : T - r.time(v.s); } else eta += late.get(key) || 0; if (eta < -1) continue; out.push([eta, r]); n++; } }
+    const out = []; for (const { r, k, s } of st.calls) { if (k === r.stops.length - 1) continue; const T = r.time(s); let n = 0; for (let i = Math.floor((clock - T - r.phase - 900) / r.head); n < 1 && i < 1e7; i++) { if (!runs(i, ctx.time, r.id)) continue; const key = r.id * 1000000 + (i % 1000000), v = live.get(key); let eta = departure(r, i) + T - clock; if (v) { if (v.next > k || v.dead) continue; eta = v.next === k && v.wait >= 0 ? 0 : T - r.time(v.s); } else eta += late.get(key) || 0; if (eta < -1) continue; out.push([eta, r]); n++; } }
     out.sort((a, b) => a[0] - b[0]); return out;
   }
   stops.arrivals = st => arrivals(st);
@@ -207,7 +224,7 @@ export async function add(ctx) {
   const onRoute = (x, z, r = 2) => { for (let a = -r; a <= r + .01; a += LC) for (let b = -r; b <= r + .01; b += LC) if (a*a + b*b <= r*r + 1 && lane.has(lk(x + a, z + b))) return true; return false; };
   ctx.transit = { onRoute, meshes, net, list, wires, arrivals, manual, get riding() { return ride?.v || null; }, get driving() { return manual.v; }, get clock() { return clock; }, set clock(t) { clock = t; }, getOn, ask };
   function text() {
-    if (ride) { const v = ride.v, r = v.r, st = r.stops[v.next], n = net.stops[st.id], stopped = v.wait >= 0, t = stopped ? 0 : r.time(st.s) - r.time(v.s + 2); return setHud(`${chip(r.line)} <b>${r.to}</b><br>${stopped ? 'This stop' : 'Next stop'}: <b>${n.name}</b>${stopped ? '' : ` (${t < 50 ? Math.max(5, Math.round(t / 5) * 5) + ' s' : mins(t)})`}<br>${ride.want ? 'You will get off at the next stop' : stopped ? '<b>E</b> get off' : '<b>E</b> request the stop'} · <b>C</b> ${ride.sit ? 'stand up' : 'sit down'}${r.type.tram ? '<br><small>Real service is due in spring 2027</small>' : ''}`); }
+    if (ride) { const v = ride.v, r = v.r, st = r.stops[v.next], n = net.stops[st.id], stopped = v.wait >= 0, t = stopped ? 0 : r.time(st.s) - r.time(v.s + 2); return setHud(`${chip(r.line)} <b>${r.to}</b><br>${stopped ? 'This stop' : 'Next stop'}: <b>${n.name}</b>${stopped ? '' : ` (${t < 50 ? Math.max(5, Math.round(t / 5) * 5) + ' s' : mins(t)})`}<br>${ride.want ? 'You will get off at the next stop' : stopped ? '<b>E</b> get off' : '<b>E</b> request the stop'} · <b>C</b> ${ride.sit ? 'stand up' : 'sit down'}${v.dead ? '<br><b>Linea aerea interrotta:</b> il mezzo è fermo, scendi' : ''}${r.type.tram ? '<br><small>Real service is due in spring 2027</small>' : ''}`); }
     if (manual.v) { const v = manual.v, r = v.r, kmh = Math.round(Math.abs(manual.speed) * 3.6); return setHud(`${chip(r.line)} <b>${r.to}</b><br>${kmh} km/h${v.dewired ? '<br><b>Aste staccate:</b> vai piano, a batteria. <b>R</b> le rimette sul filo' : ''}<br><b>W</b> vai · <b>S</b> frena · <b>Spazio</b> freno a mano<br><b>V</b> visuale · <b>H</b> clacson${r.type.tram ? '' : ' · <b>R</b> torna sulla linea'} · <b>E</b> scendi`); }
     return setHud('');
   }
@@ -222,7 +239,7 @@ export async function add(ctx) {
     camera.updateMatrixWorld(); frustum.setFromProjectionMatrix(pm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
     for (let i = queue.length - 1; i >= 0; i--) if ((queue[i][0] -= dt) <= 0) { const q = queue[i][1]; queue[i] = queue[queue.length-1]; queue.pop(); q(); }
     const jump = Math.hypot(f.x - tick.x, f.z - tick.z) > 60 || !tick; if (jump) for (const r of R) scan(r, range); else for (let i = 0; i < 2; i++) scan(R[scanAt = (scanAt + 1) % R.length], range); tick = tick || { x: 0, z: 0 }; tick.x = f.x; tick.z = f.z;
-    for (let i = list.length - 1; i >= 0; i--) { const v = list[i]; if (Math.hypot(v.sec[0].x - f.x, v.sec[0].z - f.z) > range + 80 && ride?.v !== v && manual.v !== v) remove(v); else { v.wheel = ((v.wheel || 0) + v.v * dt / .48) % 6.28318; if (v === manual.v || v.abandoned) { if (v.abandoned && v.poles) manual.poles(v, dt); continue; } drive(v, dt); } }
+    for (let i = list.length - 1; i >= 0; i--) { const v = list[i]; if (Math.hypot(v.sec[0].x - f.x, v.sec[0].z - f.z) > range + 80 && ride?.v !== v && manual.v !== v) remove(v); else { v.wheel = ((v.wheel || 0) + v.v * dt / .48) % 6.28318; if (v === manual.v || v.abandoned) { if (v.abandoned && v.poles) manual.poles(v, dt); continue; } drive(v, dt); if (v.dead && v.poles) manual.poles(v, dt); } }
     wires.tick(dt); stops.tick(dt);
     push(); for (const p of all) p.begin(); people.stand.begin(); people.sit.begin(); aboard = 0; for (const v of list) draw(v); ctx.riders?.end();
     if (!high) { people.update(dt, camera.position, seen, ctx.quality); for (const p of people.list) if (!p.h && Math.hypot(p.x - camera.position.x, p.z - camera.position.z) < 60) shade.put(p.x, p.y + .016, p.z, 0, .75, 1, .75); }

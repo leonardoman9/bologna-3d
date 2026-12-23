@@ -32,7 +32,7 @@ Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/b
 - [ ] **Colonne dei portici distruttibili**: sbattendoci con l'auto si possono abbattere/scheggiare, ma sono più dure del resto (soglia di rottura più alta, più danno all'auto); poi cadono/restano a terra.
 - [ ] **Alberi distruttibili**: anche gli alberi devono poter essere distrutti/abbattuti, con diversi gradi di distruzione (rami/chioma che cadono, tronco spezzato, ceppo, ecc.); stesso blocco/task delle colonne dei portici distruttibili.
 - [x] **Cartelli con i nomi di vie e piazze distruggibili**: come semafori, lampioni e fermate; se investiti si piegano/cadono e non ostacolano più.
-- [ ] **Pali del filobus e fili**: se si rompono abbastanza pali del filobus, i fili cadono e i filobus si staccano (perdono il contatto dalla linea, si fermano o vanno a batteria, ecc.).
+- [~] **Pali del filobus e fili**: un palo rotto lascia cedere la campata; con due pali consecutivi rotti (o niente a cui restare appesi) i fili si spezzano e cadono a terra/sui mezzi e restano lì; i filobus (e i tram) che arrivano sul tratto caduto perdono la linea, scarrellano e si fermano; guidati a mano vanno a batteria (`lib/wires-fall.js`, `lib/transit-fixed.js`, `layers/transit.js`). Restano fuori: persone e veicoli non urtano/impigliano i fili a terra; il tram guidato a mano continua a muoversi.
 - [ ] **Ragionare su quali altre app aggiungere** al telefono.
 - [ ] **Offrire canne e bevande alla gente**: poter offrire ai personaggi/NPC una canna (erba/hashish) o qualcosa da bere preso dall'inventario, con reazioni sensate (accettano/rifiutano, si siedono/chiacchierano, effetti su di loro, ecc.).
 
