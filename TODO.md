@@ -34,6 +34,10 @@ Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/b
 - [ ] **Aumentare il parco auto e moto** e renderle più belle e dettagliate, ispirandosi a modelli reali (più varietà di auto, scooter, moto; forme, fari, dettagli interni/esterni curati).
 - [ ] **Auto parcheggiate**: spawnarle bene negli stalli lungo la strada, senza compenetrazioni tra auto né con edifici, marciapiedi, pali, fermate, props o altre vetture; rispettare i parcheggi reali e la larghezza della carreggiata.
 
+## Grafica generale
+
+- [ ] **Migliorare la grafica generale**: estetica dei palazzi (facciate, cornici, balconi, varietà, proporzioni) e **texture sopra / negozi** — i soliti negozi generici rompono facilmente l'immagine (ripetitivi, texture che stonano); curare vetrine, insegne, materiali, illuminazione e coerenza visiva complessiva.
+
 ## Luoghi, edifici e ambiente
 
 - [ ] **Una delle Due Torri scalabile** (almeno una).
