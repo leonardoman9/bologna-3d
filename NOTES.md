@@ -26,3 +26,9 @@ After every city rebuild also run `node --max-old-space-size=6000 tools/build-tr
 - Buildings carry `aAnchor` (their centre): `terrain.settle(group)` gives each one a common floor plane (up to 3 cm/m of slope, 12 with a portico) and extends the walls down to the ground. Pieces added to a tile later go through `terrain.adopt()` by themselves.
 - Flat shapes on the ground (renderOrder < 0) must be cut along the grid with `drape()`, otherwise they sink into slopes.
 - A material that must stay where it is (sky, stars) sets `material.userData.noTerrain = true`.
+
+## Cinema Modernissimo (underground)
+- `layers/modernissimo.js` works in local metres (u towards the screen, w south) around the canopy in Piazza Re Enzo. Below ground it drives the walker itself through `ctx.driver` on its own stacked floors (`AREAS`, `BLOCKS`), so `geo.floor` and the rest of the city are untouched.
+- From the street the stair is seen through a stencil hole (ref 3, render orders 810–812); inside, the interior resets the depth and draws over the city, so every room must stay a closed shell.
+- Lighting is baked into vertex colours (`lib/modernissimo-kit.js`): no real lights, same look by day and night.
+- Modelled from published photos and the Cineteca's floor plan; room sizes are estimates, and foyer, bar and stairs are rearranged along a straight route.

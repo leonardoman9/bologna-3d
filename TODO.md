@@ -64,7 +64,7 @@ Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/b
 
 - [ ] **Una delle Due Torri scalabile** (almeno una).
 - [ ] **San Luca**: entrabile e il più possibile identica all'originale; sistemare l'ambiente attorno (salita, elevazione, terreno, sentieri) senza problemi.
-- [ ] **Cinema Modernissimo** uguale all'originale (sotterraneo, pensilina Mario Nanni, sala Basili).
+- [~] **Cinema Modernissimo** uguale all'originale (sotterraneo, pensilina Mario Nanni, sala Basili). Fatto in `layers/modernissimo.js`, `lib/modernissimo-{art,kit,film}.js` (+ voce in `layers/poimenu.js`, categoria “Monumenti e luoghi”): pensilina in Piazza Re Enzo, scala con parete rossa, galleria, bar, foyer, sala con platea e galleria; ci si siede e parte un corto originale.
 - [ ] **Sale studio e biblioteche usabili e fedeli**: Aula Studio Unione, Paleotti, **Salaborsa tutta**, **Palazzo Hercolani tutto**, **Biblioteca dell'Archiginnasio**, **Biblioteca Walter Bigiavi** (Giurisprudenza). Servono per la meccanica "studio" che verrà aggiunta più avanti (posti a sedere, scrivanie/lampade, silenzio, tempo di studio, ecc.).
 - [ ] **Via del Pratello**: divertente, interessante e molto simile all'originale.
 - [ ] **Canali di Via Reno**: acqua fatta bene.
