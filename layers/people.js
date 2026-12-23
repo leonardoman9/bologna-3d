@@ -127,13 +127,13 @@ export async function add(ctx) {
     h.x = p.x; h.z = p.z; h.y = p.y; h.yaw = p.yaw; h.wantYaw = p.wantYaw ?? p.yaw; h.base = p.base; h.gest = p.gest; h.blend = p.blend; h.lock = p.lockPose; h.flags = p.flags; h.go = false; p.home = h;
   }
   const lift = (p, speed) => { if (speed > 8) { p.fy = Math.max(p.fy || 0, Math.min(2.4, (speed - 7) * .22)); p.y = Math.max(p.y, .08); } };      // hit fast, people leave the ground
-  function knock(p, vx, vz, spin = 0, hit) { if (p.state === 'fall' && !(p.up && p.up.t > .6)) return; p.up = null; disturb(p); solo(p); const s = Math.hypot(vx, vz), m = Math.min(1, VMAX / (s || 1)); p.vx = vx * m; p.vz = vz * m; p.state = 'fall'; p.t = 0; p.spin = spin; p.gest = 0; p.force = s; stats.knocked++; p.lie = 1.1 + R() * 1.6 + Math.min(1.5, s * .1);
+  function knock(p, vx, vz, spin = 0, hit) { if (p.state === 'fall' && !(p.up && p.pose[K.drop] < .5)) return; p.up = null; disturb(p); solo(p); const s = Math.hypot(vx, vz), m = Math.min(1, (hit?.max || VMAX) / (s || 1)); p.vx = vx * m; p.vz = vz * m; p.state = 'fall'; p.t = 0; p.spin = spin; p.gest = 0; p.force = s; stats.knocked++; p.lie = .35 + R() * .6 + Math.min(.8, s * .05);
     // a ragdoll while there is room for one; past that the plain posed fall
     if (dolls.start(p, p.vx, p.vz, hit || { h: 1.1, spread: .6, base: .45, up: .6 })) { p.spin = 0; p.roll = 0; p.fy = undefined; p.walkA = 0; p.y = 0; }
     if (s > 3) bus.emit('pedhit', { x: p.x, z: p.z, vx, vz, woman: p.woman, age: p.age });
     if (s > .5) { const y0 = p.yaw, c = (-Math.sin(y0) * vx - Math.cos(y0) * vz) / s; p.onBack = c < -.15 || c < .3 && R() < .5; p.fallYaw = yawTo(p.onBack ? -vx : vx, p.onBack ? -vz : vz); if (spin) p.fallYaw = yawTo(vx, vz) + (Math.cos(yawTo(vx, vz) + Math.PI / 2 - y0) > 0 ? 1 : -1) * Math.PI / 2; } else p.fallYaw = undefined; }      // the body turns as it goes down, it does not snap round
   function hitByVehicle(p, vx, vz) {
-    if (!p.on || p.hidden || p.state === 'fall' && !(p.up && p.up.t > .6) || p.y > .6) return;
+    if (!p.on || p.hidden || p.state === 'fall' && !(p.up && p.pose[K.drop] < .5) || p.y > .6) return;
     const speed = Math.hypot(vx, vz);
     if (speed < 2.2) return;
     const big = veh.some(m => (m.kind === 'bus' || m.kind === 'tram') && onBox(m, p.x, p.z, 1.2));
@@ -176,13 +176,20 @@ export async function add(ctx) {
   bus.on('horn', e => { for (const p of act) { const d = Math.hypot(p.x - e.x, p.z - e.z); if (d > 26 || p.script) continue; watch(p, e.x, e.z, 1.2 + R() * 1.6); if (d < 14 && (p.link?.x || p.link?.a.t === 3)) p.hurry = 2.5; } });
   bus.on('crash', e => { const pv = ctx.traffic?.driving.v || ctx.transit?.driving; if (pv && e.vehicle === pv) scare(8); });
   bus.on('propbreak', e => { if (ctx.driver && Math.hypot(e.x - ctx.player.x, e.z - ctx.player.z) < 12) scare(6); });
-  bus.on('eject', e => { let p = take(6, { plain: 1, age: 1 }); if (!p) { const q = act.find(a => a.crowd && !a.lead && hiddenAt(a.x, a.z)); if (!q) return; drop(q); p = take(6, { plain: 1, age: 1 }); } const f = geo.free(e.x, e.z, .3) ? [e.x, e.z] : geo.nearestFree(e.x, e.z, .3); place(p, f[0], f[1], e.yaw || 0); p.fade = 1; p.ejected = true; const inside_ = () => { for (const m of movers.near(p.x, p.z, 12, near)) if (isVehicle(m) && onBox(m, p.x, p.z, .28)) return m; return null; }; p.ghost = inside_(); const s = Math.hypot(e.vx || 0, e.vz || 0); p.y = .5; const k = s > .5 ? Math.min(6.5, 2 + s * .5) / s : 0, a = R() * 6.28; knock(p, k ? e.vx * k : Math.cos(a) * 2.5, k ? e.vz * k : Math.sin(a) * 2.5, 1, { h: 1.35, spread: .7, base: .5, up: s > 4 ? 1.2 : .1 }); if (!e.look || e.angry) p.angry = e.from ? [e.from[0], e.from[1]] : [e.x, e.z];
+  bus.on('eject', e => { let p = take(6, { plain: 1, age: 1 }); if (!p) { const q = act.find(a => a.crowd && !a.lead && hiddenAt(a.x, a.z)); if (!q) return; drop(q); p = take(6, { plain: 1, age: 1 }); } const f = geo.free(e.x, e.z, .3) ? [e.x, e.z] : geo.nearestFree(e.x, e.z, .3); place(p, f[0], f[1], e.yaw || 0); p.fade = 1; p.ejected = true; const inside_ = () => { for (const m of movers.near(p.x, p.z, 12, near)) if (isVehicle(m) && onBox(m, p.x, p.z, .28)) return m; return null; }; p.ghost = inside_(); const s = Math.hypot(e.vx || 0, e.vz || 0); p.y = .5; const k = s > .5 ? Math.min(6.5, 2 + s * .5) / s : 0, a = R() * 6.28; knock(p, k ? e.vx * k : Math.cos(a) * 2.5, k ? e.vz * k : Math.sin(a) * 2.5, 1, { h: 1.35, spread: .7, base: .5, up: s > 4 ? 1.2 : .1 }); if (!e.look) headOn(p, e);
+    if (!e.look || e.angry) p.angry = e.from ? [e.from[0], e.from[1]] : [e.x, e.z];
     if (e.look) {                                     // somebody who was visible in the vehicle: the same person, in the same pose
       const q = e.look, r = p.row, a = q.row; for (const i of [ROW.scale, ROW.build, ROW.head, ROW.skin, ROW.hair, ROW.top, ROW.bottom, ROW.shoe, ROW.accent, ROW.bag, ROW.flags, ROW.belly, ROW.style]) r[i] = a[i]; p.outfit = q.outfit; p.scale = q.scale; p.flags = q.flags; p.age = q.age; p.woman = q.woman; p.oname = q.oname;
-      for (let i = 0; i < 30; i++) p.pose[i] = a[P0 + i]; p.yaw = e.yaw; p.x = e.x; p.z = e.z; if (!geo.free(p.x, p.z, .15)) [p.x, p.z] = geo.nearestFree(p.x, p.z, .15); p.ghost = inside_(); p.y = Math.max(0, e.y); p.pose[K.drop] = Math.max(0, -e.y) / p.scale; p.fy = e.up || 0; if (e.up) p.y = Math.max(p.y, .02); const w = Math.hypot(e.vx, e.vz); p.state = 'x'; knock(p, e.vx, e.vz, w > 3.2 ? 1 : 0, { h: 1.3, spread: 1, base: .75, up: 1.5 + (e.up || 0) }); if (!p.rag && w > 6) { p.vx = e.vx * Math.min(1, 11 / w); p.vz = e.vz * Math.min(1, 11 / w); } movers.update(p);
+      for (let i = 0; i < 30; i++) p.pose[i] = a[P0 + i]; p.yaw = e.yaw; p.x = e.x; p.z = e.z; if (!geo.free(p.x, p.z, .15)) [p.x, p.z] = geo.nearestFree(p.x, p.z, .15); p.ghost = inside_(); p.y = Math.max(0, e.y); p.pose[K.drop] = Math.max(0, -e.y) / p.scale; p.fy = e.up || 0; if (e.up) p.y = Math.max(p.y, .02); const w = Math.hypot(e.vx, e.vz); p.state = 'x'; knock(p, e.vx, e.vz, w > 3.2 ? 1 : 0, { h: 1.1, spread: 1.4, base: .85, up: 1 + (e.up || 0) * .5, max: 16, grip: w > 3 ? .22 : 1 }); if (!p.rag && w > 6) { p.vx = e.vx * Math.min(1, 11 / w); p.vz = e.vz * Math.min(1, 11 / w); } movers.update(p);
       if (e.mine) { p.double = true; p.quick = true; p.lie = .15; p.angry = null; }
     } e.person = p; });
 
+  // A rider struck head on by something bigger goes over the top of it and comes down behind.
+  function headOn(p, e) {
+    let car = null, top = 4; for (const m of movers.near(e.x, e.z, 7, near)) { const s = Math.hypot(m.vx || 0, m.vz || 0); if (isVehicle(m) && m.hw > .6 && s > top && onBox(m, e.x, e.z, 1.6) && (e.x - m.x) * m.vx + (e.z - m.z) * m.vz > 0) { car = m; top = s; } }
+    if (!car) return; const k = clamp(6 + top * .35, 7.5, 11) / top;
+    if (dolls.start(p, -car.vx * k, -car.vz * k, { h: 1.1, spread: 2, base: .9, up: clamp(3.6 + top * .16, 4, 6), grip: .4, max: 16 })) { p.ghost = car; p.vx = -car.vx * k; p.vz = -car.vz * k; }
+  }
   // ---- one person, one frame
   let pvx = 0, pvz = 0; const cam = ctx.camera.position, dist2 = p => (p.x - cam.x) ** 2 + (p.z - cam.z) ** 2;
   const inView = (x, z) => { const dx = x - cam.x, dz = z - cam.z, d = Math.hypot(dx, dz) || 1; return (dx * fwdX + dz * fwdZ) / d > cosFov || d < 4; };
@@ -235,7 +242,7 @@ export async function add(ctx) {
   }
   function shove(p, dt) { bump(p); solids.move(p, p.vx*dt + bx, p.vz*dt + bz); }
   function fall(p, dt) {                              // hit the ground, lie, sit up, crouch, stand: nothing worse ever happens
-    if (p.rag) { p.t = 0; p.sp = 0; if (dolls.step(p, dt)) { dolls.settle(p); p.vx = p.vz = 0; p.ghost = null; p.up = { t: 0, wait: p.quick ? .35 : p.lie, from: p.pose.slice(0, 30), seq: standUp.sequence(p.pose, p.onBack, p.seed, p.force || 0), moved: 0 }; } return; }
+    if (p.rag) { p.t = 0; p.sp = 0; if (dolls.step(p, dt)) { p.body = p.rag.x.slice(); dolls.settle(p); p.vx = p.vz = 0; p.ghost = null; p.up = { wait: p.quick ? .15 : p.lie, body: p.body, move: null }; } return; }
     if (p.up) return rising(p, dt);
     p.t += dt * (p.quick && p.t > .7 ? 1.5 : 1);
     // in the air only drag; on the ground friction takes a fixed amount of speed every second (less while rolling over)
@@ -252,15 +259,15 @@ export async function add(ctx) {
   function recovered(p) { p.blend = 7; p.roll = 0; p.fy = undefined; p.y = 0; p.vx = p.vz = 0; p.ghost = null; if (p.home) goHome(p); else if (p.double) { p.state = 'script'; p.script = true; p.base = p.idle = POSE.stand; p.path = null; } else if (p.angry) { p.state = 'fist'; p.t = 3.4; p.base = POSE.fist; p.gest = 3; } else rejoin(p); }
   // still on the ground, then up again (lib/getup.js); a vehicle over them or coming into them is dealt with first
   function rising(p, dt) {
-    const u = p.up; p.sp = 0; p.walkA = 0; p.vx = p.vz = 0;
+    const u = p.up, low = p.pose[K.drop] > .5; p.sp = 0; p.walkA = 0; p.vx = p.vz = 0;
     for (const m of movers.near(p.x, p.z, 7, near)) if (isVehicle(m) && Math.hypot(m.vx || 0, m.vz || 0) > 1.5 && m !== p.over && onBox(m, p.x, p.z, .3)) {
-      p.over = m; if (u.t > .6) knock(p, m.vx * .6, m.vz * .6, 0, { h: .5, spread: .5, base: .2, up: .6 });
+      p.over = m; if (!low) knock(p, m.vx * .6, m.vz * .6, 0, { h: .5, spread: .5, base: .2, up: .6 });
       else if (dolls.start(p, m.vx * .12, m.vz * .12, { h: .2, spread: .6, base: .5, up: .9 })) { p.up = null; p.rag.over = m; p.rag.lying = true; bus.emit('runover', { x: m.x, z: m.z, vx: m.vx, vz: m.vz, m }); }
       return; }
-    if (u.wait > 0) { u.wait -= dt; p.pose[K.nod] += Math.sin(u.wait * 5 + p.seed * 9) * dt * .25; if (u.wait <= 0) u.from.set(p.pose.subarray(0, 30)); return; }
-    u.t += dt * (p.quick ? 1.25 : .9 + p.seed * .2); standUp.pose(p.pose, u.from, u.seq, u.t);
-    if (p.onBack) { const f = Math.min(1, Math.max(0, (u.t - .9) / 1.3)), d = f * f * (3 - 2 * f) * .34 * p.scale - u.moved; u.moved += d; const x = p.x - Math.sin(p.yaw) * d, z = p.z - Math.cos(p.yaw) * d; if (geo.free(x, z, .2)) { p.x = x; p.z = z; } }     // the hips come forward over the feet
-    if (u.t >= standUp.duration(u.seq)) { p.up = null; p.pose.set(POSE.stand); recovered(p); }
+    if (u.wait > 0) { u.wait -= dt; p.pose[K.nod] += Math.sin(u.wait * 5 + p.seed * 9) * dt * .25; return; }
+    u.move ||= standUp.start(u.body, p.scale, p.seed, p.force || 0, p.quick);
+    const done = standUp.step(p, u.move, dt, pts => { const x = p.x, z = p.z; dolls.write(p, pts); p.vx = p.vz = 0; if (!geo.free(p.x, p.z, .15) && geo.free(x, z, .15)) { u.move.shift[0] += x - p.x; u.move.shift[1] += z - p.z; p.x = x; p.z = z; } });
+    if (done) { p.up = null; p.pose.set(POSE.stand); recovered(p); }
   }
   // ---- back to their place, for people with a part to play
   function goHome(p) {
