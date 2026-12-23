@@ -14,6 +14,7 @@ A layer is `layers/x.js` exporting `async add(ctx)`, returning an optional `upda
 - Real collisions emit `'crash'` {x, z, nx, nz, speed, kind, wall, post, vehicle, mass}; the destruction and audio layers use this to show local damage and play sound. `ctx.audio?.play(kind, intensity?, {x,z}?)` plays a short effect.
 
 **Provided by one layer for the others**
+- weather: `ctx.weather` {rain, snow, wet (0..1), grip, covered(x,z), set(name|'auto', instant)}; `ctx.weatherCrowd` scales the walkers wanted. Every lit material is wetted and snowed on automatically (lib/weather-surface.js); geometry under a building footprint stays dry.
 - people: `ctx.people.spawn({x,z,yaw,seed?})` -> handle `{x, z, walkTo(x,z) -> Promise, setPose('stand'|'walk'|'sit'|'fall'), show(bool), remove()}`; at most a few hundred in total, returns null when full. Spawned people react to vehicles, punches and flying things like everybody else, then go back and resume; while that lasts `handle.person.home` is set (do not drive their `y` or pose then; `set/setPose/walkTo/face` are remembered for later).
 - people: `ctx.people.hitByVehicle(person, vx, vz)` handles actual vehicle contact; `ctx.people.punch(yaw, pitch)` selects a visible person within arm's reach and returns whether the strike connected.
 - traffic: `ctx.signals.state(x,z,yaw)` -> 'green'|'amber'|'red'|null for a vehicle approaching at that spot; `ctx.signals.canWalk(x,z)` -> bool; `ctx.traffic.clearAhead` not needed: use movers.

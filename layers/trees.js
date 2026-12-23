@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { windUniform } from '../lib/weather-state.js';
 // Trees in three versions that share size and colour: "hero" (branches and leaf cards) around the player, a lumpy crown in
 // the detailed tiles (no discard there: it would cost far more than it shows), and a plain eight-sided crown for the rest of the city. Species come from the map where
 // it knows them (data/props/species.json, one digit per tree).
@@ -55,12 +56,12 @@ export async function add(ctx) {
   const uTime = { value: 0 }, uHero = { value: new THREE.Vector3(0, 0, 0) }, leafTex = { value: leafTexture() }, species = await ctx.json('props/species').catch(() => ({}));
   // hero: draws the leaf cards. The middle version folds itself away inside the hero circle (its shadow stays: it is the hero's shadow too)
   const material = hero => { const m = new THREE.MeshLambertMaterial({ vertexColors: true, side: hero ? THREE.DoubleSide : THREE.FrontSide }); m.customProgramCacheKey = () => 'tree' + hero;
-    m.onBeforeCompile = s => { Object.assign(s.uniforms, { uTime, uHero, uLeaf: leafTex });
-      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aPart; uniform float uTime; uniform vec3 uHero; varying float vPart; varying vec3 vO; varying vec2 vLf; varying vec3 vEye;')
+    m.onBeforeCompile = s => { Object.assign(s.uniforms, { uTime, uHero, uLeaf: leafTex, uWind: windUniform });
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aPart; uniform float uTime, uWind; uniform vec3 uHero; varying float vPart; varying vec3 vO; varying vec2 vLf; varying vec3 vEye;')
         .replace('#include <color_vertex>', '#include <color_vertex>\nif(aPart>.5&&aPart<1.5) vColor.rgb=color.rgb; vPart=aPart; vO=position; vLf=uv;')
         .replace('#include <project_vertex>', '#include <project_vertex>\nvEye=-mvPosition.xyz;').replace('#include <begin_vertex>', `#include <begin_vertex>
 #ifdef USE_INSTANCING
- { vec2 o=instanceMatrix[3].xz; float w=smoothstep(1.5,9.,position.y)*.10*(aPart>.5&&aPart<1.5?.35:1.); float g=sin(uTime*.7+o.x*.05+o.y*.04)*.5+.6; transformed.xz+=w*g*vec2(sin(uTime*1.3+o.x*.7+position.y*.25),cos(uTime*1.1+o.y*.7)); if(aPart>1.5) transformed.y+=.035*g*sin(uTime*2.6+position.x*3.+position.z*4.+o.x);
+ { vec2 o=instanceMatrix[3].xz; float w=smoothstep(1.5,9.,position.y)*.10*(aPart>.5&&aPart<1.5?.35:1.); float g=(sin(uTime*.7+o.x*.05+o.y*.04)*.5+.6)*uWind; transformed.xz+=w*max(uWind-1.,0.)*vec2(.72,.69)*.6; transformed.xz+=w*g*vec2(sin(uTime*1.3+o.x*.7+position.y*.25),cos(uTime*1.1+o.y*.7)); if(aPart>1.5) transformed.y+=.035*g*sin(uTime*2.6+position.x*3.+position.z*4.+o.x);
  ${hero ? '' : 'if(distance(o,uHero.xy)<uHero.z) transformed=vec3(0.,-3.,0.);'} }
 #endif`);
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying float vPart; varying vec3 vO; varying vec2 vLf; varying vec3 vEye; uniform sampler2D uLeaf;\n${GLSL}`)

@@ -91,3 +91,5 @@ rave-technomania101.mp3: "Technomania101 (no tempo change version)" by Fupi  htt
 rave-funky-house.mp3: "Funky House" by Of Far Different Nature  https://opengameart.org/content/funky-house
 rave-bouncer.mp3: "Bouncer" by Of Far Different Nature  https://opengameart.org/content/bouncer-0
 rave-hyperpulse.mp3: "Hyperpulse generator" by oglsdl  https://opengameart.org/content/hyperpulse-generator
+
+Weather (lib/weather-audio.js): rain, wind and thunder are synthesised in the browser from random noise; no recordings are used.
