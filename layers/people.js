@@ -7,6 +7,7 @@ import { POSE, P0, NP, K, gesture } from '../lib/people-pose.js';
 import { PART } from '../lib/people-body.js';
 import { dress } from '../lib/people-look.js';
 import { Props } from '../lib/people-props.js';
+import { Ragdolls } from '../lib/ragdoll.js';
 import { Solids, isVehicle, onBox } from '../lib/people-phys.js';
 import { inside } from '../lib/geo.js';
 import { getTracks } from '../lib/tracks.js';
@@ -15,7 +16,7 @@ const MAX = 900, RANGE = 150, FAR = 172, HG = 4096, HC = 3;       // rows, crowd
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, smooth = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 const wrap = a => { while (a > Math.PI) a -= 6.283185307; while (a < -Math.PI) a += 6.283185307; return a; };
 const yawTo = (dx, dz) => Math.atan2(-dx, -dz);       // yaw 0 looks north (-z)
-const G = 9.81, VMAX = 13, air = p => p.y > 0 || p.fy > 0;       // fastest a person is ever thrown (m/s)
+const G = 9.81, VMAX = 10, air = p => p.y > 0 || p.fy > 0;       // fastest a person is ever thrown (m/s)
 const SIGHTS = [[15, 58, 52, 14], [-27, -52, 26, 3], [299, -55, 62, 5], [330, 120, 40, 14]];       // worth a photo: San Petronio, Neptune, Two Towers, Santo Stefano: x, z, from how far, how near
 
 export async function add(ctx) {
@@ -29,7 +30,7 @@ export async function add(ctx) {
   const head = new Int32Array(HG).fill(-1), nextP = new Int32Array(MAX), hash = (x, z) => ((Math.floor(x / HC) * 73856093) ^ (Math.floor(z / HC) * 19349663)) & (HG - 1);
   let busy = false, hour = -1, frame = 0, clock = 0, want = 0, lastX = 1e9, lastZ = 1e9, fresh = 0, crowd = 0, ox = 0, oz = 0, fwdX = 0, fwdZ = -1, cosFov = .5, high = false, vehT = 0;
   const stats = { stuck: 0, turned: 0, knocked: 0, dodged: 0, spawned: 0, punched: 0, struck: 0 };
-  const solids = new Solids(ctx, veh), near = [];
+  const solids = new Solids(ctx, veh), dolls = new Ragdolls(ctx, veh), near = [];
   // Fear is not automatic: people only panic for a while after real violence, reckless driving or vandalism by the player.
   let dangerT = 0; const scare = (t = 8) => { dangerT = Math.max(dangerT, t); };
   const playerVehicle = v => v.ref === 'player' || !!(ctx.transit?.driving && ctx.transit.driving.sec?.some(e => e.m === v));
@@ -45,6 +46,7 @@ export async function add(ctx) {
   function rise(p, dt) { const s = -Math.sin(p.yaw) * .2, c = -Math.cos(p.yaw) * .2, f = Math.max(geo.floor(p.x, p.z), geo.floor(p.x + s, p.z + c), geo.floor(p.x - s, p.z - c)); p.fl = p.fl === undefined || Math.abs(f - p.fl) > .9 ? f : p.fl + (f - p.fl) * Math.min(1, dt * 11); if (Math.abs(f - p.fl) < .002) p.fl = f; }
   const leaveSeat = p => { if (p.seat) { p.seat.sitters &= ~p.seatSide; p.seat = null; } };
   function drop(p) {
+    dolls?.stop(p);
     if (!p.on) return; p.on = false; p.home = null; movers.remove(p); if (p.crowd) crowd--; free.push(p.id); const q = act.pop(); if (q !== p) { act[p.ai] = q; q.ai = p.ai; } leaveSeat(p); p.resolve?.(); p.resolve = null;
     let heir = null; for (const f of act) if (f.lead === p) { if (!heir) { heir = f; f.lead = null; if (f.state === 'follow') { f.link = p.link; f.prev = null; f.next = null; f.state = 'walk'; f.v0 = p.v0; } } else f.lead = heir; }
     if (p.group) { p.group.n--; if (p.group.talker === p) p.group.talker = null; }
@@ -122,14 +124,19 @@ export async function add(ctx) {
     if (!p.script || p.home) return; const h = p.homeBuf || (p.homeBuf = {});
     h.x = p.x; h.z = p.z; h.y = p.y; h.yaw = p.yaw; h.wantYaw = p.wantYaw ?? p.yaw; h.base = p.base; h.gest = p.gest; h.blend = p.blend; h.lock = p.lockPose; h.flags = p.flags; h.go = false; p.home = h;
   }
-  const lift = (p, speed) => { if (speed > 6) { p.fy = Math.max(p.fy || 0, Math.min(5, (speed - 5) * .38)); p.y = Math.max(p.y, .1); } };      // hit fast, people leave the ground
-  function knock(p, vx, vz, spin = 0) { if (p.state === 'fall') return; disturb(p); solo(p); const s = Math.hypot(vx, vz), m = Math.min(1, VMAX / (s || 1)); p.vx = vx * m; p.vz = vz * m; p.state = 'fall'; p.t = 0; p.spin = spin; p.lie = 1.1 + R() * 1.6; p.gest = 0; stats.knocked++;
+  const lift = (p, speed) => { if (speed > 8) { p.fy = Math.max(p.fy || 0, Math.min(2.4, (speed - 7) * .22)); p.y = Math.max(p.y, .08); } };      // hit fast, people leave the ground
+  function knock(p, vx, vz, spin = 0, hit) { if (p.state === 'fall') return; disturb(p); solo(p); const s = Math.hypot(vx, vz), m = Math.min(1, VMAX / (s || 1)); p.vx = vx * m; p.vz = vz * m; p.state = 'fall'; p.t = 0; p.spin = spin; p.gest = 0; stats.knocked++; p.lie = 1.1 + R() * 1.6 + Math.min(1.5, s * .1);
+    // a ragdoll while there is room for one; past that the plain posed fall
+    if (dolls.start(p, p.vx, p.vz, hit || { h: 1.1, spread: .6, base: .45, up: .6 })) { p.spin = 0; p.roll = 0; p.fy = undefined; p.walkA = 0; p.y = 0; }
+    if (s > 3) bus.emit('pedhit', { x: p.x, z: p.z, vx, vz });
     if (s > .5) { const y0 = p.yaw, c = (-Math.sin(y0) * vx - Math.cos(y0) * vz) / s; p.onBack = c < -.15 || c < .3 && R() < .5; p.fallYaw = yawTo(p.onBack ? -vx : vx, p.onBack ? -vz : vz); if (spin) p.fallYaw = yawTo(vx, vz) + (Math.cos(yawTo(vx, vz) + Math.PI / 2 - y0) > 0 ? 1 : -1) * Math.PI / 2; } else p.fallYaw = undefined; }      // the body turns as it goes down, it does not snap round
   function hitByVehicle(p, vx, vz) {
     if (!p.on || p.hidden || p.state === 'fall' || p.y > .6) return;
     const speed = Math.hypot(vx, vz);
     if (speed < 2.2) return;
-    knock(p, vx * .85, vz * .85, speed > 8 ? 1 : 0); lift(p, speed);
+    const big = veh.some(m => (m.kind === 'bus' || m.kind === 'tram') && onBox(m, p.x, p.z, 1.2));
+    // a bumper takes the legs from under them; the flat front of a bus takes all of them at once
+    knock(p, vx * .62, vz * .62, speed > 11 ? 1 : 0, big ? { h: 1, spread: 1.2, base: .6, up: .8 } : { h: .55, spread: .5, base: .2, up: Math.min(1.8, speed * .12) }); if (!p.rag) lift(p, speed);
   }
   function punch(yaw, pitch) {
     if (ctx.mode !== 'walk' || ctx.driver) return false;
@@ -146,7 +153,7 @@ export async function add(ctx) {
     }
     if (!target) return false;
     const dx = (target.x - player.x) / best, dz = (target.z - player.z) / best;
-    knock(target, dx * 3, dz * 3);
+    knock(target, dx * 4.2, dz * 4.2, 0, { h: clamp(1.7 + player.lift + Math.tan(pitch) * best, .7, 1.68), spread: .3, base: .08, up: .3 });
     target.lie = .6 + R() * .8;
     stats.punched++; scare(7);
     for (const p of act) {
@@ -161,7 +168,7 @@ export async function add(ctx) {
   const watch = (p, x, z, t) => { p.look = p.lookBuf || (p.lookBuf = [0, 0]); p.look[0] = x; p.look[1] = z; p.lookT = t; };
   bus.on('impact', e => { const r = e.r || 1.5, s = Math.hypot(e.vx || 0, e.vz || 0), mine = e.by === 'player'; if (s < 1.5) return;
     for (let i = act.length - 1; i >= 0; i--) { const p = act[i], d = Math.hypot(p.x - e.x, p.z - e.z); if (d > r + 2.5 || p === e.by || p.y > .5) continue;
-      if (d < r * .6 + .35 && s > 2.2) { knock(p, e.vx * .55, e.vz * .55); lift(p, s); if (mine) scare(9); continue; }
+      if (d < r * .6 + .35 && s > 2.2) { knock(p, e.vx * .6, e.vz * .6, 0, { h: .7, spread: .55, base: .25, up: Math.min(1.5, s * .1) }); if (!p.rag) lift(p, s); if (mine) scare(9); continue; }
       if (d < r + 1.1 && R() < .75) dodge(p, e.vx || 0, e.vz || 0, e.x, e.z); } });
   bus.on('horn', e => { for (const p of act) { const d = Math.hypot(p.x - e.x, p.z - e.z); if (d > 26 || p.script) continue; watch(p, e.x, e.z, 1.2 + R() * 1.6); if (d < 14 && (p.link?.x || p.link?.a.t === 3)) p.hurry = 2.5; } });
   bus.on('crash', e => { const pv = ctx.traffic?.driving.v || ctx.transit?.driving; if (pv && e.vehicle === pv) scare(8); });
@@ -169,7 +176,7 @@ export async function add(ctx) {
   bus.on('eject', e => { let p = take(6, { plain: 1, age: 1 }); if (!p) { const q = act.find(a => a.crowd && !a.lead && hiddenAt(a.x, a.z)); if (!q) return; drop(q); p = take(6, { plain: 1, age: 1 }); } const f = geo.free(e.x, e.z, .3) ? [e.x, e.z] : geo.nearestFree(e.x, e.z, .3); place(p, f[0], f[1], e.yaw || 0); p.fade = 1; p.ejected = true; const inside_ = () => { for (const m of movers.near(p.x, p.z, 12, near)) if (isVehicle(m) && onBox(m, p.x, p.z, .28)) return m; return null; }; p.ghost = inside_(); const s = Math.hypot(e.vx || 0, e.vz || 0); p.y = .5; const k = s > .5 ? Math.min(6.5, 2 + s * .5) / s : 0, a = R() * 6.28; knock(p, k ? e.vx * k : Math.cos(a) * 2.5, k ? e.vz * k : Math.sin(a) * 2.5, 1); if (!e.look || e.angry) p.angry = e.from ? [e.from[0], e.from[1]] : [e.x, e.z];
     if (e.look) {                                     // somebody who was visible in the vehicle: the same person, in the same pose
       const q = e.look, r = p.row, a = q.row; for (const i of [ROW.scale, ROW.build, ROW.head, ROW.skin, ROW.hair, ROW.top, ROW.bottom, ROW.shoe, ROW.accent, ROW.bag, ROW.flags, ROW.belly, ROW.style]) r[i] = a[i]; p.outfit = q.outfit; p.scale = q.scale; p.flags = q.flags; p.age = q.age; p.woman = q.woman; p.oname = q.oname;
-      for (let i = 0; i < 30; i++) p.pose[i] = a[P0 + i]; p.yaw = e.yaw; p.x = e.x; p.z = e.z; if (!geo.free(p.x, p.z, .15)) [p.x, p.z] = geo.nearestFree(p.x, p.z, .15); p.ghost = inside_(); p.y = Math.max(0, e.y); p.pose[K.drop] = Math.max(0, -e.y) / p.scale; p.fy = e.up || 0; if (e.up) p.y = Math.max(p.y, .02); const w = Math.hypot(e.vx, e.vz); p.state = 'x'; knock(p, e.vx, e.vz, w > 3.2 ? 1 : 0); if (w > 6) { p.vx = e.vx * Math.min(1, 11 / w); p.vz = e.vz * Math.min(1, 11 / w); } movers.update(p);
+      for (let i = 0; i < 30; i++) p.pose[i] = a[P0 + i]; p.yaw = e.yaw; p.x = e.x; p.z = e.z; if (!geo.free(p.x, p.z, .15)) [p.x, p.z] = geo.nearestFree(p.x, p.z, .15); p.ghost = inside_(); p.y = Math.max(0, e.y); p.pose[K.drop] = Math.max(0, -e.y) / p.scale; p.fy = e.up || 0; if (e.up) p.y = Math.max(p.y, .02); const w = Math.hypot(e.vx, e.vz); p.state = 'x'; knock(p, e.vx, e.vz, w > 3.2 ? 1 : 0, { h: 1.3, spread: 1, base: .75, up: 1.5 + (e.up || 0) }); if (!p.rag && w > 6) { p.vx = e.vx * Math.min(1, 11 / w); p.vz = e.vz * Math.min(1, 11 / w); } movers.update(p);
       if (e.mine) { p.double = true; p.quick = true; p.lie = .15; p.angry = null; }
     } e.person = p; });
 
@@ -225,12 +232,13 @@ export async function add(ctx) {
   }
   function shove(p, dt) { bump(p); solids.move(p, p.vx*dt + bx, p.vz*dt + bz); }
   function fall(p, dt) {                              // hit the ground, lie, sit up, crouch, stand: nothing worse ever happens
+    if (p.rag) { p.t = 0; p.sp = 0; if (dolls.step(p, dt)) { dolls.settle(p); p.t = .75; p.blend = 5; p.vx = p.vz = 0; } return; }
     p.t += dt * (p.quick && p.t > .7 ? 1.5 : 1);
     // in the air only drag; on the ground friction takes a fixed amount of speed every second (less while rolling over)
-    let s = Math.hypot(p.vx, p.vz); const k = air(p) ? Math.max(0, 1 - dt * .12) : s > 0 ? Math.max(0, s - (p.spin ? .5 : .75) * G * dt) / s : 0; p.vx *= k; p.vz *= k;
+    let s = Math.hypot(p.vx, p.vz); const k = air(p) ? Math.max(0, 1 - dt * .12) : s > 0 ? Math.max(0, s - (p.spin ? .85 : 1.3) * G * dt) / s : 0; p.vx *= k; p.vz *= k;
     shove(p, dt);
     if (solids.hit > 4 && p.y < .3) { p.fy = Math.min(3, solids.hit * .25); p.y = Math.max(p.y, .05); p.t = Math.min(p.t, .5); p.spin = 1; }       // run into again while down
-    if (air(p)) { p.fy = (p.fy ?? 1.2) - G*dt; p.y = Math.max(0, p.y + p.fy*dt); if (!p.y) { if (p.fy < -3.2) { p.fy *= -.22; p.y = .001; p.vx *= .7; p.vz *= .7; } else { p.fy = undefined; p.vx *= .85; p.vz *= .85; } } }
+    if (air(p)) { p.fy = (p.fy ?? 1.2) - G*dt; p.y = Math.max(0, p.y + p.fy*dt); if (!p.y) { if (p.fy < -3.2) { p.fy *= -.12; p.y = .001; p.vx *= .55; p.vz *= .55; } else { p.fy = undefined; p.vx *= .7; p.vz *= .7; } } }
     s = Math.hypot(p.vx, p.vz); if ((s > .8 || p.y > .05) && p.t < 1) p.t = Math.min(p.t, .8);       // nobody starts getting up while still moving
     p.sp = 0; p.walkA = Math.max(0, p.walkA - dt*4); p.blend = p.t < .3 ? 6.5 : p.t < .7 ? 9 : 4.5; if (p.fallYaw !== undefined && p.t < 1.2) { const e = wrap(p.fallYaw - p.yaw); p.yaw = wrap(p.yaw + e * Math.min(1, dt * 7)); }
     if (p.spin && s > .7 && p.t > .25) { p.roll = (p.roll || 0) + s * dt / .24; } else if (p.roll) { const e = Math.ceil(p.roll / 6.2832 - .08) * 6.2832; p.roll += (e - p.roll) * Math.min(1, dt*6); if (Math.abs(e - p.roll) < .02) p.roll = 0; }
@@ -263,7 +271,7 @@ export async function add(ctx) {
     for (let i = Math.floor((b.px - ahead) / HC); i <= Math.floor((b.px + ahead) / HC); i++) for (let j = Math.floor((b.pz - ahead) / HC); j <= Math.floor((b.pz + ahead) / HC); j++) for (let q = head[((i * 73856093) ^ (j * 19349663)) & (HG - 1)]; q >= 0; q = nextP[q]) {
       const p = pool[q]; if (!p.on || p.hidden || p.state === 'fall' || p.y > .8) continue;
       const dx = p.x - b.px, dz = p.z - b.pz, along = dx*hx + dz*hz; if (along < -reach * .5 || along > ahead || Math.abs(dx*hz - dz*hx) > reach) continue;
-      if (along < reach + sp * .08 && b.mass * sp > 60) { const k = clamp(1.4 * b.mass / (b.mass + 50), .2, .85); knock(p, b.vx * k, b.vz * k); lift(p, sp * k); stats.struck++; }
+      if (along < reach + sp * .08 && b.mass * sp > 60) { const k = clamp(1.4 * b.mass / (b.mass + 50), .2, .85); knock(p, b.vx * k, b.vz * k, 0, { h: clamp(b.py - (p.fl || 0), .1, 1.7), spread: .35, base: .15, up: .4 }); if (!p.rag) lift(p, sp * k); stats.struck++; }
       else if (along > sp * .25 && p.seed < .75 && Math.sin(p.yaw)*hx + Math.cos(p.yaw)*hz > -.3) dodge(p, b.vx, b.vz, b.px, b.pz);      // only what is seen coming, with time to move
     }
   };
@@ -309,7 +317,7 @@ export async function add(ctx) {
     for (let i = act.length - 1; i >= 0; i--) {
       const p = act[i], r = p.row; if (p.fade !== p.fadeTo) p.fade = p.fadeTo > p.fade ? Math.min(p.fadeTo, p.fade + dt * p.fadeV) : Math.max(p.fadeTo, p.fade - dt * p.fadeV); if (p.fade <= 0 && p.fadeTo === 0 && !p.hidden) { drop(p); continue; } if (p.fade <= 0) continue;
       const dx = p.x - cam.x, dy = .9 + p.y - cam.y, dz = p.z - cam.z, d = Math.sqrt(dx*dx + dy*dy + dz*dz), see = d < 3 || (dx*camF.x + dy*camF.y + dz*camF.z) / d > cosD - 1.4 / d; const settle = d > 45 && ((frame + p.id) & 3) !== 0;
-      if (!settle) { tgt.set(p.poseMix && p.state === 'sit' ? mixSit(p) : p.base); if (d < 45 || p.gest === 3) gesture(tgt, p.gest, now, p.seed, 1); if (p.lookT > 0 && p.look) { p.lookT -= dt * (d > 45 ? 4 : 1); const a = wrap(yawTo(p.look[0] - p.x, p.look[1] - p.z) - p.yaw); tgt[K.turn] = clamp(a, -1.15, 1.15); tgt[K.twist] += clamp(a, -1.6, 1.6) * .22; tgt[K.nod] *= .3; } if (p.jolt > 0) { p.jolt -= dt; tgt.set(POSE.startle); }
+      if (!settle && !p.rag) { tgt.set(p.poseMix && p.state === 'sit' ? mixSit(p) : p.base); if (d < 45 || p.gest === 3) gesture(tgt, p.gest, now, p.seed, 1); if (p.lookT > 0 && p.look) { p.lookT -= dt * (d > 45 ? 4 : 1); const a = wrap(yawTo(p.look[0] - p.x, p.look[1] - p.z) - p.yaw); tgt[K.turn] = clamp(a, -1.15, 1.15); tgt[K.twist] += clamp(a, -1.6, 1.6) * .22; tgt[K.nod] *= .3; } if (p.jolt > 0) { p.jolt -= dt; tgt.set(POSE.startle); }
         if (p.roll) tgt[K.side] = 0; const k = Math.min(1, dt * p.blend * (d > 45 ? 4 : 1)), q = p.pose; for (let j = 0; j < 30; j++) q[j] += (tgt[j] - q[j]) * k; if (p.roll) q[K.side] = p.roll; else if (q[K.side] > 3) q[K.side] = 0; }
       if (!see || d > FAR + 25) continue; drawn++;
       if (geo.floor && (d < 40 || p.fl === undefined || ((frame + p.id) & 7) === 0)) rise(p, d < 40 ? dt : dt * 8); r[ROW.floor] = p.fl || 0; r[0] = p.x - ox; r[1] = p.y + (p.fl || 0); r[2] = p.z - oz; r[3] = p.yaw; r[4] = p.phase; r[5] = p.walkA; r[6] = p.C || .6; r[10] = p.run || 0; r[11] = Math.min(p.fade, high ? 1 : smooth(FAR + 6, FAR - 14, d)); if (geo.height && ((frame + p.id) & 7) === 0) ground(p);

@@ -127,6 +127,10 @@ export async function add(ctx) {
       if (!oneShot(glassy ? 'crash2' : 'crash1', { gain: (glassy ? .55 : .75) * loud, rate: .9 + Math.random() * .2, pan, dur: glassy ? 1.5 : .65 }) || Math.random() < .3) oneShot('glass', { gain: .32 * loud, rate: lr, pan, dur: .7 });
       return;
     }
+    if (kind === 'thud') {                     // a body against bodywork: deep, short, with the sheet metal giving way
+      const o = ac.createOscillator(), g = ac.createGain(); o.frequency.setValueAtTime(95, now); o.frequency.exponentialRampToValueAtTime(34, now + .16); g.gain.setValueAtTime(.0001, now); g.gain.exponentialRampToValueAtTime(.9 * loud, now + .008); g.gain.exponentialRampToValueAtTime(.0001, now + .3); o.connect(g).connect(master); o.start(now); o.stop(now + .32);
+      oneShot('punch', { gain: .95 * loud, rate: .55 + Math.random() * .1, pan, dur: .4 }); oneShot('crash1', { gain: .45 * loud, rate: .7, pan, dur: .28, filter: { freq: 900 } }); return;
+    }
     if (kind === 'glass') { oneShot('glass', { gain: .4 * loud, rate: lr, pan, dur: .9 }); return; }
     if (kind === 'curb') { oneShot('crash1', { gain: .2 * loud, rate: .55 + Math.random() * .1, pan, dur: .16, filter: { freq: 340 } }); return; }      // a tyre bumping over the kerb: only the dull part of a knock
     if (kind === 'snap') {                     // trolley pole jumping off the wire: a crack, then the buzz of the arc
