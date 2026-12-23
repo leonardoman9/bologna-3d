@@ -25,6 +25,7 @@ Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/b
 - [ ] **Bici incastrate nei muri** a caso: correggere collisioni/spawn/ripresa.
 - [ ] **Fisica ragionevole** per umani, veicoli e props.
 - [ ] **Colonne dei portici distruttibili**: sbattendoci con l'auto si possono abbattere/scheggiare, ma sono più dure del resto (soglia di rottura più alta, più danno all'auto); poi cadono/restano a terra.
+- [ ] **Cartelli con i nomi di vie e piazze distruggibili**: come semafori, lampioni e fermate; se investiti si piegano/cadono e non ostacolano più.
 - [ ] **Ragionare su quali altre app aggiungere** al telefono.
 
 - [ ] **Semafori e simili in mezzo alla strada**: ce ne sono un po' ovunque; spostarli fuori dalla carreggiata (sul bordo/pavimento corretto) e controllare pali, cartelli, fermate e lampioni che finiscono in strada.
