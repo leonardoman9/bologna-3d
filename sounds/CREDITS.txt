@@ -77,3 +77,17 @@ glass-2.mp3: "glass shatter" by ccen18  https://freesound.org/s/686849/
 glass-3.mp3: "Glass Break" by unfa  https://freesound.org/s/221528/
 glass-4.mp3: "glass break 3.wav" by mccormick_iain  https://freesound.org/s/371092/
 glass-5.mp3: "Picture frame dropped on wood floor, shatters.wav" by SpliceSound  https://freesound.org/s/156578/
+
+More tracks for the Piazza Scaravilli set (layers/rave.js), all CC0 1.0 on opengameart.org; re-encoded to 96 kbps MP3 and loudness-normalised:
+rave-sewer-nightclub.mp3: "Sewer Nightclub" by section31  https://opengameart.org/content/sewer-nightclub
+rave-night-prowler.mp3: "Night Prowler" by section31  https://opengameart.org/content/night-prowler
+rave-high-alert.mp3: "High Alert" by section31  https://opengameart.org/content/high-alert
+rave-tech-rave.mp3: "Tech rave" by Frenchyboy  https://opengameart.org/content/tech-rave
+rave-trance-city.mp3: "Trance City" by MintoDog  https://opengameart.org/content/trance-city
+rave-ocean-trance.mp3: "Ocean Trance" by MintoDog  https://opengameart.org/content/ocean-trance
+rave-slampe.mp3: "Slampe - Synthwave House" by Fupi  https://opengameart.org/content/slampe-synthwave-house
+rave-espelhar.mp3: "Espelhar - LOUD Melodic EDM" by Fupi  https://opengameart.org/content/espelhar-loud-melodic-edm
+rave-technomania101.mp3: "Technomania101 (no tempo change version)" by Fupi  https://opengameart.org/content/technomania101-2000s-europop-electronic-dance-music
+rave-funky-house.mp3: "Funky House" by Of Far Different Nature  https://opengameart.org/content/funky-house
+rave-bouncer.mp3: "Bouncer" by Of Far Different Nature  https://opengameart.org/content/bouncer-0
+rave-hyperpulse.mp3: "Hyperpulse generator" by oglsdl  https://opengameart.org/content/hyperpulse-generator

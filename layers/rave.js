@@ -1,10 +1,19 @@
 // Scaravilli at night: from 23:00 to 05:00 a techno set takes over the north-west corner of Piazza Scaravilli: DJ, five stacks
-// of speakers, LED wall and beams, a dancing crowd and a stand selling drinks into the bag. Music: "Going Deep" (CC0).
+// of speakers, LED wall and beams, a dancing crowd and a stand selling drinks into the bag. Music: the tracks in
+// TRACKS, in random order (authors and licences in sounds/CREDITS.txt).
 import * as THREE from 'three';
 import { merge } from '../lib/merge.js';
 import { POSE, K } from '../lib/people-pose.js';
 
-const BPM = 135, NEAR = 170, FAR = 200;
+const NEAR = 170, FAR = 200;
+const TRACKS = [   // file in sounds/, seconds, beats per minute (the crowd dances to it)
+  ['rave-going-deep.ogg', 99.56, 135], ['rave-sewer-nightclub.mp3', 139.64, 110], ['rave-night-prowler.mp3', 152.72, 110],
+  ['rave-high-alert.mp3', 109.71, 140], ['rave-tech-rave.mp3', 129.0, 162], ['rave-trance-city.mp3', 118.15, 130],
+  ['rave-ocean-trance.mp3', 164.57, 140], ['rave-slampe.mp3', 154.39, 114], ['rave-espelhar.mp3', 186.02, 140],
+  ['rave-technomania101.mp3', 141.97, 142], ['rave-funky-house.mp3', 68.72, 128], ['rave-bouncer.mp3', 93.76, 128],
+  ['rave-hyperpulse.mp3', 171.42, 140],
+].map(([file, dur, bpm]) => ({ url: `sounds/${file}`, dur, bpm }));
+let BPM = 135;
 // the corner of the court where the west and north porticoes meet, the direction into the square and its normal
 const C = [714.2, -364.1], F = [.961, .277], R = [-.277, .961];
 const at = (f, r) => [C[0] + F[0]*f + R[0]*r, C[1] + F[1]*f + R[1]*r];
@@ -101,7 +110,7 @@ export async function add(ctx) {
   function start() {
     build(); gather(); live = true; for (const p of posts) p.off = false;
     for (const [color, r] of [['#ff2bd6', -1.8], ['#22d3ff', 1.8], ['#7c4dff', 0]]) { if (!ctx.lights) break; const [x, z] = at(r ? 3 : 8, r); lights.push(ctx.lights.add({ x, y: 2.6, z, color, intensity: 1.3, radius: 11, night: true, glow: .35 })); }
-    if (ctx.audio?.music) { music ||= ctx.audio.music('sounds/rave-going-deep.ogg', ...at(3.5, 0), 130); music.set(true); }
+    if (ctx.audio?.music) { music ||= ctx.audio.music(TRACKS, ...at(3.5, 0), 130); music.set(true); }
   }
   function stop() {
     live = false; music?.set(false); closeBar();
@@ -146,7 +155,7 @@ export async function add(ctx) {
     clock -= dt; const h = ctx.time ?? 12, night = h >= 23 || h < 5, P = ctx.mode === 'walk' || ctx.driver ? ctx.player : ctx.focus, d = Math.hypot(P.x - C[0], P.z - C[1]);
     if (clock <= 0) { clock = .5; if (!live && night && d < NEAR && ctx.tiles.ready?.(C[0], C[1]) !== false) start(); else if (live && (!night || d > FAR)) stop(); }
     if (!live) return;
-    level = music?.tick?.() || 0; beat = music?.time || beat + dt; ledT -= dt;
+    level = music?.tick?.() || 0; BPM = music?.bpm || BPM; beat = music?.time || beat + dt; ledT -= dt;
     for (const c of crowd) { if (!c.p.on || c.p.home) continue; dance(c, beat); if (c.kind < 3) c.p.y = Math.max(0, Math.sin(Math.PI*((beat*BPM/60 + c.off) % 1)))*.045*c.amp; }
     visuals(beat);
   };
