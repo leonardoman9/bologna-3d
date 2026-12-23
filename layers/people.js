@@ -263,10 +263,11 @@ export async function add(ctx) {
   // still on the ground, then up again (lib/getup.js); a vehicle over them or coming into them is dealt with first
   function rising(p, dt) {
     const u = p.up, low = p.pose[K.drop] > .5; p.sp = 0; p.walkA = 0; p.vx = p.vz = 0;
-    for (const m of movers.near(p.x, p.z, 7, near)) if (isVehicle(m) && Math.hypot(m.vx || 0, m.vz || 0) > 1.5 && m !== p.over && onBox(m, p.x, p.z, .3)) {
-      p.over = m; if (!low) knock(p, m.vx * .6, m.vz * .6, 0, { h: .5, spread: .5, base: .2, up: .6 });
-      else if (dolls.start(p, m.vx * .12, m.vz * .12, { h: .2, spread: .6, base: .5, up: .9 })) { p.up = null; p.rag.over = m; p.rag.lying = true; bus.emit('runover', { x: m.x, z: m.z, vx: m.vx, vz: m.vz, m }); }
-      return; }
+    for (const m of movers.near(p.x, p.z, 7, near)) if (isVehicle(m) && onBox(m, p.x, p.z, low ? .75 : .3)) {
+      const sp = Math.hypot(m.vx || 0, m.vz || 0);
+      if (!low) { if (sp > 1.5 && m !== p.over) { p.over = m; knock(p, m.vx * .6, m.vz * .6, 0, { h: .5, spread: .5, base: .2, up: .6 }); return; } continue; }
+      if (sp > .3 && dolls.start(p, 0, 0, { h: .2, spread: .6, base: 0 })) { p.up = null; p.rag.lying = true; }     // limp again, and the vehicle does the rest
+      return; }                                          // nobody gets up with a vehicle over them
     if (u.wait > 0) { u.wait -= dt; p.pose[K.nod] += Math.sin(u.wait * 5 + p.seed * 9) * dt * .25; return; }
     u.move ||= standUp.start(u.body, p.scale, p.seed, p.force || 0, p.quick);
     const done = standUp.step(p, u.move, dt, pts => { const x = p.x, z = p.z; dolls.write(p, pts); p.vx = p.vz = 0; if (!geo.free(p.x, p.z, .15) && geo.free(x, z, .15)) { u.move.shift[0] += x - p.x; u.move.shift[1] += z - p.z; p.x = x; p.z = z; } });
@@ -344,6 +345,7 @@ export async function add(ctx) {
     for (let i = act.length - 1; i >= 0; i--) {
       const p = act[i], r = p.row; if (p.fade !== p.fadeTo) p.fade = p.fadeTo > p.fade ? Math.min(p.fadeTo, p.fade + dt * p.fadeV) : Math.max(p.fadeTo, p.fade - dt * p.fadeV); if (p.fade <= 0 && p.fadeTo === 0 && !p.hidden) { drop(p); continue; } if (p.fade <= 0) continue;
       const dx = p.x - cam.x, dy = .9 + p.y - cam.y, dz = p.z - cam.z, d = Math.sqrt(dx*dx + dy*dy + dz*dz), see = d < 3 || (dx*camF.x + dy*camF.y + dz*camF.z) / d > cosD - 1.4 / d; const settle = d > 45 && ((frame + p.id) & 3) !== 0;
+      if (!p.rag && !p.up && (r[56] || r[57])) { for (const j of [56, 57]) r[j] = Math.abs(r[j]) < .02 ? 0 : r[j] * .8; }
       if (!settle && !p.rag && !p.up) { tgt.set(p.poseMix && p.state === 'sit' ? mixSit(p) : p.base); if (d < 45 || p.gest === 3) gesture(tgt, p.gest, now, p.seed, 1); if (p.lookT > 0 && p.look) { p.lookT -= dt * (d > 45 ? 4 : 1); const a = wrap(yawTo(p.look[0] - p.x, p.look[1] - p.z) - p.yaw); tgt[K.turn] = clamp(a, -1.15, 1.15); tgt[K.twist] += clamp(a, -1.6, 1.6) * .22; tgt[K.nod] *= .3; } if (p.jolt > 0) { p.jolt -= dt; tgt.set(POSE.startle); }
         if (p.roll) tgt[K.side] = 0; const k = Math.min(1, dt * p.blend * (d > 45 ? 4 : 1)), q = p.pose; for (let j = 0; j < 30; j++) q[j] += (tgt[j] - q[j]) * k; if (p.roll) q[K.side] = p.roll; else if (q[K.side] > 3) q[K.side] = 0; }
       if (!see || d > FAR + 25) continue; drawn++;
