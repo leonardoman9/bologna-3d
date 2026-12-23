@@ -9,7 +9,7 @@ import { dress } from '../lib/people-look.js';
 import { Props } from '../lib/people-props.js';
 import { inside } from '../lib/geo.js';
 import { getTracks } from '../lib/tracks.js';
-import { peopleLimit } from '../lib/density.js';
+import { peopleLimit, peopleMin } from '../lib/density.js';
 const MAX = 900, RANGE = 150, FAR = 172, HG = 4096, HC = 3;       // rows, crowd radius, removal distance, neighbour hash (walkers per quality and density live in lib/density.js)
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, smooth = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 const wrap = a => { while (a > Math.PI) a -= 6.283185307; while (a < -Math.PI) a += 6.283185307; return a; };
@@ -211,7 +211,7 @@ export async function add(ctx) {
   const old = (x, z) => inside(x, z, ring);
   function refresh() {                                // expected crowd per chunk; one chunk per frame, or all after a jump
     let left = fresh > 0 ? 99 : 1; for (const ch of nav.chunks.values()) { if (ch.state < 2 || !ch.dirty) continue; ch.sum = 0; for (const n of ch.nodes) { n.d = n.L.length ? dens.at(n.x, n.z, n.old ??= old(n.x, n.z)) * n.w : 0; ch.sum += n.d; } ch.dirty = false; if (--left <= 0) break; }
-    let s = 0, T = 0; const f = ctx.focus; for (const ch of nav.chunks.values()) { const d = Math.hypot(ch.i*100 + 50 - f.x, ch.j*100 + 50 - f.z); ch.near = ch.state === 2 && d < RANGE + 40 ? ch.sum * smooth(RANGE + 45, RANGE - 55, d) : 0; s += ch.near; ch.near *= .22 + Math.exp(-((d / 75) ** 2)); T += ch.near; } const L = peopleLimit(ctx); want = L * (1 - Math.exp(-s * [.3, .6, 1][ctx.quality] / L)); busy = s > want * 1.25; return T;
+    let s = 0, T = 0; const f = ctx.focus; for (const ch of nav.chunks.values()) { const d = Math.hypot(ch.i*100 + 50 - f.x, ch.j*100 + 50 - f.z); ch.near = ch.state === 2 && d < RANGE + 40 ? ch.sum * smooth(RANGE + 45, RANGE - 55, d) : 0; s += ch.near; ch.near *= .22 + Math.exp(-((d / 75) ** 2)); T += ch.near; } const L = peopleLimit(ctx); want = Math.max(L * (1 - Math.exp(-s * [.3, .6, 1][ctx.quality] / L)), peopleMin(ctx)); busy = s > want * 1.25; return T;
   }
   function choose(total) { let r = R() * total; for (const ch of nav.chunks.values()) if (ch.near > 0 && (r -= ch.near) < 0) { let q = R() * ch.sum; for (const n of ch.nodes) if ((q -= n.d) < 0) return n; } return null; }
   function crowdAt(x, z, r) { let n = 0; const ci = Math.floor(x / HC), cj = Math.floor(z / HC); for (let i = ci - 1; i <= ci + 1; i++) for (let j = cj - 1; j <= cj + 1; j++) for (let q = head[((i * 73856093) ^ (j * 19349663)) & (HG - 1)]; q >= 0; q = nextP[q]) if ((pool[q].x - x) ** 2 + (pool[q].z - z) ** 2 < r*r) n++; return n; }
@@ -275,7 +275,7 @@ export async function add(ctx) {
     for (let i = groups.length - 1; i >= 0; i--) { const g = groups[i]; if (g.n < 1) { groups.splice(i, 1); continue; } if ((g.t -= dt) <= 0) { g.t = 2.5 + R() * 6; let k = Math.floor(R() * g.n); g.talker = null; for (const p of act) if (p.group === g && k-- === 0) g.talker = p; for (const p of act) if (p.group === g && p.state === 'sit') p.gest = p === g.talker ? 1 : 2; } if ((g.life -= dt) <= 0) { let L = null; for (const p of act) if (p.group === g && p.state === 'chat') { p.group = null; g.n--; flag(p, PART.drink, 0); rejoin(p); L = p; } if (!L) g.life = 5; } }
     const total = refresh(); if (off) { for (const p of act) if (p.crowd) p.fadeTo = 0; }
     else { let tries = fresh > 0 ? 60 : 5; while (tries-- > 0 && crowd < want) arrive(total);
-      if ((frame & 3) === 0 && act.length) { const over = crowd > want * 1.12 + 4; for (let k = 0, tries = over ? 6 : 1; k < tries && act.length; k++) { const p = act[Math.floor(R() * act.length)], d2 = (p.x - f.x) ** 2 + (p.z - f.z) ** 2; if (p.crowd && (over && (hiddenAt(p.x, p.z) || d2 > 484) || busy && d2 > 7000)) drop(p); } }       // over the wanted crowd, or in crowded quarters far, unseen people make room for nearer ones
+      if ((frame & 3) === 0 && act.length) { const over = crowd > want * 1.12 + 4; for (let k = 0, tries = over ? 6 : 1; k < tries && act.length; k++) { const p = act[Math.floor(R() * act.length)], d2 = (p.x - f.x) ** 2 + (p.z - f.z) ** 2; if (!p.crowd || p.fadeTo === 0) continue; if (over && (hiddenAt(p.x, p.z) || d2 > 900) || busy && d2 > 7000) { if (p.fade > .05 && !hiddenAt(p.x, p.z)) { p.fadeTo = 0; p.fadeV = 2.2; } else drop(p); } } }       // over the wanted crowd, or in crowded quarters far, unseen people make room for nearer ones
       for (let i = act.length - 1; i >= 0; i--) { const p = act[i]; if (p && p.crowd && (p.x - f.x) ** 2 + (p.z - f.z) ** 2 > FAR * FAR) drop(p); } }
     show(dt, now);
   }

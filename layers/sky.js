@@ -55,9 +55,9 @@ void main(){ vec3 r=normalize(d); float y=max(r.y,0.); vec2 az=normalize(sun.xz+
   const aim = (H, dec, out) => out.set(-Math.cos(dec) * Math.sin(H), Math.sin(LAT) * Math.sin(dec) + Math.cos(LAT) * Math.cos(dec) * Math.cos(H), Math.sin(LAT) * Math.cos(dec) * Math.cos(H) - Math.cos(LAT) * Math.sin(dec)).normalize();
   const MOON = new THREE.Color('#9db4ee'), NIGHT_UP = new THREE.Color('#a3abc8'), DUSK_UP = new THREE.Color('#c3b4cc'), DAY_UP = new THREE.Color('#e9eef4'), NIGHT_LO = new THREE.Color('#a08474'), DAY_LO = new THREE.Color('#c6b9aa');
   ctx.lightDir = new THREE.Vector3(0, 1, 0); ctx.sunDir = dir;
-  // Day and night each last five real minutes. The sun still follows real solar geometry, so dawn and dusk keep their gradual light changes.
+  // Day and night each last ten real minutes. The sun still follows real solar geometry, so dawn and dusk keep their gradual light changes.
   const NOON = 13.2, H0 = Math.acos(-Math.tan(LAT) * Math.tan(DEC)), halfDay = H0 * 12 / Math.PI, dayLen = 2 * halfDay, nightLen = 24 - dayLen;
-  const DAY_SECONDS = 300, NIGHT_SECONDS = 300, dayRate = dayLen / DAY_SECONDS, nightRate = nightLen / NIGHT_SECONDS;
+  const DAY_SECONDS = 600, NIGHT_SECONDS = 600, dayRate = dayLen / DAY_SECONDS, nightRate = nightLen / NIGHT_SECONDS;
   ctx.clock = { playing: true, daySeconds: DAY_SECONDS, nightSeconds: NIGHT_SECONDS, minutesPerSecond: 1 };
   const advanceClock = dt => {
     let left = dt, t = ctx.time;

@@ -223,6 +223,7 @@ export async function add(ctx) {
     for (let i = queue.length - 1; i >= 0; i--) if ((queue[i][0] -= dt) <= 0) { const q = queue[i][1]; queue[i] = queue[queue.length-1]; queue.pop(); q(); }
     const jump = Math.hypot(f.x - tick.x, f.z - tick.z) > 60 || !tick; if (jump) for (const r of R) scan(r, range); else for (let i = 0; i < 2; i++) scan(R[scanAt = (scanAt + 1) % R.length], range); tick = tick || { x: 0, z: 0 }; tick.x = f.x; tick.z = f.z;
     for (let i = list.length - 1; i >= 0; i--) { const v = list[i]; if (Math.hypot(v.sec[0].x - f.x, v.sec[0].z - f.z) > range + 80 && ride?.v !== v && manual.v !== v) remove(v); else { v.wheel = ((v.wheel || 0) + v.v * dt / .48) % 6.28318; if (v === manual.v || v.abandoned) { if (v.abandoned && v.poles) manual.poles(v, dt); continue; } drive(v, dt); } }
+    wires.tick(dt); stops.tick(dt);
     push(); for (const p of all) p.begin(); people.stand.begin(); people.sit.begin(); aboard = 0; for (const v of list) draw(v); ctx.riders?.end();
     if (!high) { people.update(dt, camera.position, seen, ctx.quality); for (const p of people.list) if (!p.h && Math.hypot(p.x - camera.position.x, p.z - camera.position.z) < 60) shade.put(p.x, p.y + .016, p.z, 0, .75, 1, .75); }
     for (const p of all) p.end(); people.stand.end(); people.sit.end(); if (sign.n) { signUv.clearUpdateRanges(); signUv.addUpdateRange(0, sign.n * 4); signUv.needsUpdate = true; } shade.m.material.opacity = .62 - night * .3; beam.m.material.opacity = night * .3;
