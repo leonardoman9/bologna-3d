@@ -89,7 +89,7 @@ Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/b
 - [~] **Colonne di Via dei Servi** (portico/Fiera): appoggiate a terra; il luogo dichiara la quota del proprio piano (`level`, `lib/places.js`, `lib/places-chiese.js`). (Albero di Natale non più volante: ok. Base Due Torri e persona in strada a Piazza Verdi: risolti.)
 - [ ] B9: altezze LiDAR; Mazzini (elevazione); Autostazione interni.
 - [ ] Locali vegani: iniziare da Zen Vegan, Via Mascarella 76a, poi altri.
-- [ ] Graffiti Piazza Verdi: falce e martello + striscioni “Free Palestine” (come foto reali; NON sul memoriale della Shoah).
+- [~] Graffiti Piazza Verdi: scritte a spruzzo, falce e martello, tag, volantini/adesivi (anche sulle colonne della Scuderia) e lenzuoli “Free Palestine” sotto gli archi e dalle finestre, a Piazza Verdi, portico di Via Zamboni e Via Petroni (`layers/graffiti.js`, `lib/graffiti-art.js`, `main.js`). Testi originali, nessuna persona reale; niente su memoriali, lapidi, chiese, Teatro Comunale o ingresso della Scuderia.
 - [ ] Prova guida manuale sul ponte Matteotti dopo il merge guida.
 - [ ] Memoriale Shoah: rifiniture se necessarie (già pubblicato).
 
