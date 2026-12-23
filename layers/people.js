@@ -3,6 +3,7 @@
 import { Nav, isCar, roadWidth, cuts } from '../lib/crowd-nav.js';
 import { Density } from '../lib/crowd-density.js';
 import { PeopleView, ROW } from '../lib/people-view.js';
+import { aimRider, unhorse } from '../lib/rider-punch.js';
 import { POSE, P0, NP, K, gesture } from '../lib/people-pose.js';
 import { PART } from '../lib/people-body.js';
 import { dress } from '../lib/people-look.js';
@@ -152,10 +153,11 @@ export async function add(ctx) {
       if (Math.abs(aimHeight - torso) > .85 || nav.blocked(player.x, player.z, p.x, p.z)) continue;
       target = p; best = distance;
     }
+    const rider = aimRider(ctx, yaw, pitch, best); if (rider) target = rider;      // nearer than anybody on foot
     if (!target) return false;
-    const dx = (target.x - player.x) / best, dz = (target.z - player.z) / best;
+    if (rider) unhorse(ctx, rider); else { const dx = (target.x - player.x) / best, dz = (target.z - player.z) / best;
     knock(target, dx * 4.2, dz * 4.2, 0, { h: clamp(1.7 + player.lift + Math.tan(pitch) * best, .7, 1.68), spread: .3, base: .08, up: .3 });
-    target.lie = .6 + R() * .8;
+    target.lie = .6 + R() * .8; }
     stats.punched++; scare(7);
     for (const p of act) {
       if (p === target || Math.hypot(p.x - target.x, p.z - target.z) > 7) continue;
