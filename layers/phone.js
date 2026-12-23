@@ -1,0 +1,232 @@
+// A smartphone in the pocket (P): two apps — Moviti for transport and RideBolo for bike sharing.
+import { fitMap, mountPhoneMap } from '../lib/phone-map.js';
+export async function add(ctx) {
+  const css = document.createElement('style'); css.textContent = `
+#phone { position: fixed; inset: 0; z-index: 5; display: grid; place-items: center; background: #14100cd0; padding: 14px; }
+#phone[hidden] { display: none; }
+#phone-frame { width: min(376px, 94vw); height: min(744px, 92vh); background: #141518; border-radius: 46px; padding: 11px; box-shadow: 0 24px 70px #000a, 0 0 0 2px #3a3d42 inset, 0 0 0 5px #0c0d0f; display: flex; }
+#phone-screen { flex: 1 1 auto; min-width: 0; border-radius: 36px; overflow: hidden; background: #f4efe6; display: flex; flex-direction: column; position: relative; }
+#phone-status { flex: 0 0 auto; display: flex; justify-content: space-between; align-items: center; padding: 10px 22px 4px; font-size: 12px; font-weight: 700; color: #33261d; letter-spacing: .02em; }
+#phone-app { flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; scrollbar-width: none; position: relative; }
+#phone-app::-webkit-scrollbar { display: none; }
+#phone-bar { flex: 0 0 auto; height: 18px; display: grid; place-items: center; } #phone-bar::after { content: ''; width: 112px; height: 4px; border-radius: 3px; background: #2b1d16a0; }
+.p-head { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 8px; padding: 8px 12px 10px; background: #f4efe6f2; backdrop-filter: blur(6px); border-bottom: 1px solid #d9c9b3; }
+.p-head h2 { margin: 0; font-size: 19px; font-weight: 700; color: #2b1d16; line-height: 1.15; } .p-head small { display: block; font-size: 11.5px; color: #7d6654; font-weight: 500; }
+.p-back { flex: 0 0 auto; width: 36px; min-height: 36px; padding: 0; border-radius: 50%; background: #e8dcc9; font-size: 24px; line-height: 1; color: #2b1d16; display: grid; place-items: center; padding-bottom: 3px; }
+.p-back:hover { background: #dccbb2; }
+.p-home { min-height: 100%; display: flex; flex-direction: column; background: linear-gradient(180deg, #b9563a 0%, #d98d5f 38%, #f4efe6 78%); padding: 0 16px 14px; }
+.p-wall { padding: 26px 6px 20px; color: #fff8ee; text-shadow: 0 1px 8px #3a1b0e66; } .p-wall h1 { margin: 0; font-size: 38px; font-weight: 500; letter-spacing: .01em; line-height: 1; } .p-wall p { margin: 6px 0 0; font-size: 13px; opacity: .92; }
+.p-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 12px; padding: 10px 2px; }
+.p-app { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 6px 10px; background: none; min-height: 0; border-radius: 16px; white-space: normal; color: #2b1d16; } .p-app:hover { background: #ffffff50; }
+.p-ic { width: 66px; height: 66px; border-radius: 17px; display: grid; place-items: center; font-size: 34px; line-height: 1; box-shadow: 0 6px 16px #2b1d1640; }
+.p-ic.moviti { background: linear-gradient(160deg, #ffd24a, #f29a24); color: #3a2208; } .p-ic.ridebolo { background: linear-gradient(160deg, #ee3a52, #b7132b); color: #fff; }
+.p-app b { font-size: 14px; margin-top: 3px; } .p-app small { font-size: 11px; color: #6b5748; line-height: 1.2; }
+.p-dock { margin-top: auto; display: flex; justify-content: center; gap: 10px; padding: 10px 0 2px; font-size: 11.5px; color: #7d6654; }
+.p-tabs { display: flex; gap: 6px; padding: 10px 12px 6px; } .p-tab { flex: 1; min-height: 36px; border-radius: 10px; background: #e8dcc9; font-weight: 600; font-size: 13.5px; color: #4a3a2e; } .p-tab[aria-pressed=true] { background: #2b1d16; color: #fff8ee; }
+.p-list { padding: 2px 10px 16px; display: flex; flex-direction: column; gap: 2px; }
+.p-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; text-align: left; padding: 9px 8px; min-height: 46px; border-radius: 10px; white-space: normal; border-bottom: 1px solid #e6dac8; }
+.p-row:hover { background: #eadfce; } .p-col { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1 1 auto; } .p-col b { font-size: 14px; font-weight: 600; color: #2b1d16; }
+.p-col small { font-size: 11.5px; color: #7d6654; display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.p-end { flex: 0 0 auto; text-align: right; font-size: 12px; color: #5c4a3c; line-height: 1.3; max-width: 44%; } .p-end b { display: block; font-size: 13px; color: #2b1d16; } .p-end em { font-style: normal; font-weight: 700; color: #a8432a; }
+.p-chip { display: inline-block; min-width: 24px; text-align: center; padding: 1px 6px; border-radius: 5px; font-size: 11px; font-weight: 700; line-height: 1.45; background: #ffcf4a; color: #33230a; }
+.p-chip.red { background: #c8202a; color: #fff; } .p-chip.green { background: #2f8f46; color: #fff; }
+.p-sec { padding: 12px 14px 4px; font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #8a6f5c; }
+.p-card { margin: 8px 12px 4px; background: #fffaf1; border-radius: 13px; padding: 12px 14px; box-shadow: 0 2px 10px #2b1d1618; }
+.p-card h3 { margin: 0 0 2px; font-size: 17px; } .p-card p { margin: 4px 0 0; font-size: 12.5px; color: #6b5748; line-height: 1.45; }
+.p-big { display: block; width: 100%; min-height: 44px; border-radius: 11px; background: #d81f3a; color: #fff; font-weight: 700; font-size: 14.5px; margin-top: 10px; } .p-big:hover { background: #b8162f; } .p-big.blue { background: #1f6fe0; } .p-big.blue:hover { background: #1859b8; } .p-big.ghost { background: #e8dcc9; color: #2b1d16; } .p-big.ghost:hover { background: #dccbb2; }
+.p-mapline { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 6px 0 0; }
+.p-row.sel { background: #fbeee0; box-shadow: inset 0 0 0 1.5px #d81f3a; }
+.p-empty { padding: 20px 16px; font-size: 13px; color: #7d6654; text-align: center; }
+.p-note { margin: 10px 14px 18px; font-size: 11.5px; color: #8a6f5c; line-height: 1.5; } .p-note b { color: #5c4a3c; }
+.p-canvas { display: block; width: 100%; border-radius: 12px; background: #e6dccb; touch-action: none; cursor: grab; }
+.p-canvas:active { cursor: grabbing; }
+.p-map { position: relative; overflow: hidden; border-radius: 12px; }
+.p-mapcontrols { position: absolute; top: 8px; right: 7px; display: flex; flex-direction: column; gap: 4px; }
+.p-mapcontrols button { min-width: 32px; min-height: 32px; padding: 2px 6px; border: 1px solid #d5cabc; background: #fffdf8; box-shadow: 0 1px 5px #34261520; font-size: 19px; color: #3a3127; }
+.p-stopline { width: 100%; text-align: left; min-height: 34px; background: transparent; }
+.p-stopline[aria-pressed=true] { background: #eadfce; }
+.p-mapfoot { padding: 3px 4px 0; font-size: 10px; color: #7d6654; text-align: right; }
+.p-mapwrap { padding: 8px 12px 4px; } .p-stoplist { padding: 0 12px 12px; display: flex; flex-direction: column; }
+.p-stopline { display: flex; align-items: center; gap: 10px; padding: 7px 4px; font-size: 13.5px; border-bottom: 1px solid #e6dac8; } .p-stopline i { flex: 0 0 auto; width: 20px; height: 20px; border-radius: 50%; background: #e8dcc9; color: #5c4a3c; font-style: normal; font-size: 10.5px; font-weight: 700; display: grid; place-items: center; } .p-stopline:first-child i, .p-stopline:last-child i { background: #2b1d16; color: #fff8ee; }
+.p-tag { display: inline-block; font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 6px; background: #e8dcc9; color: #5c4a3c; }
+@media (max-width: 640px) { #phone { padding: 6px; } #phone-frame { border-radius: 36px; padding: 8px; height: min(760px, 94vh); } #phone-screen { border-radius: 29px; } }
+@media (max-height: 560px) { #phone-frame { height: 96vh; border-radius: 30px; padding: 7px; } #phone-screen { border-radius: 24px; } }`;
+  document.head.append(css);
+  const tools = document.getElementById('tools'), btn = document.createElement('button'); btn.id = 'phone-btn'; btn.textContent = 'Phone'; btn.title = 'Telefono (P)'; btn.setAttribute('aria-haspopup', 'dialog'); tools?.append(btn);
+  const el = document.createElement('div'); el.id = 'phone'; el.hidden = true;
+  el.innerHTML = `<div id="phone-frame" role="dialog" aria-modal="true" aria-label="Telefono"><div id="phone-screen"><div id="phone-status"><span id="phone-clock">--:--</span><span>▮▮▮ 5G</span></div><div id="phone-app"></div><div id="phone-bar"></div></div></div>`;
+  document.body.append(el);
+  const app = el.querySelector('#phone-app'), clockEl = el.querySelector('#phone-clock');
+  let open = false, view = 'home', mvTab = 'stops', mvStop = null, mvLine = null, mvRoute = null, rbSel = null, routeStop = null;
+  let bikeView = {}, routeView = {}, stopView = {}, routeMapId = null, stopMapId = null, mapHandle = null;
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const etaText = t => t < 45 ? 'ora' : `${Math.max(1, Math.round(t / 60))} min`;
+  const km = d => d > 950 ? (d / 1000).toFixed(1).replace('.', ',') + ' km' : Math.round(d / 5) * 5 + ' m';
+  const chip = l => `<span class="p-chip ${l.ref === 'Rossa' ? 'red' : l.ref === 'Verde' ? 'green' : ''}">${esc(l.ref)}</span>`;
+  const lineTitle = l => l.ref === 'Rossa' ? 'Linea Rossa' : l.ref === 'Verde' ? 'Linea Verde' : `Linea ${l.ref}`;
+  const lineColor = l => l.ref === 'Rossa' ? '#c8202a' : l.ref === 'Verde' ? '#2f8f46' : '#b0631e';
+  const setClock = () => { const minutes = Math.floor(ctx.time * 60) % 1440; clockEl.textContent = `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`; };
+
+  const mapHtml = id => `<div class="p-mapwrap"><div class="p-map"><canvas class="p-canvas" id="${id}" width="680" height="500" aria-label="Mappa di Bologna"></canvas><div class="p-mapcontrols"><button data-map-control="in" title="Ingrandisci" aria-label="Ingrandisci">+</button><button data-map-control="out" title="Riduci" aria-label="Riduci">−</button><button data-map-control="reset" title="Centra mappa" aria-label="Centra mappa">⌖</button></div></div><div class="p-mapfoot">© OpenStreetMap contributors</div></div>`;
+  function preserveScroll() { const scroll = app.scrollTop; render(); app.scrollTop = scroll; }
+  function renderHome() {
+    const h = Math.floor(ctx.time), greet = h < 6 ? 'Notte in città' : h < 12 ? 'Buongiorno, Bologna' : h < 18 ? 'Buon pomeriggio, Bologna' : 'Buonasera, Bologna';
+    app.innerHTML = `<div class="p-home"><div class="p-wall"><h1>Bologna</h1><p>${greet}</p></div>
+      <div class="p-grid">
+        <button class="p-app" data-app="moviti"><span class="p-ic moviti">🚌</span><b>Moviti</b><small>Bus, fermate, orari e linee</small></button>
+        <button class="p-app" data-app="ridebolo"><span class="p-ic ridebolo">🚲</span><b>RideBolo</b><small>E-bike condivise e stazioni</small></button>
+      </div>
+      <div class="p-dock"><span>Telefono · premi P per chiudere</span></div></div>`;
+    app.querySelectorAll('[data-app]').forEach(b => b.onclick = () => { view = b.dataset.app; mvStop = null; mvLine = null; mvRoute = null; app.scrollTop = 0; render(); });
+  }
+
+  // ---- Moviti: stops, live times, lines and routes
+  function renderMoviti() {
+    const net = ctx.transit?.net; if (!net) { app.innerHTML = `<div class="p-head"><button class="p-back" data-act="home">‹</button><h2>Moviti</h2></div><div class="p-empty">Rete di trasporto non disponibile.</div>`; bind(); return; }
+    if (mvStop != null) return renderStop(net);
+    if (mvRoute != null) return renderRoute(net);
+    if (mvLine != null) return renderLine(net);
+    const px = ctx.player.x, pz = ctx.player.z;
+    if (mvTab === 'stops') {
+      const stops = net.stops.map(st => ({ st, d: Math.hypot(st.x - px, st.z - pz) })).sort((a, b) => a.d - b.d).slice(0, 34);
+      app.innerHTML = `<div class="p-head"><button class="p-back" data-act="home">‹</button><div><h2>Moviti</h2><small>Fermate vicine · orari in tempo reale</small></div></div>
+        <div class="p-tabs"><button class="p-tab" data-tab="stops" aria-pressed="true">Fermate</button><button class="p-tab" data-tab="lines" aria-pressed="false">Linee</button></div>
+        <div class="p-list">${stops.map(({ st, d }) => {
+          const lines = [...new Set(st.calls.map(c => c.r.line))].slice(0, 5), arr = ctx.transit.arrivals(st).slice(0, 1);
+          const next = arr.length ? `<b>${esc(arr[0][1].line.ref)} → ${esc(arr[0][1].to)}</b><em>${etaText(arr[0][0])}</em>` : `<em>—</em>`;
+          return `<button class="p-row" data-stop="${st.id}"><span class="p-col"><b>${esc(st.name)}</b><small>${st.tram ? 'Tram' : 'Bus'} · ${km(d)} ${lines.map(l => chip(l)).join(' ')}</small></span><span class="p-end">${next}</span></button>`;
+        }).join('') || '<div class="p-empty">Nessuna fermata vicina.</div>'}</div>`;
+    } else {
+      const lines = net.lines.map((l, i) => ({ l, i, routes: net.routes.filter(r => r.line === l) }));
+      lines.sort((a, b) => (a.l.veh === 4 ? 0 : 1) - (b.l.veh === 4 ? 0 : 1) || a.l.ref.localeCompare(b.l.ref, 'en', { numeric: true }));
+      app.innerHTML = `<div class="p-head"><button class="p-back" data-act="home">‹</button><div><h2>Moviti</h2><small>Linee bus e tram · percorsi</small></div></div>
+        <div class="p-tabs"><button class="p-tab" data-tab="stops" aria-pressed="false">Fermate</button><button class="p-tab" data-tab="lines" aria-pressed="true">Linee</button></div>
+        <div class="p-list">${lines.map(({ l, i, routes }) => `<button class="p-row" data-line="${i}"><span class="p-col"><b>${chip(l)} ${lineTitle(l)}</b><small>${routes.map(r => esc(r.to)).join(' · ')}</small></span><span class="p-end"><b>ogni ~${Math.round(l.head)} min</b>${l.veh === 4 ? 'tram' : 'bus'}</span></button>`).join('')}</div>`;
+    }
+    bind();
+  }
+  function renderStop(net) {
+    const st = net.stops[mvStop], arr = ctx.transit.arrivals(st).slice(0, 16), lines = [...new Set(st.calls.map(c => c.r.line))];
+    const px = ctx.player.x, pz = ctx.player.z, d = Math.hypot(st.x - px, st.z - pz);
+    app.innerHTML = `<div class="p-head"><button class="p-back" data-act="stops">‹</button><div><h2>${esc(st.name)}</h2><small>Fermata ${st.tram ? 'tram' : 'bus'} · ${km(d)} da te</small></div></div>
+      ${mapHtml('p-stop-map')}<div class="p-card"><button class="p-big blue" data-stop-nav="${st.id}">Vai alla fermata</button><div class="p-mapline">${lines.map(l => `<button class="p-chiplink" data-line="${net.lines.indexOf(l)}" style="background:none;padding:0;min-height:0">${chip(l)}</button>`).join(' ')}</div><p>Tocca una linea per vederne il percorso e le fermate.</p></div>
+      <div class="p-sec">Prossimi passaggi</div>
+      <div class="p-list">${arr.map(([eta, r]) => `<div class="p-row" style="cursor:default"><span class="p-col"><b>${chip(r.line)} ${esc(r.to)}</b></span><span class="p-end"><em>${etaText(eta)}</em></span></div>`).join('') || '<div class="p-empty">Nessun passaggio imminente.</div>'}</div>`;
+    bind();
+    if (stopMapId !== st.id) { stopMapId = st.id; stopView = {}; }
+    mapHandle = mountPhoneMap(ctx, app.querySelector('#p-stop-map'), stopView, {
+      initial: { x: st.x, z: st.z, scale: .8 }, kind: 'stop', color: '#b0631e',
+      markers: () => [{ id: st.id, x: st.x, z: st.z, name: st.name, selected: true }], onSelect: () => {},
+    });
+  }
+  function renderLine(net) {
+    const line = net.lines[mvLine], routes = net.routes.filter(r => r.line === line);
+    const nextOf = r => { const first = net.stops[r.stops[0].id], a = ctx.transit.arrivals(first).filter(q => q[1] === r)[0]; return a ? etaText(a[0]) : '—'; };
+    app.innerHTML = `<div class="p-head"><button class="p-back" data-act="lines">‹</button><div><h2>${chip(line)} ${lineTitle(line)}</h2><small>${line.veh === 4 ? 'Tram' : 'Bus'} · passaggio ogni ~${Math.round(line.head)} min</small></div></div>
+      <div class="p-sec">Direzioni e capolinea</div>
+      <div class="p-list">${routes.map(r => `<button class="p-row" data-route="${r.id}"><span class="p-col"><b>→ ${esc(r.to)}</b><small>${r.stops.length} fermate · ${Math.round(r.dur / 60)} min di viaggio</small></span><span class="p-end"><b>${nextOf(r)}</b>al capolinea</span></button>`).join('')}</div>
+      <div class="p-note"><b>Orari.</b> Le corse seguono il servizio simulato in città: di notte e all'alba passano meno spesso. I tempi mostrati sono calcolati dal capolinea tenendo conto dei mezzi in viaggio.</div>`;
+    bind();
+  }
+  function renderRoute(net) {
+    const r = net.routes[mvRoute], line = r.line, stops = r.stops.map(s => net.stops[s.id]), first = stops[0], arr = ctx.transit.arrivals(first).filter(q => q[1] === r).slice(0, 6);
+    if (routeMapId !== r.id) { routeMapId = r.id; routeView = {}; routeStop = null; }
+    const selectedStop = stops[routeStop];
+    app.innerHTML = `<div class="p-head"><button class="p-back" data-act="line">‹</button><div><h2>${chip(line)} → ${esc(r.to)}</h2><small>${lineTitle(line)} · ${stops.length} fermate</small></div></div>
+      ${mapHtml('p-route-map')}
+      ${selectedStop ? `<div class="p-card"><h3>${esc(selectedStop.name)}</h3><button class="p-big blue" data-stop-nav="${selectedStop.id}">Vai alla fermata</button></div>` : ''}
+      <div class="p-sec">Percorso</div>
+      <div class="p-stoplist">${stops.map((s, i) => `<button class="p-stopline" data-route-stop="${i}" aria-pressed="${i === routeStop}"><i>${i + 1}</i><span>${esc(s.name)}</span></button>`).join('')}</div>
+      <div class="p-sec">Prossime partenze da ${esc(first.name)}</div>
+      <div class="p-list">${arr.map(([eta, rr]) => `<div class="p-row" style="cursor:default"><span class="p-col"><b>${esc(rr.to)}</b></span><span class="p-end"><em>${etaText(eta)}</em></span></div>`).join('') || '<div class="p-empty">Nessuna corsa imminente in questo senso.</div>'}</div>`;
+    bind();
+    const path = Array.from(r.X, (x, i) => ({ x, z: r.Z[i] }));
+    mapHandle = mountPhoneMap(ctx, app.querySelector('#p-route-map'), routeView, {
+      initial: fitMap(path, 680, 500), kind: 'route', route: r, color: lineColor(line),
+      markers: () => stops.map((s, i) => ({ id: i, x: s.x, z: s.z, name: s.name, selected: i === routeStop })),
+      onSelect: marker => { routeStop = marker.id; preserveScroll(); },
+    });
+  }
+
+  // ---- RideBolo: shared bikes and stations
+  function renderRidebolo() {
+    const bs = ctx.bikeshare;
+    if (!bs || !bs.ready) {
+      app.innerHTML = `<div class="p-head"><button class="p-back" data-act="home">‹</button><div><h2>RideBolo</h2><small>Bike sharing · Bologna</small></div></div><div class="p-empty">Cerco le stazioni RideBolo in città…</div>`;
+      bind(); setTimeout(() => { if (open && view === 'ridebolo' && bs && bs.ready) { const sc = app.scrollTop; render(); app.scrollTop = sc; } }, 600); return;
+    }
+    const px = ctx.player.x, pz = ctx.player.z, stations = bs.stations.map(st => ({ st, d: Math.hypot(st.x - px, st.z - pz) })).sort((a, b) => a.d - b.d);
+    const total = stations.reduce((n, q) => n + q.st.bikes, 0), withBikes = stations.filter(q => q.st.bikes > 0), nearest = withBikes[0] || null;
+    if (rbSel != null && !bs.stations[rbSel]) rbSel = null;
+    const sel = rbSel != null ? bs.stations[rbSel] : nearest?.st || null;
+    app.innerHTML = `<div class="p-head"><button class="p-back" data-act="home">‹</button><div><h2>RideBolo</h2><small>${total} bici disponibili in ${stations.length} stazioni</small></div></div>
+      ${mapHtml('p-rb-map')}
+      ${sel ? `<div class="p-card"><h3>${esc(sel.name)}</h3><p><b style="color:${sel.bikes ? '#b7132b' : '#7d6654'}">${sel.bikes} bici</b> · ${sel.cap - sel.bikes} stalli liberi · ${km(Math.hypot(sel.x - px, sel.z - pz))} da te</p>${sel.bikes > 0 ? `<button class="p-big blue" data-nav="${sel.id}">Portami qui · indica sulla mappa</button>` : `<p>Nessuna bici qui: scegli una stazione vicina con bici disponibili.</p>`}</div>` : ''}
+      <div class="p-sec">Stazioni vicine</div>
+      <div class="p-list">${stations.map(({ st, d }) => `<button class="p-row ${st === sel ? 'sel' : ''}" data-station="${st.id}"><span class="p-col"><b>${esc(st.name)}</b><small>${km(d)} · ${st.cap} stalli</small></span><span class="p-end"><em style="color:${st.bikes ? '#b7132b' : '#9a9187'}">${st.bikes} bici</em><small>${st.cap - st.bikes} liberi</small></span></button>`).join('')}</div>
+      <div class="p-note"><b>Come funziona.</b> Vai a una stazione RideBolo e premi <b>E</b> per prendere una <b>e-bike</b> a pedalata assistita (più veloce delle bici normali). Pedala con <b>W</b>, sterza con <b>A</b>/<b>D</b>, frena con <b>S</b>. Premi <b>E</b> vicino a una stazione per restituirla: la corsa è gratuita.</div>`;
+    bind();
+    mapHandle = mountPhoneMap(ctx, app.querySelector('#p-rb-map'), bikeView, {
+      initial: { x: px, z: pz, scale: .48 }, kind: 'bike', color: '#d81f3a',
+      markers: () => bs.stations.map(st => ({ id: st.id, x: st.x, z: st.z, name: st.name, selected: st === sel, count: st.bikes, color: st.bikes > 0 ? '#d81f3a' : '#9a9187' })),
+      onSelect: marker => { rbSel = marker.id; preserveScroll(); },
+    });
+  }
+
+  function bind() {
+    app.querySelectorAll('[data-act]').forEach(b => b.onclick = () => {
+      const a = b.dataset.act;
+      if (a === 'home') { view = 'home'; mvStop = mvLine = mvRoute = null; }
+      else if (a === 'stops') mvStop = null;
+      else if (a === 'lines') { mvStop = null; mvLine = null; mvRoute = null; mvTab = 'lines'; }
+      else if (a === 'line') mvRoute = null;
+      app.scrollTop = 0; render();
+    });
+    app.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { mvTab = b.dataset.tab; mvStop = mvLine = mvRoute = null; app.scrollTop = 0; render(); });
+    app.querySelectorAll('[data-stop]').forEach(b => b.onclick = () => { mvStop = +b.dataset.stop; app.scrollTop = 0; render(); });
+    app.querySelectorAll('[data-line]').forEach(b => b.onclick = () => { mvLine = +b.dataset.line; mvStop = null; mvRoute = null; app.scrollTop = 0; render(); });
+    app.querySelectorAll('[data-route]').forEach(b => b.onclick = () => { mvRoute = +b.dataset.route; app.scrollTop = 0; render(); });
+    app.querySelectorAll('[data-station]').forEach(b => b.onclick = () => {
+      rbSel = +b.dataset.station; const st = ctx.bikeshare?.stations?.find(s => s.id === rbSel);
+      if (st) { bikeView.x = st.x; bikeView.z = st.z; bikeView.scale = Math.max(.48, bikeView.scale || .48); }
+      preserveScroll();
+    });
+    app.querySelectorAll('[data-route-stop]').forEach(b => b.onclick = () => {
+      routeStop = +b.dataset.routeStop;
+      const st = ctx.transit.net.stops[ctx.transit.net.routes[mvRoute].stops[routeStop].id];
+      routeView.x = st.x; routeView.z = st.z; routeView.scale = Math.max(.5, routeView.scale || .5);
+      preserveScroll();
+    });
+    app.querySelectorAll('[data-stop-nav]').forEach(b => b.onclick = () => {
+      const st = ctx.transit?.net?.stops[+b.dataset.stopNav];
+      if (st && ctx.nav?.setWaypoint) { ctx.nav.setWaypoint(st.x, st.z); closePhone(); }
+    });
+    app.querySelectorAll('[data-nav]').forEach(b => b.onclick = () => {
+      const st = ctx.bikeshare?.stations?.[+b.dataset.nav]; if (!st) return;
+      if (ctx.nav?.setWaypoint) { ctx.nav.setWaypoint(st.x, st.z); closePhone(); }
+    });
+  }
+  function render() {
+    mapHandle = null;
+    if (view === 'home') renderHome(); else if (view === 'moviti') renderMoviti(); else renderRidebolo();
+  }
+  function openPhone() {
+    if (open) return; if (ctx.driver) ctx.driver.leave?.();
+    open = true; view = 'home'; mvStop = mvLine = mvRoute = null; rbSel = routeStop = null; bikeView = {}; routeView = {}; stopView = {}; routeMapId = stopMapId = null; el.hidden = false; setClock(); app.scrollTop = 0; render();
+    if (document.pointerLockElement) document.exitPointerLock?.();
+  }
+  function closePhone() { if (!open) return; open = false; el.hidden = true; }
+  btn.addEventListener('click', () => open ? closePhone() : openPhone());
+  el.addEventListener('pointerdown', e => { if (e.target === el) closePhone(); });
+  addEventListener('keydown', e => {
+    if (e.code === 'KeyP' && !e.metaKey && !e.ctrlKey && !e.altKey && e.target?.tagName !== 'INPUT') { e.preventDefault(); open ? closePhone() : openPhone(); }
+    else if (e.code === 'Escape' && open) { e.preventDefault(); e.stopPropagation(); closePhone(); }
+  }, true);
+  let tick = 0, refreshT = 0, clockT = 0;
+  // keep the view fresh while open (times, bikes, moving vehicles)
+  setInterval(() => { if (open && !mapHandle?.busy && (view === 'moviti' || view === 'ridebolo')) { const sc = app.scrollTop; render(); app.scrollTop = sc; } }, 4500);
+  ctx.phone = { open: openPhone, close: closePhone, get isOpen() { return open; } };
+  return dt => {
+    if ((clockT += dt) > .5) { clockT = 0; if (open) setClock(); }
+  };
+}

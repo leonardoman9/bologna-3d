@@ -1,0 +1,1 @@
+[out:json][timeout:300][maxsize:1500000000];area["name"="Bologna"]["admin_level"="8"]["boundary"="administrative"]->.a;(way[building](area.a);relation[building](area.a);way["building:part"](area.a););out geom;

@@ -1,0 +1,5 @@
+// Takes the church of the Sacro Cuore out of the generic city (tile and far copy): lib/places-cuore.js draws it. Needed after every build-city; running it twice is harmless.
+import fs from 'node:fs'; const load = f => JSON.parse(fs.readFileSync(f)), file = 'data/t/0_-2.json', T = load(file), l = T['0,-4'].b, i = l.findIndex(b => b.p[0].length > 40 && b.p[0].some(q => q[0] === 282.2 && q[1] === -1578.7));
+if (i >= 0) { l.splice(i, 1); fs.writeFileSync(file, JSON.stringify(T)); }
+const F = load('data/far.json'); let n = 0; for (const k in F) { const [a, b] = k.split(',').map(Number), s = F[k].b; if (!s) continue; for (let j = s.length-1; j >= 0; j--) { const q = s[j]; let x = 0, z = 0, m = 0, lo = 1e9, hi = -1e9; for (let c = 3; c < q.length-1; c += 2) { x += q[c]; z += q[c+1]; m++; lo = Math.min(lo, q[c]); hi = Math.max(hi, q[c]); } x = a*500 + x/m/10; z = b*500 + z/m/10; if (Math.hypot(x-306, z+1564) < 9 && hi-lo > 350) { s.splice(j, 1); n++; } } }
+if (n) fs.writeFileSync('data/far.json', JSON.stringify(F)); console.log('tile', i, 'far', n);

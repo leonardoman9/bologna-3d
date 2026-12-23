@@ -1,0 +1,1 @@
+[out:json][timeout:300][maxsize:1500000000];area["name"="Bologna"]["admin_level"="8"]["boundary"="administrative"]->.a;(way[highway](area.a);relation[highway][area=yes](area.a);way[place=square](area.a);relation[place=square](area.a);way[railway~"^(rail|tram)$"](area.a););out geom;

@@ -1,0 +1,26 @@
+Real sound recordings used by layers/audio.js. All are from freesound.org and released under Creative Commons 0 (CC0, public domain dedication).
+Files were trimmed and loudness-normalised; no other edits.
+
+horn-car.mp3      "05 Horn.wav"                  by 15HPanska_Ruttner_Jan   https://freesound.org/s/461679/
+horn-car2.mp3     "Car Horn sound"               by Legnalegna55            https://freesound.org/s/545015/
+horn-bus.mp3      "BusHorn_LAURENPOND.wav"       by LaurenPonder            https://freesound.org/s/635681/
+horn-tram.mp3     "11-3 Tram bell"               by 16HPanskaWillheimova_Sara https://freesound.org/s/497561/
+bell-bike.mp3     "bicycle bell.wav"             by marcolo91               https://freesound.org/s/156064/
+crowd-1.mp3       "Large Crowd Ambience"         by deleted_user_7146007    https://freesound.org/s/383768/
+crowd-2.mp3       "Crowd Ambience"               by FlatHill                https://freesound.org/s/324757/
+engine-car-1.mp3  "car_idle_ext_loop.wav"        by AndrewAlexander         https://freesound.org/s/369054/
+engine-car-2.mp3  "Sedan engine loop"            by Dmitry_mansurev64       https://freesound.org/s/748027/
+engine-moto.mp3   "XSR700 tickover loop.wav"     by richwise                https://freesound.org/s/432304/
+engine-scooter.mp3 "Gilera Runner 2007 revs backfire cold idle" by lovretta https://freesound.org/s/140384/
+engine-bus.mp3    "engine3_idle_loop.wav"        by ReadeOnly               https://freesound.org/s/186940/
+tram-run.mp3      "tram14.wav"                   by vhaavisto               https://freesound.org/s/657133/
+crash-1.mp3       "car crash short 1"            by Logicogonist            https://freesound.org/s/807438/
+crash-2.mp3       "Car Crash (with Glass)"       by magnuswaker             https://freesound.org/s/592388/
+glass.mp3         "Breaking Glass #3.wav"        by abstraktgeneriert       https://freesound.org/s/233605/
+punch.mp3         "Punching-005.wav"             by kretopi                 https://freesound.org/s/406464/
+steps.mp3         "Footsteps - Stone, Rock, Concrete, Cement" by SecureSubset https://freesound.org/s/813622/
+door.mp3          "door01_close"                 by JohnyTud                https://freesound.org/s/710063/
+wood.mp3          "crate_break3"                 by K-Forces                https://freesound.org/s/856630/
+
+choir.ogg         "chantsloop1mp3"  (Gregorian chant loop)  Internet Archive, public domain mark 1.0   https://archive.org/details/chantsloop1mp3
+Used by layers/sanpetronio.js as the ambient choir inside the basilica.

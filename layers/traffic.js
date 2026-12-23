@@ -1,0 +1,88 @@
+import * as THREE from 'three';
+import { Graph, HIDDEN, CAR } from '../lib/roadgraph.js';
+import { Signals } from '../lib/signals.js';
+import { Fleet, TYPES, T, ON, paintFor } from '../lib/vehicles.js';
+import { Traffic } from '../lib/vehicles-ai.js';
+import { Driving, boxes } from '../lib/driving.js';
+import { Riders } from '../lib/riders.js';
+import { RoadPaint } from '../lib/roadgraph-paint.js';
+import { frontLights, rearLights } from '../lib/vehicle-damage.js';
+import { getTracks } from '../lib/tracks.js';
+// Puts the pieces together: road graph, lights, moving traffic, parked vehicles, driving, and one draw list for all.
+const NAMES = { scooter: 'Prendi lo scooter', moto: 'Prendi la moto', bike: 'Prendi la bici', ebike: 'Prendi la bici RideBolo', cargo: 'Prendi la cargo bike', kick: 'Prendi il monopattino', van: 'Guida il furgone', lorry: 'Guida il camion', suv: 'Guida il SUV', ferraresi: 'Guida la Ferraresi', mini: 'Guida l’auto', hatch: 'Guida l’auto', saloon: 'Guida l’auto', estate: 'Guida l’auto' };
+const hash = (x, z, k) => { const v = Math.abs(Math.sin(x * 12.9898 + z * 78.233 + k * 37.7) * 43758.5453); return v - Math.floor(v); };
+
+export async function add(ctx) {
+  const graph = new Graph(ctx); await graph.init(); await graph.ensure(ctx.focus.x, ctx.focus.z); const tracks = await getTracks(ctx);
+  const signals = new Signals(ctx, graph), traffic = new Traffic(ctx, graph, signals), fleet = new Fleet(ctx), paint = new RoadPaint(ctx, graph), driving = new Driving(ctx, traffic, graph), cam = ctx.camera; await traffic.loadRing(); const riders = ctx.riders = new Riders(ctx);
+
+  // ---- parked vehicles: a list of the ones around the viewer, refreshed when the viewer has moved on
+  let parked = [], solid = [], pxz = [1e9, 0], pver = -1, pR = 0;
+  const setup = p => {                       // looks of a parked vehicle depend only on its place
+    const h = hash(p.x, p.z, 1), g = hash(p.x, p.z, 2); p.type = p.cat === 1 ? (g < .72 ? T.scooter : g < .9 ? T.moto : T.bike) : h < .19 ? T.mini : h < .55 ? T.hatch : h < .66 ? T.saloon : h < .79 ? T.estate : h < .93 ? T.suv : h < .985 || p.cat === 2 ? T.van : T.hatch;
+    if (p.type === T.van && p.cat === 2) p.type = T.suv; p.t = TYPES[p.type]; p.col = paintFor(p.type, g); p.look = Math.floor(h * 90); p.slot = true; p.steer = g > .8 ? (h - .5) * .7 : 0; const s = hash(p.x, p.z, 3) - .5; if (p.cat !== 1) { p.x += -Math.sin(p.yaw) * s * .5; p.z += -Math.cos(p.yaw) * s * .5; p.yaw += s * .06; } p.roll = p.cat === 1 ? .12 : 0;
+    p.m = { x: p.x, z: p.z, yaw: p.yaw, hw: p.t.hw, hl: p.t.hl, vx: 0, vz: 0, kind: p.t.kind, ref: p }; };
+  const listParked = () => {
+    const f = ctx.focus, fly = ctx.mode === 'fly', R = pR = ctx.quality < 1 ? 110 : fly ? (cam.position.y > 700 ? 0 : 420) : ctx.quality < 2 ? 170 : 240; pxz[0] = f.x; pxz[1] = f.z; pver = graph.version; parked.length = 0; if (!R) return;
+    for (let i = Math.floor((f.x-R)/100); i <= Math.floor((f.x+R)/100); i++) for (let j = Math.floor((f.z-R)/100); j <= Math.floor((f.z+R)/100); j++) { const l = graph.parked.get(i*8192+j); if (l) for (const p of l) { if (p.gone || (p.x-f.x)**2 + (p.z-f.z)**2 > R*R) continue; if (tracks.blocked(p.x, p.z, .5)) { p.gone = true; continue; } if (!p.t) setup(p); parked.push(p); } }
+  };
+  // the closest ones take part in collisions: walkers, traffic and the player go round them
+  const listSolid = () => { const f = ctx.focus, was = solid; solid = []; const r = ctx.mode === 'walk' ? 75 : 0; for (const p of parked) { const on = !p.gone && Math.abs(p.x-f.x) < r && Math.abs(p.z-f.z) < r; if (on) { solid.push(p); if (!p.on) { p.on = true; ctx.movers.add(p.m); } } } for (const p of was) if (p.on && (p.gone || Math.abs(p.x-f.x) >= r || Math.abs(p.z-f.z) >= r)) { p.on = false; ctx.movers.remove(p.m); } };
+  // a parked vehicle that is touched or taken becomes a real one
+  traffic.dropped = [];
+  traffic.wake = p => { p.gone = true; if (p.on) { p.on = false; ctx.movers.remove(p.m); } const v = traffic.make(p.type, p.x, p.z, p.yaw, 0); v.col = p.col; v.look = p.look; v.mode = 3; v.driver = false; v.flags = 0; v.steer = p.steer; v.roll = p.roll; traffic.reg(v, true); traffic.drop(v, true); return v; };
+  traffic.drop = (v, on) => { const l = traffic.dropped, i = l.indexOf(v); if (on && i < 0) { l.push(v); if (l.length > 40) { let k = -1, d = 90; l.forEach((q, n) => { const e = Math.hypot(q.x - ctx.focus.x, q.z - ctx.focus.z); if (!q.keepParkedBike && e > d && !traffic.seen(q.x, q.z)) { d = e; k = n; } }); if (k >= 0) { traffic.reg(l[k], false); l.splice(k, 1); } } } else if (!on && i >= 0) l.splice(i, 1); };
+  traffic.clear = v => { for (const o of [...traffic.cars]) if (Math.hypot(o.x - v.x, o.z - v.z) < o.hl + v.hl + 1) traffic.kill(o); for (const o of [...traffic.dropped]) if (o !== v && Math.hypot(o.x - v.x, o.z - v.z) < o.hl + v.hl + 1) { traffic.reg(o, false); traffic.drop(o, false); } for (const p of parked) if (!p.gone && Math.hypot(p.x - v.x, p.z - v.z) < p.t.hl + v.hl) { p.gone = true; if (p.on) { p.on = false; ctx.movers.remove(p.m); } } };
+
+  // ---- E next to a vehicle
+  const propBikes = [];
+  const pick = { label: '', dist: 0, run: null, v: null }; pick.run = () => { const v = pick.v; if (!v) return; pick.v = null; if (v.M) { // static rack bicycle becomes a normal vehicle exactly once
+      const t = TYPES[T.bike], geo = ctx.geo; let x = v.x, z = v.z;
+      if (!geo.free(x, z, t.hw)) [x, z] = geo.nearestFree(x, z, t.hw);
+      if (Math.hypot(x-v.x, z-v.z) > 4 || !geo.free(x,z,t.hw) || !ctx.props?.takeBike(v)) return;
+      const bike = traffic.make(T.bike, x, z, v.yaw, 0); bike.col = v.tint || bike.col; bike.mode = 3; bike.driver = false; bike.flags = 0; driving.enter(bike); return;
+    } driving.enter(v.slot ? traffic.wake(v) : v); };
+  ctx.actions.push(() => {
+    if (ctx.driver) return null; const P = ctx.player; let best = null, bd = 2.4; const at = (o, q) => { const dx = P.x - q.x, dz = P.z - q.z; if (dx*dx + dz*dz > 60) return; const f = Math.abs(dx*Math.sin(q.yaw) + dz*Math.cos(q.yaw)) - q.hl, r = Math.abs(dx*Math.cos(q.yaw) - dz*Math.sin(q.yaw)) - q.hw, d = Math.hypot(Math.max(f, 0), Math.max(r, 0)); if (d < bd) { bd = d; best = o; } };
+    for (const v of traffic.cars) if (!v.hid && !v.burnt && Math.hypot(v.vx, v.vz) < 4.5) at(v, v.m); for (const v of traffic.dropped) if (!v.burnt && Math.hypot(v.vx, v.vz) < 4.5) at(v, v.m); for (const p of solid) if (!p.gone) at(p, p.m);
+    for (const p of ctx.props?.bikesNear?.(P.x, P.z, 3, propBikes) || []) { const d = Math.max(0, Math.hypot(p.x-P.x,p.z-P.z)-.45); if (d < bd) { bd = d; best = p; } }
+    if (!best) return null; pick.v = best; pick.dist = bd; if (best.M) { pick.label = 'Prendi la bici'; return pick; } const t = best.t; pick.label = best.taxi ? 'Guida il taxi' : best.fire !== undefined ? 'Sali: attento, brucia!' : NAMES[t.n] || 'Guida'; return pick;
+  });
+
+  // ---- somebody thrown out of the car, only if no people layer shows them
+  let fallen = null; const figure = () => { const g = new THREE.Group(), m = c => new THREE.MeshLambertMaterial({ color: c }), a = (geo, c, x, y, z, rx = 0) => { const o = new THREE.Mesh(geo, m(c)); o.position.set(x, y, z); o.rotation.x = rx; g.add(o); }; a(new THREE.CapsuleGeometry(.17, .38, 3, 8), '#3f5f86', 0, 1.12, 0); a(new THREE.SphereGeometry(.115, 10, 8), '#c9946f', 0, 1.62, 0); a(new THREE.SphereGeometry(.122, 10, 6), '#2d2119', 0, 1.66, .02); for (const q of [1, -1]) { a(new THREE.CapsuleGeometry(.075, .62, 3, 6), '#2e3442', q*.09, .44, 0); a(new THREE.CapsuleGeometry(.05, .46, 3, 6), '#3f5f86', q*.23, 1.08, 0); } const h = new THREE.Group(); h.add(g); h.rotation.order = 'YXZ'; ctx.scene.add(h); return h; };
+  ctx.bus.on('eject', d => { if (ctx.people?.spawn || (ctx.bus.h.get('eject') || []).length > 1) return; fallen ||= figure(); fallen.visible = true; fallen.position.set(d.x, 0, d.z); fallen.rotation.y = d.yaw || 0; fallen.d = { t: 0, vx: d.vx, vz: d.vz }; });
+  const showFallen = dt => { const d = fallen?.d; if (!d) return; d.t += dt; const p = fallen.position, k = d.t < .35 ? d.t / .35 : d.t < 2.4 ? 1 : Math.max(0, 1 - (d.t - 2.4) / 1.1), s = Math.exp(-d.t * 2.5) * dt; [p.x, p.z] = ctx.geo.move(p.x, p.z, d.vx * s, d.vz * s, .3); fallen.rotation.x = -k * 1.5; p.y = k * .16; if (d.t > 3.6) { const w = 1.5 * dt, y = fallen.rotation.y; [p.x, p.z] = ctx.geo.move(p.x, p.z, -Math.sin(y) * w, -Math.cos(y) * w, .3); p.y = Math.abs(Math.sin(d.t * 7)) * .03; } if (d.t > 9 && !traffic.seen(p.x, p.z) || d.t > 40) { fallen.visible = false; fallen.d = null; } };
+
+  // ---- drawing
+  const fwd = new THREE.Vector3(), lamps = []; let near0 = 46, solidT = 0, graphT = 0;
+  const draw = (v, x, z, yaw, two) => {
+    const p = cam.position, dx = x - p.x, dz = z - p.z, d = Math.sqrt(dx*dx + dz*dz + p.y*p.y); if (d > 14 && dx*fwd.x + dz*fwd.z < -(p.y + 9)) return; if (d > 30 && (dx*fwd.x + dz*fwd.z) < d * tight - p.y - 8) return;
+    const lod = d < near0 * (v.t.two ? .7 : 1) ? 0 : 1; if (!lod) shown++; fleet.put(v, lod, x, (v.y || 0) + (ctx.geo.roadFloor?.(x,z) || 0), z, yaw); if (v.act) v.act(d); else if (v.flags & ON.DRIVER && !v.slot) { riders.put(v, d, clock); if (!v.t.two && d < 34 && v.look % 4 === 1 && v !== driving.v) riders.passenger(v, d); }
+    fleet.quad(fleet.sh, x, .025 + (ctx.geo.roadFloor?.(x,z) || 0), z, yaw, v.t.hw + .32, v.t.hl + .28, shade); if (night > .05 && v.flags) glow(v, x, z, yaw, d);
+  };
+  const glow = (v, x, z, yaw, d) => {        // lamps at night: halos everywhere, a pool of light on the road for the closer ones
+    if (!(v.flags & (ON.LIGHTS | ON.BRAKE))) return; const s = Math.sin(yaw), c = Math.cos(yaw), t = v.t, f = v.flags; if (frontLights(v) && f & ON.LIGHTS && d < 130 && t.kind !== 'bike') fleet.quad(fleet.beam, x - s * (t.hl + 6.8), .04, z - c * (t.hl + 6.8), yaw, t.two ? 2.6 : 4.4, 7.4, night * .34);
+    const p = cam.position, toward = ((p.x - x) * -s + (p.z - z) * -c) / (d || 1), size = Math.min(1, .3 + d * .008); if (d > 260) return;
+    for (let q = t.two ? 0 : -1; q <= 1; q += 2) { const lx = q * t.lampX; if (frontLights(v, q) && f & ON.LIGHTS && toward > -.1) fleet.halo(x - s * (t.hl + .03) + c * lx, t.lampY + (ctx.geo.roadFloor?.(x,z)||0), z - c * (t.hl + .03) - s * lx, size * (t.kind === 'bike' ? .5 : 1), 1, .9, .7, night * Math.min(1, toward * 1.4 + .15) * .8); if (rearLights(v, q) && toward < .1) fleet.halo(x + s * (t.hl + .03) + c * lx, t.tailY + (ctx.geo.roadFloor?.(x,z)||0), z + c * (t.hl + .03) - s * lx, size * .7, 1, .07, .04, night * (f & ON.BRAKE ? .95 : .4)); if (t.two) break; }
+  };
+  let clock = 0, shown = 0, shade = .5, night = 0, tight = 0;
+  // the player's own lamps may become real lights if the effects layer offers any
+  let own = null; const ownLight = () => { const v = driving.v, on = v && frontLights(v) && v.flags & ON.LIGHTS && ctx.lights; if (on && !own) { own = ctx.lights.add({ x: v.x, y: 1.6, z: v.z, color: '#ffe2b0', intensity: 1.2, radius: 16, night: true, move: true }); } if (!on && own) { own.remove?.(); own = null; } if (own) { own.x = v.x - Math.sin(v.yaw) * (v.hl + 4); own.z = v.z - Math.cos(v.yaw) * (v.hl + 4); } };
+
+  // a walker cannot pass through cars: step aside, along walls if need be
+  const body = { x: 0, z: 0, yaw: 0, hw: .3, hl: .3 }, near = [], hitO = { d: 0, nx: 0, nz: 0, x: 0, z: 0 };
+  const pushWalker = () => { if (ctx.mode !== 'walk' || ctx.driver || !ctx.walker) return; const P = ctx.player; if (P.lift > 1.3) return; body.x = P.x; body.z = P.z; let moved = false; for (const m of ctx.movers.near(P.x, P.z, 7, near)) { if (m.kind === 'ped' || m.kind === 'bus' || m.kind === 'tram') continue; body.yaw = m.yaw; if (!boxes(body, m, hitO)) continue; const [x, z] = ctx.geo.move(body.x, body.z, hitO.nx * Math.min(hitO.d, .4), hitO.nz * Math.min(hitO.d, .4), .4); body.x = x; body.z = z; moved = true; } if (moved) { const w = ctx.walker.get(); ctx.walker.set(body.x, body.z, w.yaw, w.pitch); P.x = body.x; P.z = body.z; } };
+
+  ctx.traffic = Object.assign(traffic, { graph, signals, fleet, driving, get parkedNear() { return parked; } });
+  traffic.simulate = (dt, on = true) => { signals.update(dt); if (on) traffic.step(dt); for (const v of traffic.dropped) if (v.mode === 1) { traffic.slide(v, dt); if (v.rest > .5) v.mode = 3; } };
+  traffic.paused = false;
+  return (dt, now) => {
+    if ((graphT -= dt) < 0) { graphT = .4; const v = driving.v; graph.ensure(ctx.focus.x + (v ? v.vx * 5 : 0), ctx.focus.z + (v ? v.vz * 5 : 0)); if (v) ctx.tiles.ensure(v.x + v.vx * 7, v.z + v.vz * 7); }
+    if (Math.hypot(ctx.focus.x - pxz[0], ctx.focus.z - pxz[1]) > 22 || pver !== graph.version || (ctx.mode === 'fly') !== (pR > 240 || pR === 0)) listParked(); if ((solidT -= dt) < 0) { solidT = .3; listSolid(); }
+    if (!traffic.paused) traffic.simulate(dt); pushWalker(); showFallen(dt); ownLight(); paint.update();
+    cam.getWorldDirection(fwd); const l = Math.hypot(fwd.x, fwd.z) || 1; fwd.x /= l; fwd.z /= l; const hf = Math.atan(Math.tan(cam.fov * Math.PI / 360) * cam.aspect); tight = Math.cos(Math.min(1.5, hf + .12)); if (fwd.y < -.7) tight = -2; night = ctx.uniforms.uNight.value; shade = .52 - night * .15;
+    shown = 0; clock = now; riders.begin(); driving.board.update(dt); fleet.begin(); for (const v of traffic.cars) if (!v.hid) draw(v, v.x, v.z, v.yaw); for (const v of traffic.dropped) draw(v, v.x, v.z, v.yaw); if (driving.v) draw(driving.v, driving.v.x, driving.v.z, driving.v.yaw); if (cam.position.y < 750) for (const p of parked) if (!p.gone) draw(p, p.x, p.z, p.yaw); fleet.end(); riders.end();
+    const cap = ctx.quality > 1 ? 62 : ctx.quality ? 30 : 14; near0 += (shown > cap ? -1 : shown < cap * .8 && near0 < 46 ? .4 : 0); near0 = Math.max(9, near0);   // keep the number of detailed vehicles in check
+  };
+}

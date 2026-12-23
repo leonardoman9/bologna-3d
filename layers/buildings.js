@@ -1,0 +1,107 @@
+import * as THREE from 'three';
+import { MeshBuilder } from '../lib/meshbuilder.js';
+import { facadeMaterial, pavingMaterial } from '../lib/facade.js';
+import { openable } from '../lib/openings.js';
+import { inPoly } from '../lib/geo.js';
+import { heights, buildPortico } from '../lib/portico.js';
+import { trimBuilding, closed, boardMaterial, boards } from '../lib/portico-trim.js';
+const col = a => a.map(h => new THREE.Color(h));
+const OLD = col(['#cf8160', '#dca06c', '#c9735a', '#e0b77e', '#c27a5e', '#e3c090', '#d68f6c', '#dcab7a', '#cb8468', '#e6cda3', '#bf6a54', '#dfc4a0']);
+const NEW = col(['#dfc9a6', '#d9b48c', '#c98d6d', '#e6d9c2', '#cfa27c', '#d8cdb9', '#c47d62', '#e3c79a', '#bfb5a4', '#d39f7f', '#e9dfcd', '#b98a70']);
+const PLAIN = col(['#c9c3b6', '#b9b4a8', '#d3c8b2', '#b6a18c', '#c5b9a6', '#aeb0ad']), BRICK = col(['#b27a5c', '#a97155', '#ba8465']);
+const TILES = col(['#b57355', '#bd7d5c', '#aa6b50', '#c08a68', '#b07c62']), GRAVEL = col(['#a9a49a', '#b8b1a4', '#9d9a93', '#b3a792']);
+const pick = (l, r, k) => l[Math.floor(((r * k) % 1) * l.length)];
+// style: 0 old town, 1 modern pitched, 2 modern flat, 3 industrial, 4 church (or palace) brick, 5 tower, gate, wall
+const wallOf = (st, r) => pick(st === 0 ? OLD : st < 3 ? NEW : st === 3 ? PLAIN : BRICK, r, 13);
+const roofOf = (st, r) => pick(st === 2 || st === 3 ? GRAVEL : TILES, r, 29);
+
+export async function add(ctx) {
+  ctx.facade = facadeMaterial(ctx.uniforms);
+  const paving = pavingMaterial(ctx.uniforms), boardMat = boardMaterial(ctx.uniforms);
+  // Two levels of detail inside a detailed tile. The shell (walls, roofs) is always there. Porticoes, balconies, awnings and so on
+  // are real geometry only in cells near the camera, built on demand; further away the arches are painted on a flat wall.
+  const CELL = 100, cells = new Set();
+  const cellOf = (e, b) => { let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9; for (const [x, z] of b.p[0]) { x0 = Math.min(x0, x); z0 = Math.min(z0, z); x1 = Math.max(x1, x); z1 = Math.max(z1, z); }
+    const k = Math.floor((x0+x1)/2/CELL) + ',' + Math.floor((z0+z1)/2/CELL); let c = e.cells.get(k); if (!c) e.cells.set(k, c = { list: [], x0, z0, x1, z1, paint: new MeshBuilder(), fine: null, state: 0 });
+    c.list.push(b); c.x0 = Math.min(c.x0, x0); c.z0 = Math.min(c.z0, z0); c.x1 = Math.max(c.x1, x1); c.z1 = Math.max(c.z1, z1); return c; };
+  // A building with openings at street level: whole walls above, and below only the closed stretches
+  function shell(B, paint, b, wall, kind, seed) {
+    const { porch, T } = heights(b); B.center(b.p[0]); paint.center(b.p[0]);
+    b.p.forEach((ring, ri) => ring.forEach((a, i) => { const c = ring[(i+1)%ring.length], w = b.w[ri][i], k = kind ?? (w === '2' ? 3 : (w === '1' ? 2 : porch ? 12 : 1) + (b.pal ? .25 : 0)), L = Math.hypot(c[0]-a[0], c[1]-a[1]), parts = closed(b, ri, i, L);
+      if (!parts) return B.wall(a, c, 0, b.h, wall, k, seed);
+      const P = u => [a[0]+(c[0]-a[0])*u/L, a[1]+(c[1]-a[1])*u/L]; if (b.h > T + .02) B.wall(a, c, T, b.h, wall, k, seed);
+      for (const [u, v] of parts) B.wall(P(u), P(v), 0, T, wall, k < 3 && k >= 2 ? k + 10 : k, seed, b.h);
+      for (const [r, e, u, v, t] of b.gf.o) if (r === ri && e === i && t < 4) paint.wall(P(u), P(v), 0, T, wall, 2, seed, Math.max(b.h, 7)); }));
+  }
+  const mesh = (B, mat, shadow = true) => { const m = new THREE.Mesh(B.geometry(), mat); m.castShadow = shadow; m.receiveShadow = true; return m; };
+  ctx.detail.push(function* (t, g, e) {
+    let B = new MeshBuilder(), n = 0; e.cells = new Map();
+    const flush = () => { if (!B.idx.length) return; g.add(mesh(B, ctx.facade)); B = new MeshBuilder(); };
+    const quad = b => (b.p[0][0][0] % 500 + 500) % 500 < 250 ? ((b.p[0][0][1] % 500 + 500) % 500 < 250 ? 0 : 1) : ((b.p[0][0][1] % 500 + 500) % 500 < 250 ? 2 : 3);
+    const sorted = [...t.b].sort((a, b) => quad(a) - quad(b)); let q = 0;
+    for (const b of sorted) {
+      if (quad(b) !== q || B.idx.length > 160000) { flush(); q = quad(b); yield; }
+      const st = b.st, wall = wallOf(b.pal ? 4 : st, b.r), roof = roofOf(st, b.r), flat = st === 2 || st === 3;
+      const kind = b.pal ? null : st === 4 ? 4 : b.k === 'gate' || b.k === 'tower' || b.k === 'wall' ? 5 : st === 3 ? 3 : null, tower = b.k === 'gate' || b.k === 'wall';
+      const opt = { wall, roof, kind, flat, slope: flat || tower || b.mer ? 0 : b.k === 'tower' ? .25 : b.p[0].length > 40 ? .3 : .4, y0: b.k === 'roof' ? b.h - .4 : 0 };
+      const c = b.gf || b.k === 'house' ? cellOf(e, b) : null;
+      if (b.gf) { shell(B, c.paint, b, wall, kind, b.r); flat ? B.flat(b.p, b.h, roof, b.r, -1) : B.roof(b.p, b.h, roof, b.r, opt.slope); } else B.building(b, opt);
+      if (tower || b.mer) b.p.forEach(r => B.merlons(r, b.h, wall));
+      if (++n % 12 === 0) yield;
+    }
+    flush(); yield;
+    for (const c of e.cells.values()) { if (c.paint.idx.length) g.add(c.far = mesh(c.paint, ctx.facade)); c.paint = null; c.g = g; cells.add(c); }
+    const off = e.off; e.off = () => { off?.(); for (const c of e.cells.values()) { cells.delete(c); c.state = -1; c.lamps?.forEach(l => l.remove?.()); } };
+  });
+  // Is this spot in front of a wall really open air, or covered by the house next door?
+  const free = (x, z, b) => { for (const o of ctx.geo.solid.near(x, z)) if (o !== b && o.h > 2.5 && inPoly(x, z, o.p)) return false; return true; };
+  function* fine(c) {                        // the nearby version of one cell
+    const B = new MeshBuilder(), floor = new MeshBuilder(), shops = [], anchors = [], lamps = []; let n = 0;
+    for (const b of c.list) { const wall = wallOf(b.pal ? 4 : b.st, b.r); B.center(b.p[0]); const [, ax, az] = B.marks.at(-1);
+      if (b.gf) { buildPortico(B, floor, b, wall, lamps, shops); yield; } trimBuilding(B, b, wall, shops, free); while (anchors.length < shops.length) anchors.push([ax, az]); if (++n % 3 === 0) yield; }
+    if (c.state < 0) return; const G = new THREE.Group(); yield;
+    if (B.idx.length) G.add(mesh(B, ctx.facade)); yield;
+    if (floor.idx.length) { const m = mesh(floor, paving, false); m.renderOrder = -6; G.add(m); } if (shops.length) { const m = new THREE.Mesh(boards(shops, anchors), boardMat); m.receiveShadow = true; G.add(m); }
+    if (c.state < 0) return G.traverse(o => o.geometry?.dispose());
+    c.fine = G; c.g.add(G); c.state = 2; if (c.far) c.far.visible = false; if (c.d < 160) ctx.shadowsDirty = true;
+    c.lamps = ctx.lights?.add ? lamps.map(([x, y, z]) => ctx.lights.add({ x, y, z, color: '#ffb765', intensity: 1.3, radius: 6, night: true })).filter(Boolean) : null;
+  }
+  const NEAR = ctx.touch ? 70 : 150, jobs = []; let tick = 0;
+  ctx.porticoCells = cells;
+  const drop = c => { c.g.remove(c.fine); c.fine.traverse(o => o.geometry?.dispose()); c.fine = null; c.state = 0; if (c.far) c.far.visible = true; c.lamps?.forEach(l => l.remove?.()); c.lamps = null; };
+  const update = dt => {
+    if ((tick += dt) > .2) { tick = 0; const p = ctx.camera.position, R = ctx.quality < 2 ? Math.min(NEAR, 90) : NEAR;
+      for (const c of cells) { c.d = Math.hypot(Math.max(c.x0 - p.x, 0, p.x - c.x1), p.y > 60 ? p.y - 60 : 0, Math.max(c.z0 - p.z, 0, p.z - c.z1));
+        if (c.state === 0 && c.d < R) { c.state = 1; jobs.push({ c, it: fine(c) }); } else if (c.state === 2 && c.d > R + 60) drop(c); }
+      if (jobs.length > 1) { const first = jobs[0]; jobs.sort((a, b) => a.c.d - b.c.d); if (first.on && jobs[0] !== first) { jobs.splice(jobs.indexOf(first), 1); jobs.unshift(first); } } }
+    const t = performance.now(); while (jobs.length && performance.now() - t < 2.5) { const j = jobs[0]; j.on = true; if (j.c.state < 0 || j.it.next().done) jobs.shift(); }
+  };
+
+  // Far version: plain blocks; windows are drawn from world position, so they cost no extra data
+  const m = new THREE.MeshLambertMaterial({ vertexColors: true });
+  m.onBeforeCompile = s => {
+    s.uniforms.uNight = ctx.uniforms.uNight;
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW, vN;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvW = (modelMatrix*vec4(position,1.)).xyz; vN = normal;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uNight; varying vec3 vW, vN; float wl; float h21(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }')
+      .replace('#include <color_fragment>', `#include <color_fragment>
+{ wl = 0.; if (abs(vN.y) < .3) { vec2 p = vec2(dot(vW.xz, vec2(-vN.z, vN.x))/3.1, vW.y/3.4), f = fract(p), a = fwidth(p)+.001; float far = clamp(1.3-max(a.x,a.y)*1.2, 0., 1.);
+  float w = smoothstep(.30-a.x,.30+a.x,f.x)*smoothstep(.70+a.x,.70-a.x,f.x)*smoothstep(.22-a.y,.22+a.y,f.y)*smoothstep(.75+a.y,.75-a.y,f.y);
+  w = mix(.19, w, far); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.09,.1,.11), w*.85); wl = w*mix(.3, step(.66, h21(floor(p)+floor(vN.xz*7.))), far); } }`)
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(1.,.6,.28)*wl*uNight*.9;');
+  };
+  openable(m);
+  ctx.far.push(function* (t, g) {
+    if (!t.b.length) return; const pos = [], nor = [], c4 = [], idx = [], anc = []; let n = 0;
+    const v = (x, y, z, nx, ny, nz, c) => { pos.push(x, y, z); nor.push(nx * 127, ny * 127, nz * 127, 0); c4.push(c.r * 255, c.g * 255, c.b * 255, 0); return pos.length / 3 - 1; };
+    for (const [h, r, st, ...d] of t.b) {
+      const p = []; for (let i = 0; i < d.length; i += 2) p.push([d[i] / 10, d[i+1] / 10]); const H = h / 10, R = r / 1000, w = wallOf(st, R), rf = roofOf(st, R);
+      p.forEach((a, i) => { const b = p[(i+1)%p.length], L = Math.hypot(b[0]-a[0], b[1]-a[1]) || 1, nx = (b[1]-a[1])/L, nz = -(b[0]-a[0])/L, k = v(a[0], 0, a[1], nx, 0, nz, w); v(b[0], 0, b[1], nx, 0, nz, w); v(b[0], H, b[1], nx, 0, nz, w); v(a[0], H, a[1], nx, 0, nz, w); idx.push(k, k+2, k+1, k, k+3, k+2); });
+      const tri = THREE.ShapeUtils.triangulateShape(p.map(q => new THREE.Vector2(...q)), []), k = pos.length / 3; for (const q of p) v(q[0], H, q[1], 0, 1, 0, rf); for (const [a, b, c] of tri) idx.push(k+a, k+c, k+b);
+      const ax = p.reduce((s, q) => s + q[0], 0) / p.length, az = p.reduce((s, q) => s + q[1], 0) / p.length; while (anc.length < pos.length / 3 * 2) anc.push(ax, az);
+      if (++n % 60 === 0) yield;
+    }
+    const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); G.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(nor), 4, true)); G.setAttribute('color', new THREE.BufferAttribute(new Uint8Array(c4), 4, true)); G.setAttribute('aAnchor', new THREE.Float32BufferAttribute(anc, 2)); G.setIndex(idx);   // aAnchor here is relative to the tile, like the positions
+    const o = new THREE.Mesh(G, m); o.castShadow = o.receiveShadow = true; g.add(o); yield;
+  });
+  return update;
+}

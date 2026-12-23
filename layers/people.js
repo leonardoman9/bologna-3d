@@ -1,0 +1,301 @@
+// Pedestrians: they live on the walking network around the player (lib/crowd-nav.js), as many as the place and the hour
+// call for (lib/crowd-density.js), and are drawn by lib/people-view.js. Vehicles belong to other layers; we meet them in ctx.movers.
+import { Nav, isCar, roadWidth, cuts } from '../lib/crowd-nav.js';
+import { Density } from '../lib/crowd-density.js';
+import { PeopleView, ROW } from '../lib/people-view.js';
+import { POSE, P0, NP, K, gesture } from '../lib/people-pose.js';
+import { PART } from '../lib/people-body.js';
+import { dress } from '../lib/people-look.js';
+import { Props } from '../lib/people-props.js';
+import { inside } from '../lib/geo.js';
+import { getTracks } from '../lib/tracks.js';
+import { peopleLimit } from '../lib/density.js';
+const MAX = 900, RANGE = 150, FAR = 172, HG = 4096, HC = 3;       // rows, crowd radius, removal distance, neighbour hash (walkers per quality and density live in lib/density.js)
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v, smooth = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
+const wrap = a => { while (a > Math.PI) a -= 6.283185307; while (a < -Math.PI) a += 6.283185307; return a; };
+const yawTo = (dx, dz) => Math.atan2(-dx, -dz);       // yaw 0 looks north (-z)
+const SIGHTS = [[15, 58, 52, 14], [-27, -52, 26, 3], [299, -55, 62, 5], [330, 120, 40, 14]];       // worth a photo: San Petronio, Neptune, Two Towers, Santo Stefano: x, z, from how far, how near
+
+export async function add(ctx) {
+  const { geo, movers, bus } = ctx, info = await ctx.json('crowd'), nav = new Nav(ctx, info.cross), dens = new Density(info), view = new PeopleView(ctx, MAX), props = new Props(ctx, view.group), tracks = await getTracks(ctx);
+  const data = view.data, STR = view.stride, R = Math.random, ring = ctx.city.ring;
+  const shops = new Map(); for (let i = 0; i < info.shops.length; i += 3) { const x = info.shops[i] / 10, z = info.shops[i+1] / 10, k = Math.floor(x / 12) * 8192 + Math.floor(z / 12); shops.set(k, info.shops[i+2]); }
+  info.d = info.cross = info.shops = null;
+  // ---- the pool
+  const pool = Array.from({ length: MAX }, (_, id) => ({ id, stride: STR, row: data.subarray(id * STR, id * STR + STR), pose: data.subarray(id * STR + P0, id * STR + P0 + NP), kind: 'ped', hw: .24, hl: .2, x: 0, z: 0, yaw: 0, vx: 0, vz: 0, on: false, avx: 0, avz: 0 }));
+  for (const p of pool) p.ref = p; const free = pool.map(p => p.id).reverse(), act = [], veh = [], tgt = new Float32Array(NP);
+  const head = new Int32Array(HG), nextP = new Int32Array(MAX), hash = (x, z) => ((Math.floor(x / HC) * 73856093) ^ (Math.floor(z / HC) * 19349663)) & (HG - 1);
+  let busy = false, hour = -1, frame = 0, clock = 0, want = 0, lastX = 1e9, lastZ = 1e9, fresh = 0, crowd = 0, ox = 0, oz = 0, fwdX = 0, fwdZ = -1, cosFov = .5, high = false, vehT = 0;
+  const stats = { stuck: 0, turned: 0, knocked: 0, dodged: 0, spawned: 0, punched: 0 };
+  // Fear is not automatic: people only panic for a while after real violence, reckless driving or vandalism by the player.
+  let dangerT = 0; const scare = (t = 8) => { dangerT = Math.max(dangerT, t); };
+  const playerVehicle = v => v.ref === 'player' || !!(ctx.transit?.driving && ctx.transit.driving.sec?.some(e => e.m === v));
+
+  function take(why, opt) {
+    if (!free.length) return null; const p = pool[free.pop()]; p.on = true; p.opt = opt; p.lead = p.group = p.link = p.next = p.prev = p.face = p.seat = p.resolve = p.path = null; p.seed = R(); p.why = why; p.dog = null; p.way = 0; p.roll = 0; p.jolt = 0; p.poseMix = null; p.fleeT = 0; p.angry = null; p.ejected = false; p.double = p.quick = false; p.fallYaw = undefined; p.wantYaw = null; p.lockPose = false; p.partner = false; p.play = false; p.turning = false; p.fy = undefined; p.sipT = undefined; p.state = 'walk'; p.mode = null; p.t = 0; p.hold = 0; p.go = false; p.lat = clamp(.45 + (R() - .5) * 1.2, -.9, .95);
+    p.phase = R(); p.walkA = 0; p.vx = p.vz = p.avx = p.avz = 0; p.y = 0; p.fade = 0; p.fadeTo = 1; p.fadeV = 1.2; p.lookT = 0; p.look = null; p.hurry = 0; p.gest = 0; p.stuckT = 0; p.sx = p.sz = 1e9; p.stuckN = 0; p.goalX = p.goalZ = 0; p.brake = 1; p.tick = p.id & 3; p.script = false; p.hidden = false; p.spin = 0; p.base = POSE.stand; p.idleN = 0; p.phoneT = 0; p.sp = 0; p.blend = 7;
+    dress(p, data, R, why, hour, opt); p.pose.set(POSE.stand); p.crowd = !opt?.script; if (p.crowd) crowd++; act.push(p); p.ai = act.length - 1; stats.spawned++; return p;
+  }
+  function place(p, x, z, yaw) { p.x = x; p.z = z; p.yaw = yaw; p.fl = undefined; movers.add(p); if (geo.height) ground(p); }
+  function ground(p) { const height = (x,z) => geo.height(x,z) + (geo.floor?.(x,z) || 0); const h = height(p.x, p.z); p.row[ROW.ground] = h; const g = geo.height(p.x, p.z), flat = h - g; p.row[ROW.slopeX] = (flat ? geo.height(p.x + 1, p.z) - g : height(p.x + 1, p.z) - h); p.row[ROW.slopeZ] = (flat ? geo.height(p.x, p.z + 1) - g : height(p.x, p.z + 1) - h); }
+  // Steps and raised floors: feet stand on the highest tread under them, never inside it; going up or down is smoothed
+  function rise(p, dt) { const s = -Math.sin(p.yaw) * .2, c = -Math.cos(p.yaw) * .2, f = Math.max(geo.floor(p.x, p.z), geo.floor(p.x + s, p.z + c), geo.floor(p.x - s, p.z - c)); p.fl = p.fl === undefined || Math.abs(f - p.fl) > .9 ? f : p.fl + (f - p.fl) * Math.min(1, dt * 11); if (Math.abs(f - p.fl) < .002) p.fl = f; }
+  const leaveSeat = p => { if (p.seat) { p.seat.sitters &= ~p.seatSide; p.seat = null; } };
+  function drop(p) {
+    if (!p.on) return; p.on = false; movers.remove(p); if (p.crowd) crowd--; free.push(p.id); const q = act.pop(); if (q !== p) { act[p.ai] = q; q.ai = p.ai; } leaveSeat(p); p.resolve?.(); p.resolve = null;
+    let heir = null; for (const f of act) if (f.lead === p) { if (!heir) { heir = f; f.lead = null; if (f.state === 'follow') { f.link = p.link; f.prev = null; f.next = null; f.state = 'walk'; f.v0 = p.v0; } } else f.lead = heir; }
+    if (p.group) { p.group.n--; if (p.group.talker === p) p.group.talker = null; }
+  }
+  // ---- what people do
+  function standFor(p, t, mode) { p.state = 'idle'; p.t = t; p.mode = mode; p.gest = 0; const r = R();
+    p.base = mode === 'phone' ? POSE.phone : mode === 'photo' ? POSE.photo : mode === 'call' ? POSE.call : p.job === 'behind' ? POSE.behind : p.job === 'cane' ? POSE.cane : p.prop ? walkPose(p) : p.carry ? POSE.hipL : r < .26 ? POSE.hipL : r < .52 ? POSE.hipR : r < .68 && p.oname !== 'dress' ? POSE.pockets : r < .82 ? POSE.crossed : POSE.stand; if (mode === 'look' || mode === 'window') p.gest = 4; }
+  const walkPose = p => p.prop === 'pram' ? POSE.push : p.prop === 'bike' ? POSE.bike : p.prop === 'trolley' ? POSE.pull : p.prop === 'dog' ? POSE.lead : p.job === 'cane' ? POSE.cane : p.job === 'behind' ? POSE.behind : p.phoneT > 0 ? POSE.phone : p.carry ? POSE.carry : POSE.stand;
+  const wall = { x: 0, z: 0 };
+  function pause(p, n) {                              // reached a point: a reason to stop here?
+    if (p.state !== 'walk' || p.v0 > 2 || n.c < .55 || n.t === 5 || n.t === 3 || p.link?.x) return; const r = R();
+    for (const s of SIGHTS) { const d = Math.hypot(n.x - s[0], n.z - s[1]); if (d < s[2] && d > s[3] && p.why === 4 && r < .10) { standFor(p, 5 + R() * 9, R() < .62 && p.age === 1 ? 'photo' : 'look'); if (p.base === POSE.photo) flag(p, PART.phone, 1); p.face = [s[0], s[1]]; return; } }
+    const shop = shops.get(Math.floor(n.x / 12) * 8192 + Math.floor(n.z / 12));
+    if (shop !== undefined && hour > 9 && hour < 20 && r < (p.why === 0 ? .09 : .03) && nav.toWall(p.x, p.z, 2.8, wall)) { standFor(p, 5 + R() * 12, 'window'); p.face = [wall.x, wall.z]; return; }
+    if (r > .992 && !p.prop && p.age === 1) { standFor(p, 7 + R() * 16, 'phone'); flag(p, PART.phone, 1); p.face = null; }
+  }
+  function flag(p, part, on) { const b = 1 << (part - 1); p.flags = on ? p.flags | b : p.flags & ~b; p.row[ROW.flags] = p.flags; }
+  function pick(p, l) {                               // where to go from l.b: mostly straight on, towards livelier places
+    const L = l.b.L; let best = null, sum = 0; const need = p.partner ? .3 : 0; if (R() < .05) { const a = R() * 6.28; p.goalX = Math.cos(a); p.goalZ = Math.sin(a); }
+    for (let i = 0; i < L.length; i++) { const q = L[i]; if (q.b === l.a || q.b.dead) continue; const c = p.fleeT > 0 ? q.dx * p.fx + q.dz * p.fz : q.dx * p.goalX + q.dz * p.goalZ, turn = q.dx * l.dx + q.dz * l.dz; if (turn < -.75 && L.length > 2) continue;
+      let w = Math.exp(3.2 * c + 1.2 * turn) * (q.x ? .30 : 1) * (q.b.t === 3 ? .45 : 1) * (.6 + Math.sqrt(q.b.d * 4)) * (q.c < need ? .4 : 1) * (q.b.L.length < 2 ? .05 : 1); if (p.why === 5 && q.b.t === 0) w *= .4; sum += w; if (R() * sum < w) best = q; }
+    if (!best) for (let i = 0; i < L.length; i++) if (L[i].b === l.a) best = L[i]; return best;
+  }
+  function start(p, n, l) { p.link = l || n.L[Math.floor(R() * n.L.length)]; p.next = null; p.prev = null; p.go = false; p.hold = 0; p.goalX = p.link.dx; p.goalZ = p.link.dz; p.state = 'walk'; p.mode = null; p.base = walkPose(p); p.gest = 0; }
+  function rejoin(p) {                                // back to the network after standing, jumping or falling somewhere off it
+    let b = null, bd = 14; nav.at(p.x, p.z, 14, n => { if (!n.L.length) return; const d = Math.hypot(n.x - p.x, n.z - p.z); if (d < bd && !nav.blocked(p.x, p.z, n.x, n.z)) { bd = d; b = n; } });
+    if (!b) { p.state = 'idle'; p.t = 3; p.base = POSE.stand; return; } p.state = 'rejoin'; p.node = b; p.t = 12; p.base = walkPose(p); p.gest = 0;
+  }
+  function safe(p, l) {                               // may this road be crossed now?
+    if (l.x && ctx.signals?.canWalk) { const need = l.len / Math.max(.8, p.v0) + 1.5; if (ctx.signals.canWalk(l.mx, l.mz, need) === false) return false; } const T0 = l.len / Math.max(.8, p.v0) + 1.4;
+    for (let i = 0; i < veh.length; i++) { const v = veh[i], dx = l.mx - v.x, dz = l.mz - v.z, d2 = dx*dx + dz*dz, s2 = v.vx*v.vx + v.vz*v.vz; if (d2 > 3600) continue; if (s2 < .36) { if (d2 < 4) return false; continue; } const t = (dx*v.vx + dz*v.vz) / s2; if (t < -.6 || t > T0) continue; const ex = dx - v.vx*t, ez = dz - v.vz*t; if (ex*ex + ez*ez < (3 + l.len*.25) ** 2) return false; } return true;
+  }
+  const segD = (l, x, z) => { const u = clamp((x - l.a.x) * l.dx + (z - l.a.z) * l.dz, 0, l.len); return Math.hypot(x - l.a.x - l.dx * u, z - l.a.z - l.dz * u); };
+  function keep(p, l, n, m) {                         // stay inside the free strip of the link (or of the one before or after)
+    const d = segD(l, p.x, p.z); if (d <= l.c || n && segD(n, p.x, p.z) <= n.c || m && !m.b.dead && segD(m, p.x, p.z) <= m.c) return; const u = clamp((p.x - l.a.x) * l.dx + (p.z - l.a.z) * l.dz, 0, l.len), cx = l.a.x + l.dx * u, cz = l.a.z + l.dz * u, k = l.c * .98 / d; p.x = cx + (p.x - cx) * k; p.z = cz + (p.z - cz) * k;
+  }
+  const hold = p => { const q = p.lead || p; keep(p, q.link, q.next && (!q.next.x || q.go) ? q.next : null, q.prev); };      // companions stay on their leader's strip
+  function avoid(p, sp) {                             // look about two seconds ahead and lean out of the way in time
+    let ax = 0, az = 0, brake = 1; const hx = sp > .05 ? p.vx / sp : -Math.sin(p.yaw), hz = sp > .05 ? p.vz / sp : -Math.cos(p.yaw), ci = Math.floor(p.x / HC), cj = Math.floor(p.z / HC);
+    const other = (x, z, vx, vz, rad, w) => { const rx = x - p.x, rz = z - p.z, d2 = rx*rx + rz*rz; if (d2 > 16 || d2 < 1e-6) return; const d = Math.sqrt(d2), wx = vx - p.vx, wz = vz - p.vz, w2 = wx*wx + wz*wz, f = (rx*hx + rz*hz) / d; if (f < -.2) return;
+      const t = w2 > .01 ? clamp(-(rx*wx + rz*wz) / w2, 0, 2.6) : 0, mx = rx + wx*t, mz = rz + wz*t, miss = Math.hypot(mx, mz), sep = rad + .32; if (miss < sep && (t > 0 || d < sep + .2)) { let s = hx*mz - hz*mx; if (Math.abs(s) < .06) s = -.1; const k = w * (1 - t / 2.8) * (1 - miss / (sep + .05)) * 2.1, sg = s > 0 ? 1 : -1; ax += hz * sg * k; az -= hx * sg * k; }
+      if (f > .75 && d < rad + .75) brake = Math.min(brake, clamp((d - rad - .12) / .6, 0, 1) + clamp((vx*hx + vz*hz) / 1.4, 0, .6)); };
+    for (let i = ci - 1; i <= ci + 1; i++) for (let j = cj - 1; j <= cj + 1; j++) for (let q = head[((i * 73856093) ^ (j * 19349663)) & (HG - 1)]; q >= 0; q = nextP[q]) { const o = pool[q]; if (o === p || o.y > 1 || o.lead === p || p.lead === o || p.lead && o.lead === p.lead) continue; if (o.state === 'chat' && o.group) other(o.group.x, o.group.z, 0, 0, o.group.r + .22, 1.7 / o.group.n); else other(o.x, o.z, o.vx, o.vz, o.prop === 'pram' || o.prop === 'bike' ? .6 : .34, 1); }
+    if (ctx.mode === 'walk' && !ctx.driver) { const P = ctx.player; other(P.x, P.z, pvx, pvz, .45, 1.5); }
+    for (let i = 0; i < veh.length; i++) { const v = veh[i], dx = p.x - v.x, dz = p.z - v.z; if (dx*dx + dz*dz > 90) continue; const s = Math.sin(v.yaw), c = Math.cos(v.yaw), lx = dx*c - dz*s, lz = -dx*s - dz*c, qx = clamp(lx, -v.hw, v.hw), qz = clamp(lz, -v.hl, v.hl), ex = lx - qx, ez = lz - qz, d = Math.hypot(ex, ez), vs = Math.hypot(v.vx, v.vz); if (d < .9 && vs < 2.5) { const k = (.9 - d) * 2.4 / (d || 1), wx = ex*k, wz = ez*k; ax += wx*c - wz*s; az += -wx*s - wz*c; } }
+    p.avx = ax; p.avz = az; p.brake = brake;
+  }
+  function steer(p, wx, wz, dt, rate = 6) { const k = Math.min(1, dt * rate); p.vx += (wx - p.vx) * k; p.vz += (wz - p.vz) * k; p.x += p.vx * dt; p.z += p.vz * dt; }
+  function walk(p, dt) {
+    const l = p.link; if (!l || l.b.dead || l.a.dead) { if (dist2(p) > 900 || p.fade < .1) { drop(p); return; } p.link = null; return rejoin(p); }
+    const t = (p.x - l.a.x) * l.dx + (p.z - l.a.z) * l.dz; let n = p.next; if (!n || n.b.dead) { n = p.next = pick(p, l); p.go = false; if (!n) return standFor(p, 4, 'look'); }
+    let v = p.v0; if (p.fleeT > 0) { p.fleeT -= dt; v = p.fv; if (p.fleeT <= 0) p.base = walkPose(p); } else if (p.play && !l.x && R() < dt * .35) { p.fleeT = 2 + R() * 5; p.fv = 2.3 + p.seed; } else if (p.hurry > 0) {       // children in parks run about in bursts
+      p.hurry -= dt; v = Math.max(v * 1.6, 2.2); }
+    let stop = false; if (n.x && !p.go) { if (t > l.len - 1.6 && (p.tick & 3) === 0 && safe(p, n)) p.go = true; if (!p.go) { v = Math.min(v, Math.max(0, (l.len - .12 - t) * 1.6)); stop = v < .15; if (stop) { p.hold += dt; if (p.hold > 25 + p.seed * 20) { p.hold = 0; let alt = null; for (const q of l.b.L) if (!q.x && q.b !== l.a) alt = q; p.next = alt || l.b.L.find(q => q.b === l.a); return; } } } }
+    if (l.x && p.fleeT <= 0) { v = Math.max(v, 1.25); if ((frame & 15) === (p.id & 15) && ctx.signals?.canWalk?.(l.mx, l.mz, 0) === false) p.hurry = .5; }   // light turned amber or red while crossing: hurry across
+    if (!stop && t > l.len - Math.max(.3, Math.min(l.c, .9)) && (!n.x || p.go) && segD(n, p.x, p.z) <= n.c * .97) { p.prev = l; p.link = n; p.next = null; p.go = false; p.hold = 0; p.goalX = p.goalX * .8 + n.dx * .2; p.goalZ = p.goalZ * .8 + n.dz * .2; if (!l.x) pause(p, n.a); return; }
+    const look = .8 + v * .55, tt = t + look, o = p.lat; let gx, gz; if (tt <= l.len || !p.go && n.x) { const u = Math.min(tt, l.len), c = l.c * o; gx = l.a.x + l.dx*u - l.dz*c; gz = l.a.z + l.dz*u + l.dx*c; } else { const u = Math.min(tt - l.len, n.len), c = n.c * o; gx = n.a.x + n.dx*u - n.dz*c; gz = n.a.z + n.dz*u + n.dx*c; }
+    gx -= p.x; gz -= p.z; const g = Math.hypot(gx, gz) || 1; const av = Math.min(1, v); v *= l.x ? Math.max(.7, p.brake) : Math.max(.12, p.brake); let wx = gx/g*v + p.avx * av, wz = gz/g*v + p.avz * av; const wl = Math.hypot(wx, wz), m = Math.max(v, Math.min(.75, av)) * 1.12; if (wl > m) { wx *= m/wl; wz *= m/wl; } steer(p, wx, wz, dt); keep(p, l, !n.x || p.go ? n : null, p.prev);
+    if ((p.stuckT += dt) > 2.5) { p.stuckT = 0; const moved = Math.hypot(p.x - p.sx, p.z - p.sz); p.sx = p.x; p.sz = p.z; if (moved < .5 && !stop && v > .1 || moved < .15 && !stop) { stats.turned++; p.lat = R() * 1.6 - .8; if (++p.stuckN > 1) { for (const q of l.b.L) if (q.b === l.a) { p.link = q; p.prev = l; p.next = null; p.go = false; p.goalX = q.dx; p.goalZ = q.dz; } } if (p.stuckN > 5 && hiddenAt(p.x, p.z)) drop(p); } else if (!stop) p.stuckN = 0; }
+  }
+  function follow(p, dt) {
+    const q = p.lead; if (!q || !q.on) { p.lead = null; return rejoin(p); } const l = q.link, sp = Math.hypot(q.vx, q.vz); if (q.state !== 'walk' && q.state !== 'idle' || !l) { p.state = 'idle'; p.t = 2; return; }
+    if (sp > .3) { p.fhx = (p.fhx ?? l.dx) + (q.vx/sp - (p.fhx ?? l.dx)) * Math.min(1, dt*2.5); p.fhz = (p.fhz ?? l.dz) + (q.vz/sp - (p.fhz ?? l.dz)) * Math.min(1, dt*2.5); } const hx = p.fhx ?? l.dx, hz = p.fhz ?? l.dz, wide = l.c > .42 && !(l.x && l.c < .5), so = wide ? p.offS : p.offS * .3, bo = wide ? p.offB : -.75 + p.offB;
+    const tx = q.x - hz*so + hx*bo, tz = q.z + hx*so + hz*bo, dx = tx - p.x, dz = tz - p.z, d = Math.hypot(dx, dz); let wx = q.vx + dx*1.5, wz = q.vz + dz*1.5; const w = Math.hypot(wx, wz), m = q.v0 * 1.35 + (d > 1.5 ? 1 : 0) + (q.fleeT > 0 ? 3 : 0); if (w > m) { wx *= m/w; wz *= m/w; } if (d < .22 && sp < .1) wx = wz = 0; steer(p, wx + p.avx*.5, wz + p.avz*.5, dt); keep(p, l, q.next && (!q.next.x || q.go) ? q.next : null, q.prev);
+    if (d > 9) { p.lead = null; p.v0 = q.v0; rejoin(p); } if (q.state === 'idle') { p.face = q.face; if (p.base === POSE.stand || p.base === walkPose(p)) { p.base = R() < .5 ? POSE.hipL : POSE.hipR; p.gest = 4; } } else if (p.gest === 4) { p.gest = 0; p.base = walkPose(p); }
+  }
+  // Free movement, tested against walls every step. Only for the few people who are not on the network.
+  function roam(p, dx, dz) { const r = geo.move(p.x, p.z, dx, dz, .28); const moved = Math.hypot(r[0] - p.x, r[1] - p.z); p.x = r[0]; p.z = r[1]; return moved; }
+  function toward(p, x, z, v, dt) { const dx = x - p.x, dz = z - p.z, d = Math.hypot(dx, dz) || 1, k = Math.min(1, dt*6), s = Math.min(v, d * 2.5 + .15); p.vx += (dx/d*s + p.avx*.6 - p.vx) * k; p.vz += (dz/d*s + p.avz*.6 - p.vz) * k; const m = roam(p, p.vx*dt, p.vz*dt); if (m < Math.hypot(p.vx, p.vz) * dt * .3) p.t -= dt * 3; return d; }
+
+  // ---- when something happens
+  function solo(p) { if (p.lead) p.lead = null; for (const f of act) if (f.lead === p) { f.lead = null; if (f.state === 'follow') { f.v0 = p.v0; if (p.link) { f.link = p.link; f.next = f.prev = null; f.state = 'walk'; } else rejoin(f); } } if (p.group) { p.group.n--; if (p.group.talker === p) p.group.talker = null; p.group = null; } leaveSeat(p); flag(p, PART.phone, 0); p.phoneT = 0; p.face = null; }
+  function knock(p, vx, vz, spin = 0) { if (p.state === 'fall' || p.script && !p.ejected) return; solo(p); const s = Math.hypot(vx, vz), m = Math.min(1, 6 / (s || 1)); p.vx = vx * m; p.vz = vz * m; p.state = 'fall'; p.t = 0; p.spin = spin; p.lie = 1.1 + R() * 1.6; p.gest = 0; stats.knocked++;
+    if (s > .5) { const y0 = p.yaw, c = (-Math.sin(y0) * vx - Math.cos(y0) * vz) / s; p.onBack = c < -.15 || c < .3 && R() < .5; p.fallYaw = yawTo(p.onBack ? -vx : vx, p.onBack ? -vz : vz); if (spin) p.fallYaw = yawTo(vx, vz) + (Math.cos(yawTo(vx, vz) + Math.PI / 2 - y0) > 0 ? 1 : -1) * Math.PI / 2; } else p.fallYaw = undefined; }      // the body turns as it goes down, it does not snap round
+  function hitByVehicle(p, vx, vz) {
+    if (!p.on || p.hidden || p.script || p.state === 'fall' || p.y > .6) return;
+    const speed = Math.hypot(vx, vz);
+    if (speed < 2.2) return;
+    knock(p, vx * .7, vz * .7, speed > 8 ? 1 : 0);
+    if (speed > 8) { p.y = .14; p.fy = Math.min(2.4, speed * .12); }
+  }
+  function punch(yaw, pitch) {
+    if (ctx.mode !== 'walk' || ctx.driver) return false;
+    const player = ctx.player, fx = -Math.sin(yaw), fz = -Math.cos(yaw);
+    let target = null, best = 1.75;
+    for (const p of act) {
+      if (p.script || p.hidden || p.fade < .3 || p.state === 'fall') continue;
+      const dx = p.x - player.x, dz = p.z - player.z, distance = Math.hypot(dx, dz);
+      if (distance >= best || distance < .05 || (dx * fx + dz * fz) / distance < .65) continue;
+      const aimHeight = 1.7 + player.lift + Math.tan(pitch) * distance;
+      const torso = p.y + p.scale * (p.state === 'sit' ? .85 : 1.25);
+      if (Math.abs(aimHeight - torso) > .85 || nav.blocked(player.x, player.z, p.x, p.z)) continue;
+      target = p; best = distance;
+    }
+    if (!target) return false;
+    const dx = (target.x - player.x) / best, dz = (target.z - player.z) / best;
+    knock(target, dx * 1.8, dz * 1.8);
+    target.lie = .6 + R() * .8;
+    stats.punched++; scare(7);
+    for (const p of act) {
+      if (p === target || Math.hypot(p.x - target.x, p.z - target.z) > 7) continue;
+      flee(p, player.x, player.z, 3 + R() * 3, 3.2);
+    }
+    return true;
+  }
+  function flee(p, x, z, t, v) { if (p.state === 'fall' || p.state === 'dodge' || p.script) return; const dx = p.x - x, dz = p.z - z, d = Math.hypot(dx, dz) || 1; if (p.state !== 'walk' && p.state !== 'follow') { solo(p); rejoin(p); } p.fx = dx/d; p.fz = dz/d; p.fleeT = t; p.fv = p.age === 2 ? Math.min(v, 1.9) : v * (.85 + p.seed * .3); p.goalX = p.fx; p.goalZ = p.fz; if (!p.prop) p.base = POSE.stand; p.phoneT = 0; p.next = p.link?.x ? p.next : null;
+    if (p.link && !p.link.x && p.link.dx * p.fx + p.link.dz * p.fz < -.2) for (const q of p.link.b.L) if (q.b === p.link.a) { p.prev = p.link; p.link = q; p.next = null; break; } }
+  function dodge(p, vx, vz, x, z) { if (p.state === 'fall' || p.state === 'dodge' || p.script) return; solo(p); const s = Math.hypot(vx, vz) || 1, hx = vx/s, hz = vz/s, c = hx*(p.z - z) - hz*(p.x - x), sg = c > 0 ? 1 : -1; p.state = 'dodge'; p.t = 0; p.vx = -hz*sg*4.4 + hx*.6; p.vz = hx*sg*4.4 + hz*.6; p.bx = x; p.bz = z; p.base = POSE.leap; stats.dodged++; }
+  const watch = (p, x, z, t) => { p.look = p.lookBuf || (p.lookBuf = [0, 0]); p.look[0] = x; p.look[1] = z; p.lookT = t; };
+  bus.on('impact', e => { const r = e.r || 1.5, s = Math.hypot(e.vx || 0, e.vz || 0), mine = e.by === 'player'; if (s < 1.5) return;
+    for (let i = act.length - 1; i >= 0; i--) { const p = act[i], d = Math.hypot(p.x - e.x, p.z - e.z); if (d > r + 2.5 || p === e.by || p.y > .5) continue;
+      if (d < r * .6 + .35 && s > 2.2) { knock(p, e.vx * .55, e.vz * .55); if (mine) scare(9); continue; }
+      if (d < r + 1.1 && R() < .75) dodge(p, e.vx || 0, e.vz || 0, e.x, e.z); } });
+  bus.on('horn', e => { for (const p of act) { const d = Math.hypot(p.x - e.x, p.z - e.z); if (d > 26 || p.script) continue; watch(p, e.x, e.z, 1.2 + R() * 1.6); if (d < 14 && (p.link?.x || p.link?.a.t === 3)) p.hurry = 2.5; } });
+  bus.on('crash', e => { const pv = ctx.traffic?.driving.v || ctx.transit?.driving; if (pv && e.vehicle === pv) scare(8); });
+  bus.on('propbreak', e => { if (ctx.driver && Math.hypot(e.x - ctx.player.x, e.z - ctx.player.z) < 12) scare(6); });
+  bus.on('eject', e => { let p = take(6, { plain: 1, age: 1 }); if (!p) { const q = act.find(a => a.crowd && !a.lead && hiddenAt(a.x, a.z)); if (!q) return; drop(q); p = take(6, { plain: 1, age: 1 }); } const f = geo.free(e.x, e.z, .3) ? [e.x, e.z] : geo.nearestFree(e.x, e.z, .3); place(p, f[0], f[1], e.yaw || 0); p.fade = 1; p.ejected = true; const s = Math.hypot(e.vx || 0, e.vz || 0); p.y = .5; const k = s > .5 ? Math.min(6.5, 2 + s * .5) / s : 0, a = R() * 6.28; knock(p, k ? e.vx * k : Math.cos(a) * 2.5, k ? e.vz * k : Math.sin(a) * 2.5, 1); if (!e.look || e.angry) p.angry = e.from ? [e.from[0], e.from[1]] : [e.x, e.z];
+    if (e.look) {                                     // somebody who was visible in the vehicle: the same person, in the same pose
+      const q = e.look, r = p.row, a = q.row; for (const i of [ROW.scale, ROW.build, ROW.head, ROW.skin, ROW.hair, ROW.top, ROW.bottom, ROW.shoe, ROW.accent, ROW.bag, ROW.flags, ROW.belly, ROW.style]) r[i] = a[i]; p.outfit = q.outfit; p.scale = q.scale; p.flags = q.flags; p.age = q.age; p.woman = q.woman; p.oname = q.oname;
+      for (let i = 0; i < 30; i++) p.pose[i] = a[P0 + i]; p.yaw = e.yaw; p.x = e.x; p.z = e.z; if (!geo.free(p.x, p.z, .15)) [p.x, p.z] = geo.nearestFree(p.x, p.z, .15); p.y = Math.max(0, e.y); p.pose[K.drop] = Math.max(0, -e.y) / p.scale; p.fy = e.up || 0; if (e.up) p.y = Math.max(p.y, .02); const w = Math.hypot(e.vx, e.vz); p.state = 'x'; knock(p, e.vx, e.vz, w > 3.2 ? 1 : 0); if (w > 6) { p.vx = e.vx * Math.min(1, 11 / w); p.vz = e.vz * Math.min(1, 11 / w); } movers.update(p);
+      if (e.mine) { p.double = true; p.quick = true; p.lie = .15; p.angry = null; }
+    } e.person = p; });
+
+  // ---- one person, one frame
+  let pvx = 0, pvz = 0; const cam = ctx.camera.position, dist2 = p => (p.x - cam.x) ** 2 + (p.z - cam.z) ** 2;
+  const inView = (x, z) => { const dx = x - cam.x, dz = z - cam.z, d = Math.hypot(dx, dz) || 1; return (dx * fwdX + dz * fwdZ) / d > cosFov || d < 4; };
+  const hiddenAt = (x, z) => { const d = Math.hypot(x - cam.x, z - cam.z); if (d > FAR - 14) return true; if (high) return false; return !inView(x, z) && d > 9 || d > 6 && nav.blocked(cam.x, cam.z, x, z); };
+  function step(p, dt) {
+    const px = p.x, pz = p.z; p.tick++; const sp0 = Math.hypot(p.vx, p.vz);
+    if ((p.state === 'idle' || p.state === 'chat' || p.state === 'sit') && tracks.blocked(p.x, p.z, .2)) { if (p.state === 'sit') { leaveSeat(p); p.group = null; p.state = 'rise'; p.t = .4; } else { solo(p); rejoin(p); } }
+    if ((p.tick & 1) === 0 && p.state !== 'fall' && p.state !== 'dodge' && p.state !== 'sit') avoid(p, sp0); let wantYaw = null;
+    switch (p.state) {
+      case 'walk': walk(p, dt); if (!p.on) return; if (p.next?.x && !p.go && p.sp < .2 && p.link) wantYaw = yawTo(p.next.dx, p.next.dz); break;
+      case 'follow': follow(p, dt); break;
+      case 'idle': steer(p, p.avx * .25, p.avz * .25, dt, 4); if ((p.lead || p).link && !p.script) hold(p); else { p.x = px; p.z = pz; p.vx = p.vz = 0; } if (p.face) wantYaw = yawTo(p.face[0] - p.x, p.face[1] - p.z); if ((p.t -= dt) <= 0) { flag(p, PART.phone, 0); p.face = null; p.mode = null; if (p.lead) { p.state = 'follow'; p.base = walkPose(p); p.gest = 0; } else if (p.link && !p.link.b.dead) { p.state = 'walk'; p.base = walkPose(p); p.gest = 0; } else rejoin(p); } break;
+      case 'chat': { const g = p.group; p.vx = p.vz = 0; if (!g) { rejoin(p); break; } wantYaw = yawTo(g.x - p.x, g.z - p.z); p.gest = g.talker === p ? 1 : 2; p.sipT = (p.sipT ?? R() * 9) - dt; if (p.base === POSE.drink && p.sipT < 0) { p.base = POSE.sip; p.sipT = 1.6; } else if (p.base === POSE.sip && p.sipT < 0) { p.base = POSE.drink; p.sipT = 5 + R() * 12; } break; }
+      case 'sit': p.vx = p.vz = 0; if (p.seat && p.seat.state) { p.t = 0; flee(p, p.x - Math.sin(p.yaw), p.z - Math.cos(p.yaw), 3, 3); } if (p.state === 'sit' && (p.t -= dt) <= 0) { p.off = !!p.seat; leaveSeat(p); p.group = null; p.base = POSE.stand; p.state = 'rise'; p.t = 1.3; } break;
+      case 'rise': p.vx = p.vz = 0; if (p.off && p.t < .8) { p.x -= Math.sin(p.yaw) * dt * .75; p.z -= Math.cos(p.yaw) * dt * .75; } if ((p.t -= dt) <= 0) rejoin(p); break;
+      case 'rejoin': { const n = p.node, d = toward(p, n.x, n.z, p.fleeT > 0 ? p.fv : p.v0, dt); p.t -= dt; if (n.dead || p.t < 0) { p.t = 0; if (n.dead || hiddenAt(p.x, p.z)) return drop(p); p.x += (n.x - p.x) * Math.min(1, dt * 1.5) * (nav.blocked(p.x, p.z, n.x, n.z) ? 0 : 1); } if (d < Math.max(.12, Math.min(n.c, .5) * .9)) start(p, n, null); break; }
+      case 'dodge': { p.t += dt; const k = Math.min(1, p.t / .42); p.y = Math.sin(Math.min(1, k) * Math.PI) * .22; if (k >= 1) { p.y = 0; p.vx *= Math.max(0, 1 - dt*9); p.vz *= Math.max(0, 1 - dt*9); p.base = POSE.startle; } roam(p, p.vx*dt, p.vz*dt); if (p.t > .42 && p.seed < .18 && !p.ejected) { knock(p, p.vx, p.vz); break; } if (p.t > .85) { p.state = 'x'; if (dangerT > 0) flee(p, p.bx, p.bz, 2.5 + R()*3, 3.4); else { p.base = walkPose(p); rejoin(p); } } break; }
+      case 'fall': fall(p, dt); break;
+      case 'fist': p.vx = p.vz = 0; wantYaw = yawTo(p.angry[0] - p.x, p.angry[1] - p.z); if ((p.t -= dt) <= 0) { p.gest = 0; p.angry = null; p.ejected = false; rejoin(p); } break;
+      case 'script': { const w = p.path; if (w && p.pi < w.length) { const last = p.pi === w.length - 2, d = toward(p, w[p.pi], w[p.pi+1], p.v0 * 1.1, dt); p.t -= dt; p.base = POSE.stand; if (d < (last ? .12 : .5) || p.t < 0) { if (p.t < 0 && last) p.t = 8; p.pi += 2; if (p.pi >= w.length) { p.path = null; p.vx = p.vz = 0; const f = p.resolve; p.resolve = null; f?.(); } else p.t = 10; } } else { p.vx *= Math.max(0, 1 - dt*8); p.vz *= Math.max(0, 1 - dt*8); if (p.idle && !p.lockPose) { p.base = p.idle; p.gest = 4; } } break; }
+    }
+    if (!p.on) return;
+    // nobody overlaps: gentle push apart, strongest against the player
+    if (p.state === 'walk' || p.state === 'follow' || p.state === 'idle' || p.state === 'chat') {
+      const ci = Math.floor(p.x / HC), cj = Math.floor(p.z / HC); let mx = 0, mz = 0; if ((p.tick & 1) === 0) for (let i = ci - 1; i <= ci + 1; i++) for (let j = cj - 1; j <= cj + 1; j++) for (let q = head[((i * 73856093) ^ (j * 19349663)) & (HG - 1)]; q >= 0; q = nextP[q]) { const o = pool[q]; if (o === p) continue; const dx = p.x - o.x, dz = p.z - o.z, d2 = dx*dx + dz*dz; if (d2 < .2 && d2 > 1e-6) { const d = Math.sqrt(d2), k = (.45 - d) * Math.min(.5, dt * 8) / d; mx += dx*k; mz += dz*k; } }
+      if (ctx.mode === 'walk' && !ctx.driver) { const dx = p.x - ctx.player.x, dz = p.z - ctx.player.z, d = Math.hypot(dx, dz) || .01; if (d < .72) { const k = (.72 - d) * Math.min(1, dt * 12) / d; mx += dx*k; mz += dz*k; if (p.lookT <= 0) { watch(p, ctx.player.x, ctx.player.z, 1.6 + R() * 1.4); if (ctx.player.speed > 5 && R() < .6) p.jolt = .5; } } }
+      if (mx || mz) { p.x += mx; p.z += mz; if ((p.lead || p).link) hold(p); else if (p.state === 'chat') { if (!nearChat(p)) { p.x -= mx; p.z -= mz; } } else { p.x -= mx; p.z -= mz; } }
+    }
+    movers.update(p);
+    // facing and gait
+    const dx = p.x - px, dz = p.z - pz, sp = dt > 0 ? Math.hypot(dx, dz) / dt : 0; p.sp += (sp - p.sp) * Math.min(1, dt * 12); if (p.state === 'fall') return; if (wantYaw === null && p.sp > .18 && Math.hypot(p.vx, p.vz) > .15) wantYaw = yawTo(p.vx, p.vz); if (wantYaw === null && p.wantYaw != null) wantYaw = p.wantYaw;
+    let turn = 0; if (wantYaw !== null) { const e = wrap(wantYaw - p.yaw); if (Math.abs(e) > (p.sp > .3 ? .01 : .12) || p.turning) { p.turning = Math.abs(e) > .03; turn = clamp(e * 6, -4.2, 4.2) * dt; p.yaw = wrap(p.yaw + turn); } }
+    const s = p.sp / p.scale, run = smooth(1.9, 2.6, s), C = (.52 + .55 * Math.min(s, 2.2)) * (1 - run) + (1.15 + .38 * s) * run, spin = Math.abs(turn) * .22; p.phase = (p.phase + (dt * s) / C + (p.sp < .25 ? spin : 0)) % 1; const tgtA = p.sp > .10 ? 1 : spin > .004 ? .55 : 0; p.walkA += (tgtA - p.walkA) * Math.min(1, dt * (tgtA ? 9 : 5)); p.C = C; p.run = run;
+  }
+  const nearChat = p => { const g = p.group; return g && Math.hypot(p.x - g.x, p.z - g.z) < g.r + .12; };
+  function fall(p, dt) {                              // hit the ground, lie, sit up, crouch, stand: nothing worse ever happens
+    p.t += dt * (p.quick && p.t > .7 ? 1.5 : 1); const slide = Math.max(0, 1 - dt * (p.y > 0 ? .3 : 2.6)); p.vx *= slide; p.vz *= slide; const m = roam(p, p.vx*dt, p.vz*dt), s = Math.hypot(p.vx, p.vz); if (p.y > 0) { p.fy = (p.fy ?? 1.2) - 9.8*dt; p.y = Math.max(0, p.y + p.fy*dt); if (!p.y) p.fy = undefined; }
+    p.sp = 0; p.walkA = Math.max(0, p.walkA - dt*4); p.blend = p.t < .3 ? 6.5 : p.t < .7 ? 9 : 4.5; if (p.fallYaw !== undefined && p.t < 1.2) { const e = wrap(p.fallYaw - p.yaw); p.yaw = wrap(p.yaw + e * Math.min(1, dt * 7)); }
+    if (p.spin && s > .7 && p.t > .25) { p.roll = (p.roll || 0) + s * dt / .24; p.t = Math.min(p.t, .8); } else if (p.roll) { const e = Math.ceil(p.roll / 6.2832 - .08) * 6.2832; p.roll += (e - p.roll) * Math.min(1, dt*6); if (Math.abs(e - p.roll) < .02) p.roll = 0; }
+    p.base = p.t < (p.y > .05 ? .5 : .16) ? POSE.flail : p.spin && p.roll && s > .7 ? POSE.rolling : p.t < .7 + p.lie ? (p.onBack ? POSE.back : POSE.front) : p.t < 1.7 + p.lie ? POSE.ground : p.t < 2.6 + p.lie ? POSE.crouch : POSE.stand; if (p.t > .35 + p.lie * .5) p.spin = 0;
+    if (p.t > 3.5 + p.lie || p.quick && p.t > 2.75 + p.lie) { p.blend = 7; p.roll = 0; p.fy = undefined; p.vx = p.vz = 0; if (p.double) { p.state = 'script'; p.script = true; p.base = p.idle = POSE.stand; p.path = null; } else if (p.angry) { p.state = 'fist'; p.t = 3.4; p.base = POSE.fist; p.gest = 3; } else rejoin(p); }
+  }
+  // ---- arrivals and departures
+  const old = (x, z) => inside(x, z, ring);
+  function refresh() {                                // expected crowd per chunk; one chunk per frame, or all after a jump
+    let left = fresh > 0 ? 99 : 1; for (const ch of nav.chunks.values()) { if (ch.state < 2 || !ch.dirty) continue; ch.sum = 0; for (const n of ch.nodes) { n.d = n.L.length ? dens.at(n.x, n.z, n.old ??= old(n.x, n.z)) * n.w : 0; ch.sum += n.d; } ch.dirty = false; if (--left <= 0) break; }
+    let s = 0, T = 0; const f = ctx.focus; for (const ch of nav.chunks.values()) { const d = Math.hypot(ch.i*100 + 50 - f.x, ch.j*100 + 50 - f.z); ch.near = ch.state === 2 && d < RANGE + 40 ? ch.sum * smooth(RANGE + 45, RANGE - 55, d) : 0; s += ch.near; ch.near *= .22 + Math.exp(-((d / 75) ** 2)); T += ch.near; } const L = peopleLimit(ctx); want = L * (1 - Math.exp(-s * [.3, .6, 1][ctx.quality] / L)); busy = s > want * 1.25; return T;
+  }
+  function choose(total) { let r = R() * total; for (const ch of nav.chunks.values()) if (ch.near > 0 && (r -= ch.near) < 0) { let q = R() * ch.sum; for (const n of ch.nodes) if ((q -= n.d) < 0) return n; } return null; }
+  function crowdAt(x, z, r) { let n = 0; const ci = Math.floor(x / HC), cj = Math.floor(z / HC); for (let i = ci - 1; i <= ci + 1; i++) for (let j = cj - 1; j <= cj + 1; j++) for (let q = head[((i * 73856093) ^ (j * 19349663)) & (HG - 1)]; q >= 0; q = nextP[q]) if ((pool[q].x - x) ** 2 + (pool[q].z - z) ** 2 < r*r) n++; return n; }
+  const reveal = (p, x, z) => { const see = !hiddenAt(x, z); p.fadeV = fresh > 0 ? 5 : see ? .7 : 3; };
+  function link(p) { const h = hash(p.x, p.z); nextP[p.id] = head[h]; head[h] = p.id; }
+  function arrive(total) {
+    const n = choose(total); if (!n || n.dead || !n.L.length) return false; const d = Math.hypot(n.x - cam.x, n.z - cam.z), D = Math.hypot(n.x - ctx.focus.x, n.z - ctx.focus.z); if (D > FAR - 8) return false;
+    if (!(fresh > 0 ? d > 2.2 : high ? d > 40 : hiddenAt(n.x, n.z) || d > 118) || crowdAt(n.x, n.z, 1.2) > 0 || !nav.connected(n)) return false;
+    const why = dens.kind(n.x, n.z, R()), room = peopleLimit(ctx) + 8 - crowd, roll = R();
+    // benches and café chairs, when the street furniture layer offers them ({ x, z, yaw, type, state }: 0 = still standing)
+    if (ctx.props?.seatsNear && roll < .34 && hour > 8 && hour < 24) { const l = ctx.props.seatsNear(n.x, n.z, 28); for (let k = 0; k < 4 && l.length; k++) { const o = l[Math.floor(R() * l.length)], side = o.type === 'bench' ? (R() < .5 ? 1 : 2) : 3; if ((o.sitters || 0) & side || o.state !== 0) continue;
+      const off = side === 3 ? 0 : side === 1 ? -.36 : .36, x = o.x + Math.cos(o.yaw) * off, z = o.z - Math.sin(o.yaw) * off; if (fresh <= 0 && !hiddenAt(x, z) || crowdAt(x, z, .5)) continue; const p = take(why, { plain: 1, age: R() < .8 ? undefined : 2 }); if (!p) return false; p.prop = null; flag(p, PART.backpack, 0); place(p, x, z, o.yaw); sit(p, POSE.sit, 60 + R() * 200); p.seat = o; p.seatSide = side; o.sitters = (o.sitters || 0) | side; reveal(p, x, z); p.gest = R() < .4 ? 1 : 4; if (R() < .4) usePhone(p); link(p); return true; } }
+    // friends standing in a circle, or sitting on the ground in squares and on the grass of parks
+    const social = why === 1 ? .42 : why === 2 ? .45 : why === 4 ? .34 : why === 5 ? .50 : why === 6 ? .08 : .16; if (n.t !== 3 && n.t !== 5 && !(n.t === 0 && n.c < .9) && roll < social && n.c > 1.1) {
+      let x = n.x, z = n.z, floor = false; if (hour > 9.5 && (why === 5 && R() < .75 || n.t === 2 && (why === 2 && R() < .45 || why === 4 && R() < .12))) { floor = true; if (why === 5) { const a = R() * 6.28, r = 4 + R() * 20; x += Math.cos(a) * r; z += Math.sin(a) * r; if (!geo.free(x, z, 1.5) || nav.road(x, z) < 1.5 || nav.nearest(x, z, 2)) return false; if (fresh <= 0 && !hiddenAt(x, z)) return false; } }
+      const m = Math.min(room, n.c < 1.6 && !floor ? 2 : 2 + Math.floor(R() ** 1.6 * 4)), r = floor ? .72 + m*.09 : Math.min(n.c + .05, .40 + m*.075), g = { x, z, r, n: 0, talker: null, t: 0, life: 40 + R() * 130 }; if (m < 2) return false; const a0 = R() * 6.28, drinks = why === 1 && hour > 17.5 && !floor;
+      for (let k = 0; k < m; k++) { const a = a0 + k * 6.283 / m + (R() - .5) * .3, p = take(why, { plain: 1, age: why === 5 || R() < .9 ? undefined : 1 }); if (!p) break; p.prop = null; place(p, x + Math.cos(a)*r, z + Math.sin(a)*r, 0); p.yaw = yawTo(x - p.x, z - p.z); p.group = g; g.n++; reveal(p, x, z); p.state = 'chat'; if (floor) { sit(p, R() < .6 ? POSE.ground : POSE.groundBack, g.life); p.group = g; } else if (drinks && p.age && R() < .75) { flag(p, PART.drink, 1); p.base = POSE.drink; } else { standFor(p, 0, null); p.state = 'chat'; } p.pose.set(p.base); link(p); } groups.push(g); return true; }
+    const jog = why === 5 && R() < (hour < 10 || hour > 17 ? .30 : .12), play = why === 5 && !jog && hour > 9 && hour < 20 && R() < .22, p = take(why, play ? { plain: 1, age: 0 } : { jog }); if (!p) return false; const l = n.L[Math.floor(R() * n.L.length)]; if (l.x) { drop2(p); return false; }
+    const u = R() * .8, o = l.c * p.lat * .8; start(p, n, l); place(p, n.x + l.dx*l.len*u - l.dz*o, n.z + l.dz*l.len*u + l.dx*o, yawTo(l.dx, l.dz)); reveal(p, p.x, p.z); p.pose.set(p.base); p.vx = l.dx * p.v0; p.vz = l.dz * p.v0; p.sp = p.v0; p.walkA = 1; link(p);
+    p.play = play; if (jog) p.prop = null; else if (!p.prop && p.job === '' && R() < .07 && p.age === 1) { p.phoneT = 20 + R() * 60; flag(p, PART.phone, 1); p.base = POSE.phone; }
+    const with_ = jog ? 0 : play ? Math.floor(R() * 3) : p.age === 0 ? 1 : R() < (why === 6 || why === 3 ? .18 : .40) ? 1 + (R() < .22) + (R() < .10) : 0; for (let k = 0; k < with_ && crowd < peopleLimit(ctx) + 4; k++) {
+      const f = take(why, { plain: 1, age: play ? 0 : p.age === 0 ? 1 : p.age === 2 ? 2 : k && R() < .5 ? 0 : undefined, woman: k === 0 && R() < .62 ? !p.woman : undefined }); if (!f) break; f.prop = null; f.lead = p; f.state = 'follow'; f.offS = (k === 0 ? -1 : k === 1 ? 1 : 0) * (.56 + R()*.1) * (p.lat > 0 ? 1 : -1); f.offB = k === 2 ? -.8 : -.05 - R()*.15; f.fhx = f.fhz = undefined; f.link = l; place(f, p.x, p.z, p.yaw); f.x += -l.dz*f.offS + l.dx*f.offB; f.z += l.dx*f.offS + l.dz*f.offB; keep(f, l, null, null); movers.update(f); f.base = walkPose(f); f.pose.set(f.base); f.phase = R(); f.walkA = 1; reveal(f, f.x, f.z); f.vx = p.vx; f.vz = p.vz; if (p.age === 0 && !play) p.v0 = Math.min(p.v0, 1.1); else p.v0 = Math.min(p.v0, f.v0 + .1); link(f); }
+    return true;
+  }
+  const drop2 = p => { movers.add(p); drop(p); }, groups = [];
+  function sit(p, pose, t) { p.state = 'sit'; p.base = pose; p.t = t; p.pose.set(pose); p.gest = 0; }
+  function usePhone(p) { p.phoneT = 1e9; flag(p, PART.phone, 1); p.poseMix = POSE.phone; }
+
+  // ---- drawing: pose blending for everybody, then level of detail by distance
+  const camF = ctx.camera.position.clone();
+  function show(dt, now) {
+    ctx.camera.getWorldDirection(camF); const c = ctx.camera, h = Math.hypot(camF.x, camF.z) || 1e-6, tanV = Math.tan(c.fov * Math.PI / 360), halfDiag = Math.atan(tanV * Math.hypot(1, c.aspect)), cosD = Math.cos(Math.min(1.5, halfDiag + .06)); fwdX = camF.x / h; fwdZ = camF.z / h; cosFov = Math.cos(Math.min(1.5, Math.atan(tanV * c.aspect) + .16)); high = ctx.mode === 'fly';
+    ox = Math.round(ctx.focus.x / 64) * 64; oz = Math.round(ctx.focus.z / 64) * 64; view.begin(ox, oz); props.begin(ox, oz);
+    const Q = ctx.quality, n0 = Q > 1 ? 11 : Q ? 6 : 0, n1 = Q > 1 ? 34 : Q ? 22 : 12, sun = Q > 1 && (ctx.lightDir?.y ?? 1) > .03; let near = 0, mid = 0; drawn = 0;
+    for (let i = act.length - 1; i >= 0; i--) {
+      const p = act[i], r = p.row; if (p.fade !== p.fadeTo) p.fade = p.fadeTo > p.fade ? Math.min(p.fadeTo, p.fade + dt * p.fadeV) : Math.max(p.fadeTo, p.fade - dt * p.fadeV); if (p.fade <= 0 && p.fadeTo === 0 && !p.hidden) { drop(p); continue; } if (p.fade <= 0) continue;
+      const dx = p.x - cam.x, dy = .9 + p.y - cam.y, dz = p.z - cam.z, d = Math.sqrt(dx*dx + dy*dy + dz*dz), see = d < 3 || (dx*camF.x + dy*camF.y + dz*camF.z) / d > cosD - 1.4 / d; const settle = d > 45 && ((frame + p.id) & 3) !== 0;
+      if (!settle) { tgt.set(p.poseMix && p.state === 'sit' ? mixSit(p) : p.base); if (d < 45 || p.gest === 3) gesture(tgt, p.gest, now, p.seed, 1); if (p.lookT > 0 && p.look) { p.lookT -= dt * (d > 45 ? 4 : 1); const a = wrap(yawTo(p.look[0] - p.x, p.look[1] - p.z) - p.yaw); tgt[K.turn] = clamp(a, -1.15, 1.15); tgt[K.twist] += clamp(a, -1.6, 1.6) * .22; tgt[K.nod] *= .3; } if (p.jolt > 0) { p.jolt -= dt; tgt.set(POSE.startle); }
+        if (p.roll) tgt[K.side] = 0; const k = Math.min(1, dt * p.blend * (d > 45 ? 4 : 1)), q = p.pose; for (let j = 0; j < 30; j++) q[j] += (tgt[j] - q[j]) * k; if (p.roll) q[K.side] = p.roll; else if (q[K.side] > 3) q[K.side] = 0; }
+      if (!see || d > FAR + 25) continue; drawn++;
+      if (geo.floor && (d < 40 || p.fl === undefined || ((frame + p.id) & 7) === 0)) rise(p, d < 40 ? dt : dt * 8); r[ROW.floor] = p.fl || 0; r[0] = p.x - ox; r[1] = p.y + (p.fl || 0); r[2] = p.z - oz; r[3] = p.yaw; r[4] = p.phase; r[5] = p.walkA; r[6] = p.C || .6; r[10] = p.run || 0; r[11] = Math.min(p.fade, high ? 1 : smooth(FAR + 6, FAR - 14, d)); if (geo.height && ((frame + p.id) & 7) === 0) ground(p);
+      const lod = d < n0 && near < 14 ? (near++, 0) : d < n1 && mid < 48 ? (mid++, 1) : 2; view.draw(p.id, p.outfit, lod, sun && d < 55); if (p.prop) props.put(p, d, dt); }
+    view.end(true); props.end();
+  }
+  let drawn = 0; const sitMix = new Float32Array(NP); function mixSit(p) { sitMix.set(p.base); const q = POSE.phone; for (const k of ['aRp', 'aRo', 'aRt', 'aRe', 'hRt', 'nod']) sitMix[K[k]] = q[K[k]]; sitMix[K.aRe] = 1.35; return sitMix; }
+
+  // ---- every frame
+  function update(dt, now) {
+    frame++; clock += dt; const f = ctx.focus, off = high && cam.y > 260; pvx = dt ? (ctx.player.x - ppx) / dt : 0; pvz = dt ? (ctx.player.z - ppz) / dt : 0; if (pvx*pvx + pvz*pvz > 400) pvx = pvz = 0; ppx = ctx.player.x; ppz = ctx.player.z;
+    if (Math.hypot(f.x - lastX, f.z - lastZ) > 60) fresh = 2.5; const moved = Math.hypot(f.x - lastX, f.z - lastZ) / (dt || 1); lastX = f.x; lastZ = f.z; if (fresh > 0) fresh -= dt;
+    if (!off && (moved < 90 || fresh > 0)) { const idle = nav.run(f.x, f.z, fresh > 0 ? 3 : ctx.busy ? .5 : .9); if (fresh > 0 && idle && crowd > want * .9) fresh = 0; }
+    if (Math.abs((ctx.time ?? 12) - hour) > .08) { hour = ctx.time ?? 12; dens.setHour(hour); for (const ch of nav.chunks.values()) ch.dirty = true; }
+    if ((vehT -= dt) <= 0) { vehT = .15; veh.length = 0; for (const m of movers.all) if (m.kind !== 'ped' && Math.abs(m.x - f.x) < FAR && Math.abs(m.z - f.z) < FAR && veh.length < 160) veh.push(m); }
+    head.fill(-1); for (let i = 0; i < act.length; i++) link(act[i]);
+    // fast vehicles: jump out of the way, or be bowled over
+    for (let i = 0; i < veh.length; i++) { const v = veh[i], s2 = v.vx*v.vx + v.vz*v.vz; if (s2 < 5) continue; const s = Math.sqrt(s2), hx = v.vx/s, hz = v.vz/s, R0 = v.hl + s*.85, ci = Math.floor((v.x - R0)/HC), ce = Math.floor((v.x + R0)/HC), cj = Math.floor((v.z - R0)/HC), cf = Math.floor((v.z + R0)/HC);
+      for (let a = ci; a <= ce; a++) for (let b = cj; b <= cf; b++) for (let q = head[((a * 73856093) ^ (b * 19349663)) & (HG - 1)]; q >= 0; q = nextP[q]) { const p = pool[q]; if (p.state === 'fall' || p.y > .6) continue; const dx = p.x - v.x, dz = p.z - v.z, al = dx*hx + dz*hz, ac = Math.abs(dx*hz - dz*hx); if (al < -v.hl || al > R0) continue; if (ac < v.hw + .22 && al < v.hl + .25) { if (playerVehicle(v)) scare(9); hitByVehicle(p, v.vx, v.vz); } else if (ac < v.hw + .45 && p.state !== 'dodge' && !p.script && al < v.hl + s*.7) dodge(p, v.vx, v.vz, v.x, v.z); } }
+    // A player who has just hurt someone, crashed or smashed things is feared for a few seconds; ordinary driving is not.
+    if (dangerT > 0) { dangerT -= dt; if ((frame & 3) === 0) { const P = ctx.player; for (let k = act.length - 1; k >= 0; k--) { const p = act[k]; if (p.fleeT > 0 || p.state === 'fall' || p.state === 'dodge' || p.script || p.y > .6) continue; const d = Math.hypot(p.x - P.x, p.z - P.z); if (d < 26) watch(p, P.x, P.z, 2); if (d < 21 && R() < .24) flee(p, P.x, P.z, 2.5 + R() * 3.5, 3.6); } } }
+    for (let i = act.length - 1; i >= 0; i--) { const p = act[i]; if (p) step(p, dt); }
+    for (let i = groups.length - 1; i >= 0; i--) { const g = groups[i]; if (g.n < 1) { groups.splice(i, 1); continue; } if ((g.t -= dt) <= 0) { g.t = 2.5 + R() * 6; let k = Math.floor(R() * g.n); g.talker = null; for (const p of act) if (p.group === g && k-- === 0) g.talker = p; for (const p of act) if (p.group === g && p.state === 'sit') p.gest = p === g.talker ? 1 : 2; } if ((g.life -= dt) <= 0) { let L = null; for (const p of act) if (p.group === g && p.state === 'chat') { p.group = null; g.n--; flag(p, PART.drink, 0); rejoin(p); L = p; } if (!L) g.life = 5; } }
+    const total = refresh(); if (off) { for (const p of act) if (p.crowd) p.fadeTo = 0; }
+    else { let tries = fresh > 0 ? 60 : 5; while (tries-- > 0 && crowd < want) arrive(total);
+      if ((frame & 3) === 0 && act.length) { const over = crowd > want * 1.12 + 4; for (let k = 0, tries = over ? 6 : 1; k < tries && act.length; k++) { const p = act[Math.floor(R() * act.length)], d2 = (p.x - f.x) ** 2 + (p.z - f.z) ** 2; if (p.crowd && (over && (hiddenAt(p.x, p.z) || d2 > 484) || busy && d2 > 7000)) drop(p); } }       // over the wanted crowd, or in crowded quarters far, unseen people make room for nearer ones
+      for (let i = act.length - 1; i >= 0; i--) { const p = act[i]; if (p && p.crowd && (p.x - f.x) ** 2 + (p.z - f.z) ** 2 > FAR * FAR) drop(p); } }
+    show(dt, now);
+  }
+  let ppx = 0, ppz = 0;
+
+  // ---- for the other layers (see CONTRACT.md)
+  function handle(p) {
+    return { get x() { return p.x; }, get z() { return p.z; }, get alive() { return p.on; }, person: p,
+      walkTo(x, z) { if (!p.on) return Promise.resolve(); p.resolve?.(); p.lockPose = false; p.wantYaw = null; const w = []; if (nav.blocked(p.x, p.z, x, z)) { const ok = n => n.L.length && nav.connected(n), a = nav.nearest(p.x, p.z, 14, n => ok(n) && !nav.blocked(p.x, p.z, n.x, n.z)), b = nav.nearest(x, z, 14, n => ok(n) && !nav.blocked(x, z, n.x, n.z)), r = a && b && nav.route(a, b); if (r) for (const n of r) w.push(n.x, n.z); } w.push(x, z); p.path = w; p.pi = 0; p.state = 'script'; p.t = 8 + Math.hypot(x - p.x, z - p.z) * 2; return new Promise(r => { p.resolve = r; }); },
+      setPose(n) { if (!p.on) return; p.lockPose = n === 'sit'; p.gest = 0; if (n === 'fall') { p.ejected = true; knock(p, p.vx, p.vz); p.ejected = false; return; } p.state = 'script'; p.base = n === 'sit' ? POSE.sit : n === 'walk' ? POSE.stand : POSE[n] || p.idle; if (n === 'stand') p.base = p.idle; },
+      set(x, z, yaw, y = 0) { if (!p.on) return; p.x = x; p.z = z; p.y = y; if (yaw !== undefined) { p.yaw = yaw; p.wantYaw = yaw; } p.vx = p.vz = 0; movers.update(p); },       // carry a passenger along
+      face(yaw) { p.wantYaw = yaw; }, show(v) { p.hidden = !v; p.fadeTo = v ? 1 : 0; p.fadeV = 4; }, remove() { if (!p.on) return; p.hidden = false; if (p.fade > .05 && !hiddenAt(p.x, p.z)) { p.fadeTo = 0; p.fadeV = 2.5; } else drop(p); },
+      release() { if (!p.on) return; p.script = false; p.crowd = true; crowd++; p.wantYaw = null; rejoin(p); } };                       // done with this person: they walk away and join the crowd
+  }
+  function spawn({ x, z, yaw = 0, seed }) { if (free.length < 12) return null; const p = take(3, { script: 1, plain: 1, age: seed !== undefined && seed % 1 < .12 ? 2 : undefined }); if (!p) return null; p.script = true; p.prop = null; p.state = 'script'; const r = R(); p.idle = r < .3 ? POSE.hipL : r < .55 ? POSE.hipR : r < .7 ? POSE.pockets : r < .8 ? POSE.crossed : POSE.phone; if (p.idle === POSE.phone) flag(p, PART.phone, 1); p.base = p.idle; p.pose.set(p.base); place(p, x, z, yaw); p.wantYaw = yaw; p.fadeV = hiddenAt(x, z) ? 5 : 1.5; return handle(p); }
+  // For tests: 0 not on a roadway, 1 crossing it, 2 along the edge of a street without pavement, 3 where nobody should be
+  const whereRoad = p => { if (nav.road(p.x, p.z) > -.05) return 0; const q = p.lead || p, l = q.link, m = q.prev, n = q.next; if (!l || p.state === 'dodge' || p.state === 'fall' || p.state === 'rejoin') return 1; if (l.x || m?.x || n?.x && q.go) return 1; const e = k => k && (k.a.t === 3 || k.b.t === 3); return e(l) || e(m) || e(n) ? 2 : 3; };
+  ctx.people = { spawn, drop, whereRoad, punch, hitByVehicle, get count() { return act.length; }, get drawn() { return drawn; }, get want() { return want; }, list: act, nav, view, stats, POSE, flag, PART, knock, update, take, place, pool,
+    audit() { let walls = 0, posts = 0, road = 0, edge = 0, crossing = 0, stuck = 0; for (const p of act) { if (geo.inBuilding(p.x, p.z)) walls++; if (!p.seat && nav.post(p.x, p.z, 1) < .05) posts++; const w = whereRoad(p); if (w === 1) crossing++; else if (w === 2) edge++; else if (w === 3) road++; if (p.stuckN > 2) stuck++; } return { n: act.length, walls, posts, road, edge, crossing, stuck, want: Math.round(want), tris: Math.round(view.tris), calls: view.calls + props.calls, nodes: nav.nodes }; } };
+  // Wake people up behind the loading screen
+  hour = ctx.time ?? 12; dens.setHour(hour); fresh = 3; lastX = ctx.focus.x; lastZ = ctx.focus.z; const T0 = performance.now(); while (performance.now() - T0 < 2500 && !nav.run(ctx.focus.x, ctx.focus.z, 30)) await new Promise(r => setTimeout(r, 0));
+  return update;
+}

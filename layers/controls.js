@@ -1,0 +1,312 @@
+import * as THREE from 'three';
+import { MapCamera } from '../lib/map-camera.js';
+const EYE = 1.7, R = .4;
+// walk: stand at [x, z] looking at [x, y, z]; fly: camera and target
+const PLACES = [
+  { n: 'Piazza Maggiore', walk: [[-18, 2], [16, 13, 58]], fly: [[-60, 75, -125], [8, 5, 20]] },
+  { n: 'Two Towers', walk: [[224, -60.2], [299, 33, -54]], fly: [[195, 85, -130], [298, 42, -52]] },
+  { n: 'San Petronio', walk: [[24, 12], [15, 17, 58]], fly: [[95, 75, -40], [10, 14, 95]] },
+  { n: 'Neptune', walk: [[-32, -36], [-26.9, 6, -51.7]], fly: [[-52, 20, -25], [-27, 5, -52]] },
+  { n: 'Porta Saragozza', walk: [[-1078, 372], [-1046, 8, 365]], fly: [[-1130, 60, 440], [-1046, 5, 365]] },
+  { n: 'Porta Galliera', walk: [[175, -1112], [140, 8, -1142]], fly: [[70, 60, -1230], [140, 5, -1135]] },
+  { n: 'Giardini Margherita', walk: [[759, 1294], [700, 4, 1240]], fly: [[1100, 160, 1650], [759, 0, 1250]] },
+  { n: 'Whole city', walk: null, fly: [[-900, 1900, 3300], [60, 0, 250]] },
+  { n: 'San Luca', walk: [[-3622, 1634], [-3590, 14, 1631]], fly: [[-3705, 44, 1572], [-3572, 16, 1630]] },
+];
+export async function add(ctx) {
+  const { camera, renderer, geo, touch, terrain: T } = ctx, cv = renderer.domElement, ui = document.getElementById('ui');
+  ui.innerHTML = `
+  <div id="tools">
+    <div id="modes" role="group" aria-label="Map"><button data-m="fly" aria-pressed="false">Mappa</button></div>
+    <label id="clock"><output id="hour"></output><input id="time" type="range" min="5.5" max="23" step="0.05" aria-label="Time of day"></label>
+    <button id="menubtn" aria-haspopup="dialog" aria-controls="menu">Menu</button>
+  </div>
+  <div id="stick" hidden><i></i></div><div id="dot" hidden></div><p id="hint" role="status" hidden></p><p id="act" hidden></p><button id="punch" hidden>Punch</button>
+  <div id="pin" hidden><button id="here">Walk here</button><i></i></div>`;
+  // ---- pause menu, opened with Esc (or the Menu button): settings, places and the list of commands
+  const menu = document.createElement('div'); menu.id = 'menu'; menu.hidden = true;
+  const COMMANDS = touch
+    ? `<p><b>Cammina</b> Il pollice sinistro ti muove, il destro gira lo sguardo.</p><p><b>Mappa</b> Apri la mappa con il tasto Mappa: un dito la muove, due dita zoom e rotazione. Tocca un punto e scegli Walk here.</p><p><b>Pugno</b> Tocca Punch.</p>`
+    : `<p><b>Cammina</b> <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> per camminare; tieni <kbd>Shift</kbd> (o attiva <kbd>Caps Lock</kbd>) per correre, <kbd>Ctrl</kbd> o <kbd>⌘</kbd> per andare piano, <kbd>Space</kbd> per saltare. Clicca la vista e il mouse gira lo sguardo; <kbd>Esc</kbd> apre questo menu.</p><p><b>Mappa</b> <kbd>M</kbd> apre la mappa dall'alto: trascina per muoverti, tasto destro per ruotare, rotella per lo zoom (anche <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd>). Clicca un punto e scegli <b>Walk here</b> (o <kbd>Enter</kbd>) per andare lì a piedi; <kbd>M</kbd> di nuovo per chiuderla. I tasti <kbd>1</kbd>–<kbd>4</kbd> portano ai luoghi principali.</p><p><b>Guida</b> <kbd>E</kbd> accanto a un veicolo lento o parcheggiato per salire, <kbd>E</kbd> per scendere. <kbd>Space</kbd> è il freno a mano, <kbd>V</kbd> cambia visuale, <kbd>H</kbd> è il clacson, <kbd>R</kbd> ti rimette in strada.</p><p><b>Bus e tram</b> A una fermata <kbd>E</kbd> sale come passeggero e <kbd>E</kbd> scende. Vicino a un bus o tram <kbd>T</kbd> prende il volante e <kbd>E</kbd> scende: <kbd>W</kbd>/<kbd>S</kbd> guida, <kbd>Space</kbd> freno a mano, <kbd>V</kbd> visuale, <kbd>H</kbd> clacson, <kbd>R</kbd> torna in linea.</p><p><b>Pugno</b> <kbd>Q</kbd> oppure clicca di nuovo mentre guardi intorno.</p><p><b>Zaino e tabaccherie</b> <kbd>I</kbd> apre lo zaino; vicino a una tabaccheria <kbd>E</kbd> entra e compra.</p><p><b>Telefono</b> <kbd>P</kbd> apre il telefono: <b>Moviti</b> per fermate, orari e percorsi di bus e tram, <b>RideBolo</b> per le bici condivise.</p><p><b>Bici RideBolo</b> Vicino a una stazione <kbd>E</kbd> prende una bici; pedala con <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> e lasciala con <kbd>E</kbd> vicino a una stazione per restituirla.</p><p><b>Mappa grande</b> Tasto destro sulla mappa per fissare una destinazione.</p>`;
+  menu.innerHTML = `
+  <section id="menu-panel" role="dialog" aria-modal="true" aria-labelledby="menu-title">
+    <header><h2 id="menu-title">Bologna in 3D</h2><button id="menu-x" aria-label="Chiudi">×</button></header>
+    <div id="menu-main">
+      <button id="menu-resume" class="menu-big">Riprendi</button>
+      <button id="menu-cmds-btn" class="menu-big" aria-controls="menu-cmds" aria-expanded="false">Comandi</button>
+      <h3>Impostazioni</h3>
+      <label class="menu-field"><span>Ora del giorno <output id="menu-hour"></output></span><input id="menu-time" type="range" min="5.5" max="23" step="0.05" aria-label="Ora del giorno"></label>
+      <div class="menu-field"><span>Suono</span><button id="menu-sound" aria-pressed="true">On</button></div>
+      <div class="menu-field"><span>Qualità grafica</span><div id="menu-quality" role="group" aria-label="Qualità grafica"><button data-q="2">Alta</button><button data-q="1">Media</button><button data-q="0">Bassa</button></div></div>
+      <div class="menu-field"><span>Densità di veicoli e persone</span><div id="menu-density" role="group" aria-label="Densità di veicoli e persone"><button data-d="0">Bassa</button><button data-d="1">Media</button><button data-d="2">Alta</button><button data-d="3">Elevata</button></div></div>
+      <div class="menu-field"><span>Mappa</span><div id="menu-modes" role="group" aria-label="Mappa"><button data-m="fly">Apri la mappa (M)</button></div></div>
+      <h3>Vai a</h3>
+      <div id="menu-places">${PLACES.map((p, i) => `<button data-p="${i}">${p.n}</button>`).join('')}</div>
+    </div>
+    <div id="menu-cmds" hidden>
+      <h3>Comandi</h3>
+      ${COMMANDS}
+      <button id="menu-cmds-back" class="menu-big">← Indietro</button>
+    </div>
+  </section>`;
+  document.body.append(menu);
+  const $menu = s => menu.querySelector(s);
+  { const st = document.createElement('style'); st.textContent = 'body.map-open #drive, body.map-open #drivekeys, body.map-open #drivepad, body.map-open #transit-hud, body.map-open #rb-status, body.map-open #tobacco-hud { display: none !important; }'; document.head.append(st); }
+  const $ = s => ui.querySelector(s);
+  const punchButton = $('#punch');
+  const map = new MapCamera(camera, cv, { bounds: ctx.city.bounds, lift: () => T?.lift ?? 0, pick: (o, d) => T ? T.hit(o, d) : null, floor: (a, b) => Math.max(3, H(a, b) - (T?.lift || 0) + 3) }); map.zoomToCursor = !touch; ctx.mapCamera = map;
+  // Everything here is flat: heights are measured from the local ground. In Fly the whole view stands on the ground below its
+  // target, so it glides over the hills in one piece; T.lift is that ground level, and T.before() adds it while drawing.
+  const H = (a, b) => T ? T.height(a, b) : 0, land0 = () => { if (T) T.lift = H(map.target.x, map.target.z); };
+  let yaw = 0, pitch = 0, x = 0, z = 0, lift = 0, rise = 0; const keys = new Set(), joy = { x: 0, y: 0 }, v = new THREE.Vector3(), q = new THREE.Vector3();
+  const arm = new THREE.Group();
+  const skin = new THREE.MeshBasicMaterial({ color: 0xb98062, depthTest: false }), sleeve = new THREE.MeshBasicMaterial({ color: 0x333e50, depthTest: false });
+  skin.userData.noTerrain = sleeve.userData.noTerrain = true;
+  function armPart(geometry, material, z) {
+    const mesh = new THREE.Mesh(geometry, material); mesh.rotation.x = Math.PI / 2; mesh.position.z = z; mesh.renderOrder = 1000; arm.add(mesh);
+  }
+  armPart(new THREE.CapsuleGeometry(.071, .19, 3, 8), sleeve, .15);
+  armPart(new THREE.CapsuleGeometry(.058, .055, 3, 8), skin, -.012);
+  armPart(new THREE.BoxGeometry(.13, .11, .13), skin, -.09);
+  arm.visible = false; camera.add(arm); if (!camera.parent) ctx.scene.add(camera);
+  let strikeTime = -1, strikeSide = 1, struck = false;
+  function punch() {
+    if (ctx.mode !== 'walk' || ctx.driver || !ctx.people?.punch || strikeTime >= 0) return;
+    strikeTime = 0; strikeSide = -strikeSide; struck = false;
+    ctx.audio?.play?.('swing');
+  }
+  function animatePunch(dt) {
+    if (touch) { const hidden = ctx.mode !== 'walk' || !!ctx.driver || !ctx.people?.punch; if (punchButton.hidden !== hidden) punchButton.hidden = hidden; }
+    if (strikeTime < 0 || ctx.mode !== 'walk' || ctx.driver) { arm.visible = false; strikeTime = -1; return; }
+    strikeTime += dt;
+    if (!struck && strikeTime >= .11) { struck = true; if (ctx.people?.punch(yaw, pitch)) ctx.audio?.play?.('punch'); }
+    if (strikeTime >= .42) { arm.visible = false; strikeTime = -1; return; }
+    const reach = Math.sin(Math.PI * Math.min(1, strikeTime / .42));
+    arm.visible = true; arm.position.set(strikeSide * (.32 - .23 * reach), -.32 + .22 * reach, -.52 - .38 * reach); arm.rotation.set(-.25 + .22 * reach, strikeSide * (.45 - .4 * reach), strikeSide * .1);
+  }
+
+  // ---- mouse look: the cursor is captured, as in a game, until Esc
+  // If the browser refuses or drops the capture, "soft" mode does the same job: the view follows the
+  // mouse without any button, and keeps turning while the cursor rests near the edge of the window.
+  let pin = null, picking = false, soft = false, gotAt = -1e9, mouse = null, menuOpen = false, wasLocked = false, unlockAt = -1e9; const locked = () => document.pointerLockElement === cv, playing = () => locked() || soft;
+  let mine = false; const unlock = () => { unlockAt = performance.now(); if (document.pointerLockElement) { mine = true; document.exitPointerLock(); } };
+  // Firefox-based browsers (Zen included) can leave the whole computer's mouse stuck after a real capture, so they never get one.
+  const CAPTURE = !/Firefox\//.test(navigator.userAgent);
+  let want = false;                              // false after Esc: nothing may grab the mouse again until the next click
+  const goSoft = () => { if (!want || touch || ctx.mode !== 'walk' || locked()) return; soft = true; hint(); };
+  function lock() {
+    if (touch || ctx.mode !== 'walk' || locked()) return;
+    want = true; if (!CAPTURE) return goSoft();
+    try { cv.requestPointerLock()?.catch?.(goSoft); setTimeout(goSoft, 400); } catch { goSoft(); }
+  }
+  document.addEventListener('pointerlockchange', () => {
+    if (locked()) { if (!want) { unlock(); return; } gotAt = performance.now(); soft = false; wasLocked = true; }
+    else {
+      const was = wasLocked && !mine; wasLocked = mine = false;
+      const panel = !document.getElementById('tobacco-panel')?.hidden || !document.getElementById('shop-panel')?.hidden || !document.getElementById('phone')?.hidden || !document.getElementById('dealer-panel')?.hidden || !document.getElementById('bar-panel')?.hidden;
+      // the browser can swallow Esc while the mouse is captured: losing the capture without us asking means "open the menu"
+      if (was && !menuOpen && performance.now() - unlockAt > 300 && !panel) openMenu();
+      else if (performance.now() - gotAt < 500) goSoft();
+    }
+    hint();
+  });
+  document.addEventListener('pointerlockerror', goSoft);
+  const release = () => { want = soft = false; mouse = null; keys.clear(); unlock(); hint(); };
+  for (const n of ['blur', 'pagehide']) addEventListener(n, release);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) release(); });
+  function hint(text) {
+    const h = $('#hint'), walk = ctx.mode === 'walk';
+    if (menuOpen) text = '';
+    else if (!text) text = '';
+    h.textContent = text; h.hidden = !text;
+    $('#dot').hidden = !(walk && playing()); ui.classList.toggle('playing', walk && playing()); if (!picking) cv.style.cursor = walk && soft ? 'none' : '';
+  }
+  // ---- choose a starting point from above
+  const KEY = 'bologna-start', save = s => { try { s ? localStorage.setItem(KEY, JSON.stringify(s)) : localStorage.removeItem(KEY); } catch {} };
+  const saved = () => { try { const s = JSON.parse(localStorage.getItem(KEY)); return s && [s.x, s.z, s.yaw].every(Number.isFinite) ? s : null; } catch { return null; } };
+  function openMap() {
+    const cx = ctx.mode === 'walk' ? x : clampX(map.target.x), cz = ctx.mode === 'walk' ? z : clampZ(map.target.z);
+    unlock(); camera.position.set(cx, 330, cz + 40); map.target.set(cx, 0, cz); apply('fly'); picking = true; cv.style.cursor = 'crosshair'; hint();
+  }
+  // The old Fly view is now simply the map: M (or the Map button) opens and closes it
+  const toggleMap = () => { if (ctx.mode === 'fly' || picking) { apply('walk'); lock(); } else openMap(); };
+  ctx.toggleMap = toggleMap;
+  const ray = new THREE.Raycaster(), ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+  const solids = () => { const l = []; ctx.scene.traverseVisible(o => { if (o.isMesh && !o.isInstancedMesh && o.castShadow) l.push(o); }); return l; };
+  function pickAt(px, py) {
+    ray.setFromCamera(new THREE.Vector2(px / innerWidth * 2 - 1, 1 - py / innerHeight * 2), camera);
+    let hit;
+    if (T) { const o = ray.ray.origin; o.y += T.lift; const g = T.hit(o, ray.ray.direction), b = T.pick(ray.ray, solids(), g ?? 1e9), d = b ?? g; hit = d === null ? null : ray.ray.at(d, new THREE.Vector3()); }
+    else hit = ray.intersectObjects(solids(), false)[0]?.point || ray.ray.intersectPlane(ground, new THREE.Vector3());
+    if (hit) { const a = clampX(hit.x), b = clampZ(hit.z), id = ++trip; ctx.tiles.ensure(a, b).then(() => { if (id !== trip || ctx.mode !== 'fly') return; pin = geo.spawn(a, b, R); placePin(); hint(); }); }
+  }
+  // Ground point under a screen position, used by the right-click waypoint on the big map
+  ctx.screenToGround = (px, py) => {
+    ray.setFromCamera(new THREE.Vector2(px / innerWidth * 2 - 1, 1 - py / innerHeight * 2), camera);
+    let hit = null;
+    if (T) { const o = ray.ray.origin; o.y += T.lift; const g = T.hit(o, ray.ray.direction); if (g !== null) hit = ray.ray.at(g, new THREE.Vector3()); }
+    else hit = ray.ray.intersectPlane(ground, new THREE.Vector3());
+    return hit ? [clampX(hit.x), clampZ(hit.z)] : null;
+  };
+  // The pin marks where you will really land: the clicked spot, or the nearest street if it is built over
+  function placePin() {
+    const el = $('#pin'); if (!pin || ctx.mode !== 'fly') { el.hidden = true; return; }
+    camera.updateMatrixWorld(); q.set(pin.x, H(pin.x, pin.z) - (T?.lift || 0), pin.z).project(camera); el.hidden = q.z > 1;
+    el.style.transform = `translate(${(q.x + 1) / 2 * innerWidth}px, ${(1 - q.y) / 2 * innerHeight}px)`;
+  }
+  function startAt(a, b) { if (ctx.driver) ctx.driver.leave?.(); return travel(a, b, () => { const s = geo.spawn(a, b, R); x = s.x; z = s.z; yaw = s.yaw; pitch = 0; save(s); apply('walk'); lock(); }); }
+  ctx.startAt = startAt; ctx.openMap = openMap;
+
+  function lookAt([tx, ty, tz]) { const dx = tx - x, dz = tz - z; yaw = Math.atan2(-dx, -dz); pitch = Math.atan2(ty - EYE, Math.hypot(dx, dz)); }
+  function setMode(m) {
+    if (m === 'walk' && ctx.mode === 'fly' && !pin) return travel(clampX(map.target.x), clampZ(map.target.z), () => land('walk'));
+    land(m);
+  }
+  function land(m) {
+    if (ctx.driver) ctx.driver.leave?.();
+    if (m === ctx.mode && map.enabled === (m === 'fly')) return;
+    if (m === 'walk' && pin) return startAt(pin.x, pin.z);
+    if (m === 'walk') { const s = geo.spawn(clampX(map.target.x), clampZ(map.target.z), R); x = s.x; z = s.z; camera.getWorldDirection(v); yaw = Math.atan2(-v.x, -v.z); pitch = 0; }
+    else { unlock(); camera.getWorldDirection(v); v.setY(0).normalize(); map.target.set(x + v.x * 40, 0, z + v.z * 40); camera.position.set(x - v.x * 45, 70, z - v.z * 45); }
+    apply(m);
+  }
+  function apply(m) { picking = false; pin = null; $('#pin').hidden = true; if (m === 'fly') want = soft = false; cv.style.cursor = ''; ctx.mode = m; document.body.classList.toggle('map-open', m === 'fly'); map.enabled = m === 'fly'; if (m === 'fly') { camera.rotation.order = 'XYZ'; land0(); map.update(); } $('#stick').hidden = !(touch && m === 'walk'); ui.querySelectorAll('[data-m]').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === m)); hint(); }
+  const [bx0, bz0, bx1, bz1] = ctx.city.bounds, clampX = n => Math.max(bx0, Math.min(bx1, n)), clampZ = n => Math.max(bz0, Math.min(bz1, n));
+  let trip = 0;                                  // newest journey wins if several are requested while tiles load
+  const travel = (tx, tz, then) => { const id = ++trip; return ctx.tiles.ensure(tx, tz).then(() => { if (id === trip) { then(); ctx.focus.set(x, 0, z); } }); };
+  ctx.goTo = (i, m = ctx.mode) => { const p = PLACES[i]; if (ctx.driver) ctx.driver.leave?.();
+    if (m === 'walk' && p.walk) return travel(...p.walk[0], () => { [x, z] = geo.nearestFree(...p.walk[0], R); lookAt(p.walk[1]); lift = rise = 0; apply('walk'); });
+    { trip++; unlock(); camera.position.set(...p.fly[0]); if (camera.aspect < .8) camera.position.sub(v.set(...p.fly[1])).multiplyScalar(1.35).add(v); map.target.set(...p.fly[1]); apply('fly'); } };
+  ctx.flyTo = (c, t) => { trip++; unlock(); camera.position.set(...c); map.target.set(...t); apply('fly'); };
+  // Jump on foot to any point of interest: stand on the nearest free spot and look at it
+  ctx.goToPlace = (px, pz) => { if (ctx.driver) ctx.driver.leave?.(); const id = ++trip; return ctx.tiles.ensure(px, pz).then(() => { if (id !== trip) return; const [nx, nz] = geo.nearestFree(px, pz, R); x = nx; z = nz; const dx = px - nx, dz = pz - nz; yaw = Math.hypot(dx, dz) > .05 ? Math.atan2(-dx, -dz) : ctx.player.yaw; pitch = 0; lift = rise = 0; ctx.focus.set(x, 0, z); apply('walk'); lock(); }); };
+  ctx.setMode = setMode; ctx.walker = { get: () => ({ x, z, yaw, pitch }), set: (a, b, y = yaw, p = 0) => { x = a; z = b; yaw = y; pitch = p; } };
+
+  ui.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.m === 'fly') { toggleMap(); return; } if (b.dataset.i !== undefined) acts[+b.dataset.i]?.run(); if (b.id === 'here' && pin) startAt(pin.x, pin.z); if (b.id === 'punch') punch();
+    if (b.id === 'menubtn') { openMenu(); return; }
+    else if (e.detail) cv.focus({ preventScroll: true }); });
+  const time = $('#time'), show = () => { const t = +time.value, h = Math.floor(t + 1e-6), m = Math.floor((t - h) * 60 / 5 + 1e-6) * 5; $('#hour').textContent = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`; time.setAttribute('aria-valuetext', $('#hour').textContent); };
+  time.value = ctx.time; show();
+  // ---- menu behaviour: live time slider, sound, graphics quality, modes and places
+  function syncTime() {
+    const t = ((ctx.time % 24) + 24) % 24; time.value = t; $menu('#menu-time').value = t;
+    const h = Math.floor(t + 1e-6), m = Math.floor((t - h) * 60 / 5 + 1e-6) * 5; $menu('#menu-hour').textContent = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+  }
+  time.addEventListener('input', () => { ctx.setTime(+time.value); show(); syncTime(); });
+  $menu('#menu-time').addEventListener('input', e => { time.value = e.target.value; time.dispatchEvent(new Event('input')); });
+  function setQuality(q, quiet) {
+    ctx.quality = q; renderer.setPixelRatio(Math.min(devicePixelRatio, q === 2 ? (touch ? 1.5 : 2) : q === 1 ? 1.25 : 1)); dispatchEvent(new Event('resize'));
+    if (!quiet) { try { localStorage.setItem('bologna-quality', String(q)); } catch {} }
+  }
+  { let q = null; try { const v = localStorage.getItem('bologna-quality'); if (v !== null && v !== '') q = Math.max(0, Math.min(2, Math.round(+v))); } catch {}
+    if (q !== null && q !== ctx.quality) setQuality(q, true); }
+  function setDensity(d, quiet) {
+    ctx.density = Math.max(0, Math.min(3, Math.round(+d || 0)));
+    if (!quiet) { try { localStorage.setItem('bologna-density', String(ctx.density)); } catch {} }
+  }
+  { let d = null; try { const v = localStorage.getItem('bologna-density'); if (v !== null && v !== '') d = +v; } catch {}
+    if (d !== null && Number.isFinite(d)) setDensity(d, true); }
+  function syncMenu() {
+    syncTime();
+    const sound = $menu('#menu-sound'), a = document.getElementById('audio-toggle');
+    if (!a) sound.hidden = true; else { sound.hidden = false; const on = a.getAttribute('aria-pressed') !== 'false'; sound.setAttribute('aria-pressed', String(on)); sound.textContent = on ? 'On' : 'Off'; }
+    menu.querySelectorAll('#menu-modes [data-m]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.m === ctx.mode)));
+    menu.querySelectorAll('#menu-quality [data-q]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.q === ctx.quality)));
+    menu.querySelectorAll('#menu-density [data-d]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.d === ctx.density)));
+  }
+  function openMenu() {
+    if (menuOpen) return;
+    menuOpen = true; release(); menu.hidden = false;
+    $menu('#menu-main').hidden = false; $menu('#menu-cmds').hidden = true; $menu('#menu-cmds-btn').setAttribute('aria-expanded', 'false');
+    syncMenu(); hint(); $menu('#menu-resume').focus({ preventScroll: true });
+  }
+  function closeMenu() {
+    if (!menuOpen) return; menuOpen = false; menu.hidden = true; hint();
+  }
+  menu.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) { if (e.target === menu) { closeMenu(); if (ctx.mode === 'walk') lock(); } return; }
+    if (b.id === 'menu-x' || b.id === 'menu-resume') { closeMenu(); if (ctx.mode === 'walk') lock(); }
+    else if (b.id === 'menu-cmds-btn') { $menu('#menu-main').hidden = true; $menu('#menu-cmds').hidden = false; $menu('#menu-cmds-btn').setAttribute('aria-expanded', 'true'); $menu('#menu-cmds-back').focus({ preventScroll: true }); }
+    else if (b.id === 'menu-cmds-back') { $menu('#menu-cmds').hidden = true; $menu('#menu-main').hidden = false; $menu('#menu-cmds-btn').setAttribute('aria-expanded', 'false'); $menu('#menu-cmds-btn').focus({ preventScroll: true }); }
+    else if (b.id === 'menu-sound') { document.getElementById('audio-toggle')?.click(); syncMenu(); }
+    else if (b.dataset.q !== undefined) { setQuality(+b.dataset.q); syncMenu(); }
+    else if (b.dataset.d !== undefined) { setDensity(+b.dataset.d); syncMenu(); }
+    else if (b.dataset.m) { closeMenu(); toggleMap(); }
+    else if (b.dataset.p !== undefined) { const i = +b.dataset.p; closeMenu(); ctx.goTo(i, 'walk'); if (i === 0) save(null); }
+  });
+
+  // Caps Lock is a switch: running stays on until it is pressed again
+  let run = 0, slowKey = false;            // lift = height above the ground, rise = upward speed
+  const SLOW = new Set(['ControlLeft', 'ControlRight', 'MetaLeft', 'MetaRight', 'AltLeft', 'AltRight']);
+  for (const n of ['keydown', 'keyup', 'pointermove', 'pointerdown']) addEventListener(n, e => { if (e.getModifierState) run = e.getModifierState('CapsLock') ? 1 : 0; if (SLOW.has(e.code)) slowKey = e.type === 'keydown'; }, true);
+  addEventListener('keyup', e => { if (SLOW.has(e.code)) slowKey = false; }); addEventListener('blur', () => { slowKey = false; });
+  addEventListener('keydown', e => {
+    if (e.code !== 'Escape') return;
+    const panel = !document.getElementById('tobacco-panel')?.hidden || !document.getElementById('shop-panel')?.hidden || !document.getElementById('phone')?.hidden || !document.getElementById('dealer-panel')?.hidden || !document.getElementById('bar-panel')?.hidden;
+    if (panel) return;                                   // the bag, shop or phone closes itself on Esc
+    e.preventDefault(); if (menuOpen) closeMenu(); else openMenu();
+  }, true);
+  addEventListener('keydown', e => { if (menuOpen || !document.getElementById('phone')?.hidden || e.metaKey || e.ctrlKey || e.altKey) return; if (e.code.startsWith('Arrow') && (e.target === time || e.target === $menu('#menu-time'))) return; keys.add(e.code);
+    if (ctx.mode === 'walk' && playing() && /^(Key[WASDFMEQT]|Shift|Digit|Space|Quote|Slash)/.test(e.code)) e.preventDefault();   // no browser shortcuts while playing
+    if (!e.repeat) { if (e.code === 'KeyM') { toggleMap(); return; }
+      if (e.code === 'Space' && ctx.mode === 'walk' && e.target.tagName !== 'BUTTON' && lift === 0) rise = 4.9 * (ctx.high?.jump ?? 1);
+      if (!ctx.driver) { const hit = acts.find(a => String(a.key || 'e').toLowerCase() === e.code.replace(/^Key/, '').toLowerCase()); if (hit) { hit.run(); e.preventDefault(); return; } }
+      if (ctx.driver) { if (/^(Shift|Space|KeyE|KeyC)/.test(e.code)) ctx.driver.key?.(e.code); return; }
+      if (e.code === 'KeyQ' && ctx.mode === 'walk') { punch(); return; }
+      if (e.code === 'KeyF') { toggleMap(); return; } if (e.code === 'Enter' && pin && e.target.tagName !== 'BUTTON') startAt(pin.x, pin.z); const n = /^Digit([1-4])$/.exec(e.code); if (n) { ctx.goTo(n[1] - 1, 'walk'); lock(); } }
+    if (e.code.startsWith('Arrow')) e.preventDefault(); });
+  addEventListener('keyup', e => keys.delete(e.code)); addEventListener('blur', () => keys.clear());
+  const turn = (dx, dy, k) => { yaw -= dx * k; pitch = Math.max(-1.45, Math.min(1.45, pitch - dy * k)); };
+  const ptr = new Map();                         // walk-mode pointers: thumbstick or look
+  let down = null;
+  cv.addEventListener('pointerdown', e => { down = e.isPrimary && e.button === 0 ? [e.clientX, e.clientY] : null; if (ctx.mode !== 'walk') return; if (e.pointerType === 'mouse') { if (playing() && e.button === 0) punch(); lock(); } const stick = e.pointerType !== 'mouse' && e.clientX < innerWidth * .45 && ![...ptr.values()].some(p => p.stick); ptr.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, stick }); if (e.pointerType !== 'mouse') try { cv.setPointerCapture(e.pointerId); } catch {}
+    if (stick) { const s = $('#stick'); s.style.left = e.clientX + 'px'; s.style.top = e.clientY + 'px'; s.classList.add('on'); } });
+  cv.addEventListener('pointermove', e => { if (ctx.mode !== 'walk') return; if (locked()) { if (Math.abs(e.movementX) + Math.abs(e.movementY) < 400) turn(e.movementX, e.movementY, .0022); return; }
+    if (soft && e.pointerType === 'mouse') { if (mouse) turn(e.clientX - mouse[0], e.clientY - mouse[1], .0032); mouse = [e.clientX, e.clientY]; return; } const p = ptr.get(e.pointerId); if (!p) return;
+    if (p.stick) { let a = (e.clientX - p.x0) / 48, b = (e.clientY - p.y0) / 48; const l = Math.max(1, Math.hypot(a, b)); joy.x = a / l; joy.y = b / l; $('#stick i').style.transform = `translate(${joy.x * 34}px,${joy.y * 34}px)`; }
+    else turn(e.clientX - p.x, e.clientY - p.y, e.pointerType === 'mouse' ? .0035 : .0055); p.x = e.clientX; p.y = e.clientY; });
+  cv.addEventListener('pointerleave', () => { mouse = null; });
+  const edge = (p, size) => { const f = p / size * 2 - 1, a = Math.abs(f); return a > .7 ? Math.sign(f) * (a - .7) / .3 : 0; };
+  const up = e => { if (ctx.mode === 'fly' && e.type === 'pointerup' && down && Math.hypot(e.clientX - down[0], e.clientY - down[1]) < 6) return pickAt(e.clientX, e.clientY);
+    const p = ptr.get(e.pointerId); if (!p) return; ptr.delete(e.pointerId);
+    if (p.stick) { joy.x = joy.y = 0; $('#stick').classList.remove('on'); $('#stick i').style.transform = ''; $('#stick').style.left = $('#stick').style.top = ''; }
+  };
+  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+
+  // Start on foot: at the last chosen spot, otherwise in Piazza Maggiore
+  await ctx.goTo(0, 'walk');
+  { const s = saved(); if (s) await travel(s.x, s.z, () => { if (geo.free(s.x, s.z, R)) ({ x, z, yaw } = s), pitch = 0; }); }
+  const input = { x: 0, y: 0, run: false, brake: false, yaw: 0, pitch: 0 };
+  // Things you can do here with E: each entry of ctx.actions is a function returning { label, dist, run } or null
+  let acts = [], actT = 0; ctx.placePlayer = (a, b, y = yaw) => { x = a; z = b; yaw = y; lift = rise = 0; ctx.focus.set(x, 0, z); }; ctx.look = (y, p) => { yaw = y; if (p !== undefined) pitch = p; };
+  const findAction = dt => { if ((actT += dt) < .12) return; actT = 0; const by = {}; if (ctx.mode === 'walk') for (const f of ctx.actions) { const a = f(); if (!a) continue; const k = String(a.key || 'e').toLowerCase(); if (!by[k] || a.dist < by[k].dist) by[k] = a; } acts = Object.values(by).sort((a, b) => a.dist - b.dist); const el = $('#act'); el.hidden = !acts.length; if (acts.length) el.innerHTML = acts.map((a, i) => `<button data-i="${i}"><b>${String(a.key || 'E').toUpperCase()}</b> ${a.label}</button>`).join(''); };
+  const nearPlane = n => { if (Math.abs(camera.near - n) > camera.near * .2) { camera.near = n; camera.updateProjectionMatrix(); } };
+  const on = (...c) => c.some(k => keys.has(k)) ? 1 : 0; let bob = 0;
+  return dt => {
+    if (menuOpen || !document.getElementById('phone')?.hidden) { input.x = input.y = 0; input.run = input.brake = false; if (ctx.mode === 'fly' && !menuOpen) { map.push(0, 0); map.update(dt); } return; }
+    const sx = on('KeyD', 'ArrowRight') - on('KeyA', 'ArrowLeft') + joy.x, sz = on('KeyS', 'ArrowDown') - on('KeyW', 'ArrowUp') + joy.y;
+    const P = ctx.player; input.x = Math.max(-1, Math.min(1, sx)); input.y = Math.max(-1, Math.min(1, -sz)); input.run = !!run; input.brake = !!on('Space'); input.yaw = yaw; input.pitch = pitch;
+    findAction(dt); animatePunch(dt);
+    if (ctx.mode !== 'fly' && ctx.driver) {  // someone else moves the player (car, bus, tram) and may place the camera
+      if (soft && mouse) turn(edge(mouse[0], innerWidth) * 2.2 * dt, edge(mouse[1], innerHeight) * 1.1 * dt, 1);
+      ctx.driver.update(dt, input); x = P.x; z = P.z; ctx.focus.set(x, 0, z); nearPlane(.2); return;
+    }
+    if (ctx.mode === 'walk') {
+      const x0 = x, z0 = z;
+      if (soft && mouse) turn(edge(mouse[0], innerWidth) * 2.2 * dt, edge(mouse[1], innerHeight) * 1.1 * dt, 1);
+      const l = Math.max(1, Math.hypot(sx, sz)), s = Math.sin(yaw), c = Math.cos(yaw); const running = !!run || keys.has('ShiftLeft') || keys.has('ShiftRight'); let sp = (slowKey ? 1.8 : running ? 9.5 : 5.2) * (ctx.high?.pace ?? 1) * dt / l;
+      if (T && (sx || sz)) { const ux = (sx * c + sz * s) / l, uz = (sz * c - sx * s) / l, up = ((H(x + ux * 2, z + uz * 2) + (geo.floor?.(x + ux * 2, z + uz * 2) || 0)) - (H(x, z) + (geo.floor?.(x,z) || 0))) / 2; sp /= 1 + (up > 0 ? 1.8 * up : -.35 * Math.max(-.4, up) * .5); }      // climbing is slower
+      if (sx || sz) { const mx = (sx * c + sz * s) * sp, mz = (sz * c - sx * s) * sp, go = ctx.tiles.ready(x + mx * 20, z + mz * 20), [nx, nz] = go ? geo.move(x, z, mx, mz, R) : [x, z]; bob += Math.hypot(nx - x, nz - z) * 2.1; x = clampX(nx); z = clampZ(nz); }
+      if (rise || lift) { lift += rise * dt; rise -= 12.5 * dt; if (lift <= 0) lift = rise = 0; }
+      const floor = geo.floor?.(x,z) ?? 0; P.x = x; P.z = z; P.yaw = yaw; P.floor = floor; P.lift = lift; P.speed = dt ? Math.hypot(x - x0, z - z0) / dt : 0;
+      camera.position.set(x, floor + EYE + lift + (lift ? 0 : Math.sin(bob) * .025), z); camera.rotation.set(pitch, yaw, 0, 'YXZ'); ctx.focus.set(x, 0, z); nearPlane(.2);
+    } else {
+      // lib/map-camera.js eases everything over time; the ground level under the view must change before it, never after
+      { const sp = Math.max(25, camera.position.y) * ((run || keys.has('ShiftLeft') || keys.has('ShiftRight')) ? 2 : .9), c = Math.cos(map.th), s = Math.sin(map.th); map.push((sx * c + sz * s) * sp, (sz * c - sx * s) * sp); }
+      if (T) T.lift += (H(map.target.x, map.target.z) - T.lift) * (1 - Math.exp(-dt * 4));
+      map.update(dt); placePin();
+      ctx.focus.copy(map.target).setY(0); nearPlane(Math.max(.4, Math.min(20, camera.position.y * .03)));
+    }
+  };
+}

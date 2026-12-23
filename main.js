@@ -1,0 +1,89 @@
+import * as THREE from 'three';
+import { Geo } from './lib/geo.js';
+import { Tiles } from './lib/tiles.js';
+import { loadTerrain } from './lib/terrain.js';
+import { Movers, Bus } from './lib/shared.js';
+
+const $ = id => document.getElementById(id);
+const progress = (f, msg) => { $('bar').style.width = `${f * 100}%`; $('loadmsg').textContent = msg; };
+const paint = () => new Promise(r => setTimeout(r, 0));
+
+// Order matters: later layers use what earlier ones registered on ctx.
+const LAYERS = [
+  ['sky', 'Raising the sun'], ['streets', 'Paving the streets'], ['buildings', 'Raising the buildings'],
+  ['landmarks', 'Leaning the towers'], ['terrain', 'Raising the hills', 1], ['bridge', 'Crossing the rails', 1], ['shoah', 'Remembering', 1], ['montagnola', 'Climbing the Montagnola', 1], ['trees', 'Planting the trees'], ['signs', 'Hanging the street signs'],
+  ['controls', 'Opening the city'], ['stream', 'Opening the city'],
+  // living city: each of these may be missing; a failure here never stops the map
+  ['streetlife', 'Setting out the benches', 1], ['people', 'Waking people up', 1], ['traffic', 'Starting the engines', 1], ['transit', 'Calling the buses', 1], ['effects', 'Lighting the lamps', 1], ['navigation', 'Finding the way', 1], ['tobacco', 'Opening the tobacconists', 1], ['food', 'Setting the tables', 1], ['nightlife', 'Waking up the night', 1], ['scuderia', 'Opening La Scuderia', 1], ['studentlife', 'Filling the university streets', 1], ['natale', 'Setting up the Christmas market', 1], ['sanpetronio', 'Opening San Petronio', 1], ['destruction', 'Preparing physical damage', 1], ['audio', 'Listening to the city', 1], ['bikeshare', 'Setting out the RideBolo bikes', 1], ['phone', 'Switching on the phone', 1], ['poimenu', 'Marking the points of interest', 1], ['maplabels', 'Labelling the map', 1], ['streetnow', 'Reading the street sign', 1], ['minimap', 'Drawing the minimap', 1],
+];
+
+async function start() {
+  const renderer = new THREE.WebGLRenderer({ canvas: $('view'), antialias: true, stencil: true, powerPreference: 'high-performance' });
+  const touch = matchMedia('(pointer: coarse)').matches;
+  renderer.setPixelRatio(Math.min(devicePixelRatio, touch ? 1.5 : 2));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.toneMapping = THREE.NeutralToneMapping;
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(62, 1, 0.2, 20000);
+
+  progress(0.05, 'Loading the map…');
+  let ctx = null;                            // ctx.sift lets a layer take out map buildings it draws better itself
+  const json = async n => { const r = await fetch(`data/${n}.json`); if (!r.ok) throw new Error(`data/${n}.json: ${r.status}`); const d = await r.json(); return ctx?.sift ? ctx.sift(n, d) : d; };
+  const [city, land, roads, landmarks] = await Promise.all(['city', 'land', 'roads', 'landmarks'].map(json));
+
+  ctx = {
+    THREE, scene, camera, renderer, json, touch, city, data: { land, roads, buildings: landmarks }, geo: new Geo(),
+    uniforms: { uNight: { value: 0 } },     // 0 = day, 1 = night; shared by the facade shader
+    detail: [],                              // layer builders that fill a 500 m tile with full detail
+    far: [],                                 // layer builders for the simplified version of a tile
+    focus: new THREE.Vector3(), mode: 'walk',
+    movers: new Movers(), bus: new Bus(), quality: touch ? 0 : 2,       // 0 phone, 1 slow computer, 2 normal
+    density: 1,                              // 0 bassa, 1 media, 2 alta, 3 elevata (Impostazioni)
+    player: { x: 0, z: 0, yaw: 0, lift: 0, speed: 0 }, driver: null, actions: [],
+  };
+  ctx.geo.add(landmarks);
+  // Must come before the layers: it teaches every shader the height of the ground. Without it the city is simply flat.
+  await loadTerrain(ctx).catch(e => console.warn('terrain skipped:', e.message));
+  ctx.tiles = new Tiles(ctx);
+  const resize = () => {
+    renderer.setSize(innerWidth, innerHeight, false);
+    camera.aspect = innerWidth / innerHeight;
+    camera.fov = camera.aspect < 0.8 ? 75 : 62;
+    camera.updateProjectionMatrix();
+  };
+  addEventListener('resize', resize); resize();
+
+  const updates = [], guard = (name, f) => { let bad = 0; return (dt, t) => { if (bad > 5) return; try { f(dt, t); } catch (e) { if (++bad === 1 || bad > 5) console.error('layer', name, e); } }; };
+  for (let i = 0; i < LAYERS.length; i++) {
+    const [name, msg, optional] = LAYERS[i];
+    progress(0.2 + 0.75 * i / LAYERS.length, msg + '…'); await paint();
+    try { const mod = await import(`./layers/${name}.js`), update = await mod.add(ctx); if (update) updates.push(guard(name, update)); }
+    catch (e) { if (!optional) throw e; console.warn(`layer ${name} skipped:`, e.message); }
+  }
+  progress(1, 'Ready');
+
+  let last = performance.now(), slow = 0, seen = 0;
+  renderer.setAnimationLoop(now => {
+    // On slow devices, lower the resolution step by step until movement is smooth
+    if (now - last < 400) { slow += now - last; if (++seen === 60) { if (slow / 60 > 26 && !ctx.busy && renderer.getPixelRatio() > 0.8) { renderer.setPixelRatio(Math.max(0.75, renderer.getPixelRatio() * 0.8)); if (renderer.getPixelRatio() < 1.3) ctx.quality = Math.min(ctx.quality, 1); resize(); } slow = seen = 0; } }
+    const dt = Math.min((now - last) / 1000, 0.1); last = now;
+    for (const u of updates) u(dt, now / 1000);
+    // Layers think in flat coordinates; only while drawing are the camera and the sun raised to the real ground
+    ctx.terrain?.before(ctx);
+    try { ctx.render ? ctx.render() : renderer.render(scene, camera); }
+    finally { ctx.terrain?.after(ctx); }
+  });
+  $('loading').classList.add('done');
+  setTimeout(() => $('loading').remove(), 700);
+  window.bologna = ctx;                      // handy for testing in the console
+}
+
+start().catch(err => {
+  console.error(err);
+  $('loading').classList.add('failed');
+  $('loadmsg').textContent = location.protocol === 'file:'
+    ? 'This page must be opened through a local server. Double-click start.command in the project folder.'
+    : `The map could not be loaded (${err.message}). Reload the page to try again; it needs a browser with WebGL.`;
+});

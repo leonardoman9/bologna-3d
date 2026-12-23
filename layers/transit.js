@@ -1,0 +1,232 @@
+// Buses and trams: timetable for the whole city, real simulation and drawing only near the viewer, rides for the player.
+import * as THREE from 'three';
+import { BRAKE, Net, crowd, runs } from '../lib/transit-net.js';
+import { DOORH, Pool, bar, bellows, doorLeaf, flat, glassMaterial, pantograph, section, softTexture, vehicleMaterial, wheel } from '../lib/transit-models.js';
+import { People, rnd } from '../lib/transit-people.js';
+import { Stops, WIRE, Wires, platforms, rails } from '../lib/transit-fixed.js';
+import { ManualTransit } from '../lib/transit-driving.js';
+import { F, figure, seated, standing } from '../lib/riders.js';
+const NAMES = ['mini', 'bus', 'artF', 'artR', 'cab', 'cabR', 'mid', 'pan'], FLOOR = .36, EYE = 1.62;
+const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lineName = l => l.ref === 'Rossa' ? 'the Red Line tram' : l.ref === 'Verde' ? 'the Green Line tram' : `line ${l.ref}`;
+
+function signAtlas(routes) {                  // number and destination of every route, amber on black like the real displays
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 64 * Math.ceil(routes.length / 2); const g = c.getContext('2d'); g.fillStyle = '#0a0a0b'; g.fillRect(0, 0, c.width, c.height); g.textBaseline = 'middle';
+  routes.forEach((r, i) => { const x = (i & 1) * 512, y = (i >> 1) * 64, tram = r.type.tram, ref = tram ? r.line.ref[0] === 'R' ? '1' : '2' : r.line.ref; g.save(); g.beginPath(); g.rect(x, y, 512, 64); g.clip(); if (tram) { g.fillStyle = ref === '1' ? '#c8202a' : '#2f8f46'; g.fillRect(x + 4, y + 4, 104, 56); g.fillStyle = '#fff'; } else g.fillStyle = '#ffb52e'; g.textAlign = 'center'; g.font = '700 54px Helvetica,Arial,sans-serif'; g.fillText(ref, x + 56, y + 35, 104); g.fillStyle = '#ffb52e'; g.textAlign = 'left'; g.font = '700 36px Helvetica,Arial,sans-serif'; g.fillText(r.to.toUpperCase(), x + 124, y + 34, 378); g.restore(); });
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+}
+
+export async function add(ctx) {
+  const { scene, camera, geo } = ctx, data = await ctx.json('transit'), net = new Net(data), R = net.routes, height = (x, z) => (ctx.geo.height?.(x, z) ?? 0)+(ctx.geo.roadFloor?.(x,z)||0);
+  const before = new Set(scene.children);
+  const mat = vehicleMaterial(ctx), glass = glassMaterial(ctx), low = ctx.quality < 2;
+  rails(ctx, data); platforms(ctx, net, mat); const wires = new Wires(ctx, data, mat), stops = new Stops(ctx, net, mat, glass), people = new People(ctx, net);
+  // ---- moving things: one instanced mesh per kind of part
+  const M = {}, MAX = { mini: 14, bus: 30, artF: 40, artR: 40, cab: 14, cabR: 14, mid: 28, pan: 14 };
+  for (const n of NAMES) { const near = section(n), far = section(n, true); M[n] = { ...near, body: new Pool(scene, near.body, mat, MAX[n]), glass: new Pool(scene, near.glass, glass, MAX[n], 3), far: new Pool(scene, far.body, mat, MAX[n]) }; M[n].body.m.receiveShadow = M[n].far.m.receiveShadow = true; }
+  const [leafF, leafG] = doorLeaf(), leaf = new Pool(scene, leafF, mat, 420), leafGl = new Pool(scene, leafG, glass, 420, 3), joint = new Pool(scene, bellows(), mat, 110), wh = new Pool(scene, wheel(), mat, 260), panto = new Pool(scene, pantograph(), mat, 14), rod = new Pool(scene, bar(), mat, 60);
+  const soft = softTexture(), shade = new Pool(scene, flat(), new THREE.MeshBasicMaterial({ color: '#000000', alphaMap: null, map: soft, transparent: true, opacity: .5, depthWrite: false }), 520, -3), beam = new Pool(scene, flat(), new THREE.MeshBasicMaterial({ color: '#ffe2ae', map: soft, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }), 160, -2);
+  const atlas = signAtlas(R), rows = Math.ceil(R.length / 2), sg = new THREE.PlaneGeometry(1, 1), signUv = new THREE.InstancedBufferAttribute(new Float32Array(200 * 4), 4); sg.rotateY(Math.PI); sg.setAttribute('iUv', signUv); signUv.setUsage(THREE.DynamicDrawUsage);
+  const sm = new THREE.MeshBasicMaterial({ map: atlas }); sm.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 iUv;').replace('#include <uv_vertex>', '#include <uv_vertex>\nvMapUv = iUv.xy + uv * iUv.zw;'); }; const sign = new Pool(scene, sg, sm, 200);
+  const all = [...NAMES.flatMap(n => [M[n].body, M[n].glass, M[n].far]), leaf, leafGl, joint, wh, panto, rod, shade, beam, sign];
+  const bridgeHeight = (x,z) => geo.roadFloor?.(x,z) || 0;
+  for (const p of all) { const put = p.put; p.put = function(x,y,z,...args) { return put.call(this,x,y+bridgeHeight(x,z),z,...args); }; }
+  const putSign = (x, y, z, yaw, w, h, i, numberOnly) => { const n = sign.put(x, y, z, yaw, w, h, 1); if (n < 0) return; const a = signUv.array; a[n*4] = (i & 1) / 2; a[n*4+1] = 1 - ((i >> 1) + 1) / rows; a[n*4+2] = numberOnly ? 112/1024 : .5; a[n*4+3] = 1 / rows; };
+
+  // ---- vehicles
+  const live = new Map(), list = [], late = new Map(), O = { s: 0, v: 0, wait: 0, next: 0, at: 0 }, A = { x: 0, z: 0, i: 0 }, B = { x: 0, z: 0, i: 0 }, D = { x: 0, z: 0, yaw: 0, side: 1 }, near = [];
+  let clock = 90000 + (Date.now() / 1000) % 36000, scanAt = 0, ride = null, tick = 0, peopleT = 0, hudT = 0, boardAct = null;
+  const frustum = new THREE.Frustum(), pm = new THREE.Matrix4(), ball = new THREE.Sphere(); let camH = 0;
+  const inView = (x, z, r) => { ball.center.set(x, 1.6 + height(x, z) - camH, z); ball.radius = r; return frustum.intersectsSphere(ball); };
+  const seen = (x, z) => Math.hypot(x - camera.position.x, z - camera.position.z) < 120 && inView(x, z, 1.5);
+  const departure = (r, k) => k * r.head + r.phase;
+
+  function pose(v) {                         // put every section on the path; the rear part of a bus hangs on its joint
+    const r = v.r, T = r.type; let hx = 0, hz = 0;
+    for (let i = 0; i < T.sec.length; i++) { const q = T.sec[i], e = v.sec[i]; if (q.hitch) { A.x = hx; A.z = hz; } else { r.point(v.s - q.p, A, e.i); e.i = A.i; } r.point(v.s - q.q, B, e.j); e.j = B.i;
+      const L = Math.hypot(A.x - B.x, A.z - B.z) || 1, dx = (A.x - B.x) / L, dz = (A.z - B.z) / L, c = (q.a + q.b) / 2 - q.p; e.dx = dx; e.dz = dz; e.ax = A.x; e.az = A.z; e.x = A.x - dx*c; e.z = A.z - dz*c; e.yaw = Math.atan2(-dx, -dz); if (T.joints && T.joints[i] !== undefined) { const j = T.joints[i] - q.p; hx = A.x - dx*j; hz = A.z - dz*j; } 
+      const m = e.m; m.x = e.x; m.z = e.z; m.yaw = e.yaw; m.vx = dx * v.v; m.vz = dz * v.v; if (m._k !== undefined) ctx.movers?.update(m); }
+  }
+  // Manual driving of a bus or tram: T near a vehicle takes the wheel, E gets out. A bus left off its line stays parked where it was left.
+  const releaseTransit = v => {
+    v.abandoned = false; v.occupied = false; v.manual = false; v.manualPose = null; v.force = 0; v.wait = -1; v.open = 0; v.exchanged = false; v.stuck = 0;
+    let n = v.r.stops.findIndex(s => s.s > v.s + .5); v.next = n < 0 ? v.r.stops.length - 1 : n;
+  };
+  const manual = new ManualTransit(ctx, pose, releaseTransit);
+  const doorAt = (v, i, d, out) => { const q = v.r.type.sec[i], e = v.sec[i], f = q.flip ? -1 : 1, c = Math.cos(e.yaw), s = Math.sin(e.yaw), lx = d.side * f * (M[q.m].W / 2 + out), lz = d.z * f; D.x = e.x + c*lx + s*lz; D.z = e.z - s*lx + c*lz; D.yaw = e.yaw; D.side = d.side * f; D.along = (q.a + q.b) / 2 + lz; return D; };
+  function spawn(r, k, key, t) {
+    r.place(t - (late.get(key) || 0), O); r.point(O.s, A); for (const o of list) if (Math.hypot(o.sec[0].x - A.x, o.sec[0].z - A.z) < 16 && Math.abs(wrap(o.sec[0].yaw - r.yaw(O.s))) < .8) return;
+    const T = r.type, v = { r, k, key, s: O.s, v: O.v, next: O.next, wait: O.at ? O.wait : -1, open: O.at && O.wait > 2 ? 1 : 0, gap: 1e9, gv: 0, red: 1e9, stuck: 0, patience: 14, force: 0, over: 0, near: false, d: 0, tick: key % 12, n: 0, load: 0, seed: key * 13 % 9973, exchanged: !!O.at, sec: T.sec.map((q, i) => ({ i: 0, j: 0, x: 0, z: 0, yaw: 0, dx: 0, dz: 0, ax: 0, az: 0, m: { x: 0, z: 0, yaw: 0, hw: T.w / 2, hl: (q.b - q.a) / 2, vx: 0, vz: 0, kind: T.tram ? 'tram' : 'bus', ref: null } })) };
+    v.load = Math.round(T.cap * crowd(ctx.time) * (.35 + rnd(v.seed) * .6)); pose(v); for (const e of v.sec) { e.m.ref = v; ctx.movers?.add(e.m); } live.set(key, v); list.push(v);
+  }
+  function remove(v) { const t = clock - departure(v.r, v.k); late.set(v.key, clamp(t - v.r.time(v.s) - (v.wait > 0 ? v.r.stops[v.next].wait - v.wait : 0), 0, 900)); if (late.size > 300) late.delete(late.keys().next().value); for (const e of v.sec) ctx.movers?.remove(e.m); live.delete(v.key); const i = list.indexOf(v); list[i] = list[list.length-1]; list.pop(); }
+  function scan(r, range) {                  // which trips of this route are near enough to exist?
+    const f = ctx.focus, k0 = Math.floor((clock - r.dur - r.phase - 900) / r.head), k1 = Math.floor((clock + 50 - r.phase) / r.head);
+    for (let k = k0; k <= k1; k++) { if (!runs(k, ctx.time, r.id)) continue; const key = r.id * 1000000 + (k % 1000000), t = clock - departure(r, k); if (t - (late.get(key) || 0) >= r.dur || live.has(key)) continue; r.place(t - (late.get(key) || 0), O); r.point(O.s, A); const d = Math.hypot(A.x - f.x, A.z - f.z); if (d < range && !(t < 0 && seen(A.x, A.z)) && list.length < (low ? 24 : 64)) spawn(r, k, key, t); }
+  }
+  // Look along the path for whatever is in the way (5 times a second is enough)
+  function look(v) {
+    const r = v.r, reach = 14 + v.v * v.v / 1.6, w = r.type.w / 2 + .3; v.gap = 1e9; v.gv = 0; v.red = 1e9; r.point(v.s + reach / 2, A); ctx.movers?.near(A.x, A.z, reach / 2 + 16, near); const p = ctx.player, walk = ctx.mode === 'walk' && !ctx.driver;
+    for (let d = .6; d < reach && v.gap > 1e8; d += 1.6) { r.point(v.s + d, A, v.sec[0].i); if (walk && Math.hypot(p.x - A.x, p.z - A.z) < w + .08) { v.gap = d - .6; v.gv = 0; v.player = true; break; }
+      for (const o of near) { if (o.ref === v) continue; const dx = A.x - o.x, dz = A.z - o.z, c = Math.cos(o.yaw), s = Math.sin(o.yaw), lx = Math.abs(dx*c - dz*s), lz = Math.abs(dx*s + dz*c); if (lx > o.hw + w * .82 || lz > o.hl + .5) continue; if ((o.kind === 'ped' && lx > o.hw + w * .7) || (o.kind === 'car' && lx > o.hw + w * .55 && o.vx*o.vx + o.vz*o.vz < .1)) continue;   // squeeze past what is badly parked
+        const e = v.sec[0]; v.gap = Math.max(0, d - .8); v.gv = Math.max(0, o.vx * e.dx + o.vz * e.dz); v.ped = o.kind === 'ped' ? o : null; v.patience = o.kind === 'ped' ? 25 : o.ref?.r && Math.cos(o.yaw - e.yaw) > .6 ? 70 : 7; v.player = false; break; } }
+    if (ctx.signals?.state && v.d < 320) {  // state() tells the next light within some distance; the stop line is where it stops answering
+      const e = v.sec[0]; r.point(v.s, A); const st = ctx.signals.state(A.x, A.z, e.yaw); if (st === 'red' || (st === 'amber' && v.v < 6)) { let d = 0; while (d < 54) { d += 3; r.point(v.s + d, A, e.i); if (!ctx.signals.state(A.x, A.z, r.yaw(v.s + d))) break; } if (d > 4) v.red = d - 4; } }
+  }
+  function exchange(v) {                     // doors just opened: some get off, some of those waiting get on
+    v.exchanged = true; const st = net.stops[v.r.stops[v.next].id], T = v.r.type, last = v.next === v.r.stops.length - 1, doors = []; T.sec.forEach((q, i) => { for (const d of M[q.m].doors) { doorAt(v, i, d, .55); if (D.side === (T.tram ? st.side : 1)) doors.push([D.x, D.z]); } }); if (!doors.length) return;
+    if (st.who && !last) st.who.forEach((f, i) => { if (!f || f.busy || rnd(v.seed + i * 3.3) > .3 + 1.2 / Math.max(1, st.calls.length) || v.load >= T.cap) return; let b = doors[0]; for (const d of doors) if (Math.hypot(d[0]-f.x, d[1]-f.z) < Math.hypot(b[0]-f.x, b[1]-f.z)) b = d; f.busy = true; v.load++; setTimeoutish(i * .55 + .6, () => people.list.includes(f) && people.go(f, b[0], b[1], 1.5, 'board', q => people.drop(q))); });
+    const n = Math.min(v.load, last ? 9 : Math.round(rnd(v.seed + v.next) * (T.tram ? 6 : 3.4))); if (v.d < 150) for (let i = 0; i < n; i++) { const b = doors[(i * 7 + v.next) % doors.length]; setTimeoutish(.7 + i * .8, () => { if (v.wait < 1.5 || !live.has(v.key)) return; const f = people.add(b[0], b[1], v.sec[0].yaw - Math.PI/2); if (!f) return; const e = v.sec[0], s = i % 2 ? 1 : -1, d = 12 + rnd(f.seed) * 22, side = T.tram ? st.side : 1, o = .7 + rnd(f.seed + 1) * 1.2, x1 = b[0] - e.dz * side * o, z1 = b[1] + e.dx * side * o; f.busy = true; people.go(f, x1, z1, 1.3, 'out', q => { q.age = 0; people.go(q, x1 + e.dx * s * d, z1 + e.dz * s * d, 1.2 + rnd(q.seed) * .4, 'leave'); }); }); } v.load = Math.max(0, v.load - n);
+  }
+  const T2 = v => v.r.type.w / 2 + .35;
+  const queue = []; const setTimeoutish = (s, f) => queue.push([s, f]);      // follows the simulation clock, so a paused tab stays consistent
+
+  function drive(v, dt) {
+    const r = v.r, st = r.stops[v.next], ctxStop = net.stops[st.id], last = v.next === r.stops.length - 1;
+    if (v.wait >= 0) {                       // at a stop
+      v.v = 0; v.wait -= dt; const mine = ride && ride.v === v; if (!v.exchanged && v.open > .8) { v.near ? exchange(v) : (v.exchanged = true); }
+      v.open = clamp(v.open + (v.wait > 1.6 || last ? dt : -dt) / 1.1, 0, 1); if (v.wait <= 0) { if (last) { v.over += dt; if (mine) getOff('Terminus'); if (v.over > 60 || !inView(v.sec[0].x, v.sec[0].z, 20) || v.d > 200) return remove(v); v.wait = 0; } else if (v.open <= 0) { v.wait = -1; v.next++; v.exchanged = false; } else v.wait = 0; } return pose(v);
+    }
+    if ((v.tick += dt * 60) > 12) { v.tick = 0; look(v); } v.open = 0;
+    let t = r.limit(v.s); const D = st.s - v.s; t = Math.min(t, Math.sqrt(2 * BRAKE * Math.max(0, D)) + .05); if (v.gap < 1e8 && v.force <= 0) t = Math.min(t, v.gv * .9 + Math.sqrt(2 * .95 * Math.max(0, v.gap - 1.9))); if (v.red < 1e8) t = Math.min(t, Math.sqrt(2 * BRAKE * Math.max(0, v.red - 1.5)));
+    if (v.gap < 1e8) v.gap = Math.max(0, v.gap - (v.v - v.gv) * dt); if (v.red < 1e8) v.red -= v.v * dt;
+    // Two vehicles that block each other would wait forever: after a while the obstacle is ignored for a few seconds, unless it is a person
+    if (v.v < .2 && v.gap < 4) { if (v.red > 1e8) v.stuck += dt; if (v.stuck % 6 > 2.5 && (v.stuck - dt) % 6 <= 2.5 && (v.player || v.ped?.on)) { ctx.bus?.emit('horn', { x: v.sec[0].x, z: v.sec[0].z, by: v.sec[0].m }); if (!v.player) ctx.traffic?.nudge?.(v.ped, 0, T2(v), v.sec[0].dx, v.sec[0].dz); } if (v.stuck > v.patience && !v.player) { v.force = 8; v.stuck = 0; } } else if (v.v > 1) v.stuck = 0; if (v.force > 0) { v.force -= dt; t = Math.min(t, 4); }
+    const a = t - v.v; v.v = Math.max(0, v.v + clamp(a, -(v.gap < 5 ? 4.5 : 2.2) * dt, r.rate * dt)); v.s = Math.min(st.s, v.s + v.v * dt);
+    if (st.s - v.s < .12) { v.s = st.s; v.v = 0; v.wait = st.wait; v.exchanged = false; } pose(v);
+  }
+
+  // ---- drawing
+  const Q = { near: [45, 85, 135], doors: [30, 60, 110] };
+  function draw(v) {
+    const r = v.r, T = r.type, e0 = v.sec[0], cam = camera.position, mine = ride && ride.v === v, i0 = v.sec.length >> 1; v.d = Math.hypot(v.sec[i0].x - cam.x, v.sec[i0].z - cam.z); const D3 = Math.hypot(v.d, cam.y); v.near = D3 < Q.near[ctx.quality]; if (!mine && !inView(v.sec[i0].x, v.sec[i0].z, T.len * .6 + 1)) return; if (D3 > 1500) return;
+    const side = T.tram ? net.stops[r.stops[v.next].id].side : 1, close = D3 < Q.doors[ctx.quality], night = ctx.uniforms.uNight.value;
+    for (let i = 0; i < v.sec.length; i++) { const e = v.sec[i], q = T.sec[i], m = M[q.m], yaw = q.flip ? e.yaw + Math.PI : e.yaw, len = q.b - q.a; if (D3 < 420) shade.put(e.x, .015, e.z, e.yaw, T.w * 1.55, 1, len * 1.16);
+      if (!v.near) { m.far.put(e.x, 0, e.z, yaw); continue; } m.body.put(e.x, 0, e.z, yaw); m.glass.put(e.x, 0, e.z, yaw); if (q.m === 'pan') { let on = false; for (const w of r.wire) if (w < v.s - 17) on = !on; const y = on ? 1 : .32; panto.put(e.x, on ? 0 : 3.35 * (1 - y), e.z, yaw, 1, y, 1); }
+      for (const d of m.doors) { const f = q.flip ? -1 : 1, ws = d.side * f, o = ws === side ? v.open : 0; if (!close && !o) { doorLeafs(v, i, d, 0, ws); continue; } doorLeafs(v, i, d, o, ws); }
+      if (close) passengers(v, i, e, m, yaw, mine); }
+    if (v.near) drive1(v, v.d);
+    if (T.joints && v.near) for (let i = 0; i < T.joints.length; i++) { const a = v.sec[i], b = v.sec[i+1], qa = T.sec[i], qb = T.sec[i+1], c1 = qa.b - qa.p, c2 = qb.a - qb.p, x0 = a.ax - a.dx*c1, z0 = a.az - a.dz*c1, x1 = b.ax - b.dx*c2, z1 = b.az - b.dz*c2; joint.put((x0+x1)/2, T.tram ? .05 : 0, (z0+z1)/2, Math.atan2(x0-x1, z0-z1) + Math.PI, T.w * .97, T.tram ? 1.11 : 1.03, Math.hypot(x0-x1, z0-z1) + .3); }
+    if (v.near) for (const [i, c] of T.wheels) { const e = v.sec[i], q = T.sec[i], o = c - q.p, front = c < 3, y = front && v.manualPose ? e.yaw + v.manualPose.steer : front ? e.yaw + clamp(wrap(r.yaw(v.s - c + .8) - e.yaw), -.4, .4) : e.yaw, x = e.ax - e.dx*o, z = e.az - e.dz*o, w = T.w / 2 - .13, cy = Math.cos(e.yaw), sy = Math.sin(e.yaw); const h = .48 + bridgeHeight(x, z), a = v.wheel || 0; wh.wheel(x + cy*w, h, z - sy*w, y, -a); wh.wheel(x - cy*w, h, z + sy*w, y + Math.PI, a); }
+    // destination displays: front, right side, back
+    if (D3 < 180) { const m = M[T.sec[0].m], L = T.sec[0].b - T.sec[0].a, y = T.tram ? 2.92 : 2.75, f = L/2 + (T.tram ? -.72 : .0), c = Math.cos(e0.yaw), s = Math.sin(e0.yaw), W = T.w/2 + .012; putSign(e0.x + e0.dx*f, y, e0.z + e0.dz*f, e0.yaw, T.tram ? 1.3 : 1.75, T.tram ? .2 : .28, r.id); const z = T.tram ? .5 : 1.7; for (const k of T.tram ? [1, -1] : [1]) putSign(e0.x + c*W*k + e0.dx*z, T.tram ? 2.62 : 2.62, e0.z - s*W*k + e0.dz*z, e0.yaw - Math.PI/2*k, 1.4, .2, r.id);
+      const el = v.sec[v.sec.length-1], ql = T.sec[T.sec.length-1], g = (ql.b - ql.a)/2 + (T.tram ? -.72 : .035); putSign(el.x - el.dx*g, T.tram ? 2.92 : 2.62, el.z - el.dz*g, el.yaw + Math.PI, T.tram ? 1.3 : .52, T.tram ? .2 : .28, r.id, !T.tram); }
+    if (T.trolley && v.near && v.poles) drawPoles(v); else if (T.trolley && v.near) { const e = v.sec[1], c = 12.4 - T.sec[1].p, x = e.ax - e.dx*c, z = e.az - e.dz*c, y = r.yaw(v.s - 18.2), cy = Math.cos(y), sy = Math.sin(y), c1 = Math.cos(e.yaw), s1 = Math.sin(e.yaw); r.point(v.s - 18.2, B); for (const k of [-.3, .3]) rod.span(x + c1*k, 3.2, z - s1*k, B.x + cy*k, WIRE[0], B.z - sy*k, .055); }
+    if (night > .05 && D3 < 260) { beam.put(e0.x + e0.dx * 10.5, .03, e0.z + e0.dz * 10.5, e0.yaw, 5, 1, 13); for (const e of v.sec) beam.put(e.x, .025, e.z, e.yaw, T.w * 2.5, 1, e.m.hl * 2.5); }
+  }
+  function drawPoles(v) {                    // on the wire they reach to the shoes; off it they hang from their springs
+    const e = v.sec[1], p = v.poles, c1 = Math.cos(e.yaw), s1 = Math.sin(e.yaw), up = bridgeHeight(p.bx, p.bz); if (p.bx === undefined) return;
+    for (let i = 0; i < 2; i++) { const k = i ? .3 : -.3, R = p.rods[i], x = p.bx + c1*k, z = p.bz - s1*k; if (p.on) { rod.span(x, 3.2 + up, z, p.x + p.nx*k, WIRE[0] + up, p.z + p.nz*k, .055); continue; }
+      const h = Math.cos(R.el) * R.len, a = e.yaw + R.yaw; rod.span(x, 3.2 + up, z, x + Math.sin(a) * h, 3.2 + up + Math.sin(R.el) * R.len, z + Math.cos(a) * h, .055); }
+    for (const b of p.broken) { const h = 2.7 * Math.cos(b.tilt), y = 2.7 * Math.sin(b.tilt), X = Math.sin(b.a) * h, Z = Math.cos(b.a) * h; rod.span(b.x - X, Math.max(.04, b.y - y) + up, b.z - Z, b.x + X, b.y + y + up, b.z + Z, .055); }
+  }
+  function doorLeafs(v, i, d, o, ws) { const e = v.sec[i], q = v.r.type.sec[i], f = q.flip ? -1 : 1, lx = ws * (M[q.m].W / 2 - .02 + Math.min(1, o * 4) * .09), c = Math.cos(e.yaw), s = Math.sin(e.yaw); for (const k of [-1, 1]) { const lz = d.z * f + k * (d.half / 2 + o * d.half * .96), x = e.x + c*lx + s*lz, z = e.z - s*lx + c*lz, y = ws > 0 ? e.yaw : e.yaw + Math.PI; leaf.put(x, 0, z, y, 1, 1, d.half); leafGl.put(x, 0, z, y, 1, 1, d.half); } }
+  // The people on board are the pedestrians' own bodies (lib/riders.js). `at` stands for the vehicle, placed where the person is
+  const at = { x: 0, z: 0, y: 0, yaw: 0, roll: 0, pitch: 0, t: { two: false } }, fig = figure(), cap = [36, 80, 130]; let aboard = 0;
+  function drive1(v, d) {                    // whoever is at the controls, with the hands on the wheel
+    const D = M[v.r.type.sec[0].m].driver, e = v.sec[0], me = v === manual.v; if (!D || !ctx.riders || v.abandoned || me && manual.first) return;
+    const p = me ? ctx.riders.who('player', .6137, 'player') : ctx.riders.who(v.key, rnd(v.seed + 5), 'bus'); if (!p) return; if (me && p.hel) { p.hel = false; ctx.riders.wear(p, 'player'); } const s = p.scale, c = Math.cos(e.yaw), n = Math.sin(e.yaw), st = v.manualPose ? v.manualPose.steer : clamp(wrap(v.r.yaw(v.s + 1.5) - e.yaw), -.4, .4);
+    at.x = e.x + c*D.x + n*D.z; at.z = e.z - n*D.x + c*D.z; at.yaw = e.yaw; seated(fig, 0, D.y, 0, s, .5); fig[F.pitch] = -.1; fig[F.nod] = .04; fig[F.turn] = clamp(st * 1.2, -.6, .6) + (me ? 0 : .12 * Math.sin(clock * .4 + v.seed)); fig[F.grip] = D.tram ? .5 : 1;
+    for (const k of [-1, 1]) { const w = k < 0 ? F.hL : F.hR, a = (k > 0 ? .25 : Math.PI - .25) + clamp(st * 2.6, -.8, .8); if (D.tram) { fig[w] = k * .24; fig[w+1] = D.wy + .02; fig[w+2] = D.wz - D.z; } else { fig[w] = Math.cos(a) * D.r; fig[w+1] = D.wy + Math.sin(a) * D.r * .48 + .02; fig[w+2] = D.wz - D.z - Math.sin(a) * D.r * .88; } const f = k < 0 ? F.fL : F.fR; fig[f] = k * .13; fig[f+1] = FLOOR + .09; fig[f+2] = -.44 * s; }
+    ctx.riders.pose(p, fig, at); ctx.riders.draw(p, d);
+  }
+  function passengers(v, i, e, m, yaw, mine) {
+    const T = v.r.type, S = ctx.riders, f = v.load / T.cap, c = Math.cos(yaw), s = Math.sin(yaw), px = mine ? camera.position.x : 1e9, pz = camera.position.z; let k = 0; if (!S) return; at.yaw = yaw;
+    const spot = (lx, lz) => { at.x = e.x + c*lx + s*lz; at.z = e.z - s*lx + c*lz; return Math.hypot(at.x - camera.position.x, at.z - camera.position.z); }, who = n => S.who(v.key * 1000 + i * 100 + n + 1e10, rnd(v.seed + i * 61 + n * 3.1), 'bus');
+    for (const [lx, lz] of m.seats) { k++; if (aboard >= cap[ctx.quality] || rnd(v.seed + i * 61 + k * 2.7) > f * 1.05) continue; const d = spot(lx, lz); if (mine && d < .7) continue; const p = who(k); if (!p) return; aboard++; seated(fig, 0, FLOOR + .57, .03, p.scale, p.seed); fig[F.fL+1] = fig[F.fR+1] = FLOOR + .09; S.pose(p, fig, at); S.draw(p, d); }
+    // standing: one hand on the rail, the body giving a little with the ride
+    for (const [lx, lz] of m.stand) { k++; if (aboard >= cap[ctx.quality] || rnd(v.seed + i * 31 + k * 1.9) > (f - .45) * 1.1) continue; const d = spot(lx, lz); if (mine && Math.hypot(at.x - px, at.z - pz) < 1.1) continue; const p = who(k); if (!p) return; aboard++;
+      const y = (lx > 0 ? -1.57 : 1.57) + (p.seed - .5) * 1.6, X = Math.sign(lx) * .42 - lx, h = Math.cos(y) * X + Math.sin(y) * .06 > 0 ? F.hR : F.hL, sway = Math.sin(clock * 1.7 + p.seed * 30) * .012 * Math.min(1, v.v); standing(fig, 0, 0, y, p.scale, FLOOR); fig[F.x] += sway; fig[h] = X; fig[h+1] = 2.27; fig[h+2] = -.06; fig[F.nod] = p.seed > .6 ? .3 : 0; fig[F.turn] = (p.seed * 7 % 1 - .5) * .8; S.pose(p, fig, at); S.draw(p, d); }
+  }
+
+  // ---- the player: getting on, riding, getting off
+  const hud = document.createElement('div'); hud.id = 'transit-hud'; hud.setAttribute('role', 'status'); hud.hidden = true; hud.style.cssText = 'position:fixed;z-index:2;right:14px;top:calc(70px + env(safe-area-inset-top));max-width:300px;padding:10px 14px;border-radius:9px;background:#f6ecdd;color:#2b1d16;font-size:14px;line-height:1.45;box-shadow:0 2px 14px #2b1d1640;pointer-events:none'; document.body.append(hud);
+  let shown = ''; const setHud = h => { if (h === shown) return; shown = h; hud.innerHTML = h; hud.hidden = !h; };
+  const chip = l => `<b style="display:inline-block;min-width:26px;text-align:center;padding:1px 6px;border-radius:5px;color:#fff;background:${l.ref === 'Verde' ? '#2f8f46' : l.ref === 'Rossa' ? '#c8202a' : '#a8432a'}">${l.ref === 'Rossa' ? 'Red' : l.ref === 'Verde' ? 'Green' : l.ref}</b>`;
+  const mins = t => t < 45 ? 'now' : `${Math.round(t / 60) || 1} min`;
+  const DOCK = { side: 1, x: 0, z: 0 };
+  function nearestDoor(v, x, z) { const T = v.r.type, side = T.tram ? net.stops[v.r.stops[v.next].id].side : 1; let bd = 1e9; DOCK.d = 1e9; for (let i = 0; i < T.sec.length; i++) for (const d of M[T.sec[i].m].doors) { doorAt(v, i, d, .1); if (D.side !== side) continue; const e = Math.hypot(D.x - x, D.z - z); if (e < bd) { bd = e; DOCK.d = e; DOCK.x = D.x; DOCK.z = D.z; DOCK.along = D.along; const c = Math.cos(D.yaw), s = Math.sin(D.yaw); DOCK.ox = c * side; DOCK.oz = -s * side; } } return DOCK; }
+  function toggleSit() { if (!ride) return; ride.sit = !ride.sit; ride.from = 0; ride.x0 = camera.position.x; ride.z0 = camera.position.z; ride.y0 = camera.position.y; ctx.audio?.play?.('door', .25, { x: ride.v.sec[0].x, z: ride.v.sec[0].z }); }
+  function getOn(v) {
+    const W = ctx.player, d = nearestDoor(v, W.x, W.z); ride = { v, c: d.along + (v.r.type.tram ? 1.6 : 1), lx: 0, want: false, yaw: v.sec[0].yaw, from: 0, x0: camera.position.x, z0: camera.position.z, y0: camera.position.y, sit: false }; v.wait = Math.max(v.wait, 3);
+    ctx.look?.(v.sec[0].yaw, -.04); ctx.driver = { update: riding, leave: () => getOff(), key: c => { if (c === 'KeyE') ask(); else if (c === 'KeyC') toggleSit(); }, kind: v.r.type.tram ? 'tram' : 'bus', vehicle: v };
+  }
+  const doorsOpen = v => v.wait > 0 && v.open > .6;
+  function ask() { const v = ride?.v; if (!v) return; if (doorsOpen(v) || (v.v < .1 && v.wait >= 0)) getOff(); else ride.want = !ride.want; }
+  function getOff() {
+    if (!ride) return; const { v } = ride, W = ctx.player; ride = null; ctx.driver = null; const d = nearestDoor(v, W.x, W.z); let x = d.x + d.ox * .75, z = d.z + d.oz * .75;
+    for (const o of [.75, 1.2, 1.7, 2.3, 3]) { x = d.x + d.ox * o; z = d.z + d.oz * o; if (geo.free(x, z, .4)) break; } if (!geo.free(x, z, .4)) [x, z] = geo.nearestFree(x, z, .4); W.x = x; W.z = z; W.speed = 0; ctx.placePlayer?.(x, z, Math.atan2(-d.ox, -d.oz)); ctx.look?.(Math.atan2(-d.ox, -d.oz), 0); setHud('');
+  }
+  function riding(dt, input) {
+    if (ctx.mode !== 'walk') return;                 // map open: remain on board, camera belongs to the map
+    const { v } = ride, T = v.r.type, W = ctx.player; if (doorsOpen(v) && ride.want) return getOff();
+    if (ride.sit) {
+      // sit on a seat in the middle section: no walking inside, only looking around
+      const i = T.sec.length >> 1, e = v.sec[i], m = M[T.sec[i].m], seats = m.seats || [[-.5, 0]], seat = seats[Math.min(seats.length - 1, Math.floor(seats.length * .62))], lx = seat[0], lz = seat[1], c = Math.cos(e.yaw), s = Math.sin(e.yaw);
+      const x = e.x + c * lx + s * lz, z = e.z - s * lx + c * lz; W.x = x; W.z = z; W.speed = v.v; W.lift = 0; W.yaw = e.yaw;
+      const turn = wrap(e.yaw - ride.yaw); ride.yaw = e.yaw; const yaw = input.yaw + turn; if (turn) ctx.look?.(yaw);
+      ride.from = Math.min(1, ride.from + dt / .5); const f = ride.from * ride.from * (3 - 2 * ride.from), h0 = height(x + e.dx * 4, z + e.dz * 4), h1 = height(x - e.dx * 4, z - e.dz * 4), sl = Math.atan((h0 - h1) / 8), a = wrap(yaw - e.yaw);
+      camera.position.set(ride.x0 + (x - ride.x0) * f, ride.y0 + (FLOOR + 1.16 + bridgeHeight(x,z) - ride.y0) * f + Math.sin(v.s * 1.9) * .004 * Math.min(1, v.v / 5), ride.z0 + (z - ride.z0) * f);
+      camera.rotation.set(input.pitch + sl * Math.cos(a), yaw, -sl * Math.sin(a), 'YXZ'); return;
+    }
+    let i = 0; while (i < T.sec.length - 1 && ride.c > (T.sec[i].b + T.sec[i+1].a) / 2) i++; const e = v.sec[i], rel = input.yaw - e.yaw, sx = input.x, sy = input.y; ride.lx = clamp(ride.lx + (-Math.sin(rel)*sy + Math.cos(rel)*sx) * 1.6 * dt, -.32, .32); ride.c = clamp(ride.c + (-Math.cos(rel)*sy - Math.sin(rel)*sx) * 1.6 * dt, T.tram ? 2.5 : 2, T.len - (T.tram ? 2.5 : 1));
+    const o = ride.c - T.sec[i].p, c = Math.cos(e.yaw), s = Math.sin(e.yaw), x = e.ax - e.dx*o + c*ride.lx, z = e.az - e.dz*o - s*ride.lx; W.x = x; W.z = z; W.speed = v.v; W.lift = 0; W.yaw = input.yaw;
+    const turn = wrap(e.yaw - ride.yaw); ride.yaw = e.yaw; const yaw = input.yaw + turn; if (turn) ctx.look?.(yaw); ride.from = Math.min(1, ride.from + dt / .7); const f = ride.from * ride.from * (3 - 2 * ride.from), sway = Math.sin(v.s * .31) * .012 * Math.min(1, v.v / 6);
+    // the cabin follows the slope of the street, and the view tilts with it
+    const h0 = height(x + e.dx*4, z + e.dz*4), h1 = height(x - e.dx*4, z - e.dz*4), sl = Math.atan((h0 - h1) / 8), a = wrap(yaw - e.yaw);
+    camera.position.set(ride.x0 + (x - ride.x0) * f, ride.y0 + (FLOOR + EYE + bridgeHeight(x,z) - ride.y0) * f + Math.sin(v.s * 1.9) * .006 * Math.min(1, v.v / 5), ride.z0 + (z - ride.z0) * f); camera.rotation.set(input.pitch + sl * Math.cos(a), yaw, sway - sl * Math.sin(a), 'YXZ');
+  }
+  const bodyDist = (v, x, z) => { let best = 1e9; for (const e of v.sec) { const dx = x - e.x, dz = z - e.z, c = Math.cos(e.yaw), s = Math.sin(e.yaw), lx = Math.abs(dx*c - dz*s) - e.m.hw, lz = Math.abs(dx*s + dz*c) - e.m.hl; best = Math.min(best, Math.hypot(Math.max(0, lx), Math.max(0, lz))); } return best; };
+  let driveAct = null;
+  ctx.actions.push(() => {
+    if (ride) { const v = ride.v; ride.act ||= { label: '', dist: 0, run: ask }; ride.act.label = doorsOpen(v) ? 'Get off here' : ride.want ? 'Stay on board' : 'Get off at the next stop'; return ride.act; } if (ctx.driver) return null;
+    let best = null, bd = 2.4; const W = ctx.player; for (const v of list) { if (v.d > 45 || v.manual || v.abandoned || !doorsOpen(v) || v.wait < 2 || v.next === v.r.stops.length - 1) continue; const d = nearestDoor(v, W.x, W.z); if (d.d < bd) { bd = d.d; best = v; } } if (!best) { boardAct = null; return null; }
+    if (boardAct?.v !== best) boardAct = { v: best, label: `Get on ${lineName(best.r.line)}, direction ${best.r.to}`, dist: 0, run: () => { if (doorsOpen(best)) getOn(best); } }; boardAct.dist = bd * .5; return boardAct;
+  });
+  // Sit / stand button for touch and mouse while riding as a passenger (C works too)
+  ctx.actions.push(() => {
+    if (!ride || !ctx.driver) return null; ride.sitAct ||= { key: 'c', dist: .5, label: '', run: toggleSit };
+    ride.sitAct.label = ride.sit ? 'Alzati' : 'Siediti'; return ride.sitAct;
+  });
+  // T takes the wheel of any bus or tram near the player, at a stop or anywhere else. E only boards as a passenger at a stop.
+  ctx.actions.push(() => {
+    if (ctx.driver) { driveAct = null; return null; } const W = ctx.player; let best = null, bd = 2.8;
+    for (const v of list) { if (v.d > 45) continue; const d = bodyDist(v, W.x, W.z); if (d < bd) { bd = d; best = v; } }
+    if (!best) { driveAct = null; return null; }
+    if (driveAct?.v !== best) driveAct = { v: best, key: 'T', label: `Drive ${lineName(best.r.line)}`, dist: 0, run: () => { const v = driveAct?.v; if (v && !ctx.driver) manual.enter(v); } };
+    driveAct.dist = bd; return driveAct;
+  });
+  function arrivals(st) {                    // next departures of a stop, worked out from the timetable plus the real delay
+    const out = []; for (const { r, k, s } of st.calls) { if (k === r.stops.length - 1) continue; const T = r.time(s); let n = 0; for (let i = Math.floor((clock - T - r.phase - 900) / r.head); n < 1 && i < 1e7; i++) { if (!runs(i, ctx.time, r.id)) continue; const key = r.id * 1000000 + (i % 1000000), v = live.get(key); let eta = departure(r, i) + T - clock; if (v) { if (v.next > k) continue; eta = v.next === k && v.wait >= 0 ? 0 : T - r.time(v.s); } else eta += late.get(key) || 0; if (eta < -1) continue; out.push([eta, r]); n++; } }
+    out.sort((a, b) => a[0] - b[0]); return out;
+  }
+  stops.arrivals = st => arrivals(st);
+  const meshes = new Set(scene.children.filter(o => !before.has(o)));     // everything this layer draws, for measuring
+  // For the other layers: is this spot on the path of a bus or tram? (parked cars, props and bins should stay clear)
+  const lane = new Set(), LC = 1.5, lk = (x, z) => Math.floor(x / LC) * 20000 + Math.floor(z / LC); for (const r of R) for (let s = 0; s < r.len; s += LC) { r.point(s, A, A.i); lane.add(lk(A.x, A.z)); } A.i = 0;
+  const onRoute = (x, z, r = 2) => { for (let a = -r; a <= r + .01; a += LC) for (let b = -r; b <= r + .01; b += LC) if (a*a + b*b <= r*r + 1 && lane.has(lk(x + a, z + b))) return true; return false; };
+  ctx.transit = { onRoute, meshes, net, list, wires, arrivals, manual, get riding() { return ride?.v || null; }, get driving() { return manual.v; }, get clock() { return clock; }, set clock(t) { clock = t; }, getOn, ask };
+  function text() {
+    if (ride) { const v = ride.v, r = v.r, st = r.stops[v.next], n = net.stops[st.id], stopped = v.wait >= 0, t = stopped ? 0 : r.time(st.s) - r.time(v.s + 2); return setHud(`${chip(r.line)} <b>${r.to}</b><br>${stopped ? 'This stop' : 'Next stop'}: <b>${n.name}</b>${stopped ? '' : ` (${t < 50 ? Math.max(5, Math.round(t / 5) * 5) + ' s' : mins(t)})`}<br>${ride.want ? 'You will get off at the next stop' : stopped ? '<b>E</b> get off' : '<b>E</b> request the stop'} · <b>C</b> ${ride.sit ? 'stand up' : 'sit down'}${r.type.tram ? '<br><small>Real service is due in spring 2027</small>' : ''}`); }
+    if (manual.v) { const v = manual.v, r = v.r, kmh = Math.round(Math.abs(manual.speed) * 3.6); return setHud(`${chip(r.line)} <b>${r.to}</b><br>${kmh} km/h${v.dewired ? '<br><b>Aste staccate:</b> vai piano, a batteria. <b>R</b> le rimette sul filo' : ''}<br><b>W</b> vai · <b>S</b> frena · <b>Spazio</b> freno a mano<br><b>V</b> visuale · <b>H</b> clacson${r.type.tram ? '' : ' · <b>R</b> torna sulla linea'} · <b>E</b> scendi`); }
+    return setHud('');
+  }
+  function push() {                          // vehicles are solid for someone on foot
+    if (ctx.mode !== 'walk' || ctx.driver || !ctx.walker) return; const W = ctx.player; for (const v of list) { if (v.d > 40) continue; for (const e of v.sec) { const dx = W.x - e.x, dz = W.z - e.z, c = Math.cos(e.yaw), s = Math.sin(e.yaw), lx = dx*c - dz*s, lz = dx*s + dz*c, w = e.m.hw + .3, l = e.m.hl + .3; if (Math.abs(lx) >= w || Math.abs(lz) >= l || W.lift > 2.8) continue;
+      const g = ctx.walker.get(); let nx = lx, nz = lz; if (w - Math.abs(lx) < l - Math.abs(lz)) nx = Math.sign(lx || 1) * w; else nz = Math.sign(lz || 1) * l; const x = e.x + c*nx + s*nz, z = e.z - s*nx + c*nz; if (geo.free(x, z, .38)) { ctx.walker.set(x, z, g.yaw, g.pitch); W.x = x; W.z = z; } return; } }
+  }
+
+  // ---- every frame
+  return (dt, now) => {
+    clock += dt; const f = ctx.focus, high = ctx.mode === 'fly' && camera.position.y > 420, range = high ? 1100 : 700, night = ctx.uniforms.uNight.value; camH = height(camera.position.x, camera.position.z);
+    camera.updateMatrixWorld(); frustum.setFromProjectionMatrix(pm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+    for (let i = queue.length - 1; i >= 0; i--) if ((queue[i][0] -= dt) <= 0) { const q = queue[i][1]; queue[i] = queue[queue.length-1]; queue.pop(); q(); }
+    const jump = Math.hypot(f.x - tick.x, f.z - tick.z) > 60 || !tick; if (jump) for (const r of R) scan(r, range); else for (let i = 0; i < 2; i++) scan(R[scanAt = (scanAt + 1) % R.length], range); tick = tick || { x: 0, z: 0 }; tick.x = f.x; tick.z = f.z;
+    for (let i = list.length - 1; i >= 0; i--) { const v = list[i]; if (Math.hypot(v.sec[0].x - f.x, v.sec[0].z - f.z) > range + 80 && ride?.v !== v && manual.v !== v) remove(v); else { v.wheel = ((v.wheel || 0) + v.v * dt / .48) % 6.28318; if (v === manual.v || v.abandoned) { if (v.abandoned && v.poles) manual.poles(v, dt); continue; } drive(v, dt); } }
+    push(); for (const p of all) p.begin(); people.stand.begin(); people.sit.begin(); aboard = 0; for (const v of list) draw(v); ctx.riders?.end();
+    if (!high) { people.update(dt, camera.position, seen, ctx.quality); for (const p of people.list) if (!p.h && Math.hypot(p.x - camera.position.x, p.z - camera.position.z) < 60) shade.put(p.x, p.y + .016, p.z, 0, .75, 1, .75); }
+    for (const p of all) p.end(); people.stand.end(); people.sit.end(); if (sign.n) { signUv.clearUpdateRanges(); signUv.addUpdateRange(0, sign.n * 4); signUv.needsUpdate = true; } shade.m.material.opacity = .62 - night * .3; beam.m.material.opacity = night * .3;
+    if ((peopleT += dt) > .3) { peopleT = 0; people.tend(f.x, f.z, camera.position.y < 130, crowd(ctx.time), seen); wires.update(f.x, f.z, camera.position.y > 260); stops.update(f.x, f.z, camera.position.y > 60, night, dt); }
+    if ((hudT += dt) > .4) { hudT = 0; text(); }
+  };
+}

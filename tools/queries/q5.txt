@@ -1,0 +1,1 @@
+[out:json][timeout:300][maxsize:1500000000];area["name"="Bologna"]["admin_level"="8"]["boundary"="administrative"]->.a;(way[barrier=city_wall](area.a);way[historic~"^(city_gate|citywalls|city_wall)$"](area.a);node[historic=city_gate](area.a);relation[historic~"^(city_gate|citywalls)$"](area.a);relation["boundary"="administrative"]["admin_level"="8"]["name"="Bologna"];);out geom;

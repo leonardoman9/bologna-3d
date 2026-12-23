@@ -1,0 +1,1 @@
+[out:json][timeout:300][maxsize:1000000000];area["name"="Bologna"]["admin_level"="8"]["boundary"="administrative"]->.a;(rel[route~"^(bus|trolleybus|tram|light_rail)$"](area.a);way[railway~"^(tram|construction|proposed|light_rail)$"](area.a);way["construction:railway"](area.a);way["proposed:railway"](area.a););out geom;

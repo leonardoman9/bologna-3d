@@ -1,0 +1,36 @@
+# Shared interfaces between layers
+
+A layer is `layers/x.js` exporting `async add(ctx)`, returning an optional `update(dt, now)`. Every layer below must work when any other optional one is missing (`ctx.x?.y`).
+
+**Available on ctx**
+- `scene, camera, renderer, THREE, uniforms.uNight` (0 day..1 night), `time` (hours), `setTime(h)`, `quality` (0 phone, 1 slow, 2 normal; may drop at run time), `touch`, `mode` ('walk'|'fly'), `focus` (Vector3 the detail is centred on).
+- `json(name)` fetches `data/name.json`. `tiles.ensure(x,z,r)`, `tiles.ready(x,z)`, `tiles.subs` (loaded 500 m tiles), `ctx.detail.push(function*(tile, group, entry){...})` builds per-tile detail: yield often; geometry in `group` is disposed automatically; set nothing global without `entry.off` cleanup. If you need `entry.off`, chain the existing one.
+- `geo`: `free(x,z,r)`, `move(x,z,dx,dz,r)`, `inBuilding`, `wallDistance`, `streetDistance`, `roads.near(x,z,r)` ({a,b,s}), `addPost`, `addWall`, `ceiling(x,z)`, `fronts` (whole facades; `walls` is street level only).
+- `player` {x, z, yaw, lift, speed}. `placePlayer(x,z,yaw)`, `look(yaw,pitch)`.
+- `movers` (lib/shared.js): register every moving thing within simulation range: `{x,z,yaw,hw,hl,vx,vz,kind:'car'|'moto'|'bike'|'bus'|'tram'|'ped', ref}`; call `movers.update(o)` after moving it, `remove` when gone; `near(x,z,r,out)` to look for obstacles.
+- `actions`: push a function returning `{label, dist, run}` or null; the nearest is offered on the E key and as a tap button (walk mode only).
+- `driver`: set to `{update(dt,input), leave(), key?(code)}` to take over the player (driving, riding). `input` = {x: right, y: forward, run, brake (Space), yaw, pitch (mouse look)}. In update move `ctx.player.x/z` and place the camera. `leave()` must set `ctx.driver = null` and call `placePlayer` on a free spot. E is not handled while driving: handle it with `ctx.actions`-independent `key('KeyE')`; controls passes only Shift/Space to `key`, and E goes to `ctx.driver.key` too.
+- `bus` events: emit/on. `'impact'` {x, z, r, vx, vz, mass, by}: something heavy hit this spot (props break, people jump or fall). `'eject'` {x, z, yaw, vx, vz}: a driver was thrown out (people layer shows it). `'horn'` {x, z}.
+- Real collisions emit `'crash'` {x, z, nx, nz, speed, kind, wall, post, vehicle, mass}; the destruction and audio layers use this to show local damage and play sound. `ctx.audio?.play(kind, intensity?, {x,z}?)` plays a short effect.
+
+**Provided by one layer for the others**
+- people: `ctx.people.spawn({x,z,yaw,seed?})` -> handle `{x, z, walkTo(x,z) -> Promise, setPose('stand'|'walk'|'sit'|'fall'), show(bool), remove()}`; at most a few hundred in total, returns null when full.
+- people: `ctx.people.hitByVehicle(person, vx, vz)` handles actual vehicle contact; `ctx.people.punch(yaw, pitch)` selects a visible person within arm's reach and returns whether the strike connected.
+- traffic: `ctx.signals.state(x,z,yaw)` -> 'green'|'amber'|'red'|null for a vehicle approaching at that spot; `ctx.signals.canWalk(x,z)` -> bool; `ctx.traffic.clearAhead` not needed: use movers.
+- effects: `ctx.lights.add({x,y,z,color,intensity,radius,night:true})` -> handle {x,y,z,intensity,on,setColor(c),remove()}: write x/y/z to move it. Optional: yaw + spread (radians) = beam, glow = halo size in metres (0 none).
+
+**Budgets** at quality 2 on a MacBook (60 fps at 2880x1800 must hold; today the city alone uses about half the frame): each layer at most 1.5 ms CPU per frame, 60 draw calls (instancing, merged geometry), 250k triangles, no allocation per frame, no per-frame shadow redraws of the whole city (`renderer.shadowMap.autoUpdate` is false; moving things use blob shadows). Hitches over 25 ms are bugs. Quality 0 and 1 must scale counts down.
+
+**Look:** warm, stylised, consistent with the existing shaders; no external assets, no libraries, no copyrighted logos; everything procedural. Plain ES modules, no bundling. Comments explain why, in English.
+
+# Terrain (hills)
+
+The terrain layer adds real elevation. Everybody else keeps working in flat coordinates: **y = height above the local ground**.
+- The vertex position of every mesh is lifted by the ground height at its world x/z inside the shared Three.js shader chunks (`project_vertex`, `worldpos_vertex`, shadows), and the camera is lifted the same way just before rendering. So layers must NOT add the elevation themselves.
+- Custom `ShaderMaterial`s must build their position with the standard chunks (`#include <common>`, `<begin_vertex>`, `<project_vertex>`, plus `<worldpos_vertex>` if needed) or they will float. Screen-space effects and the sky dome are exempt: set `material.userData.noTerrain = true`.
+- Long flat shapes (roads, lane lines, rails, wires, kerbs) need a vertex at least every 12 m or so to follow the slope; large polygons need interior points.
+- `ctx.geo.height(x, z)` gives the elevation in metres relative to Piazza Maggiore (0 until the terrain layer exists: call it as `ctx.geo.height?.(x, z) ?? 0`). Use it only for physics and tilt: car pitch and roll, uphill effort, tram and bus pitch.
+
+# Props
+`ctx.props.solidNear(x,z,r)` lists breakable things `{x,z,r,mass,hold,type,yaw}` (`hold` = momentum in kg m/s that breaks it); `ctx.props.seatsNear(x,z,r)` lists seats. Bus event `'propbreak'` {x,z,type,speed}.
+`ctx.props.hit(prop,vx,vz,power)` applies a collision impulse; `ctx.props.bikesNear(x,z,r)` returns bicycles still in racks and `ctx.props.takeBike(prop)` reserves one for conversion into a rideable vehicle.

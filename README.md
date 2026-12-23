@@ -1,0 +1,184 @@
+# Bologna in 3D
+
+Mappa 3D interattiva e procedurale dell'intera città di Bologna, costruita dai dati reali di OpenStreetMap e dal modello digitale del terreno della Regione Emilia-Romagna. Si cammina a livello stradale o si vola sopra i tetti, si cambia l'ora del giorno (ciclo giorno/notte di 10 minuti ciascuno), si entra nelle chiese e nei negozi, si guidano auto, moto, bici e mezzi pubblici.
+
+Tutto gira nel browser con **Three.js** (incluso in `vendor/`), senza build step, senza bundler e senza asset esterni a runtime: suoni e dati sono nella repo.
+
+---
+
+## Come lanciare
+
+Serve un browser moderno con WebGL 2 (Chrome, Edge, Safari, Firefox) e Python 3.
+
+```sh
+# dalla cartella del progetto
+python3 tools/serve.py --open
+```
+
+Si apre su `http://127.0.0.1:8017/`. Per usare un'altra porta:
+
+```sh
+PORT=8150 python3 tools/serve.py
+```
+
+Su macOS si può anche fare doppio clic su `start.command`.
+
+> **Nota:** aprire `index.html` direttamente con `file://` non funziona (i moduli ES e i `fetch` dei dati richiedono un server HTTP).
+
+Il primo caricamento scarica i dati locali (`data/`); non serve alcuna connessione a Internet.
+
+---
+
+## Comandi principali
+
+| Azione | Tasto / comando |
+| --- | --- |
+| Camminare | `W` `A` `S` `D` (o stick sinistro su touch) |
+| Correre / andare piano | `Shift` (o `Caps Lock` come interruttore) / `Ctrl` o `⌘` |
+| Saltare | `Space` |
+| Pugno | `Q` (o pulsante Punch su touch) |
+| Interagire (negozi, portali, mezzi, oggetti) | `E` (o tap sul pulsante azione) |
+| Borsa / inventario | `B` |
+| Telefono (Moviti, RideBolo) | `P` |
+| Mappa grande (volo) | `M` (o pulsante **Mappa** / `F`); in volo un clic mostra “Walk here” |
+| Menu, impostazioni, “Vai a” | `Esc` o pulsante **Menu** |
+| Guidare mezzi | `W`/`S` acceleratore e freno, `Space` freno a mano, `A`/`D` sterzo, `V` vista, `R` ripara / rimetti l'asta del filobus, `E` sali / scendi / salta fuori |
+| Bici: sprint | colpi rapidi di `Shift` o `W` mentre si pedala |
+| Chiudere pannelli o menu | `Esc` |
+
+Nel menu (Esc → **Impostazioni**) si regolano ora del giorno, suono, qualità grafica, **densità di veicoli e persone** (Bassa / Media / Alta / Elevata) e si apre la mappa. Le scelte di qualità e densità sono salvate in `localStorage`.
+
+---
+
+## Struttura del progetto
+
+```
+index.html, style.css      pagina unica, import map per Three.js
+main.js                    bootstrap: renderer, scena, ctx, caricamento ordinato dei layer
+layers/                    funzionalità della città (un modulo per layer)
+lib/                       librerie condivise (geometria, terreno, veicoli, persone, rete, ecc.)
+data/                      dati della città, del terreno, del traffico e dei pedoni
+sounds/                    campioni audio reali + CREDITS.txt
+vendor/                    Three.js e controlli (MIT)
+tools/                     server locale e script di generazione/aggiornamento dei dati
+CONTRACT.md                interfacce condivise tra i layer
+NOTES.md                   note su coordinate, dati, terreno e preferenze del progetto
+```
+
+### Come è fatto
+
+- **Nessun build step**: moduli ES nativi caricati dal browser; Three.js è mappato con una `importmap` su `vendor/three.module.js`.
+- **`ctx`** è l'oggetto condiviso creato in `main.js` (scena, camera, renderer, `geo`, `tiles`, `movers`, `bus`, `people`, `traffic`, `transit`, `audio`, ...). I layer vengono caricati in ordine: i successivi possono usare ciò che i precedenti registrano su `ctx`.
+- **Layer opzionali**: ogni file in `layers/` esporta `async add(ctx)` e può restituire una funzione `update(dt, now)`. Se un layer “vivo” fallisce, la mappa continua a funzionare.
+- **Tile e streaming**: `layers/stream.js` costruisce i dettagli dei tile da 500 m attorno a `ctx.focus` in piccoli _time slice_ e mostra la versione semplificata altrove (`data/t/` per il dettaglio, `data/far.json` per la città lontana).
+- **Terreno**: tutti i layer lavorano in coordinate piatte (`y` = altezza dal suolo locale); `lib/terrain.js` alza vertex shader e camera tramite gli shader chunk di Three.js. I materiali che non devono muoversi (celle, camera, particelle) impostano `material.userData.noTerrain = true`.
+- **Coordinate**: metri da Piazza Maggiore (44.4938, 11.3430); `x` = est, `z` = sud, `y` = su. `yaw 0` guarda a nord (`-z`). Dettagli in `NOTES.md`.
+- **Suoni**: registrazioni reali in `sounds/` (CC0 / pubblico dominio; vedi `sounds/CREDITS.txt`), riprodotte con Web Audio in `layers/audio.js`.
+- **Dati**: OpenStreetMap (ODbL) per edifici, strade, portici, alberi, fermate e rete; DTM 5×5 LiDAR della Regione Emilia-Romagna (CC BY 4.0) per le altezze. La scritta di credito in pagina (`© OpenStreetMap contributors`) va mantenuta.
+
+---
+
+## Come sviluppare
+
+### 1. Aggiungere o modificare un layer
+
+Leggi prima `CONTRACT.md`: descrive `ctx`, gli eventi (`ctx.bus`), i budget di prestazioni e lo stile (grafica procedurale, niente loghi o librerie esterne, commenti in inglese).
+
+Un layer minimo:
+
+```js
+// layers/esempio.js
+export async function add(ctx) {
+  // costruisce geometria/scene usando ctx.scene, ctx.geo, ctx.uniforms, ...
+  return (dt, now) => { /* aggiornamento per frame (opzionale) */ };
+}
+```
+
+Poi aggiungilo all'array `LAYERS` in `main.js` (l'ordine conta):
+
+```js
+['esempio', 'Loading example', 1],
+```
+
+Il terzo valore `1` indica un layer “vivo” opzionale: se fallisce viene saltato con un avviso in console.
+
+### 2. Provare in locale senza toccare la copia pubblicata
+
+Tieni una copia di lavoro separata e servila su una porta diversa:
+
+```sh
+rsync -a ~/bologna-3d/ /tmp/bologna-stage/
+cd /tmp/bologna-stage && PORT=8150 python3 tools/serve.py
+```
+
+Apri `http://127.0.0.1:8150/`, verifica la console (nessun errore) e poi allinea la copia pubblicata:
+
+```sh
+rsync -a /tmp/bologna-stage/ ~/bologna-3d/
+```
+
+### 3. Test automatici (opzionale, consigliato)
+
+Con [Playwright](https://playwright.dev/) e Chrome installati si può caricare la pagina in headless, pilotare la simulazione e fotografare il risultato:
+
+```js
+import { chromium } from 'playwright';
+const b = await chromium.launch({ channel: 'chrome', headless: true });
+const p = await b.newPage({ viewport: { width: 1280, height: 760 } });
+p.on('pageerror', e => console.log('PAGEERROR', e.message));
+p.on('console', m => m.type() === 'error' && console.log('ERR', m.text()));
+await p.goto('http://127.0.0.1:8150/');
+await p.waitForFunction(() => window.bologna && bologna.farReady, null, { timeout: 120000 });
+// bologna espone ctx (es. bologna.traffic, bologna.people, bologna.setTime(23) ...)
+await p.screenshot({ path: 'shot.png' });
+await b.close();
+```
+
+### 4. Rigenerare i dati (solo se servono nuovi dati OSM o del terreno)
+
+I dati già pronti sono in `data/`. Per ricostruirli servono i file grezzi:
+
+- Overpass: `tools/queries/q1..q7.txt` → salvare le risposte come `r1.json` … `r7.json` in una cartella `<osm>`.
+- DTM regionale: cartella `<dem>` con `f1..f4.tif`, `coarse.tif` e `r2.json` (vedi commenti in `tools/build-terrain.mjs`).
+
+Poi, dalla radice del progetto:
+
+```sh
+node --max-old-space-size=6000 tools/build-city.mjs <osm> data
+node --max-old-space-size=8000 tools/build-props.mjs <osm> data
+node --max-old-space-size=6000 tools/build-transit.mjs <osm> data
+node --max-old-space-size=6000 tools/build-roadgraph.mjs <osm> data
+node --max-old-space-size=4000 tools/build-crowd.mjs <osm> data
+node tools/build-terrain.mjs <dem> data
+node tools/build-navigation.mjs data
+node tools/build-terrain-detail.mjs <dem> data
+node tools/build-bikering.mjs data
+node tools/build-lamps.mjs <osm>/r6.json data
+```
+
+Alcuni dati richiedono patch idempotenti dopo la ricostruzione (servono a togliere edifici generici dove ci sono monumenti fatti a mano):
+
+```sh
+node tools/patch-montagnola.mjs data
+node tools/patch-scaravilli.mjs
+node tools/patch-cuore.mjs
+```
+
+Dopo ogni ricostruzione di `build-city`, ripetere `build-props`, `build-transit`, `build-roadgraph` e le patch. Dettagli in `NOTES.md`.
+
+### 5. Convenzioni
+
+- Nessuna dipendenza esterna oltre a Three.js in `vendor/`; nessuna risorsa remota a runtime.
+- Nomi e commenti del codice in inglese; stile leggero, orientato al frame rate (instancing, geometrie unite, niente allocazioni per frame).
+- Non usare il pointer lock su browser Firefox-based (Zen incluso): il mouse può bloccarsi a livello di sistema. `Esc` deve sempre liberare il mouse.
+- Le modifiche ai dati OSM devono restare compatibili con i test di caricamento: nessun errore in console, layer opzionali che degradano senza bloccare la mappa.
+
+---
+
+## Crediti e licenze
+
+- **Dati della città**: © collaboratori di OpenStreetMap, licenza [ODbL](https://www.openstreetmap.org/copyright).
+- **Terreno**: DTM 5×5 LiDAR della Regione Emilia-Romagna, CC BY 4.0.
+- **Three.js** e controlli: MIT (vedi `vendor/three-LICENSE`).
+- **Suoni**: campioni da freesound.org (CC0) e canto gregoriano di pubblico dominio da Internet Archive; elenco completo in `sounds/CREDITS.txt`.
+- Il codice del progetto è dell'autore; le licenze dei dati e degli asset sopra restano valide.

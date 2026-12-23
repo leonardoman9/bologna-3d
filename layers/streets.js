@@ -1,0 +1,158 @@
+import * as THREE from 'three';
+import { local } from '../lib/bridge-plan.js';
+import { propData } from '../lib/props-data.js';
+import { Paint, paintMaterial, TYPE } from '../lib/props-paint.js';
+import { SUB } from '../lib/tiles.js';
+import { inside } from '../lib/geo.js';
+const WIDTH = { motorway: 13, trunk: 11, primary: 9.5, secondary: 9, tertiary: 8.5, unclassified: 6, residential: 6, living_street: 5.5, pedestrian: 7, busway: 5, service: 4, track: 2.6, footway: 2.2, steps: 2.4, cycleway: 2, path: 1.5 };
+const ORDER = Object.keys(WIDTH).reverse(), FOOT = new Set(['footway', 'path', 'steps', 'cycleway', 'track', 'bridleway']);
+// aKind: 0 old-town paving, 1 asphalt, 2 stone slabs, 3 grass, 4 square, 5 footpath, 6 residential ground, 7 fields, 8 woods, 9 water, 10 railway, 11 bare ground, 12 sports court,
+// 13 cycle path, 14 pavement, 15 river pebbles, 16 kerb stone, 17 playground, 18 old-town pavement, 19 asphalt path, 20 the Crescentone
+const hash = (x, z, k = 0) => Math.abs(Math.sin(x * 12.9898 + z * 78.233 + k * 37.7) * 43758.5453) % 1;
+// Long straight pieces are cut every 12 m so that they can follow the ground once the terrain layer lifts it
+const STEP = 12, NEAR_CUT = () => 14, LAND_CUT = z => z > 300 ? 130 : 900;
+const cut = (line, step = STEP) => { const q = [line[0]]; for (let i = 1; i < line.length; i++) { const a = line[i-1], b = line[i], n = Math.ceil(Math.hypot(b[0]-a[0], b[1]-a[1]) / step); for (let j = 1; j < n; j++) q.push([a[0]+(b[0]-a[0])*j/n, a[1]+(b[1]-a[1])*j/n]); q.push(b); } return q; };
+// What lies on the Matteotti bridge is not painted on the tracks below it
+const onBridge = ([x, z]) => { const [u, w] = local(x, z); return u > 52 && u < 166 && Math.abs(w) < 14; };
+function offBridge(p) { if (!p.some((q, i) => i && (onBridge(q) || onBridge(p[i-1]) || onBridge([(q[0]+p[i-1][0])/2, (q[1]+p[i-1][1])/2])))) return [p]; const out = []; let run = []; for (const q of cut(p, 3)) { if (onBridge(q)) { if (run.length > 1) out.push(run); run = []; } else run.push(q); } if (run.length > 1) out.push(run); return out; }
+export class Flat {                                 // collects flat shapes at y = 0; uv = metres along, across, half width (0: use the map's own axes)
+  constructor() { this.pos = []; this.kind = []; this.uv = []; this.idx = []; }
+  v(x, z, k, a = 0, b = 0, w = 0) { this.pos.push(x, 0, z); this.kind.push(k); this.uv.push(a, b, w); return this.kind.length - 1; }
+  tri(a, b, c) { const p = this.pos, s = (p[b*3]-p[a*3])*(p[c*3+2]-p[a*3+2]) - (p[c*3]-p[a*3])*(p[b*3+2]-p[a*3+2]); if (Math.abs(s) > 1e-7) s < 0 ? this.idx.push(a, b, c) : this.idx.push(a, c, b); }   // always facing up
+  poly(rings, k, frame, max = NEAR_CUT) {
+    const t = THREE.ShapeUtils.triangulateShape(rings[0].map(p => new THREE.Vector2(...p)), rings.slice(1).map(h => h.map(p => new THREE.Vector2(...p))));
+    const put = (x, z) => frame ? this.v(x, z, k, ...frame([x, z])) : this.v(x, z, k), ids = rings.flat().map(p => put(p[0], p[1])), P = this.pos;
+    // Edges longer than max(z) are halved until short enough, so large areas can follow the hills. The rule looks only at the edge
+    // itself: two triangles sharing an edge always agree, and no cracks can open.
+    const mid = new Map(), half = (a, b) => { const x0 = P[a*3], z0 = P[a*3+2], x1 = P[b*3], z1 = P[b*3+2], z = (z0+z1)/2; if (Math.hypot(x1-x0, z1-z0) <= max(z)) return -1; const q = a < b ? a*4194304+b : b*4194304+a; let m = mid.get(q); if (m === undefined) mid.set(q, m = put((x0+x1)/2, z)); return m; };
+    const todo = t.map(([a, b, c]) => [ids[a], ids[c], ids[b]]); while (todo.length) { let [a, b, c] = todo.pop(); let ab = half(a, b), bc = half(b, c), ca = half(c, a);
+      if (ab < 0 && bc < 0 && ca < 0) { this.idx.push(a, b, c); continue; } if (ab >= 0 && bc >= 0 && ca >= 0) { todo.push([a, ab, ca], [ab, b, bc], [ca, bc, c], [ab, bc, ca]); continue; }
+      while (ab < 0 || (ca >= 0 && bc < 0)) [a, b, c, ab, bc, ca] = [b, c, a, bc, ca, ab];       // turn the triangle so that ab is cut, and bc too if two edges are
+      if (bc >= 0) todo.push([ab, b, bc], [a, ab, bc], [a, bc, c]); else todo.push([a, ab, c], [ab, b, c]); }
+  }
+  // A band along a line, l and r metres to each side, with filled bends and rounded ends so that pieces meet without gaps
+  ribbon(line0, l, r, k, cap = 5, bend = 3, step = STEP) {
+    const line = cut(line0, step);
+    const n = line.length, w = Math.max(l, r); let d = 0, pe = null, first = null, last = null;
+    for (let i = 1; i < n; i++) {
+      const a = line[i-1], b = line[i], L = Math.hypot(b[0]-a[0], b[1]-a[1]); if (L < 1e-3) continue; const ux = (b[0]-a[0])/L, uz = (b[1]-a[1])/L;
+      const j = this.v(a[0]+uz*l, a[1]-ux*l, k, d, -l, w); this.v(a[0]-uz*r, a[1]+ux*r, k, d, r, w); this.v(b[0]-uz*r, b[1]+ux*r, k, d+L, r, w); this.v(b[0]+uz*l, b[1]-ux*l, k, d+L, -l, w); this.tri(j, j+2, j+1); this.tri(j, j+3, j+2);
+      if (pe && bend) { const t = pe.ux*uz - pe.uz*ux, dot = pe.ux*ux + pe.uz*uz; if (Math.abs(t) > .03 || dot < 0) { const s = t > 0 ? -1 : 1, h = s < 0 ? l : r, c = this.v(a[0], a[1], k, d, 0, w), A0 = Math.atan2(pe.ux*s, -pe.uz*s); let da = Math.atan2(t, dot), q = s < 0 ? pe.j+3 : pe.j+2; for (let e = 1; e <= bend; e++) { const A = A0 + da*e/bend, o = this.v(a[0]+Math.cos(A)*h, a[1]+Math.sin(A)*h, k, d, s*h, w); this.tri(c, q, o); q = o; } } }
+      pe = { j, ux, uz }; if (!first) first = { p: a, ux: -ux, uz: -uz, d, l: r, r: l }; last = { p: b, ux, uz, d: d+L, l, r }; d += L;
+    }
+    if (cap && first) for (const e of [first, last]) { const f = Math.min(e.l, e.r) || w*.5, c = this.v(e.p[0], e.p[1], k, e.d, 0, w); let q = -1; for (let i = 0; i <= cap; i++) { const A = i/cap*Math.PI, x = Math.cos(A), y = Math.sin(A)*f, h = x > 0 ? x*e.r : x*e.l, o = this.v(e.p[0]-e.uz*h+e.ux*y, e.p[1]+e.ux*h+e.uz*y, k, e === first ? e.d-y : e.d+y, h, w); if (q >= 0) this.tri(c, q, o); q = o; } }
+  }
+  mesh(m, order) {
+    const g = new THREE.BufferGeometry(), n = this.kind.length, nor = new Int8Array(n * 4); for (let i = 1; i < n * 4; i += 4) nor[i] = 127;
+    g.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3)); g.setAttribute('aKind', new THREE.BufferAttribute(new Uint8Array(this.kind), 1)); g.setAttribute('aUv', new THREE.Float32BufferAttribute(this.uv, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 4, true)); g.setIndex(this.idx);
+    const o = new THREE.Mesh(g, m); o.renderOrder = order; o.receiveShadow = true; return o;
+  }
+}
+function groundMaterial() {
+  const m = new THREE.MeshLambertMaterial();
+  m.onBeforeCompile = s => {
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aKind; attribute vec3 aUv; varying float vK; varying vec2 vP; varying vec3 vU;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvK = aKind; vP = position.xz; vU = aUv;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+varying float vK; varying vec2 vP; varying vec3 vU;
+float h2(vec2 p){ p = fract(p*vec2(123.34,456.21)); p += dot(p,p+45.32); return fract(p.x*p.y); }
+float n2(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y); }
+vec3 slabs(vec3 c, vec2 p, vec2 sz, float amt){ float row=floor(p.y/sz.y); vec2 q=vec2(p.x/sz.x+.5*mod(row,2.),p.y/sz.y), f=abs(fract(q)-.5), w=fwidth(p)/sz;
+  float fade=clamp(1.3-max(w.x,w.y)*2.2,0.,1.); vec2 j=smoothstep(.5-.018/sz-w,vec2(.5),f); float t=h2(floor(q));
+  return c*(1.+fade*((t-.5)*amt + (t>.93?-.16:0.) - max(j.x,j.y)*.34)); }
+vec3 pebbles(vec3 c, vec2 p, float sz){ vec2 q=p/sz, i=floor(q), f=fract(q); if(max(fwidth(q.x),fwidth(q.y))>.78) return c*.86; float d=9., id=0.; for(int y=-1;y<2;y++) for(int x=-1;x<2;x++){ vec2 g=vec2(float(x),float(y)); float h=h2(i+g); vec2 o=g+.5+(vec2(h,fract(h*57.))-.5)*.55-f; float e=dot(o,o); if(e<d){ d=e; id=fract(h*91.); } }
+  float w=max(fwidth(q.x),fwidth(q.y)), fade=clamp(1.4-w*1.8,0.,1.); return c*mix(.86,(.62+.5*smoothstep(.42,.05,d))*(.78+.44*id),fade); }
+float crack(vec2 p){ vec2 q=p*.55+vec2(n2(p*1.3)+n2(p*6.)*.25,n2(p*1.3+7.)+n2(p*6.+3.)*.25)*.8; float w=fwidth(p.x)+fwidth(p.y), v=n2(q)-.5, d=abs(v)/max(fwidth(v),1e-5)*w; return smoothstep(.016+w*.7,.004,d)*smoothstep(.55,.75,n2(p*.09+31.))*clamp(1.2-w*9.,0.,1.); }`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+{ float k=floor(vK+.5); vec2 r=mat2(.978,-.206,.206,.978)*vP; bool own=vU.z>.01; vec2 q=own?vU.xy:r; float big=n2(vP*.13), px=fwidth(vP.x)+fwidth(vP.y), sm=px<1.5?n2(vP*1.7):.5; vec3 c;   // px: metres of ground under one pixel; detail finer than that is not worth computing
+
+  if(k<.5) c=slabs(vec3(.30,.265,.225),r,vec2(.22,.14),.35);
+  else if(k<1.5) { float g=px<.017?(h2(floor(r*70.))*.5+h2(floor(r*31.))*.5)*clamp(1.2-px*70.,0.,1.):0.; c=vec3(.128,.126,.125)*(.84+.18*sm+.22*g); c*=.9+.25*n2(vP*.35+9.);
+    if(own){ float e=vU.z-abs(vU.y); c=mix(c,vec3(.205,.19,.165),smoothstep(.75,.0,e)*(.35+.45*sm)); float t=abs(abs(vU.y)-vU.z*.5); c*=1.-.10*smoothstep(.55,.15,abs(t-.75)); if(px<.13) c*=1.-.38*crack(vP); } }
+  else if(k<2.5) { c=slabs(vec3(.33,.30,.265),q,vec2(.62,.32),.3); if(own) c*=.86+.14*smoothstep(0.,1.1,vU.z-abs(vU.y)); }
+  else if(k<3.5) { float g=px<.037?n2(r*18.)*clamp(1.2-px*32.,0.,1.):0.; c=mix(vec3(.085,.15,.035),vec3(.17,.225,.07),sm*.5+big*.35+g*.18); if(px<.016) c*=1.+.38*(n2(r*vec2(46.,31.))-.5)*clamp(1.2-px*75.,0.,1.); c=mix(c,vec3(.24,.20,.11),smoothstep(.62,1.05,n2(vP*.31+4.)*.8+g*.2+sm*.15)*.7); }
+  else if(k<4.5) c=slabs(vec3(.44,.37,.315),r,vec2(.95,.48),.22);
+  else if(k<5.5) c=slabs(vec3(.36,.32,.27),q,vec2(.4,.4),.2);
+  else if(k<6.5) c=mix(vec3(.30,.285,.25),vec3(.20,.235,.12),smoothstep(.35,.7,n2(vP*.045)))*(.9+.2*sm);
+  else if(k<7.5) { float f=h2(floor(vP/vec2(170.,110.))); c=mix(vec3(.30,.29,.14),vec3(.17,.24,.08),f)*(.9+.2*sm); }
+  else if(k<8.5) c=mix(vec3(.06,.11,.03),vec3(.11,.16,.05),sm);
+  else if(k<9.5) c=mix(vec3(.09,.17,.18),vec3(.13,.22,.22),n2(vP*.5));
+  else if(k<10.5) c=vec3(.24,.21,.185)*(.75+.5*n2(vP*3.));
+  else if(k<11.5) c=vec3(.36,.325,.265)*(.80+.2*sm+.25*n2(r*13.)*clamp(1.2-(fwidth(vP.x)+fwidth(vP.y))*24.,0.,1.));
+  else if(k<12.5) c=vec3(.36,.17,.11);
+  else if(k<13.5) c=vec3(.27,.105,.075)*(.85+.25*sm);
+  else if(k<14.5) c=slabs(vec3(.30,.29,.27),q,vec2(.5,.5),.12)*(.92+.14*sm);
+  else if(k<15.5) c=pebbles(vec3(.345,.32,.285),r,.125);
+  else if(k<16.5) { c=vec3(.47,.45,.415)*(.88+.2*sm); if(own){ float e=vU.z-abs(vU.y), j=abs(fract(vU.x)-.5), w=fwidth(vU.x); c*=1.-.35*smoothstep(.485-w,.5,j)*clamp(1.-w*3.,0.,1.); c*=mix(.42,1.,smoothstep(.20,.13,e)); } }   // the inner strip is the shaded face of the stone
+  else if(k<17.5) c=mix(vec3(.42,.13,.08),vec3(.10,.22,.33),step(.5,fract(floor(r.x/3.+n2(r*.2)*2.)*.5)))*(.9+.2*sm);
+  else if(k<18.5) c=slabs(vec3(.39,.36,.32),q,vec2(.8,.4),.2);
+  else if(k<19.5) c=vec3(.20,.195,.185)*(.85+.25*sm+.12*n2(vP*17.));
+  else if(k>21.5) c=vec3(.62,.60,.56);
+  else if(k>20.5) { float x=abs(vU.y), wx=fwidth(vU.y), wy=fwidth(vU.x); float st=px<.05?h2(floor(vP*19.)):.5, near=clamp(1.3-wy*2.2,0.,1.); c=vec3(.235,.21,.19)*(.62+.55*st*clamp(1.3-px*18.,0.,1.)+.27*(1.-clamp(1.3-px*18.,0.,1.))+.25*sm); c=mix(c,c*vec3(.92,.72,.58),smoothstep(1.1,.6,x)*.6);      // ballast, brown with rust along the rails
+    float t=abs(fract(vU.x/.6)-.5)*.6, tie=smoothstep(.13+wy,.13-wy,t)*step(x,1.25)*near; c=mix(c,vec3(.40,.385,.355)*(.8+.3*h2(floor(vec2(vU.x/.6,3.)))),tie); float fast=smoothstep(.16+wx,.16-wx,abs(x-.7525))*tie; c=mix(c,vec3(.12,.10,.09),fast*.8);
+    float r2=smoothstep(.075+wx,.075-wx,abs(x-.7525)), r1=smoothstep(.034+wx,.034-wx,abs(x-.7525)); c=mix(c,vec3(.16,.095,.06),r2*min(1.,.15/wx)); c=mix(c,vec3(.60,.61,.63),r1*min(1.,.07/wx+.12)); if (vU.z<.0) discard; }
+  else { vec2 a=abs(vU.xy)-vec2(30.,21.); float e=-max(a.x,a.y); vec2 g=abs(mod(vU.xy+vec2(5.,5.25),vec2(10.,10.5))-vec2(5.,5.25)); float band=step(min(g.x,g.y),.55); c=slabs(mix(vec3(.46,.31,.265),vec3(.44,.425,.40),max(band,step(e,1.7))),vU.xy,vec2(1.05,.55),.2);
+    float w=fwidth(e); c=mix(c,vec3(.52,.49,.45),smoothstep(.42+w,.42,e)); c*=mix(.35,1.,smoothstep(.05,.07+w,e)); }
+  diffuseColor.rgb=c*(.85+.3*big); }`);
+  };
+  return m;
+}
+export async function add(ctx) {
+  const { scene, data } = ctx, m = groundMaterial(), pm = paintMaterial(), pd = propData(ctx), late = [];
+  // Everything lies at y = 0 and is painted in renderOrder without writing depth, so overlaps can never flicker:
+  // base plane -14, land cover -12, footpaths -10, city-wide roads -8, squares, pavements and kerbs -7.8, detailed roads -7, special paving -6, road paint -5.
+  m.depthWrite = false; ctx.groundMaterial = m; ctx.deckMaterial = groundMaterial(); ctx.deckMaterial.depthWrite = false; ctx.deckMaterial.defines = { ON_DECK: 1 };
+  const base = new Flat(), grid = [-30000]; for (let i = -12000; i <= 12000; i += 200) grid.push(i); grid.push(30000);
+  { const n = grid.length; for (const z of grid) for (const x of grid) base.v(x, z, 7); for (let j = 1; j < n; j++) for (let i = 1; i < n; i++) { const a = (j-1)*n+i-1; base.idx.push(a, a+n, a+n+1, a, a+n+1, a+1); } }
+  const land = new Flat(); for (const l of data.land) l.w ? land.ribbon(l.p[0], l.w/2, l.w/2, l.k, 5, 2, 40) : land.poly(l.p, l.k, null, LAND_CUT);
+  const track = new Flat(); for (const [k, w, ...c] of data.roads) if (k === 10) { const p = []; for (let i = 0; i < c.length; i += 2) p.push([c[i], c[i+1]]); track.ribbon(p, 1.75, 1.75, 21, 0, 1, 12); }      // sleepers and rails on the ballast
+  const roads = new Flat(); for (const [k, w, ...c] of data.roads) { const p = []; for (let i = 0; i < c.length; i += 2) p.push([c[i], c[i+1]]); for (const q of k === 10 ? [p] : offBridge(p)) roads.ribbon(q, w/2, w/2, k, w > 5 ? 3 : 0, w > 5 ? 2 : 1, p[0][1] > 300 ? 40 : 400); }
+  for (const f of [land, roads]) f.uv.fill(0);         // far shapes use the map's axes
+  for (const [f, o] of [[base, -14], [land, -12], [roads, -8], [track, -7.95]]) { const q = f.mesh(m, o); q.frustumCulled = false; scene.add(q); }
+  data.land = data.roads = null;
+  const stone = s => s.k === 'pedestrian' || /sett|paving|cobble|stone/.test(s.s || ''), loose = /gravel|ground|dirt|compacted|unpaved|grass|earth|sand/;
+  const wd = s => Math.min(s.w || (s.link ? 6 : WIDTH[s.k]) || 4, 16), foot = s => s.k === 'cycleway' ? 13 : s.k === 'path' || s.k === 'track' || loose.test(s.s || '') ? 11 : s.s === 'asphalt' ? 19 : 5;
+  const rel = (a, ox, oz) => { const p = []; for (let i = 1; i < a.length; i += 2) p.push([ox + a[i]/10, oz + a[i+1]/10]); return p; };
+  // Pavements, roads and paint of one tile. P is its extra data, or null when there is none
+  function* pave(k, t, g, P) {
+    const [ti, tj] = k.split(',').map(Number), ox = ti*SUB, oz = tj*SUB, ok = P && P.n === t.s.length, side = new Flat(), top = new Flat(), over = new Flat(), paint = new Paint(), ring = ctx.city.ring;
+    const squares = t.a.filter(a => a.k === 'square' || a.k === 'pedestrian'); for (const a of squares) side.poly(a.p, 4); yield;
+    const cars = t.s.flatMap((s, i) => { const e = ok && P.r[i] || null, q = offBridge(s.p); return q.length === 1 && q[0] === s.p ? [{ s, i, e }] : q.map(p => ({ s: { ...s, p }, i, e })); }).filter(q => !q.s.cov && !q.s.br && !FOOT.has(q.s.k)).sort((a, b) => ORDER.indexOf(a.s.k) - ORDER.indexOf(b.s.k));
+    for (const q of cars) q.w = (q.e ? q.e[0]/10 : wd(q.s))/2;
+    let n = 0; for (const { s, e, w } of cars) if (e && (e[1] || e[2])) { side.ribbon(s.p, w + (e[1] ? e[1]/10 : .05), w + (e[2] ? e[2]/10 : .05), inside(...s.p[0], ring) ? 18 : 14, 5, 3); if (++n % 40 === 0) yield; }
+    for (const { s, e, w } of cars) if (e && (e[1] || e[2])) { side.ribbon(s.p, w + (e[1] ? .3 : .05), w + (e[2] ? .3 : .05), 16, 5, 3); if (++n % 40 === 0) yield; } yield;
+    if (P) for (const a of P.g) { const p = rel(a, ox, oz); if (a[0] === 20) { const [A, B, , D] = p, cx = (A[0]+p[2][0])/2, cz = (A[1]+p[2][1])/2, L = Math.hypot(B[0]-A[0], B[1]-A[1]), M = Math.hypot(D[0]-A[0], D[1]-A[1]), u = [(B[0]-A[0])/L, (B[1]-A[1])/L], v = [(D[0]-A[0])/M, (D[1]-A[1])/M]; over.poly([p], 20, q => [(q[0]-cx)*u[0]+(q[1]-cz)*u[1], (q[0]-cx)*v[0]+(q[1]-cz)*v[1], 1]); } else (a[0] === 15 || a[0] === 18 ? over : side).poly([p], a[0]); }
+    yield;
+    for (const { s, w } of cars) {
+      if (s.k === 'pedestrian' && squares.length) {      // a walking street that crosses a square is already paved
+        let run = []; const flush = () => { if (run.length > 1) top.ribbon(run, w, w, 2); run = []; };
+        const q = cut(s.p, 3); for (let i = 1; i < q.length; i++) { const x = (q[i][0]+q[i-1][0])/2, z = (q[i][1]+q[i-1][1])/2; if (squares.some(a => inside(x, z, a.p[0]))) { flush(); continue; } if (!run.length) run.push(q[i-1]); run.push(q[i]); } flush();
+      } else top.ribbon(s.p, w, w, stone(s) ? 2 : loose.test(s.s || '') ? 11 : 1);
+      if (++n % 40 === 0) yield;
+    }
+    yield; for (const { s, w } of cars) wear(s, w, paint); yield;
+    if (P) for (let i = 0; i < P.m.length; i += 6) { if (!onBridge([ox + P.m[i+2]/100, oz + P.m[i+3]/100])) paint.add(P.m[i], P.m[i+1], ox + P.m[i+2]/100, oz + P.m[i+3]/100, ox + P.m[i+4]/100, oz + P.m[i+5]/100, P.m[i] === TYPE.zebra ? P.m[i+1]/20 : undefined); if (i % 6000 === 5994) yield; }
+    yield; const add = (f, mt, o) => { if (f.idx.length) g.add(f.mesh(mt, o)); }; add(side, m, -7.8); yield; add(top, m, -7); add(over, m, -6); yield; add(paint, pm, -5); g.updateMatrixWorld(); yield;
+  }
+  // Manholes, gutter drains and repairs: placed by a fixed rule from the position, so they are always the same
+  function wear(s, w, paint) {
+    if (w < 2.4 || s.k === 'motorway') return; const soft = !stone(s);
+    for (let i = 1; i < s.p.length; i++) { const a = s.p[i-1], b = s.p[i], L = Math.hypot(b[0]-a[0], b[1]-a[1]); if (L < 6) continue; const ux = (b[0]-a[0])/L, uz = (b[1]-a[1])/L;
+      const at = (d, v, len, f) => f(a[0]+ux*(d-len/2)-uz*v, a[1]+uz*(d-len/2)+ux*v, a[0]+ux*(d+len/2)-uz*v, a[1]+uz*(d+len/2)+ux*v);
+      for (let d = 3 + hash(a[0], a[1])*12; d < L-2; d += 21) { const h = hash(a[0]+d, a[1]);
+        if (h < .7) at(d, (hash(d, a[1])-.5)*w, .72, (...q) => paint.add(TYPE.manhole, 0, ...q));
+        if (s.k !== 'pedestrian') for (const v of [-1, 1]) if (hash(a[0]+d, a[1], v) < .6) at(d+5, v*(w-.32), .5, (...q) => paint.add(TYPE.drain, 0, ...q));
+        if (soft && h > .5) { const l = 1.2 + hash(a[0], d, 2)*5; if (d+8+l < L) at(d+8, (hash(a[1], d, 3)-.5)*w, l, (...q) => paint.add(TYPE.patch, 0, ...q, .4 + hash(d, a[0], 4)*.7)); } } }
+  }
+  ctx.detail.push(function* (t, g, e) {
+    const low = new Flat(), k = keyOf(t); for (const s of t.s) if (!s.cov && !s.br && FOOT.has(s.k)) { const w = wd(s)/2; for (const p of offBridge(s.p)) low.ribbon(p, w, w, foot(s), 3, 2); }
+    yield; for (const a of t.a) if (a.k !== 'square' && a.k !== 'pedestrian') low.poly(a.p, 5); yield; if (low.idx.length) g.add(low.mesh(m, -10)); yield;
+    const P = pd.get(k); if (P !== undefined) yield* pave(k, t, g, P);
+    else pd.load(pd.fileOf(k)).then(() => { if (ctx.nearTiles && (!ctx.nearTiles.has(k) || ctx.nearTiles.get(k) === e)) late.push({ k, e, it: pave(k, t, g, pd.get(k)) }); });
+  });
+  const keyOf = t => { for (const [k, v] of ctx.tiles.subs) if (v === t) return k; };
+  pd.load('0_0'); pd.load('-1_0'); pd.load('-1_-1'); pd.load('0_-1');
+  let tick = 0; return dt => {
+    if ((tick += dt) > .3) { tick = 0; pd.ahead(ctx.focus.x, ctx.focus.z, 620); }
+    if (!late.length) return; const t0 = performance.now(); while (late.length && performance.now() - t0 < 3) { const j = late[0]; if (ctx.nearTiles.get(j.k) !== j.e || j.it.next().done) late.shift(); }
+  };
+}

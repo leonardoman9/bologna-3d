@@ -1,0 +1,121 @@
+import * as THREE from 'three';
+import { at, local } from '../lib/bridge-plan.js';
+import { field, Splats, paintFar, paintStill, paintNear } from '../lib/lights.js';
+import { lampModels, glowPoints } from '../lib/lights-models.js';
+// Night in the city: street lamps (posts, lit streets, glitter from afar), the shared lights of other layers, the clock.
+const WARM = [1, .73, .44], SODIUM = [1, .44, .12], STRIDE = 7, CELL = 250;
+// per lamp type: head distance from the post along the arm, brightness, reach
+const TYPE = [{ arm: 1.7, k: 1, R: 26 }, { arm: .62, k: .8, R: 15 }, { arm: 0, k: 1, R: 22 }, { arm: 0, k: .6, R: 15 }, { arm: 1.5, k: 1.25, R: 28 }];
+// Flood-lit monuments: x, z, radius, height
+const FLOODS = [[299, -51, 19, 75], [16, 70, 44, 42], [-27, -52, 9, 8], [42, -60, 16, 45], [-1046, 365, 14, 14], [140, -1142, 16, 15], [201, -1118, 14, 14], [1137, 416, 14, 16], [419, 918, 14, 14], [-1253, -605, 14, 15], [-1202, -372, 13, 12], [-771, -949, 14, 15], [1066, -514, 14, 9], [770, -925, 14, 9], [-494, -59, 11, 12], [689, -47, 11, 12], [540, -207, 30, 45], [336, -66, 22, 45], [4, -221, 34, 45], [59, -188, 9, 60], [139, -245, 9, 55], [107, -155, 9, 55]];
+// Big squares have projectors on the roofs around them: x, height, z, reach, brightness
+const AREAS = [[-8, 15, 6, 62, .38], [-22, 14, -45, 40, .32], [-1, 12, 45, 45, .3], [262, 14, -55, 40, .3]];
+
+export async function add(ctx) {
+  const { scene, camera, renderer, geo, uniforms } = ctx;
+  clockUI(ctx);
+  // ---- shared lights: ctx.lights.add({x, y, z, color, intensity, radius, night}) -> handle. Move a light by writing
+  // handle.x/y/z. Optional: yaw + spread (radians) make a beam such as a headlight, glow = size of the halo in metres (0 none), on = false switches off.
+  const list = [], tint = new THREE.Color();
+  ctx.lights = { add(o) {
+    tint.set(o.color ?? '#ffc48a'); const h = { x: o.x, y: o.y ?? 1, z: o.z, intensity: o.intensity ?? 1, radius: o.radius ?? 10, night: o.night ?? true, yaw: o.yaw ?? 0, spread: o.spread ?? 0, glow: o.glow ?? 1, on: o.on ?? true, r: tint.r, g: tint.g, b: tint.b, i: list.length,
+      setColor(c) { tint.set(c); h.r = tint.r; h.g = tint.g; h.b = tint.b; },
+      remove() { if (h.i < 0) return; const last = list.pop(); if (last !== h) { list[h.i] = last; last.i = h.i; } h.i = -1; } };
+    list.push(h); return h; }, list };
+
+  const MAX = ctx.touch ? 256 : 1024, moving = new Splats(MAX), movingGlow = glowPoints(MAX, uniforms.uNight); scene.add(movingGlow.mesh);
+
+  // ---- street lamps
+  let lamps = [], n = 0, still = null, glow = null, models = null; const cells = new Map(), hx = [], hy = [], hz = [], fallen = new Map(), falling = new Set();
+  // On the Matteotti bridge the lamps stand between roadway and cycle path
+  try { lamps = (await ctx.json('lamps')).lamps; n = lamps.length / STRIDE; for (let j = 0; j < lamps.length; j += STRIDE) { const [u, w] = local(lamps[j+1]/10, lamps[j+2]/10); if (u > 5 && u < 210 && w < -10 && w > -15) { const q = at(u, -10.58); lamps[j+1] = q[0]*10; lamps[j+2] = q[1]*10; } } } catch (e) { console.warn('street lamps', e.message); }
+  if (n) {
+    still = new Splats(n + AREAS.length); glow = glowPoints(n, uniforms.uNight);
+    for (let i = 0; i < n; i++) {
+      const j = i * STRIDE, T = TYPE[lamps[j] & 7], orange = lamps[j] > 7, x = lamps[j+1] / 10, z = lamps[j+2] / 10, yaw = lamps[j+3] / 64 * Math.PI * 2, y = lamps[j+4] / 10 + (geo.roadFloor?.(x, z) || 0), c = orange ? SODIUM : WARM;
+      const v = Math.abs(Math.sin(i * 12.9898) * 43758.5) % 1, k = T.k * (.85 + .3 * v), g = c[1] * (.92 + .16 * v), b = c[2] * (.8 + .5 * v);   // no two lamps are quite the same
+      hx[i] = x - Math.sin(yaw) * T.arm; hz[i] = z - Math.cos(yaw) * T.arm; hy[i] = y;
+      still.push(hx[i], y, hz[i], T.R, c[0] * k, g * k, b * k); glow.push(hx[i], y - .1, hz[i], T.k, c[0], g, b, v);
+      const key = `${Math.floor(x / CELL)},${Math.floor(z / CELL)}`, q = cells.get(key); q ? q[1] = i + 1 : cells.set(key, [i, i + 1]);
+    }
+    for (const [x, y, z, R, k] of AREAS) still.push(x, y, z, R, k, k * .74, k * .47);
+    still.upload(); glow.upload(); scene.add(glow.mesh); models = lampModels(scene, uniforms.uNight);
+  }
+  // Light spilling out of the lit porticoes onto the pavement, one soft patch every second arch, computed as tiles load
+  const spill = new Splats(6000), spills = new Map(), posts = new Set(); let spillStale = false;
+  function porticoes(k, t) {
+    const a = []; for (const b of t.b) b.p.forEach((r, ri) => { const w = b.w[ri]; for (let i = 0; i < r.length; i++) { if (w[i] !== '1') continue; const p = r[i], q = r[(i+1)%r.length], dx = q[0]-p[0], dz = q[1]-p[1], L = Math.hypot(dx, dz), m = Math.round(L / 7.4); for (let s = 0; s < m; s++) { const f = (s+.5)/m; a.push(p[0]+dx*f+dz/L*.6, p[1]+dz*f-dx/L*.6); } } });
+    spills.set(k, a);
+    if (posts.has(k)) return; posts.add(k); const [i, j] = k.split(',').map(Number);          // posts stop people, wall lanterns and hung lamps do not
+    for (let c = 0; c < 4; c++) { const q = cells.get(`${i*2 + (c&1)},${j*2 + (c>>1)}`); if (q) for (let s = q[0]; s < q[1]; s++) { const t = lamps[s*STRIDE] & 7; if (t === 0 || t > 2) { const x=lamps[s*STRIDE+1]/10,z=lamps[s*STRIDE+2]/10; const p={x,z,r:.1,lamp:s}; geo.posts.add(x-.1,z-.1,x+.1,z+.1,p); } } }
+  }
+  const f = new THREE.Vector3(); let farDone = false, X = 1e9, Z = 0, S = 0, had = false, scan = 0, mx = 1e9, mz = 0, fx = 1e9, fz = 0;
+  const near = FLOODS.map(q => ({ q, d: 0 }));
+  function floods() { for (const o of near) o.d = Math.hypot(o.q[0] - camera.position.x, o.q[1] - camera.position.z) - o.q[3] * 8; near.sort((a, b) => a.d - b.d); for (let i = 0; i < 8; i++) { const q = near[i].q, o = (i >> 2) * 16 + (i & 3); field.flood[o] = q[0]; field.flood[o+4] = q[1]; field.flood[o+8] = 1 / (q[2] * q[2]); field.flood[o+12] = 2.2 / q[3]; } }
+  function stand() {                             // posts and lanterns around the player
+    const p = ctx.focus, high = ctx.mode === 'fly' && camera.position.y > 260, R = [90, 160, 260][ctx.quality] ?? 260; models.begin();
+    if (!high) for (let i = Math.floor((p.x-R)/CELL); i <= Math.floor((p.x+R)/CELL); i++) for (let j = Math.floor((p.z-R)/CELL); j <= Math.floor((p.z+R)/CELL); j++) { const q = cells.get(`${i},${j}`); if (!q) continue;
+      for (let s = q[0]; s < q[1]; s++) { const o = s*STRIDE, x = lamps[o+1]/10, z = lamps[o+2]/10; if ((x-p.x)**2 + (z-p.z)**2 < R*R) models.put(lamps[o] & 7, x, z, lamps[o+3]/64*Math.PI*2, lamps[o+4]/10, lamps[o+5]/10, lamps[o+6]/10, fallen.get(s), geo.roadFloor?.(x, z) || 0); } }
+    models.end();
+  }
+  ctx.bus.on('crash', e => {
+    const post=e.post, i=post?.lamp;
+    if (i===undefined || fallen.has(i) || e.speed*e.mass < 4200 || !still || !glow) return;
+    const h=lamps[i*STRIDE+4]/10, yaw=Math.atan2(-e.nx,-e.nz); let tilt=1.48;
+    if (geo.inBuilding(post.x-e.nx*h*.7,post.z-e.nz*h*.7)) tilt=.55;
+    fallen.set(i,{yaw,tilt:.05,to:tilt,w:.8+Math.min(3,e.speed*.12),y:0});falling.add(i);post.r=-99;ctx.fx?.sparks(post.x,.3,post.z,-e.nx,-e.nz,12,5);ctx.audio?.play?.('snap',.9,post);
+    still.col.array.fill(0,i*4,i*4+3);still.upload();const info=glow.mesh.geometry.getAttribute('info');info.array.fill(0,i*4,i*4+3);info.needsUpdate=true;
+    S=0;farDone=false;mx=1e9;ctx.shadowsDirty=true;
+    ctx.bus.emit('propbreak',{x:post.x,z:post.z,type:'lamp',speed:e.speed});
+  });
+  ctx.lights.fallen=fallen;
+  // a lamp post that was hit goes over like a tree: slowly at first, then faster, with a bounce
+  const topple = dt => { for (const i of falling) { const q = fallen.get(i); q.w += 4.2 * Math.sin(Math.max(.1, q.tilt)) * dt; q.tilt += q.w * dt; if (q.tilt >= q.to) { q.tilt = q.to; if (q.w > 1.2) { if (!q.down) { q.down = true; ctx.audio?.play?.('crash', .6, { x: lamps[i*STRIDE+1]/10, z: lamps[i*STRIDE+2]/10 }); } q.w *= -.2; } else falling.delete(i); } q.y = q.to > 1 ? .12 * Math.min(1, q.tilt) : 0; } if (models) stand(); };
+  return dt => {
+    if (falling.size) topple(Math.min(dt, .05));
+    const night = uniforms.uNight.value, on = THREE.MathUtils.smoothstep(night, .3, .75), p = ctx.focus;
+    const up = ctx.mode === 'walk' ? 0 : camera.position.y; field.a[3] = on * 4 * (1 + Math.min(1.6, up / 700)); field.b[3] = on * 1;   // seen from high up the pools shrink to nothing, so they get brighter
+    if (models && (Math.hypot(p.x - mx, p.z - mz) > 15 || (scan += dt) > 1)) { if (Math.hypot(p.x - mx, p.z - mz) > 15) { mx = p.x; mz = p.z; stand(); } scan = 0; }
+    for (const [k, t] of ctx.tiles.subs) if (!spills.has(k)) { porticoes(k, t); spillStale = true; break; }       // one tile per frame
+    const pr = renderer.getPixelRatio() * innerHeight / 2 / Math.tan(camera.fov * Math.PI / 360);
+    if (glow) { glow.mesh.visible = night > .2; glow.scale(pr, renderer.getPixelRatio()); } movingGlow.scale(pr, renderer.getPixelRatio());
+    if (Math.hypot(camera.position.x - fx, camera.position.z - fz) > 60) { fx = camera.position.x; fz = camera.position.z; floods(); }
+    // The sharp light map covers what the camera looks at and is repainted only when that moves away
+    if (on > 0 && still) {
+      if (!farDone) { farDone = true; paintFar(renderer, [still]); }
+      const h = ctx.mode === 'walk' ? 0 : camera.position.y, size = h < 140 ? 640 : h < 320 ? 1280 : 2560, q = size / 16; camera.getWorldDirection(f).setY(0).normalize();
+      const cx = (ctx.mode === 'walk' ? camera.position.x : p.x) + f.x * size * .2, cz = (ctx.mode === 'walk' ? camera.position.z : p.z) + f.z * size * .2;
+      if (size !== S || Math.hypot(cx - X, cz - Z) > size * .1 || (spillStale && scan === 0)) {
+        X = Math.round(cx / q) * q; Z = Math.round(cz / q) * q; S = size; spillStale = false; had = true;
+        spill.n = 0; for (const [k, a] of spills) { const c = k.indexOf(','), i = +k.slice(0, c) * 500, j = +k.slice(c + 1) * 500; if (i > X + S/2 || i + 500 < X - S/2 || j > Z + S/2 || j + 500 < Z - S/2) continue; for (let s = 0; s < a.length; s += 2) spill.push(a[s], 3, a[s+1], 7, .22, .13, .06); }
+        spill.upload(); paintStill(renderer, [still, spill], X, Z, S);
+      }
+    }
+    // Lights of the other layers, painted on top on every frame because they move
+    moving.n = 0; movingGlow.n = 0; const c = camera.position, reach = S / 2;
+    for (let i = 0; i < list.length; i++) { const h = list[i]; if (!h.on) continue; const k = h.night ? on : 1; if (k <= 0) continue;
+      if (on > 0 && Math.abs(h.x - X) < reach + h.radius && Math.abs(h.z - Z) < reach + h.radius) moving.push(h.x, h.y, h.z, h.radius, h.r * h.intensity, h.g * h.intensity, h.b * h.intensity, h.spread ? Math.cos(h.spread) : 0, -Math.sin(h.yaw), -Math.cos(h.yaw));
+      if (h.glow > 0 && Math.abs(h.x - c.x) + Math.abs(h.z - c.z) < 2500) movingGlow.push(h.x, h.y, h.z, h.glow * k, h.r, h.g, h.b, 2); }
+    movingGlow.upload(); movingGlow.mesh.visible = movingGlow.n > 0;
+    if (on > 0 && (had || moving.n)) { had = moving.n > 0; moving.upload(); paintNear(renderer, moving); }
+  };
+}
+
+// The clock follows the city's time and still belongs to the user's hand
+function clockUI(ctx) {
+  const time = document.getElementById('time'), hour = document.getElementById('hour'), box = document.getElementById('clock'); if (!time || !box) return;
+  time.min = 0; time.max = 24; time.step = .05;
+  const css = document.createElement('style'); css.textContent = '#play { width: 40px; min-width: 40px; padding: 0; display: grid; place-items: center; } #play svg { width: 16px; height: 16px; fill: currentColor; } #tools { gap: 6px; } @media (max-width: 640px) { #tools #play { order: 1; padding: 0; } #clock { flex: 1 1 60% !important; } }'; document.head.append(css);
+  const b = document.createElement('button'); b.id = 'play'; b.type = 'button'; box.before(b);
+  const icon = () => { const p = ctx.clock.playing; b.innerHTML = p ? '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2h4v12H3zM9 2h4v12H9z"/></svg>' : '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1.5v13L14 8z"/></svg>'; b.title = p ? 'Stop time' : 'Let time pass'; b.setAttribute('aria-label', b.title); shown = p; };
+  let shown = null, held = false, idle = 0, last = -1; b.addEventListener('click', () => { ctx.clock.playing = !ctx.clock.playing; icon(); }); icon();
+  // While the thumb is held (or was just moved with the arrow keys) the clock waits, so it never pulls away from the hand
+  time.addEventListener('pointerdown', () => { held = true; }); for (const n of ['pointerup', 'pointercancel', 'blur']) addEventListener(n, () => { held = false; });
+  time.addEventListener('input', () => { idle = performance.now(); });
+  const refresh = () => {
+    const hold = ctx.clock.held = held || performance.now() - idle < 700; if (ctx.clock.playing !== shown) icon(); if (hold) return;
+    const m = Math.floor(ctx.time * 12 + 1e-6); if (m === last && Math.abs(+time.value - ctx.time) < .1) return; last = m;     // the label moves in steps of five minutes, as when dragging
+    time.value = ctx.time; hour.textContent = `${String(Math.floor(m / 12) % 24).padStart(2, '0')}:${String(m % 12 * 5).padStart(2, '0')}`; time.setAttribute('aria-valuetext', hour.textContent);
+  };
+  setInterval(refresh, 100);
+}

@@ -1,0 +1,1 @@
+[out:json][timeout:300][maxsize:1500000000];area["name"="Bologna"]["admin_level"="8"]["boundary"="administrative"]->.a;(node[natural=tree](area.a);way[natural=tree_row](area.a););out geom;

@@ -1,0 +1,105 @@
+// Circular minimap in the corner: clear streets with names, squares, buildings, the route and buses/trams.
+// Heading-up: whatever the camera looks at is up, on foot and in vehicles; the N travels round the rim.
+// To turn on every frame at almost no cost, the city is painted once, north up, into a picture larger than the circle; each frame
+// only turns and slides that picture, and draws names, route, vehicles and N on top. It is painted again after some 45 m.
+// Everything is drawn from the city tiles that are already loaded for collisions, so it costs no extra data.
+import { Sprites, STREET } from '../lib/map-sprites.js';
+export async function add(ctx) {
+  const css = document.createElement('style');
+  css.textContent = `#minimap { position: fixed; left: 16px; bottom: calc(44px + env(safe-area-inset-bottom)); width: 188px; height: 188px; border-radius: 50%; overflow: hidden; z-index: 2; pointer-events: none; box-shadow: 0 3px 16px #2b1d1650, inset 0 0 0 2px #fffaf1cc; background: #e7dcc8; }
+  #minimap canvas { width: 100%; height: 100%; display: block; }
+  #minimap-info { position: fixed; left: 16px; bottom: calc(240px + env(safe-area-inset-bottom)); z-index: 2; padding: 3px 8px; border-radius: 6px; background: #2b1d16b3; color: #fff8ee; font-size: 12px; line-height: 1.3; pointer-events: none; white-space: nowrap; }
+  #minimap-info[hidden] { display: none; }
+  @media (max-width: 640px) { #minimap { width: 132px; height: 132px; left: 10px; bottom: calc(158px + env(safe-area-inset-bottom)); } #minimap-info { left: 10px; bottom: calc(296px + env(safe-area-inset-bottom)); } }
+  @media (max-height: 560px) and (min-width: 641px) { #minimap { width: 138px; height: 138px; left: 16px; bottom: 40px; } }`;
+  document.head.append(css);
+  const box = document.createElement('div'); box.id = 'minimap'; box.setAttribute('aria-hidden', 'true');
+  const cv = document.createElement('canvas');
+  box.append(cv); document.body.append(box);
+  const info = document.createElement('div'); info.id = 'minimap-info'; info.hidden = true; document.body.append(info);
+  const g = cv.getContext('2d');
+  let W = 0, H = 0, DPR = 1; const S = new Sprites(), bcv = document.createElement('canvas'), b = bcv.getContext('2d'), base = { ok: false, x: 0, z: 0, k: 1, key: '' };
+  const resize = () => { const r = box.getBoundingClientRect(); DPR = Math.min(2, devicePixelRatio || 1); W = Math.max(1, Math.round(r.width * DPR)); H = Math.max(1, Math.round(r.height * DPR)); if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; } };
+  addEventListener('resize', () => { resize(); S.reset(DPR); base.ok = false; });
+
+  // Cached vector paths per tile (world coordinates in metres): buildings, squares, streets and street-name anchors.
+  const cache = new Map(), TILE = 500;
+  const ROAD = { primary: 2, secondary: 2, tertiary: 2, residential: 1, unclassified: 1, living_street: 1, pedestrian: 1, service: 1, busway: 2 };
+  const widthFor = k => k === 2 ? 12 : k === 1 ? 7 : 2.4;
+  function pathsFor(key, t) {
+    let p = cache.get(key); if (p) return p;
+    const buildings = new Path2D(), squares = new Path2D(), roads = [new Path2D(), new Path2D(), new Path2D()], labels = [];
+    for (const b of t.b) { for (const ring of b.p) { ring.forEach((q, i) => i ? buildings.lineTo(q[0], q[1]) : buildings.moveTo(q[0], q[1])); buildings.closePath(); } }
+    for (const a of t.a) for (const ring of a.p) { ring.forEach((q, i) => i ? squares.lineTo(q[0], q[1]) : squares.moveTo(q[0], q[1])); squares.closePath(); }
+    for (const s of t.s) { const cls = s.cov ? 2 : /^(footway|path|steps|cycleway|track)$/.test(s.k) ? 2 : (ROAD[s.k] || 1) - 1, path = roads[cls];
+      s.p.forEach((q, i) => i ? path.lineTo(q[0], q[1]) : path.moveTo(q[0], q[1]));
+      if (s.n && s.p.length > 1 && cls < 2) { let bi = 0, bl = 0; for (let i = 1; i < s.p.length; i++) { const L = Math.hypot(s.p[i][0] - s.p[i-1][0], s.p[i][1] - s.p[i-1][1]); if (L > bl) { bl = L; bi = i; } } if (bl > 12) { const a = s.p[bi-1], b = s.p[bi]; labels.push({ n: s.n, x: (a[0] + b[0]) / 2, z: (a[1] + b[1]) / 2, dx: (b[0] - a[0]) / bl, dz: (b[1] - a[1]) / bl, rank: cls === 0 ? 2 : 1 }); } }
+    }
+    p = { buildings, squares, roads, labels }; cache.set(key, p); return p;
+  }
+  const WALK = 155, RIDE = 210, SPARE = 65, EXT = RIDE + SPARE;                       // metres shown on foot and in a vehicle; extra strip painted around
+  function around(x, z) { const out = []; for (const [key, t] of ctx.tiles.subs) { const [i, j] = key.split(',').map(Number); if (Math.abs((i + .5) * TILE - x) < EXT + TILE / 2 && Math.abs((j + .5) * TILE - z) < EXT + TILE / 2) out.push([key, t]); } return out; }
+  function paint(px, pz, tiles, key) {       // the city, north up
+    const k = W / 2 / WALK * 1.15, size = Math.ceil(EXT * 2 * k); if (bcv.width !== size) bcv.width = bcv.height = size; Object.assign(base, { ok: true, x: px, z: pz, k, key });
+    b.setTransform(1, 0, 0, 1, 0, 0); b.fillStyle = '#e7dcc8'; b.fillRect(0, 0, size, size); b.setTransform(k, 0, 0, k, size / 2 - px * k, size / 2 - pz * k); b.lineJoin = b.lineCap = 'round';
+    const paths = tiles.map(([key, t]) => pathsFor(key, t));
+    // squares, buildings, then roads with a darker casing so the carriageway stands out clearly
+    b.fillStyle = '#d9c9ae'; for (const p of paths) b.fill(p.squares);
+    b.fillStyle = '#b49f88'; for (const p of paths) b.fill(p.buildings, 'evenodd');
+    b.strokeStyle = '#b9a88f'; b.lineWidth = 2.2; b.setLineDash([4, 3.5]); for (const p of paths) b.stroke(p.roads[2]); b.setLineDash([]);
+    b.strokeStyle = '#a89680'; for (let cls = 0; cls < 2; cls++) { b.lineWidth = widthFor(cls === 0 ? 1 : 2) + 3; for (const p of paths) b.stroke(p.roads[cls]); }
+    b.strokeStyle = '#f7f0e2'; b.lineWidth = widthFor(1); for (const p of paths) b.stroke(p.roads[1]);
+    b.strokeStyle = '#fffaf0'; b.lineWidth = widthFor(2); for (const p of paths) b.stroke(p.roads[0]);
+  }
+  // Street names: chosen four times a second, those already there first. Distances from the centre do not change when the map turns,
+  // so turning on the spot never makes a name appear or vanish.
+  const STYLE = 'street4', FS = STREET[4]; let names = [], routePath = null, routeOf = null;
+  function choose(tiles, px, pz, k, R) {
+    const taken = [], room = (l, m) => { const x = (l.x - px) * k, y = (l.z - pz) * k, d = Math.hypot(x, y); if ((Math.abs(x * l.dz - y * l.dx) < 15 * DPR - m && Math.abs(x * l.dx + y * l.dz) < l.r + 8 * DPR - m) || d + l.r > R - 3 * DPR + m || taken.some(q => Math.hypot(q.sx - x, q.sy - y) < (q.r + l.r) * .78 - m)) return false; l.sx = x; l.sy = y; taken.push(l); return true; };
+    for (const l of names) l.on = l.on && room(l, 5 * DPR);
+    const cand = []; for (const [key, t] of tiles) for (const l of pathsFor(key, t).labels) { const d = Math.hypot(l.x - px, l.z - pz); if (d * k < R && !names.some(q => q.src === l && q.on)) cand.push({ l, d }); }
+    cand.sort((a, c) => (c.l.rank - a.l.rank) || (a.d - c.d));
+    for (const { l } of cand) { if (taken.length >= 7) break; const old = names.find(q => q.src === l), n = old || { src: l, text: l.n, x: l.x, z: l.z, dx: l.dx, dz: l.dz, r: Math.max(S.width(l.n, STYLE) * .5, FS * 1.2) * DPR + 2, a: 0, flip: null }; if (taken.some(q => q.text === n.text) || !room(n, 0)) continue; n.on = true; if (!old) names.push(n); }
+    names = names.filter(n => n.on || n.a > 0);
+  }
+  let slow = 1, range = WALK, tiles = [], shown = null;
+  return dt => {
+    const walk = ctx.mode === 'walk'; if (walk !== shown) { shown = walk; box.style.display = walk ? '' : 'none'; info.hidden = true; slow = 1; if (walk) { resize(); if (S.ss < DPR * 1.5) S.reset(DPR); } } if (!walk) return;
+    slow += dt; const often = slow > .25; if (often) slow = 0;
+    if (often) { const nav = ctx.nav, rt = nav?.route; let text = ''; if (nav?.waypoint && nav.status) text = nav.status; else if (rt?.points?.length && nav.waypoint) { const km = (rt.distance / 1000).toFixed(2).replace('.', ','), mins = Math.max(1, Math.round(rt.time / 60)), mode = { walk: 'A piedi', bike: 'Bici', car: 'Auto' }[rt.mode]; text = `${mode ? mode + ' · ' : ''}${km} km · ~${mins} min`; } if (info.textContent !== text) info.textContent = text; info.hidden = !text; }
+    if (W < 8 || H < 8) { resize(); if (W < 8 || H < 8) return; }
+    const px = ctx.player.x, pz = ctx.player.z, R = W / 2, goal = ctx.driver ? RIDE : WALK; range += (goal - range) * (1 - Math.exp(-dt * 5)); if (Math.abs(goal - range) < .1) range = goal; const k = R / range;
+    // Heading of the camera of this very frame: the gaze on foot, the driving or passenger view in a vehicle
+    const e = ctx.camera.matrixWorld.elements; ctx.camera.updateMatrixWorld(); const fl = Math.hypot(e[8], e[10]), c = fl > 1e-4 ? e[10] / fl : 1, s = fl > 1e-4 ? e[8] / fl : 0;     // cosine and sine of the yaw
+    if (often || !base.ok) tiles = around(px, pz);
+    const far = Math.max(Math.abs(px - base.x), Math.abs(pz - base.z)) > 45; if (often || far || !base.ok) { if (far) tiles = around(px, pz); const key = tiles.map(t => t[0]).join('|'); if (far || !base.ok || (key !== base.key && often)) paint(px, pz, tiles, key); }
+    if (often) choose(tiles, px, pz, R / goal, R);
+    g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.fillStyle = '#e7dcc8'; g.fillRect(0, 0, W, H);      // the box itself cuts the circle
+    // World -> screen: slide the player to the centre, turn so that the gaze points up
+    const world = () => g.setTransform(k * c, k * s, -k * s, k * c, R - k * (c * px - s * pz), R - k * (s * px + c * pz));
+    world(); const half = bcv.width / 2 / base.k; g.drawImage(bcv, base.x - half, base.z - half, half * 2, half * 2);
+    const nav = ctx.nav, pts = nav?.route?.points; if (pts?.length) {
+      if (routeOf !== pts) { routeOf = pts; routePath = new Path2D(); pts.forEach((p, i) => i ? routePath.lineTo(p[0], p[1]) : routePath.moveTo(p[0], p[1])); }
+      g.lineJoin = g.lineCap = 'round'; g.strokeStyle = '#fff8ee'; g.lineWidth = 8.5 / k; g.stroke(routePath); g.strokeStyle = '#1f7aff'; g.lineWidth = 5.2 / k; g.stroke(routePath);
+    }
+    if (nav?.waypoint) { const w = nav.waypoint; g.beginPath(); g.arc(w.x, w.z, 5.5 / k, 0, Math.PI * 2); g.fillStyle = '#e03a2f'; g.fill(); g.lineWidth = 2 / k; g.strokeStyle = '#fff8ee'; g.stroke(); }
+    // buses and trams around the player
+    if (ctx.transit?.list) for (const v of ctx.transit.list) { const e = v.sec[0]; if (Math.hypot(e.x - px, e.z - pz) > range - 4) continue;
+      const tram = v.r.type.tram; g.fillStyle = tram ? (v.r.line.ref === 'Verde' ? '#2f8f46' : '#c8202a') : '#c07a22';
+      g.beginPath(); g.arc(e.x, e.z, tram ? 4.2 : 3.2, 0, Math.PI * 2); g.fill(); g.lineWidth = 1; g.strokeStyle = '#fff8ee'; g.stroke(); }
+    // street names lie along their street but are never upside down: past the vertical they fade, turn round and come back
+    S.frame(2); for (const l of names) {
+      const ux = l.dx * c - l.dz * s, uy = l.dx * s + l.dz * c; if (l.flip === null) l.flip = ux < 0; const q = l.flip ? -1 : 1, wrong = ux * q < -.3, spr = S.get(STYLE, l.text); if (!spr) continue;
+      l.a = l.on && !wrong ? Math.min(1, l.a + dt / .2) : Math.max(0, l.a - dt / .15); if (wrong && l.a <= 0) l.flip = !l.flip; if (l.a <= 0) continue;
+      const x = (l.x - px) * k, y = (l.z - pz) * k; g.globalAlpha = l.a; g.setTransform(ux * q * DPR, uy * q * DPR, -uy * q * DPR, ux * q * DPR, R + x * c - y * s, R + x * s + y * c); g.drawImage(spr.c, spr.x, spr.y, spr.w, spr.h);
+    }
+    // the player: always in the centre, always pointing up
+    g.globalAlpha = 1; g.setTransform(1, 0, 0, 1, R, R);
+    const cone = g.createRadialGradient(0, 0, 2, 0, 0, R * .55); cone.addColorStop(0, '#a8432a55'); cone.addColorStop(1, '#a8432a00'); g.fillStyle = cone; g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, R * .55, -Math.PI / 2 - .48, -Math.PI / 2 + .48); g.closePath(); g.fill();
+    const size = Math.max(6, R * .095); g.beginPath(); g.moveTo(0, -size * 1.25); g.lineTo(size * .82, size * .9); g.lineTo(0, size * .48); g.lineTo(-size * .82, size * .9); g.closePath(); g.fillStyle = '#a8432a'; g.strokeStyle = '#fff8ee'; g.lineWidth = Math.max(1.2, DPR * 1.1); g.lineJoin = 'miter'; g.fill(); g.stroke();
+    // soft inner rim, and north where it really is
+    g.strokeStyle = '#2b1d1630'; g.lineWidth = 2 * DPR; g.beginPath(); g.arc(0, 0, R - DPR, 0, Math.PI * 2); g.stroke();
+    const nr = R - 11 * DPR; g.beginPath(); g.arc(s * nr, -c * nr, 8 * DPR, 0, Math.PI * 2); g.fillStyle = '#fffaf1ee'; g.fill(); g.lineWidth = DPR; g.strokeStyle = '#a8432a'; g.stroke();
+    g.font = `700 ${11 * DPR}px "Helvetica Neue",Arial,sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#a8432a'; g.fillText('N', s * nr, -c * nr + .5 * DPR);
+  };
+}
