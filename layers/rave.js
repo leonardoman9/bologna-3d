@@ -147,7 +147,7 @@ export async function add(ctx) {
     if (clock <= 0) { clock = .5; if (!live && night && d < NEAR && ctx.tiles.ready?.(C[0], C[1]) !== false) start(); else if (live && (!night || d > FAR)) stop(); }
     if (!live) return;
     level = music?.tick?.() || 0; beat = music?.time || beat + dt; ledT -= dt;
-    for (const c of crowd) { if (!c.p.on) continue; dance(c, beat); if (c.kind < 3) c.p.y = Math.max(0, Math.sin(Math.PI*((beat*BPM/60 + c.off) % 1)))*.045*c.amp; }
+    for (const c of crowd) { if (!c.p.on || c.p.home) continue; dance(c, beat); if (c.kind < 3) c.p.y = Math.max(0, Math.sin(Math.PI*((beat*BPM/60 + c.off) % 1)))*.045*c.amp; }
     visuals(beat);
   };
 }
