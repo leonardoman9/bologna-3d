@@ -58,17 +58,33 @@ export async function add(ctx) {
   const fwd = new THREE.Vector3(), lamps = []; let near0 = 46, solidT = 0, graphT = 0;
   const draw = (v, x, z, yaw, two) => {
     const p = cam.position, dx = x - p.x, dz = z - p.z, d = Math.sqrt(dx*dx + dz*dz + p.y*p.y); if (d > 14 && dx*fwd.x + dz*fwd.z < -(p.y + 9)) return; if (d > 30 && (dx*fwd.x + dz*fwd.z) < d * tight - p.y - 8) return;
+    if (v !== driving.v && !(v.flags & ON.DRIVER) && v.flags) v.flags &= ~(ON.LIGHTS | ON.BRAKE);      // nobody at the wheel: lamps off
     const lod = d < near0 * (v.t.two ? .7 : 1) ? 0 : 1; if (!lod) shown++; fleet.put(v, lod, x, (v.y || 0) + (ctx.geo.roadFloor?.(x,z) || 0), z, yaw); if (v.act) v.act(d); else if (v.flags & ON.DRIVER && !v.slot) { riders.put(v, d, clock); if (!v.t.two && d < 34 && v.look % 4 === 1 && v !== driving.v) riders.passenger(v, d); }
     fleet.quad(fleet.sh, x, .025 + (ctx.geo.roadFloor?.(x,z) || 0), z, yaw, v.t.hw + .32, v.t.hl + .28, shade); if (night > .05 && v.flags) glow(v, x, z, yaw, d);
   };
-  const glow = (v, x, z, yaw, d) => {        // lamps at night: halos everywhere, a pool of light on the road for the closer ones
-    if (!(v.flags & (ON.LIGHTS | ON.BRAKE))) return; const s = Math.sin(yaw), c = Math.cos(yaw), t = v.t, f = v.flags; if (frontLights(v) && f & ON.LIGHTS && d < 130 && t.kind !== 'bike') fleet.quad(fleet.beam, x - s * (t.hl + 6.8), .04, z - c * (t.hl + 6.8), yaw, t.two ? 2.6 : 4.4, 7.4, night * .34);
+  const at = [0, 0, 0];
+  const glow = (v, x, z, yaw, d) => {        // lamps at night: halos on the lenses, a pool of light on the road ahead of the closer ones
+    if (!(v.flags & (ON.LIGHTS | ON.BRAKE)) || !fleet.last) return; const s = Math.sin(yaw), c = Math.cos(yaw), t = v.t, f = v.flags, one = t.head.length < 2;
+    // the pool starts at the lamps and follows the road (the terrain shader drapes it); a broken lamp takes its half with it
+    if (f & ON.LIGHTS && d < 130 && t.kind !== 'bike' && Math.abs(v.rollS || 0) < .6) {
+      const l = !one && frontLights(v, -1), r = !one && frontLights(v, 1), half = one ? frontLights(v) : l !== r;
+      if (l || r || half) { const nose = -t.head[0][2], len = 6.5, side = one || !half ? 0 : (r ? 1 : -1) * t.head[1][0], ahead = nose + len - .2;
+        fleet.quad(fleet.beam, x - s * ahead + c * side, .04 + (ctx.geo.roadFloor?.(x,z) || 0), z - c * ahead - s * side, yaw, t.two ? 1.5 : half ? 2 : 3, len, night * (t.two ? .26 : .3)); }
+    }
     const p = cam.position, toward = ((p.x - x) * -s + (p.z - z) * -c) / (d || 1), size = Math.min(1, .3 + d * .008); if (d > 260) return;
-    for (let q = t.two ? 0 : -1; q <= 1; q += 2) { const lx = q * t.lampX; if (frontLights(v, q) && f & ON.LIGHTS && toward > -.1) fleet.halo(x - s * (t.hl + .03) + c * lx, t.lampY + (ctx.geo.roadFloor?.(x,z)||0), z - c * (t.hl + .03) - s * lx, size * (t.kind === 'bike' ? .5 : 1), 1, .9, .7, night * Math.min(1, toward * 1.4 + .15) * .8); if (rearLights(v, q) && toward < .1) fleet.halo(x + s * (t.hl + .03) + c * lx, t.tailY + (ctx.geo.roadFloor?.(x,z)||0), z + c * (t.hl + .03) - s * lx, size * .7, 1, .07, .04, night * (f & ON.BRAKE ? .95 : .4)); if (t.two) break; }
+    if (f & ON.LIGHTS && toward > -.1) for (const q of t.head) if (frontLights(v, Math.sign(q[0]))) { fleet.lamp(q, -.03, at); fleet.halo(at[0], at[1], at[2], size * (t.two ? .5 : .85), 1, .9, .7, night * Math.min(1, toward * 1.4 + .15) * .8); }
+    if (toward < .1) for (const q of t.tail) if (rearLights(v, Math.sign(q[0]))) { fleet.lamp(q, .03, at); fleet.halo(at[0], at[1], at[2], size * (t.two ? .4 : .6), 1, .07, .04, night * (f & ON.BRAKE ? .95 : .4)); }
   };
   let clock = 0, shown = 0, shade = .5, night = 0, tight = 0;
-  // the player's own lamps may become real lights if the effects layer offers any
-  let own = null; const ownLight = () => { const v = driving.v, on = v && frontLights(v) && v.flags & ON.LIGHTS && ctx.lights; if (on && !own) { own = ctx.lights.add({ x: v.x, y: 1.6, z: v.z, color: '#ffe2b0', intensity: 1.2, radius: 16, night: true, move: true }); } if (!on && own) { own.remove?.(); own = null; } if (own) { own.x = v.x - Math.sin(v.yaw) * (v.hl + 4); own.z = v.z - Math.cos(v.yaw) * (v.hl + 4); } };
+  // The player's own headlamps also light walls and people: a beam (no halo, the lenses have theirs) from the nose
+  let own = null; const ownLight = () => {
+    const v = driving.v, t = v?.t, on = v && v.flags & ON.LIGHTS && ctx.lights && frontLights(v) && Math.abs(v.rollS || 0) < .6;
+    if (!on) { if (own) { own.remove(); own = null; } return; }
+    own ||= ctx.lights.add({ x: v.x, y: .7, z: v.z, color: '#ffe2b0', radius: t.kind === 'bike' ? 9 : 20, spread: .45, night: true });
+    const q = t.head[0], s = Math.sin(v.yaw), c = Math.cos(v.yaw), ahead = -q[2] - .2;
+    own.x = v.x - s * ahead; own.z = v.z - c * ahead; own.y = q[1] + (ctx.geo.roadFloor?.(v.x, v.z) || 0); own.yaw = v.yaw;
+    own.intensity = t.kind === 'bike' ? .7 : t.two || frontLights(v, -1) && frontLights(v, 1) ? 1.6 : .8;
+  };
 
   // a walker cannot pass through cars: step aside, along walls if need be
   const body = { x: 0, z: 0, yaw: 0, hw: .3, hl: .3 }, near = [], hitO = { d: 0, nx: 0, nz: 0, x: 0, z: 0 };
