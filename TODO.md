@@ -49,7 +49,8 @@ Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/b
 
 - [ ] B4: San Petronio — organo volante, più realistico, fedeli preti/frati/suore, illuminazione interni in generale; La Scuderia vera con barista e clienti.
 - [ ] B6: tossicodipendenti nei vicoli, senzatetto con coperte sotto i portici, materassi (non splatter).
-- [ ] B7: Fiera di Santa Lucia ai Servi uguale al vero; albero di Natale in mezzo alla strada da togliere; dislivello portico Servi invertito (verificare foto).
+- [ ] B7: Fiera di Santa Lucia ai Servi uguale al vero; dislivello portico Servi invertito (verificare foto).
+- [ ] **Colonne di Via dei Servi** (portico/Fiera): sono ancora sospese nell'aria, vanno appoggiate a terra. (Albero di Natale non più volante: ok. Base Due Torri e persona in strada a Piazza Verdi: risolti.)
 - [ ] B9: altezze LiDAR; Mazzini (elevazione); Autostazione interni.
 - [ ] Locali vegani: iniziare da Zen Vegan, Via Mascarella 76a, poi altri.
 - [ ] Graffiti Piazza Verdi: falce e martello + striscioni “Free Palestine” (come foto reali; NON sul memoriale della Shoah).
