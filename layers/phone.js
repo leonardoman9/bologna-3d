@@ -2,11 +2,15 @@
 import { fitMap, mountPhoneMap } from '../lib/phone-map.js';
 export async function add(ctx) {
   const css = document.createElement('style'); css.textContent = `
-#phone { position: fixed; inset: 0; z-index: 5; display: grid; place-items: center; background: #14100cd0; padding: 14px; }
+#phone { position: fixed; top: 0; right: 0; height: 100%; max-width: 100vw; z-index: 5; display: flex; align-items: center; padding: 12px max(14px, env(safe-area-inset-right)) 12px 0; pointer-events: none; }
 #phone[hidden] { display: none; }
-#phone-frame { width: min(376px, 94vw); height: min(744px, 92vh); background: #141518; border-radius: 46px; padding: 11px; box-shadow: 0 24px 70px #000a, 0 0 0 2px #3a3d42 inset, 0 0 0 5px #0c0d0f; display: flex; }
+body.phone-open #quickhelp { opacity: 0; pointer-events: none; }
+#phone-frame { pointer-events: auto; width: min(376px, calc(100vw - 28px)); height: min(744px, calc(100vh - 24px)); height: min(744px, calc(100dvh - 24px)); background: #141518; border-radius: 46px; padding: 11px; box-shadow: 0 24px 70px #000a, 0 0 0 2px #3a3d42 inset, 0 0 0 5px #0c0d0f; display: flex; }
 #phone-screen { flex: 1 1 auto; min-width: 0; border-radius: 36px; overflow: hidden; background: #f4efe6; display: flex; flex-direction: column; position: relative; }
-#phone-status { flex: 0 0 auto; display: flex; justify-content: space-between; align-items: center; padding: 10px 22px 4px; font-size: 12px; font-weight: 700; color: #33261d; letter-spacing: .02em; }
+#phone-status { flex: 0 0 auto; display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 12px 4px 22px; font-size: 12px; font-weight: 700; color: #33261d; letter-spacing: .02em; }
+#phone-sig { display: flex; align-items: center; gap: 4px; }
+#phone-close { flex: 0 0 auto; width: 28px; height: 28px; min-height: 0; padding: 0; border-radius: 50%; background: #e8dcc9; color: #2b1d16; font-size: 19px; line-height: 1; display: grid; place-items: center; }
+#phone-close:hover { background: #dccbb2; }
 #phone-app { flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; scrollbar-width: none; position: relative; }
 #phone-app::-webkit-scrollbar { display: none; }
 #phone-bar { flex: 0 0 auto; height: 18px; display: grid; place-items: center; } #phone-bar::after { content: ''; width: 112px; height: 4px; border-radius: 3px; background: #2b1d16a0; }
@@ -49,14 +53,15 @@ export async function add(ctx) {
 .p-mapwrap { padding: 8px 12px 4px; } .p-stoplist { padding: 0 12px 12px; display: flex; flex-direction: column; }
 .p-stopline { display: flex; align-items: center; gap: 10px; padding: 7px 4px; font-size: 13.5px; border-bottom: 1px solid #e6dac8; } .p-stopline i { flex: 0 0 auto; width: 20px; height: 20px; border-radius: 50%; background: #e8dcc9; color: #5c4a3c; font-style: normal; font-size: 10.5px; font-weight: 700; display: grid; place-items: center; } .p-stopline:first-child i, .p-stopline:last-child i { background: #2b1d16; color: #fff8ee; }
 .p-tag { display: inline-block; font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 6px; background: #e8dcc9; color: #5c4a3c; }
-@media (max-width: 640px) { #phone { padding: 6px; } #phone-frame { border-radius: 36px; padding: 8px; height: min(760px, 94vh); } #phone-screen { border-radius: 29px; } }
-@media (max-height: 560px) { #phone-frame { height: 96vh; border-radius: 30px; padding: 7px; } #phone-screen { border-radius: 24px; } }`;
+@media (max-width: 640px) { #phone { padding: 8px max(8px, env(safe-area-inset-right)) 8px 0; } #phone-frame { border-radius: 36px; padding: 8px; width: clamp(240px, 78vw, 340px); height: min(740px, calc(100vh - 16px)); height: min(740px, calc(100dvh - 16px)); } #phone-screen { border-radius: 29px; } }
+@media (max-height: 560px) { #phone { padding-top: 6px; padding-bottom: 6px; } #phone-frame { height: calc(100vh - 12px); height: calc(100dvh - 12px); border-radius: 30px; padding: 7px; } #phone-screen { border-radius: 24px; } }`;
   document.head.append(css);
   const tools = document.getElementById('tools'), btn = document.createElement('button'); btn.id = 'phone-btn'; btn.textContent = 'Phone'; btn.title = 'Telefono (P)'; btn.setAttribute('aria-haspopup', 'dialog'); tools?.append(btn);
   const el = document.createElement('div'); el.id = 'phone'; el.hidden = true;
-  el.innerHTML = `<div id="phone-frame" role="dialog" aria-modal="true" aria-label="Telefono"><div id="phone-screen"><div id="phone-status"><span id="phone-clock">--:--</span><span>▮▮▮ 5G</span></div><div id="phone-app"></div><div id="phone-bar"></div></div></div>`;
+  el.innerHTML = `<div id="phone-frame" role="dialog" aria-label="Telefono"><div id="phone-screen"><div id="phone-status"><span id="phone-clock">--:--</span><span id="phone-sig"><span>▮▮▮ 5G</span><button id="phone-close" type="button" aria-label="Chiudi telefono" title="Chiudi (Esc)">×</button></span></div><div id="phone-app"></div><div id="phone-bar"></div></div></div>`;
   document.body.append(el);
   const app = el.querySelector('#phone-app'), clockEl = el.querySelector('#phone-clock');
+  el.querySelector('#phone-close').addEventListener('click', () => closePhone());
   let open = false, view = 'home', mvTab = 'stops', mvStop = null, mvLine = null, mvRoute = null, rbSel = null, routeStop = null;
   let bikeView = {}, routeView = {}, stopView = {}, routeMapId = null, stopMapId = null, mapHandle = null;
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -76,7 +81,7 @@ export async function add(ctx) {
         <button class="p-app" data-app="moviti"><span class="p-ic moviti">🚌</span><b>Moviti</b><small>Bus, fermate, orari e linee</small></button>
         <button class="p-app" data-app="ridebolo"><span class="p-ic ridebolo">🚲</span><b>RideBolo</b><small>E-bike condivise e stazioni</small></button>
       </div>
-      <div class="p-dock"><span>Telefono · premi P per chiudere</span></div></div>`;
+      <div class="p-dock"><span>Telefono · P o Esc per chiudere</span></div></div>`;
     app.querySelectorAll('[data-app]').forEach(b => b.onclick = () => { view = b.dataset.app; mvStop = null; mvLine = null; mvRoute = null; app.scrollTop = 0; render(); });
   }
 
@@ -211,16 +216,21 @@ export async function add(ctx) {
     if (view === 'home') renderHome(); else if (view === 'moviti') renderMoviti(); else renderRidebolo();
   }
   function openPhone() {
-    if (open) return; if (ctx.driver) ctx.driver.leave?.();
-    open = true; view = 'home'; mvStop = mvLine = mvRoute = null; rbSel = routeStop = null; bikeView = {}; routeView = {}; stopView = {}; routeMapId = stopMapId = null; el.hidden = false; setClock(); app.scrollTop = 0; render();
-    if (document.pointerLockElement) document.exitPointerLock?.();
+    if (open) return;
+    open = true; view = 'home'; mvStop = mvLine = mvRoute = null; rbSel = routeStop = null; bikeView = {}; routeView = {}; stopView = {}; routeMapId = stopMapId = null; el.hidden = false; document.body.classList.add('phone-open'); setClock(); app.scrollTop = 0; render();
+    ctx.setPhoneLook?.(true);   // free the mouse for the buttons without pausing the game or leaving the vehicle
   }
-  function closePhone() { if (!open) return; open = false; el.hidden = true; }
+  function closePhone() {
+    if (!open) return; open = false; el.hidden = true; document.body.classList.remove('phone-open');
+    if (el.contains(document.activeElement)) document.activeElement.blur();
+    ctx.setPhoneLook?.(false);
+  }
   btn.addEventListener('click', () => open ? closePhone() : openPhone());
-  el.addEventListener('pointerdown', e => { if (e.target === el) closePhone(); });
+  const typing = t => !!t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable);
   addEventListener('keydown', e => {
-    if (e.code === 'KeyP' && !e.metaKey && !e.ctrlKey && !e.altKey && e.target?.tagName !== 'INPUT') { e.preventDefault(); open ? closePhone() : openPhone(); }
-    else if (e.code === 'Escape' && open) { e.preventDefault(); e.stopPropagation(); closePhone(); }
+    if (e.code === 'Escape' && open) { e.preventDefault(); e.stopPropagation(); closePhone(); return; }
+    if (typing(e.target)) return;                       // letters typed in a field stay in the phone
+    if (e.code === 'KeyP' && !e.repeat && !e.metaKey && !e.ctrlKey && !e.altKey) { e.preventDefault(); open ? closePhone() : openPhone(); }
   }, true);
   let tick = 0, refreshT = 0, clockT = 0;
   // keep the view fresh while open (times, bikes, moving vehicles)

@@ -39,7 +39,7 @@ export async function add(ctx) {
 .tc-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; } .tc-msg { min-height: 1.2em; margin: 8px 0 0; font-size: 13px; color: #7d3a25; }
 .tc-hold { position: relative; overflow: hidden; min-width: 116px; touch-action: none; } .tc-hold i { position: absolute; inset: 0 auto 0 0; width: 0; background: #5f9a55; } .tc-hold span { position: relative; } .tc-under { border-top: 0; padding-top: 0; color: #6b5748; }
 #high-note { position: fixed; left: 50%; bottom: 92px; transform: translateX(-50%); z-index: 3; background: #2b1d16cc; color: #fff8ee; padding: 8px 14px; border-radius: 8px; font-size: 15px; pointer-events: none; } #high-note[hidden] { display: none; }
-#tobacco-btn { font-weight: 600; } #tobacco-hud { position: fixed; left: 16px; top: calc(68px + env(safe-area-inset-top)); z-index: 2; background: #2b1d16b3; color: #fff8ee; padding: 6px 10px; border-radius: 7px; font-size: 13px; pointer-events: none; }
+#tobacco-btn { font-weight: 600; } #tobacco-hud { position: fixed; left: 16px; top: calc(68px + env(safe-area-inset-top)); z-index: 2; background: #2b1d16b3; color: #fff8ee; padding: 6px 10px; border-radius: 7px; font-size: 13px; pointer-events: none; } #tobacco-hud .tc-high { color: #ffd9a0; font-weight: 600; }
 @media (max-width: 640px) { #tobacco-hud { top: calc(68px + env(safe-area-inset-top)); } }`;
   document.head.append(css);
   const tools = document.getElementById('tools'), toolBtn = document.createElement('button'); toolBtn.id = 'tobacco-btn'; toolBtn.textContent = 'Bag'; toolBtn.title = 'Inventory (I)'; tools?.append(toolBtn);
@@ -53,7 +53,7 @@ export async function add(ctx) {
   let openShopRef = null, msg = '', shopMsg = '';
   state.money = Infinity;       // infinite money for now
   const money = () => Number.isFinite(state.money) ? '€' + state.money.toFixed(2).replace('.', ',') : '∞';
-  let lastHigh = ''; function hudText() { hud.textContent = money(); }
+  let lastHigh = ''; function hudText() { const st = high.text; if (st) hud.innerHTML = `${money()} · <span class="tc-high">${st}</span>`; else hud.textContent = money(); }
   function drawInv() {
     const tob = (id, label) => `<div class="tc-row"><span><b>${label}</b> × ${state[id]}</span><button class="tc-btn" data-roll="${id}" ${state[id] < 1 || state.papers < 1 || state.filters < 1 ? 'disabled' : ''}>Rolla</button></div>`;
     inv.innerHTML = `<h2>Zaino</h2><p class="tc-sub">Portafoglio: <b>${money()}</b> · Sigarette rollate: <b>${state.rolled}</b></p>
@@ -86,7 +86,11 @@ export async function add(ctx) {
       const step = now => { const k = Math.min(1, (now - t0) / D); if (bar) bar.style.width = k*100 + '%'; if (!btn.isConnected || k >= 1) end(k >= 1); else raf = requestAnimationFrame(step); }; raf = requestAnimationFrame(step); addEventListener('pointerup', up); addEventListener('pointercancel', up); });
   }
   function lightJoint(kind) {
-    const to = JOINT[kind]?.[1]; if (!to || state[to] < 1) return false; state[to]--; save(); refreshHud(); smokeFx(kind === 'erba' ? 20 : 26, kind); high.take(kind); ctx.audio?.play?.('door', .25); say(kind === 'erba' ? 'Ti accendi la canna d’erba…' : 'Ti accendi la canna di hashish…'); return true;
+    const to = JOINT[kind]?.[1]; if (!to || state[to] < 1) return false; state[to]--; save(); refreshHud(); smokeFx(kind === 'erba' ? 20 : 26, kind);
+    const info = high.take(kind), nm = kind === 'erba' ? 'erba' : 'hashish';
+    ctx.audio?.play?.('door', .25);
+    say(info?.capped ? `Stai esagerando con ${kind === 'erba' ? 'l’erba' : 'l’hashish'}: l’effetto non sale più, solo il “troppo”.` : info?.dose > 1 ? `Ancora ${nm}: l’effetto sale (${info.dose}ª canna).` : kind === 'erba' ? 'Ti accendi la canna d’erba…' : 'Ti accendi la canna di hashish…');
+    return true;
   }
   function drawShop() {
     if (!openShopRef) return;

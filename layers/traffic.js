@@ -9,7 +9,7 @@ import { RoadPaint } from '../lib/roadgraph-paint.js';
 import { frontLights, rearLights } from '../lib/vehicle-damage.js';
 import { getTracks } from '../lib/tracks.js';
 // Puts the pieces together: road graph, lights, moving traffic, parked vehicles, driving, and one draw list for all.
-const NAMES = { scooter: 'Prendi lo scooter', moto: 'Prendi la moto', bike: 'Prendi la bici', ebike: 'Prendi la bici RideBolo', cargo: 'Prendi la cargo bike', kick: 'Prendi il monopattino', van: 'Guida il furgone', lorry: 'Guida il camion', suv: 'Guida il SUV', ferraresi: 'Guida la Ferraresi', mini: 'Guida l’auto', hatch: 'Guida l’auto', saloon: 'Guida l’auto', estate: 'Guida l’auto' };
+const NAMES = { scooter: 'Prendi lo scooter', moto: 'Prendi la moto', bike: 'Prendi la bici', ebike: 'Prendi la bici RideBolo', cargo: 'Prendi la cargo bike', kick: 'Prendi il monopattino', van: 'Guida il furgone', lorry: 'Guida il camion', suv: 'Guida il SUV', mini: 'Guida l’auto', hatch: 'Guida l’auto', saloon: 'Guida l’auto', estate: 'Guida l’auto', ferraresi: 'Guida l’auto' };
 const hash = (x, z, k) => { const v = Math.abs(Math.sin(x * 12.9898 + z * 78.233 + k * 37.7) * 43758.5453); return v - Math.floor(v); };
 
 export async function add(ctx) {
