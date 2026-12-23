@@ -71,11 +71,13 @@ export async function add(ctx) {
   const phys = createPhysics(ctx, (x, z) => !!geo.inBuilding(x, z), 64), chips = debris(ctx), bits = new Pieces(ctx, [24, 44, 72]); let shadowT = 0;
   const FLY = [20, 32, 48], room = () => phys.count < (FLY[ctx.quality] ?? 48);
   phys.onRest = b => { const o = b.o; o.M.live--;
-    if (o.armed) { o.armed = false; o.state = o.was; if (o.state === 0) o.open = 1; ctx.physics?.forget(o); if (o.state === 0) block(o, true); flush(o.M); return; }      // it was only made solid in case: nothing touched it
+    if (o.armed) { o.armed = false; if (o.was === 0) { o.state = 0; o.open = 1; forget(o); block(o, true); flush(o.M); return; } }      // it was only made solid in case: nothing touched it
     o.m ||= new Float32Array(16); o.q ||= new Float32Array(4); phys.matrix(b, o.m); o.q.set(b.q); rehome(o, b.px, b.pz); o.state = 2; o.t = 0; if (!o.lying) { o.lying = true; down.push(o); } flush(o.M); shadowT ||= .5; };
-  const sound = { x: 0, z: 0, type: '', speed: 0 };
+  const sound = { x: 0, z: 0, type: '', speed: 0 }, forget = o => { ctx.loose?.forget(o); ctx.physics?.forget(o); };
+  // something lying is pushed again (lib/lying.js): it is a moving body once more
+  phys.onWake = b => { const o = b.o; o.state = 1; o.armed = false; o.M.live++; canopy(o, b); flush(o.M); };
   // an umbrella against a house is born partly closed, so that it is not thrown out of the wall; what is drawn follows the collider
-  const canopy = (o, b) => { if (!b.top) return; b.cr = Math.min(1.4, Math.max(.3, ctx.physics.wallGap(o.x, o.z, 1.5)-.08, o.open < 1 ? o.open*1.4 : 0)); if (b.cr < 1.4) b.top.setRadius(b.cr); o.open = b.cr/1.4; };
+  const canopy = (o, b) => { if (!b.top || !ctx.physics) return; b.cr = Math.min(1.4, Math.max(.3, ctx.physics.wallGap(o.x, o.z, 1.5)-.08, o.open < 1 ? o.open*1.4 : 0)); if (b.cr < 1.4) b.top.setRadius(b.cr); o.open = b.cr/1.4; };
   // ---- what a breakable thing falls apart into: [x, y, z, width, height, depth, share of the mass, colour (null = the instance tint)]
   const col = h => new THREE.Color(h), IRON = col('#2b3330'), WOOD = col('#8a5a34'), PALEW = col('#b98a52'), CARD = col('#b08a5a'), DARK = col('#5d3c22'), ORANGE = col('#e2541a'), WHITE = col('#f3f1ec'), STEEL = col('#9aa0a2'), BLUE = col('#24508c'), SOIL = col('#8a4a30'), LEAF = col('#3c5e26');
   const PARTS = {
@@ -135,7 +137,7 @@ export async function add(ctx) {
     const fragile = /^(box|crate|flowers|chair|menu|cone|sign)$/.test(o.type);
     if (fragile && power > Math.max(240, o.hold * 3.2) && sp > 4) {
       if (o.state === 1) { for (const b of phys.bodies) if (b.on && b.o === o) { const f = phys.onRest; phys.onRest = null; phys.sleep(b); phys.onRest = f; break; } M.live--; o.armed = false; }
-      ctx.physics?.forget(o); o.state = 3; o.t = 0; block(o, false); if (!o.lying) { o.lying = true; down.push(o); } flush(M); shadowT ||= .45;
+      forget(o); o.state = 3; o.t = 0; block(o, false); if (!o.lying) { o.lying = true; down.push(o); } flush(M); shadowT ||= .45;
       shatter(o, vx, vz); chips.burst(o.x, o.z, Math.min(1, M.box.max.y*.5), vx*.7, vz*.7, 8, o.type === 'flowers' ? 2 : o.type === 'crate' || o.type === 'box' ? 1 : 0, o.tint);
       chips.dust(o.x, o.z, vx, vz, 5); ctx.bus.emit('propbreak', { x: o.x, z: o.z, type: o.type, speed: sp }); return true;
     }
@@ -190,7 +192,7 @@ export async function add(ctx) {
       if (b.hit > 2.5 && b.age > .1) chips.dust(b.px, b.pz, b.vx*.3, b.vz*.3, 1); } }
     for (const M of models) M.full = false; chips.update(dt); bits.update(dt);
     if (shadowT && (shadowT -= dt) <= 0) { shadowT = 0; ctx.shadowsDirty = true; }          // the static shadow map is redrawn once, not while things roll
-    if ((slow += dt) > 1) { for (let i = down.length-1; i >= 0; i--) { const o = down[i]; if (o.state !== 2 && o.state !== 3) continue; o.t += slow; if (o.t > 20 && Math.hypot(o.home[0]-x, o.home[1]-z) > 140 && Math.hypot(o.x-x, o.z-z) > 140) { ctx.physics?.forget(o); rehome(o, o.home[0], o.home[1]); o.m = o.q = null; o.open = 1; o.state = 0; o.lying = false; o.t = 0; block(o, true); down.splice(i, 1); dirty = true; } } slow = 0; }
+    if ((slow += dt) > 1) { for (let i = down.length-1; i >= 0; i--) { const o = down[i]; if (o.state !== 2 && o.state !== 3) continue; o.t += slow; if (o.t > 20 && Math.hypot(o.home[0]-x, o.home[1]-z) > 140 && Math.hypot(o.x-x, o.z-z) > 140) { forget(o); rehome(o, o.home[0], o.home[1]); o.m = o.q = null; o.open = 1; o.state = 0; o.lying = false; o.t = 0; block(o, true); down.splice(i, 1); dirty = true; } } slow = 0; }
   };
 }
 // Bushes and clipped hedges: a lumpy mass with a leafy look from the shader, like the trees
