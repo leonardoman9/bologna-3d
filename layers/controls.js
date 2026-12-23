@@ -17,8 +17,7 @@ export async function add(ctx) {
   const { camera, renderer, geo, touch, terrain: T } = ctx, cv = renderer.domElement, ui = document.getElementById('ui');
   ui.innerHTML = `
   <aside id="quickhelp" aria-label="Comandi rapidi"><b>Comandi rapidi</b>
-    <button type="button" data-help="menu"><kbd>Esc</kbd><span>Menu</span></button>
-    <button type="button" data-help="settings"><kbd>Esc</kbd><span>Impostazioni</span></button>
+    <button type="button" data-help="menu"><kbd>Esc</kbd><span>Menu e impostazioni</span></button>
     <button type="button" data-help="bag"><kbd>I</kbd><span>Inventario</span></button>
     <button type="button" data-help="phone"><kbd>P</kbd><span>Telefono</span></button>
   </aside>
@@ -186,7 +185,6 @@ export async function add(ctx) {
   ui.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.m === 'fly') { toggleMap(); return; } if (b.dataset.i !== undefined) acts[+b.dataset.i]?.run(); if (b.id === 'here' && pin) startAt(pin.x, pin.z); if (b.id === 'punch') punch();
     if (b.id === 'menubtn' || b.dataset.help === 'menu') { openMenu(); return; }
-    if (b.dataset.help === 'settings') { openMenu(); requestAnimationFrame(() => $menu('#menu-time')?.focus({ preventScroll: true })); return; }
     if (b.dataset.help === 'bag') { ctx.tobacco?.openInv?.(); return; }
     if (b.dataset.help === 'phone') { ctx.phone?.open?.(); return; }
     else if (e.detail) cv.focus({ preventScroll: true }); });
