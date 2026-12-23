@@ -138,7 +138,7 @@ export async function add(ctx) {
     if (speed < 2.2) return;
     const big = veh.some(m => (m.kind === 'bus' || m.kind === 'tram') && onBox(m, p.x, p.z, 1.2));
     // a bumper takes the legs from under them; the flat front of a bus takes all of them at once
-    knock(p, vx * .62, vz * .62, speed > 11 ? 1 : 0, big ? { h: 1, spread: 1.2, base: .6, up: .8 } : { h: .55, spread: .5, base: .2, up: Math.min(1.8, speed * .12) }); if (!p.rag) lift(p, speed);
+    knock(p, vx * .42, vz * .42, speed > 11 ? 1 : 0, big ? { h: 1, spread: 1.2, base: .6, up: .6, max: 7 } : { h: .55, spread: .5, base: .2, up: Math.min(1.1, speed * .07), max: 7 }); if (!p.rag) lift(p, speed);
   }
   function punch(yaw, pitch) {
     if (ctx.mode !== 'walk' || ctx.driver) return false;
@@ -187,8 +187,11 @@ export async function add(ctx) {
   // A rider struck head on by something bigger goes over the top of it and comes down behind.
   function headOn(p, e) {
     let car = null, top = 4; for (const m of movers.near(e.x, e.z, 7, near)) { const s = Math.hypot(m.vx || 0, m.vz || 0); if (isVehicle(m) && m.hw > .6 && s > top && onBox(m, e.x, e.z, 1.6) && (e.x - m.x) * m.vx + (e.z - m.z) * m.vz > 0) { car = m; top = s; } }
-    if (!car) return; const k = clamp(6 + top * .35, 7.5, 11) / top;
-    if (dolls.start(p, -car.vx * k, -car.vz * k, { h: 1.1, spread: 2, base: .9, up: clamp(3.6 + top * .16, 4, 6), grip: .4, max: 16 })) { p.ghost = car; p.vx = -car.vx * k; p.vz = -car.vz * k; }
+    if (!car) return; const ux = e.ux || 0, uz = e.uz || 0, own = -(ux * car.vx + uz * car.vz) / top;     // the rider's speed towards the car
+    if (own < 2.5) {                                   // standing still or going the same way: shoved ahead, at less than the car's speed
+      const s = Math.hypot(p.vx, p.vz), max = Math.min(4.5, top * .4); if (s > max && p.rag) dolls.start(p, p.vx * max / s, p.vz * max / s, { h: .7, spread: .8, base: .4, up: .6 }); return; }
+    const k = clamp(own * .9 + 2, 4.5, 8.5) / top;
+    if (dolls.start(p, -car.vx * k, -car.vz * k, { h: 1.1, spread: 2, base: .9, up: clamp(2.6 + (own + top) * .08, 3, 4.8), grip: .4 })) { p.ghost = car; p.vx = -car.vx * k; p.vz = -car.vz * k; }
   }
   // ---- one person, one frame
   let pvx = 0, pvz = 0; const cam = ctx.camera.position, dist2 = p => (p.x - cam.x) ** 2 + (p.z - cam.z) ** 2;
