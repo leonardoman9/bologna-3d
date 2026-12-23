@@ -76,6 +76,8 @@ Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/b
 
 ## Audio / telefono
 
+- [~] **Suoni veri e vari per pugni, urla e urti**: registrazioni CC0 (freesound) per pugni, colpi sul corpo, urla di paura e di dolore (uomo/donna), urti (leggeri, medi, forti, pali, plastica, legno, vetro), scelte a caso senza ripetizioni. Da ascoltare e tarare. File: `layers/audio.js`, `layers/people.js` (solo eventi `fear`/`pedhit`), `sounds/`, `sounds/CREDITS.txt`.
+
 - [ ] **Radio di Bologna**: app radio con solo radio bolognesi.
 
 ## Altri TODO precedenti (da `scratchpad/TODO.md`)

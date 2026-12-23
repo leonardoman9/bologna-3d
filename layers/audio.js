@@ -6,6 +6,17 @@ const FILES = {
   engineCar1: 'engine-car-1.mp3', engineCar2: 'engine-car-2.mp3', engineMoto: 'engine-moto.mp3', engineScooter: 'engine-scooter.mp3', engineBus: 'engine-bus.mp3', tramRun: 'tram-run.mp3',
   crash1: 'crash-1.mp3', crash2: 'crash-2.mp3', glass: 'glass.mp3', punch: 'punch.mp3', steps: 'steps.mp3', door: 'door.mp3', wood: 'wood.mp3',
 };
+// Families of takes: one is picked at random each time, never the same twice in a row. A number n means name-1 ... name-n.
+const series = (name, n, from = 1) => Array.from({ length: n - from + 1 }, (_, i) => `${name}-${i + from}`);
+const GROUPS = {
+  punch: ['punch', ...series('punch', 7)], body: series('body', 4),
+  screamF: series('scream-f', 6), screamM: series('scream-m', 6), painF: series('pain-f', 6), painM: series('pain-m', 7),
+  knock: series('knock', 3), crunch: ['crash1', ...series('crunch', 4)], smash: ['crash2', ...series('smash', 2)], pole: series('pole', 4),
+  plastic: series('plastic', 3), wood: ['wood', 'wood-2'], glass: ['glass', ...series('glass', 5, 2)],
+};
+for (const list of Object.values(GROUPS)) for (const k of list) FILES[k] ||= `${k}.mp3`;
+// What a knocked over prop is made of, by its type
+const MATERIAL = [[/lamp|pole|post|sign|bollard|signal|umbrella|rack|poster/, 'pole'], [/box|cone|bin/, 'plastic'], [/kiosk|shelter|phone/, 'glass'], [/planter|flower|fountain/, 'knock']];
 // Shift points in m/s, from first to top gear. Crossing a threshold drops the revs: that is the gear change heard in the sound.
 const ENGINE = {
   ferraresi: { gears: [0, 15, 27, 40, 54, 72], gain: 1.3, pitch: 1.16, car: 1 },
@@ -102,6 +113,40 @@ export async function add(ctx) {
     s.start(now, Math.max(0, Math.min(offset, buf.duration - .02))); s.stop(now + length + .04);
     return true;
   }
+  const last = {};
+  function pick(group) {
+    const list = GROUPS[group].filter(k => buffers[k]); if (!list.length) return null;
+    let i = Math.floor(Math.random() * list.length); if (list.length > 1 && list[i] === last[group]) i = (i + 1 + Math.floor(Math.random() * (list.length - 1))) % list.length;
+    return last[group] = list[i];
+  }
+  // A take from a family, with a little jitter of pitch and level
+  function sample(group, { gain = .3, rate = 1, jitter = .07, ...o } = {}) {
+    const key = pick(group); if (!key) return false;
+    stats.played[group] = (stats.played[group] || 0) + 1; stats.last = key;
+    return oneShot(key, { ...o, gain: gain * (.85 + Math.random() * .3), rate: rate * (1 + (Math.random() * 2 - 1) * jitter) });
+  }
+  // A crash: what is heard depends on how hard, against what, and how heavy
+  function crash(speed, loud, pan, info) {
+    const rate = (info?.mass || 0) > 4000 ? .82 : 1, post = info?.post || info?.kind === 'post';
+    if (post) sample('pole', { gain: .55 * loud, rate, pan });
+    if (speed < 6) { sample('knock', { gain: .7 * loud, rate, pan }); if (speed > 4.5 && !post) sample('crunch', { gain: .25 * loud, rate: rate * 1.1, pan }); return; }
+    if (speed < 11) { sample('crunch', { gain: .72 * loud, rate, pan }); if (!post) sample('knock', { gain: .35 * loud, rate: rate * .85, pan }); if (Math.random() < .2) sample('glass', { gain: .2 * loud, pan }); return; }
+    sample('smash', { gain: .8 * loud, rate, pan }); sample('crunch', { gain: .4 * loud, rate: rate * .8, pan }); if (Math.random() < .65) sample('glass', { gain: .35 * loud, pan });
+  }
+  // Voices: screams of fright and cries of pain, the person's own sex, a few at a time so a crowd never shouts in chorus
+  const voiceEnds = []; let nextScream = 0, nextPain = 0, punchAt = -1, thudAt = -1;
+  function voice(type, e) {
+    if (!init || muted || document.hidden || ac.state !== 'running') return;
+    const now = ac.currentTime, fear = type === 'scream';
+    for (let i = voiceEnds.length - 1; i >= 0; i--) if (voiceEnds[i] <= now) voiceEnds.splice(i, 1);
+    if (now < (fear ? nextScream : nextPain) || voiceEnds.length >= (fear ? 2 : 3)) return;
+    const loc = listen(e.x, e.z); if (loc.distance > 50) return;
+    const woman = e.woman ?? Math.random() < .5, group = type + (woman ? 'F' : 'M');
+    if (!sample(group, { gain: (fear ? .42 : .55) / (1 + (loc.distance / 13) ** 2), rate: e.age === 0 ? 1.22 : 1, jitter: .06, pan: loc.pan })) return;
+    voiceEnds.push(now + Math.min(1.7, buffers[stats.last].duration));
+    if (fear) nextScream = now + .5 + Math.random() * .9; else nextPain = now + .16;
+  }
+  const stats = { played: {}, last: '' };
   // Shaped noise for what has no recording. buzz = ripple of the mains in Hz
   function burst({ type, freq, to, q, gain, attack, decay, pan, buzz }) {
     const now = ac.currentTime, s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(), p = ac.createStereoPanner(); s.buffer = white; f.type = type; f.frequency.setValueAtTime(freq, now); if (to) f.frequency.exponentialRampToValueAtTime(to, now + decay); f.Q.value = q; p.pan.value = pan; g.gain.setValueAtTime(.0001, now); g.gain.exponentialRampToValueAtTime(Math.max(.0003, gain), now + attack); g.gain.exponentialRampToValueAtTime(.0001, now + attack + decay);
@@ -115,30 +160,31 @@ export async function add(ctx) {
     const s = v && ctx.driver ? D.slip || 0 : 0, sp = v ? Math.hypot(v.vx, v.vz) : 0, t = ac.currentTime; smooth(squeal.gain.gain, s > .3 && !two ? Math.min(1, (s - .2) * 1.5) * Math.min(1, sp / 5 + .3) * .5 : 0, ac, .05); const f = 720 + sp * 14 + s * 160 + Math.sin(t * 31) * 30; smooth(squeal.tone.frequency, f, ac, .04); smooth(squeal.b.frequency, f * 1.52, ac, .04);
     smooth(scrape.gain.gain, v && D.grind > 2 ? Math.min(.2, D.grind * .012) : 0, ac, .04); let near = 1e9; for (const q of ctx.fx?.burning || []) near = Math.min(near, listen(q.x, q.z).distance); smooth(blaze.gain.gain, near < 60 ? .22 / (1 + (near / 9) ** 2) * (.8 + .2 * Math.sin(t * 9)) : 0, ac, .12);
   }
-  function pulse(kind, intensity = 1, position) {
+  function pulse(kind, intensity = 1, position, info) {
+    if (init && kind === 'punch') punchAt = ac.currentTime; else if (init && kind === 'thud') thudAt = ac.currentTime;
     if (!init || muted || document.hidden) return;
     const now = ac.currentTime, loc = position ? listen(position.x, position.z) : { distance: 0, pan: 0 };
     if (loc.distance > 90) return;
     const loud = clamp(intensity, .12, 1) / (1 + (loc.distance / 10) ** 2), pan = loc.pan, lr = .96 + Math.random() * .08;
     const horn = { hornCar: ['hornCar', .46], hornCar2: ['hornCar2', .42], hornBus: ['hornBus', .55], hornTram: ['hornTram', .46], bell: ['bell', .42] }[kind];
     if (horn) { oneShot(horn[0], { gain: horn[1] * loud, rate: lr, pan }); return; }
-    if (kind === 'crash') {
-      const glassy = Math.random() < .45;
-      if (!oneShot(glassy ? 'crash2' : 'crash1', { gain: (glassy ? .55 : .75) * loud, rate: .9 + Math.random() * .2, pan, dur: glassy ? 1.5 : .65 }) || Math.random() < .3) oneShot('glass', { gain: .32 * loud, rate: lr, pan, dur: .7 });
-      return;
-    }
+    if (kind === 'crash') { crash(info?.speed ?? intensity * 10, loud, pan, info); return; }
     if (kind === 'thud') {                     // a body against bodywork: deep, short, with the sheet metal giving way
       const o = ac.createOscillator(), g = ac.createGain(); o.frequency.setValueAtTime(95, now); o.frequency.exponentialRampToValueAtTime(34, now + .16); g.gain.setValueAtTime(.0001, now); g.gain.exponentialRampToValueAtTime(.9 * loud, now + .008); g.gain.exponentialRampToValueAtTime(.0001, now + .3); o.connect(g).connect(master); o.start(now); o.stop(now + .32);
-      oneShot('punch', { gain: .95 * loud, rate: .55 + Math.random() * .1, pan, dur: .4 }); oneShot('crash1', { gain: .45 * loud, rate: .7, pan, dur: .28, filter: { freq: 900 } }); return;
+      sample('body', { gain: .9 * loud, rate: .85, pan }); sample('knock', { gain: .5 * loud, rate: .8, pan }); return;
     }
-    if (kind === 'glass') { oneShot('glass', { gain: .4 * loud, rate: lr, pan, dur: .9 }); return; }
-    if (kind === 'curb') { oneShot('crash1', { gain: .2 * loud, rate: .55 + Math.random() * .1, pan, dur: .16, filter: { freq: 340 } }); return; }      // a tyre bumping over the kerb: only the dull part of a knock
+    if (kind === 'glass') { sample('glass', { gain: .4 * loud, pan }); return; }
+    if (kind === 'curb') { sample('knock', { gain: .2 * loud, rate: .55, pan, dur: .16, filter: { freq: 340 } }); return; }      // a tyre bumping over the kerb: only the dull part of a knock
     if (kind === 'snap') {                     // trolley pole jumping off the wire: a crack, then the buzz of the arc
       oneShot('crash1', { gain: .5 * loud, rate: 1.9, pan, dur: .2, filter: { type: 'highpass', freq: 900 } }); burst({ type: 'bandpass', freq: 3400, q: .8, gain: .3 * loud, attack: .004, decay: .4, pan, buzz: 100 }); return;
     }
-    if (kind === 'boom') { burst({ type: 'lowpass', freq: 900, to: 60, q: .5, gain: 1.5 * loud, attack: .006, decay: 1.9, pan }); burst({ type: 'bandpass', freq: 1500, to: 300, q: .4, gain: .55 * loud, attack: .002, decay: .35, pan }); const o = ac.createOscillator(), g = ac.createGain(); o.frequency.setValueAtTime(82, now); o.frequency.exponentialRampToValueAtTime(26, now + .7); g.gain.setValueAtTime(.0001, now); g.gain.exponentialRampToValueAtTime(.95 * loud, now + .015); g.gain.exponentialRampToValueAtTime(.0001, now + 1); o.connect(g).connect(master); o.start(now); o.stop(now + 1.05); oneShot('glass', { gain: .4 * loud, pan, dur: 1.1 }); oneShot('crash2', { gain: .5 * loud, rate: .7, pan, dur: 1.4 }); return; }
-    if (kind === 'prop') { if (!oneShot('wood', { gain: .5 * loud, rate: .85 + Math.random() * .3, pan, dur: .5 })) oneShot('crash1', { gain: .3 * loud, pan, dur: .35 }); return; }
-    if (kind === 'punch') { if (!oneShot('punch', { gain: .62 * loud, rate: .95 + Math.random() * .1, pan, dur: .3 })) return; return; }
+    if (kind === 'boom') { burst({ type: 'lowpass', freq: 900, to: 60, q: .5, gain: 1.5 * loud, attack: .006, decay: 1.9, pan }); burst({ type: 'bandpass', freq: 1500, to: 300, q: .4, gain: .55 * loud, attack: .002, decay: .35, pan }); const o = ac.createOscillator(), g = ac.createGain(); o.frequency.setValueAtTime(82, now); o.frequency.exponentialRampToValueAtTime(26, now + .7); g.gain.setValueAtTime(.0001, now); g.gain.exponentialRampToValueAtTime(.95 * loud, now + .015); g.gain.exponentialRampToValueAtTime(.0001, now + 1); o.connect(g).connect(master); o.start(now); o.stop(now + 1.05); sample('glass', { gain: .4 * loud, pan }); sample('smash', { gain: .5 * loud, rate: .7, pan }); return; }
+    if (kind === 'prop') {
+      const group = MATERIAL.find(m => m[0].test(info?.type || ''))?.[1] || 'wood';
+      sample(group, { gain: .5 * loud, jitter: .13, pan }); if (group === 'glass') sample('knock', { gain: .35 * loud, pan }); return;
+    }
+    if (kind === 'punch') { sample('punch', { gain: .65 * loud, pan }); sample('body', { gain: .25 * loud, pan }); return; }
+    if (kind === 'body') { sample('body', { gain: .8 * loud, pan }); return; }
     if (kind === 'step') {
       const buf = buffers.steps; if (buf) { const off = .1 + Math.random() * Math.max(.05, buf.duration - .45); oneShot('steps', { gain: (intensity || .5) * .5, rate: .88 + Math.random() * .22, offset: off, dur: .24 + Math.random() * .07, pan: 0, filter: { type: 'lowpass', freq: 1700 + Math.random() * 500, q: .4 } }); return; }
     }
@@ -233,8 +279,16 @@ export async function add(ctx) {
     if (kind === 'bike') return 'bike'; if (kind === 'tram') return 'tram'; if (/bus|artic|trolley|lorry/.test(kind)) return 'bus'; if (kind === 'van') return 'van'; return 'car';
   }
   ctx.bus.on('horn', e => { const k = hornKind(e); pulse(k === 'bike' ? 'bell' : k === 'tram' ? 'hornTram' : k === 'bus' ? 'hornBus' : k === 'van' ? 'hornCar2' : 'hornCar', .85, e); });
-  ctx.bus.on('propbreak', e => pulse('prop', Math.min(1, e.speed / 8), e));
-  ctx.bus.on('crash', e => { if (!ac || ac.currentTime - lastCrash < .12) return; lastCrash = ac.currentTime; pulse('crash', Math.min(1, (e.speed || e.v || 5) / 10), e); });
+  let lastProp = -1;
+  ctx.bus.on('propbreak', e => { if (!ac || ac.currentTime - lastProp < .07) return; lastProp = ac.currentTime; pulse('prop', Math.min(1, e.speed / 8), e, e); });
+  ctx.bus.on('crash', e => { if (!ac || ac.currentTime - lastCrash < .12) return; lastCrash = ac.currentTime; pulse('crash', Math.min(1, (e.speed || e.v || 5) / 10), e, e); });
+  // Somebody knocked down: the blow (unless a punch or a bumper has just sounded it) and then the cry. The event is read
+  // now, the sound made just after, once whoever caused it has had its say.
+  ctx.bus.on('pedhit', e => {
+    if (!ac) return; const hit = { x: e.x, z: e.z, woman: e.woman, age: e.age }, s = Math.hypot(e.vx || 0, e.vz || 0);
+    queueMicrotask(() => { if (ac.currentTime - punchAt > .05 && ac.currentTime - thudAt > .05) pulse('body', Math.min(1, s / 7), hit); voice('pain', hit); });
+  });
+  ctx.bus.on('fear', e => { if (Math.random() < .5) voice('scream', e); });
   ctx.bus.on('impact', e => { if (!ac || ac.currentTime - lastImpact < .25 || Math.hypot(e.vx || 0, e.vz || 0) < 3) return; if (e.by === 'ped') { lastImpact = ac.currentTime; pulse('punch', .6, e); } });
   // A gulp or a bite, close to the ear
   function sip(drink) { if (!init || muted || !ac) return; const now = ac.currentTime; if (drink) for (const d of [.05, .42]) { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.setValueAtTime(190, now+d); o.frequency.exponentialRampToValueAtTime(420, now+d+.05); o.frequency.exponentialRampToValueAtTime(130, now+d+.14); g.gain.setValueAtTime(.0001, now+d); g.gain.exponentialRampToValueAtTime(.11, now+d+.03); g.gain.exponentialRampToValueAtTime(.0001, now+d+.17); o.connect(g).connect(master); o.start(now+d); o.stop(now+d+.2); }
@@ -247,7 +301,7 @@ export async function add(ctx) {
     m.tick = () => { if (!m.on) return 0; if (!el) begin(); if (!el || !ac) return 0; const L = listen(x, z), d = L.distance, near = Math.max(0, 1 - d/reach), k = ac.currentTime; if (el.paused && !document.hidden) el.play().catch(() => {}); gain.gain.setTargetAtTime(near*near*.95/(1 + (d/38)**2), k, .15); lp.frequency.setTargetAtTime(d < 18 ? 18000 : Math.max(170, 18000*Math.exp(-(d-18)/14)), k, .15); pan.pan.setTargetAtTime(L.pan*Math.min(1, d/12), k, .1); an.getByteFrequencyData(bins); return (bins[1]+bins[2])/510; };
     return m;
   }
-  ctx.audio = { sip, music, play: pulse, get enabled() { return !muted; }, get state() { return ac?.state || 'waiting'; }, get loaded() { return Object.keys(buffers).length; } };
+  ctx.audio = { sip, music, play: pulse, get enabled() { return !muted; }, get state() { return ac?.state || 'waiting'; }, get loaded() { return Object.keys(buffers).length; }, files: FILES, stats };
   let beatT = 0, noteI = 0; const NOTES = [196, 220, 247, 294, 262, 220, 175, 196];
   return dt => {
     if (!init || muted || document.hidden || ac.state !== 'running') return;
