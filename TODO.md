@@ -13,7 +13,7 @@ Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/b
 - [x] **Minimi garantiti**: sempre pedoni e auto nelle strade dove si trova il giocatore, anche di notte, in zone tranquille e con densità Bassa (`PEOPLE_MIN`, `CARS_MIN`, `LOCAL_CARS` in `lib/density.js`; spawn locale in `lib/vehicles-ai.js`).
 - [x] **Ciclo giorno/notte da 10 minuti a testa**: `DAY_SECONDS = 600`, `NIGHT_SECONDS = 600` in `layers/sky.js` (10 min di giorno + 10 min di notte).
 - [x] **Fermate bus e lampioni rompibili**: paline, totem, pensiline (bus e tram), pali filobus e lampioni solidi che si piegano/cadono come i semafori (`lib/transit-fixed.js`, `lib/transit-models.js`, `layers/effects.js`, `lib/driving.js`).
-- [ ] **Rumore scooter/moto**: campioni fissi con cambi marcia a soglie e loop ripetitivo; sistemare per renderlo realistico e non ripetitivo (`layers/audio.js`).
+- [~] **Rumore scooter/moto**: rifatto (`lib/engine-two.js`, `layers/audio.js`): variatore per gli scooter, marce con frizzione per le moto, strati da registrazioni CC0 a grani + sintesi, scoppiettii in rilascio, Doppler. Da ascoltare e tarare prima di pubblicare.
 - [x] **Auto e persone che compaiono/scompaiono**: niente pop visibile di veicoli o pedoni mentre si cammina/guida, a qualsiasi densità (spawn/despawn fuori vista o con occlusione, niente comparsa a vista).
 
 ## Fix e miglioramenti gameplay

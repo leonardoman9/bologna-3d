@@ -11,7 +11,10 @@ crowd-2.mp3       "Crowd Ambience"               by FlatHill                http
 engine-car-1.mp3  "car_idle_ext_loop.wav"        by AndrewAlexander         https://freesound.org/s/369054/
 engine-car-2.mp3  "Sedan engine loop"            by Dmitry_mansurev64       https://freesound.org/s/748027/
 engine-moto.mp3   "XSR700 tickover loop.wav"     by richwise                https://freesound.org/s/432304/
-engine-scooter.mp3 "Gilera Runner 2007 revs backfire cold idle" by lovretta https://freesound.org/s/140384/
+scooter-idle.mp3  "Single Cylinder Motorcycle"    by richwise          https://freesound.org/s/361407/
+scooter-ride.mp3  "vespa.wav"                     by extrafonia2       https://freesound.org/s/491098/
+moto-ride.mp3     "motorcycle riding close revs mic near exhaust.flac" by kyles  https://freesound.org/s/635610/
+                  (these three: from the public hq MP3 previews, trimmed, pitch and level evened out)
 engine-bus.mp3    "engine3_idle_loop.wav"        by ReadeOnly               https://freesound.org/s/186940/
 tram-run.mp3      "tram14.wav"                   by vhaavisto               https://freesound.org/s/657133/
 crash-1.mp3       "car crash short 1"            by Logicogonist            https://freesound.org/s/807438/
