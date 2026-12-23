@@ -12,6 +12,7 @@ const PLAIN = col(['#c9c3b6', '#b9b4a8', '#d3c8b2', '#b6a18c', '#c5b9a6', '#aeb0
 const TILES = col(['#b57355', '#bd7d5c', '#aa6b50', '#c08a68', '#b07c62']), GRAVEL = col(['#a9a49a', '#b8b1a4', '#9d9a93', '#b3a792']);
 const pick = (l, r, k) => l[Math.floor(((r * k) % 1) * l.length)];
 // style: 0 old town, 1 modern pitched, 2 modern flat, 3 industrial, 4 church (or palace) brick, 5 tower, gate, wall
+const BENTIVOGLIO = new THREE.Color('#bd876a');
 const wallOf = (st, r) => pick(st === 0 ? OLD : st < 3 ? NEW : st === 3 ? PLAIN : BRICK, r, 13);
 const roofOf = (st, r) => pick(st === 2 || st === 3 ? GRAVEL : TILES, r, 29);
 
@@ -27,7 +28,7 @@ export async function add(ctx) {
   // A building with openings at street level: whole walls above, and below only the closed stretches
   function shell(B, paint, b, wall, kind, seed) {
     const { porch, T } = heights(b); B.center(b.p[0]); paint.center(b.p[0]);
-    b.p.forEach((ring, ri) => ring.forEach((a, i) => { const c = ring[(i+1)%ring.length], w = b.w[ri][i], k = kind ?? (w === '2' ? 3 : (w === '1' ? 2 : porch ? 12 : 1) + (b.pal ? .25 : 0)), L = Math.hypot(c[0]-a[0], c[1]-a[1]), parts = closed(b, ri, i, L);
+    b.p.forEach((ring, ri) => ring.forEach((a, i) => { const c = ring[(i+1)%ring.length], w = b.w[ri][i], k = kind ?? (w === '2' ? 3 : (w === '1' ? 2 : porch ? 12 : 1) + (b.pal ? .25 : b.gf.look && w === '1' ? .06 : 0)), L = Math.hypot(c[0]-a[0], c[1]-a[1]), parts = closed(b, ri, i, L);
       if (!parts) return B.wall(a, c, 0, b.h, wall, k, seed);
       const P = u => [a[0]+(c[0]-a[0])*u/L, a[1]+(c[1]-a[1])*u/L]; if (b.h > T + .02) B.wall(a, c, T, b.h, wall, k, seed);
       for (const [u, v] of parts) B.wall(P(u), P(v), 0, T, wall, k < 3 && k >= 2 ? k + 10 : k, seed, b.h);
@@ -41,7 +42,7 @@ export async function add(ctx) {
     const sorted = [...t.b].sort((a, b) => quad(a) - quad(b)); let q = 0;
     for (const b of sorted) {
       if (quad(b) !== q || B.idx.length > 160000) { flush(); q = quad(b); yield; }
-      const st = b.st, wall = wallOf(b.pal ? 4 : st, b.r), roof = roofOf(st, b.r), flat = st === 2 || st === 3;
+      const st = b.st, wall = b.gf?.look ? BENTIVOGLIO : wallOf(b.pal ? 4 : st, b.r), roof = roofOf(st, b.r), flat = st === 2 || st === 3;
       const kind = b.pal ? null : st === 4 ? 4 : b.k === 'gate' || b.k === 'tower' || b.k === 'wall' ? 5 : st === 3 ? 3 : null, tower = b.k === 'gate' || b.k === 'wall';
       const opt = { wall, roof, kind, flat, slope: flat || tower || b.mer ? 0 : b.k === 'tower' ? .25 : b.p[0].length > 40 ? .3 : .4, y0: b.k === 'roof' ? b.h - .4 : 0 };
       const c = b.gf || b.k === 'house' ? cellOf(e, b) : null;
@@ -57,7 +58,7 @@ export async function add(ctx) {
   const free = (x, z, b) => { for (const o of ctx.geo.solid.near(x, z)) if (o !== b && o.h > 2.5 && inPoly(x, z, o.p)) return false; return true; };
   function* fine(c) {                        // the nearby version of one cell
     const B = new MeshBuilder(), floor = new MeshBuilder(), shops = [], anchors = [], lamps = []; let n = 0;
-    for (const b of c.list) { const wall = wallOf(b.pal ? 4 : b.st, b.r); B.center(b.p[0]); const [, ax, az] = B.marks.at(-1);
+    for (const b of c.list) { const wall = b.gf?.look ? BENTIVOGLIO : wallOf(b.pal ? 4 : b.st, b.r); B.center(b.p[0]); const [, ax, az] = B.marks.at(-1);
       if (b.gf) { buildPortico(B, floor, b, wall, lamps, shops); yield; } trimBuilding(B, b, wall, shops, free); while (anchors.length < shops.length) anchors.push([ax, az]); if (++n % 3 === 0) yield; }
     if (c.state < 0) return; const G = new THREE.Group(); yield;
     if (B.idx.length) G.add(mesh(B, ctx.facade)); yield;

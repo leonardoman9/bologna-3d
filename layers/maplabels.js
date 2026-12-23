@@ -41,7 +41,7 @@ export async function add(ctx) {
   function refreshEnterable() {
     const shops = ctx.tobacco?.shops || [], sc = ctx.scuderia, key = shops.length + ':' + (sc ? 1 : 0); if (key === enterKey || (!shops.length && !sc)) return; enterKey = key; enter = [];
     for (const s of shops) if (s.rect) enter.push({ name: s.name, kind: 'tabacchi', poly: s.rect });
-    if (sc) { const yaw = Math.atan2(-.467, -.884), c = Math.cos(yaw), sn = Math.sin(yaw); enter.push({ name: 'La Scuderia', kind: 'bar', poly: [[-4.5, -6.3], [4.5, -6.3], [4.5, .1], [-4.5, .1]].map(([lx, lz]) => [sc.x + lx * c + lz * sn, sc.z - lx * sn + lz * c]) }); }
+    if (sc?.rect) enter.push({ name: 'La Scuderia', kind: 'bar', poly: sc.rect });
     for (const e of enter) e.y = e.poly.map(q => ground(q[0], q[1]) + .3); ctx.enterable = enter;
   }
   let dpr = 1, W = 1, H = 1;
