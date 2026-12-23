@@ -2,10 +2,18 @@ import * as THREE from 'three';
 import { at, local } from '../lib/bridge-plan.js';
 import { field, Splats, paintFar, paintStill, paintNear } from '../lib/lights.js';
 import { lampModels, glowPoints } from '../lib/lights-models.js';
+import { Fallers, part } from '../lib/fallers.js';
 // Night in the city: street lamps (posts, lit streets, glitter from afar), the shared lights of other layers, the clock.
 const WARM = [1, .73, .44], SODIUM = [1, .44, .12], STRIDE = 7, CELL = 250;
 // per lamp type: head distance from the post along the arm, brightness, reach
 const TYPE = [{ arm: 1.7, k: 1, R: 26 }, { arm: .62, k: .8, R: 15 }, { arm: 0, k: 1, R: 22 }, { arm: 0, k: .6, R: 15 }, { arm: 1.5, k: 1.25, R: 28 }];
+// What a snapped post is made of for the physics (lib/lights-parts.js): t = lamp type, h = its height
+function shape(t, h) {
+  if (t === 3) { const k = h / 4.2; return [part(-.07, 0, -.07, .07, 3.95*k, .07), part(-.13, 0, -.13, .13, .5*k, .13), part(-.2, 3.95*k, -.2, .2, 4.6*k, .2)]; }
+  const k = h / 8, a = [part(-.08, 0, -.08, .08, 7.3*k, .08), part(-.12, 0, -.12, .12, .9*k, .12)];
+  for (const s of t === 4 ? [1, -1] : [1]) a.push(part(-.05, 7.75*k, Math.min(0, -1.25*s), .05, 8.05*k, Math.max(0, -1.25*s)), part(-.13, 8.02*k, Math.min(-1.2*s, -1.97*s), .13, 8.16*k, Math.max(-1.2*s, -1.97*s)));
+  return a;
+}
 // Flood-lit monuments: x, z, radius, height
 const FLOODS = [[299, -51, 19, 75], [16, 70, 44, 42], [-27, -52, 9, 8], [42, -60, 16, 45], [-1046, 365, 14, 14], [140, -1142, 16, 15], [201, -1118, 14, 14], [1137, 416, 14, 16], [419, 918, 14, 14], [-1253, -605, 14, 15], [-1202, -372, 13, 12], [-771, -949, 14, 15], [1066, -514, 14, 9], [770, -925, 14, 9], [-494, -59, 11, 12], [689, -47, 11, 12], [540, -207, 30, 45], [336, -66, 22, 45], [4, -221, 34, 45], [59, -188, 9, 60], [139, -245, 9, 55], [107, -155, 9, 55]];
 // Big squares have projectors on the roofs around them: x, height, z, reach, brightness
@@ -26,7 +34,7 @@ export async function add(ctx) {
   const MAX = ctx.touch ? 256 : 1024, moving = new Splats(MAX), movingGlow = glowPoints(MAX, uniforms.uNight); scene.add(movingGlow.mesh);
 
   // ---- street lamps
-  let lamps = [], n = 0, still = null, glow = null, models = null; const cells = new Map(), hx = [], hy = [], hz = [], fallen = new Map(), falling = new Set();
+  let lamps = [], n = 0, still = null, glow = null, models = null; const cells = new Map(), hx = [], hy = [], hz = [], fallen = new Map(), fallers = new Fallers(ctx, 20);
   // On the Matteotti bridge the lamps stand between roadway and cycle path
   try { lamps = (await ctx.json('lamps')).lamps; n = lamps.length / STRIDE; for (let j = 0; j < lamps.length; j += STRIDE) { const [u, w] = local(lamps[j+1]/10, lamps[j+2]/10); if (u > 5 && u < 210 && w < -10 && w > -15) { const q = at(u, -10.58); lamps[j+1] = q[0]*10; lamps[j+2] = q[1]*10; } } } catch (e) { console.warn('street lamps', e.message); }
   if (n) {
@@ -53,26 +61,24 @@ export async function add(ctx) {
   const near = FLOODS.map(q => ({ q, d: 0 }));
   function floods() { for (const o of near) o.d = Math.hypot(o.q[0] - camera.position.x, o.q[1] - camera.position.z) - o.q[3] * 8; near.sort((a, b) => a.d - b.d); for (let i = 0; i < 8; i++) { const q = near[i].q, o = (i >> 2) * 16 + (i & 3); field.flood[o] = q[0]; field.flood[o+4] = q[1]; field.flood[o+8] = 1 / (q[2] * q[2]); field.flood[o+12] = 2.2 / q[3]; } }
   function stand() {                             // posts and lanterns around the player
-    const p = ctx.focus, high = ctx.mode === 'fly' && camera.position.y > 260, R = [90, 160, 260][ctx.quality] ?? 260; models.begin();
+    const p = ctx.focus, high = ctx.mode === 'fly' && camera.position.y > 260, R = [90, 160, 260][ctx.quality] ?? 260; models.begin(); for (const q of fallen.values()) q.slot = -1;
     if (!high) for (let i = Math.floor((p.x-R)/CELL); i <= Math.floor((p.x+R)/CELL); i++) for (let j = Math.floor((p.z-R)/CELL); j <= Math.floor((p.z+R)/CELL); j++) { const q = cells.get(`${i},${j}`); if (!q) continue;
-      for (let s = q[0]; s < q[1]; s++) { const o = s*STRIDE, x = lamps[o+1]/10, z = lamps[o+2]/10; if ((x-p.x)**2 + (z-p.z)**2 < R*R) models.put(lamps[o] & 7, x, z, lamps[o+3]/64*Math.PI*2, lamps[o+4]/10, lamps[o+5]/10, lamps[o+6]/10, fallen.get(s), geo.roadFloor?.(x, z) || 0); } }
+      for (let s = q[0]; s < q[1]; s++) { const o = s*STRIDE, x = lamps[o+1]/10, z = lamps[o+2]/10; if ((x-p.x)**2 + (z-p.z)**2 >= R*R) continue; const q = fallen.get(s); if (q) q.slot = models.fall(lamps[o] & 7, q.rec, lamps[o+4]/10); else models.put(lamps[o] & 7, x, z, lamps[o+3]/64*Math.PI*2, lamps[o+4]/10, lamps[o+5]/10, lamps[o+6]/10, geo.roadFloor?.(x, z) || 0); } }
     models.end();
   }
   ctx.bus.on('crash', e => {
     const post=e.post, i=post?.lamp;
     if (i===undefined || fallen.has(i) || e.speed*e.mass < 4200 || !still || !glow) return;
-    const h=lamps[i*STRIDE+4]/10, yaw=Math.atan2(-e.nx,-e.nz); let tilt=1.48;
-    if (geo.inBuilding(post.x-e.nx*h*.7,post.z-e.nz*h*.7)) tilt=.55;
-    fallen.set(i,{yaw,tilt:.05,to:tilt,w:.8+Math.min(3,e.speed*.12),y:0});falling.add(i);post.r=-99;ctx.fx?.sparks(post.x,.3,post.z,-e.nx,-e.nz,12,5);ctx.audio?.play?.('snap',.9,post);
+    const o=i*STRIDE, t=lamps[o]&7, h=lamps[o+4]/10, x=lamps[o+1]/10, z=lamps[o+2]/10, q={slot:-1,rec:null}; fallen.set(i,q);
+    q.rec=fallers.drop({x,z,yaw:lamps[o+3]/64*Math.PI*2,lift:geo.roadFloor?.(x,z)||0},shape(t,h),t===3?90:160,e,rec=>{if(q.slot>=0)models.move(t,q.slot,rec,h);},()=>ctx.audio?.play?.('crash',.6,{x,z}));
+    post.r=-99;post.off=true;ctx.fx?.sparks(post.x,.3,post.z,-e.nx,-e.nz,12,5);ctx.audio?.play?.('snap',.9,post);
     still.col.array.fill(0,i*4,i*4+3);still.upload();const info=glow.mesh.geometry.getAttribute('info');info.array.fill(0,i*4,i*4+3);info.needsUpdate=true;
-    S=0;farDone=false;mx=1e9;ctx.shadowsDirty=true;
+    S=0;farDone=false;mx=1e9;ctx.shadowsDirty=true;stand();
     ctx.bus.emit('propbreak',{x:post.x,z:post.z,type:'lamp',speed:e.speed});
   });
   ctx.lights.fallen=fallen;
-  // a lamp post that was hit goes over like a tree: slowly at first, then faster, with a bounce
-  const topple = dt => { for (const i of falling) { const q = fallen.get(i); q.w += 4.2 * Math.sin(Math.max(.1, q.tilt)) * dt; q.tilt += q.w * dt; if (q.tilt >= q.to) { q.tilt = q.to; if (q.w > 1.2) { if (!q.down) { q.down = true; ctx.audio?.play?.('crash', .6, { x: lamps[i*STRIDE+1]/10, z: lamps[i*STRIDE+2]/10 }); } q.w *= -.2; } else falling.delete(i); } q.y = q.to > 1 ? .12 * Math.min(1, q.tilt) : 0; } if (models) stand(); };
   return dt => {
-    if (falling.size) topple(Math.min(dt, .05));
+    if (fallers.live.length) { fallers.step(Math.min(dt, .05)); if (!fallers.live.length) ctx.shadowsDirty = true; }
     const night = uniforms.uNight.value, on = THREE.MathUtils.smoothstep(night, .3, .75), p = ctx.focus;
     const up = ctx.mode === 'walk' ? 0 : camera.position.y; field.a[3] = on * 4 * (1 + Math.min(1.6, up / 700)); field.b[3] = on * 1;   // seen from high up the pools shrink to nothing, so they get brighter
     if (models && (Math.hypot(p.x - mx, p.z - mz) > 15 || (scan += dt) > 1)) { if (Math.hypot(p.x - mx, p.z - mz) > 15) { mx = p.x; mz = p.z; stand(); } scan = 0; }
