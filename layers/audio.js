@@ -293,12 +293,35 @@ export async function add(ctx) {
   // A gulp or a bite, close to the ear
   function sip(drink) { if (!init || muted || !ac) return; const now = ac.currentTime; if (drink) for (const d of [.05, .42]) { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.setValueAtTime(190, now+d); o.frequency.exponentialRampToValueAtTime(420, now+d+.05); o.frequency.exponentialRampToValueAtTime(130, now+d+.14); g.gain.setValueAtTime(.0001, now+d); g.gain.exponentialRampToValueAtTime(.11, now+d+.03); g.gain.exponentialRampToValueAtTime(.0001, now+d+.17); o.connect(g).connect(master); o.start(now+d); o.stop(now+d+.2); }
     else for (let i = 0; i < 9; i++) { const d = (i < 4 ? 0 : i < 7 ? .32 : .62) + Math.random()*.09, s = ac.createBufferSource(), q = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = white; q.type = 'bandpass'; q.frequency.value = 900 + Math.random()*2200; q.Q.value = 1.2; g.gain.setValueAtTime(.13*(i < 4 ? 1 : .5), now+d); g.gain.exponentialRampToValueAtTime(.0001, now+d+.05); s.connect(q).connect(g).connect(master); s.start(now+d, Math.random()*2, .06); } }
-  // Music from loudspeakers at a place: louder and fuller nearby, only the bass from far away. update({ gain }) is called by its owner.
-  function music(url, x, z, reach = 130) {
-    const m = { x, z, on: false, level: null, set(on) { if (on === m.on) return; m.on = on; if (on) begin(); else end(); }, get time() { return el ? el.currentTime : 0; } }; let el = null, node, lp, gain, pan, an, bins;
-    function begin() { if (el || !ac) return; el = new window.Audio(url); el.loop = true; el.preload = 'auto'; node = ac.createMediaElementSource(el); lp = ac.createBiquadFilter(); lp.type = 'lowpass'; gain = ac.createGain(); gain.gain.value = 0; pan = ac.createStereoPanner(); an = ac.createAnalyser(); an.fftSize = 512; bins = new Uint8Array(an.frequencyBinCount); node.connect(an); node.connect(lp).connect(gain).connect(pan).connect(master); el.play().catch(() => {}); }
-    function end() { if (!el) return; const e = el, g = gain, n = node; el = null; g.gain.setTargetAtTime(0, ac.currentTime, .3); setTimeout(() => { e.pause(); e.src = ''; n.disconnect(); }, 1500); }
-    m.tick = () => { if (!m.on) return 0; if (!el) begin(); if (!el || !ac) return 0; const L = listen(x, z), d = L.distance, near = Math.max(0, 1 - d/reach), k = ac.currentTime; if (el.paused && !document.hidden) el.play().catch(() => {}); gain.gain.setTargetAtTime(near*near*.95/(1 + (d/38)**2), k, .15); lp.frequency.setTargetAtTime(d < 18 ? 18000 : Math.max(170, 18000*Math.exp(-(d-18)/14)), k, .15); pan.pan.setTargetAtTime(L.pan*Math.min(1, d/12), k, .1); an.getByteFrequencyData(bins); return (bins[1]+bins[2])/510; };
+  // Music from loudspeakers at a place: louder and fuller nearby, only the bass from far away. tracks = [{ url, dur, bpm }] play
+  // in random order, one at a time, streamed. The set goes on while nobody listens: coming back finds it further along.
+  function music(tracks, x, z, reach = 130) {
+    const now = () => performance.now() / 1000, shuffle = last => { const o = tracks.map((_, i) => i); for (let i = o.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [o[i], o[j]] = [o[j], o[i]]; } if (o.length > 1 && o[0] === last) o.push(o.shift()); return o; };
+    let order = shuffle(-1), at = 0, since = null, el = null, lp, gain, pan, an, bins, node, blob = null, asked = 0, failed = 0;   // since: when the current track began
+    const track = () => tracks[order[at]];
+    function next() { const was = order[at]; if (++at >= order.length) { order = shuffle(was); at = 0; } }
+    const m = { x, z, on: false, set(on) { if (on === m.on) return; m.on = on; if (on) begin(); else end(); },
+      get time() { return el ? el.currentTime : 0; }, get bpm() { return track().bpm; } };
+    // Start the current track from `offset` seconds. A jump into the middle needs the whole file as a blob (the local server
+    // has no range requests, so a plain stream cannot seek); from the top it just streams.
+    async function load(offset) {
+      const e = el, id = ++asked, url = track().url; let src = url;
+      if (offset > 1) try { const r = await fetch(url); if (r.ok) src = URL.createObjectURL(await r.blob()); } catch {}
+      if (e !== el || id !== asked) { if (src !== url) URL.revokeObjectURL(src); return; }
+      if (blob) URL.revokeObjectURL(blob); blob = src === url ? null : src;
+      e.src = src; if (blob) e.addEventListener('loadedmetadata', () => { if (id === asked) e.currentTime = offset; }, { once: true });
+      e.play().catch(() => {});
+    }
+    function skip() { next(); since = now(); load(0); }
+    function begin() {
+      if (el || !ac) return;
+      since ??= now(); while (now() - since >= track().dur - 2) { since += track().dur; next(); }
+      el = new window.Audio(); el.preload = 'auto'; node = ac.createMediaElementSource(el); lp = ac.createBiquadFilter(); lp.type = 'lowpass'; gain = ac.createGain(); gain.gain.value = 0; pan = ac.createStereoPanner(); an = ac.createAnalyser(); an.fftSize = 512; bins = new Uint8Array(an.frequencyBinCount); node.connect(an); node.connect(lp).connect(gain).connect(pan).connect(master);
+      el.onended = skip; el.onerror = () => { if (++failed < tracks.length) skip(); }; el.onplaying = () => { failed = 0; };
+      load(Math.max(0, now() - since));
+    }
+    function end() { if (!el) return; const e = el, g = gain, n = node, b = blob; el = null; blob = null; e.onended = e.onerror = e.onplaying = null; g.gain.setTargetAtTime(0, ac.currentTime, .3); setTimeout(() => { e.pause(); e.removeAttribute('src'); e.load(); n.disconnect(); if (b) URL.revokeObjectURL(b); }, 1500); }
+    m.tick = () => { if (!m.on) return 0; if (!el) begin(); if (!el || !ac) return 0; const L = listen(x, z), d = L.distance, near = Math.max(0, 1 - d/reach), k = ac.currentTime; if (!el.paused && el.currentTime > 0) since = now() - el.currentTime; else if (el.src && el.paused && !el.ended && !el.error && !document.hidden) el.play().catch(() => {}); gain.gain.setTargetAtTime(near*near*.95/(1 + (d/38)**2), k, .15); lp.frequency.setTargetAtTime(d < 18 ? 18000 : Math.max(170, 18000*Math.exp(-(d-18)/14)), k, .15); pan.pan.setTargetAtTime(L.pan*Math.min(1, d/12), k, .1); an.getByteFrequencyData(bins); return (bins[1]+bins[2])/510; };
     return m;
   }
   ctx.audio = { sip, music, play: pulse, get enabled() { return !muted; }, get state() { return ac?.state || 'waiting'; }, get loaded() { return Object.keys(buffers).length; }, files: FILES, stats };

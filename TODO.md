@@ -5,6 +5,7 @@ Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/b
 ## Da fare per PRIMA da Claude (sessione principale, al riavvio 18:10)
 
 - [x] **Scaravilli di notte** (23:00–05:00, angolo nord-ovest del cortile): DJ e console, 5 casse, LED wall e fasci di luce, traccia techno CC0 “Going Deep” posizionale, folla che balla, banchetto drink (E) che mette le bevande nello zaino. File: `layers/rave.js`, `lib/merge.js`, `main.js`, `sounds/rave-going-deep.ogg`; corretto `ctx.audio.music` (`layers/audio.js`) e aggiunto `age` a `ctx.people.spawn`.
+- [~] **Più canzoni al set di Scaravilli**: 13 tracce CC0 in ordine casuale, una dopo l’altra, in streaming; il set prosegue anche quando ci si allontana. Da ascoltare. File: `layers/rave.js`, `layers/audio.js`, `sounds/rave-*`, `sounds/CREDITS.txt`.
 
 ## In corso / richieste già fatte in precedenza
 
