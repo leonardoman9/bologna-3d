@@ -1,0 +1,136 @@
+// Bologna Centrale, Piazza delle Medaglie d'Oro: the historic building drawn on its real outline in place of the generic
+// blocks of the map, with the entrance hall, the memorial waiting room and platform 1. Plan in lib/station-plan.js.
+import * as THREE from 'three';
+import { Kit, Ground, placeMaterial, groundMaterial, col } from '../lib/places-kit.js';
+import { at, local, ROT, WIDTH as W, DEPTH, AXES, COLUMNS, PORCH, HALL, BACK_DOORS, WINGS, PAVILIONS, PAV, ROOM, PLATFORM, REPLACED } from '../lib/station-plan.js';
+import { central, wings, pavilions, shelter } from '../lib/station-model.js';
+import { hall, waitingRoom } from '../lib/station-inside.js';
+import * as art from '../lib/station-art.js';
+
+// ---- the map's own buildings on this ground: kept for the maps (outline) but sunk out of sight and not solid
+function replace(ctx) {
+  const ours = (x, z, tol) => REPLACED.some(([a, b]) => Math.abs(a - x) < tol && Math.abs(b - z) < tol);
+  const mid = p => { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const [x, z] of p) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); } return [(x0 + x1)/2, (z0 + z1)/2]; };
+  const previous = ctx.sift;
+  ctx.sift = (name, d) => {
+    if (previous) d = previous(name, d);
+    if (name.startsWith('t/')) for (const v of Object.values(d)) v.b = v.b.map(b => ours(...mid(b.p[0]), 1.5) ? { ...b, k: 'roof', h: -1.5, gf: undefined, mer: undefined, pal: undefined } : b);
+    else if (name === 'far') for (const [k, v] of Object.entries(d)) { const [i, j] = k.split(',').map(n => n*500); v.b = v.b.filter(b => { const p = []; for (let q = 3; q < b.length; q += 2) p.push([b[q]/10 + i, b[q+1]/10 + j]); return !ours(...mid(p), 4); }); }
+    return d;
+  };
+}
+
+// ---- what stops people: walls with their doorways, columns, and the closed parts of the building
+function solids(geo) {
+  const wall = (u0, d0, u1, d1) => geo.addWall(at(u0, d0), at(u1, d1));
+  const run = (d, u0, u1, gaps) => { let u = u0; for (const [c, w] of gaps.slice().sort((a, b) => a[0] - b[0])) { if (c - w/2 > u) wall(u, d, c - w/2, d); u = c + w/2; } if (u1 > u) wall(u, d, u1, d); };
+  const block = (u0, u1, d0, d1) => { const ring = [at(u0, d0), at(u1, d0), at(u1, d1), at(u0, d1)], xs = ring.map(p => p[0]), zs = ring.map(p => p[1]);
+    geo.solid.add(Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs), { p: [ring] });      // never spawn anyone inside; no facade for signs or shops
+    ring.forEach((p, i) => geo.addWall(p, ring[(i+1)%4])); };
+  // entrance hall
+  const front = AXES.slice(1, 8).map(u => [u, 2.6]), back = BACK_DOORS.map(u => [u, 2.5]);
+  run(.05, 0, W, front); run(.6, .6, W - .6, front); run(DEPTH - .6, .6, W - .6, back); run(DEPTH - .05, 0, W, back);
+  for (const [u, d] of [[0, .05], [.6, .6], [W - .6, .6], [W, .05]]) wall(u, d, u, DEPTH - d);
+  for (const u of [...front.map(f => f[0])]) for (const s of [-1.3, 1.3]) wall(u + s, .05, u + s, .6);
+  for (const u of BACK_DOORS) for (const s of [-1.25, 1.25]) wall(u + s, DEPTH - .6, u + s, DEPTH - .05);
+  for (const u of [W/2 - 7.9, W/2 + 7.9]) { geo.addPost(...at(u, 9.5), .7); for (const d of [8.3, 10.7]) for (const x of [-.8, 0, .8]) geo.addPost(...at(u + x, d), .35); }
+  for (let d = 3.4; d < DEPTH - 3; d += 1.2) geo.addPost(...at(.95, d), .45);
+  for (let i = 0; i < 5; i++) geo.addPost(...at(W - .9, DEPTH - .6 - 3.5 - i*2.7), .55);
+  for (const u of COLUMNS) geo.addPost(...at(u, -PORCH + .45), .46);
+  // waiting room
+  const R = ROOM, door = [[R.front, 2.2]], rear = [[R.back, 2.0]];
+  run(R.d0, R.u0, R.u1, door); run(R.d0 + .42, R.u0 + .12, R.u1 - .12, door); run(R.d1 - .42, R.u0 + .12, R.u1 - .12, rear); run(R.d1, R.u0, R.u1, rear);
+  for (const u of [R.u0 + .12, R.u1 - .12]) wall(u, R.d0 + .42, u, R.d1 - .42);
+  for (const s of [-1.15, 1.15]) wall(R.front + s, R.d0, R.front + s, R.d0 + .42);
+  for (const s of [-1.05, 1.05]) wall(R.back + s, R.d1 - .42, R.back + s, R.d1);
+  const cu = R.plaque + .75, e = R.d1 - .42; wall(cu - 1.35, e - .1, cu - 1.35, e - 2.3); wall(cu - 1.35, e - 2.3, cu + 1.35, e - 2.3); wall(cu + 1.35, e - 2.3, cu + 1.35, e - .1);
+  for (const u of [R.u0 + .67, R.u1 - .67]) wall(u, R.d0 + 2.3, u, R.d1 - 4.2);
+  // closed parts
+  block(WINGS.west[0], R.u0, WINGS.d, DEPTH); block(R.u1, -.02, WINGS.d, DEPTH); block(WINGS.east[0] + .02, WINGS.east[1], WINGS.d, DEPTH);
+  for (const [u0, u1] of PAVILIONS) block(u0, u1, PAV.d0, PAV.d1);
+  for (let u = PLATFORM.u0 + 1.2; u < PLATFORM.u1; u += 10) geo.addPost(...at(u, PLATFORM.d0 + 6.1), .15);
+}
+const inHall = (u, d) => u > 0 && u < W && d > .02 && d < DEPTH - .02;
+const inRoom = (u, d) => u > ROOM.u0 && u < ROOM.u1 && d > ROOM.d0 && d < ROOM.d1;
+
+export async function add(ctx) {
+  const { scene, geo, uniforms } = ctx, H = geo.height ? (x, z) => geo.height(x, z) : () => 0;
+  replace(ctx); solids(geo);
+  // one level floor for the whole building, just over the highest ground it covers
+  let base = -1e9; for (let u = -24; u <= W; u += 4) for (let d = 0; d <= DEPTH; d += 4) base = Math.max(base, H(...at(u, d))); base += .03;
+  geo.addSurface?.((x, z) => { const [u, d] = local(x, z); return u > -30 && u < W && (inHall(u, d) || inRoom(u, d)) ? base - H(x, z) : 0; });
+  const lift = mesh => { const g = mesh.geometry; g.setAttribute('aGround', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count).fill(4096 + base), 1)); mesh.matrixAutoUpdate = false; mesh.updateMatrix(); return mesh; };
+  // ---- masonry
+  const outside = placeMaterial(uniforms), inside = placeMaterial(uniforms), compile = inside.onBeforeCompile;
+  inside.onBeforeCompile = s => { compile(s); s.fragmentShader = s.fragmentShader.replace('gGlow * uNight;', 'gGlow * uNight + diffuseColor.rgb * (.20 + .30 * uNight);'); };      // the rooms have their lamps on day and night
+  inside.customProgramCacheKey = () => 'station-inside';
+  const group = new THREE.Group(), rooms = new THREE.Group(); scene.add(group, rooms);
+  const make = async (parts, material, parent, { fixed = true, shadow = true } = {}) => {
+    const K = new Kit(false); K.at(...at(W/2, DEPTH/2));
+    let t = performance.now();
+    for (const part of parts) for (const _ of part(K)) if (performance.now() - t > 12) { await new Promise(r => setTimeout(r, 0)); t = performance.now(); }
+    const g = K.geometry(); g.deleteAttribute('aAnchor');      // levels are set here, not by the terrain's settling
+    const mesh = new THREE.Mesh(g, material); if (fixed) lift(mesh); mesh.castShadow = shadow; mesh.receiveShadow = shadow; parent.add(mesh); return mesh;
+  };
+  await make([central, wings, pavilions], outside, group);
+  await make([K => shelter(K, PLATFORM)], outside, group, { fixed: false });
+  await make([hall, waitingRoom], inside, rooms, { shadow: false });
+  const triangles = [group, rooms].map(g => g.children.reduce((n, m) => n + m.geometry.index.count/3, 0));
+  // ---- painted pieces, in the frame of the facade: x = u, y, z = -d
+  const front = new THREE.Vector2(...at(0, 0));
+  const panel = (w, h, u, y, d, map, { turn = 0, parent = group, glow = .25, rough = .8, side = THREE.FrontSide, opacity = 1 } = {}) => {
+    const material = new THREE.MeshStandardMaterial({ map, roughness: rough, metalness: 0, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: glow, side, transparent: opacity < 1, opacity });
+    const g = new THREE.PlaneGeometry(w, h); if (turn) g.rotateY(turn); g.translate(u, y, -d); g.rotateY(ROT); g.translate(front.x, 0, front.y);
+    const mesh = new THREE.Mesh(g, material); lift(mesh); parent.add(mesh); return mesh;
+  };
+  const back = Math.PI;
+  // the plaque on the facade of the west wing (glass, outside) and the one beside the breach (marble, inside)
+  panel(1.9, 2.05, -15.45, 2.55, WINGS.d - .06, art.plaque(true), { glow: .12, rough: .35 });
+  panel(2.2, 2.36, ROOM.plaque, 2.38, ROOM.d1 - .42 - .045, art.plaque(false), { parent: rooms });
+  // the breach is closed by a pane of glass
+  const glass = new THREE.MeshStandardMaterial({ color: '#bcd4d8', transparent: true, opacity: .14, roughness: .1, side: THREE.DoubleSide, depthWrite: false });
+  { const w = ROOM.breach[1] - ROOM.breach[0] + .8, g = new THREE.PlaneGeometry(w, 4.75); g.translate((ROOM.breach[0] + ROOM.breach[1])/2, 2.37, -(ROOM.d1 - .2)); g.rotateY(ROT); g.translate(front.x, 0, front.y); rooms.add(lift(new THREE.Mesh(g, glass))); }
+  // signs
+  panel(10.5, .8, W/2, 7.35, -PORCH - .26, art.sign('BOLOGNA CENTRALE', { bg: '#b7ab96', fg: '#2b2721', w: 1024, h: 80, font: 60 }), { glow: .1 });
+  panel(3.4, .42, ROOM.front, 4.04, WINGS.d - 3.16, art.sign("SALA D'ATTESA"), { glow: .5 });
+  panel(3.2, .42, ROOM.back, 4.4, ROOM.d1 + .06, art.sign("SALA D'ATTESA"), { turn: back, glow: .5 });
+  panel(2.6, .34, ROOM.back, 4.4, ROOM.d1 - .47, art.sign('BINARIO 1  →', {}), { parent: rooms, glow: .5 });
+  panel(5.6, .52, .99, 3.15, DEPTH/2, art.sign('BIGLIETTERIA', { w: 640, h: 64, font: 46 }), { turn: Math.PI/2, parent: rooms, glow: .5 });
+  for (const [u, t] of [[BACK_DOORS[0], '←  PIAZZALE OVEST'], [BACK_DOORS[4], 'PIAZZALE EST  →']]) panel(3, .38, u, 4.82, DEPTH - .8, art.sign(t), { parent: rooms, glow: .5 });
+  panel(3, .38, BACK_DOORS[2], 4.82, DEPTH - .8, art.sign('AI BINARI'), { parent: rooms, glow: .5 });
+  const boards = ['ARRIVI', 'ARRIVI', 'PARTENZE', 'PARTENZE'].map((t, i) => art.board(t + (i % 2 ? ' ' : '')));
+  boards.forEach((b, i) => panel(4.5, 1.72, W/2 - 7 + i*4.66, 5.98, DEPTH - .62 - .18, b, { parent: rooms, glow: .9 }));
+  const digital = art.digital(); panel(3.1, 1.16, W/2, 8.7, -PORCH - .09, digital, { glow: .9 });
+  panel(4, .5, 6, 3.9, PLATFORM.d0 + 7.6, art.sign('Bologna Centrale', { font: 56 }), { side: THREE.DoubleSide });
+  panel(1.1, 1.1, 14, 3.6, PLATFORM.d0 + 7.6, art.sign('1', { w: 96, h: 96, font: 70 }), { side: THREE.DoubleSide });
+  // ---- the clocks: the west one stands at 10:25, the hour of the bomb; the east one keeps the city's time
+  const face = art.clockFace(), black = new THREE.MeshBasicMaterial({ color: '#15171c' });
+  const hand = (len, w, u) => { const g = new THREE.BoxGeometry(w, len, .02); g.translate(0, len*.38, 0); const m = new THREE.Mesh(g, black); const n = g.attributes.position.count; g.setAttribute('aGround', new THREE.BufferAttribute(new Float32Array(n).fill(4096 + base), 1));
+    const [x, z] = at(u, -.76); m.position.set(x, 14, z); m.rotation.order = 'YXZ'; m.rotation.y = ROT; group.add(m); return m; };
+  const turn = (hands, minutes) => { hands[0].rotation.z = -(minutes % 720)/720*Math.PI*2; hands[1].rotation.z = -(minutes % 60)/60*Math.PI*2; };
+  for (const u of [-.12, W + .12]) { const g = new THREE.CircleGeometry(.6, 32); g.translate(u, 14, .735); g.rotateY(ROT); g.translate(front.x, 0, front.y); group.add(lift(new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: face, emissive: '#ffffff', emissiveMap: face, emissiveIntensity: .28, roughness: .5 })))); }
+  const stopped = [hand(.36, .06, -.12), hand(.55, .04, -.12)], live = [hand(.36, .06, W + .12), hand(.55, .04, W + .12)];
+  turn(stopped, 10*60 + 25);
+  // ---- the pavements: platform 1 with its yellow line, and the paving before the doors
+  const G = new Ground();
+  for (let u = PLATFORM.u0; u < PLATFORM.u1; u += 10) {
+    const e = Math.min(u + 10, PLATFORM.u1), q = (d0, d1, k, c) => G.poly([[at(u, d0), at(e, d0), at(e, d1), at(u, d1)]], k, c);
+    q(u < 90 && e > -52 ? DEPTH : 20, 26.3, 3, '#a7a39a'); q(26.3, 26.55, 3, '#d9b53c'); q(26.55, 27.1, 1, '#8d8980');
+  }
+  for (let u = 0; u < W - 1; u += 6.4) G.poly([[at(u, -PORCH - .9), at(Math.min(W, u + 6.4), -PORCH - .9), at(Math.min(W, u + 6.4), 0), at(u, 0)]], 1, '#b7aa98');
+  const paving = new THREE.Mesh(G.geometry(), groundMaterial(uniforms)); paving.renderOrder = -6.4; paving.receiveShadow = true; scene.add(paving); ctx.terrain?.adopt(paving);
+  ctx.shadowsDirty = true;
+  // ---- per frame: only the clock, a repaint when the minute changes, and the rooms switched off when far away
+  const [cx, cz] = at(W/2, DEPTH/2); let minute = -1, lit = false;
+  ctx.station = { base, at, local, triangles };
+  return () => {
+    const c = ctx.camera.position, dist = Math.hypot(c.x - cx, c.z - cz);
+    rooms.visible = dist < 160;
+    const m = Math.floor((((ctx.time % 24) + 24) % 24)*60);
+    if (m !== minute && dist < 250) { minute = m; turn(live, m); digital.paint(m); for (const b of boards) b.paint(m); }
+    if (!lit && ctx.lights) { lit = true;
+      for (const u of [AXES[1], AXES[3], AXES[5], AXES[7]]) { const [x, z] = at(u, -2.6); ctx.lights.add({ x, y: 6.2, z, color: '#ffd29a', intensity: 1.1, radius: 11, night: true }); }
+      for (const [u, d] of [[W/2 - 9, 9], [W/2 + 9, 9], [(ROOM.u0 + ROOM.u1)/2, 12]]) { const [x, z] = at(u, d); ctx.lights.add({ x, y: 4.8, z, color: '#ffe3bc', intensity: .8, radius: 10, night: true }); }
+    }
+  };
+}
