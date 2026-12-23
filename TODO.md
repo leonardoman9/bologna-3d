@@ -27,7 +27,7 @@ Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/b
 - [x] **Droghe cumulative, mix e guida alterata**: fumare la stessa sostanza più volte aumenta gli effetti; erba+hashish+alcol si sommano; guidare sotto sostanze altera sterzo, accelerazione, frenata, deriva e rollio in proporzione, e torna normale da sobri (`lib/high.js`, `lib/driving.js`, `layers/tobacco.js`).
 - [x] **Effetto visivo dell'alcol**: visione doppia/soft-focus, tinta calda, zoom/ondeggiamento che si somma ai visuali di erba e hashish (`lib/high.js`).
 - [ ] **Prima persona dentro i veicoli**: sistemare e renderla bella (mani/volante, cruscotto, visuale).
-- [ ] **Bici incastrate nei muri** a caso: correggere collisioni/spawn/ripresa.
+- [~] **Bici incastrate nei muri** a caso: posa di bici e auto controllata quando compaiono, quando vengono lasciate o si fermano dopo un urto e quando si riprendono (`lib/unstick.js`, `layers/traffic.js`, `layers/streetlife.js`, `lib/driving.js`). Le bici di arredo che i dati mettono dentro un muro non vengono mostrate.
 - [ ] **Fisica ragionevole** per umani, veicoli e props.
 - [ ] **Distruzione degli edifici (più avanti)**: sbattendo con l'auto/mezzi non deve uscire solo una texture diversa, ma deve modificarsi il modello 3D dell'edificio nel mondo (brecce/buchi, mattoni e calcinacci che cadono, parti mancanti, polvere e detriti, danno persistente).
 - [ ] **Colonne dei portici distruttibili**: sbattendoci con l'auto si possono abbattere/scheggiare, ma sono più dure del resto (soglia di rottura più alta, più danno all'auto); poi cadono/restano a terra.
@@ -86,7 +86,7 @@ Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/b
 - [ ] B4: San Petronio — organo volante, più realistico, fedeli preti/frati/suore, illuminazione interni in generale; La Scuderia vera con barista e clienti.
 - [ ] B6: tossicodipendenti nei vicoli, senzatetto con coperte sotto i portici, materassi (non splatter).
 - [ ] B7: Fiera di Santa Lucia ai Servi uguale al vero; dislivello portico Servi invertito (verificare foto).
-- [ ] **Colonne di Via dei Servi** (portico/Fiera): sono ancora sospese nell'aria, vanno appoggiate a terra. (Albero di Natale non più volante: ok. Base Due Torri e persona in strada a Piazza Verdi: risolti.)
+- [~] **Colonne di Via dei Servi** (portico/Fiera): appoggiate a terra; il luogo dichiara la quota del proprio piano (`level`, `lib/places.js`, `lib/places-chiese.js`). (Albero di Natale non più volante: ok. Base Due Torri e persona in strada a Piazza Verdi: risolti.)
 - [ ] B9: altezze LiDAR; Mazzini (elevazione); Autostazione interni.
 - [ ] Locali vegani: iniziare da Zen Vegan, Via Mascarella 76a, poi altri.
 - [ ] Graffiti Piazza Verdi: falce e martello + striscioni “Free Palestine” (come foto reali; NON sul memoriale della Shoah).

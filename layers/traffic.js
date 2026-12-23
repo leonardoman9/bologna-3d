@@ -8,6 +8,7 @@ import { Riders } from '../lib/riders.js';
 import { RoadPaint } from '../lib/roadgraph-paint.js';
 import { frontLights, rearLights } from '../lib/vehicle-damage.js';
 import { getTracks } from '../lib/tracks.js';
+import { unstick, occupied } from '../lib/unstick.js';
 // Puts the pieces together: road graph, lights, moving traffic, parked vehicles, driving, and one draw list for all.
 const NAMES = { scooter: 'Prendi lo scooter', moto: 'Prendi la moto', bike: 'Prendi la bici', ebike: 'Prendi la bici RideBolo', cargo: 'Prendi la cargo bike', kick: 'Prendi il monopattino', van: 'Guida il furgone', lorry: 'Guida il camion', suv: 'Guida il SUV', mini: 'Guida l’auto', hatch: 'Guida l’auto', saloon: 'Guida l’auto', estate: 'Guida l’auto', ferraresi: 'Guida l’auto' };
 const hash = (x, z, k) => { const v = Math.abs(Math.sin(x * 12.9898 + z * 78.233 + k * 37.7) * 43758.5453); return v - Math.floor(v); };
@@ -22,9 +23,24 @@ export async function add(ctx) {
     const h = hash(p.x, p.z, 1), g = hash(p.x, p.z, 2); p.type = p.cat === 1 ? (g < .72 ? T.scooter : g < .9 ? T.moto : T.bike) : h < .19 ? T.mini : h < .55 ? T.hatch : h < .66 ? T.saloon : h < .79 ? T.estate : h < .93 ? T.suv : h < .985 || p.cat === 2 ? T.van : T.hatch;
     if (p.type === T.van && p.cat === 2) p.type = T.suv; p.t = TYPES[p.type]; p.col = paintFor(p.type, g); p.look = Math.floor(h * 90); p.slot = true; p.steer = g > .8 ? (h - .5) * .7 : 0; const s = hash(p.x, p.z, 3) - .5; if (p.cat !== 1) { p.x += -Math.sin(p.yaw) * s * .5; p.z += -Math.cos(p.yaw) * s * .5; p.yaw += s * .06; } p.roll = p.cat === 1 ? .12 : 0;
     p.m = { x: p.x, z: p.z, yaw: p.yaw, hw: p.t.hw, hl: p.t.hl, vx: 0, vz: 0, kind: p.t.kind, ref: p }; };
+  // a parked vehicle must fit where the data put it, or close by; where it does not, the place stays empty
+  const stand = p => {
+    p.checked = true; const x = p.x, z = p.z, yaw = p.yaw;
+    if (!unstick(ctx, p, 1.5) || (p.x !== x || p.z !== z || p.yaw !== yaw) && occupied(ctx, p)(p.x, p.z, p.yaw)) { p.gone = true; return false; }
+    if (p.x !== x || p.z !== z || p.yaw !== yaw) { Object.assign(p.m, { x: p.x, z: p.z, yaw: p.yaw }); if (p.on) ctx.movers.update(p.m); }
+    return true;
+  };
+  // whatever has been left somewhere or has come to rest after a knock is moved out of the walls, once per resting place
+  const settle = v => {
+    if (v.mode === 1 ? !(v.rest > .6) || (v.roll2 && !v.down) : v.mode !== 3) return;
+    const c = v.stood; if (c && Math.abs(c[0] - v.x) + Math.abs(c[1] - v.z) + Math.abs(c[2] - v.yaw) + Math.abs(c[3] - v.roll) < .03) return;
+    if (!ctx.tiles.ready(v.x, v.z)) return;
+    const x = v.x, z = v.z, yaw = v.yaw; unstick(ctx, v, 8, occupied(ctx, v)) || unstick(ctx, v, 8); v.stood = [v.x, v.z, v.yaw, v.roll];
+    if (v.x !== x || v.z !== z || v.yaw !== yaw) traffic.sync(v);
+  };
   const listParked = () => {
     const f = ctx.focus, fly = ctx.mode === 'fly', R = pR = ctx.quality < 1 ? 110 : fly ? (cam.position.y > 700 ? 0 : 420) : ctx.quality < 2 ? 170 : 240; pxz[0] = f.x; pxz[1] = f.z; pver = graph.version; parked.length = 0; if (!R) return;
-    for (let i = Math.floor((f.x-R)/100); i <= Math.floor((f.x+R)/100); i++) for (let j = Math.floor((f.z-R)/100); j <= Math.floor((f.z+R)/100); j++) { const l = graph.parked.get(i*8192+j); if (l) for (const p of l) { if (p.gone || (p.x-f.x)**2 + (p.z-f.z)**2 > R*R) continue; if (tracks.blocked(p.x, p.z, .5)) { p.gone = true; continue; } if (!p.t) setup(p); parked.push(p); } }
+    for (let i = Math.floor((f.x-R)/100); i <= Math.floor((f.x+R)/100); i++) for (let j = Math.floor((f.z-R)/100); j <= Math.floor((f.z+R)/100); j++) { const l = graph.parked.get(i*8192+j); if (l) for (const p of l) { if (p.gone || (p.x-f.x)**2 + (p.z-f.z)**2 > R*R) continue; if (tracks.blocked(p.x, p.z, .5)) { p.gone = true; continue; } if (!p.t) setup(p); if (!p.checked && ctx.tiles.ready(p.x, p.z) && !stand(p)) continue; parked.push(p); } }
   };
   // the closest ones take part in collisions: walkers, traffic and the player go round them
   const listSolid = () => { const f = ctx.focus, was = solid; solid = []; const r = ctx.mode === 'walk' ? 75 : 0; for (const p of parked) { const on = !p.gone && Math.abs(p.x-f.x) < r && Math.abs(p.z-f.z) < r; if (on) { solid.push(p); if (!p.on) { p.on = true; ctx.movers.add(p.m); } } } for (const p of was) if (p.on && (p.gone || Math.abs(p.x-f.x) >= r || Math.abs(p.z-f.z) >= r)) { p.on = false; ctx.movers.remove(p.m); } };
@@ -91,7 +107,7 @@ export async function add(ctx) {
   const pushWalker = () => { if (ctx.mode !== 'walk' || ctx.driver || !ctx.walker) return; const P = ctx.player; if (P.lift > 1.3) return; body.x = P.x; body.z = P.z; let moved = false; for (const m of ctx.movers.near(P.x, P.z, 7, near)) { if (m.kind === 'ped' || m.kind === 'bus' || m.kind === 'tram') continue; body.yaw = m.yaw; if (!boxes(body, m, hitO)) continue; const [x, z] = ctx.geo.move(body.x, body.z, hitO.nx * Math.min(hitO.d, .4), hitO.nz * Math.min(hitO.d, .4), .4); body.x = x; body.z = z; moved = true; } if (moved) { const w = ctx.walker.get(); ctx.walker.set(body.x, body.z, w.yaw, w.pitch); P.x = body.x; P.z = body.z; } };
 
   ctx.traffic = Object.assign(traffic, { graph, signals, fleet, driving, get parkedNear() { return parked; } });
-  traffic.simulate = (dt, on = true) => { signals.update(dt); if (on) traffic.step(dt); for (const v of traffic.dropped) if (v.mode === 1) { traffic.slide(v, dt); if (v.rest > .5) v.mode = 3; } };
+  traffic.simulate = (dt, on = true) => { signals.update(dt); if (on) traffic.step(dt); for (const v of traffic.dropped) if (v.mode === 1) { traffic.slide(v, dt); if (v.rest > .5 && (!v.roll2 || v.down)) v.mode = 3; } for (const v of traffic.dropped) settle(v); for (const v of traffic.cars) if (v.mode) settle(v); };
   traffic.paused = false;
   return (dt, now) => {
     if ((graphT -= dt) < 0) { graphT = .4; const v = driving.v; graph.ensure(ctx.focus.x + (v ? v.vx * 5 : 0), ctx.focus.z + (v ? v.vz * 5 : 0)); if (v) ctx.tiles.ensure(v.x + v.vx * 7, v.z + v.vz * 7); }
