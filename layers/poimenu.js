@@ -1,30 +1,16 @@
 // Points of interest: a collapsible menu on the left of the map. Each category can be shown on the big map
 // and on the minimap, and its places can be opened as a list to jump straight there.
+// Only places that really exist in the map as hand-made models or that can be explored on foot.
 const LUOGHI = [
   ['Piazza Maggiore', 13, 11], ['Due Torri', 300, -45], ['Fontana del Nettuno', -27, -52], ['Palazzo Re Enzo', 15, -57],
-  ['Archiginnasio', 42, 202], ['Teatro Comunale', 599, -299], ['Cinema Modernissimo', 76, -80], ['Montagnola', 235, -927],
-  ['Giardini Margherita', 780, 1220], ['San Luca', -3572, 1632], ['Stadio Dall\'Ara', -2614, 157], ['Certosa', -3250, 250],
-  ['Memoriale della Shoah', 205, -1434], ['Autostazione', 268, -1147], ['Stazione Centrale', -5, -1352], ['Porta Saragozza', -1046, 365], ['Porta Galliera', 139, -1145],
-  ['Porta Santo Stefano', 1055, 1009], ['Porta San Donato', 1066, -513], ['Porta San Vitale', 1099, -22], ['Porta Maggiore', 1136, 415],
-  ['Porta Lame', -771, -947], ['Porta Mascarella', 770, -925], ['Porta San Felice', -1254, -605], ['Torre Prendiparte', 138, -244],
-  ['Torre Galluzzi', -65, 218], ['Torre dell\'Orologio', -64, 19],
+  ['Teatro Comunale', 599, -299], ['Montagnola', 235, -927], ['Giardini Margherita', 780, 1220], ['San Luca', -3572, 1632],
+  ['Memoriale della Shoah', 205, -1434], ['Torre Prendiparte', 138, -244], ['Torre Galluzzi', -65, 218], ['Torre dell\'Orologio', -64, 19],
 ];
+// Churches and towers modelled one by one (lib/places-chiese.js, places-ordini.js, places-stefano.js, places-maggiore.js, places-cuore.js).
 const CHIESE = [
   ['San Petronio', 1, 121], ['Sacro Cuore di Gesù', 270, -1556], ['Santo Stefano', 462, 202], ['San Domenico', 140, 473], ['San Francesco', -573, -103],
   ['San Giacomo Maggiore', 517, -201], ['Santa Maria dei Servi', 781, 252], ['Santa Maria della Vita', 128, 43], ['Cattedrale di San Pietro', 45, -216],
-  ['San Paolo Maggiore', -246, 329], ['San Giovanni in Monte', 459, 369], ['Santa Maria Maggiore', -125, -478], ['San Michele in Bosco', -79, 1311],
-  ['San Martino', 322, -359], ['Santi Bartolomeo e Gaetano', 345, -56], ['San Donato', 346, -166], ['Santa Maria Maddalena', 885, -394],
-  ['San Sigismondo', 740, -235], ['Santa Cristina', 965, 572], ['San Giuliano', 990, 975], ['Santa Maria della Misericordia', 499, 1034],
-  ['Santi Vitale e Agricola', 482, 174], ['Santa Maria della Pioggia', -105, -569], ['San Salvatore', -303, -3], ['Sant\'Isaia', -730, -7],
-  ['Santa Maria della Carità', -926, -412], ['Santa Caterina di Strada Maggiore', 957, 293], ['Santa Maria Incoronata', 1076, -278],
-  ['Sant\'Antonio (Antoniano)', 1289, 849], ['Chiesa del Baraccano', 855, 983], ['Santa Maria della Pietà', 994, -57],
-];
-const MUSEI = [
-  ['Pinacoteca Nazionale', 798, -456], ['Museo Civico Archeologico', 68, 121], ['Museo Civico Medievale', -75, -275], ['Museo di Palazzo Poggi', 763, -313],
-  ['Museo della Specola', 754, -319], ['Museo Morandi', 965, 506], ['Museo Ebraico', 393, -233], ['Palazzo Fava', -51, -277],
-  ['Palazzo Albergati', -683, 429], ['Palazzo Pallavicini', -683, -307], ['Orto Botanico', 773, -656], ['Museo della Storia di Bologna', 288, 135],
-  ['Museo della Musica', 577, 104], ['Raccolta Lercaro', -431, -546], ['Casa Lucio Dalla', -86, 152], ['Museo Carducci', 1141, 630],
-  ['Biblioteca Salaborsa', -125, -108],
+  ['San Giovanni in Monte', 459, 369], ['San Martino', 322, -359], ['Santi Bartolomeo e Gaetano', 345, -56],
 ];
 const pts = l => l.map(([name, x, z]) => ({ name, x, z }));
 // Railway stations (OpenStreetMap) and the coach station
@@ -60,7 +46,6 @@ function makeStops(ctx) {
 const makeCats = (ctx, stops = makeStops(ctx)) => [
   { id: 'luoghi', name: 'Monumenti e luoghi', color: '#a8432a', maxH: 9000, list: pts(LUOGHI) },
   { id: 'chiese', name: 'Chiese', color: '#6b4fa8', maxH: 780, list: pts(CHIESE) },
-  { id: 'musei', name: 'Musei', color: '#2d6f86', maxH: 660, list: pts(MUSEI) },
   { id: 'tabacchi', name: 'Tabaccherie', color: '#a8791c', maxH: 480, list: () => (ctx.tobacco?.shops || []).map(s => ({ name: s.name, x: s.x, z: s.z })) },
   { id: 'bici', name: 'Bici RideBolo', color: '#d81f3a', maxH: 640, list: () => (ctx.bikeshare?.stations || []).map(s => ({ name: s.name, x: s.x, z: s.z, sub: `${s.bikes} bici` })) },
   { id: 'bus', name: 'Fermate bus', color: '#1f6f54', ink: '#1a4d3c', icon: 'bus', names: 430, split: 190, level: 2, maxH: 9000, list: () => stops('bus') },
