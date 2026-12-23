@@ -29,6 +29,7 @@ Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/b
 - [x] **Cartelli con i nomi di vie e piazze distruggibili**: come semafori, lampioni e fermate; se investiti si piegano/cadono e non ostacolano più.
 - [ ] **Pali del filobus e fili**: se si rompono abbastanza pali del filobus, i fili cadono e i filobus si staccano (perdono il contatto dalla linea, si fermano o vanno a batteria, ecc.).
 - [ ] **Ragionare su quali altre app aggiungere** al telefono.
+- [ ] **Offrire canne e bevande alla gente**: poter offrire ai personaggi/NPC una canna (erba/hashish) o qualcosa da bere preso dall'inventario, con reazioni sensate (accettano/rifiutano, si siedono/chiacchierano, effetti su di loro, ecc.).
 
 - [ ] **Semafori e simili in mezzo alla strada**: ce ne sono un po' ovunque; spostarli fuori dalla carreggiata (sul bordo/pavimento corretto) e controllare pali, cartelli, fermate e lampioni che finiscono in strada.
 
