@@ -38,15 +38,17 @@ Il primo caricamento scarica i dati locali (`data/`); non serve alcuna connessio
 | Saltare | `Space` |
 | Pugno | `Q` (o pulsante Punch su touch) |
 | Interagire (negozi, portali, mezzi, oggetti) | `E` (o tap sul pulsante azione) |
-| Borsa / inventario | `B` |
+| Borsa / inventario | `I` |
 | Telefono (Moviti, RideBolo) | `P` |
-| Mappa grande (volo) | `M` (o pulsante **Mappa** / `F`); in volo un clic mostra “Walk here” |
-| Menu, impostazioni, “Vai a” | `Esc` o pulsante **Menu** |
+| Mappa grande (volo) | `M` (o `F`); in volo un clic mostra “Walk here” |
+| Menu, impostazioni, “Vai a” | `Esc` |
 | Guidare mezzi | `W`/`S` acceleratore e freno, `Space` freno a mano, `A`/`D` sterzo, `V` vista, `R` ripara / rimetti l'asta del filobus, `E` sali / scendi / salta fuori |
 | Bici: sprint | colpi rapidi di `Shift` o `W` mentre si pedala |
 | Chiudere pannelli o menu | `Esc` |
 
 Nel menu (Esc → **Impostazioni**) si regolano ora del giorno, suono, qualità grafica, **densità di veicoli e persone** (Bassa / Media / Alta / Elevata) e si apre la mappa. Le scelte di qualità e densità sono salvate in `localStorage`.
+
+In alto a destra c’è una piccola **legenda dei comandi rapidi** (cliccabile): Menu, Impostazioni, Inventario e Telefono. La barra in basso è stata rimossa: tutte le funzioni restano accessibili da tastiera (`Esc`, `I`, `P`, `M`) o dal menu.
 
 ---
 

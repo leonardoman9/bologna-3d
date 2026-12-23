@@ -40,7 +40,7 @@ export async function add(ctx) {
   const buffers = {};
   let ac, master, white, wind, crowdA, crowdB, crowdLevel = 0, voices = [], muted = false, init = false, loading = false, elapsed = 0, stepT = 0, lastImpact = -1, lastCrash = -1;
   try { muted = localStorage.getItem('bologna-muted') === '1'; } catch {}
-  const tools = document.getElementById('tools'), button = document.createElement('button'); button.id = 'audio-toggle'; tools?.append(button);
+  const tools = document.getElementById('tools'), button = document.createElement('button'); button.id = 'audio-toggle'; if (tools) tools.append(button); else { button.hidden = true; document.body.append(button); }
   function label() { button.textContent = muted ? 'Sound off' : 'Sound on'; button.setAttribute('aria-pressed', String(!muted)); }
   label();
 

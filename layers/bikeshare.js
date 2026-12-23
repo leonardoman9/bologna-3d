@@ -35,7 +35,7 @@ export async function add(ctx) {
   const css = document.createElement('style'); css.textContent = `
 #rb-toast { position: fixed; left: 50%; bottom: calc(84px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 4; background: #2b1d16e6; color: #fff8ee; padding: 8px 16px; border-radius: 9px; font-size: 14px; pointer-events: none; max-width: 92vw; text-align: center; box-shadow: 0 2px 12px #2b1d1640; }
 #rb-toast[hidden] { display: none; }
-#rb-status { position: fixed; right: 14px; top: calc(70px + env(safe-area-inset-top)); z-index: 2; background: #f6ecdd; color: #2b1d16; padding: 9px 13px; border-radius: 9px; font-size: 13px; line-height: 1.4; box-shadow: 0 2px 14px #2b1d1640; pointer-events: none; max-width: 250px; }
+#rb-status { position: fixed; right: 14px; top: calc(140px + env(safe-area-inset-top)); z-index: 2; background: #f6ecdd; color: #2b1d16; padding: 9px 13px; border-radius: 9px; font-size: 13px; line-height: 1.4; box-shadow: 0 2px 14px #2b1d1640; pointer-events: none; max-width: 250px; }
 #rb-status[hidden] { display: none; } #rb-status b { color: #d81f3a; }
 @media (max-width: 640px) { #rb-toast { bottom: calc(140px + env(safe-area-inset-bottom)); } #rb-status { top: calc(70px + env(safe-area-inset-top)); right: 8px; } }`;
   document.head.append(css);

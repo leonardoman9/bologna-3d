@@ -140,7 +140,7 @@ export async function add(ctx) {
   }
 
   // ---- the player: getting on, riding, getting off
-  const hud = document.createElement('div'); hud.id = 'transit-hud'; hud.setAttribute('role', 'status'); hud.hidden = true; hud.style.cssText = 'position:fixed;z-index:2;right:14px;top:calc(70px + env(safe-area-inset-top));max-width:300px;padding:10px 14px;border-radius:9px;background:#f6ecdd;color:#2b1d16;font-size:14px;line-height:1.45;box-shadow:0 2px 14px #2b1d1640;pointer-events:none'; document.body.append(hud);
+  const hud = document.createElement('div'); hud.id = 'transit-hud'; hud.setAttribute('role', 'status'); hud.hidden = true; hud.style.cssText = 'position:fixed;z-index:2;right:14px;top:calc(140px + env(safe-area-inset-top));max-width:300px;padding:10px 14px;border-radius:9px;background:#f6ecdd;color:#2b1d16;font-size:14px;line-height:1.45;box-shadow:0 2px 14px #2b1d1640;pointer-events:none'; document.body.append(hud);
   let shown = ''; const setHud = h => { if (h === shown) return; shown = h; hud.innerHTML = h; hud.hidden = !h; };
   const chip = l => `<b style="display:inline-block;min-width:26px;text-align:center;padding:1px 6px;border-radius:5px;color:#fff;background:${l.ref === 'Verde' ? '#2f8f46' : l.ref === 'Rossa' ? '#c8202a' : '#a8432a'}">${l.ref === 'Rossa' ? 'Red' : l.ref === 'Verde' ? 'Green' : l.ref}</b>`;
   const mins = t => t < 45 ? 'now' : `${Math.round(t / 60) || 1} min`;
