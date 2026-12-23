@@ -23,10 +23,10 @@ export async function add(ctx) {
   const { scene, camera, renderer, geo, uniforms } = ctx;
   clockUI(ctx);
   // ---- shared lights: ctx.lights.add({x, y, z, color, intensity, radius, night}) -> handle. Move a light by writing
-  // handle.x/y/z. Optional: yaw + spread (radians) make a beam such as a headlight, glow = size of the halo in metres (0 none), on = false switches off.
+  // handle.x/y/z. Optional: yaw + spread (radians) make a beam such as a headlight, glow = size of the halo in metres (default 0: ask for one only where a lamp is modelled), on = false switches off.
   const list = [], tint = new THREE.Color();
   ctx.lights = { add(o) {
-    tint.set(o.color ?? '#ffc48a'); const h = { x: o.x, y: o.y ?? 1, z: o.z, intensity: o.intensity ?? 1, radius: o.radius ?? 10, night: o.night ?? true, yaw: o.yaw ?? 0, spread: o.spread ?? 0, glow: o.glow ?? 1, on: o.on ?? true, r: tint.r, g: tint.g, b: tint.b, i: list.length,
+    tint.set(o.color ?? '#ffc48a'); const h = { x: o.x, y: o.y ?? 1, z: o.z, intensity: o.intensity ?? 1, radius: o.radius ?? 10, night: o.night ?? true, yaw: o.yaw ?? 0, spread: o.spread ?? 0, glow: o.glow ?? 0, on: o.on ?? true, r: tint.r, g: tint.g, b: tint.b, i: list.length,
       setColor(c) { tint.set(c); h.r = tint.r; h.g = tint.g; h.b = tint.b; },
       remove() { if (h.i < 0) return; const last = list.pop(); if (last !== h) { list[h.i] = last; last.i = h.i; } h.i = -1; } };
     list.push(h); return h; }, list };

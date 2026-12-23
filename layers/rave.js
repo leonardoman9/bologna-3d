@@ -109,7 +109,7 @@ export async function add(ctx) {
 
   function start() {
     build(); gather(); live = true; for (const p of posts) p.off = false;
-    for (const [color, r] of [['#ff2bd6', -1.8], ['#22d3ff', 1.8], ['#7c4dff', 0]]) { if (!ctx.lights) break; const [x, z] = at(r ? 3 : 8, r); lights.push(ctx.lights.add({ x, y: 2.6, z, color, intensity: 1.3, radius: 11, night: true, glow: .35 })); }
+    for (const [color, r] of [['#ff2bd6', -1.8], ['#22d3ff', 1.8], ['#7c4dff', 0]]) { if (!ctx.lights) break; const [x, z] = at(r ? 3 : 8, r); lights.push(ctx.lights.add({ x, y: 2.6, z, color, intensity: 1.3, radius: 11, night: true })); }
     if (ctx.audio?.music) { music ||= ctx.audio.music(TRACKS, ...at(3.5, 0), 130); music.set(true); }
   }
   function stop() {

@@ -64,7 +64,7 @@ export async function add(ctx) {
     if (floor.idx.length) { const m = mesh(floor, paving, false); m.renderOrder = -6; G.add(m); } if (shops.length) { const m = new THREE.Mesh(boards(shops, anchors), boardMat); m.receiveShadow = true; G.add(m); }
     if (c.state < 0) return G.traverse(o => o.geometry?.dispose());
     c.fine = G; c.g.add(G); c.state = 2; if (c.far) c.far.visible = false; if (c.d < 160) ctx.shadowsDirty = true;
-    c.lamps = ctx.lights?.add ? lamps.map(([x, y, z]) => ctx.lights.add({ x, y, z, color: '#ffb765', intensity: 1.3, radius: 6, night: true })).filter(Boolean) : null;
+    c.lamps = ctx.lights?.add ? lamps.map(([x, y, z]) => ctx.lights.add({ x, y, z, color: '#ffb765', intensity: 1.3, radius: 6, night: true, glow: 1 })).filter(Boolean) : null;
   }
   const NEAR = ctx.touch ? 70 : 150, jobs = []; let tick = 0;
   ctx.porticoCells = cells;
