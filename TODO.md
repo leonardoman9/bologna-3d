@@ -182,6 +182,8 @@ Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/b
 
 ## Luoghi, edifici e ambiente
 
+- [~] **Spawn point**: all’avvio (senza salvataggio) il giocatore deve partire nell’incrocio fra Via Indipendenza, Via Ugo Bassi e Via Rizzoli, cioè nella piazza davanti a Sala Borsa (lato Piazza Nettuno / via Ugo Bassi–Rizzoli), con visuale sensata verso il centro. Fatto in :8160 (`layers/controls.js`), da pubblicare.
+
 - [ ] **Bar Maurizio** (l’utente lo chiama “Bar Mauro”; il vero è Bar Maurizio): locale reale da ricreare fedelmente, visitabile e usabile.
 - [ ] **Osteria delle Donzelle** (l’utente la chiama “Osteria Belle Donnine”; la vera è Osteria delle Donzelle): ricreare il locale reale, visitabile, con tavoli/cucina/ordini.
 - [ ] **Via delle Moline fatta bene**: sistemare bene la via (edifici, negozi, arredo urbano, atmosfera) come nella realtà.
@@ -204,7 +206,8 @@ Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/b
 - [ ] **Incendi ed esplosioni** (richiesta utente): esplosioni che danneggiano e distruggono ciò che hanno vicino (le auto troppo vicine esplodono a catena, persone, props e muri reagiscono), vegetazione che prende fuoco, incendi che si propagano e si spengono; con prestazioni sotto controllo.
 - [~] **Luci degli interni di giorno**: passata decisa fatta (clone r2-sanpetronio), vedi «Luce degli interni». Da guardare dall'utente.
 - [~] **Brecce più realistiche** (seconda passata, da far approvare; nella versione pubblicata la voce `breach` in `main.js` resta spenta finché non è approvata): muro che si gonfia e rientra, placche fuori piano, crepe dal punto d'urto, intonaco in lastre, mattoni sfalsati e spezzati, solaio e travetti rotti, stanza al piano di sopra, finestre e persiane storte, cumuli, polvere. **Non fatto** (non approvato): crollo dei piani superiori. File: `layers/breach.js`, `lib/breach-wall.js`, `lib/breach-room.js`.
-- [~] **Una delle Due Torri scalabile**: Torre degli Asinelli (`layers/asinelli.js`, `lib/asinelli-plan.js`, `lib/asinelli-model.js`; toccati `lib/places-ravegnana.js`, `main.js`, `layers/{controls,audio,stream,sky}.js`, `lib/places.js`). In cima 16,7 ms di mediana (p95 33) ai 4 livelli di densità. La Garisenda resta chiusa.
+- [~] **Una delle Due Torri scalabile**: Torre degli Asinelli (`layers/asinelli.js`, `lib/asinelli-plan.js`, `lib/asinelli-model.js`; toccati `lib/places-ravegnana.js`, `main.js`, `layers/{controls,audio,stream,sky}.js`, `lib/places.js`). Poi: muri a sacco spessi, percorso senza travi in testa, oggetti e persone lanciati fino al suolo (`lib/tri-shell.js`, `lib/{indoor,physics,ragdoll}.js`, `layers/carry.js`), pedana in cima per buttarsi. In cima 16,7 ms di mediana (p95 33) ai 4 livelli di densità (misurati prima dei muri spessi). La Garisenda resta chiusa.
+  - Da fare: negli altri posti alti (loggia di Re Enzo, Porta Europa, ponti) gli oggetti d’interno lanciati possono ancora fermarsi a mezz’aria (`lib/indoor.js` usa come pavimento la quota di chi lancia).
 - [ ] **San Luca**: entrabile e il più possibile identica all'originale; sistemare l'ambiente attorno (salita, elevazione, terreno, sentieri) senza problemi.
 - [x] **Cinema Modernissimo** fedele, con ingresso spostato fuori dal percorso degli autobus (approvato e pubblicato).
 - [~] **Palazzo Re Enzo**: difetti grafici e muri corretti (pubblicato). La scala del cortile ora arriva dove arriva davvero (planimetria del primo piano di palazzoreenzo.com): nella loggia coperta, percorribile fino al portale (chiuso) del Salone del Podestà, con parapetti; corri e salti. Non modellati: Salone del Podestà, Sala degli Atti, loggia scoperta. File: `lib/places-enzo.js`. Da unire e da vedere dall’utente.
@@ -239,6 +242,10 @@ Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/b
 - [x] **Suoni veri e vari per pugni, urla e urti**: registrazioni CC0 (freesound) per pugni, colpi sul corpo, urla di paura e di dolore (uomo/donna), urti (leggeri, medi, forti, pali, plastica, legno, vetro), scelte a caso senza ripetizioni. Da ascoltare e tarare. File: `layers/audio.js`, `layers/people.js` (solo eventi `fear`/`pedhit`), `sounds/`, `sounds/CREDITS.txt`.
 
 - [ ] **Radio di Bologna**: app radio con solo radio bolognesi.
+
+## Pubblicazione online
+
+- [~] **Sito online**: `grandtheftbolo.archleo.net` (GitHub Pages da `main`, `CNAME`, `.nojekyll`); in attesa del certificato HTTPS, poi “Enforce HTTPS”.
 
 ## Crediti e documentazione
 
