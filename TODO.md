@@ -327,3 +327,4 @@ Quando farlo: a nessun agente al lavoro sugli stessi file; un passo alla volta, 
 - Oggetti lanciati: danno anche quelli leggeri; fanno cadere chi è in bici o in moto (`layers/carry.js`).
 
 - [x] Spawner veicoli col tasto Z (`layers/spawner.js`, `main.js`, `layers/controls.js`).
+- [~] **Salaborsa, soglia e arco del bar**: sugli scalini e nel primo mezzo metro dentro la porta non si vede più la sala «da fuori» con la città tagliata (si passa alla sola sala quando gli occhi superano il muro, anche uscendo); l’arco fra l’uscita di via Ugo Bassi e il bar ha pavimento e spallette (prima: buco e non si passava); Z non crea veicoli invisibili dentro. File: `layers/salaborsa.js`, `lib/salaborsa-model.js`, `layers/spawner.js`.

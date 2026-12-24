@@ -14,7 +14,7 @@ export async function add(ctx) {
   const toggle = on => { open = on; box.style.display = on ? 'block' : 'none'; note.textContent = ''; ctx.setPhoneLook?.(on); };
 
   function spawn(type) {
-    const traffic = ctx.traffic, geo = ctx.geo; if (!traffic || ctx.mode !== 'walk') return false;
+    const traffic = ctx.traffic, geo = ctx.geo; if (!traffic || ctx.mode !== 'walk' || ctx.driver?.kind === 'walk') return false;      // not in rooms that walk you on their own floors: the city is not drawn there
     const t = TYPES[type], P = ctx.player, yaw = ctx.camera.rotation.y, fx = -Math.sin(yaw), fz = -Math.cos(yaw);
     // ahead of the player, side on so that the whole of it is seen; further out if a wall is in the way
     for (const d of [t.hl + 2, t.hl + 4, t.hl + 1, t.hl + 7]) for (const turn of [Math.PI / 2, 0]) {

@@ -263,7 +263,7 @@ export async function add(ctx) {
   };
   function arrive(a, b, h) {
     make(); if (!ready) return; inside = true; x = a; z = b; y = h; ctx.driver = driver;
-    const [wx, wz] = world(x, z); ctx.player.x = wx; ctx.player.z = wz; document.body.classList.add('in-salaborsa'); setLabel(''); show(true); fill();
+    const [wx, wz] = world(x, z); ctx.player.x = wx; ctx.player.z = wz; document.body.classList.add('in-salaborsa'); setLabel(''); show(indoorsNow()); fill();
   }
   // straight to the middle of the entrance (tests and the places menu)
   function enter() { if (inside || ctx.driver || ctx.mode !== 'walk') return; make(); if (!ready) return; arrive(0, P.GZ + 2.4, 0); ctx.look?.(P.YAW, .06); }
@@ -271,6 +271,9 @@ export async function add(ctx) {
     if (!inside) return; inside = false; panel.hidden = true; if (ctx.driver === driver) ctx.driver = null; document.body.classList.remove('in-salaborsa'); setLabel(''); show(false);
     const [wx, wz] = world(x, z); ctx.placePlayer?.(wx, wz, ctx.player.yaw);
   }
+  // The walker is taken over on the steps, still in front of the door: the hall alone is drawn only once the eyes are past
+  // the wall, on the way in as on the way out; until then it is the street, with the hall seen through the doorway.
+  const indoorsNow = () => z < P.DEPTH - .05 && !(x > P.EXIT_X - .05 && Math.abs(z - P.EXIT_Z) < 1.6);
   function show(on) {
     if (on === shown) return; shown = on; camera.layers.set(on ? 1 : 0); through = false; ctx.indoor = on; for (const l of lamps) l.on = on; ctx.shadowsDirty = true;
   }
@@ -345,7 +348,7 @@ export async function add(ctx) {
     const d = Math.hypot(cx - P.DOOR[0], cz - P.DOOR[1]), d2 = Math.hypot(cx - P.EXIT[0], cz - P.EXIT[1]);
     if (!ready && Math.min(d, d2) < 170) work(d < 12 || d2 < 12 ? 7 : 2.5);
     if (inside && ctx.driver !== driver && ctx.driver?.kind !== 'seat') { inside = false; panel.hidden = true; document.body.classList.remove('in-salaborsa'); setLabel(''); }
-    show(inside && walking);
+    show(inside && walking && indoorsNow());
     const isOpen = P.OPEN(ctx.time ?? 12);
     peek = ready && !shown && cuts.size > 0;
     if (ready) {
@@ -370,11 +373,13 @@ export async function add(ctx) {
     });
     out.visible = d < 320; out2.visible = d2 < 320;
     // the walls of the map stay open wherever one stands indoors, and rain and snow keep falling where they can be seen
-    // from indoors the back of the front wall is never a thing to see: all of it opens, so that the windows look out
-    if (rooms.length) rooms[0].holes[0].splice(0, 4, ...(shown ? [-13.3, 13.3, -.1, 16.5] : [-.99, .99, -.1, 3.5]));
-    if (rooms.length) rooms[0].w1 = shown ? 2.2 : .62;      // corbels and battlements stand out further than the wall
-    if (rooms.length) rooms[1].holes[0][3] = shown ? 30 : 12;      // and what of the palace crosses the upper floors
-    for (const r of rooms) { r.W = shown ? 90 : 2.8; r.D = shown ? 60 : 5; r.far = shown ? 90 : 45; }
+    // from indoors the back of the front wall is never a thing to see: all of it opens, so that the windows look out.
+    // Only well inside the passage: the cuts follow a few times a second, and nothing of the facade may blink at the door.
+    const deep = shown && z < P.GZ + 2;
+    if (rooms.length) rooms[0].holes[0].splice(0, 4, ...(deep ? [-13.3, 13.3, -.1, 16.5] : [-.99, .99, -.1, 3.5]));
+    if (rooms.length) rooms[0].w1 = deep ? 2.2 : .62;      // corbels and battlements stand out further than the wall
+    if (rooms.length) rooms[1].holes[0][3] = deep ? 30 : 12;      // and what of the palace crosses the upper floors
+    for (const r of rooms) { r.W = deep ? 90 : 2.8; r.D = deep ? 60 : 5; r.far = deep ? 90 : 45; }
     if (shown) ctx.indoor = !through;
     if ((tick += dt) > .5) { tick = 0; if (inside || peek) fill(); else if (people.size) empty(); mourners(!inside && walking && d < 70); }
   };
