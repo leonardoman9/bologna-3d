@@ -4,7 +4,7 @@
 // player walks on the hall's own floors (ctx.driver) and only the hall, the sky and the people are drawn: the city stays on
 // the camera's layer 0, the inside lives on layer 1 (and on both while one looks in from outside).
 import * as THREE from 'three';
-import { addLightRoom, roomInPass } from '../lib/rooms.js';
+import { addLightRoom, roomInPass, bakedRoom } from '../lib/rooms.js';
 import * as P from '../lib/salaborsa-plan.js';
 import * as art from '../lib/salaborsa-art.js';
 import * as indoor from '../lib/indoor.js';
@@ -46,7 +46,7 @@ function materials(uniforms) {
     const o = { map: make ? make() : null };
     if (key === 'rail' || key === 'medallions' || key === 'grate') Object.assign(o, { alphaTest: .4 }); else if (key.startsWith('sign-')) o.alphaTest = .5;
     if (key === 'glassfloor' || key === 'skylight') Object.assign(o, { transparent: true, depthWrite: false });
-    m = litMaterial(uniforms, o); cache.set(key, m); return m;
+    m = litMaterial(uniforms, o); if (key !== 'skylight' && key !== 'screen') bakedRoom(m, 1.3, .42, 1.55); cache.set(key, m); return m;
   };
   get.all = () => [...cache.values()];
   return get;
@@ -170,7 +170,7 @@ export async function add(ctx) {
     return openings.some(o => (!o.side || x > P.GX) && frustum.intersectsBox(o.box));
   }
   // the hall has its own soft light under the glass roof, seen from inside or through the door; the city around it does not
-  const hallLight = addLightRoom(world, -20.5, 19.7, -27.7, 24.3, P.DIG - .4, P.TOP + .6, 'glazed', { window: [0, 1], fill: .2 });
+  const hallLight = addLightRoom(world, -20.5, 20.5, -27.7, 27.7, P.DIG - .4, P.TOP + .6, 'glazed', { well: [P.HX, P.HZ, P.EAVE] });
   hallLight.when = () => shown || peek;
   const renderer = ctx.renderer, draw = renderer.render.bind(renderer);
   let through = false;
@@ -339,7 +339,7 @@ export async function add(ctx) {
       if (peek !== layered) layers();
       hall.visible = shown || peek;
       // the painted walls are self-lit: held a little under paper white
-      const k = isOpen ? .84 : .42; if (k !== dimmed) { dimmed = k; paint(k); }
+      const k = isOpen ? .94 : .46; if (k !== dimmed) { dimmed = k; paint(k); }
     }
     if (shown) {                               // the sky, the lights, the people and what is in one's hands stay visible indoors
       for (const o of scene.children) if (o.isLight) o.layers.enable(1);
