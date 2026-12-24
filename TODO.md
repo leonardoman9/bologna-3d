@@ -240,6 +240,10 @@ Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/b
 
 - [ ] **Radio di Bologna**: app radio con solo radio bolognesi.
 
+## Pubblicazione online
+
+- [ ] **Pubblicare il sito online (GitHub Pages / Cloudflare Pages) su `bologna.archleo.net`**: aggiungere `.nojekyll`, attivare GitHub Pages (o Cloudflare Pages) dal branch `main`, configurare il dominio personalizzato `bologna.archleo.net` (record DNS CNAME verso `leonardoman9.github.io` o Cloudflare, HTTPS), verificare che tutti i percorsi relativi (`data/`, `sounds/`, `models/`, `vendor/`, WASM Rapier, GLB) funzionino dal dominio, testare caricamento/console/fps e aggiornare README con il link.
+
 ## Crediti e documentazione
 
 - [x] **Menu Crediti completo** (pulsante **Crediti** nel menu Esc → schermata dedicata, fuori dal menu principale): OSM ODbL, DTM CC BY 4.0, Three.js MIT, Rapier Apache-2.0, GLTFLoader/SkeletonUtils, Vinish Pigeon CC BY 4.0 (modificato), mocap CMU, suoni freesound CC0/Internet Archive, link a CREDITS.md/README. **Menu Crediti completo**: nel menu dei crediti (footer del menu Esc o schermata dedicata) elencare tutto ciò che è attualmente usato/presente a schermo: OpenStreetMap (ODbL), DTM Regione Emilia-Romagna (CC BY 4.0), Three.js (MIT), Rapier 3D (Apache-2.0), modello piccioni Vinish “Pigeon” (CC BY 4.0, modificato), suoni freesound (CC0), canto gregoriano (pubblico dominio), tracce rave/techno CC0, mocap CMU, ecc., con link a licenze/sorgenti e note modifiche. In futuro ogni nuovo asset/modello/suono/libreria aggiunto va inserito anche lì.

@@ -11,9 +11,10 @@ import { mergeGeometries } from '../vendor/BufferGeometryUtils.js';
 import { at as stationAt } from '../lib/station-plan.js';
 
 const TAU = Math.PI * 2;
-const MAX = 140;                                    // pool of simulated birds (enough for the highest density on the best quality)
-const SIL_CAP = [34, 62, 98];                       // silhouettes wanted at quality 0 (phone), 1 (slow), 2 (normal)
-const DENS_MULT = [.7, 1, 1.15, 1.32];              // menu density: bassa, media, alta, elevata
+const MAX = 440;                                    // pool of simulated birds (enough for the highest density on the best quality)
+const SIL_CAP = [100, 220, 360];                       // silhouettes wanted at quality 0 (phone), 1 (slow), 2 (normal)
+const DENS_MULT = [.7, 1, 1.15, 1.32];
+const PLENTY = 2.5;                                 // the city is thick with pigeons              // menu density: bassa, media, alta, elevata
 const LOD = [{ near: 0, dist: 0 }, { near: 2, dist: 20 }, { near: 4, dist: 28 }];
 const MAX_SLOTS = 4;
 const FEATHERS = 72;
@@ -278,7 +279,7 @@ export async function add(ctx) {
       const bx = (ix + .5) * CS + (rf() - .5) * CS * .8, bz = (iz + .5) * CS + (rf() - .5) * CS * .8;
       const p = streetSpot(bx, bz, 26, rf) || freeSpot(bx, bz, 18, rf) || geo.nearestFree(bx, bz, .42);
       if (!geo.free(p[0], p[1], .34) || geo.inBuilding(p[0], p[1])) continue;
-      const want = rf() < .4 ? 1 : rf() < .62 ? 2 : 3 + Math.floor(rf() * 3);
+      const want = 4 + Math.floor(rf() * 7);
       gs.push({ key: 'c:' + key + ':' + k, kind: 'local', x: p[0], z: p[1], r: 12, want, birds: [], perches: collectBuildingPerches(p[0], p[1], 26, rf, 6), flockT: 6 + rf() * 13, rng: rf, dist: 0, active: false });
     }
     if (cellCache.size > 320) cellCache.clear();
@@ -345,7 +346,7 @@ export async function add(ctx) {
     const cap = Math.max(8, Math.round(SIL_CAP[q] * DENS_MULT[d]));
     const px = ctx.player.x, pz = ctx.player.z;
     const zl = [];
-    for (const zn of ZONES) { const g = zn.g, dist = Math.hypot(zn.x - px, zn.z - pz); g.dist = dist; g.want = dist < 250 ? Math.max(1, Math.round(zn.flock * DENS_MULT[d])) : 0; if (g.want) zl.push(g); }
+    for (const zn of ZONES) { const g = zn.g, dist = Math.hypot(zn.x - px, zn.z - pz); g.dist = dist; g.want = dist < 250 ? Math.max(1, Math.round(zn.flock * PLENTY * (zn.street ? 1 : 2) * DENS_MULT[d]))      /* the squares are packed */ : 0; if (g.want) zl.push(g); }
     zl.sort((a, b) => a.dist - b.dist);
     const wants = new Map();
     let used = 0; const zoneCap = Math.floor(cap * .72);
