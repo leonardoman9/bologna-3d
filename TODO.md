@@ -341,7 +341,8 @@ Quando farlo: a nessun agente al lavoro sugli stessi file; un passo alla volta, 
 - [x] Spawner veicoli col tasto Z (`layers/spawner.js`, `main.js`, `layers/controls.js`).
 ### Stanotte (24→25/12)
 - [~] Auto a modello: portiere che si aprono, visuale interna più alta, la ruota di scorta non gira (`lib/model-cars.js`, `lib/driving.js`). Regole delle auto in `.claude/skills/auto-veicoli`.
-- [ ] Auto: si rompono e si staccano portiere, cofano, bagagliaio, tettuccio, specchietti (ogni auto).
+- [~] Auto a modello: si rompono e si staccano portiere, cofano, bagagliaio, tettuccio, specchietti; bruciate diventano nere (`lib/model-cars.js`). Mancano: paraurti, ruote, vetri; le auto disegnate dalla città.
+- [~] Le auto si ribaltano (colpo di fianco, curva troppo veloce, frontale forte) e restano su fianco o tetto finché non si riparano con R (`lib/rollover.js`).
 - [~] NPC meno paurosi: solo se li si picchia/investe o succede qualcosa di grave a pochi metri (`layers/people.js`, `lib/people-health.js`, `layers/fire.js`).
 - [~] Scegliere il gelato (o usare un altro pannello) non apre più il menu Esc (`layers/controls.js`).
 - [~] «Metti via» sul tasto X (`layers/food.js`).
