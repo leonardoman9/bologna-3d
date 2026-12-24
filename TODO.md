@@ -2,6 +2,16 @@
 
 Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/bologna-3d`), quelle `[~]` sono in stage e vanno testate/pubblicate.
 
+## Stazione, secondo giro (clone r2-stazione, da testare)
+
+- [~] **Sottopassaggio**: chi entrava dal fianco di una scala restava bloccato. Sistemato.
+- [~] **Kiss&Ride e taxi**: corsia a senso unico con rampe da e per via de’ Carracci (pianta da OpenStreetMap), guidabile; 22 taxi e 5 auto sono veicoli veri. Sotto il piano stradale i veicoli hanno griglie di collisione proprie (`v.deep`, `geo.under`, `geo.vfloor`). Il traffico automatico non ci passa.
+- [~] **Via Matteotti**: sul ponte i veicoli erano nascosti e senza collisioni (bandiera HIDDEN data ai ponti di OSM); tolti anche i pali invisibili dei piloni sotto l’impalcato.
+- [~] **Memoriale della Shoah**: piazza ristretta, fuori da carreggiate e marciapiede di via de’ Carracci.
+- [~] **Ingresso di via de’ Carracci** arretrato dalla strada.
+- [~] **Palazzo ovest e padiglioni sul piazzale** (Caffè del Piazzale, Burger King, atrio, sala d’attesa, Polfer, bagni e bagagli): interni percorribili; si ordina al banco dei caffè e del Burger King; arredi registrati con `registerProp` (qui `lib/indoor.js` è uno stub).
+  File: `lib/binari-drive.js`, `lib/binari-plan.js`, `lib/binari-under.js`, `layers/binari.js`, `lib/station-furnish.js`, `lib/station-plan.js`, `lib/station-model.js`, `lib/station-inside.js`, `layers/stazione.js`, `lib/driving.js`, `lib/vehicle-hit.js`, `lib/vehicles-ai.js`, `lib/unstick.js`, `lib/riders.js`, `lib/geo.js`, `lib/roadgraph.js`, `layers/traffic.js`, `layers/bridge.js`, `lib/shoah-plan.js`, `layers/food.js`, `lib/food-view.js`, `layers/poimenu.js`, `lib/visitabili.js` (copia da stage-physics), `lib/indoor.js` (stub).
+
 ## Da fare per PRIMA da Claude (sessione principale, al riavvio 18:10)
 
 - [x] **Scaravilli di notte** (23:00–05:00, angolo nord-ovest del cortile): DJ e console, 5 casse, LED wall e fasci di luce, traccia techno CC0 “Going Deep” posizionale, folla che balla, banchetto drink (E) che mette le bevande nello zaino. File: `layers/rave.js`, `lib/merge.js`, `main.js`, `sounds/rave-going-deep.ogg`; corretto `ctx.audio.music` (`layers/audio.js`) e aggiunto `age` a `ctx.people.spawn`.
