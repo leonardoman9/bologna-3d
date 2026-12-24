@@ -29,7 +29,8 @@ export async function add(ctx) {
   // A building with openings at street level: whole walls above, and below only the closed stretches
   function shell(B, paint, b, wall, kind, seed) {
     const { porch, T } = heights(b); B.center(b.p[0]); paint.center(b.p[0]);
-    b.p.forEach((ring, ri) => ring.forEach((a, i) => { const c = ring[(i+1)%ring.length], w = b.w[ri][i], k = kind ?? (w === '2' ? 3 : (w === '1' ? 2 : porch ? 12 : 1) + (b.pal ? .25 : b.gf.look && w === '1' ? .06 : 0)), L = Math.hypot(c[0]-a[0], c[1]-a[1]), parts = closed(b, ri, i, L);
+    b.p.forEach((ring, ri) => ring.forEach((a, i) => { if (!ri && b.bare?.has(i)) return;      // a hand-made place draws this wall
+      const c = ring[(i+1)%ring.length], w = b.w[ri][i], k = kind ?? (w === '2' ? 3 : (w === '1' ? 2 : porch ? 12 : 1) + (b.pal ? .25 : b.gf.look && w === '1' ? .06 : 0)), L = Math.hypot(c[0]-a[0], c[1]-a[1]), parts = closed(b, ri, i, L);
       if (!parts) return B.wall(a, c, 0, b.h, wall, k, seed);
       const P = u => [a[0]+(c[0]-a[0])*u/L, a[1]+(c[1]-a[1])*u/L]; if (b.h > T + .02) B.wall(a, c, T, b.h, wall, k, seed);
       for (const [u, v] of parts) B.wall(P(u), P(v), 0, T, wall, k < 3 && k >= 2 ? k + 10 : k, seed, b.h);
