@@ -13,13 +13,13 @@ const A = [641.1, -264.8], B = [648.1, -271.2], L = Math.hypot(B[0] - A[0], B[1]
 const DW = 1.08, DH = 2.48, Z0 = -.22, X0 = -4.9, X1 = 1.5, ZL = -4.95, ZR = -3.35, TOP = 3.75;
 const zBack = x => ZL + (ZR - ZL) * (x - X0) / (X1 - X0);      // the back wall runs at an angle: the Scuderie hall is behind
 const OPEN = h => h >= 10 && h < 19;
-export const MERCH = [['Felpa CUSB blu', 39, 'felpaCusb'], ['Felpa Alma Mater', 42, 'felpaAlma'], ['T-shirt Alma Mater', 18, 'tshirt'], ['T-shirt CUSB', 16, 'tshirtCusb'], ['Cappellino UniBo', 15, 'cappellino'], ['Tazza con sigillo', 9, 'tazza'], ['Borraccia con tappo in bambù', 14, 'borraccia'], ['Shopper in cotone', 8, 'shopper'], ['Quaderno', 5, 'quaderno']];
+export const MERCH = [['Felpa CUSP blu', 39, 'felpaCusb'], ['Felpa Alma Matter', 42, 'felpaAlma'], ['T-shirt Alma Matter', 18, 'tshirt'], ['T-shirt CUSP', 16, 'tshirtCusb'], ['Cappellino UniBo', 15, 'cappellino'], ['Tazza con sigillo', 9, 'tazza'], ['Borraccia con tappo in bambù', 14, 'borraccia'], ['Shopper in cotone', 8, 'shopper'], ['Quaderno', 5, 'quaderno']];
 
 const R = { seal: [0, 0, 384, 384], words: [0, 384, 640, 140], banner: [640, 0, 128, 640], counter: [0, 528, 640, 190], cusbHead: [768, 0, 256, 140], cusb: [768, 144, 192, 96], alma: [768, 244, 192, 128], poster: [0, 720, 256, 304], sealW: [260, 720, 128, 128], notice: [392, 720, 128, 160], mac: [768, 376, 192, 56], tote: [528, 720, 192, 192] };
 function seal(g, x, y, r, col) {      // a seal in the manner of the university's: our own simplified drawing
   g.save(); g.translate(x, y); g.strokeStyle = g.fillStyle = col; g.lineWidth = r * .035;
   for (const k of [1, .93, .7]) { g.beginPath(); g.arc(0, 0, r * k, 0, 7); g.stroke(); }
-  const s = 'ALMA MATER STUDIORUM · A.D. 1088 ·'; g.font = `700 ${r * .15}px Georgia,serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+  const s = 'ALMA MATTER STUDIORVM · A.D. 1089 ·'; g.font = `700 ${r * .15}px Georgia,serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
   [...s].forEach((c, i) => { g.save(); g.rotate(i / s.length * Math.PI * 2 - Math.PI * .8); g.fillText(c, 0, -r * .815); g.restore(); });
   for (const [dx, dy] of [[-.32, -.3], [.32, -.3], [-.32, .28], [.32, .28]]) { g.strokeRect((dx - .11) * r, (dy - .1) * r, .22 * r, .22 * r); g.beginPath(); g.moveTo((dx - .13) * r, (dy - .1) * r); g.lineTo(dx * r, (dy - .2) * r); g.lineTo((dx + .13) * r, (dy - .1) * r); g.stroke(); }
   g.fillRect(-r * .06, -r * .5, r * .12, r * .95); g.fillRect(-r * .3, -r * .04, r * .6, r * .08); g.beginPath(); g.arc(0, -r * .5, r * .08, 0, 7); g.fill(); g.restore();
@@ -29,19 +29,19 @@ const sheet = () => paint(1024, 1024, g => {
   const at = (key, bg, draw) => { const [x, y, w, h] = R[key]; g.save(); g.translate(x, y); g.beginPath(); g.rect(0, 0, w, h); g.clip(); if (bg) { g.fillStyle = bg; g.fillRect(0, 0, w, h); } g.textAlign = 'center'; g.textBaseline = 'middle'; draw(w, h); g.restore(); };
   const text = (s, x, y, size, color, font = sans, weight = 700, max) => { g.font = `${weight} ${size}px ${font}`; g.fillStyle = color; g.fillText(s, x, y, max); };
   at('seal', null, w => seal(g, w / 2, w / 2, w * .48, '#9c2a22'));
-  at('words', null, w => { text('ALMA MATER STUDIORUM', w / 2, 40, 48, '#2a2624', serif, 400, w - 10); text('UNIVERSITÀ DI BOLOGNA', w / 2, 100, 48, '#2a2624', serif, 400, w - 10); });
-  at('banner', '#b4141c', (w, h) => { seal(g, w / 2, 62, 40, '#fff'); g.translate(w / 2, h / 2 + 8); g.rotate(-Math.PI / 2); text('UNIBO/STORE', 0, -12, 68, '#fff', sans, 300, h - 250); text('macron', 195, 40, 30, '#fff', sans, 800); g.rotate(Math.PI / 2); g.translate(-w / 2, -h / 2 - 8); text('CUSB', w / 2, h - 44, 36, '#fff', sans, 800); });
-  at('counter', '#121113', (w, h) => { seal(g, 160, 66, 52, '#e9e6df'); text('ALMA MATER STUDIORUM', 160, 142, 21, '#e9e6df', serif, 400, 290); text('UNIVERSITÀ DI BOLOGNA', 160, 168, 21, '#e9e6df', serif, 400, 290); g.fillStyle = '#d9d6cf'; g.fillRect(320, 36, 3, h - 72); text('macron', 480, h / 2 + 2, 80, '#e9e6df', sans, 800, 270); });
-  at('cusbHead', '#3b3b3d', (w, h) => text('CUSB', w / 2, h / 2 + 4, 86, '#f4f4f2', sans, 800, w - 20));
-  at('cusb', null, (w, h) => text('CUSB', w / 2, h / 2, 74, '#f4f4f2', sans, 800, w - 8));
-  at('alma', null, (w) => { text('ALMA MATER', w / 2, 26, 30, '#d9dce6', serif, 700, w - 6); text('STUDIORUM', w / 2, 62, 30, '#d9dce6', serif, 700, w - 6); text('A.D. 1088', w / 2, 102, 22, '#d9dce6', serif, 400); });
+  at('words', null, w => { text('ALMA MATTER STUDIORVM', w / 2, 40, 48, '#2a2624', serif, 400, w - 10); text('UNIVERSITÀ DI BOLOGNA', w / 2, 100, 48, '#2a2624', serif, 400, w - 10); });
+  at('banner', '#b4141c', (w, h) => { seal(g, w / 2, 62, 40, '#fff'); g.translate(w / 2, h / 2 + 8); g.rotate(-Math.PI / 2); text('UNIBÒ/STORE', 0, -12, 68, '#fff', sans, 300, h - 250); text('marcon', 195, 40, 30, '#fff', sans, 800); g.rotate(Math.PI / 2); g.translate(-w / 2, -h / 2 - 8); text('CUSP', w / 2, h - 44, 36, '#fff', sans, 800); });
+  at('counter', '#121113', (w, h) => { seal(g, 160, 66, 52, '#e9e6df'); text('ALMA MATTER STUDIORVM', 160, 142, 21, '#e9e6df', serif, 400, 290); text('UNIVERSITÀ DI BOLOGNA', 160, 168, 21, '#e9e6df', serif, 400, 290); g.fillStyle = '#d9d6cf'; g.fillRect(320, 36, 3, h - 72); text('marcon', 480, h / 2 + 2, 80, '#e9e6df', sans, 800, 270); });
+  at('cusbHead', '#3b3b3d', (w, h) => text('CUSP', w / 2, h / 2 + 4, 86, '#f4f4f2', sans, 800, w - 20));
+  at('cusb', null, (w, h) => text('CUSP', w / 2, h / 2, 74, '#f4f4f2', sans, 800, w - 8));
+  at('alma', null, (w) => { text('ALMA MATTER', w / 2, 26, 30, '#d9dce6', serif, 700, w - 6); text('STUDIORVM', w / 2, 62, 30, '#d9dce6', serif, 700, w - 6); text('A.D. 1089', w / 2, 102, 22, '#d9dce6', serif, 400); });
   at('sealW', null, w => seal(g, w / 2, w / 2, w * .47, '#d9dce6'));
   at('tote', null, w => seal(g, w / 2, w / 2, w * .47, '#9c2a22'));
   // the red poster on the door: two students in the collection, drawn as figures without faces
   at('poster', '#b4141c', (w, h) => { const fig = (x, top, skin, shirt, hair, big) => { g.fillStyle = hair; g.beginPath(); g.arc(x, top, big ? 38 : 26, 0, 7); g.fill(); g.fillStyle = skin; g.beginPath(); g.ellipse(x, top + 6, 20, 24, 0, 0, 7); g.fill(); g.fillStyle = shirt; g.beginPath(); g.moveTo(x - 20, top + 34); g.lineTo(x + 20, top + 34); g.lineTo(x + 52, top + 66); g.lineTo(x + 44, top + 150); g.lineTo(x - 44, top + 150); g.lineTo(x - 52, top + 66); g.fill(); g.fillStyle = '#8f9093'; g.fillRect(x - 34, top + 150, 68, h); };
-    fig(84, 96, '#8a5a3c', '#1d2444', '#1c1210', true); fig(174, 70, '#d9a883', '#a9a9ab', '#3a2416', false); text('ALMA MATER', 84, 178, 14, '#cfd4e6', serif); seal(g, 174, 156, 22, '#55565a'); });
+    fig(84, 96, '#8a5a3c', '#1d2444', '#1c1210', true); fig(174, 70, '#d9a883', '#a9a9ab', '#3a2416', false); text('ALMA MATTER', 84, 178, 14, '#cfd4e6', serif); seal(g, 174, 156, 22, '#55565a'); });
   at('notice', '#fbfaf6', w => { text('UNIBO STORE', w / 2, 24, 16, '#9c2a22', sans, 800); ['lunedì – venerdì', '10.00 – 19.00'].forEach((s, i) => text(s, w / 2, 56 + i * 22, 14, '#222', sans, 600)); g.fillStyle = '#8b8a86'; for (let i = 0; i < 4; i++) g.fillRect(14, 108 + i * 11, w - 28 - (i * 23) % 40, 4); });
-  at('mac', null, (w, h) => text('macron', w / 2, h / 2, 34, '#e9e6df', sans, 800));
+  at('mac', null, (w, h) => text('marcon', w / 2, h / 2, 34, '#e9e6df', sans, 800));
 });
 
 export async function add(ctx) {

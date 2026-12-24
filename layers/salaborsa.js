@@ -92,7 +92,7 @@ export async function add(ctx) {
     geo.addPost(...front(u, .45), .35);
   }
   // the plaques, left to right: the victims of the massacres, the one by the door, the gold medal, the victory bulletin
-  const plaques = [[2.7, 2.85, 2.9, 1.45, 'ALLE VITTIME DELLA STRAGE\nDEL 2 AGOSTO 1980', 7], [20, 2.75, 1.65, 1.8, 'BOLOGNA\nAI SUOI CADUTI', 11], [27.9, 2.75, 3.7, 1.5, 'MEDAGLIA D’ORO AL VALOR MILITARE\nALLA CITTÀ DI BOLOGNA', 6], [37.3, 3.55, 5, 3.1, 'BOLLETTINO DELLA VITTORIA\n4 NOVEMBRE 1918', 16]];
+  const plaques = [[2.7, 2.85, 2.9, 1.45, 'ALLE VITTIME DELLE STRAGI FASCISTE\nITALICUS 1974 · 2 AGOSTO 1980 · RAPIDO 904 1984', 7], [20, 2.75, 1.65, 1.8, 'BOLOGNA\nAI SUOI CADUTI', 11], [27.9, 2.75, 3.7, 1.5, 'MEDAGLIA D’ORO AL VALOR MILITARE\nALLA CITTÀ DI BOLOGNA', 6], [37.3, 3.55, 5, 3.1, 'BOLLETTINO DELLA VITTORIA\n4 NOVEMBRE 1918', 16]];
   for (const [u, y, w, h, title, lines] of plaques) { box(marbleW, w + .1, h + .1, .08, u, y, .04); plane(art.plaque(title, lines, 768, Math.round(768 * h / w)), w, h, u, y, .086); }
   geo.addFloor?.(P.FA, P.FB, 12.5, 33.5, 0, 1.94, w => w < 1.1 ? P.STEP : w < 1.52 ? .3 : .15);
 
