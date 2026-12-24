@@ -39,9 +39,11 @@ export async function add(ctx) {
   // Enterable places (tobacconists, La Scuderia): only their own small unit is tinted on the big map, not the whole block
   let enter = [], enterKey = '';
   function refreshEnterable() {
-    const shops = ctx.tobacco?.shops || [], sc = ctx.scuderia, key = shops.length + ':' + (sc ? 1 : 0); if (key === enterKey || (!shops.length && !sc)) return; enterKey = key; enter = [];
+    const shops = ctx.tobacco?.shops || [], sc = ctx.scuderia, fr = ctx.freud, us = ctx.unibostore, key = shops.length + ':' + (sc ? 1 : 0) + (fr ? 1 : 0) + (us ? 1 : 0); if (key === enterKey || (!shops.length && !sc && !fr && !us)) return; enterKey = key; enter = [];
     for (const s of shops) if (s.rect) enter.push({ name: s.name, kind: 'tabacchi', poly: s.rect });
     if (sc?.rect) enter.push({ name: 'La Scuderia', kind: 'bar', poly: sc.rect });
+    if (fr) enter.push({ name: fr.name, kind: 'bar', poly: fr.rect });
+    if (us) enter.push({ name: us.name, kind: 'negozio', poly: us.rect });
     for (const e of enter) e.y = e.poly.map(q => ground(q[0], q[1]) + .3); ctx.enterable = enter;
   }
   let dpr = 1, W = 1, H = 1;

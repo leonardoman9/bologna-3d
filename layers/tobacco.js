@@ -57,7 +57,7 @@ export async function add(ctx) {
   function drawInv() {
     const tob = (id, label) => `<div class="tc-row"><span><b>${label}</b> × ${state[id]}</span><button class="tc-btn" data-roll="${id}" ${state[id] < 1 || state.papers < 1 || state.filters < 1 ? 'disabled' : ''}>Rolla</button></div>`;
     inv.innerHTML = `<h2>Zaino</h2><p class="tc-sub">Portafoglio: <b>${money()}</b> · Sigarette rollate: <b>${state.rolled}</b></p>
-      ${ctx.food?.rows() || ''}<h2 style="margin-top:14px">Tabacco</h2>
+      ${ctx.food?.rows() || ''}${ctx.merch?.rows() || ''}<h2 style="margin-top:14px">Tabacco</h2>
       ${tob('chiara', 'Chiara Valle')}${tob('pueblo', 'Pueblo')}${tob('oro', 'Virginia Oro Riserva')}
       <div class="tc-row"><span>Cartine × ${state.papers}</span><span>Filtri × ${state.filters}</span></div>
       <div class="tc-row"><span><b>Sigarette pronte</b> × ${state.rolled}${state.lastRoll ? ` <small>(${state.lastRoll})</small>` : ''}</span><button class="tc-btn" id="smoke-btn" ${state.rolled < 1 ? 'disabled' : ''}>Fuma</button></div>
