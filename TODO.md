@@ -281,3 +281,8 @@ Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/b
   File: `lib/rooms.js`, `lib/lights.js`, `layers/sky.js`, `layers/salaborsa.js`, `lib/salaborsa-model.js`, `layers/scuderia.js`, `layers/modernissimo.js`, `layers/binari.js`, `layers/tobacco.js`, `layers/freud.js`, `layers/unibostore.js`, `layers/caffe.js`.- [ ] **«G Prendi» fisso, non prende nulla** (visto una volta online su un altro PC, sparito al riavvio): se ricapita, guardare la console (F12). Riproducibile impedendo il caricamento del motore fisico.
 
 - Clacson/campanello tenuti premuti (H o pulsante touch): lib/horn.js (nuovo), lib/driving.js, lib/transit-driving.js, layers/audio.js. Non ascoltato a orecchio.
+
+## 24/12 — bus, pugni, lanci (fatto)
+- Bus: urti e spinte con la stessa fisica dei pullman (`lib/transit-driving.js`, `lib/driving.js`, `layers/transit.js`). Un bus urtato resta fermo dove finisce.
+- Pugni: barcolla e si mette in guardia, cade dopo 3–4 colpi, si rialza, muore a vita finita (`layers/people.js`).
+- Oggetti lanciati: danno anche quelli leggeri; fanno cadere chi è in bici o in moto (`layers/carry.js`).

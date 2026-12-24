@@ -3,6 +3,8 @@
 // layers/people.js), moved by hand while it is held and let go with a velocity that depends on its mass. So whatever it
 // does afterwards (bounce, lie, be run over) is what loose things already do; here only the blows of what was thrown are
 // added. This layer runs before the physics ones, so that they draw the held thing where it is this frame.
+import { unhorse } from '../lib/rider-punch.js';
+import { ON } from '../lib/vehicles.js';
 import * as THREE from 'three';
 import { engine } from '../lib/physics.js';
 import { makeArm } from '../lib/fp-kit.js';
@@ -255,7 +257,14 @@ export async function add(ctx) {
       const y = pos.y - (H(p.x, p.z) - base) - (p.fl || 0) - p.y; if (y < -size || y > 1.85 * p.scale + size) continue;
       f.hit.add(p);
       if (P >= 40) { const k = clamp(1.4 * mass / (mass + 50), .2, .85); ctx.people.knock(p, v.x * k, v.z * k, 0, { h: clamp(y, .1, 1.7), spread: .35, base: .15, up: .4 }); ctx.people.hurt?.(p, Math.min(90, P / 7), v.x / sp, v.z / sp, clamp(y, .3, 1.7)); h.damp(.55); ctx.audio?.play?.('punch', clamp(P / 150, .3, .9), p); }
-      else if (P >= 8 && p.age !== 0) { p.jolt = .6; ctx.audio?.play?.('thud', .2, p); }
+      else if (P >= 5 && p.age !== 0) { ctx.people.blow?.(p, clamp(y, .3, 1.7), v.x / sp, v.z / sp, clamp(P / 3.5, 4, 12)); h.damp(.6); ctx.audio?.play?.('thud', clamp(P / 80, .2, .5), p); }      // too light to floor anybody at once: it hurts all the same
+    }
+    // somebody riding: the rider stands well above the machine's own box, and comes off like anybody hit on foot goes down
+    if (P >= 40) for (const q of ctx.traffic?.cars || []) {
+      if (!q.t.two || q.hid || q.driver === false || !(q.flags & ON.DRIVER) || f.hit.has(q.m)) continue;
+      const dx = q.x - pos.x, dz = q.z - pos.z, R = size + .5; if (dx*dx + dz*dz > R*R) continue;
+      const y = pos.y - (H(q.x, q.z) - base) - (q.y || 0); if (y < .5 - size || y > 1.95 + size) continue;
+      f.hit.add(q.m); damageVehicle(q, 3 + P / 60, pos.x, pos.z); unhorse(ctx, q); h.damp(.55); ctx.audio?.play?.('punch', clamp(P / 150, .3, .9), q.m);
     }
     // vehicles (heavy bodies are already seen to by lib/lying.js)
     if (!(h.body && mass >= 12) && P >= 22) for (const m of ctx.movers.near(pos.x, pos.z, 8, movers)) {
