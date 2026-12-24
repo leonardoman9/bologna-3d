@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { MapCamera } from '../lib/map-camera.js';
 import { makePunchArm } from '../lib/first-person-arm.js';
 import { punchSurface, punchSound, loadGround } from '../lib/punch-hit.js';
+import { createVehiclePunch } from '../lib/vehicle-punch.js';
 import { savePhoto as storePhoto } from '../lib/photo-store.js';
 const EYE = 1.7, R = .4;
 // walk: stand at [x, z] looking at [x, y, z]; fly: camera and target
@@ -99,12 +100,16 @@ export async function add(ctx) {
   const arm = makePunchArm(); camera.add(arm); if (!camera.parent) ctx.scene.add(camera);
   let strikeTime = -1, strikeSide = 1, struck = false;
   loadGround(ctx);
+  const fists = createVehiclePunch(ctx);
   // indoors one may be walked by a room's own driver (stairs, cinema, station): fists work there as in the street
   const onFoot = () => ctx.mode === 'walk' && (!ctx.driver || ctx.driver.kind === 'walk' && !ctx.driver.seated);
   // the fist has arrived: somebody (or a pigeon), else whatever solid thing is there, else only air
   function land() {
     if (ctx.people.punch(yaw, pitch)) return void ctx.audio?.play?.('punch');
-    const hit = punchSurface(ctx, yaw, pitch); ctx.punched = hit; if (hit) punchSound(ctx, hit);
+    const hit = punchSurface(ctx, yaw, pitch); ctx.punched = hit; if (!hit) return;
+    punchSound(ctx, hit);
+    if (hit.vehicle) fists.punch({ ...hit.vehicle, x: hit.x, y: hit.y, z: hit.z });
+    if (hit.bike && hit.bike.state === 0) ctx.props?.knock?.(hit.bike, -Math.sin(yaw) * 1.3, -Math.cos(yaw) * 1.3, 0, .6);      // over it goes
   }
   const rightBusy = () => !!ctx.food?.held || !!ctx.tobacco?.smoking;   // cigarette, joint, food or drink in the right hand
   function punch() {
