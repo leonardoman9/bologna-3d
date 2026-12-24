@@ -174,17 +174,18 @@ export async function add(ctx) {
   let chairs = [];
   const sitting = new Map();
   function outdoors(n) {
-    chairs = ctx.props?.seatsNear?.(...F.at(0, .5), 8, chairs) || [];
+    chairs = ctx.props?.seatsNear?.(...F.at(0, .5), 16, chairs) || [];
     const used = [];
     for (const c of chairs) { const [x, z] = F.to(c.x, c.z); if (c.v !== 99 || used.length >= n) continue; let q = sitting.get(c);
-      if (!q) sitting.set(c, q = { x, z, sit: 1, out: 1, a: c.yaw - F.yaw + Math.PI, chair: c }); used.push(q); }
-    for (const [c, q] of sitting) if (c.state !== 0) sitting.delete(c);
-    return used.filter((q, i) => q.chair.state === 0 && i % 4 !== 3);
+      if (!q) sitting.set(c, q = { x, z, sit: 1, out: 1, a: c.yaw - F.yaw + Math.PI, chair: c, free: sitting.size % 4 === 3 }); if (!q.free) used.push(q); }
+    // a chair that is knocked away: whoever was on it gets up and stays, nobody vanishes
+    for (const [c, q] of sitting) if (c.state !== 0) { const h = crew.people.get(q); if (!h?.alive) { sitting.delete(c); continue; } if (!q.up) { q.up = true; h.setPose('stand'); } used.push(q); }
+    return used;
   }
   function fill(near) {
     const h = ctx.time ?? 12, k = (ctx.quality ?? 2) < 2 ? .5 : 1, open = P.open;
     const inN = !near || !open ? 0 : Math.round((h >= 18 || h < 2 ? 10 : h >= 12 && h < 15 ? 8 : 5) * k), outN = !near || !open ? 0 : h >= 17 || h < 2 ? 1 : h >= 11 ? .6 : .3;
-    crew.fill(inN || outN ? [...(near && open ? [barista] : []), ...seats.filter((q, i) => i % 2 === 0).concat(seats.filter((q, i) => i % 2)).slice(0, Math.ceil(inN * .7)), ...standing.slice(0, Math.floor(inN * .4)), ...outside.slice(0, Math.round(outside.length * outN * k)), ...outdoors(Math.round(16 * outN * k))] : []);
+    crew.fill(inN || outN ? [...(near && open ? [barista] : []), ...seats.filter((q, i) => i % 2 === 0).concat(seats.filter((q, i) => i % 2)).slice(0, Math.ceil(inN * .7)), ...standing.slice(0, Math.floor(inN * .4)), ...outside.slice(0, Math.round(outside.length * outN * k)), ...outdoors(Math.round(44 * outN * k))] : []);
   }
 
   // ================================================================ ordering
