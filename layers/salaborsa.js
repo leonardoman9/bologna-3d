@@ -3,8 +3,9 @@
 // while one is still far, is seen through the real doorways from the street and entered by just walking in. Indoors the
 // player walks on the hall's own floors (ctx.driver) and only the hall, the sky and the people are drawn: the city stays on
 // the camera's layer 0, the inside lives on layer 1 (and on both while one looks in from outside).
+import { sitting } from '../lib/sit.js';
 import * as THREE from 'three';
-import { addLightRoom, roomInPass } from '../lib/rooms.js';
+import { addLightRoom, roomInPass, bakedRoom } from '../lib/rooms.js';
 import * as P from '../lib/salaborsa-plan.js';
 import * as art from '../lib/salaborsa-art.js';
 import * as indoor from '../lib/indoor.js';
@@ -46,7 +47,7 @@ function materials(uniforms) {
     const o = { map: make ? make() : null };
     if (key === 'rail' || key === 'medallions' || key === 'grate') Object.assign(o, { alphaTest: .4 }); else if (key.startsWith('sign-')) o.alphaTest = .5;
     if (key === 'glassfloor' || key === 'skylight') Object.assign(o, { transparent: true, depthWrite: false });
-    m = litMaterial(uniforms, o); cache.set(key, m); return m;
+    m = litMaterial(uniforms, o); if (key !== 'skylight' && key !== 'screen') bakedRoom(m, 1.3, .42, 1.55); cache.set(key, m); return m;
   };
   get.all = () => [...cache.values()];
   return get;
@@ -170,7 +171,7 @@ export async function add(ctx) {
     return openings.some(o => (!o.side || x > P.GX) && frustum.intersectsBox(o.box));
   }
   // the hall has its own soft light under the glass roof, seen from inside or through the door; the city around it does not
-  const hallLight = addLightRoom(world, -20.5, 19.7, -27.7, 24.3, P.DIG - .4, P.TOP + .6, 'glazed', { window: [0, 1], fill: .2 });
+  const hallLight = addLightRoom(world, -20.5, 20.5, -27.7, 27.7, P.DIG - .4, P.TOP + .6, 'glazed', { well: [P.HX, P.HZ, P.EAVE] });
   hallLight.when = () => shown || peek;
   const renderer = ctx.renderer, draw = renderer.render.bind(renderer);
   let through = false;
@@ -199,7 +200,7 @@ export async function add(ctx) {
   const button = document.createElement('button'); button.id = 'sb-act'; button.type = 'button'; button.hidden = true; document.body.append(button);
   const panel = document.createElement('section'); panel.id = 'sb-bar'; panel.hidden = true; document.body.append(panel); panel.addEventListener('pointerdown', e => e.stopPropagation());
   const setLabel = text => { if (button.dataset.t === text) return; button.dataset.t = text; button.textContent = text ? (ctx.touch ? text : `E · ${text}`) : ''; button.hidden = !text; };
-  let x = 0, z = 0, y = 0, inside = false, seat = null, shown = false, bob = 0, served = 0;
+  let x = 0, z = 0, y = 0, inside = false, shown = false, bob = 0, served = 0;
 
   function floorAt(a, b, h) {                    // the floor within a step of height h at this spot, or null
     let best = null; for (const s of model.surfaces) { if (a < s.x0 || a > s.x1 || b < s.z0 || b > s.z1) continue; const v = s.h(a, b); if (Math.abs(v - h) < .45 && (best === null || v > best)) best = v; } return best;
@@ -210,9 +211,7 @@ export async function add(ctx) {
     for (const q of model.posts) if (q.y0 < f + 1.5 && q.y1 > f + .25 && (a - q.x) ** 2 + (b - q.z) ** 2 < (q.r + R) ** 2) return null;
     return f;
   }
-  const nearSeat = () => { let best = null, bd = 1.15; for (const s of model.seats) { if (Math.abs(s.y - y) > .5 || s.item.gone || taken.has(s) || s.kind === 'staffseat') continue; const d = Math.hypot(s.x - x, s.z - z); if (d < bd) { bd = d; best = s; } } return best; };
   const atBar = () => Math.abs(y) < .3 && x > 25.4 && x < 26.9 && z > -25.6 && z < -19.4;
-  const SIT = { video: 'Guarda un film', music: 'Siediti ad ascoltare', talk: 'Siediti', read: 'Siediti', cafe: 'Siediti al tavolino', hall: 'Siediti' };
   function money() { const m = ctx.tobacco?.state?.money ?? Infinity; return Number.isFinite(m) ? '€' + m.toFixed(2).replace('.', ',') : '∞'; }
   function order(msg = '') {
     panel.innerHTML = `<h2>Bar di Salaborsa</h2><p>portafoglio: <b>${money()}</b></p>${BAR.map(([n, p], i) => `<div><span>${n} · €${p.toFixed(2).replace('.', ',')}</span><button type="button" data-o="${i}">Ordina</button></div>`).join('')}<p>${msg}</p><div><span></span><button type="button" data-x>Chiudi (Esc)</button></div>`;
@@ -222,40 +221,53 @@ export async function add(ctx) {
   }
   addEventListener('keydown', e => { if (e.code === 'Escape' && !panel.hidden) { e.stopImmediatePropagation(); panel.hidden = true; } }, true);
   function act() {
-    if (seat) { [x, z] = seat.back; seat = null; return; }
     if (!panel.hidden) { panel.hidden = true; return; }
-    if (atBar()) return order();
-    const s = nearSeat(); if (!s) return; seat = { ...s, back: [x, z] }; x = s.x; z = s.z; ctx.look?.(P.YAW + s.yaw, -.12);
+    if (atBar()) order();
   }
+  // ---- seats for the walker (lib/sit.js): every chair and armchair of the building, and the stools at the bar
+  const seatsOf = new Map(), S = sitting(ctx);
+  const READ = S.venue({ name: 'Biblioteca Salaborsa', paper: true }), CAFE = S.venue({ name: 'Bar di Salaborsa', paper: true, menu: BAR }), COUNTER = { ...CAFE, service: 'banco' };
+  function seatFor(s, venue, h, table, gone) {
+    let q = seatsOf.get(s); if (q) return q;
+    const [wx, wz] = world(s.x, s.z); q = { x: wx, z: wz, h, yaw: P.YAW + s.yaw, floor: LEVEL + s.y, venue, gone };
+    if (table) { const [tx, tz] = world(s.x - Math.sin(s.yaw) * table[0], s.z - Math.cos(s.yaw) * table[0]); q.table = { x: tx, z: tz, top: table[1] }; }
+    seatsOf.set(s, q); return q;
+  }
+  const stools = [-24.4, -22.6, -20.8].map(z => ({ x: 26.35, z, y: 0, yaw: -Math.PI / 2 }));
+  S.add((px, pz, feet, push) => {
+    if (!inside || !model) return;
+    for (const s of model.seats) if (Math.abs(s.y - y) < .5 && Math.abs(s.x - x) < 3 && Math.abs(s.z - z) < 3 && s.kind !== 'staffseat')
+      push(seatFor(s, s.kind === 'cafe' ? CAFE : READ, .47, s.kind === 'cafe' ? [.68, .76] : s.kind === 'read' ? [.66, .76] : null, () => !!s.item.gone));
+    if (Math.abs(y) < .3 && x > 24) for (const s of stools) push(seatFor(s, COUNTER, .76, [.55, 1.1]));
+  });
   button.addEventListener('click', e => { e.stopPropagation(); if (inside) act(); });
   const driver = {
-    kind: 'walk', get seated() { return !!seat; }, leave: () => leave(), key: code => { if (code === 'KeyE') act(); else if (code === 'Space' && seat) act(); },
+    kind: 'walk', leave: () => leave(), key: code => { if (code === 'KeyE') act(); },
     update(dt, input) {
       const Q = ctx.player;
-      if (!seat) {
+      {
         const c = Math.cos(input.yaw), s = Math.sin(input.yaw), l = Math.max(1, Math.hypot(input.x, input.y)), v = (input.speed ?? (input.run ? 9.5 : 5.2)) * dt / l;
         const mx = (input.x * c - input.y * s) * v, mz = (-input.y * c - input.x * s) * v, dx = mx * C - mz * S, dz = mx * S + mz * C;
         const n = Math.max(1, Math.ceil(Math.hypot(dx, dz) / .1));
         for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) { const a = k === 2 ? 0 : dx / n, b = k === 1 ? 0 : dz / n; if (!a && !b) continue; const f = canStand(x + a, z + b, y); if (f !== null) { x += a; z += b; y = f; bob += Math.hypot(a, b) * 2.1; break; } }
       }
-      const [wx, wz] = world(x, z); Q.speed = seat ? 0 : Math.hypot(wx - Q.x, wz - Q.z) / (dt || 1); Q.x = wx; Q.z = wz; Q.yaw = input.yaw; Q.floor = P.STEP + y; Q.lift = 0;
-      const eye = y + (seat ? 1.18 : EYE + Math.sin(bob) * .022);
+      const [wx, wz] = world(x, z); Q.speed = Math.hypot(wx - Q.x, wz - Q.z) / (dt || 1); Q.x = wx; Q.z = wz; Q.yaw = input.yaw; Q.floor = P.STEP + y; Q.lift = 0;
+      const eye = y + EYE + Math.sin(bob) * .022;
       camera.position.set(wx, LEVEL + eye - (geo.height?.(wx, wz) ?? 0), wz); camera.rotation.set(input.pitch, input.yaw, 0, 'YXZ');
       if (!panel.hidden && !atBar()) panel.hidden = true;
       // through either door and you are in the street again, on the very same spot
-      if (!seat && ((z > P.DEPTH + .85 && y > -.6 && y < 1) || (x > P.EXIT_X + .85 && Math.abs(z - P.EXIT_Z) < 1.6))) return leave();
-      const sat = seat || nearSeat();
-      setLabel(seat ? 'Alzati' : !panel.hidden ? '' : atBar() ? 'Ordina al bar' : sat ? (sat.kind === 'read' && y > 1 ? 'Siediti a studiare' : SIT[sat.kind] || 'Siediti') : '');
+      if (((z > P.DEPTH + .85 && y > -.6 && y < 1) || (x > P.EXIT_X + .85 && Math.abs(z - P.EXIT_Z) < 1.6))) return leave();
+      setLabel(!panel.hidden ? '' : atBar() ? 'Ordina al bar' : '');
     },
   };
   function arrive(a, b, h) {
-    make(); if (!ready) return; inside = true; seat = null; x = a; z = b; y = h; ctx.driver = driver;
+    make(); if (!ready) return; inside = true; x = a; z = b; y = h; ctx.driver = driver;
     const [wx, wz] = world(x, z); ctx.player.x = wx; ctx.player.z = wz; document.body.classList.add('in-salaborsa'); setLabel(''); show(true); fill();
   }
   // straight to the middle of the entrance (tests and the places menu)
   function enter() { if (inside || ctx.driver || ctx.mode !== 'walk') return; make(); if (!ready) return; arrive(0, P.GZ + 2.4, 0); ctx.look?.(P.YAW, .06); }
   function leave() {
-    if (!inside) return; inside = false; seat = null; panel.hidden = true; if (ctx.driver === driver) ctx.driver = null; document.body.classList.remove('in-salaborsa'); setLabel(''); show(false);
+    if (!inside) return; inside = false; panel.hidden = true; if (ctx.driver === driver) ctx.driver = null; document.body.classList.remove('in-salaborsa'); setLabel(''); show(false);
     const [wx, wz] = world(x, z); ctx.placePlayer?.(wx, wz, ctx.player.yaw);
   }
   function show(on) {
@@ -287,7 +299,7 @@ export async function add(ctx) {
     const want = inside || peek ? Math.round(crowd(ctx.time ?? 12) * ((ctx.quality ?? 2) < 2 ? .5 : 1)) : 0;
     let n = 0, made = 0;
     for (const s of spots) {
-      const has = people.get(s), need = n < want && !(s.seat?.item.gone && !has) && !(seat && seat.x === s.x && seat.z === s.z && Math.abs(seat.y - s.y) < 1);
+      const has = people.get(s), need = n < want && !(s.seat?.item.gone && !has) && !(ctx.sit?.current && ctx.sit.mine(...world(s.x, s.z)) && Math.abs(y - s.y) < 1);
       if (need) n++;
       if (has && (!need || !has.alive)) { if (has.alive) has.remove(); people.delete(s); if (s.seat) taken.delete(s.seat); }
       else if (!has && need && made < 60) { const [wx, wz] = world(s.x, s.z); const h = ctx.people.spawn({ x: wx, z: wz, yaw: P.YAW + s.yaw, seed: .2 + pseudo(Math.round(s.x * 13 + s.z * 7 + 900)) * 9 }); if (!h) break; made++; put(s, h); h.setPose(s.sit ? 'sit' : s.path ? 'walk' : s.staff ? 'stand' : 'crossed'); people.set(s, h); if (s.seat) taken.add(s.seat); }
@@ -323,7 +335,7 @@ export async function add(ctx) {
   });
   const view = front(P.DOOR_U, 13);
   ctx.salaborsa = { poi: { name: 'Biblioteca Salaborsa', x: view[0], z: view[1], yaw: P.YAW, sub: 'Piazza del Nettuno 3 · uscita in via Ugo Bassi' }, world, local, front, north, enter, leave, people, work: make,
-    get state() { return { inside, x, z, y, seated: !!seat, built: !!model, ready, peek }; }, set: (a, b, c) => { x = a; z = b; y = c; seat = null; }, canStand: (a, b, c) => model && canStand(a, b, c), get model() { return model; }, group: hall };
+    get state() { return { inside, x, z, y, seated: !!ctx.sit?.current, built: !!model, ready, peek }; }, set: (a, b, c) => { x = a; z = b; y = c; }, canStand: (a, b, c) => model && canStand(a, b, c), get model() { return model; }, group: hall };
 
   { const [bx, bz] = north(P.EXIT_U, 8); ctx.salaborsa.bar = { name: 'Bar di Salaborsa', x: bx, z: bz, yaw: Math.atan2(P.NOUT[0], P.NOUT[1]), sub: 'dentro Salaborsa, porta di via Ugo Bassi' }; }
   let tick = 0, open = null, was = [null, null];
@@ -331,7 +343,7 @@ export async function add(ctx) {
     const walking = ctx.mode === 'walk', cx = camera.position.x, cz = camera.position.z;
     const d = Math.hypot(cx - P.DOOR[0], cz - P.DOOR[1]), d2 = Math.hypot(cx - P.EXIT[0], cz - P.EXIT[1]);
     if (!ready && Math.min(d, d2) < 170) work(d < 12 || d2 < 12 ? 7 : 2.5);
-    if (inside && ctx.driver !== driver) { inside = false; seat = null; panel.hidden = true; document.body.classList.remove('in-salaborsa'); setLabel(''); }
+    if (inside && ctx.driver !== driver && ctx.driver?.kind !== 'seat') { inside = false; panel.hidden = true; document.body.classList.remove('in-salaborsa'); setLabel(''); }
     show(inside && walking);
     const isOpen = P.OPEN(ctx.time ?? 12);
     peek = ready && !shown && cuts.size > 0;
@@ -339,7 +351,7 @@ export async function add(ctx) {
       if (peek !== layered) layers();
       hall.visible = shown || peek;
       // the painted walls are self-lit: held a little under paper white
-      const k = isOpen ? .84 : .42; if (k !== dimmed) { dimmed = k; paint(k); }
+      const k = isOpen ? .94 : .46; if (k !== dimmed) { dimmed = k; paint(k); }
     }
     if (shown) {                               // the sky, the lights, the people and what is in one's hands stay visible indoors
       for (const o of scene.children) if (o.isLight) o.layers.enable(1);

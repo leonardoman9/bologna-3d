@@ -30,5 +30,5 @@ export async function add(ctx) {
     rows() { const have = Object.keys(FOOD).filter(id => box[id] > 0); return `<h2>Cibo e bevande</h2>` + (have.length ? have.map(id => `<div class="tc-row"><span><b>${FOOD[id].name}</b> × ${box[id]}${part[id] ? ' <small>(iniziato)</small>' : ''}</span><button class="tc-btn" data-food="${id}">${verb(id)}</button></div>`).join('') : '<p class="tc-sub">Niente per ora: compra qualcosa in un bar.</p>'); } };
   T.refreshHud();
   addEventListener('keydown', e => { if (e.code === 'KeyB' && held && !e.metaKey && !e.ctrlKey && !e.altKey && e.target.tagName !== 'INPUT') { e.preventDefault(); if (!e.repeat) bite(); } });
-  return dt => { if (!held) return; const ok = ctx.mode === 'walk' && (!ctx.driver || ctx.driver.kind === 'walk'); /* on foot indoors too */ if (!ok) return away(); view.animate(Math.min(dt, .05)); };
+  return dt => { if (!held) return; const ok = ctx.mode === 'walk' && (!ctx.driver || ctx.driver.kind === 'walk' || ctx.driver.kind === 'seat'); /* on foot indoors too, and sitting */ if (!ok) return away(); view.animate(Math.min(dt, .05)); };
 }

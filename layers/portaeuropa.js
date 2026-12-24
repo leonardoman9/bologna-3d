@@ -9,6 +9,7 @@ import { registerProp } from '../lib/indoor.js';
 import { addLightRoom } from '../lib/rooms.js';
 import { registerVisitable } from '../lib/visitabili.js';
 import { counterPanel } from '../lib/verdi-kit.js';
+import { sitting } from '../lib/sit.js';
 
 const { H, SOFFIT, at, local, PYLON, PASSAGE, PAVILION, ARTE, STUDIO, DECK, BLOCKS, STAIRS, GARDENS, inside } = P;
 const STONE = '#b9b7b3', STONE2 = '#a5a29d', DARK = '#4a4c50', PANEL = '#8f9194', RED = '#a2503d', FIN = '#9a5f50', ALU = '#c3c6c8', CONC = '#b4b0a8';
@@ -22,7 +23,7 @@ export async function add(ctx) {
 
   // ================= who is up and who is under
   const walker = { pe: null }, up = () => !!walker.pe?.up, close = () => P.near(ctx.player.x, ctx.player.z, 30);
-  const driving = () => ctx.traffic?.driving?.v || (ctx.driver && ctx.driver.kind !== 'walk' ? ctx.driver : null);
+  const driving = () => ctx.traffic?.driving?.v || (ctx.driver && !['walk', 'seat'].includes(ctx.driver.kind) ? ctx.driver : null);
   const floor0 = geo.floor, floorFor0 = geo.floorFor, ceiling = geo.ceiling.bind(geo), apart0 = geo.apart;
   // asked for spots the walker has not reached yet: answers without remembering
   const peek = (x, z) => {
@@ -274,14 +275,18 @@ export async function add(ctx) {
   await wait();
 
   // ================= loose furniture: benches, rusty posts, bins, desks, chairs, plinths with sculptures
-  const chairs = [];
+  const chairs = [], seats = [], S = sitting(ctx), venue = S.venue({ name: 'Porta Europa · piazza Vieira de Mello' });
+  S.add((x, z, feet, push) => { if (P.near(x, z)) for (const q of seats) push(q); });
+  // a place to sit on the piece of furniture standing at (u, w): b metres to its right, facing yawU
+  const seat = (u, w, b, yawU, h) => { const c = Math.cos(yawU), s = Math.sin(yawU), [x, z] = at(u - b*s, w + b*c), [x1, z1] = at(u - b*s + c, w + b*c + s);
+    seats.push({ x, z, h, yaw: Math.atan2(-(x1 - x), -(z1 - z)), venue, floor: () => geo.height(x, z) + H }); };
   const prop = (u, w, mass, yawU, draw) => {      // yawU: heading in the plan, radians from +u towards +w
     const K = new Build(M, [u, w]), c = Math.cos(yawU), s = Math.sin(yawU), T = (a, b) => [u + a*c - b*s, w + a*s + b*c];      // a forward, b to the right
     const box = (k, a0, a1, y0, y1, b0, b1, color) => { const q = [T(a0, b0), T(a1, b0), T(a1, b1), T(a0, b1)], P3 = (i, y) => [q[i][0], y, q[i][1]]; for (let i = 0; i < 4; i++) { const j = (i+1)%4; K.quad(k, P3(i, y0), P3(j, y0), P3(j, y1), P3(i, y1), color); } K.quad(k, P3(0, y1), P3(1, y1), P3(2, y1), P3(3, y1), color); K.quad(k, P3(3, y0), P3(2, y0), P3(1, y0), P3(0, y0), color); };
     draw(box); const g = new THREE.Group(); K.mesh(g); loose.add(g); const [x, z] = at(u, w), [x1, z1] = at(u + c, w + s);
     return registerProp(ctx, g, { mass, walls: false, yaw: Math.atan2(x1 - x, z1 - z) });
   };
-  const bench = (u, w, yaw) => prop(u, w, 45, yaw, box => { for (const b of [-.85, .85]) box('metal', -.22, .22, H, H + .42, b - .04, b + .04, DARK); for (let a = -.2; a < .2; a += .14) box('plain', a, a + .11, H + .42, H + .47, -1, 1, '#9a6f45'); box('plain', -.28, -.22, H + .55, H + .92, -1, 1, '#9a6f45'); for (const b of [-.85, .85]) box('metal', -.27, -.22, H + .42, H + .9, b - .03, b + .03, DARK); });
+  const bench = (u, w, yaw) => (seat(u, w, -.5, yaw, .47), seat(u, w, .5, yaw, .47), prop(u, w, 45, yaw, box => { for (const b of [-.85, .85]) box('metal', -.22, .22, H, H + .42, b - .04, b + .04, DARK); for (let a = -.2; a < .2; a += .14) box('plain', a, a + .11, H + .42, H + .47, -1, 1, '#9a6f45'); box('plain', -.28, -.22, H + .55, H + .92, -1, 1, '#9a6f45'); for (const b of [-.85, .85]) box('metal', -.27, -.22, H + .42, H + .9, b - .03, b + .03, DARK); }));
   const rusty = (u, w) => prop(u, w, 28, 0, box => { box('plain', -.09, .09, H, H + 1.15, -.09, .09, '#7a4a32'); box('glow', -.095, .095, H + .95, H + 1.02, -.095, .095, '#ffe2a8'); });
   const bin = (u, w) => prop(u, w, 14, 0, box => { box('metal', -.22, .22, H, H + .85, -.22, .22, '#4a5058'); box('metal', -.26, .26, H + .85, H + .92, -.26, .26, ALU); });
   for (const [u, w, y] of [[44.6, -8, 0], [44.6, 12, 0], [63.6, -9, Math.PI], [63.6, 13, Math.PI], [79.6, 2, Math.PI], [31, 9, 0], [54, -40.6, Math.PI/2], [72, 23.6, -Math.PI/2], [74, -40.6, Math.PI/2], [40, 23.6, -Math.PI/2]]) bench(u, w, y);
@@ -289,7 +294,7 @@ export async function add(ctx) {
   for (let u = 40; u <= 76; u += 6) rusty(u, 23.9);
   for (const [u, w] of [[30, 14], [46, 23.6], [80, -14], [50, -40.8]]) bin(u, w);
   const desk = (u, w) => prop(u, w, 22, 0, box => { box('plain', -.38, .38, H + .72, H + .76, -.8, .8, '#e9e6de'); for (const a of [-.32, .32]) for (const b of [-.74, .74]) box('metal', a - .025, a + .025, H, H + .72, b - .025, b + .025, ALU); });
-  const chair = (u, w, yaw, color = '#e8e5dd') => { const p = prop(u, w, 6, yaw, box => { box('plain', -.22, .22, H + .44, H + .49, -.22, .22, color); box('plain', -.24, -.19, H + .49, H + .92, -.21, .21, color); for (const a of [-.18, .18]) for (const b of [-.18, .18]) box('metal', a - .018, a + .018, H, H + .44, b - .018, b + .018, DARK); }); chairs.push({ u, w, yaw, p }); return p; };
+  const chair = (u, w, yaw, color = '#e8e5dd') => { const p = prop(u, w, 6, yaw, box => { box('plain', -.22, .22, H + .44, H + .49, -.22, .22, color); box('plain', -.24, -.19, H + .49, H + .92, -.21, .21, color); for (const a of [-.18, .18]) for (const b of [-.18, .18]) box('metal', a - .018, a + .018, H, H + .44, b - .018, b + .018, DARK); }); chairs.push({ u, w, yaw, p }); seat(u, w, 0, yaw, .49); return p; };
   for (let u = 48; u <= 68; u += 5) for (const w of [-45.4, -49.6]) if (!(w > -46 && u > 52 && u < 62)) { desk(u, w); chair(u - .85, w - .4, 0); chair(u - .85, w + .4, 0); }
   // reception desk of the exhibition, plinths with our own small sculptures, benches, a totem
   prop(45, 28, 90, Math.PI/2, box => { box('plain', -.35, .35, H, H + 1.05, -1.3, 1.3, '#8e2f27'); box('plain', -.45, .45, H + 1.05, H + 1.1, -1.4, 1.4, '#e9e6de'); box('metal', -.05, .25, H + 1.1, H + 1.38, -.3, .2, '#2a2d31'); });
@@ -320,11 +325,11 @@ export async function add(ctx) {
   let was = null, tick = 0;
   return dt => {
     const v = ctx.traffic?.driving?.v, p = ctx.player;
-    if (v || ctx.driver && ctx.driver.kind !== 'walk') { walker.pe = { up: false, h: 0, x: p.x, z: p.z, fresh: false }; if (v) v.pe = null; }
+    if (driving()) { walker.pe = { up: false, h: 0, x: p.x, z: p.z, fresh: false }; if (v) v.pe = null; }
     else P.height(walker, p.x, p.z, true);
     if (walker.pe?.up !== was) { was = walker.pe?.up; ctx.shadowsDirty = true; }
     // the camera of whoever drives below stays under the ceiling
-    if (ctx.driver && !up()) { const c = ctx.camera.position, [u, w] = local(c.x, c.z); if (underRoad(u, w) && c.y > SOFFIT - .35) c.y = SOFFIT - .35; }
+    if (driving() && !up()) { const c = ctx.camera.position, [u, w] = local(c.x, c.z); if (underRoad(u, w) && c.y > SOFFIT - .35) c.y = SOFFIT - .35; }
     ctx.portaEuropaSign.emissiveIntensity = ctx.uniforms.uNight.value*.85;
     if ((tick += dt) < .4) return; tick = 0;
     const [x, z] = at(50, 0), d = Math.hypot(p.x - x, p.z - z);

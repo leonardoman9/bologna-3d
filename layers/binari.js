@@ -3,8 +3,10 @@
 //
 // As at the Cinema Modernissimo, below ground this layer drives the walker itself (ctx.driver) on its own floors, one
 // above the other, and only those levels are drawn. From the platforms the stairs show through holes cut in the paving.
+import { sitting } from '../lib/sit.js';
 import { unbuild } from '../lib/station-plan.js';
 import * as THREE from 'three';
+import { bakedRoom } from '../lib/rooms.js';
 import { textures, Signs, departures, frame, Bake } from '../lib/binari-kit.js';
 import { underpasses, kissAndRide, hall, altaVelocita } from '../lib/binari-under.js';
 import { build, solids, PLATFORMS, BENCHES, BOARDS } from '../lib/binari-surface.js';
@@ -54,7 +56,7 @@ export async function add(ctx) {
   const fixed = mesh => { const g = mesh.geometry; g.setAttribute('aGround', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count).fill(4096 + base), 1)); mesh.frustumCulled = false; return mesh; };
   const basic = o => new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, ...o });
   const signMat = basic({ map: signs.tex, toneMapped: false }), made = new Map();
-  const inMat = (key, map) => { if (key === 'signs') return signMat; let m = made.get(key); if (!m) made.set(key, m = basic({ map, side: THREE.DoubleSide })); return m; };
+  const inMat = (key, map) => { if (key === 'signs') return signMat; let m = made.get(key); if (!m) made.set(key, m = bakedRoom(basic({ map, side: THREE.DoubleSide }), 1.2, .38, 1.15)); return m; };
   for (const [name, maker] of [['under', underpasses], ['kiss', kissAndRide], ['hall', hall], ['av', altaVelocita]]) {
     const g = frame(scene, 'binari-' + name); zones[name] = g;
     const made = maker(T, signs); if (name === 'kiss') cars.meshes(made);
@@ -111,6 +113,14 @@ export async function add(ctx) {
   for (const [u, d] of P.TAXIS) if (R() < .22) person(u + R(), d - 2.7, K, R() - .5, 1);
   for (const [u, d] of [[-13, 33], [-10.6, 64], [-96, 47], [-98.5, 80], [-176, 12], [-178, 52]]) person(u, d, U, u > -50 ? -1 : 1, 0);
   const crowd = figures(ctx, F, base, at, UNDER);
+  // seats for the walker (lib/sit.js): the long benches underground and on the platforms upstairs
+  { const S = sitting(ctx), venue = S.venue({ name: 'Bologna Centrale · binari' }), all = [];
+    const bench = (u, d, y, f) => { for (const k of [-.62, 0, .62]) { const [x, z] = at(u + k, d); all.push({ x, z, h: .48, yaw: yawFace(0, f), floor: base + y, venue, taken: () => F.some(q => q.sit && Math.abs(q.y - y) < 1 && Math.hypot(q.u - u - k, q.d - d) < .5) }); } };
+    for (const b of BENCHES) { bench(b.u, b.d, b.y, 1); bench(b.u, b.d - .6, b.y, -1); }
+    for (const [u, d] of P.HALL_BENCHES) { bench(u, d, P.LEVEL.hall, 1); bench(u, d - .6, P.LEVEL.hall, -1); }
+    for (const [u, d, f] of P.AV_BENCHES) bench(u, d, P.LEVEL.av, f);
+    S.add((x, z, feet, push) => { for (const q of all) if (Math.abs(x - q.x) < 3 && Math.abs(z - q.z) < 3) push(q); });
+  }
   scene.traverse(o => { if (o.isLight) o.layers.enable(UNDER); });
 
   // ---- people waiting on the platforms: the city's own, put there when you come near
@@ -122,7 +132,7 @@ export async function add(ctx) {
     if ((tick += dt) < .4) return; tick = 0; const cap = ctx.quality > 1 ? 34 : ctx.quality ? 20 : 10;
     for (const s of spots) { const [x, z] = s.w || (s.w = at(s.u, s.d)), dist = Math.hypot(x - cx, z - cz);
       if (s.h && (!show || dist > 110)) { s.h.remove(); s.h = null; live--; }
-      else if (!s.h && show && dist < 70 && live < cap && ctx.people) { const h = ctx.people.spawn({ x, z, yaw: s.yaw, age: 1 }); if (h) { if (s.sit) h.setPose('sit'); s.h = h; live++; } } }
+      else if (!s.h && show && dist < 70 && live < cap && ctx.people && !ctx.sit?.mine(x, z)) { const h = ctx.people.spawn({ x, z, yaw: s.yaw, age: 1 }); if (h) { if (s.sit) h.setPose('sit'); s.h = h; live++; } } }
   };
 
   // ---- walking below
