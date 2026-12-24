@@ -52,6 +52,13 @@ export async function add(ctx) {
 
   // ---- E next to a vehicle
   const propBikes = [];
+  // a walker was knocked down: their bicycle lands beside them
+  ctx.bus.on('bikedrop', d => {
+    const hw = TYPES[T.bike].hw, side = Math.random() < .5 ? -1 : 1, sx = Math.cos(d.yaw) * side, sz = -Math.sin(d.yaw) * side; let x = d.x + sx * .55, z = d.z + sz * .55;
+    if (!ctx.geo.free(x, z, hw)) [x, z] = ctx.geo.nearestFree(x, z, hw);
+    const v = traffic.make(T.bike, x, z, d.yaw, 0); v.mode = 3; v.driver = false; v.flags = 0; traffic.reg(v, true); traffic.drop(v, true);
+    traffic.knock(v, (d.vx || 0) * .4 + sx * 1.2, (d.vz || 0) * .4 + sz * 1.2, side * 1.5); v.roll2 = side; v.free = true;
+  });
   const pick = { label: '', dist: 0, run: null, v: null }; pick.run = () => { const v = pick.v; if (!v) return; pick.v = null; if (ctx.driver?.kind === 'walk') ctx.driver.leave(); if (v.prop === 'bike') {      // out of a walker's hands
       const hw = TYPES[T.bike].hw; let x = v.x, z = v.z; if (!ctx.geo.free(x, z, hw)) [x, z] = ctx.geo.nearestFree(x, z, hw);
       if (Math.hypot(x-v.x, z-v.z) > 4) return; v.prop = null; ctx.people.panic?.(v.x, v.z, 2, 5);
