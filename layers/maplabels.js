@@ -5,6 +5,7 @@
 // fit; the others fade in and out. The choice also covers a band outside the window, so names slide in from the edges.
 import { MapView } from '../lib/map-view.js';
 import { Sprites, STREET } from '../lib/map-sprites.js';
+import { enterable } from '../lib/visitabili.js';
 const ZONES = [
   // [name, x, z, kind, minHeight], most important first
   ['Centro Storico', 60, 110, 'quartiere', 320], ['Porto-Saragozza', -1500, 250, 'quartiere', 380], ['Santo Stefano', 1250, 1000, 'quartiere', 380],
@@ -36,14 +37,8 @@ export async function add(ctx) {
   // street names: compact anchors from data/streetnames.json ([name, rank, x, z, dx, dz]), indexed on a 250 m grid
   let names = [], anchors = [], high = new Float32Array(0); const grid = new Map(), CELL = 250, gkey = (i, j) => i * 100000 + j;
   try { const data = await ctx.json('streetnames'); names = data.names || []; anchors = data.r || []; high = new Float32Array(anchors.length).fill(NaN); anchors.forEach((a, i) => { const k = gkey(Math.floor(a[2] / CELL), Math.floor(a[3] / CELL)), l = grid.get(k); if (l) l.push(i); else grid.set(k, [i]); }); } catch (e) { console.warn('street names:', e.message); }
-  // Enterable places (tobacconists, La Scuderia): only their own small unit is tinted on the big map, not the whole block
-  let enter = [], enterKey = '';
-  function refreshEnterable() {
-    const shops = ctx.tobacco?.shops || [], sc = ctx.scuderia, key = shops.length + ':' + (sc ? 1 : 0); if (key === enterKey || (!shops.length && !sc)) return; enterKey = key; enter = [];
-    for (const s of shops) if (s.rect) enter.push({ name: s.name, kind: 'tabacchi', poly: s.rect });
-    if (sc?.rect) enter.push({ name: 'La Scuderia', kind: 'bar', poly: sc.rect });
-    for (const e of enter) e.y = e.poly.map(q => ground(q[0], q[1]) + .3); ctx.enterable = enter;
-  }
+  // Places one can walk into (lib/visitabili.js): their buildings are tinted on the big map
+  let enter = [];
   let dpr = 1, W = 1, H = 1;
   const resize = () => { const d = Math.min(2, devicePixelRatio || 1); if (d !== dpr || !S.map.size) S.reset(d); dpr = d; W = innerWidth; H = innerHeight; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cv.style.width = W + 'px'; cv.style.height = H + 'px'; wait = 0; };
   let wait = 0, frame = 0, active = -1; addEventListener('resize', resize); resize();
@@ -59,7 +54,7 @@ export async function add(ctx) {
     for (let level = 0; level < 3; level++) {                 // pills and stations first, then trams, then buses
       const fresh = cand; fresh.length = 0;
       for (const c of cats) {
-        if (!on.has(c.id) || (c.level || 0) !== level) continue;
+        if (c.always || !on.has(c.id) || (c.level || 0) !== level) continue;
         const split = c.split && h < c.split * (c.isSplit ? 1.12 : 1); c.isSplit = split; let shown = 0;
         for (const e of listOf(c)) for (const q of split && e.parts ? e.parts : [e]) {
           const key = c.id + '|' + e.name + '|' + Math.round(q.x) + '|' + Math.round(q.z); let p = pois.get(key);
@@ -114,7 +109,7 @@ export async function add(ctx) {
     for (const l of streets.values()) if (!l.on && l.a <= 0) streets.delete(l.id);
   }
   function choose(h) {
-    B.clear(); refreshEnterable(); { const P = ctx.player; if (V.at(P.x, ground(P.x, P.z), P.z) && inside(0)) { B.add(V.x, V.y - 27, S.width('Tu sei qui', 'tag') / 2 + 9, 11); B.add(V.x, V.y, 10, 10); } }
+    B.clear(); enter = ctx.enterable = enterable(ctx); { const P = ctx.player; if (V.at(P.x, ground(P.x, P.z), P.z) && inside(0)) { B.add(V.x, V.y - 27, S.width('Tu sei qui', 'tag') / 2 + 9, 11); B.add(V.x, V.y, 10, 10); } }
     for (const z of zones) {
       if (h < z.minH * (z.on ? .94 : 1) || !V.at(z.x, z.y, z.z) || !inside(260)) { z.on = false; continue; } const k = zoneScale(z, h), hw = S.width(z.text.toUpperCase(), z.kind) / 2 * k + 5, hh = (z.kind === 'zone' ? 15 : 19) * k, m = z.on ? -5 : 5;
       z.on = !B.hit(V.x, V.y - hh, hw + m, hh + m); if (z.on) B.add(V.x, V.y - hh, hw, hh);

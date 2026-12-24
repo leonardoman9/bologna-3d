@@ -2,8 +2,10 @@
 // and on the minimap, and its places can be opened as a list to jump straight there.
 // Only places that really exist in the map as hand-made models or that can be explored on foot.
 import { at } from '../lib/station-plan.js';
+import { visitable } from '../lib/visitabili.js';
 const LUOGHI = [
   ['Piazza Maggiore', 13, 11], ['Due Torri', 300, -45], ['Fontana del Nettuno', -27, -52], ['Palazzo Re Enzo', -13, -61.2, -Math.PI / 2], ['Voltone del Podestà', 19.6, -41, 0],
+  ['Fontana Vecchia (via Ugo Bassi)', -83.2, -139, 2.9],
   ['Cinema Modernissimo', 60.2, -58],                     // the stair under Mario Nanni's canopy (layers/modernissimo.js)
   ['Teatro Comunale', 599, -299], ['Montagnola', 235, -927], ['Giardini Margherita', 780, 1220], ['San Luca', -3572, 1632],
   ['Memoriale della Shoah', 205, -1434], ['Torre Prendiparte', 138, -244], ['Torre Galluzzi', -65, 218], ['Torre dell\'Orologio', -64, 19],
@@ -25,9 +27,10 @@ const CENTRALE = [
   ['Kiss&Ride e taxi', -50, 122, 1.39, '−7 m', -7.5], ['Sottopassaggio dei binari', -12, 40, -.18, '−4 m', -4.2],
   ['Binari 6 · 7', -30, 62.2, 1.39, 'Bologna Centrale'], ['Piazzale Ovest', -126, -9, 1.39, 'binari 1–7 Ovest'], ['Piazzale Est', 249, 8, -1.75, 'binari 1–4 Est'],
   ['Ingresso AV di via de\' Carracci', -40, 176, 2.96, 'Bolognina'], ['Edicola della Stazione', 50.5, 0, -.18, 'ala est'],
+  ['Atrio Ovest · biglietti, sala d\'attesa, Polfer', -82.5, -20, -.18, 'palazzo ovest'],
 ].map(([name, u, d, yaw, sub, y]) => { const [x, z] = at(u, d); return { name, x, z, yaw, sub, below: y === undefined ? undefined : [u, d, y] }; });
-// the cafés in the two end pavilions of the station
-const STATION_BARS = [['Bar della Stazione (padiglione ovest)', -41.8, -21], ['Caffetteria della Stazione (padiglione est)', 80.3, -21]]
+// the cafés and the burger restaurant in the pavilions of the station
+const STATION_BARS = [['Bar della Stazione (padiglione ovest)', -41.8, -21], ['Caffetteria della Stazione (padiglione est)', 80.3, -21], ['Caffè del Piazzale (Stazione)', -41.8, -60], ['Burger King (Stazione)', 80.6, -61]]
   .map(([name, u, d]) => { const [x, z] = at(u, d); return { name, x, z, yaw: -.18, sub: 'Piazza delle Medaglie d\'Oro' }; });
 const STAZIONI = [
   ['Bologna Centrale (Marconi Express)', 44.5071879, 11.342818], ['Lazzaretto (Marconi Express)', 44.5178846, 11.3178738],
@@ -57,12 +60,18 @@ function makeStops(ctx) {
 }
 // icon: small round sign instead of a pill, with the name beside it below `names` metres of height; split: below this height the
 // parts of an entry are shown; level: who gives way when there is no room (0 last)
+// parts of the lists above that are places to walk into
+const VISIT = ['Sottopassaggio dei binari', 'Kiss&Ride e taxi', 'Alta Velocità · atrio e biglietterie', 'Alta Velocità · binari 16–19', 'Edicola della Stazione',
+  'Bar della Stazione (padiglione ovest)', 'Caffetteria della Stazione (padiglione est)', 'Memoriale 2 agosto 1980 (sala d\'attesa)', 'Memoriale della Shoah'];
+const named = () => { const all = [...CENTRALE, ...STATION_BARS, ...pts(LUOGHI)]; return VISIT.map(n => all.find(p => p.name === n)).filter(Boolean); };
 const makeCats = (ctx, stops = makeStops(ctx)) => [
+  // always on: the map shows every place you can go into
+  { id: 'visitabili', name: 'Da visitare (si entra)', color: '#ffaa28', ink: '#7a4a00', always: true, maxH: 9000, list: () => visitable(ctx, named()) },
   { id: 'luoghi', name: 'Monumenti e luoghi', color: '#a8432a', maxH: 9000, list: pts(LUOGHI) },
   { id: 'chiese', name: 'Chiese', color: '#6b4fa8', maxH: 780, list: pts(CHIESE) },
   { id: 'biblioteche', name: 'Biblioteche', color: '#2f6b8a', maxH: 9000, list: () => (ctx.salaborsa ? [ctx.salaborsa.poi] : []) },
   { id: 'tabacchi', name: 'Tabaccherie', color: '#a8791c', maxH: 480, list: () => (ctx.tobacco?.shops || []).map(s => ({ name: s.name, x: s.x, z: s.z })) },
-  { id: 'locali', name: 'Bar e locali', color: '#1d7f86', maxH: 2500, list: () => (ctx.scuderia ? [{ name: 'La Scuderia', x: ctx.scuderia.door[0], z: ctx.scuderia.door[1], sub: 'Piazza Verdi 2' }] : []).concat(STATION_BARS) },
+  { id: 'locali', name: 'Bar e locali', color: '#1d7f86', maxH: 2500, list: () => (ctx.scuderia ? [{ name: 'La Scuderia', x: ctx.scuderia.door[0], z: ctx.scuderia.door[1], sub: 'Piazza Verdi 2' }] : []).concat(STATION_BARS, ctx.salaborsa ? [ctx.salaborsa.bar] : []) },
   { id: 'bici', name: 'Bici RideBolo', color: '#d81f3a', maxH: 640, list: () => (ctx.bikeshare?.stations || []).map(s => ({ name: s.name, x: s.x, z: s.z, sub: `${s.bikes} bici` })) },
   { id: 'bus', name: 'Fermate bus', color: '#1f6f54', ink: '#1a4d3c', icon: 'bus', names: 430, split: 190, level: 2, maxH: 9000, list: () => stops('bus') },
   { id: 'tram', name: 'Fermate tram', color: '#c8202a', ink: '#8c1a20', icon: 'tram', names: 900, split: 190, level: 1, maxH: 9000, list: () => stops('tram') },
@@ -93,7 +102,7 @@ export async function add(ctx) {
 @media (max-height: 560px) and (min-width: 641px) { #poi-menu { top: calc(96px + env(safe-area-inset-top)); } #poi-panel { max-height: 34vh; } }`;
   document.head.append(css);
   const CATS = makeCats(ctx);
-  ctx.poi = { cats: CATS, active: new Set(['luoghi']) };
+  ctx.poi = { cats: CATS, active: new Set(['visitabili', 'luoghi']) };
   const box = document.createElement('div'); box.id = 'poi-menu';
   box.innerHTML = `<button id="poi-toggle" aria-expanded="false" aria-controls="poi-panel"><span><b style="color:var(--brick)">◎</b> Punti di interesse</span><span class="caret">▾</span></button>
   <div id="poi-panel" hidden></div>`;
@@ -104,7 +113,7 @@ export async function add(ctx) {
   const allRow = document.createElement('div'); allRow.className = 'poi-all';
   allRow.innerHTML = `<button type="button" data-all="1">Seleziona tutto</button><button type="button" data-all="0">Deseleziona tutto</button>`;
   panel.append(allRow);
-  const setAll = on => { for (const c of CATS) { if (on) ctx.poi.active.add(c.id); else ctx.poi.active.delete(c.id); } for (const r of rows.values()) { r.input.checked = on; r.refresh(); } };
+  const setAll = on => { for (const c of CATS) { if (on || c.always) ctx.poi.active.add(c.id); else ctx.poi.active.delete(c.id); } for (const r of rows.values()) { r.input.checked = on || r.input.disabled; r.refresh(); } };
   allRow.querySelector('[data-all="1"]').addEventListener('click', () => setAll(true));
   allRow.querySelector('[data-all="0"]').addEventListener('click', () => setAll(false));
   for (const c of CATS) {
@@ -115,6 +124,7 @@ export async function add(ctx) {
     const find = document.createElement('input'), out = document.createElement('div'); find.type = 'search'; find.className = 'poi-find'; find.placeholder = 'Cerca…'; find.autocomplete = 'off'; find.setAttribute('aria-label', `Cerca in ${c.name}`); out.className = 'poi-rows'; list.append(find, out);
     // what is typed here must not reach the game's keyboard commands (M closes the map, WASD move it)
     for (const n of ['keydown', 'keyup', 'keypress']) find.addEventListener(n, e => e.stopPropagation()); find.addEventListener('input', () => fill());
+    if (c.always) row.querySelector('input').disabled = true;
     const input = row.querySelector('input'), more = row.querySelector('.poi-more'), count = row.querySelector('em');
     const items = () => { try { return typeof c.list === 'function' ? c.list() : c.list; } catch { return []; } };
     let shown = [], drawn = '';
