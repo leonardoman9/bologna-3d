@@ -8,7 +8,7 @@ import { muralAtlas } from '../lib/mural-art.js';
 
 // Walls as footprint edges of real buildings: [from, to] as in the map data, the side they are seen from, and the depth
 // of the wall behind the line a -> b (0: the line is the wall itself).
-const WALLS = {
+export const WALLS = {
   scuderie: { a: [608.05, -243.9], b: [627.9, -254.28], see: [610, -262], of: [604.4, -245.6], porch: true },      // back wall of the portico of the Scuderie
   zamboni:  { a: [580.82, -265.63], b: [521.84, -234.58], see: [550, -240], of: [524.3, -232.6], porch: true },   // long portico of Via Zamboni
   west:     { a: [544.6, -306.5], b: [582.8, -263.4], see: [590, -295], of: [524.3, -232.6] },                    // west side of the square

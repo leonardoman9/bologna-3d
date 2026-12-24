@@ -22,6 +22,7 @@ export async function add(ctx) {
   // Two levels of detail inside a detailed tile. The shell (walls, roofs) is always there. Porticoes, balconies, awnings and so on
   // are real geometry only in cells near the camera, built on demand; further away the arches are painted on a flat wall.
   const CELL = 100, cells = new Set();
+  ctx.boardMaterial = boardMat;
   const cellOf = (e, b) => { let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9; for (const [x, z] of b.p[0]) { x0 = Math.min(x0, x); z0 = Math.min(z0, z); x1 = Math.max(x1, x); z1 = Math.max(z1, z); }
     const k = Math.floor((x0+x1)/2/CELL) + ',' + Math.floor((z0+z1)/2/CELL); let c = e.cells.get(k); if (!c) e.cells.set(k, c = { list: [], x0, z0, x1, z1, paint: new MeshBuilder(), fine: null, state: 0 });
     c.list.push(b); c.x0 = Math.min(c.x0, x0); c.z0 = Math.min(c.z0, z0); c.x1 = Math.max(c.x1, x1); c.z1 = Math.max(c.z1, z1); return c; };
