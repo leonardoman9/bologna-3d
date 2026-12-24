@@ -4,6 +4,7 @@
 // only turns and slides that picture, and draws names, route, vehicles and N on top. It is painted again after some 45 m.
 // Everything is drawn from the city tiles that are already loaded for collisions, so it costs no extra data.
 import { Sprites, STREET } from '../lib/map-sprites.js';
+import { enterable } from '../lib/visitabili.js';
 export async function add(ctx) {
   const css = document.createElement('style');
   css.textContent = `#minimap { position: fixed; left: 16px; bottom: calc(44px + env(safe-area-inset-bottom)); width: 188px; height: 188px; border-radius: 50%; overflow: hidden; z-index: 2; pointer-events: none; box-shadow: 0 3px 16px #2b1d1650, inset 0 0 0 2px #fffaf1cc; background: #e7dcc8; }
@@ -86,15 +87,17 @@ export async function add(ctx) {
       g.lineJoin = g.lineCap = 'round'; g.strokeStyle = '#fff8ee'; g.lineWidth = 8.5 / k; g.stroke(routePath); g.strokeStyle = '#1f7aff'; g.lineWidth = 5.2 / k; g.stroke(routePath);
     }
     if (nav?.waypoint) { const w = nav.waypoint; g.beginPath(); g.arc(w.x, w.z, 5.5 / k, 0, Math.PI * 2); g.fillStyle = '#e03a2f'; g.fill(); g.lineWidth = 2 / k; g.strokeStyle = '#fff8ee'; g.stroke(); }
+    // places one can walk into: the same amber building as on the big map
+    g.beginPath(); for (const e of enterable(ctx)) { if (Math.hypot(e.poly[0][0] - px, e.poly[0][1] - pz) > range + 140) continue; e.poly.forEach((q, i) => i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])); g.closePath(); }
+    g.fillStyle = 'rgba(255,170,40,.6)'; g.fill(); g.lineWidth = 1.6 * DPR / k; g.strokeStyle = '#e8590c'; g.stroke();
     // buses and trams around the player
     if (ctx.transit?.list) for (const v of ctx.transit.list) { const e = v.sec[0]; if (Math.hypot(e.x - px, e.z - pz) > range - 4) continue;
       const tram = v.r.type.tram; g.fillStyle = tram ? (v.r.line.ref === 'Verde' ? '#2f8f46' : '#c8202a') : '#c07a22';
       g.beginPath(); g.arc(e.x, e.z, tram ? 4.2 : 3.2, 0, Math.PI * 2); g.fill(); g.lineWidth = 1; g.strokeStyle = '#fff8ee'; g.stroke(); }
     // selected points of interest (restaurants, churches, stops, stations...) as small coloured dots
-    if (ctx.poi?.active?.size) for (const c of ctx.poi.cats) { if (!ctx.poi.active.has(c.id)) continue;
+    if (ctx.poi?.active?.size) for (const c of ctx.poi.cats) { if (c.always || !ctx.poi.active.has(c.id)) continue;
       const r = (c.icon ? 2.5 : 3.5) * DPR / k; g.fillStyle = c.color || '#a8432a'; g.strokeStyle = '#fffaf1'; g.lineWidth = 1.3 * DPR / k;
-      for (const e of poisFor(c)) for (const q of (c.split && e.parts ? e.parts : [e])) { const dx = q.x - px, dz = q.z - pz; if (dx * dx + dz * dz > (range - 4) ** 2) continue; g.beginPath();
-        if (c.always) { const R2 = 6.5 * DPR / k; for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5, m = i % 2 ? R2 * .48 : R2, X = q.x + Math.sin(a) * m, Z = q.z - Math.cos(a) * m; i ? g.lineTo(X, Z) : g.moveTo(X, Z); } g.closePath(); } else g.arc(q.x, q.z, r, 0, Math.PI * 2);
+      for (const e of poisFor(c)) for (const q of (c.split && e.parts ? e.parts : [e])) { const dx = q.x - px, dz = q.z - pz; if (dx * dx + dz * dz > (range - 4) ** 2) continue; g.beginPath(); g.arc(q.x, q.z, r, 0, Math.PI * 2);
         g.fill(); g.stroke(); } }
     // street names lie along their street but are never upside down: past the vertical they fade, turn round and come back
     S.frame(2); for (const l of names) {

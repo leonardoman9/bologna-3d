@@ -66,7 +66,7 @@ const VISIT = ['Sottopassaggio dei binari', 'Kiss&Ride e taxi', 'Alta Velocità 
 const named = () => { const all = [...CENTRALE, ...STATION_BARS, ...pts(LUOGHI)]; return VISIT.map(n => all.find(p => p.name === n)).filter(Boolean); };
 const makeCats = (ctx, stops = makeStops(ctx)) => [
   // always on: the map shows every place you can go into
-  { id: 'visitabili', name: 'Da visitare (si entra)', color: '#e59a00', ink: '#7a4a00', always: true, maxH: 9000, list: () => visitable(ctx, named()) },
+  { id: 'visitabili', name: 'Da visitare (si entra)', color: '#ffaa28', ink: '#7a4a00', always: true, maxH: 9000, list: () => visitable(ctx, named()) },
   { id: 'luoghi', name: 'Monumenti e luoghi', color: '#a8432a', maxH: 9000, list: pts(LUOGHI) },
   { id: 'chiese', name: 'Chiese', color: '#6b4fa8', maxH: 780, list: pts(CHIESE) },
   { id: 'biblioteche', name: 'Biblioteche', color: '#2f6b8a', maxH: 9000, list: () => (ctx.salaborsa ? [ctx.salaborsa.poi] : []) },
