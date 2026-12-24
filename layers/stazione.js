@@ -1,5 +1,6 @@
 // Bologna Centrale, Piazza delle Medaglie d'Oro: the historic building drawn on its real outline in place of the generic
 // blocks of the map, with the entrance hall, the memorial waiting room and platform 1. Plan in lib/station-plan.js.
+import { sitting } from '../lib/sit.js';
 import * as THREE from 'three';
 import { Kit, Ground, placeMaterial, groundMaterial, col } from '../lib/places-kit.js';
 import { at, local, ROT, WIDTH as W, DEPTH, AXES, COLUMNS, PORCH, HALL, BACK_DOORS, WINGS, PAVILIONS, PAV, ROOM, PLATFORM, REPLACED, ROOMS, unbuild, HALL_STAIR, HOUSES, PALACE, rebuilt, OVEST, GALLERY, OVEST_EXT } from '../lib/station-plan.js';
@@ -218,6 +219,13 @@ export async function add(ctx) {
     else { put(mu - 1.5, e - .6, 0, -1); put(mu + 1.6, e - 2.5, 0, 1); put(mu - .4, e - 2.5, .4, 1); put(a + 1.65, c + 2.6, 1, 0, true); put(a + 3.15, c + 2.6, -1, 0, true); put(b - 1.65, c + 6.2, -1, 0, true); } }
   for (const [u, d, du, dd] of [[-57, -34.6, 0, -1], [-55.6, -34.4, 0, -1], [-44, -28, 1, .3], [-43.1, -28.3, -1, -.2], [-51, -24, -1, 0], [-36, -31, 1, 0], [-60, -30, -1, 0]]) put(u, d, du, dd);
   const crowd = figures(ctx, folk, base, at, 0);
+  // seats for the walker (lib/sit.js): the two long benches of the hall on each side, the red seats of the waiting room
+  { const S = sitting(ctx), venue = S.venue({ name: 'Bologna Centrale' }), all = [];
+    const put = (u, d, du, dd) => { const [x, z] = at(u, d); all.push({ x, z, h: .48, yaw: facing(du, dd), floor: base, venue, taken: () => folk.some(f => f.sit && Math.hypot(f.u - u, f.d - d) < .5) }); };
+    for (const u of [W/2 - 7.9, W/2 + 7.9]) for (const [d, way] of [[10.725, 1], [8.275, -1]]) for (const k of [-.75, 0, .75]) put(u + k, d, 0, way);
+    for (const [u, s] of [[ROOM.u0 + .67, 1], [ROOM.u1 - .67, -1]]) for (let d = ROOM.d0 + .42 + 2; d < ROOM.d1 - .42 - 3.6; d += .68) put(u, d + .29, s, 0);
+    S.add((x, z, feet, push) => { for (const q of all) if (Math.abs(x - q.x) < 4 && Math.abs(z - q.z) < 4) push(q); });
+  }
   ctx.station = { base, at, local, triangles };
   return () => {
     const c = ctx.camera.position, dist = Math.hypot(c.x - cx, c.z - cz);

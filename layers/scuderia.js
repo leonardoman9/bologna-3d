@@ -2,6 +2,7 @@
 // city (tools/patch-scuderia.mjs, lib/portico.js); this layer adds the doorway with its Pietà lunette and plaques, and the
 // hall behind as it is today: long, white and vaulted, red curtains, food stalls, tables full of students.
 // Local frame: origin on the facade line, +x to the right seen from the square (south-west), +z out into the square.
+import { sitting } from '../lib/sit.js';
 import * as THREE from 'three';
 import { addLightRoom } from '../lib/rooms.js';
 import { material, scaleSurfaceUV, addGround } from '../lib/interior.js';
@@ -425,7 +426,7 @@ export async function add(ctx) {
   function fill(near) {
     const want = near ? crowdAt(ctx.time ?? 12) : [0, 0, 0, 0], k = (ctx.quality ?? 2) < 2 ? .45 : 1;
     const seated = sitters.slice(0, Math.round(want[1] * k));
-    const wanted = new Set([...staff.slice(0, want[0]), ...seated.filter(s => !gone.has(s.seat) || people.has(s)), ...standing.slice(0, Math.round(want[2] * k)), ...outside.slice(0, Math.round(want[3] * k))]);
+    const wanted = new Set([...staff.slice(0, want[0]), ...seated.filter(s => (!gone.has(s.seat) || people.has(s)) && !ctx.sit?.mine(...wp(s.x, s.z))), ...standing.slice(0, Math.round(want[2] * k)), ...outside.slice(0, Math.round(want[3] * k))]);
     for (const [s, h] of people) if (!wanted.has(s) || !h.alive) { if (h.alive) h.remove(); people.delete(s); }
     let made = 0;
     for (const s of wanted) { if (people.has(s) || made >= 6) continue; const [x, z] = wp(s.x, s.z);
@@ -460,7 +461,7 @@ export async function add(ctx) {
     panel.innerHTML = `<h2>La Scuderia</h2><p class="bsub">${title} · Piazza Verdi 2 · portafoglio: <b>${money()}</b></p>
       ${items.map(([n, p], i) => `<div class="brow"><span>${n}<small>€${p.toFixed(2).replace('.', ',')}</small></span><button class="bbtn" data-o="${i}">Ordina</button></div>`).join('')}
       <p class="bmsg">${msg}</p><div class="bfoot"><span class="bsub">Finisce tutto nello zaino (I).</span><button id="bar-close">Chiudi</button></div>`;
-    panel.querySelectorAll('[data-o]').forEach(b => b.onclick = () => { const [n, p, id] = items[+b.dataset.o]; msg = ctx.food?.buy(id, p) || `Ordinato: ${n}`; drawBar(); });
+    panel.querySelectorAll('[data-o]').forEach(b => b.onclick = () => { const [n, p, id] = items[+b.dataset.o]; msg = ctx.food?.buy(id, p) || `Ordinato: ${n}`; ctx.food?.hold(id); drawBar(); });
     panel.querySelector('#bar-close').onclick = closeBar;
   }
   function openBar(which) { counter = MENU[which] ? which : 'bar'; msg = ''; drawBar(); panel.hidden = false; document.exitPointerLock?.(); }
@@ -474,6 +475,12 @@ export async function add(ctx) {
     if (best) best.dist = bd * .4; return best;
   });
 
+  // ---- seats for the walker (lib/sit.js)
+  { const S = sitting(ctx), venue = S.venue({ name: 'La Scuderia', paper: true, menu: [...MENU.bar[1], ...MENU.pasta[1].slice(0, 2), ...MENU.pizza[1].slice(0, 1)] });
+    const all = seats.map(s => { const [x, z] = wp(s.x, s.z), [u, v] = wp(s.tx, s.tz), high = s.kind === 'stool';
+      return { x, z, h: high ? .76 : .48, yaw: turn(s.a), venue, floor: base + .03, table: { x: u, z: v, top: high ? 1.1 : .77 }, gone: () => gone.has(s) }; });
+    S.add((x, z, feet, push) => { if (Math.hypot(x - F[0], z - F[1]) < 50) for (const q of all) push(q); });
+  }
   ctx.scuderia = { open: openBar, close: closeBar, x: F[0], z: F[1], localOf: local, at: wp, base, npcs: people, seats,
     rect: [wp(X0, Z1), wp(XB, Z1), wp(XB, ZA), wp(XA, ZA), wp(XA, WALL), wp(X0, WALL)], door: wp(DOOR, WALL),
     get staff() { return staff.filter(s => people.get(s)?.alive).length; }, get isOpen() { return open; } };
