@@ -244,7 +244,7 @@ Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/b
 
 ## Pubblicazione online
 
-- [~] **Pubblicare il sito online (GitHub Pages / Cloudflare Pages) su `bologna.archleo.net`**: aggiungere `.nojekyll`, attivare GitHub Pages (o Cloudflare Pages) dal branch `main`, configurare il dominio personalizzato `bologna.archleo.net` (record DNS CNAME verso `leonardoman9.github.io` o Cloudflare, HTTPS), verificare che tutti i percorsi relativi (`data/`, `sounds/`, `models/`, `vendor/`, WASM Rapier, GLB) funzionino dal dominio, testare caricamento/console/fps e aggiornare README con il link. Online su https://www.leonardomannini.com/bologna-3d/ (GitHub Pages da `main`, `.nojekyll`). Dominio `bologna.archleo.net` facoltativo: prima il CNAME su Njalla, poi il dominio in Pages.
+- [~] **Sito online**: `grandtheftbolo.archleo.net` (GitHub Pages da `main`, `CNAME`, `.nojekyll`); in attesa del certificato HTTPS, poi “Enforce HTTPS”.
 
 ## Crediti e documentazione
 
