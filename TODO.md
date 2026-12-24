@@ -2,6 +2,11 @@
 
 Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/bologna-3d`), quelle `[~]` sono in stage e vanno testate/pubblicate.
 
+## Vita in città (nuove richieste 24 dic)
+
+- [ ] **Piccioni**: girano per la città, si appollaiano su tetti/muri/statue/pavimento, volano in gruppo o da soli, reagiscono a rumori/auto/persone e possono essere colpiti (pugni, veicoli, ecc.); curare stormi, atterraggio/decollo e varietà.
+- [ ] **Eventi casuali nelle piazze e nei luoghi principali**: in Piazza Maggiore, piazzale davanti alla Stazione Centrale, Scaravilli, Via Zamboni, Piazza San Francesco, Via del Pratello, Via Mascarella e altri luoghi, in certe condizioni (giorno/notte, meteo, orario, stagione) possono svolgersi eventi casuali. Esempi: **proteste** (studenti contro polizia), **artisti di strada**, **cinema in piazza** (a Piazza Maggiore come nella realtà), **concerti** in venue tipo Labas (coda, ingresso, folla), **musica in giro** (artisti di strada o artisti più famosi con piccolo palco, tipo l'evento attuale a Scaravilli), più altri eventi che verranno proposti all'utente.
+
 ## Piazza Maggiore viva: quattro bar e musicisti di strada (clone r2-piazza, da testare)
 
 - [~] **Bar veri, con sala percorribile, banco, barista, clienti e dehors** (si ordina al banco o al tavolo, B per consumare): Caffè Vittorio Emanuele (Piazza Maggiore 1), La Torinese (Piazza Re Enzo 1/c), Bidibo (Piazza Maggiore 2/d), Bar Romano (Via de’ Pignattari 1). 56 tavolini, tutto mobile; chi è seduto su una sedia urtata si alza. Nomi e posizioni da OpenStreetMap e siti di recensioni (fonti nel README), **non** da Google Maps; interni, colori, listini e insegne sono inventati. Da confermare che siano aperti e come sono dal vivo.
