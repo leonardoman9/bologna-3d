@@ -2,6 +2,12 @@
 
 Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/bologna-3d`), quelle `[~]` sono in stage e vanno testate/pubblicate.
 
+## Pugni: suoni realistici per materiale e danni ai veicoli (clone r2-pugni, da testare)
+
+- [~] **«I suoni dei pugni più realistici, e diversi a seconda di cosa colpisco»**: registrazioni CC0 da freesound (aria, corpo, muro, pietra, legno, metallo, carrozzeria, vetro, plastica, albero, terra, più quelle dei props per cartone, stoffa, gomma, ceramica); il materiale è quello di ciò che il pugno colpisce davvero (veicoli, arredi, muri e vetrine dal modello disegnato, anche negli interni, dove ora si può tirare pugni). **«I pugni dovrebbero danneggiare i veicoli»**: segno nel punto colpito, pannello che cede poco (mai fuoco), vetri e fari che si crepano e al terzo/secondo colpo si rompono, moto e bici a terra, allarme delle auto vuote, clacson e frenata del conducente che al quarto colpo scende.
+  Da provare a orecchio: i suoni non sono stati ascoltati.
+  File: `lib/punch-hit.js`, `lib/vehicle-punch.js` (nuovi), `lib/vehicle-damage.js`, `lib/vehicles.js`, `lib/openings.js`, `layers/controls.js`, `layers/audio.js`, `layers/traffic.js`, `sounds/`, `README.md`, `CREDITS.md`.
+
 ## Prendere, posare e lanciare oggetti e persone (clone r2-prendere, da testare)
 
 - [~] **«Prendere con E oggetti o persone da terra, per poi lasciarle o lanciarle con abbastanza forza»**: si guarda una persona caduta o un oggetto e si preme E (G per sedie e arredi in piedi quando E serve a sedersi o ad altro); braccia in prima persona; E posa, clic o Q lancia. Fino a 5 kg con una mano, fino a 45 kg con due, persone in braccio (si cammina piano), 45–140 kg si trascinano, oltre non si alza. Ciò che è lanciato colpisce persone, veicoli e vetrine secondo la quantità di moto. Nel gioco non esistono persone morte: si prendono quelle cadute.

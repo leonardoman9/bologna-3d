@@ -16,3 +16,4 @@
 - **Three.js** e esempi (`vendor/GLTFLoader.js`, `vendor/BufferGeometryUtils.js`, `vendor/SkeletonUtils.js`, `vendor/three.module.js`): MIT.
 - **Rapier 3D**: Apache 2.0, © Dimforge.
 - **Suoni e musica**: vedi `sounds/CREDITS.txt`.
+- **Pugni** (`sounds/hit-*.mp3`: aria, corpo, mattoni/intonaco, pietra, legno, metallo, carrozzeria, vetro, plastica, albero, terra): registrazioni CC0 da freesound.org, tagliate e portate allo stesso volume; autori e link in `sounds/CREDITS.txt`.

@@ -63,7 +63,7 @@ export async function add(ctx) {
         <p><b>Motore</b> Three.js (MIT, © three.js authors) · Rapier 3D (Apache 2.0, © Dimforge) · GLTFLoader, SkeletonUtils e BufferGeometryUtils (Three.js, MIT).</p>
         <p><b>Piccioni 3D</b>: "Pigeon" by <a href="https://vinish.dev/free-3d-models/" target="_blank" rel="noopener">vinish.dev</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> — <a href="https://vinish.dev/free-3d-models/birds#pigeon" target="_blank" rel="noopener">sorgente</a>. Modificato: ridotto/riscalato per il gioco, LOD.</p>
         <p><b>Animazioni per rialzarsi</b>: CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu), conversione BVH di B. Hahne; finanziamento NSF EIA-0196217.</p>
-        <p><b>Suoni</b>: campioni da freesound.org (CC0), autori elencati in <a href="sounds/CREDITS.txt" target="_blank" rel="noopener">sounds/CREDITS.txt</a>; brani techno/house CC0 per il set di Scaravilli; canto gregoriano di pubblico dominio (Internet Archive).</p>
+        <p><b>Suoni</b>: campioni da freesound.org (CC0), autori elencati in <a href="sounds/CREDITS.txt" target="_blank" rel="noopener">sounds/CREDITS.txt</a> (pugni e urti: dylanperitz, Kinoton, newagesoup, bellick, itinerantmonk108 e altri, CC0); brani techno/house CC0 per il set di Scaravilli; canto gregoriano di pubblico dominio (Internet Archive).</p>
         <p><b>Altri crediti</b>: <a href="CREDITS.md" target="_blank" rel="noopener">CREDITS.md</a> · <a href="README.md" target="_blank" rel="noopener">README.md</a>.</p>
       </div>
       <button id="menu-credits-back" class="menu-big">← Indietro</button>
@@ -105,7 +105,7 @@ export async function add(ctx) {
   // indoors one may be walked by a room's own driver (stairs, cinema, station): fists work there as in the street
   const onFoot = () => ctx.mode === 'walk' && (!ctx.driver || ctx.driver.kind === 'walk' && !ctx.driver.seated);
   // the fist has arrived: somebody (or a pigeon), else whatever solid thing is there, else only air
-  function land() {
+  function strike() {
     if (ctx.people.punch(yaw, pitch)) return void ctx.audio?.play?.('punch');
     const hit = punchSurface(ctx, yaw, pitch); ctx.punched = hit; if (!hit) return;
     punchSound(ctx, hit);
@@ -124,7 +124,7 @@ export async function add(ctx) {
     if (touch) { const hidden = !onFoot() || !ctx.people?.punch || !!ctx.carry?.holding; if (punchButton.hidden !== hidden) punchButton.hidden = hidden; if (punchButton.textContent !== 'Punch') punchButton.textContent = 'Punch'; }
     if (strikeTime < 0 || !onFoot()) { arm.visible = false; strikeTime = -1; return; }
     strikeTime += dt;
-    if (!struck && strikeTime >= .11) { struck = true; land(); }
+    if (!struck && strikeTime >= .11) { struck = true; strike(); }
     if (strikeTime >= .42) { arm.visible = false; strikeTime = -1; return; }
     const reach = Math.sin(Math.PI * Math.min(1, strikeTime / .42));
     arm.visible = true; arm.scale.x = strikeSide; arm.position.set(strikeSide * (.34 - .18 * reach), -.46 + .22 * reach, -.30 + .04 * reach); arm.rotation.set(.06 + .20 * reach, strikeSide * (.10 + .10 * reach), strikeSide * (-.04 + .05 * reach));
