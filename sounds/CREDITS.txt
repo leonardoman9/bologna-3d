@@ -1,4 +1,5 @@
-Real sound recordings used by layers/audio.js. All are from freesound.org and released under Creative Commons 0 (CC0, public domain dedication).
+Every sound in the game is a real recording (nothing is synthesised). Most are from freesound.org under Creative Commons 0 (CC0, public domain
+dedication); the few under Creative Commons Attribution (CC BY) say so on their line.
 Files were trimmed and loudness-normalised; no other edits.
 
 horn-car.mp3      "05 Horn.wav"                  by 15HPanska_Ruttner_Jan   https://freesound.org/s/461679/
@@ -90,10 +91,6 @@ rave-technomania101.mp3: "Technomania101 (no tempo change version)" by Fupi  htt
 rave-funky-house.mp3: "Funky House" by Of Far Different Nature  https://opengameart.org/content/funky-house
 rave-bouncer.mp3: "Bouncer" by Of Far Different Nature  https://opengameart.org/content/bouncer-0
 rave-hyperpulse.mp3: "Hyperpulse generator" by oglsdl  https://opengameart.org/content/hyperpulse-generator
-
-Weather (lib/weather-audio.js): rain, wind and thunder are synthesised in the browser from random noise; no recordings are used.
-
-Street musicians of Piazza Maggiore (lib/busker-music.js): a waltz for accordion, a rumba for guitar and cajón and an air for violin, written for this project and synthesised in the browser; no recordings are used.
 
 Prop impacts, bounces, rolls and scrapes (lib/prop-audio.js; all freesound.org, CC0 / public domain dedication;
 taken from the public hq MP3 previews, cut, mono, loudness-normalised and faded at the ends):
@@ -188,3 +185,289 @@ ebike-motor.mp3: "Cargo bike drive turn clean-constant" by Eelke (CC BY 4.0, cut
 pigeon-coo-1.mp3, pigeon-coo-2.mp3: "Domestic Dove Coo" by haulaway (CC0)  https://freesound.org/s/735366/
 pigeon-coo-3.mp3: "Pigeon cooing" by Fsu2001 (CC0)  https://freesound.org/s/795558/
 pigeon-wings.mp3: "Beating wings of a pigeon" by gerardcatala (CC0)  https://freesound.org/s/153277/
+
+Variants, and replacements for what used to be synthesised (rain, wind, thunder, fire, tyres, road, blasts, the street musicians,
+the music box, the loudspeakers, eating and drinking...). From the freesound.org public hq MP3 previews: mono, cut, levelled,
+loops crossfaded so that they join, some filtered (tyre squeals high-passed, two forest e-bike takes low-passed against the birds).
+busk-accordion-1.mp3: "accordion melody 8" by PhonosUPF (CC0)  https://freesound.org/s/484869/
+busk-accordion-2.mp3: "accordion sequence 1a" by PhonosUPF (CC0)  https://freesound.org/s/501974/
+busk-accordion-3.mp3: "street musician singing with accordion outdoor tourist dining street Beijing, China.flac" by kyles (CC0)  https://freesound.org/s/452410/
+busk-accordion-4.mp3: "spring accordion_180312.wav" by miastodzwiekow (CC BY 4.0)  https://freesound.org/s/149254/
+busk-accordion-5.mp3: "accordion street musician 01 121205_00.wav" by klankbeeld (CC BY 4.0)  https://freesound.org/s/172314/
+arc-1.mp3: "Electricity" by FlashTrauma (CC0)  https://freesound.org/s/398274/
+arc-2.mp3: "Electricity 4" by PureAudioNinja (CC0)  https://freesound.org/s/341612/
+arc-3.mp3: "Taser/High Voltage discharge" by The_Chemical_Workshop (CC0)  https://freesound.org/s/403252/
+arc-4.mp3: "Welding_Electric Sparks.wav" by weaveofkev (CC0)  https://freesound.org/s/396240/
+arc-5.mp3: "highvoltagearc.wav" by Sclolex (CC0)  https://freesound.org/s/210878/
+beat-1.mp3: "Hip Hop Drum Loop 18" by LoopDilla (CC0)  https://freesound.org/s/195179/
+beat-2.mp3: "Hip Hop Drum Loop 16" by LoopDilla (CC0)  https://freesound.org/s/195176/
+beat-3.mp3: "Boom Bap Hiphop Kick Snare Loop 95 BPM.wav" by holizna (CC0)  https://freesound.org/s/629142/
+beat-4.mp3: "little_boom_bap_01" by jnealy (CC0)  https://freesound.org/s/744968/
+beat-5.mp3: "Boombap drum loop" by Jav1v1 (CC0)  https://freesound.org/s/610542/
+bell-bike-2.mp3: "bicycle-bell_19.wav" by newagesoup (CC0)  https://freesound.org/s/383631/
+bell-bike-3.mp3: "Rotating Bicycle Bell" by AntumDeluge (CC0)  https://freesound.org/s/188032/
+bell-bike-4.mp3: "Bicycle Bell Ringing" by Kinoton (CC0)  https://freesound.org/s/431320/
+bell-bike-5.mp3: "bike bell.mp3" by Hockinfinger (CC0)  https://freesound.org/s/684102/
+bell-bike-6.mp3: "bike_bell.wav" by ChemiCatz (CC0)  https://freesound.org/s/267900/
+bike-roll-1.mp3: "Bicycle_1(ride, riding, wheels).wav" by o_ciz (CC0)  https://freesound.org/s/475432/
+bike-roll-2.mp3: "Riding a Bike" by Jofae (CC0)  https://freesound.org/s/368176/
+bike-roll-3.mp3: "freewheel.wav" by stib (CC0)  https://freesound.org/s/494328/
+bike-roll-4.mp3: "Cyclist passing Yorkshire UK" by itinerantmonk108 (CC0)  https://freesound.org/s/700567/
+bike-roll-5.mp3: "The cyclist's perspective, Melbourne city" by AppleCorey (CC0)  https://freesound.org/s/699202/
+bite-1.mp3: "Biting into an apple.wav" by 775noise (CC0)  https://freesound.org/s/494568/
+bite-2.mp3: "Apple Biting and Chewing.wav" by RoofDog (CC0)  https://freesound.org/s/79243/
+bite-3.mp3: "Apple Bite" by AntumDeluge (CC0)  https://freesound.org/s/584290/
+bite-4.mp3: "Apple Bite" by phatcorns (CC0)  https://freesound.org/s/250106/
+bite-5.mp3: "Biting Corn Chip, Chewing 05" by HECKFRICKER (CC0)  https://freesound.org/s/753316/
+boom-1.mp3: "Illegal Explosion" by qubodup (CC0)  https://freesound.org/s/840508/
+boom-2.mp3: "S17-07 Single heavy explosions 1.wav" by craigsmith (CC0)  https://freesound.org/s/674907/
+boom-3.mp3: "Missile Blast 1" by magnuswaker (CC0)  https://freesound.org/s/528258/
+boom-4.mp3: "Distant Explosion" by Mr_KeybOred (CC0)  https://freesound.org/s/372086/
+boom-5.mp3: "cannon_boom9.wav" by ReadeOnly (CC0)  https://freesound.org/s/186949/
+musicbox-1.mp3: "Music Box - J. Brahms - Opus 39 - Waltz no 3" by Flying_Deer_Fx (CC0)  https://freesound.org/s/369405/
+musicbox-2.mp3: "Music Box Melody 1" by DRFX (CC0)  https://freesound.org/s/338986/
+musicbox-3.mp3: "Music Box (G, 4/4, 60 BPM)" by sonically_sound (CC0)  https://freesound.org/s/613178/
+musicbox-4.mp3: "Music Box Amazing Grace" by composingatnight (CC0)  https://freesound.org/s/693726/
+musicbox-5.mp3: "Renata´s Music Box.wav" by nandre59 (CC0)  https://freesound.org/s/136255/
+card-hit-4.mp3: "Hit_Cardboard Box 21" by CAT-FOX_ALEX (CC0)  https://freesound.org/s/880220/
+card-hit-5.mp3: "CDOG_small_box_thud.wav" by CANADIAN_DOG (CC0)  https://freesound.org/s/575290/
+card-slide-3.mp3: "Cardboard Box Rustle 5" by WasabiWielder (CC0)  https://freesound.org/s/334215/
+card-slide-4.mp3: "16 Cardboard Box Handling.mp3.mp3" by Coral_Island_Studios (CC0)  https://freesound.org/s/459445/
+card-slide-5.mp3: "#2 Cardboard Knife.wav" by LittleLuigi (CC0)  https://freesound.org/s/363196/
+ceramic-break-3.mp3: "Plate Break 1.wav" by jc.sg (CC0)  https://freesound.org/s/565642/
+ceramic-break-4.mp3: "Mug smash.wav" by MordinSolus (CC0)  https://freesound.org/s/632337/
+ceramic-break-5.mp3: "Mono_Plates1.wav" by DCLV (CC0)  https://freesound.org/s/404523/
+ceramic-hit-3.mp3: "ceramicCups7.wav" by kikuchiyo (CC0)  https://freesound.org/s/214193/
+ceramic-hit-4.mp3: "Ceramic Lid" by FishPlinko (CC0)  https://freesound.org/s/756421/
+ceramic-hit-5.mp3: "cup_01.wav" by Nightflame (CC0)  https://freesound.org/s/368614/
+ceramic-roll-2.mp3: "Beer bottle rolling on a sidewalk" by grizzlypwn (CC0)  https://freesound.org/s/347942/
+ceramic-roll-3.mp3: "bottle roll on a table.wav" by guccibelt (CC0)  https://freesound.org/s/508167/
+ceramic-roll-4.mp3: "Small_GlassBottle_Roll_WoodFloor.wav" by tcrocker68 (CC0)  https://freesound.org/s/235605/
+ceramic-roll-5.mp3: "Glass bottle rolling 6" by giddster (CC0)  https://freesound.org/s/805567/
+choir-2.mp3: "Gregorian choir & organ in Rome" by tullio (CC0)  https://freesound.org/s/780488/
+choir-3.mp3: "Gregorian Chant in a Church in spain" by Elmer_Tom (CC0)  https://freesound.org/s/787598/
+choir-4.mp3: "Church Choir" by DataJuggler (CC0)  https://freesound.org/s/750143/
+cloth-flap-2.mp3: "Jacket/Cloth Rustle 9" by brandondelehoy (CC0)  https://freesound.org/s/494797/
+cloth-flap-3.mp3: "Canvas Dropcloth Snap 2" by zembacraftworks (CC0)  https://freesound.org/s/428336/
+cloth-flap-4.mp3: "flap flag throw unfurl dramatically, or laundry sheet or blanket.flac" by kyles (CC0)  https://freesound.org/s/637534/
+cloth-flap-5.mp3: "Wing Flap (Flag Flapping) 5a" by ani_music (CC0)  https://freesound.org/s/244982/
+cloth-hit-2.mp3: "Canvas Dropcloth Snap 1" by zembacraftworks (CC0)  https://freesound.org/s/428337/
+cloth-hit-3.mp3: "Bag_03.wav" by detamine (CC0)  https://freesound.org/s/458373/
+cloth-hit-4.mp3: "Fall 3" by NearTheAtmoshphere (CC0)  https://freesound.org/s/676460/
+cloth-hit-5.mp3: "Throwing Cloths.WAV" by jadend2 (CC0)  https://freesound.org/s/205092/
+cloth-rustle-2.mp3: "Person Rolling on Floor Clothing Rustle" by KoimeMatsuchiya (CC0)  https://freesound.org/s/872226/
+cloth-rustle-3.mp3: "Clothing Ruffle 03-1.wav" by WhiteFire43 (CC0)  https://freesound.org/s/641381/
+cloth-rustle-4.mp3: "Clothing Ruffle 04.wav" by WhiteFire43 (CC0)  https://freesound.org/s/641387/
+cloth-rustle-5.mp3: "jacket" by WolffVisuals (CC0)  https://freesound.org/s/399586/
+coin-1.mp3: "Coin dropped on table 5" by HoseNoseSounds (CC0)  https://freesound.org/s/510735/
+coin-2.mp3: "Coin Dropped Flat on Wooden Desk (Relatively Short Sound).mp3" by dominictreis (CC0)  https://freesound.org/s/334938/
+coin-3.mp3: "Drop Coin.wav" by abstraktgeneriert (CC0)  https://freesound.org/s/233410/
+coin-4.mp3: "Coin_Drop_With_Coins" by Mediasaur (CC0)  https://freesound.org/s/788073/
+coin-5.mp3: "Coin Drop.wav" by Rickmk2 (CC0)  https://freesound.org/s/162195/
+pigeon-coo-4.mp3: "pigeon.wav" by squashy555 (CC0)  https://freesound.org/s/319512/
+pigeon-coo-5.mp3: "Dove cry 1" by 5ro4 (CC0)  https://freesound.org/s/795719/
+crowd-3.mp3: "People Chatting in the Square of Scorrano, Puglia, Italy" by bassimat (CC0)  https://freesound.org/s/861594/
+crowd-4.mp3: "Torino, Piazza Castello" by alesonica (CC0)  https://freesound.org/s/276970/
+crowd-5.mp3: "CROWD village square.wav" by nicoproson (CC0)  https://freesound.org/s/648483/
+crowd-6.mp3: "130717_Split_CathedralPlaza1_F_4824.wav" by blaukreuz (CC0)  https://freesound.org/s/195860/
+door-2.mp3: "Car door closing from inside 2.wav" by zoombackcamera (CC0)  https://freesound.org/s/689226/
+door-3.mp3: "Car_Door_Closing_Dull_04" by BlondPanda (CC0)  https://freesound.org/s/778421/
+door-4.mp3: "auto real older car door close rattly.wav" by kyles (CC0)  https://freesound.org/s/452549/
+door-5.mp3: "Car Door Close 2" by AardsReal (CC0)  https://freesound.org/s/842580/
+ebike-motor-2.mp3: "Urban Arrow Ebike drive" by Eelke (CC BY 4.0)  https://freesound.org/s/523601/
+ebike-motor-3.mp3: "Electric bicycle in forest 0108 PM 250304_1053" by klankbeeld (CC BY 4.0)  https://freesound.org/s/791973/
+ebike-motor-4.mp3: "Electric bicycle in forest 0109 PM 250304_1053" by klankbeeld (CC BY 4.0)  https://freesound.org/s/791978/
+ebike-motor-5.mp3: "Electric Scooter Loop.WAV" by pkri (CC0)  https://freesound.org/s/587511/
+engine-bus-2.mp3: "Stationary Bus Idling" by hoshisato (CC0)  https://freesound.org/s/885090/
+engine-bus-3.mp3: "school bus truck ext idle engine close2.flac" by kyles (CC0)  https://freesound.org/s/451668/
+engine-bus-4.mp3: "Bus Engine Idling" by bikesnbassboi (CC0)  https://freesound.org/s/540398/
+engine-bus-5.mp3: "engine_idle_loop.wav" by ReadeOnly (CC0)  https://freesound.org/s/186935/
+engine-bus-6.mp3: "bus idling sound" by tymur_hryhorian (CC0)  https://freesound.org/s/768512/
+engine-car-3.mp3: "Vehicle_Car_Peugeot_308_Idle_Exterior_Loop_Mono_02.wav" by Nox_Sound (CC0)  https://freesound.org/s/522225/
+engine-car-4.mp3: "Volvo idle 1" by aharris4455 (CC0)  https://freesound.org/s/714176/
+engine-car-5.mp3: "Old big Toyota car idle" by chiliwau (CC0)  https://freesound.org/s/772236/
+engine-car-6.mp3: "hyundai-i20-car-idle-23" by compsgn120JP (CC0)  https://freesound.org/s/776225/
+fire-1.mp3: "fire crackles" by florianreichelt (CC0)  https://freesound.org/s/563766/
+fire-2.mp3: "Fire Auto - car on fire" by florianreichelt (CC0)  https://freesound.org/s/563765/
+fire-3.mp3: "fire roar and crackle.flac" by laptaper (CC0)  https://freesound.org/s/386560/
+fire-4.mp3: "Wood fire crackling near flames" by felix.blume (CC0)  https://freesound.org/s/779876/
+fire-5.mp3: "Ambiance_Fire_Bushes_Loop_Stereo.wav" by Nox_Sound (CC0)  https://freesound.org/s/564621/
+busk-guitar-1.mp3: "SIMPLE GUITAR PIECE.mp3" by tubbers (CC0)  https://freesound.org/s/410937/
+busk-guitar-2.mp3: "acoustic guitar melody fingerstyle picking" by Garuda1982 (CC0)  https://freesound.org/s/536638/
+busk-guitar-3.mp3: "Guitar melody #1.wav" by Garuda1982 (CC0)  https://freesound.org/s/447498/
+busk-guitar-4.mp3: "acoustic guitar melody #2 d-dur" by Garuda1982 (CC0)  https://freesound.org/s/462723/
+busk-guitar-5.mp3: "PRELUDE IN G MAJOR.mp3" by tubbers (CC0)  https://freesound.org/s/367057/
+gulp-1.mp3: "Drink_Gulp.mp3" by Defaultv (CC0)  https://freesound.org/s/534336/
+gulp-2.mp3: "Drink Sip and Swallow" by OwlStorm (CC0)  https://freesound.org/s/320139/
+gulp-3.mp3: "Drink / Drinking liquid" by Breviceps (CC0)  https://freesound.org/s/445970/
+gulp-4.mp3: "Gulp, single swallow.mp3" by UnderASpell (CC0)  https://freesound.org/s/693249/
+gulp-5.mp3: "gulp.wav" by relachi (CC0)  https://freesound.org/s/415657/
+hit-car-4.mp3: "Impact on metal" by JoMungus (CC0)  https://freesound.org/s/726486/
+hit-car-5.mp3: "_choque_ 2.wav" by juliandmc4 (CC0)  https://freesound.org/s/443521/
+hit-earth-4.mp3: "Single Rock hit dirt 2.wav" by worthahep88 (CC0)  https://freesound.org/s/319229/
+hit-earth-5.mp3: "Human jumping down to gravel w/ impact" by DeqstersLab (CC0)  https://freesound.org/s/819656/
+horn-bus-2.mp3: "Industrial Air Horn" by mcpable (CC0)  https://freesound.org/s/131930/
+horn-bus-3.mp3: "air horn close and loud.WAV" by goose278 (CC0)  https://freesound.org/s/174819/
+horn-bus-4.mp3: "school bus truck int horn honk.flac" by kyles (CC0)  https://freesound.org/s/451697/
+horn-bus-5.mp3: "Loud truck horn in front of a tent jail prison with traffic circulation recorded in Texas" by felix.blume (CC0)  https://freesound.org/s/667749/
+horn-car-3.mp3: "Car horn beep beep two beeps honk honk" by AmishRob (CC0)  https://freesound.org/s/423990/
+horn-car-4.mp3: "Car Horn" by danlucaz (CC0)  https://freesound.org/s/517673/
+horn-car-5.mp3: "Double car horn" by mudflea2 (CC0)  https://freesound.org/s/705723/
+horn-car-6.mp3: "Car Horn Skoda Fabia" by innov8_Music (CC0)  https://freesound.org/s/871628/
+horn-car-7.mp3: "Car Horn Beeps.mp3" by hsaunier10 (CC0)  https://freesound.org/s/254678/
+horn-tram-2.mp3: "FXSaSc Berlin Tram Train Ring Bell Alexanderplatz.wav" by Profispiesser (CC0)  https://freesound.org/s/543825/
+horn-tram-3.mp3: "03.Tram_toleave_hervanta28.11" by miiarauh (CC0)  https://freesound.org/s/836062/
+horn-tram-4.mp3: "Tram, tram bell and windy, part 1.wav" by onni.merila (CC0)  https://freesound.org/s/659250/
+horn-tram-5.mp3: "tram06.wav" by toppeh (CC0)  https://freesound.org/s/659050/
+horn-tram-6.mp3: "Tram passing Recording 21" by naved_fardeen_khan (CC0)  https://freesound.org/s/838587/
+horn-van-1.mp3: "Truck Horn Double Medium Length.wav" by MisticalSounds2.o (CC0)  https://freesound.org/s/652999/
+horn-van-2.mp3: "truck real horn honk quick polite warning.flac" by kyles (CC0)  https://freesound.org/s/637923/
+horn-van-3.mp3: "Truck Horn Double Short Length.wav" by MisticalSounds2.o (CC0)  https://freesound.org/s/652998/
+horn-van-4.mp3: "Kèn Xe Tải - Truck Hỏn" by SieuAmThanh (CC0)  https://freesound.org/s/870205/
+horn-van-5.mp3: "horn.wav" by guitarguy1985 (CC0)  https://freesound.org/s/54086/
+church-ir-1.mp3: "IR_Cathedral_5m_Stereo.wav" by Nox_Sound (CC0)  https://freesound.org/s/648945/
+lighter-1.mp3: "lighter1M.wav" by rayaml (CC0)  https://freesound.org/s/488526/
+lighter-2.mp3: "Zippo Lighter 4 - Lighting" by zmobie (CC0)  https://freesound.org/s/319804/
+lighter-3.mp3: "disposable cigarette lighter_nm.wav" by Alex_hears_things (CC0)  https://freesound.org/s/316685/
+lighter-4.mp3: "Cigarette lighter" by Soundkrampf (CC0)  https://freesound.org/s/237332/
+lighter-5.mp3: "zippo01.wav" by newagesoup (CC0)  https://freesound.org/s/342367/
+metal-roll-3.mp3: "EarlyFiles-TSR-Alumium Metal Bottle Rolling 4" by CAT-FOX_ALEX (CC0)  https://freesound.org/s/853395/
+metal-roll-4.mp3: "Metallic Pipe Rolling on Concrete in Basement.aif" by RutgerMuller (CC0)  https://freesound.org/s/104372/
+metal-roll-5.mp3: "aluminium can rolling - short - 1" by FOSSarts (CC0)  https://freesound.org/s/761701/
+metal-slide-3.mp3: "Chair Metal Drag.m4a" by RoyalRose (CC0)  https://freesound.org/s/560285/
+metal-slide-4.mp3: "metal_chain_dragloop" by funkysandwich (CC0)  https://freesound.org/s/871033/
+metal-slide-5.mp3: "Metal Chair Scraping Concrete Basement Floor.aif" by RutgerMuller (CC0)  https://freesound.org/s/104351/
+engine-moto-2.mp3: "motorcycle, bmw, idle, underground, garage.wav" by golovlev.sound (CC0)  https://freesound.org/s/632219/
+engine-moto-3.mp3: "Motorcycle Startup and Idle" by brucehep (CC0)  https://freesound.org/s/724080/
+engine-moto-4.mp3: "Motorbike Idle Rumble" by Joao_Janz (CC0)  https://freesound.org/s/478470/
+engine-moto-5.mp3: "Exhaust of a Motorcycle_Yamaha_Tenere_250CC.wav" by Singular_Estudio (CC0)  https://freesound.org/s/510230/
+engine-moto-6.mp3: "Motorcycle - Benelli" by Vrymaa (CC0)  https://freesound.org/s/737778/
+moto-ride-2.mp3: "MOTORCYCLE - 1" by SamuelGremaud (CC0)  https://freesound.org/s/545761/
+moto-ride-3.mp3: "MOTORCYCLE - 3" by SamuelGremaud (CC0)  https://freesound.org/s/545762/
+moto-ride-4.mp3: "MOTORCYCLE - 2" by SamuelGremaud (CC0)  https://freesound.org/s/545760/
+moto-ride-5.mp3: "Motorcycle riding on Plymouth st." by j.choi03 (CC BY 4.0)  https://freesound.org/s/868514/
+paper-rustle-2.mp3: "rustle-effect-trash.mp3" by rottako (CC0)  https://freesound.org/s/693592/
+paper-rustle-3.mp3: "Paper Crumple 1" by WasabiWielder (CC0)  https://freesound.org/s/334201/
+paper-rustle-4.mp3: "paper - crumple 01.wav" by Anthousai (CC0)  https://freesound.org/s/398898/
+paper-rustle-5.mp3: "R15-04-Newspaper Being Opened.wav" by craigsmith (CC0)  https://freesound.org/s/481832/
+plastic-4.mp3: "Bucket 0134" by Dreadwolf910 (CC0)  https://freesound.org/s/825131/
+plastic-5.mp3: "impact-01.wav" by simonjsounds (CC0)  https://freesound.org/s/260003/
+plastic-drop-3.mp3: "Plastic cup dropping" by oztrum (CC0)  https://freesound.org/s/401773/
+plastic-drop-4.mp3: "Small Bottle Cap Dropped.wav" by PixaPexelAudio (CC0)  https://freesound.org/s/674983/
+plastic-drop-5.mp3: "Plastic Bottle Drops 19" by CAT-FOX_ALEX (CC0)  https://freesound.org/s/885099/
+plastic-hit-3.mp3: "SFX;  Impact _ drop filled plastic bag 24 bit, 48 khz.wav" by Wildersound (CC0)  https://freesound.org/s/515912/
+plastic-hit-4.mp3: "Bucket 0130" by Dreadwolf910 (CC0)  https://freesound.org/s/825127/
+plastic-hit-5.mp3: "impact-01.wav" by simonjsounds (CC0)  https://freesound.org/s/260003/
+plastic-roll-2.mp3: "Bottle Roll.wav" by columbia23 (CC0)  https://freesound.org/s/396752/
+plastic-roll-3.mp3: "Plastic Object Dropped and Rolled in Large Concrete Basement.aif" by RutgerMuller (CC0)  https://freesound.org/s/104057/
+plastic-roll-4.mp3: "Plastic toy rolling" by giddster (CC0)  https://freesound.org/s/387977/
+plastic-slide-2.mp3: "PlasticChair.wav" by ArnyDnD (CC0)  https://freesound.org/s/232503/
+plastic-slide-3.mp3: "Plastic Object Dropped and Rolled in Large Concrete Basement.aif" by RutgerMuller (CC0)  https://freesound.org/s/104057/
+pop-1.mp3: "backfiring vehicle right–left" by nsstudios (CC0)  https://freesound.org/s/351739/
+pop-2.mp3: "S012_Engine_Backfire_Mono.wav" by Pól (CC0)  https://freesound.org/s/385935/
+pop-3.mp3: "BACKFIRE.ogg" by CeebFrack (CC0)  https://freesound.org/s/105351/
+pop-4.mp3: "Sadiquecat MKE600 - exhausted - ahh common" by Sadiquecat (CC0)  https://freesound.org/s/818221/
+pop-5.mp3: "S41-25 Car backfires; reverberant.wav" by craigsmith (CC0)  https://freesound.org/s/675723/
+rain-1.mp3: "Rain City Street Cars Masted 200605_0000_01.wav" by szegvari (CC0)  https://freesound.org/s/521245/
+rain-2.mp3: "Rain City Street Cars Mastered 200605_0001_01.wav" by szegvari (CC0)  https://freesound.org/s/521244/
+rain-3.mp3: "Light rain on street.wav" by BonnyOrbit (CC0)  https://freesound.org/s/380651/
+rain-4.mp3: "LightRain_Urban.mp3" by Andron827 (CC0)  https://freesound.org/s/142936/
+rain-5.mp3: "Street Wind City Cars Peoples Rain Mastered" by szegvari (CC0)  https://freesound.org/s/520541/
+rain-roof-1.mp3: "Rain on the roof of car inside 5" by Cinetony (CC0)  https://freesound.org/s/672703/
+rain-roof-2.mp3: "Hard Rain on Car Roof.wav" by eRobb4 (CC0)  https://freesound.org/s/344460/
+rain-roof-3.mp3: "Ambiance_Rain_Inside_Car_Close_Roof_Loop_Stereo.wav" by Nox_Sound (CC0)  https://freesound.org/s/535870/
+rain-roof-4.mp3: "rain_on_car_roof_inside.flac" by JohanHauskater (CC0)  https://freesound.org/s/679357/
+rain-roof-5.mp3: "Heavy Rain in the car.wav" by Berwitz (CC0)  https://freesound.org/s/339489/
+ring-1.mp3: "tuningfork.wav" by jensen1 (CC0)  https://freesound.org/s/331038/
+ring-2.mp3: "tuning_fork_A4_440Hz.wav" by lacimarsik (CC0)  https://freesound.org/s/361922/
+ring-3.mp3: "tim ring tone sharp.wav" by martian (CC0)  https://freesound.org/s/19308/
+ring-4.mp3: "Singing bowl, high and quiet" by eliasheuninck (CC0)  https://freesound.org/s/170670/
+road-1.mp3: "Interior sound of a moving car" by artemditkovsky (CC0)  https://freesound.org/s/860717/
+road-2.mp3: "Car rolling on asphalt .wav" by orlandorizo (CC0)  https://freesound.org/s/591079/
+road-3.mp3: "Interior Car Drive Night Shelby Rd East Nashville - 2015 Mazda Cx-5 T5" by tickle_feet_frida (CC0)  https://freesound.org/s/847763/
+road-4.mp3: "In Car Driving with Open Window.wav" by RutgerMuller (CC0)  https://freesound.org/s/50911/
+road-5.mp3: "Highway car noise" by Tetrisrocker (CC0)  https://freesound.org/s/774489/
+rubber-bounce-3.mp3: "Bouncing Ball.wav" by jimbo555 (CC0)  https://freesound.org/s/630483/
+rubber-bounce-4.mp3: "BasketballBounce.wav" by Blankened (CC0)  https://freesound.org/s/505628/
+rubber-bounce-5.mp3: "Ball Single Bounce Concrete #1" by freesoundMozardes (CC0)  https://freesound.org/s/514640/
+rubber-hit-3.mp3: "shorter mp hit.wav" by PercussionFiend (CC0)  https://freesound.org/s/66223/
+rubber-hit-4.mp3: "short mp hit.wav" by PercussionFiend (CC0)  https://freesound.org/s/66222/
+rubber-hit-5.mp3: "Rubber Band Thud.wav" by datsinoil (CC0)  https://freesound.org/s/689246/
+collapse-1.mp3: "Smashed/demolished brick wall crumbling/caving in" by Squirrel_404 (CC0)  https://freesound.org/s/829103/
+collapse-2.mp3: "Big bricks falling sound.wav" by Rosa-Orenes256 (CC0)  https://freesound.org/s/540913/
+collapse-3.mp3: "R29-04-Crashing Collapse of Wood Building.wav" by craigsmith (CC0)  https://freesound.org/s/487142/
+collapse-4.mp3: "Stones Falling" by iwanPlays (CC0)  https://freesound.org/s/567251/
+collapse-5.mp3: "PiedraDesmoronandose.wav" by Trancox (CC0)  https://freesound.org/s/391919/
+scooter-idle-2.mp3: "Gilera Runner 2007 revs backfire cold idle" by lovretta (CC0)  https://freesound.org/s/140384/
+scooter-idle-3.mp3: "moped-start-go-return-stop.WAV" by ahnoj (CC0)  https://freesound.org/s/127592/
+scooter-idle-4.mp3: "Vespa" by derjuli (CC0)  https://freesound.org/s/448129/
+scooter-idle-5.mp3: "honda-monkey-sound-9" by jonatantevaniemi (CC0)  https://freesound.org/s/773004/
+scooter-ride-2.mp3: "Vespa" by derjuli (CC0)  https://freesound.org/s/448131/
+scooter-ride-3.mp3: "Vespa Driving" by derjuli (CC0)  https://freesound.org/s/448130/
+scooter-ride-4.mp3: "Vespa" by derjuli (CC0)  https://freesound.org/s/448129/
+scooter-ride-5.mp3: "moped pass by.wav" by lartti (CC0)  https://freesound.org/s/523959/
+scrape-1.mp3: "MetalScrapeLoop3.wav" by warrenXG (CC0)  https://freesound.org/s/278137/
+scrape-2.mp3: "MetalScrapeLoop1.wav" by warrenXG (CC0)  https://freesound.org/s/278139/
+scrape-3.mp3: "Extremely Annoying Metal Grinding Noise" by qubodup (CC0)  https://freesound.org/s/854649/
+scrape-4.mp3: "Metal Grinding; Light" by amholma (CC0)  https://freesound.org/s/344352/
+scrape-5.mp3: "Metal Chair Scraping Concrete Basement Floor.aif" by RutgerMuller (CC0)  https://freesound.org/s/104351/
+smash-3.mp3: "Collision Reverb" by qubodup (CC0)  https://freesound.org/s/332059/
+smash-4.mp3: "car-accident-with-squeal-and-crash-6054" by _Whitty (CC0)  https://freesound.org/s/785377/
+squeal-1.mp3: "Chrysler LHS tire squeal 01 (04-25-2009).wav" by audible-edge (CC0)  https://freesound.org/s/71736/
+squeal-2.mp3: "Chrysler LHS tire squeal 02 (04-25-2009).wav" by audible-edge (CC0)  https://freesound.org/s/71737/
+squeal-3.mp3: "AE0091 Volvo 740 GLE handbrake turn 02.flac" by audible-edge (CC0)  https://freesound.org/s/76805/
+squeal-4.mp3: "Nissan Maxima handbrake turn (04-25-2009).wav" by audible-edge (CC0)  https://freesound.org/s/71741/
+squeal-5.mp3: "Tires Squeaking.aif" by RutgerMuller (CC0)  https://freesound.org/s/104026/
+step-1.mp3: "Footsteps_Pavement_Single_01.wav" by BenDrain (CC0)  https://freesound.org/s/488078/
+step-2.mp3: "Footsteps_Pavement_Single_03.wav" by BenDrain (CC0)  https://freesound.org/s/488080/
+step-3.mp3: "Footsteps_Pavement_Single_02.wav" by BenDrain (CC0)  https://freesound.org/s/488081/
+step-4.mp3: "Hard Female Footstep (2)" by OwlStorm (CC0)  https://freesound.org/s/151238/
+step-5.mp3: "Footsteps On Sidewalk.wav" by danhelbling (CC0)  https://freesound.org/s/272380/
+stone-rubble-3.mp3: "Stones Falling" by iwanPlays (CC0)  https://freesound.org/s/567251/
+stone-rubble-4.mp3: "Big bricks falling sound.wav" by Rosa-Orenes256 (CC0)  https://freesound.org/s/540913/
+stone-rubble-5.mp3: "PiedraDesmoronandose.wav" by Trancox (CC0)  https://freesound.org/s/391919/
+stone-slide-3.mp3: "Dragging a Cinderblock on Concrete, Readjust, Drag Some more" by PostProdDog (CC0)  https://freesound.org/s/578487/
+stone-slide-4.mp3: "Scraping Stone " by dslrguide (CC0)  https://freesound.org/s/321488/
+stone-slide-5.mp3: "Stone Push" by msavioti (CC0)  https://freesound.org/s/558216/
+thud-1.mp3: "Heavy Slam Impact" by Qvantor (CC0)  https://freesound.org/s/879268/
+thud-2.mp3: "Dull_Thud_01.flac" by wwstudioswastaken (CC0)  https://freesound.org/s/616295/
+thud-3.mp3: "impact2.wav" by CJspellsfish (CC0)  https://freesound.org/s/609571/
+thud-4.mp3: "bassy-thud.wav" by birdOfTheNorth (CC0)  https://freesound.org/s/613290/
+thud-5.mp3: "Impact 2" by Daftrio (CC0)  https://freesound.org/s/816738/
+thunder-1.mp3: "thunder 2" by elmoustachio (CC0)  https://freesound.org/s/476736/
+thunder-2.mp3: "Thunder Clap" by DaniloSFX (CC0)  https://freesound.org/s/672776/
+thunder-3.mp3: "Thunder Clap2" by roboroo (CC0)  https://freesound.org/s/436794/
+thunder-4.mp3: "Thunder.wav" by DiArchangeli (CC0)  https://freesound.org/s/128307/
+thunder-5.mp3: "thunder rumble 1.wav" by FenrirFangs (CC0)  https://freesound.org/s/234736/
+tram-run-2.mp3: "Streetcar in Munich, called Tram, inside, drive and stops" by breiti (CC0)  https://freesound.org/s/584385/
+tram-run-3.mp3: "tram inside 02.wav" by Kneedless (CC0)  https://freesound.org/s/167456/
+tram-run-4.mp3: "Inside a Tram (48/24)" by neilraouf (CC0)  https://freesound.org/s/467797/
+tram-run-5.mp3: "tram inside 01.wav" by Kneedless (CC0)  https://freesound.org/s/167461/
+busk-violin-1.mp3: "Summer - Violin Clean.wav" by szegvari (CC0)  https://freesound.org/s/575619/
+busk-violin-2.mp3: "street violinist Rade Jovanovic Vrcinac.wav" by Tomlija (CC BY 3.0)  https://freesound.org/s/98263/
+busk-violin-3.mp3: "violin sequence 13" by PhonosUPF (CC0)  https://freesound.org/s/494678/
+busk-violin-4.mp3: "26.07.19- Street Ambiance - Street Violinist, Traffic, Birdsongs, and Pedestrians" by Valerie-Vivegnis (CC BY 4.0)  https://freesound.org/s/864399/
+busk-violin-5.mp3: "violin sequence 4" by PhonosUPF (CC0)  https://freesound.org/s/502315/
+wind-1.mp3: "howling wind-window  tapping.WAV" by jpjurilla (CC0)  https://freesound.org/s/562342/
+wind-2.mp3: "Howling Wind.aif" by AbolGuga (CC0)  https://freesound.org/s/620539/
+wind-3.mp3: "Burlingame howling wind.wav" by Andron827 (CC0)  https://freesound.org/s/646874/
+wind-4.mp3: "mountain wind heavy strong gusts Swiss Alps.flac" by kyles (CC0)  https://freesound.org/s/454092/
+wind-5.mp3: "Heavy wind in the forest" by felix.blume (CC0)  https://freesound.org/s/414108/
+pigeon-wings-2.mp3: "pigeons flying wings noise.wav" by 5ro4 (CC0)  https://freesound.org/s/701283/
+pigeon-wings-3.mp3: "pigeons_fly away_ wing flaps_CsG" by csaszi (CC0)  https://freesound.org/s/528250/
+pigeon-wings-4.mp3: "Pigeon, Flies Away, Flapping Wings" by Kinoton (CC0)  https://freesound.org/s/689998/
+pigeon-wings-5.mp3: "121003 Pigeon flock fly away, wing flaps, Toronto.wav" by TRP (CC0)  https://freesound.org/s/616623/
+wood-3.mp3: "SFX_wood_cracking.wav" by EricsSoundschmiede (CC0)  https://freesound.org/s/669457/
+wood-4.mp3: "Break off wood stick 4" by CAT-FOX_ALEX (CC0)  https://freesound.org/s/875588/
+wood-5.mp3: "Wooden Door breaks" by Saladsounds (CC0)  https://freesound.org/s/723974/
+wood-break-3.mp3: "SFX_wood_cracking.wav" by EricsSoundschmiede (CC0)  https://freesound.org/s/669457/
+wood-break-4.mp3: "Wooden Door breaks" by Saladsounds (CC0)  https://freesound.org/s/723974/
+wood-break-5.mp3: "Break off wood stick 4" by CAT-FOX_ALEX (CC0)  https://freesound.org/s/875588/
+wood-roll-2.mp3: "Rolling Ball Loop" by SquirmTheVerm (CC0)  https://freesound.org/s/260778/
+wood-roll-3.mp3: "Ball Rolling.wav" by slamsal (CC0)  https://freesound.org/s/697979/
+wood-roll-4.mp3: "hard ball on table, Hard Bowls ball rolling on wooden table. recorded on  H6Zoom XY capsule" by Rinaldobowles56 (CC0)  https://freesound.org/s/708103/
+wood-roll-5.mp3: "Small_GlassBottle_Roll_WoodFloor.wav" by tcrocker68 (CC0)  https://freesound.org/s/235605/
+wood-slide-2.mp3: "Chair Movement 01.wav" by LilMati (CC0)  https://freesound.org/s/364985/
+wood-slide-3.mp3: "Chair Movement 02.wav" by LilMati (CC0)  https://freesound.org/s/364988/
+wood-slide-4.mp3: "chair5.wav" by lezaarth (CC0)  https://freesound.org/s/232240/
+wood-slide-5.mp3: "Chair Moving on Wood.wav" by dannydandanshababaloo (CC0)  https://freesound.org/s/593180/

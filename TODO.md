@@ -2,6 +2,11 @@
 
 Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/bologna-3d`), quelle `[~]` sono in stage e vanno testate/pubblicate.
 
+## Suoni: tante registrazioni vere per tutto ciò che suona (clone r2-suoni)
+
+- [x] **«Scarica tanti suoni con lo stesso criterio, per cose che ci sono già»** (licenze usabili, 4–5 varianti per tipo, niente suoni sintetizzati): 282 nuove registrazioni (CC0, 8 CC BY) per clacson, campanelli, motori, strada, gomme, pioggia, vento, tuoni, fuoco, esplosioni, crolli, passi, porte, monete, accendino, cibo, oggetti, piccioni, folla, casse, musicisti, carillon, coro. Caricamento pigro (`lib/sound-bank.js`). **Da ascoltare a orecchio**: nessuna è stata ascoltata.
+  File: `layers/{audio,buskers,pigeons,sanpetronio,tobacco,controls}.js`, `lib/{sound-bank,engine-two,weather-audio,busker-music,modernissimo-film}.js`, `sounds/`, `CREDITS.md`.
+
 ## Pugni: suoni realistici per materiale e danni ai veicoli (clone r2-pugni, da testare)
 
 - [~] **«I suoni dei pugni più realistici, e diversi a seconda di cosa colpisco»**: registrazioni CC0 da freesound (aria, corpo, muro, pietra, legno, metallo, carrozzeria, vetro, plastica, albero, terra, più quelle dei props per cartone, stoffa, gomma, ceramica); il materiale è quello di ciò che il pugno colpisce davvero (veicoli, arredi, muri e vetrine dal modello disegnato, anche negli interni, dove ora si può tirare pugni). **«I pugni dovrebbero danneggiare i veicoli»**: segno nel punto colpito, pannello che cede poco (mai fuoco), vetri e fari che si crepano e al terzo/secondo colpo si rompono, moto e bici a terra, allarme delle auto vuote, clacson e frenata del conducente che al quarto colpo scende.
@@ -72,7 +77,7 @@ Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/b
 ## Piazza Maggiore viva: quattro bar e musicisti di strada (clone r2-piazza, da testare)
 
 - [~] **Bar veri, con sala percorribile, banco, barista, clienti e dehors** (si ordina al banco o al tavolo, B per consumare): Caffè Vittorio Emanuele (Piazza Maggiore 1), La Torinese (Piazza Re Enzo 1/c), Bidibo (Piazza Maggiore 2/d), Bar Romano (Via de’ Pignattari 1). 56 tavolini, tutto mobile; chi è seduto su una sedia urtata si alza. Nomi e posizioni da OpenStreetMap e siti di recensioni (fonti nel README), **non** da Google Maps; interni, colori, listini e insegne sono inventati. Da confermare che siano aperti e come sono dal vivo.
-- [~] **Musicisti di strada**: fisarmonica (davanti ai Banchi), violino (Nettuno), chitarra e cajón (lato Palazzo Comunale), con pubblico, custodia per le monete (E) e musica originale sintetizzata; si sente solo il più vicino. **Da ascoltare a orecchio.**
+- [~] **Musicisti di strada**: fisarmonica (davanti ai Banchi), violino (Nettuno), chitarra e cajón (lato Palazzo Comunale), con pubblico, custodia per le monete (E) e musica registrata (più brani per strumento, a caso); si sente solo il più vicino. **Da ascoltare a orecchio.**
   Tolti i tre caffè anonimi che `layers/centro.js` metteva in piazza.
   File: `layers/caffe.js`, `lib/caffe-data.js`, `layers/buskers.js`, `lib/busker-music.js`, `lib/busker-spots.js`, `main.js`, `layers/centro.js`, `layers/poimenu.js`, `layers/controls.js`, `layers/food.js`, `lib/food-view.js`, `lib/crowd-nav.js`, `lib/openings.js` (8→16 aperture, come r2-freud), `README.md`, `sounds/CREDITS.txt`.
 
