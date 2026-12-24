@@ -98,7 +98,9 @@ export async function add(ctx) {
 
   // ---- on the map: the trains one can board (one mark for each place to go looking)
   for (const [name, sub, i] of [['Treni fermi · binario 1', 'Intercittà, carrozza aperta', 0], ['Treni fermi · binari 2–11', 'una carrozza aperta per treno', 2], ['Frecciarose · Alta Velocità', 'sotto terra, carrozze aperte', opens.findIndex(c => c.av)]]) {
-    const c = opens[i], [x, z] = at(c.doors[0], c.d + c.t.p * 2.5); registerVisitable(ctx, { name, sub, x, z, yaw: yawOf(0) });
+    const c = opens[i], [x, z] = at(c.doors[0], c.d + c.t.p * 2.5); // the carriage is tinted, like a building; the ones underground have nothing to tint on the surface
+    const poly = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => at(c.u + a * c.L / 2, c.d + b * 1.5));
+    registerVisitable(ctx, { name, sub, x, z, yaw: yawOf(0), ...(c.av ? { noOutline: true } : { poly, h: 4 }) });
   }
   // ---- the name of each train on its two ends
   for (const t of TRAINS) {
