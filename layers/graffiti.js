@@ -5,14 +5,15 @@
 import * as THREE from 'three';
 import { graffitiAtlas } from '../lib/graffiti-art.js';
 import { muralAtlas } from '../lib/mural-art.js';
+import { openable } from '../lib/openings.js';
 
 // Walls as footprint edges of real buildings: [from, to] as in the map data, the side they are seen from, and the depth
 // of the wall behind the line a -> b (0: the line is the wall itself).
-const WALLS = {
+export const WALLS = {
   scuderie: { a: [608.05, -243.9], b: [627.9, -254.28], see: [610, -262], of: [604.4, -245.6], porch: true },      // back wall of the portico of the Scuderie
   zamboni:  { a: [580.82, -265.63], b: [521.84, -234.58], see: [550, -240], of: [524.3, -232.6], porch: true },   // long portico of Via Zamboni
   west:     { a: [544.6, -306.5], b: [582.8, -263.4], see: [590, -295], of: [524.3, -232.6] },                    // west side of the square
-  corner:   { a: [582.7, -233.6], b: [598.89, -242.55], see: [588, -250], of: [604.4, -245.6] },       // towards Via Zamboni, up to the passage
+  corner:   { a: [582.7, -233.6], b: [598.89, -242.55], see: [588, -250], of: [604.4, -245.6], porch: true, depth: 3.2 },   // towards Via Zamboni, up to the passage: back wall of the arcade
   east:     { a: [639.1, -281.1], b: [667.4, -298.3], see: [645, -300], of: [639.1, -281.1] },
   teatro:   { a: [591.5, -273.6], b: [632, -295], see: [600, -262], of: [591.5, -273.6], porch: true, depth: 4.4 },   // back wall of the arcade of the Teatro Comunale
   muralL:   { a: [639.1, -281.1], b: [648.1, -271.2], see: [630, -268], of: [639.1, -281.1] },   // the red mural corner: towards Via Zamboni
@@ -36,7 +37,8 @@ const PAINT = [
   ['west', 34, 1.5, 1.6, 'freeRed'], ['west', 37.2, 1.4, 1, 'falce'], ['west', 41.5, 1.25, .75, 'freeBlack'], ['west', 45.8, 1.4, 1.25, 'verdi'], ['west', 49.3, 1.5, 1.2, 'casa'],
   ['west', 26.3, 1.5, .66, 'flyer2', .03], ['west', 26.9, 1.46, .66, 'flyer5', -.05], ['west', 39.4, 1.5, .66, 'flyer1'],
   // south-west front, seen from Via Zamboni
-  ['corner', 3, 1.4, 1.2, 'freeRed'], ['corner', 5.4, 1.5, .85, 'falceBlack'], ['corner', 8.4, 1.35, .7, 'freeBlack'], ['corner', 12, 1.4, 1.05, 'studio'], ['corner', 15, 1.45, .7, 'tag3'], ['corner', 17, 1.5, .62, 'flyer4'],
+  // (the first eight metres from the passage are Bar Freud's doors, layers/freud.js: nothing is painted there)
+  ['corner', 12, 1.4, 1.05, 'studio'], ['corner', 15, 1.45, .7, 'tag3'], ['corner', 17, 1.5, .62, 'flyer4'],
   // east of the square, along Via Zamboni
   ['east', 3, 1.4, 1.1, 'affitti'], ['east', 7.5, 1.5, .95, 'falce'], ['east', 11.5, 1.3, 1.05, 'libera'], ['east', 17, 1.45, .75, 'antifa'], ['east', 23, 1.4, 1.1, 'freeRed'], ['east', 28.5, 1.5, .7, 'tag6'],
   // Teatro Comunale: ten bays of 4.58 m; on the piers between the openings, and under the window sills
@@ -174,7 +176,8 @@ export async function add(ctx) {
     for (const [name, piece] of [['muralL', 'left'], ['muralR', 'right']]) { const w = WALLS[name], L = frame(w.a, w.b, w.see).L; panel(name, piece, 0, L, 0, 3.3, .04); }
     panel('muralL', 'sheet', 6.2, 9, 3.05, 4.45, .09);
     panel('muralR', 'yellow', .25, 1, 3.5, 5.8, .09);
-    const big = mesh(mural, material(false, tex)); big.name = 'mural';
+    // openable: while the UniBo Store is open its doorway is cut through the shutter painted here (layers/unibostore.js)
+    const big = mesh(mural, openable(material(false, tex))); big.name = 'mural';
     const walls = mesh(paint, material(true)), sheets = mesh(cloth, material(false));
     walls.name = 'graffiti'; sheets.name = 'banners';
     return [walls, sheets, big];

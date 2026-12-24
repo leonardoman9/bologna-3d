@@ -32,6 +32,7 @@ const BODY = {
   cone: { shapes: [B(0, .02, 0, .36, .04, .36, .5), C(0, .33, 0, .08, .58, .5)], restitution: .45 },
   box: { restitution: .12, friction: .85 }, crate: { restitution: .2 }, recycle: { restitution: .12, friction: .8 }, planter: { restitution: .1, friction: .9 } };
 const hex = l => l.map(h => new THREE.Color(h)), CLOTH = hex(['#b5432c', '#e8dcc0', '#2f6149', '#26415f', '#e9e4da', '#8c2f39']), BIKE = hex(['#b8231d', '#1f4e79', '#222222', '#e6e2d8', '#2f6b46', '#c9861e', '#6d6f72', '#7a2b4d']), BINS = hex(['#2f66b0', '#e0b21f', '#2f7d3b', '#7a4a26', '#8b9093']), BLOOM = hex(['#d8315b', '#f2c335', '#e9e3f0', '#c7488f', '#e2622b', '#7a4fb0']), AWN = hex(['#b5382a', '#2f6b4a', '#d99a2b', '#2d5a86', '#b5382a', '#6b7f3a']);
+const CHARCOAL = new THREE.Color('#1c1c1f');
 const TINT = { chair: CLOTH, table: CLOTH, parasol: CLOTH, bike: BIKE, recycle: BINS, planter: BLOOM, flowers: BLOOM, stall: AWN, kiosk: AWN, spring: hex(['#2b62a8', '#c9341f', '#e2b22c', '#2f7d3b', '#d8315b']) };
 const CELL = 20, cellKey = (x, z) => Math.floor(x/CELL)*8192 + Math.floor(z/CELL), hash = (x, z) => Math.abs(Math.sin(x*12.9898 + z*78.233)*43758.5453) % 1;
 export async function add(ctx) {
@@ -53,7 +54,7 @@ export async function add(ctx) {
   }
   function record(type, x, z, yaw, v) {
     const M = modelOf(type, v), tint = TINT[type], s = type === 'shrub' ? .7+hash(x, z)*.75 : type === 'pool' ? v/10 : 1, c = type === 'statue' && v === 6 ? 1 : 1;
-    const o = { x, z, r: M.r*s*c, mass: M.mass, hold: M.hold, type, M, yaw, v, s, cos: Math.cos(yaw)*s, sin: Math.sin(yaw)*s, tint: tint ? tint[v % tint.length] : null, state: 0, m: null, q: null, t: 0, posts: null };   // state 0 standing, 1 moving, 2 lying, 3 shattered, 4 taken by player
+    const o = { x, z, r: M.r*s*c, mass: M.mass, hold: M.hold, type, M, yaw, v, s, cos: Math.cos(yaw)*s, sin: Math.sin(yaw)*s, tint: tint ? v === 99 && (type === 'chair' || type === 'table') ? CHARCOAL : tint[v % tint.length] : null, state: 0, m: null, q: null, t: 0, posts: null };   // state 0 standing, 1 moving, 2 lying, 3 shattered, 4 taken by player
     if (type === 'pool') solidPost(o, 0, 0, s*1.04); else for (const [px, pz, r] of M.posts) solidPost(o, px, pz, r); if (type === 'hedge') o.r = .5;
     const key = cellKey(x, z), l = cells.get(key); l ? l.push(o) : cells.set(key, [o]); dirty = true; return o;
   }

@@ -34,7 +34,7 @@ Leggere anche AGENTS.md e CONTRACT.md.
 - Curare tutti i lati e tutte le uscite, collegati a strade e marciapiedi veri, senza sbordare sulla carreggiata.
 - Rimuovere il vecchio blocco o la vecchia vetrina, comprese le collisioni.
 - Aggiungere il luogo alla mappa nella categoria giusta.
-- La mappa e la minimappa mostrano sempre, con una stella dorata, tutti i posti visitabili o entrabili: ogni nuovo luogo va in `lib/visitabili.js` (o chiama `registerVisitable(ctx, { name, x, z })`). La posizione è quella dell'ingresso.
+- La mappa e la minimappa mostrano sempre tutti i posti visitabili o entrabili in un solo modo: l'edificio evidenziato (tinta ambra, bordo arancio), senza stelle né altri segni: ogni nuovo luogo va in `lib/visitabili.js` (o chiama `registerVisitable(ctx, { name, x, z, poly, h })`). La posizione è quella dell'ingresso.
 
 ## 6. Luce
 - Naturale: dalle finestre e dalle lampade, contrasto morbido, niente bianchi bruciati. Provare di giorno e di notte.
