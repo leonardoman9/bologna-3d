@@ -11,8 +11,8 @@ import { mergeGeometries } from '../vendor/BufferGeometryUtils.js';
 import { at as stationAt } from '../lib/station-plan.js';
 
 const TAU = Math.PI * 2;
-const MAX = 340;                                    // pool of simulated birds (enough for the highest density on the best quality)
-const SIL_CAP = [80, 160, 260];                       // silhouettes wanted at quality 0 (phone), 1 (slow), 2 (normal)
+const MAX = 440;                                    // pool of simulated birds (enough for the highest density on the best quality)
+const SIL_CAP = [100, 220, 360];                       // silhouettes wanted at quality 0 (phone), 1 (slow), 2 (normal)
 const DENS_MULT = [.7, 1, 1.15, 1.32];
 const PLENTY = 2.5;                                 // the city is thick with pigeons              // menu density: bassa, media, alta, elevata
 const LOD = [{ near: 0, dist: 0 }, { near: 2, dist: 20 }, { near: 4, dist: 28 }];
@@ -346,7 +346,7 @@ export async function add(ctx) {
     const cap = Math.max(8, Math.round(SIL_CAP[q] * DENS_MULT[d]));
     const px = ctx.player.x, pz = ctx.player.z;
     const zl = [];
-    for (const zn of ZONES) { const g = zn.g, dist = Math.hypot(zn.x - px, zn.z - pz); g.dist = dist; g.want = dist < 250 ? Math.max(1, Math.round(zn.flock * PLENTY * DENS_MULT[d])) : 0; if (g.want) zl.push(g); }
+    for (const zn of ZONES) { const g = zn.g, dist = Math.hypot(zn.x - px, zn.z - pz); g.dist = dist; g.want = dist < 250 ? Math.max(1, Math.round(zn.flock * PLENTY * (zn.street ? 1 : 2) * DENS_MULT[d]))      /* the squares are packed */ : 0; if (g.want) zl.push(g); }
     zl.sort((a, b) => a.dist - b.dist);
     const wants = new Map();
     let used = 0; const zoneCap = Math.floor(cap * .72);
