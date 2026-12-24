@@ -46,18 +46,23 @@ export async function add(ctx) {
   // ---- records: one light object per prop, made in small slices when the player comes within 300 m of a tile
   function* read(k) {
     let P; while ((P = pd.get(k)) === undefined) yield 1; if (!P) return; const [ti, tj] = k.split(',').map(Number), ox = ti*SUB, oz = tj*SUB; let n = 0;
-    for (const type in P.p) { const a = P.p[type], tint = TINT[type]; if (!T[type]) continue; for (let i = 0; i < a.length; i += 4) {
-      const x = ox+a[i]/100, z = oz+a[i+1]/100, yaw = a[i+2]/57.2958, v = a[i+3], M = modelOf(type, v), s = type === 'shrub' ? .7+hash(x, z)*.75 : type === 'pool' ? v/10 : 1, c = type === 'statue' && v === 6 ? 1 : 1;
-      if (tracks.blocked(x, z, .3)) continue;
-      const o = { x, z, r: M.r*s*c, mass: M.mass, hold: M.hold, type, M, yaw, v, s, cos: Math.cos(yaw)*s, sin: Math.sin(yaw)*s, tint: tint ? tint[v % tint.length] : null, state: 0, m: null, q: null, t: 0, posts: null };   // state 0 standing, 1 moving, 2 lying, 3 shattered, 4 taken by player
-      if (type === 'pool') solidPost(o, 0, 0, s*1.04); else for (const [px, pz, r] of M.posts) solidPost(o, px, pz, r); if (type === 'hedge') o.r = .5;
-      const key = cellKey(x, z), l = cells.get(key); l ? l.push(o) : cells.set(key, [o]); if (++n % 250 === 0) yield; } }
+    for (const type in P.p) { const a = P.p[type]; if (!T[type]) continue; for (let i = 0; i < a.length; i += 4) {
+      const x = ox+a[i]/100, z = oz+a[i+1]/100; if (tracks.blocked(x, z, .3)) continue;
+      record(type, x, z, a[i+2]/57.2958, a[i+3]); if (++n % 250 === 0) yield; } }
     dirty = true;
+  }
+  function record(type, x, z, yaw, v) {
+    const M = modelOf(type, v), tint = TINT[type], s = type === 'shrub' ? .7+hash(x, z)*.75 : type === 'pool' ? v/10 : 1, c = type === 'statue' && v === 6 ? 1 : 1;
+    const o = { x, z, r: M.r*s*c, mass: M.mass, hold: M.hold, type, M, yaw, v, s, cos: Math.cos(yaw)*s, sin: Math.sin(yaw)*s, tint: tint ? tint[v % tint.length] : null, state: 0, m: null, q: null, t: 0, posts: null };   // state 0 standing, 1 moving, 2 lying, 3 shattered, 4 taken by player
+    if (type === 'pool') solidPost(o, 0, 0, s*1.04); else for (const [px, pz, r] of M.posts) solidPost(o, px, pz, r); if (type === 'hedge') o.r = .5;
+    const key = cellKey(x, z), l = cells.get(key); l ? l.push(o) : cells.set(key, [o]); dirty = true; return o;
   }
   function solidPost(o, px, pz, r) { const c = Math.cos(o.yaw), s = Math.sin(o.yaw), p = { x: o.x+px*c+pz*s, z: o.z-px*s+pz*c, r, r0: r, owner: o, h: Math.max(.3, o.M.box.max.y*o.s) }; (o.posts ||= []).push(p); geo.posts.add(p.x-r, p.z-r, p.x+r, p.z+r, p); }
   const block = (o, on) => { if (o.posts) for (const p of o.posts) p.r = on ? p.r0 : -99; };    // a post of negative size can never touch anyone
   // ---- instances: refilled when the player has moved a few metres
   let dirty = true, fx = 1e9, fz = 1e9;
+  // furniture placed by the layers of particular places (before this one): it is the street's own from here on
+  for (const q of ctx.propSeeds || []) { const o = record(q.type, q.x, q.z, q.yaw, q.v || 0); q.placed?.(o); }
   function write(M, i, o) {
     const e = M.mesh.instanceMatrix.array, j = i*16; if (o.m) e.set(o.m, j); else { const sy = o.type === 'pool' ? 1 : o.s; e[j] = o.cos; e[j+1] = 0; e[j+2] = -o.sin; e[j+3] = 0; e[j+4] = 0; e[j+5] = sy; e[j+6] = 0; e[j+7] = 0; e[j+8] = o.sin; e[j+9] = 0; e[j+10] = o.cos; e[j+11] = 0; e[j+12] = o.x; e[j+13] = 0; e[j+14] = o.z; e[j+15] = 1; }
     const a = M.iv.array, k = i*4, c = o.tint; if (c) { a[k] = c.r; a[k+1] = c.g; a[k+2] = c.b; } else if (M.mass === 0) { a[k] = .85+hash(o.z, o.x)*.4; a[k+1] = o.v; a[k+2] = hash(o.x, o.z); } else a[k] = a[k+1] = a[k+2] = 1; a[k+3] = o.open < 1 ? -o.open : o.v;

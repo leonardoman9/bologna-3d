@@ -4,9 +4,12 @@
 import * as THREE from 'three';
 import { Kit, Ground, placeMaterial, groundMaterial } from '../lib/places-kit.js';
 import { at, local, W, D, REC, CEIL, Y0, SHOPS, DOORS_W, DOORS_E, BAR, BAYS, AXIS, bay, along, onTerrace, SOUTH, CENTRAL, NORTH, zAt, ROOFS } from '../lib/autostazione-plan.js';
-import { exterior, pavilion, interior } from '../lib/autostazione-model.js';
+import { exterior, pavilion, interior, building, furniture } from '../lib/autostazione-model.js';
 import * as yard from '../lib/autostazione-yard.js';
-import { coachGeometry, loopPath, bayCurve, REST, COACH } from '../lib/autostazione-coach.js';
+import { loopPath, bayCurve, REST, LIVERY } from '../lib/autostazione-coach.js';
+import { Breakables } from '../lib/autostazione-poles.js';
+import { registerProp } from '../lib/indoor.js';
+import { T, ON } from '../lib/vehicles.js';
 import * as art from '../lib/autostazione-art.js';
 
 const LANDMARK = 19201185;
@@ -35,10 +38,13 @@ function replace(ctx) {
 }
 
 // ---- what stops people, and what keeps the rain off
-function solids(geo) {
+function solids(geo, ctx) {
   // the generic block of the map stood on the whole footprint: forget it
   for (const grid of [geo.solid, geo.walls, geo.fronts]) for (const [k, list] of grid.m) grid.m.set(k, list.filter(e => e.id !== LANDMARK && e.building?.id !== LANDMARK));
-  const roof = (ring, h, hall) => { const xs = ring.map(p => p[0]), zs = ring.map(p => p[1]);
+  // the open canopies: the chase camera of a vehicle under one stays below it (lib/driving.js)
+  const canopies = [], under = (x, z, ring) => { let odd = false; for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) { const [ax, az] = ring[i], [bx, bz] = ring[j]; if (az > z !== bz > z && x < ax + (bx - ax)*(z - az)/(bz - az)) odd = !odd; } return odd; };
+  ctx.lowRoof = (x, z) => canopies.find(c => under(x, z, c.ring))?.h || 0;
+  const roof = (ring, h, hall) => { const xs = ring.map(p => p[0]), zs = ring.map(p => p[1]); if (h < 5) canopies.push({ ring, h });
     geo.solid.add(Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs), { p: [ring], h, k: 'house', r: .5, st: 0, w: [ring.map(() => '0').join('')], gf: { g: [], q: hall ? [[ring]] : [], f: [], o: [], i: [], d: 0 } }); };
   roof([at(0, 0), at(W, 0), at(W, D), at(0, D)], 10, true);
   roof([at(0, D), at(6, D), at(6, 63.5), at(0, 63.5)], 5.6);
@@ -55,43 +61,24 @@ function solids(geo) {
   for (const s of SHOPS) { const n = s.face[0] === '+' ? .02 : -.02; if (s.face[1] === 'u') { const u = (s.face === '+u' ? s.u1 : s.u0) + n; wall(u, s.d0, u, s.d1); } else { const d = (s.face === '+d' ? s.d1 : s.d0) + n; wall(s.u0, d, s.u1, d); } }
   for (const [a, b, c, e] of [[49.2, REC, 49.2, BAR.door[0]], [49.2, BAR.door[1], 49.2, 36.45], [49.2, 36.45, 49.2, D - .25], [8.2, 36.4, 10, 36.4], [8.2, 36.4, 8.2, D - .25], [17.3, 36.45, 17.3, D - .25], [40.9, 36.45, 40.9, D - .25], [43, 36.45, 43, D - .25], [33.75, REC, 33.75, 16.4],
     [10.05, 23.1, 10.05, 36.4], [6.1, 23.1, 10.05, 23.1], [BAR.u0, BAR.d0, BAR.u1, BAR.d0], [BAR.u1, BAR.d0, BAR.u1, BAR.d1], [BAR.u0, BAR.d1, BAR.u1, BAR.d1],
-    [44.1, 15.2, 46.2, 15.2], [44.1, 15.2, 44.1, 23.2], [44.1, 23.2, 46.2, 23.2], [46.2, 15.2, 46.2, 23.2], [54.45, 15.8, 54.45, 27.2], [54.45, 15.8, 58.9, 15.8], [54.45, 27.2, 58.9, 27.2],
-    [45.2, 35.5, 47.4, 35.5]]) wall(a, b, c, e);
+    [44.1, 15.2, 46.2, 15.2], [44.1, 15.2, 44.1, 23.2], [44.1, 23.2, 46.2, 23.2], [46.2, 15.2, 46.2, 23.2], [54.45, 15.8, 54.45, 27.2], [54.45, 15.8, 58.9, 15.8], [54.45, 27.2, 58.9, 27.2]]) wall(a, b, c, e);
   const P = (u, d, r) => geo.addPost(...at(u, d), r);
   for (const u of [.35, 10.3, 18.6, 26.9, 35.2, 45.6, 53.9, W - .35]) P(u, 1.1, .2);
   for (const [u, d] of [[17, 33.6], [30, 33.6], [44, 33.6], [17, 26], [30, 26], [44, 26]]) P(u, d, .22);
-  for (const u of [14.5, 21, 27.5]) for (const d of [33.2, 34]) for (const s of [-.62, 0, .62]) P(u + s, d, .3);
-  for (const [u, d] of [[12, 35.6], [33.5, 23.7], [47.5, 36], [34.4, 10]]) P(u, d, .26);
-  for (const [u, d] of [[51.4, 16], [51.4, 20], [51.4, 24], [52, 34], [55.5, 34], [56.5, 31]]) P(u, d, .45);
-  for (let d = 25; d <= 34.5; d += 1.9) P(11.5, d, .12);
   // outside: the stair, the pavilion, racks, bollards
   wall(52.8, D + 1.5, 62.6, D + 1.5); wall(62.6, D, 62.6, D + 1.5); wall(52.8, D, 52.8, D + 1.5);
   wall(0, D, 0, 63.5); wall(6, D, 6, 63.5); wall(0, 63.5, 6, 63.5);
-  for (const [x, z] of yard.BOLLARDS) geo.addPost(x, z, .09);
-  for (const u of yard.RACKS) geo.addWall(at(u, -1.3), at(u + 4.6, -1.3));
-  // yard
-  for (const [x, z] of yard.southColumns) { geo.addPost(x, z, .1); geo.addPost(x, yard.southEdges(x).zc, .22); }
-  for (const b of yard.southBenches) geo.addWall(b.a, b.b);
-  for (let x = 300; x < 443; x += 3) geo.addWall([x, zAt(SOUTH.back, x) - .15], [x + 3, zAt(SOUTH.back, x + 3) - .15]);
-  for (let n = 1; n <= BAYS; n++) geo.addPost(...along(bay(n), 2.2), .08);
-  for (const [x, z] of yard.centralColumns) geo.addPost(x, z, .18);
-  geo.addWall(...yard.centralFence);
   for (const [x, z] of yard.northColumns) geo.addPost(x, z, .22);
-  for (const b of yard.northBenches) geo.addWall(b.a, b.b);
   const back = [[298.9, -1173], ...NORTH.back.slice(1, -1), [460, -1105.5]]; for (let i = 1; i < back.length; i++) geo.addWall(back[i-1], back[i]);
   for (let i = 1; i < yard.wallLine.length; i++) geo.addWall(yard.wallLine[i-1], yard.wallLine[i]);
-  for (const [x, z] of yard.HOOPS) geo.addWall([x - .53, z - .155], [x + .53, z + .155]);
-  { const [x, z] = yard.CHIMNEY; geo.addPost(x, z, .75); }
-  for (const s of yard.SIGNPOSTS) geo.addPost(...s, .14);
-  { const [x, z] = yard.BOARD; for (const s of [-1.6, -.8, 0, .8, 1.6]) geo.addPost(x + s*.957, z + s*.29, .14); }
-  for (const [p, q] of [[[460.5, -1103.5], [469.5, -1100.5]], [[460, -1095.5], [469, -1092.5]], [[469.5, -1100.5], [469, -1092.5]], [[460.5, -1103.5], [460, -1095.5]]]) geo.addWall(p, q);
+  for (const [p, q] of [[[460.5, -1103.5], [469.5, -1100.5]], [[460, -1095.5], [469, -1092.5]], [[469.5, -1100.5], [469, -1092.5]]]) geo.addWall(p, q);
   for (const [p, q] of [[[452.5, -1111.2], [456, -1111.2]], [[456, -1111.2], [456, -1108.6]], [[456, -1108.6], [452.5, -1108.6]], [[452.5, -1108.6], [452.5, -1111.2]]]) geo.addWall(p, q);
 }
 
 export async function add(ctx) {
   const { scene, geo, uniforms } = ctx;
   if (!geo.height) return;                                 // without the terrain the terrace cannot be levelled
-  replace(ctx); solids(geo);
+  replace(ctx); solids(geo, ctx);
   const level = 4096 + Y0;
   const lift = mesh => { const g = mesh.geometry, n = g.attributes.position.count; g.setAttribute('aGround', new THREE.BufferAttribute(new Float32Array(n).fill(level), 1)); return mesh; };
   const still = mesh => { lift(mesh); mesh.matrixAutoUpdate = false; return mesh; };
@@ -110,11 +97,14 @@ export async function add(ctx) {
   const pause = () => new Promise(r => setTimeout(r, 0));
   { const K = new Kit(false), G = new Kit(false); exterior(K, G, { hoardings: HOARDINGS }); pavilion(K, G); mesh(K, outside, shell); mesh(G, windows, shell, false); }
   await pause();
-  { const K = new Kit(false), L = new Kit(false); yard.southCanopy(K, L); yard.centralCanopy(K, L); yard.northCanopy(K, L); mesh(K, outside, shell); mesh(L, lamps, detail, false); }
+  const broken = new Breakables(ctx);
+  let columns, stalls, fittings;
+  { const K = new Kit(false), L = new Kit(false); yard.southCanopy(K, L, broken); columns = yard.centralCanopy(K, L, broken); yard.northCanopy(K, L, broken); mesh(K, outside, shell); mesh(L, lamps, detail, false); }
   await pause();
   { const K = new Kit(false); yard.cityWall(K, (x, z) => geo.height(x, z)); mesh(K, outside, shell); }
   await pause();
-  { const K = new Kit(false), L = new Kit(false); yard.islands(K); yard.fittings(K, L); yard.forecourt(K); mesh(K, outside, detail); mesh(L, lamps, detail, false); }
+  { const K = new Kit(false), L = new Kit(false); stalls = yard.islands(K, broken); fittings = yard.fittings(K, L, broken); yard.forecourt(broken); mesh(K, outside, detail); mesh(L, lamps, detail, false); }
+  const loose = { K: mesh(broken.K, outside, detail), L: mesh(broken.L, lamps, detail, false) };
   await pause();
   { const K = new Kit(false), L = new Kit(false); interior(K, L); mesh(K, inside, rooms, false); mesh(L, lamps, rooms, false); }
 
@@ -124,7 +114,7 @@ export async function add(ctx) {
   let sx = 0, sy = 0, sh = 0;
   const slot = (tex, w = tex.image.width) => { const img = tex.image, k = w/img.width, h = Math.round(img.height*k); if (sx + w > 2048) { sx = 0; sy += sh + 4; sh = 0; } if (sy + h > 2048) console.warn('autostazione: sign atlas full'); const r = [sx, sy, w, h]; ag.drawImage(img, sx, sy, w, h); sx += w + 4; sh = Math.max(sh, h); tex.dispose(); return r; };
   const paint = new THREE.MeshStandardMaterial({ map, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: .16, roughness: .7, alphaTest: .5 });
-  const bucket = () => ({ pos: [], uv: [], idx: [], nor: [] }), signs = { out: bucket(), in: bucket() };
+  const bucket = () => ({ pos: [], uv: [], idx: [], nor: [] }), signs = { out: bucket(), in: bucket(), loose: bucket() };
   // a panel: centre, direction it faces (world x, z), size in metres
   const panel = (x, y, z, nx, nz, w, h, rect, b = signs.out) => {
     const rx = nz, rz = -nx, base = b.pos.length/3, [px, py, pw, ph] = rect, u0 = px/2048, u1 = (px + pw)/2048, v0 = 1 - (py + ph)/2048, v1 = 1 - py/2048;
@@ -163,28 +153,29 @@ export async function add(ctx) {
     HOARDINGS.forEach(([u0, u1], i) => front((u0 + u1)/2, 12.7, 2.22, '-d', u1 - u0 - .2, 2.6, i ? b : a)); }
   // yard: stall numbers, barrier notices, canopy boards, the road sign at the garage end
   { const W0 = -AXIS[0], W1 = -AXIS[1];
-    for (let n = 1; n <= BAYS; n++) { const r = slot(art.board([String(n)], { w: 72, h: 72, bg: '#f2efe6', fg: '#1c2230', size: 46 })), [x, z] = along(bay(n), 2.2); for (const s of [1, -1]) panel(x + W0*s*.06, 2.5, z + W1*s*.06, W0*s, W1*s, .52, .52, r); }
+    for (let n = 1; n <= BAYS; n++) { const r = slot(art.board([String(n)], { w: 72, h: 72, bg: '#f2efe6', fg: '#1c2230', size: 46 })), [x, z] = along(bay(n), 2.2); broken.sign(stalls[n-1], signs.loose, () => { for (const s of [1, -1]) panel(x + W0*s*.06, 2.5, z + W1*s*.06, W0*s, W1*s, .52, .52, r, signs.loose); }); }
     const no = slot(art.board(['VIETATO', 'ATTRAVERSARE', 'IL PIAZZALE'], { w: 192, h: 132, bg: '#f4f1e8', fg: '#b3242c' })), no2 = slot(art.board(['FORBIDDEN', 'TO GO ACROSS', 'THE SQUARE'], { w: 192, h: 132, bg: '#f4f1e8', fg: '#b3242c' }));
-    [1, 3, 5, 7].forEach((i, k) => { const [x, z] = yard.HOOPS[i]; for (const s of [1, -1]) panel(x - .29*s*.06, .72, z + .957*s*.06, -.29*s, .957*s, .9, .62, k % 2 ? no2 : no); });
+    [1, 3, 5, 7].forEach((i, k) => { const [x, z] = yard.HOOPS[i]; broken.sign(fittings.hoops[i], signs.loose, () => { for (const s of [1, -1]) panel(x - .29*s*.06, .72, z + .957*s*.06, -.29*s, .957*s, .9, .62, k % 2 ? no2 : no, signs.loose); }); });
     const cap = slot(art.board(['CAP.', '25'], { w: 128, h: 144, bg: '#f4f1e8', fg: '#b3242c', size: 58 }));
-    for (const i of [0, 7]) { const [x, z] = yard.centralColumns[i]; for (const s of [1, -1]) panel(x + (i ? .22 : -.22) + .957*s*.04, 3.3, z + (i ? .07 : -.07) + .29*s*.04, .957*s, .29*s, .72, .82, cap); }
+    for (const i of [0, 7]) { const [x, z] = yard.centralColumns[i]; broken.sign(columns[i], signs.loose, () => { for (const s of [1, -1]) panel(x + (i ? .22 : -.22) + .957*s*.04, 3.3, z + (i ? .07 : -.07) + .29*s*.04, .957*s, .29*s, .72, .82, cap, signs.loose); }); }
     const arrivi = sign('ARRIVI', { bg: '#5c5a44', fg: '#f2d24a', ratio: 3.4 }, 192);
     for (const x of [322, 372, 436]) { const z = zAt(NORTH.front, x), s = (zAt(NORTH.front, x + 1) - zAt(NORTH.front, x - 1))/2, l = Math.hypot(1, s); panel(x - s/l*.06, 3.17, z + 1/l*.06, -s/l, 1/l, 2, .58, arrivi); panel(x + s/l*.06, 3.17, z - 1/l*.06, s/l, -1/l, 2, .58, arrivi); }
     const [p, q] = yard.SIGNPOSTS, L = Math.hypot(q[0] - p[0], q[1] - p[1]), n = [(q[1] - p[1])/L, -(q[0] - p[0])/L], entry = slot(art.entranceSign(), 576);
-    for (const s of [1, -1]) panel((p[0] + q[0])/2 + n[0]*s*.09, 4.5, (p[1] + q[1])/2 + n[1]*s*.09, n[0]*s, n[1]*s, 5.2, 3.68, entry);
+    broken.sign(fittings.entry, signs.loose, () => { for (const s of [1, -1]) panel((p[0] + q[0])/2 + n[0]*s*.09, 4.5, (p[1] + q[1])/2 + n[1]*s*.09, n[0]*s, n[1]*s, 5.2, 3.68, entry, signs.loose); });
     panel(454.2, 2.34, -1108.52, 0, 1, 2.4, .5, arrivi);
     panel(464.7, .62, -1101.83, -.316, .949, 5.4, .62, sign('P  PARCHEGGIO DEL CENTRO  h24', { bg: '#1f5287', ratio: 9 }, 448)); }
-  const toMesh = (b, parent) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(b.pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(b.nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(b.uv, 2)); g.setIndex(b.idx); parent.add(still(new THREE.Mesh(g, paint))); };
-  toMesh(signs.out, detail); toMesh(signs.in, rooms);
+  const toMesh = (b, parent) => { let m; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(b.pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(b.nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(b.uv, 2)); g.setIndex(b.idx); parent.add(m = still(new THREE.Mesh(g, paint))); return m; };
+  toMesh(signs.out, detail); toMesh(signs.in, rooms); loose.S = toMesh(signs.loose, detail);
   // ---- departure and arrival boards, repainted each minute
   const boards = [art.departures('PARTENZE · DEPARTURES', 1), art.departures('ARRIVI · ARRIVALS', 2)];
   const screen = boards.map(t => new THREE.MeshBasicMaterial({ map: t }));
-  const screenAt = (x, y, z, nx, nz, w, h, k, parent) => { const g = new THREE.PlaneGeometry(w, h); g.rotateY(Math.atan2(nx, nz)); g.translate(x, y, z); parent.add(still(new THREE.Mesh(g, screen[k]))); };
+  const screenAt = (x, y, z, nx, nz, w, h, k, parent) => { const g = new THREE.PlaneGeometry(w, h); g.rotateY(Math.atan2(nx, nz)); g.translate(x, y, z); const m = still(new THREE.Mesh(g, screen[k])); parent.add(m); return m; };
   for (const s of [1, -1]) {
     { const [x, z] = at(35.2 + s*.075, 29.8); screenAt(x, 2.54, z, ...NORMAL[s > 0 ? '+u' : '-u'], 2.6, 1.04, 0, rooms); }
     { const [x, z] = at(40.4, 9.5 + s*.075); screenAt(x, 2.54, z, ...NORMAL[s > 0 ? '+d' : '-d'], 2.6, 1.04, 1, rooms); }
-    const [bx, bz] = yard.BOARD; for (const [o, k] of [[-.85, 0], [.85, 1]]) screenAt(bx + .957*o - .29*s*.095, 2.85, bz + .29*o + .957*s*.095, -.29*s, .957*s, 1.6, 1.5, k, detail);
+    const [bx, bz] = yard.BOARD; for (const [o, k] of [[-.85, 0], [.85, 1]]) fittings.board.extra.push(screenAt(bx + .957*o - .29*s*.095, 2.85, bz + .29*o + .957*s*.095, -.29*s, .957*s, 1.6, 1.5, k, detail));
   }
+  broken.finish(loose);
   // ---- the yard's paving
   { const G = new Ground(), ring = [at(-1, -7), at(W + 2, -7), [298.9, -1175], [384.4, -1146], [419, -1131], [460, -1108], [472, -1099], [470, -1064], [444, -1065.7], [363.8, -1082.3], [335.8, -1088], [298, -1096], [280, -1107], at(-1.5, 45)];
     G.poly([ring], 10, '#77746e', 8);
@@ -197,60 +188,70 @@ export async function add(ctx) {
     for (let x = 318; x < 438; x += 6) G.strip([[x, zAt(SOUTH.front, x) - 12.5], [x + 3, zAt(SOUTH.front, x + 3) - 12.5]], .12, 10, '#d9d6cc');
     const ground = new THREE.Mesh(G.geometry(), groundMaterial(uniforms)); ground.renderOrder = -4.6; ground.receiveShadow = true; shell.add(ground); ctx.terrain?.adopt(ground); }
 
-  // ================================================================ coaches: some stand at their bays, two work the loop
-  const parts = coachGeometry(), loop = loopPath(), MAX = PARKED.length + 2;
-  const coachMats = [new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .35, metalness: .25, side: THREE.DoubleSide }), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .7, side: THREE.DoubleSide }),
-    new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .08, metalness: .6, emissive: '#ffdca6', emissiveIntensity: 0, side: THREE.DoubleSide }), new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide })];
-  const fleet = [parts.body, parts.trim, parts.glass, parts.lamps].map((g, i) => {
-    g.setAttribute('aGround', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count).fill(level), 1));
-    const m = new THREE.InstancedMesh(g, coachMats[i], MAX); m.frustumCulled = false; m.castShadow = i === 0; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(m); return m; });
-  const LIVERY = ['#f4f4f0', '#2f68b0', '#f4f4f0', '#e9b62c', '#d9dde2', '#b73a35', '#f4f4f0', '#2f7a62'], tint = new THREE.Color(), dummy = new THREE.Object3D();
-  for (let i = 0; i < MAX; i++) fleet[0].setColorAt(i, tint.set(LIVERY[i % LIVERY.length]));
-  const coach = (x, z, hx, hz) => ({ x, z, hx, hz, on: true, mover: { x, z, yaw: yawTo(hx, hz), hw: COACH.hw, hl: COACH.hl, vx: 0, vz: 0, kind: 'bus', ref: null } });
-  const parked = PARKED.map(n => ({ ...coach(...REST(n), ...AXIS), n }));
-  const curves = new Map(), curve = n => curves.get(n) || curves.set(n, bayCurve(loop, n)).get(n);
-  const workers = [{ ...coach(...REST(4), ...AXIS), bays: [4, 15], k: 0, mode: 'wait', t: 18, s: 0 }, { ...coach(0, 0, 1, 0), bays: [11, 23], k: 0, mode: 'loop', t: 0, s: loop.len*.6 }];
-  workers[0].s = curve(4).path.len;
-  const all = [...parked, ...workers], A = [0, 0], Bp = [0, 0];
+  // ================================================================ coaches: vehicles of the traffic system like any other
+  // (lib/vehicles.js 'coach'): E gets in, they are damaged, pushed and burnt the same way. Some stand at their bays with
+  // nobody aboard; two, with their drivers, work the yard: round the lane, into a bay, wait, back out. A worker that is
+  // hit or taken stops following the path and is from then on just a vehicle.
+  const loop = loopPath(), curves = new Map(), curve = n => curves.get(n) || curves.set(n, bayCurve(loop, n)).get(n), A = [0, 0], Bp = [0, 0];
+  const coaches = [
+    ...PARKED.map((n, i) => ({ home: () => [...REST(n), yawTo(...AXIS)], i, n, v: null })),
+    { i: 6, bays: [4, 15], start: 'wait', v: null, home: () => [...REST(4), yawTo(...AXIS)] },
+    { i: 1, bays: [11, 23], start: 'loop', v: null, home: () => { loop.at(loop.len*.6, A); loop.at(loop.len*.6 + 3, Bp); return [A[0], A[1], yawTo(Bp[0] - A[0], Bp[1] - A[1])]; } },
+  ];
+  const spawn = c => {
+    const t = ctx.traffic, [x, z, yaw] = c.home(), v = c.v = t.make(T.coach, x, z, yaw, 0);
+    v.col = LIVERY[c.i % LIVERY.length]; v.mode = 0; v.keepParkedBike = true;      // (never trimmed from the list of standing vehicles)
+    if (c.bays) { v.flags = ON.DRIVER; c.mode = c.start; c.k = 0; c.t = 18; c.s = c.start === 'wait' ? curve(c.bays[0]).path.len : loop.len*.6; }
+    else { v.flags = 0; v.driver = false; v.mode = 3; }
+    t.reg(v, true); t.drop(v, true); t.sync(v);
+  };
+  const remove = c => { ctx.traffic.reg(c.v, false); ctx.traffic.drop(c.v, false); c.v = null; };
+  // is this still the coach we put there, doing what we left it doing?
+  const held = c => c.v && c.v.mode === 0 && !c.v.burnt && ctx.traffic.dropped.includes(c.v);
   const place = (c, path, s, dt) => {
-    path.at(s, A); const x = A[0], z = A[1];
+    const v = c.v; path.at(s, A); const x = A[0], z = A[1];
     const s0 = path.closed ? s - 3 : Math.max(0, Math.min(path.len - 3, s - 3)), s1 = path.closed ? s + 3 : Math.min(path.len, s0 + 6);
-    path.at(s0, A); path.at(s1, Bp); const dx = Bp[0] - A[0], dz = Bp[1] - A[1], l = Math.hypot(dx, dz) || 1;
-    c.mover.vx = dt ? (x - c.x)/dt : 0; c.mover.vz = dt ? (z - c.z)/dt : 0; c.x = x; c.z = z; c.hx = dx/l; c.hz = dz/l;
+    path.at(s0, A); path.at(s1, Bp); const yaw = yawTo(Bp[0] - A[0], Bp[1] - A[1]), turn = Math.atan2(Math.sin(yaw - v.yaw), Math.cos(yaw - v.yaw)), moved = Math.hypot(x - v.x, z - v.z);
+    v.vx = dt ? (x - v.x)/dt : 0; v.vz = dt ? (z - v.z)/dt : 0; const ahead = -(v.vx*Math.sin(yaw) + v.vz*Math.cos(yaw));
+    v.spin = (v.spin + ahead*dt/v.t.wr) % 6283.185; v.steer = moved > .02 ? Math.max(-.6, Math.min(.6, Math.atan(turn/moved*v.t.wb)*(ahead < 0 ? -1 : 1))) : v.steer;
+    v.v = Math.abs(ahead); v.x = x; v.z = z; v.yaw = yaw; ctx.traffic.sync(v);
   };
   // is anything in the way, `reach` metres beyond the nose (or the tail, when backing)?
-  const blocked = (c, sense, reach) => {
-    const test = (x, z, r) => { const ax = x - c.x, az = z - c.z, f = (ax*c.hx + az*c.hz)*sense, s = Math.abs(ax*c.hz - az*c.hx); return f > 0 && f < COACH.hl + reach + r && s < COACH.hw + r; };
+  const near = [];
+  const blocked = (v, sense, reach) => {
+    const hx = -Math.sin(v.yaw), hz = -Math.cos(v.yaw), test = (x, z, r) => { const ax = x - v.x, az = z - v.z, f = (ax*hx + az*hz)*sense, s = Math.abs(ax*hz - az*hx); return f > 0 && f < v.hl + reach + r && s < v.hw + r; };
     if (ctx.mode === 'walk' && !ctx.driver && test(ctx.player.x, ctx.player.z, .4)) return true;
-    for (const o of workers) if (o !== c && o.on && (test(o.x, o.z, 1.5) || test(o.x + o.hx*5, o.z + o.hz*5, 1) || test(o.x - o.hx*5, o.z - o.hz*5, 1))) return true;
+    for (const m of ctx.movers.near(v.x, v.z, v.hl + reach + 8, near)) if (m !== v.m && m.kind !== 'ped') { const sx = -Math.sin(m.yaw)*(m.hl - 1), sz = -Math.cos(m.yaw)*(m.hl - 1); if (test(m.x, m.z, m.hw) || test(m.x + sx, m.z + sz, m.hw*.7) || test(m.x - sx, m.z - sz, m.hw*.7)) return true; }
     return false;
   };
-  const drive = (c, dt) => {
-    const bayN = c.bays[c.k], cv = curve(bayN);
-    c.mover.vx = c.mover.vz = 0;
+  const work = (c, dt) => {
+    const v = c.v, cv = curve(c.bays[c.k]); v.vx = v.vz = v.v = 0;
     if (c.mode === 'loop') {
-      if (!blocked(c, 1, 5)) {
-        const next = c.s + 4.2*dt, gap = (((cv.from - c.s) % loop.len) + loop.len) % loop.len;
-        if (gap <= 4.2*dt + .01) { c.mode = 'in'; c.s = 0; } else { c.s = next % loop.len; place(c, loop, c.s, dt); }
-      }
+      if (!blocked(v, 1, 5)) { const gap = (((cv.from - c.s) % loop.len) + loop.len) % loop.len; if (gap <= 4.2*dt + .01) { c.mode = 'in'; c.s = 0; } else { c.s = (c.s + 4.2*dt) % loop.len; place(c, loop, c.s, dt); return; } }
     } else if (c.mode === 'in') {
-      if (!blocked(c, 1, 3)) { c.s = Math.min(cv.path.len, c.s + 2.4*dt); place(c, cv.path, c.s, dt); if (c.s >= cv.path.len) { c.mode = 'wait'; c.t = 45; } }
+      if (!blocked(v, 1, 3)) { c.s = Math.min(cv.path.len, c.s + 2.4*dt); place(c, cv.path, c.s, dt); if (c.s >= cv.path.len) { c.mode = 'wait'; c.t = 45; } return; }
     } else if (c.mode === 'wait') { if ((c.t -= dt) <= 0) c.mode = 'out'; }
-    else if (!blocked(c, -1, 3)) { c.s = Math.max(0, c.s - 1.5*dt); place(c, cv.path, c.s, dt); if (c.s <= 0) { c.mode = 'loop'; c.s = cv.from; c.k = 1 - c.k; } }
+    else if (!blocked(v, -1, 3)) { c.s = Math.max(0, c.s - 1.5*dt); place(c, cv.path, c.s, dt); if (c.s <= 0) { c.mode = 'loop'; c.s = cv.from; c.k = 1 - c.k; } return; }
+    ctx.traffic.sync(v);
   };
-  place(workers[0], curve(4).path, workers[0].s, 0); place(workers[1], loop, workers[1].s, 0);
-  const write = () => {
-    let n = 0;
-    for (let i = 0; i < all.length; i++) {
-      const c = all[i];
-      dummy.position.set(c.x, 0, c.z); dummy.rotation.y = -Math.atan2(c.hz, c.hx); dummy.scale.setScalar(c.on ? 1 : 0); dummy.updateMatrix();
-      for (const f of fleet) f.setMatrixAt(n, dummy.matrix); n++;
-      const m = c.mover; m.x = c.x; m.z = c.z; m.yaw = yawTo(c.hx, c.hz);
-      if (c.on && !c.in) { ctx.movers?.add(m); c.in = true; } else if (!c.on && c.in) { ctx.movers?.remove(m); c.in = false; } else if (c.in) ctx.movers?.update(m);
-    }
-    for (const f of fleet) { f.count = n; f.instanceMatrix.needsUpdate = true; }
+  let filled = false;
+  const run = (dt, dist) => {
+    if (!ctx.traffic) return;
+    if (!filled) { if (dist > 600) return; filled = true; for (const c of coaches) { spawn(c); if (c.bays) place(c, c.start === 'loop' ? loop : curve(c.bays[0]).path, c.s, 0); } }
+    for (const c of coaches) if (c.bays && held(c)) work(c, Math.min(dt, .05));
   };
-  write();
+  // out of sight: a coach that was taken or wrecked is replaced, and fewer stand at night
+  const tend = dist => {
+    if (!filled || dist < 260) return;
+    const h = ((ctx.time % 24) + 24) % 24, busy = h > 5.5 && h < 22;
+    coaches.forEach((c, i) => {
+      const [x, z] = c.home(), v = c.v, f = ctx.focus, far = Math.hypot(x - f.x, z - f.z) > 260 && (!v || Math.hypot(v.x - f.x, v.z - f.z) > 260), wanted = c.bays || busy || i % 3 === 1;
+      if (!far || v === ctx.traffic.driving.v) return;
+      const gone = v && (!ctx.traffic.dropped.includes(v) || v.burnt || v.dmg > .05 || (c.bays ? v.mode !== 0 : Math.hypot(v.x - x, v.z - z) > 1));
+      if (v && (gone || !wanted)) remove(c);
+      if (!c.v && wanted) { spawn(c); if (c.bays) place(c, c.start === 'loop' ? loop : curve(c.bays[0]).path, c.s, 0); }
+    });
+  };
 
   // ================================================================ travellers
   const spots = [];
@@ -283,25 +284,37 @@ export async function add(ctx) {
     }
   }
 
+  // ================================================================ furniture that can be pushed about
+  // Outside it is the street's own (layers/streetlife.js takes the list): benches that people sit on, racks, real bicycles
+  const seeds = ctx.propSeeds ||= [], benches = [];
+  const bench = (b, yaw) => { const s = { type: 'bench', v: 7, x: (b.a[0] + b.b[0])/2, z: (b.a[1] + b.b[1])/2, yaw, placed: o => benches.push({ x: o.x, z: o.z, moved: () => o.state !== 0 }) }; seeds.push(s); };
+  for (const b of yard.southBenches) bench(b, yawTo(.23, -.97));
+  for (const b of yard.northBenches) bench(b, yawTo(-.33, .94));
+  { const yaw = yawTo(.9527, .304); let k = 0;
+    for (const u0 of yard.RACKS) for (let i = 0; i < 8; i++) { const u = u0 + .2 + i*.6, [x, z] = at(u - .02, -1.55); seeds.push({ type: 'rack', x, z, yaw }); if ((i*7 + u0) % 3 === 0) continue; const [bx, bz] = at(u + .12, -1.25); seeds.push({ type: 'bike', x: bx, z: bz, yaw, v: k++ }); } }
+  // inside: one object each, registered with the shared indoor physics
+  const things = [], made = new Map();
+  for (const f of furniture()) {
+    let g = made.get(f.key);
+    if (!g) { const K = new Kit(false); building(K); K.o = [0, 0, 0]; f.draw(K); g = K.geometry(); g.deleteAttribute('aAnchor'); g.setAttribute('aGround', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count).fill(level), 1)); made.set(f.key, g); }
+    const m = new THREE.Mesh(g, inside); m.receiveShadow = true; const [x, z] = at(f.u, f.d); m.position.set(x, 0, z); rooms.add(m); things.push(m); registerProp(ctx, m, { mass: f.mass });
+    if (f.key.startsWith('bench')) benches.push({ x, z, moved: () => Math.hypot(m.position.x - x, m.position.z - z) > .25 });
+  }
+
   // the street data parks cars and bicycles by the kerbs of the coach lanes: none belong on the yard
   const unpark = () => { const g = ctx.traffic?.graph; if (g?.parked) for (let i = 2; i <= 4; i++) for (let j = -12; j <= -11; j++) for (const p of g.parked.get(i*8192 + j) || []) if (onTerrace(p.x, p.z)) { p.gone = true; if (p.on) { p.on = false; ctx.movers.remove(p.m); } } };
   // ================================================================ per frame
   const [cx, cz] = at(W/2, D/2);
   let tick = 0, minute = -1, lit = false;
-  ctx.autostazione = { at, local, npcs: who, spots, workers, parked, door: at(40.4, -1),
-    get tris() { let n = 0; for (const g of [shell, detail, rooms]) g.traverse(m => { if (m.isMesh) n += m.geometry.index.count/3; }); return n + fleet.reduce((s, f) => s + f.geometry.index.count/3*f.count, 0); } };
+  ctx.autostazione = { at, local, npcs: who, spots, coaches, broken, things, benches, door: at(40.4, -1),
+    get tris() { let n = 0; for (const g of [shell, detail, rooms]) g.traverse(m => { if (m.isMesh) n += m.geometry.index.count/3; }); return n; } };
   return dt => {
     const c = ctx.camera.position, hall = Math.hypot(c.x - cx, c.z - cz), dist = Math.min(hall, Math.hypot(c.x - 370, c.z + 1122)), night = uniforms.uNight.value;
     rooms.visible = hall < 150; detail.visible = dist < 480;
-    const near = dist < 600; for (const f of fleet) f.visible = near;
-    windows.emissiveIntensity = night*.42; coachMats[2].emissiveIntensity = night*.3; paint.emissiveIntensity = .16 + night*.34; lamps.color.setScalar(.62 + night*.55);
-    if (near) {
-      for (const w of workers) drive(w, dt);
-      // parked coaches thin out at night, but only while nobody can see it happen
-      if (dist > 260) { const h = ((ctx.time % 24) + 24) % 24, busy = h > 5.5 && h < 22; parked.forEach((p, i) => p.on = busy || i % 3 === 1); }
-      write();
-    }
-    if ((tick -= dt) <= 0) { tick = .4; fill(dist < 170); unpark(); }
+    broken.update(dt); run(dt, dist);
+    if ((tick -= dt) <= 0) { tick = .4; fill(dist < 170); unpark(); tend(dist);
+      // nobody stays sitting on a bench that has been knocked away
+      for (const q of benches) if (q.moved()) for (const [s, h] of who) if (s.sit && Math.hypot(s.x - q.x, s.z - q.z) < 1.2) { h.setPose('stand'); s.sit = false; } }
     const m = Math.floor((((ctx.time % 24) + 24) % 24)*60);
     if (m !== minute && dist < 250) { minute = m; for (const b of boards) b.paint(m); }
     if (!lit && ctx.lights) { lit = true;
