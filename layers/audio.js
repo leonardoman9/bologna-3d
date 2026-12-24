@@ -176,6 +176,11 @@ export async function add(ctx) {
       sample('body', { gain: .9 * loud, rate: .85, pan }); sample('knock', { gain: .5 * loud, rate: .8, pan }); return;
     }
     if (kind === 'glass') { sample('glass', { gain: .4 * loud, pan }); return; }
+    if (kind === 'rubble') {                   // masonry giving way, then bricks knocking down onto the pavement
+      burst({ type: 'lowpass', freq: 900, to: 120, q: .5, gain: .8 * loud, attack: .01, decay: .5 + intensity * .8, pan }); sample('crunch', { gain: .4 * loud, rate: .55, pan });
+      for (let i = 0, n = Math.round(intensity * 7); i < n; i++) setTimeout(() => sample('knock', { gain: (.1 + Math.random() * .16) * loud, rate: 1.1 + Math.random() * .7, pan, dur: .1, filter: { type: 'bandpass', freq: 700 + Math.random() * 900, q: 1 } }), 130 + Math.random() * 900);
+      return;
+    }
     if (kind === 'curb') { sample('knock', { gain: .2 * loud, rate: .55, pan, dur: .16, filter: { freq: 340 } }); return; }      // a tyre bumping over the kerb: only the dull part of a knock
     if (kind === 'snap') {                     // trolley pole jumping off the wire: a crack, then the buzz of the arc
       oneShot('crash1', { gain: .5 * loud, rate: 1.9, pan, dur: .2, filter: { type: 'highpass', freq: 900 } }); burst({ type: 'bandpass', freq: 3400, q: .8, gain: .3 * loud, attack: .004, decay: .4, pan, buzz: 100 }); return;
