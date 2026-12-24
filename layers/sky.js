@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { patch } from '../lib/lights.js';
 import { patchWeather } from '../lib/weather-surface.js';
+import { updateRooms } from '../lib/rooms.js';
 // Sky, sun, moon and the clock. setTime is called on every frame, so it only does arithmetic on objects made once.
 const ramp = l => l.map(([x, c]) => [x, new THREE.Color(c)]);           // colour by height of the sun (sine of its elevation)
 const mix = (stops, x, out) => { let i = 0; while (i < stops.length - 2 && x > stops[i + 1][0]) i++; const a = stops[i], b = stops[i + 1]; return out.copy(a[1]).lerp(b[1], THREE.MathUtils.clamp((x - a[0]) / (b[0] - a[0]), 0, 1)); };
@@ -93,6 +94,7 @@ void main(){ vec3 r=normalize(d); float y=max(r.y,0.); vec2 az=normalize(sun.xz+
   ctx.setTime(9.5);
   const f = new THREE.Vector3(), c = new THREE.Vector3(), used = new THREE.Vector3(); let X = 1e9, Z = 0, HS = 0, area = 120; const LX = new THREE.Vector3(), LY = new THREE.Vector3();
   return (dt, now) => {
+    updateRooms(camera, uniforms.uNight.value, Math.min(1, (ctx.weather?.rain || 0) + (ctx.weather?.snow || 0)));
     if (ctx.clock.playing && !ctx.clock.held) advanceClock(dt);
     const high = ctx.mode === 'walk' ? 0 : camera.position.y, dusk = u.low.value; scene.fog.near = 200 + high * 1.5; scene.fog.far = (5000 - 1500 * dusk) + high * 5;
     dome.position.copy(camera.position); u.time.value = now % 5000;

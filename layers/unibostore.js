@@ -5,6 +5,7 @@
 // counter, the CUSB rail, the red poster door, the seal painted under the vault. The seal and the lettering are our own
 // drawings. Local frame: origin in the middle of the doorway, +x to the right seen from the square, +z out into it.
 import * as THREE from 'three';
+import { addLightRoom } from '../lib/rooms.js';
 import { registerVisitable } from '../lib/visitabili.js';
 import { paint, frameAt, builder, openWalls, counterPanel, place, loosen, solid, crowd } from '../lib/verdi-kit.js';
 
@@ -135,6 +136,7 @@ export async function add(ctx) {
   wall(X0, Z0, X0, zBack(X0)); wall(X0, zBack(X0), X1, zBack(X1)); wall(X1, zBack(X1), X1, Z0);
   wall(X0, Z0, -DW, Z0); wall(DW, Z0, X1, Z0); for (const s of [-1, 1]) wall(s * DW, Z0, s * DW, 0);
   const shutWall = wall(-DW, .02, DW, .02);
+  addLightRoom(F.at, X0, X1, ZL, Z0 + .1, -.3, TOP + .1, 'shop', { window: [0, 1] });
   const inRoom = (x, z) => x > X0 - .05 && x < X1 + .05 && z < .1 && z > zBack(Math.min(X1, Math.max(X0, x))) - .05;
   geo.walkIn.push((x, z) => inRoom(...F.to(x, z)));
   let carved = false;

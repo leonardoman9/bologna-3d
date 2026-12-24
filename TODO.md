@@ -135,4 +135,6 @@ Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/b
 - [x] Graffiti Piazza Verdi: scritte a spruzzo, falce e martello, tag, volantini/adesivi (anche sulle colonne della Scuderia) e lenzuoli “Free Palestine” sotto gli archi e dalle finestre, a Piazza Verdi, portico di Via Zamboni e Via Petroni (`layers/graffiti.js`, `lib/graffiti-art.js`, `main.js`). Testi originali, nessuna persona reale; scritte anche sotto il portico del Teatro Comunale; niente su memoriali, lapidi, chiese o ingresso della Scuderia.
 - [ ] Prova guida manuale sul ponte Matteotti dopo il merge guida.
 - [ ] Memoriale Shoah: rifiniture se necessarie (già pubblicato).
-
+- [~] **Luce degli interni** (tutta in un punto, `lib/rooms.js`): dentro le stanze niente sole diretto né cielo aperto, una luce d’ambiente propria (giorno/notte), lampioni e “lampade dipinte” attenuati; vale per muri, arredi, oggetti e persone, per pixel, quindi senza scatti sulla soglia. Sala Borsa: pareti dipinte tenute al 84% e stanza esclusa dal passaggio che disegna la città. Sottopassi, Alta Velocità e Modernissimo quasi invariati (già a luce propria). Re Enzo è scale e loggia all’aperto: nessuna modifica. Da verificare dall’utente su GPU vera.
+  Stanza nuova: `addLightRoom(toWorld, u0, u1, v0, v1, y0, y1, 'hall'|'cosy'|'shop'|'under', { window })` nel layer.
+  File: `lib/rooms.js`, `lib/rooms-plan.js`, `lib/lights.js`, `layers/sky.js`, `layers/salaborsa.js`, `layers/scuderia.js`, `layers/tobacco.js`, `layers/freud.js`, `layers/unibostore.js`.

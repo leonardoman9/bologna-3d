@@ -1,6 +1,7 @@
 // Tobacconists, rolling and smoking. Twenty small walk-in shops with different interiors around the city,
 // a shop panel for buying tobacco, papers and filters, and an inventory where cigarettes are rolled and smoked.
 import * as THREE from 'three';
+import { addLightRoom } from '../lib/rooms.js';
 import { material, scaleSurfaceUV, packageAtlas, packageGeometry } from '../lib/interior.js';
 import { addRoom, updateRooms, merge, lampLit } from '../lib/openings.js';
 import { shopFront, signTexture } from '../lib/shopfront.js';
@@ -222,6 +223,7 @@ export async function add(ctx) {
     target = g;
 
     // ---- collision: room box with a gap at the doorway, counter, racks; the building wall is opened at the door
+    addLightRoom((lx, lz) => [wallX + lx * c0 + lz * s0, wallZ - lx * s0 + lz * c0], -W / 2 - .1, W / 2 + .1, .03, D + .15, -.3, 3.6, 'cosy', { window: [0, -1] });
     geo.walkIn.push((x, z) => { const dx = x - wallX, dz = z - wallZ, lx = dx * c0 - dz * s0, lz = dx * s0 + dz * c0; return lx > -W / 2 - .1 && lx < W / 2 + .1 && lz > -.05 && lz < D + .15; });
     const wall = (ax, az, bx, bz) => geo.addWall(wp(ax, az), wp(bx, bz));
     wall(-W / 2 - .14, .04, -W / 2 - .14, Z1 + .14); wall(W / 2 + .14, .04, W / 2 + .14, Z1 + .14); wall(-W / 2 - .14, Z1 + .14, W / 2 + .14, Z1 + .14);
