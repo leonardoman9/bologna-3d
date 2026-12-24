@@ -162,6 +162,7 @@ Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/b
 - [ ] **Auto parcheggiate**: spawnarle bene negli stalli lungo la strada, senza compenetrazioni tra auto né con edifici, marciapiedi, pali, fermate, props o altre vetture; rispettare i parcheggi reali e la larghezza della carreggiata.
 - [x] **Auto più resistenti e danno realistico**: danno in base a velocità, massa e zona colpita (`lib/vehicle-damage.js`).
 - [~] **Ferraresi da sistemare**: pubblicati su main prompt generico come le altre auto, ingresso/uscita dal lato guida e sedili dentro la carrozzeria (`layers/traffic.js`, `lib/vehicles.js`, `lib/boarding.js`). **Ancora un po' buggata dopo il primo fix: da rifinire/verificare** (modello, interni, camera/guida, ecc.).
+- [ ] **Bici RideBolo visivamente distinte**: rendere le bici/e-bike RideBolo chiaramente riconoscibili e diverse rispetto alle bici normali (telaio/colore rosso RideBolo, cestino, parafanghi, batteria, adesivi, luci, ecc.) così che si distinguano subito in giro e alle stazioni.
 - [ ] **RideBolo e-bike sparse per la città**: trovare e-bike in giro anche fuori dalle stazioni, in punti casuali (marciapiedi, angoli, vicino ai portici), ma con batteria più scarica (es. 10–45%); prelevabili e restituibili come le altre.
 
 ## Personaggi, fisica e animazioni
