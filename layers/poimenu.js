@@ -27,9 +27,10 @@ const CENTRALE = [
   ['Kiss&Ride e taxi', -50, 122, 1.39, '−7 m', -7.5], ['Sottopassaggio dei binari', -12, 40, -.18, '−4 m', -4.2],
   ['Binari 6 · 7', -30, 62.2, 1.39, 'Bologna Centrale'], ['Piazzale Ovest', -126, -9, 1.39, 'binari 1–7 Ovest'], ['Piazzale Est', 249, 8, -1.75, 'binari 1–4 Est'],
   ['Ingresso AV di via de\' Carracci', -40, 176, 2.96, 'Bolognina'], ['Edicola della Stazione', 50.5, 0, -.18, 'ala est'],
+  ['Atrio Ovest · biglietti, sala d\'attesa, Polfer', -82.5, -20, -.18, 'palazzo ovest'],
 ].map(([name, u, d, yaw, sub, y]) => { const [x, z] = at(u, d); return { name, x, z, yaw, sub, below: y === undefined ? undefined : [u, d, y] }; });
-// the cafés in the two end pavilions of the station
-const STATION_BARS = [['Bar della Stazione (padiglione ovest)', -41.8, -21], ['Caffetteria della Stazione (padiglione est)', 80.3, -21]]
+// the cafés and the burger restaurant in the pavilions of the station
+const STATION_BARS = [['Bar della Stazione (padiglione ovest)', -41.8, -21], ['Caffetteria della Stazione (padiglione est)', 80.3, -21], ['Caffè del Piazzale (Stazione)', -41.8, -60], ['Burger King (Stazione)', 80.6, -61]]
   .map(([name, u, d]) => { const [x, z] = at(u, d); return { name, x, z, yaw: -.18, sub: 'Piazza delle Medaglie d\'Oro' }; });
 const STAZIONI = [
   ['Bologna Centrale (Marconi Express)', 44.5071879, 11.342818], ['Lazzaretto (Marconi Express)', 44.5178846, 11.3178738],
