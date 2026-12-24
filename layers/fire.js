@@ -157,7 +157,7 @@ export async function add(ctx) {
     // people: thrown down near, running further off
     const folk = ctx.people?.list;
     if (folk) for (const p of folk) { const dx = p.x - x, dz = p.z - z; if (Math.abs(dx) > RADIUS || Math.abs(dz) > RADIUS) continue; const d = Math.hypot(dx, dz) || 1, kk = clamp(1 - (d - 2) / (RADIUS - 2), 0, 1); if (kk < .12 || p.hidden || isProtected(p.x, p.z) || blocked(x, z, p.x, p.z)) continue;
-      const s = 3 + 8 * kk; ctx.people.knock(p, dx / d * s, dz / d * s, kk > .6 ? 1 : 0, { h: 1.1, spread: 1.4, base: .7, up: .8 + 2.4 * kk, max: 12 }); stats.people++; }
+      const s = 3 + 8 * kk; ctx.people.knock(p, dx / d * s, dz / d * s, kk > .6 ? 1 : 0, { h: 1.1, spread: 1.4, base: .7, up: .8 + 2.4 * kk, max: 12 }); ctx.people.hurt?.(p, 170 * kk - 10, dx / d, dz / d, 1); stats.people++; }
     ctx.people?.panic?.(x, z, 34, 5);
     // the player on foot
     if (ctx.mode === 'walk' && !indoors()) { const p = ctx.player, dx = p.x - x, dz = p.z - z, d = Math.hypot(dx, dz) || 1, kk = k(d);

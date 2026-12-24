@@ -7,11 +7,14 @@ import { MapView } from '../lib/map-view.js';
 import { Sprites, STREET } from '../lib/map-sprites.js';
 import { enterable } from '../lib/visitabili.js';
 const ZONES = [
-  // [name, x, z, kind, minHeight], most important first
-  ['Centro Storico', 60, 110, 'quartiere', 320], ['Porto-Saragozza', -1500, 250, 'quartiere', 380], ['Santo Stefano', 1250, 1000, 'quartiere', 380],
-  ['San Donato-San Vitale', 2200, -950, 'quartiere', 400], ['Savena', 2700, 1500, 'quartiere', 430], ['Navile', 450, -2350, 'quartiere', 430], ['Borgo Panigale-Reno', -3800, -800, 'quartiere', 470],
-  ['Università', 600, -400, 'zone', 210], ['Fiera', 1550, -1900, 'zone', 300], ['Bolognina', -500, -1150, 'zone', 260],
-  ['Colli', 1000, 2100, 'zone', 420], ['Corticella', 950, -5900, 'zone', 520], ['Barca', -3900, -50, 'zone', 420], ['Mazzini', 2500, 1200, 'zone', 380],
+  // [name, x, z, kind, minHeight], most important first. Quartieri and zones sit at the centre of their official boundaries
+  // (Comune di Bologna open data: quartieri-di-bologna, zone-del-comune-di-bologna, CC BY 4.0)
+  ['Centro Storico', 0, 0, 'quartiere', 320], ['Porto-Saragozza', -2520, 1390, 'quartiere', 380], ['Santo Stefano', -1000, 3890, 'quartiere', 380],
+  ['San Donato-San Vitale', 4080, -1690, 'quartiere', 400], ['Savena', 2760, 2820, 'quartiere', 430], ['Navile', 200, -4100, 'quartiere', 430], ['Borgo Panigale-Reno', -5770, -2740, 'quartiere', 470],
+  ['Università', 610, -510, 'zone', 260], ['Fiera', 1650, -2100, 'zone', 300], ['Bolognina', 290, -2590, 'zone', 260],
+  ['Colli', -1460, 4560, 'zone', 420], ['Corticella', 1960, -4900, 'zone', 520], ['Barca', -4010, -240, 'zone', 420], ['Mazzini', 3770, 1900, 'zone', 380],
+  ['Santa Viola', -3320, -1650, 'zone', 420], ['Saffi', -1790, -1140, 'zone', 380], ['Lame', -1420, -4060, 'zone', 520], ['Murri', 1720, 1510, 'zone', 380],
+  ['San Donato', 3990, -2700, 'zone', 520], ['San Vitale', 4220, -230, 'zone', 520], ['San Ruffillo', 1740, 3750, 'zone', 520], ['Costa Saragozza', -3060, 2310, 'zone', 520], ['Borgo Panigale', -6180, -3130, 'zone', 520],
 ];
 const EVERY = .2, FADE = .2, BAND = 170, RANK_H = [1e9, 1250, 700, 400, 230];
 // Oriented boxes already taken on the screen; hit() is a separating-axis test with a quick first check

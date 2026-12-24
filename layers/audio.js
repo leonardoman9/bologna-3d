@@ -2,20 +2,35 @@
 // Car and bus engines loop a real idle recording and change pitch through simulated gearboxes; scooters and motorbikes
 // have their own layered synth (lib/engine-two.js). The crowd mixes two long recordings.
 import { engineBank, TWO } from '../lib/engine-two.js';
+import { createPropAudio } from '../lib/prop-audio.js';
 const FILES = {
-  hornCar: 'horn-car.mp3', hornCar2: 'horn-car2.mp3', hornBus: 'horn-bus.mp3', hornTram: 'horn-tram.mp3', bell: 'bell-bike.mp3',
+  hornCar: 'horn-car.mp3', hornCar2: 'horn-car2.mp3', hornBus: 'horn-bus.mp3', hornTram: 'horn-tram.mp3', bell: 'bell-bike.mp3', ebikeMotor: 'ebike-motor.mp3',
   crowd1: 'crowd-1.mp3', crowd2: 'crowd-2.mp3',
   engineCar1: 'engine-car-1.mp3', engineCar2: 'engine-car-2.mp3', engineMoto: 'engine-moto.mp3', scooterIdle: 'scooter-idle.mp3', scooterRide: 'scooter-ride.mp3', motoRide: 'moto-ride.mp3', engineBus: 'engine-bus.mp3', tramRun: 'tram-run.mp3',
-  crash1: 'crash-1.mp3', crash2: 'crash-2.mp3', glass: 'glass.mp3', punch: 'punch.mp3', steps: 'steps.mp3', door: 'door.mp3', wood: 'wood.mp3',
+  crash1: 'crash-1.mp3', crash2: 'crash-2.mp3', glass: 'glass.mp3', steps: 'steps.mp3', door: 'door.mp3', wood: 'wood.mp3',
 };
 // Families of takes: one is picked at random each time, never the same twice in a row. A number n means name-1 ... name-n.
 const series = (name, n, from = 1) => Array.from({ length: n - from + 1 }, (_, i) => `${name}-${i + from}`);
 const GROUPS = {
-  punch: ['punch', ...series('punch', 7)], body: series('body', 4),
+  body: series('body', 4),
+  // the fist (lib/punch-hit.js): the air it cuts, somebody's body, and each surface it can meet
+  swing: series('hit-swing', 6), punch: series('hit-flesh', 7), hitBrick: series('hit-brick', 5), hitStone: series('hit-stone', 4), hitWood: series('hit-wood', 5),
+  hitMetal: series('hit-metal', 4), hitCar: series('hit-car', 3), hitGlass: series('hit-glass', 5), hitPlastic: series('hit-plastic', 4), hitTree: series('hit-tree', 4), hitEarth: series('hit-earth', 3),
   screamF: series('scream-f', 6), screamM: series('scream-m', 6), painF: series('pain-f', 6), painM: series('pain-m', 7),
   knock: series('knock', 3), crunch: ['crash1', ...series('crunch', 4)], smash: ['crash2', ...series('smash', 2)], pole: series('pole', 4),
   plastic: series('plastic', 3), wood: ['wood', 'wood-2'], glass: ['glass', ...series('glass', 5, 2)],
+  // Loose props and furniture, by material and event (lib/prop-audio.js)
+  woodHit: series('wood-hit', 4), woodSlide: series('wood-slide', 1), woodRoll: series('wood-roll', 1), woodBreak: series('wood-break', 2),
+  metalHit: series('metal-hit', 4), metalSlide: series('metal-slide', 2), metalRoll: series('metal-roll', 2),
+  plasticHit: series('plastic-hit', 2), plasticDrop: series('plastic-drop', 2), plasticSlide: series('plastic-slide', 1), plasticRoll: series('plastic-roll', 1),
+  ceramicHit: series('ceramic-hit', 2), ceramicBreak: series('ceramic-break', 2), ceramicRoll: series('ceramic-roll', 1),
+  cardHit: series('card-hit', 3), cardSlide: series('card-slide', 2), paper: series('paper-rustle', 1),
+  stoneHit: [...series('stone-hit', 3), 'concreteHit'], stoneRubble: series('stone-rubble', 2), stoneSlide: series('stone-slide', 2),
+  rubberHit: series('rubber-hit', 2), rubberBounce: series('rubber-bounce', 2),
+  clothHit: series('cloth-hit', 1), clothRustle: series('cloth-rustle', 1), clothFlap: series('cloth-flap', 1),
 };
+const PROP_FILE = { concreteHit: 'concrete-hit-1' };
+for (const [k, f] of Object.entries(PROP_FILE)) FILES[k] = `${f}.mp3`;
 for (const list of Object.values(GROUPS)) for (const k of list) FILES[k] ||= `${k}.mp3`;
 // What a knocked over prop is made of, by its type
 const MATERIAL = [[/lamp|pole|post|sign|bollard|signal|umbrella|rack|poster/, 'pole'], [/box|cone|bin/, 'plastic'], [/kiosk|shelter|phone/, 'glass'], [/planter|flower|fountain/, 'knock']];
@@ -127,6 +142,14 @@ export async function add(ctx) {
     stats.played[group] = (stats.played[group] || 0) + 1; stats.last = key;
     return oneShot(key, { ...o, gain: gain * (.85 + Math.random() * .3), rate: rate * (1 + (Math.random() * 2 - 1) * jitter) });
   }
+  // A prop recording, placed at (x, z) and attenuated by distance. Used by lib/prop-audio.js; silent when muted or not started.
+  function propSound(group, x, z, { gain = .5, rate = 1, jitter = .08, filter = null, offset = 0, dur = null } = {}) {
+    if (!init || muted || document.hidden || !GROUPS[group]) return false;
+    const loc = listen(x, z); if (loc.distance > 60) return false;
+    const loud = clamp(gain, 0, 1.5) / (1 + (loc.distance / 10) ** 2);
+    if (loud < .012) return false;
+    return sample(group, { gain: loud, rate, jitter, pan: loc.pan, filter, offset, dur });
+  }
   // A crash: what is heard depends on how hard, against what, and how heavy
   function crash(speed, loud, pan, info) {
     const rate = (info?.mass || 0) > 4000 ? .82 : 1, post = info?.post || info?.kind === 'post';
@@ -201,18 +224,13 @@ export async function add(ctx) {
       const group = MATERIAL.find(m => m[0].test(info?.type || ''))?.[1] || 'wood';
       sample(group, { gain: .5 * loud, jitter: .13, pan }); if (group === 'glass') sample('knock', { gain: .35 * loud, pan }); return;
     }
-    if (kind === 'punch') { sample('punch', { gain: .65 * loud, pan }); sample('body', { gain: .25 * loud, pan }); return; }
+    if (kind === 'punch') { sample('punch', { gain: .7 * loud, pan }); return; }
     if (kind === 'body') { sample('body', { gain: .8 * loud, pan }); return; }
     if (kind === 'step') {
       const buf = buffers.steps; if (buf) { const off = .1 + Math.random() * Math.max(.05, buf.duration - .45); oneShot('steps', { gain: (intensity || .5) * .5, rate: .88 + Math.random() * .22, offset: off, dur: .24 + Math.random() * .07, pan: 0, filter: { type: 'lowpass', freq: 1700 + Math.random() * 500, q: .4 } }); return; }
     }
     if (kind === 'door') { if (oneShot('door', { gain: .3 * loud, rate: .95 + Math.random() * .1, pan, dur: .72 })) return; }
-    if (kind === 'swing') {
-      // The punch whoosh is too soft and short to need a sample: filtered noise is enough.
-      const source = ac.createBufferSource(), filter = ac.createBiquadFilter(), gain = ac.createGain(), p = ac.createStereoPanner();
-      source.buffer = white; filter.type = 'bandpass'; filter.frequency.value = 1100; filter.Q.value = 1.2; p.pan.value = pan; gain.gain.setValueAtTime(.0001, now); gain.gain.exponentialRampToValueAtTime(.09 * loud, now + .02); gain.gain.exponentialRampToValueAtTime(.0001, now + .17);
-      source.connect(filter).connect(gain).connect(p).connect(master); source.start(now, Math.random() * 2, .2); source.stop(now + .2); return;
-    }
+    if (kind === 'swing') { sample('swing', { gain: .2 * loud, jitter: .12, pan }); return; }
   }
   function engineKey(m) {
     const ref = m.ref === 'player' ? ctx.traffic?.driving.v : m.ref;
@@ -249,6 +267,19 @@ export async function add(ctx) {
     smooth(v.pan.pan, listen(q.m.x, q.m.z).pan, ac, .12);
   }
   function stopTwo(v) { v.two?.stop(); v.two = null; }
+  // The electric bicycle: a recording of one under way (hub motor, chain, tyres), looped; faster and louder with speed,
+  // silent standing still or with a flat battery
+  const electric = m => (m.ref === 'player' ? m.veh : m.ref)?.t?.n === 'ebike' && (m.ref === 'player' ? m.veh : m.ref).battery !== 0;
+  function motor(v, q) {
+    if (!v.motor) {
+      if (!q || !buffers.ebikeMotor) return;
+      const src = ac.createBufferSource(), gain = ac.createGain(); src.buffer = buffers.ebikeMotor; src.loop = true; src.loopStart = .1; src.loopEnd = src.buffer.duration - .1;
+      gain.gain.value = 0; src.connect(gain).connect(v.pan); src.start(0, .1 + Math.random() * 5); v.motor = { src, gain };
+    }
+    const sp = q ? q.speed : 0;
+    smooth(v.motor.src.playbackRate, clamp(.7 + sp * .07, .7, 1.45), ac, .2);
+    smooth(v.motor.gain.gain, q ? .8 * clamp((sp - .4) / 2.5, 0, 1) / (1 + (q.distance / 8) ** 2) : 0, ac, .12);
+  }
   function refresh() {
     if (!init || !ac) return;
     const c = ctx.camera.position, foot = ctx.mode === 'walk' && !ctx.driver, t = ac.currentTime;
@@ -265,13 +296,14 @@ export async function add(ctx) {
     candidates.sort((a, b) => a.distance - b.distance); candidates.length = Math.min(candidates.length, voices.length);
     for (const v of voices) {
       let q = candidates.find(q => q.m === v.mover && !q.used);
-      if (q) q.used = true; else { v.mover = null; stopTwo(v); smooth(v.gain.gain, 0, ac, .16); smooth(v.roadGain.gain, 0, ac, .2); }
+      if (q) q.used = true; else { v.mover = null; stopTwo(v); motor(v, null); smooth(v.gain.gain, 0, ac, .16); smooth(v.roadGain.gain, 0, ac, .2); }
     }
     for (const q of candidates) if (!q.used) { const v = voices.find(v => !v.mover); if (!v) break; v.mover = q.m; q.used = true; v.prevSpeed = q.speed; }
     for (const v of voices) {
       if (!v.mover) continue;
       const q = candidates.find(q => q.m === v.mover); if (!q) continue;
       const key = engineKey(q.m), spec = ENGINE[key] || ENGINE.hatch, bike = key === 'bike' || key === 'ebike', tram = key === 'tram';
+      motor(v, bike && electric(q.m) ? q : null);
       if (key === 'scooter' || key === 'moto') { twoWheeler(v, q, key, t); continue; }
       if (v.two) stopTwo(v);
       if (bike) { smooth(v.pan.pan,listen(q.m.x,q.m.z).pan,ac,.12); setEngineBuffer(v, null); smooth(v.gain.gain, 0, ac, .12); smooth(v.roadGain.gain, .55 * clamp(q.speed / 6, 0, 1) / (1 + (q.distance / 7) ** 2), ac, .2); smooth(v.roadFilter.frequency, 950 + q.speed * 55, ac, .2); continue; }
@@ -310,7 +342,7 @@ export async function add(ctx) {
       smooth(crowdA.f.frequency, 1550 + 450 * Math.sin(t * .071), ac, .4); smooth(crowdB.f.frequency, 1700 + 420 * Math.sin(t * .057 + 2), ac, .4);
       smooth(crowdA.s.playbackRate, .96 + .035 * Math.sin(t * .023 + 1), ac, .5); smooth(crowdB.s.playbackRate, .97 + .035 * Math.sin(t * .019 + 3), ac, .5);
     }
-    smooth(wind.gain.gain, clamp((c.y - 8) / 180 + ctx.player.speed / 65, 0, .3) * .12, ac, .4);
+    smooth(wind.gain.gain, ctx.falling ? Math.min(.22, ctx.falling / 160) : clamp((c.y - 8) / 180 + ctx.player.speed / 65, 0, .3) * .12, ac, ctx.falling ? .1 : .4);
   }
   function speakerBeat(sp) { if (!init || muted || document.hidden) return; const loc = listen(sp.x, sp.z); if (loc.distance > 58) return; const loud = Math.max(0, 1 - loc.distance / 58), now = ac.currentTime, pan = ac.createStereoPanner(); pan.pan.value = loc.pan; pan.connect(master);
     const o = ac.createOscillator(), og = ac.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(105, now); o.frequency.exponentialRampToValueAtTime(44, now + .16); og.gain.setValueAtTime(.0001, now); og.gain.exponentialRampToValueAtTime(.32 * loud * loud, now + .012); og.gain.exponentialRampToValueAtTime(.0001, now + .24); o.connect(og).connect(pan); o.start(now); o.stop(now + .26);
@@ -320,9 +352,35 @@ export async function add(ctx) {
     let kind = e.by === 'player' ? (ctx.traffic?.driving.v?.t?.kind || (ctx.transit?.driving ? (ctx.transit.driving.r.type.tram ? 'tram' : 'bus') : 'car')) : (e.by?.t?.kind || e.by?.kind || 'bus');
     if (kind === 'bike') return 'bike'; if (kind === 'tram') return 'tram'; if (e.by === 'player' && ctx.traffic?.driving.v?.t?.n === 'coach') return 'bus'; if (/bus|artic|trolley|lorry/.test(kind)) return 'bus'; if (kind === 'van') return 'van'; return 'car';
   }
-  ctx.bus.on('horn', e => { const k = hornKind(e); pulse(k === 'bike' ? 'bell' : k === 'tram' ? 'hornTram' : k === 'bus' ? 'hornBus' : k === 'van' ? 'hornCar2' : 'hornCar', .85, e); });
+  // The player's horn: a loop for as long as it is held. The player's own 'horn' events are only for those who hear it.
+  const HORNS = { bike: ['bell', .42], tram: ['hornTram', .46], bus: ['hornBus', .55], van: ['hornCar2', .42], car: ['hornCar', .46] };
+  const loops = {}; let held = null;
+  // The steady middle of a horn take, its end crossfaded into what precedes its start: no click and no gap at the seam. A bell just rings again.
+  function sustain(key) {
+    if (key === 'bell') return buffers.bell; if (loops[key]) return loops[key];
+    const b = buffers[key], d = b.getChannelData(0), sr = b.sampleRate, w = Math.round(sr * .01), rms = [];
+    for (let i = 0; i + w <= d.length; i += w) { let q = 0; for (let j = i; j < i + w; j++) q += d[j] * d[j]; rms.push(Math.sqrt(q / w)); }
+    const top = Math.max(...rms); let from = 0, len = 0;
+    for (let i = 0, s = 0; i < rms.length; i++) { if (rms[i] < top * .3) s = i + 1; else if (i - s + 1 > len) { len = i - s + 1; from = s; } }
+    const fade = Math.round(Math.min(len * w * .25, sr * .05)), a = from * w + fade; let n = len * w - fade, best = -Infinity;
+    for (let m = n, low = Math.max(fade, n - Math.round(sr * .03)); m >= low; m--) { let xy = 0, yy = 1e-9; for (let j = 0; j < fade; j += 2) { const y = d[a + m - fade + j]; xy += d[a - fade + j] * y; yy += y * y; } const c = xy / Math.sqrt(yy); if (c > best) { best = c; n = m; } }      // the two ends in phase
+    const out = ac.createBuffer(b.numberOfChannels, n, sr);
+    for (let c = 0; c < b.numberOfChannels; c++) { const x = b.getChannelData(c), o = out.getChannelData(c); o.set(x.subarray(a, a + n)); for (let j = 0; j < fade; j++) { const t = (j + 1) / fade; o[n - fade + j] = o[n - fade + j] * (1 - t) + x[a - fade + j] * t; } }
+    // even out the loudness inside the loop, or its swell would pulse at every turn
+    for (let c = 0; c < out.numberOfChannels; c++) { const o = out.getChannelData(c), r = []; for (let i = 0; i < n; i += w) { let q = 0; const m = Math.min(w, n - i); for (let j = i; j < i + m; j++) q += o[j] * o[j]; r.push(Math.sqrt(q / m)); } const mean = r.reduce((x, y) => x + y, 0) / r.length, k = r.map(x => clamp(mean / (x || mean), .5, 2)); for (let j = 0; j < n; j++) { const u = j / w - .5, i = Math.floor(u), f = u - i, at = v => k[(v + k.length) % k.length]; o[j] = clamp(o[j] * (at(i) * (1 - f) + at(i + 1) * f), -1, 1); } }
+    return loops[key] = out;
+  }
+  ctx.bus.on('hornhold', e => {
+    if (!e.on) { if (!held) return; const { s, g } = held, t = ac.currentTime; held = null; g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t); g.gain.linearRampToValueAtTime(0, t + .05); s.stop(t + .06); return; }
+    if (!init || muted || document.hidden) return;
+    const loc = listen(e.x, e.z), [key, level] = HORNS[hornKind({ by: 'player' })], peak = level * .85 / (1 + (loc.distance / 10) ** 2);
+    if (held) { smooth(held.g.gain, peak, ac, .08); smooth(held.p.pan, loc.pan, ac, .08); return; }
+    if (!buffers[key]) return;
+    const s = ac.createBufferSource(), g = ac.createGain(), p = ac.createStereoPanner(), t = ac.currentTime; s.buffer = sustain(key); s.loop = true; p.pan.value = loc.pan; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(peak, t + .015); s.connect(g).connect(p).connect(master); s.start(t); held = { s, g, p };
+  });
+  ctx.bus.on('horn', e => { if (e.by === 'player') return; const k = hornKind(e); pulse(k === 'bike' ? 'bell' : k === 'tram' ? 'hornTram' : k === 'bus' ? 'hornBus' : k === 'van' ? 'hornCar2' : 'hornCar', .85, e); });
   let lastProp = -1;
-  ctx.bus.on('propbreak', e => { if (!ac || ac.currentTime - lastProp < .07) return; lastProp = ac.currentTime; pulse('prop', Math.min(1, e.speed / 8), e, e); });
+  ctx.bus.on('propbreak', e => { if (!ac || muted || document.hidden) return; if (ctx.propAudio) { ctx.propAudio.knock(e); return; } if (ac.currentTime - lastProp < .07) return; lastProp = ac.currentTime; pulse('prop', Math.min(1, e.speed / 8), e, e); });
   ctx.bus.on('crash', e => { if (!ac || ac.currentTime - lastCrash < .12) return; lastCrash = ac.currentTime; pulse('crash', Math.min(1, (e.speed || e.v || 5) / 10), e, e); });
   // Somebody knocked down: the blow (unless a punch or a bumper has just sounded it) and then the cry. The event is read
   // now, the sound made just after, once whoever caused it has had its say.
@@ -366,7 +424,8 @@ export async function add(ctx) {
     m.tick = () => { if (!m.on) return 0; if (!el) begin(); if (!el || !ac) return 0; const L = listen(x, z), d = L.distance, near = Math.max(0, 1 - d/reach), k = ac.currentTime; if (!el.paused && el.currentTime > 0) since = now() - el.currentTime; else if (el.src && el.paused && !el.ended && !el.error && !document.hidden) el.play().catch(() => {}); gain.gain.setTargetAtTime(near*near*.95/(1 + (d/38)**2), k, .15); lp.frequency.setTargetAtTime(d < 18 ? 18000 : Math.max(170, 18000*Math.exp(-(d-18)/14)), k, .15); pan.pan.setTargetAtTime(L.pan*Math.min(1, d/12), k, .1); an.getByteFrequencyData(bins); return (bins[1]+bins[2])/510; };
     return m;
   }
-  ctx.audio = { sip, music, play: pulse, get engines() { return voices.filter(v => v.two).map(v => ({ kind: v.two.kind, player: v.mover?.ref === 'player', ...v.two.state, doppler: v.doppler, pops: v.two.pops, gain: v.gain.gain.value, levels: v.two.levels })); }, get context() { return ac; }, get output() { return master; }, get enabled() { return !muted; }, get state() { return ac?.state || 'waiting'; }, get loaded() { return Object.keys(buffers).length; }, files: FILES, stats };
+  ctx.audio = { sip, music, play: pulse, prop: propSound, get engines() { return voices.filter(v => v.two).map(v => ({ kind: v.two.kind, player: v.mover?.ref === 'player', ...v.two.state, doppler: v.doppler, pops: v.two.pops, gain: v.gain.gain.value, levels: v.two.levels })); }, get context() { return ac; }, get output() { return master; }, get enabled() { return !muted; }, get state() { return ac?.state || 'waiting'; }, get loaded() { return Object.keys(buffers).length; }, files: FILES, stats };
+  ctx.propAudio ||= createPropAudio(ctx);
   let beatT = 0, noteI = 0; const NOTES = [196, 220, 247, 294, 262, 220, 175, 196];
   return dt => {
     if (!init || muted || document.hidden || ac.state !== 'running') return;
