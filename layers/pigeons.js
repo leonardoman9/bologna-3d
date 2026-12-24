@@ -371,37 +371,28 @@ export async function add(ctx) {
     }
   }
 
-  // ---- sounds: tiny synthesised wing flutter and coo (no samples, only when the audio layer is running)
-  let ac = null, noiseBuf = null, lastFlap = 0, lastCoo = 0;
+  // ---- sounds: real recordings (sounds/CREDITS.txt), loaded once the audio layer is running
+  let ac = null, lastFlap = 0, lastCoo = 0; const clips = {};
   function initAudio() {
     if (ac) return; const a = ctx.audio;
     if (!a?.context || a.state !== 'running' || !a.enabled || !a.output) return;
-    try {
-      ac = a.context;
-      noiseBuf = ac.createBuffer(1, Math.floor(ac.sampleRate * .3), ac.sampleRate);
-      const d = noiseBuf.getChannelData(0);
-      for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
-    } catch { ac = null; }
+    ac = a.context;
+    for (const k of ['wings', 'coo-1', 'coo-2', 'coo-3']) fetch(`sounds/pigeon-${k}.mp3`).then(r => r.ok ? r.arrayBuffer() : Promise.reject(r.status)).then(d => ac.decodeAudioData(d)).then(d => { clips[k] = d; }).catch(e => console.warn('pigeon sound', k, e));
+  }
+  function playClip(k, gain, rate) {
+    const buf = clips[k]; if (!buf) return;
+    const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = buf; s.playbackRate.value = rate; g.gain.value = gain;
+    s.connect(g).connect(ctx.audio.output); s.start();
   }
   function flapSfx(x, z, vol) {
-    if (!ac || !noiseBuf || vol <= .02) return;
-    const t = ac.currentTime; if (t - lastFlap < .1) return; lastFlap = t;
-    try {
-      const s = ac.createBufferSource(); s.buffer = noiseBuf;
-      const f = ac.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 720 + Math.random() * 380; f.Q.value = .8;
-      const g = ac.createGain(); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.14 * vol, t + .025); g.gain.exponentialRampToValueAtTime(.0001, t + .25);
-      s.connect(f).connect(g).connect(ctx.audio.output); s.start(t, 0, .27);
-    } catch {}
+    if (!ac || vol <= .02) return;
+    const t = ac.currentTime; if (t - lastFlap < .22) return; lastFlap = t;
+    playClip('wings', .55 * vol, .9 + Math.random() * .25);
   }
   function cooSfx(vol) {
     if (!ac || vol <= .03) return;
     const t = ac.currentTime; if (t - lastCoo < 2.4) return; lastCoo = t;
-    try {
-      const o = ac.createOscillator(), g = ac.createGain(); o.type = 'sine';
-      o.frequency.setValueAtTime(325 + Math.random() * 40, t); o.frequency.linearRampToValueAtTime(280, t + .16); o.frequency.linearRampToValueAtTime(315, t + .36);
-      g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.032 * vol, t + .06); g.gain.exponentialRampToValueAtTime(.0001, t + .4);
-      o.connect(g).connect(ctx.audio.output); o.start(t); o.stop(t + .42);
-    } catch {}
+    playClip(`coo-${1 + Math.floor(Math.random() * 3)}`, .5 * vol, .94 + Math.random() * .12);
   }
   const nearVol = (x, z, reach = 28) => { const d = Math.hypot(x - ctx.player.x, z - ctx.player.z); return d < reach ? 1 - d / reach : 0; };
 

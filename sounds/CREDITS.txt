@@ -184,3 +184,7 @@ hit-tree-4.mp3: "tree 03.wav" by denalwa  https://freesound.org/s/57927/
 hit-earth-1.mp3: "Single Rock hit Dirt.wav" by worthahep88  https://freesound.org/s/319222/
 hit-earth-2.mp3: "BODY FALL - V HVY - DIRT" by leonelmail  https://freesound.org/s/504626/
 hit-earth-3.mp3: "Thud.ogg" by egomassive  https://freesound.org/s/536766/
+ebike-motor.mp3: "Cargo bike drive turn clean-constant" by Eelke (CC BY 4.0, cut and made louder)  https://freesound.org/s/523605/
+pigeon-coo-1.mp3, pigeon-coo-2.mp3: "Domestic Dove Coo" by haulaway (CC0)  https://freesound.org/s/735366/
+pigeon-coo-3.mp3: "Pigeon cooing" by Fsu2001 (CC0)  https://freesound.org/s/795558/
+pigeon-wings.mp3: "Beating wings of a pigeon" by gerardcatala (CC0)  https://freesound.org/s/153277/
