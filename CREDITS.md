@@ -28,3 +28,7 @@
   - `sounds/moto-ride-5.mp3`: “Motorcycle riding on Plymouth st.” di j.choi03, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), https://freesound.org/s/868514/
   - `sounds/busk-violin-2.mp3`: “street violinist Rade Jovanovic Vrcinac.wav” di Tomlija, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), https://freesound.org/s/98263/
   - `sounds/busk-violin-4.mp3`: “26.07.19- Street Ambiance - Street Violinist, Traffic, Birdsongs, and Pedestrians” di Valerie-Vivegnis, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), https://freesound.org/s/864399/
+
+## Car models (models/)
+
+CC BY 4.0, via Objaverse: "Fiat Panda 1984" by Bratva02 and "Dacia Duster Low Poly" by solidmodelsproject (Sketchfab). Links and changes in models/CREDITS.txt.
