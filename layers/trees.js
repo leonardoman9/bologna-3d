@@ -46,6 +46,38 @@ function tree(name, hero) {
       nrm.y += .22; nrm.normalize(); const up = (p[1]-base)/(2*ry), b = .62+.5*up+.24*(h(i, 7, 2)-.5); G.card(p, [nrm.x, nrm.y, nrm.z], size, [b, b, b*.92], i, .5+.8*h(i, 5, 5)); } }
   return G.done();
 }
+// The same tree taken apart, for layers/felling.js. Trunk between two heights (model units), with a splintered end where broken
+const BARK = name => name === 'plane' ? [.40, .37, .28] : name === 'umbrella' ? [.30, .17, .10] : name === 'column' ? [.24, .20, .15] : [.17, .125, .085], WOOD = [.66, .48, .27], HEART = [.45, .29, .15];
+const forkOf = name => { const [cy, , ry] = SHAPE[name]; return name === 'column' || name === 'cone' ? cy + ry*.3 : cy - ry + ry*.35; };
+function stem(name, y0, y1, jag = 0) {       // jag: 1 broken at the top, -1 broken at the bottom, 2 both
+  const tr = SHAPE[name][3], fork = forkOf(name), G = new Geo3(), bark = BARK(name), radius = y => y < .5 ? tr*(1.45 - .86*y) : tr*(1.02 - .30*Math.min(1, (y - .5)/(fork - .5)));
+  const ys = [y0, ...(y0 < .5 && y1 > .5 ? [.5] : []), y1]; for (let i = 1; i < ys.length; i++) G.limb([0, ys[i-1], 0], [0, ys[i], 0], radius(ys[i-1]), radius(ys[i]), 9, bark);
+  for (const [y, dir] of [[y1, 1], [y0, -1]]) { const broken = jag === dir || jag === 2; if (!broken && y <= 0) continue; const R = radius(y), N = 9, ring = i => { const a = i/N*Math.PI*2; return [Math.cos(a)*R, y, -Math.sin(a)*R]; };
+    for (let i = 0; i < N; i++) { const A = ring(i), B = ring(i+1), up = broken ? (.35 + 1.5*h(i, y*7, 3))*R*dir : 0, M = [(A[0]+B[0])*.36, y + up, (A[2]+B[2])*.36];
+      if (broken) { const s = G.t.length; G.v(A, [A[0]/R, .2, A[2]/R], WOOD, 1, i/N); G.v(B, [B[0]/R, .2, B[2]/R], WOOD, 1, (i+1)/N); G.v(M, [M[0]/R, .4*dir, M[2]/R], WOOD, 1, i/N); G.i.push(s, s+1, s+2, s+1, s, s+2); }      // splinters, seen from both sides
+      const s = G.t.length; G.v([0, y + (broken ? R*.25*dir : 0), 0], [0, dir, 0], HEART, 1); G.v(A, [0, dir, 0], broken ? WOOD : HEART, 1); G.v(B, [0, dir, 0], broken ? WOOD : HEART, 1); dir > 0 ? G.i.push(s, s+1, s+2) : G.i.push(s, s+2, s+1); } }
+  return G.done();
+}
+// The boughs: each lump of the crown (or tier of a conifer) with its limb and its leaves. {g, x, y, z (middle), rx, ry, from (where it leaves the trunk)}
+function boughs(name, fallen) {      // fallen: the leafy mass is crushed smaller and shows more of its leaves
+  const [cy, r, ry, tr] = SHAPE[name], out = [], bark = BARK(name), base = cy - ry, fork = forkOf(name), count = { broad: 118, plane: 128, small: 52, column: 96, cone: 84, umbrella: 96 }[name], L = LUMPS[name], n = name === 'cone' ? 6 : L.length;
+  for (let k = 0; k < n; k++) {
+    const G = new Geo3(); let at, rx, hy, from;
+    if (name === 'cone') { const f = k/n, y = cy - ry*.78 + 2*ry*.86*f, R = r*(1 - f*.86), H = 2*ry/n*1.35, sides = 11, s = G.t.length, a0 = k*.7, dark = .52 + .5*f; G.v([0, y+H*.8, 0], [0, 1, 0], [dark+.2, dark+.2, dark+.18], 0);
+      for (let j = 0; j <= sides; j++) { const A = a0 + (j%sides)/sides*6.2832, q = R*(.8 + .34*h(j%sides, k, 3)); G.v([Math.cos(A)*q, y - H*.22*h(j%sides, k, 5), Math.sin(A)*q], [Math.cos(A)*.8, .55, Math.sin(A)*.8], [dark, dark, dark], 0); }
+      for (let j = 0; j < sides; j++) G.i.push(s, s+j+2, s+j+1); for (let j = 0; j < sides-2; j++) G.i.push(s+1, s+j+2, s+j+3); at = [0, y + H*.2, 0]; rx = R; hy = H/2; from = [0, y, 0]; }
+    else { const [x, y, z, q] = L[k]; at = [x*r, cy + y*ry, z*r]; rx = r*q*.74; hy = ry*q*.74; from = [0, Math.min(fork, at[1] - hy*.5), 0];
+      G.limb(from, at, tr*(k ? .5 : .7), tr*.14, 5, bark); G.lump(at, [r*q, ry*q, r*q], cy, ry, 1, q*7 + x, fallen ? .5 : .74); }
+    const total = fallen ? count*2 : count;
+    for (let i = 0; i < total; i++) {
+      const a = i*2.39996, u = 1 - 2*(i+.5)/total, s = Math.sqrt(1 - u*u); let p, nrm, size = r*(name === 'column' ? .52 : name === 'cone' ? .30 : .34)*(.8 + .4*h(i, 1, 1));
+      if (name === 'cone') { const f = (i+.5)/total; if (Math.min(n-1, Math.floor(f*n)) !== k) continue; const R = r*(1 - f*.86)*(.72 + .35*h(i, 3, 3)); p = [Math.cos(a)*R, cy - ry*.86 + 2*ry*.9*f, Math.sin(a)*R]; nrm = new THREE.Vector3(Math.cos(a), .5, Math.sin(a)); size *= 1.2 - f*.5; }
+      else { if (i % L.length !== k) continue; const [lx, ly, lz, q] = L[k], d = [Math.cos(a)*s, u, Math.sin(a)*s]; p = [(lx + d[0]*q*.95)*r, cy + (ly + d[1]*q*.95)*ry, (lz + d[2]*q*.95)*r]; nrm = new THREE.Vector3(p[0]/r, (p[1]-cy)/ry*.85, p[2]/r); if (nrm.length() < .55) continue; }
+      nrm.y += .22; nrm.normalize(); const up = (p[1] - base)/(2*ry), b = .62 + .5*up + .24*(h(i, 7, 2) - .5); G.card(p, [nrm.x, nrm.y, nrm.z], size, [b, b, b*.92], i, .5 + .8*h(i, 5, 5)); }
+    out.push({ g: G.done(), x: at[0], y: at[1], z: at[2], rx, ry: hy, from });
+  }
+  return out;
+}
 function leafTexture() {                      // a spray of small leaves on a clear background
   const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'); let s = 5; const rnd = () => (s = s*16807 % 2147483647) / 2147483647;
   g.fillStyle = 'rgba(120,120,120,0.004)'; g.fillRect(0, 0, 256, 256);
@@ -84,29 +116,50 @@ export async function add(ctx) {
   // ctx.treeTune(x, z), if a layer sets it: { y, h } or null. y: level of a terrace the tree stands on, instead of the ground; h: surveyed height in metres
   const tune = (a, b) => ctx.treeTune?.(a/10, b/10), raised = (g, l) => { if (!l.some(v => v)) return g; const q = g.clone(); q.setAttribute('aGround', new THREE.InstancedBufferAttribute(new Float32Array(l), 1)); return q; };
   function setup(sp, a, b) { const K = KIND[sp] || KIND[0], T = tune(a, b), S = SHAPE[K[0]], k = T?.h ? T.h/(S[0]+S[2])*(.88+h(a, b, 1)*.24) : (.8+h(a, b, 1)*.42)*K[1]; lifted = T?.y ? 4096+T.y : 0; o.rotation.set(0, h(a, b, 2)*6.28, 0); o.scale.set(k, k*(.94+h(a, b, 3)*.2), k); col.setHSL(K[2]+(h(a, b, 4)-.5)*K[5]*2, K[3]*(.88+h(a, b, 5)*.24), K[4]*(.85+h(a, b, 6)*.32)); return K[0]; }
+  const id = (a, b) => (a+500000)*1000000 + (b+500000), dead = new Set(), midAt = new Map(), none = new THREE.Matrix4().makeScale(0, 0, 0);      // trees that were broken: layers/felling.js draws them
   const speciesAt = (s, i, a, b) => s ? s.charCodeAt(i) - 48 : Math.floor(h(a, b, 9)*4);
   const cells = new Map();                    // 40 m cells of trees in the detailed tiles, for the hero version
   function* near(t, g, e) {
-    const n = t.t.length/2; if (!n) return; let key; for (const [k, v] of ctx.tiles.subs) if (v === t) key = k; const S = species[key], by = {}, mine = new Map();
+    const n = t.t.length/2; if (!n) return; const mids = []; let key; for (const [k, v] of ctx.tiles.subs) if (v === t) key = k; const S = species[key], by = {}, mine = new Map();
     for (let i = 0; i < n; i++) { const x = t.t[2*i], z = t.t[2*i+1], a = Math.round(x*10), b = Math.round(z*10), sp = speciesAt(S, i, a, b), c = Math.floor(x/40)*4096+Math.floor(z/40); (by[KIND[sp]?.[0] || 'broad'] ||= []).push(x, z, sp); mine.get(c)?.push(x, z, sp) || mine.set(c, [x, z, sp]); if (i % 400 === 399) yield; }
-    for (const [c, l] of mine) (cells.get(c) || cells.set(c, []).get(c)).push(l); const off = e.off; e.off = () => { off?.(); for (const [c, l] of mine) { const q = cells.get(c); q.splice(q.indexOf(l), 1); if (!q.length) cells.delete(c); } }; stale = true;
-    for (const name in by) { const l = by[name], up = []; for (let i = 0; i < l.length; i += 3) { const T = tune(Math.round(l[i]*10), Math.round(l[i+1]*10)); up.push(T?.y ? 4096+T.y : 0); } const M = new THREE.InstancedMesh(raised(mid[name], up), midM, l.length/3); for (let i = 0; i < l.length; i += 3) { setup(l[i+2], Math.round(l[i]*10), Math.round(l[i+1]*10)); o.position.set(l[i], 0, l[i+1]); o.updateMatrix(); M.setMatrixAt(i/3, o.matrix); M.setColorAt(i/3, col); if (i % 450 === 447) yield; } M.castShadow = M.receiveShadow = true; M.computeBoundingSphere(); g.add(M); yield; }
+    for (const [c, l] of mine) (cells.get(c) || cells.set(c, []).get(c)).push(l); const off = e.off; e.off = () => { off?.(); for (const [q, M] of mids) if (midAt.get(q)?.[0] === M) midAt.delete(q); for (const [c, l] of mine) { const q = cells.get(c); q.splice(q.indexOf(l), 1); if (!q.length) cells.delete(c); } }; stale = true;
+    for (const name in by) { const l = by[name], up = []; for (let i = 0; i < l.length; i += 3) { const T = tune(Math.round(l[i]*10), Math.round(l[i+1]*10)); up.push(T?.y ? 4096+T.y : 0); } const M = new THREE.InstancedMesh(raised(mid[name], up), midM, l.length/3); for (let i = 0; i < l.length; i += 3) { setup(l[i+2], Math.round(l[i]*10), Math.round(l[i+1]*10)); o.position.set(l[i], 0, l[i+1]); o.updateMatrix(); const q = id(Math.round(l[i]*10), Math.round(l[i+1]*10)); M.setMatrixAt(i/3, dead.has(q) ? none : o.matrix); M.setColorAt(i/3, col); midAt.set(q, [M, i/3]); mids.push([q, M]); if (i % 450 === 447) yield; } M.castShadow = M.receiveShadow = true; M.computeBoundingSphere(); g.add(M); yield; }
   }
   function* far(t, g) {
     const n = t.t.length/2; if (!n) return; const S = species[g.userData.k], X = g.position.x, Z = g.position.z, up = Array.from({ length: n }, (_, i) => { const T = tune(Math.round((t.t[2*i]*.1+X)*10), Math.round((t.t[2*i+1]*.1+Z)*10)); return T?.y ? 4096+T.y : 0; }), M = new THREE.InstancedMesh(raised(farTree, up), farM, n);
-    for (let i = 0; i < n; i++) { const x = t.t[2*i]*.1, z = t.t[2*i+1]*.1, a = Math.round((x+X)*10), b = Math.round((z+Z)*10), q = SHAPE[setup(speciesAt(S, i, a, b), a, b)]; o.position.set(x, q[0]*o.scale.y, z); o.scale.set(o.scale.x*q[1], o.scale.y*q[2], o.scale.z*q[1]); o.updateMatrix(); M.setMatrixAt(i, o.matrix); M.setColorAt(i, col); if (i % 300 === 299) yield; }
-    M.computeBoundingSphere(); g.add(M); M.userData.tree = true; (ctx.farTrees ||= []).push(M); yield;
+    for (let i = 0; i < n; i++) { const x = t.t[2*i]*.1, z = t.t[2*i+1]*.1, a = Math.round((x+X)*10), b = Math.round((z+Z)*10), q = SHAPE[setup(speciesAt(S, i, a, b), a, b)]; o.position.set(x, q[0]*o.scale.y, z); o.scale.set(o.scale.x*q[1], o.scale.y*q[2], o.scale.z*q[1]); o.updateMatrix(); M.setMatrixAt(i, dead.has(id(a, b)) ? none : o.matrix); M.setColorAt(i, col); if (i % 300 === 299) yield; }
+    M.computeBoundingSphere(); g.add(M); M.userData.tree = true; M.userData.src = { t: t.t, X, Z }; (ctx.farTrees ||= []).push(M); yield;
   }
   ctx.detail.push(near); ctx.far.push(far);
   // ---- hero trees: the nearest ones, refilled when the player has moved a little
   const CAP = 150, pool = {}; let stale = true, hx = 1e9, hz = 1e9; const found = [];
   for (const n of NAMES) { const M = pool[n] = new THREE.InstancedMesh(best[n] = tree(n, true), heroM, CAP); best[n].setAttribute('aGround', new THREE.InstancedBufferAttribute(new Float32Array(CAP), 1)); M.count = 0; M.setColorAt(0, col); M.instanceColor.setUsage(THREE.DynamicDrawUsage); M.instanceMatrix.setUsage(THREE.DynamicDrawUsage); M.frustumCulled = false; M.receiveShadow = true; M.castShadow = false; ctx.scene.add(M); }
   function refill(x, z, R, cap) {
-    let n = 0; for (let i = Math.floor((x-R)/40); i <= Math.floor((x+R)/40); i++) for (let j = Math.floor((z-R)/40); j <= Math.floor((z+R)/40); j++) for (const l of cells.get(i*4096+j) || []) for (let q = 0; q < l.length; q += 3) { const d = Math.hypot(l[q]-x, l[q+1]-z); if (d < R) { const f = found[n] ||= { x: 0, z: 0, s: 0, d: 0 }; f.x = l[q]; f.z = l[q+1]; f.s = l[q+2]; f.d = d; n++; } }
+    let n = 0; for (let i = Math.floor((x-R)/40); i <= Math.floor((x+R)/40); i++) for (let j = Math.floor((z-R)/40); j <= Math.floor((z+R)/40); j++) for (const l of cells.get(i*4096+j) || []) for (let q = 0; q < l.length; q += 3) { const d = Math.hypot(l[q]-x, l[q+1]-z); if (d < R && !(dead.size && dead.has(id(Math.round(l[q]*10), Math.round(l[q+1]*10))))) { const f = found[n] ||= { x: 0, z: 0, s: 0, d: 0 }; f.x = l[q]; f.z = l[q+1]; f.s = l[q+2]; f.d = d; n++; } }
     for (let i = n; i < found.length; i++) found[i].d = 1e9; found.sort((a, b) => a.d-b.d); if (n > cap) { R = found[cap].d; n = cap; } for (const k of NAMES) pool[k].count = 0;
     for (let i = 0; i < n; i++) { const f = found[i], M = pool[setup(f.s, Math.round(f.x*10), Math.round(f.z*10))]; M.geometry.attributes.aGround.array[M.count] = lifted; o.position.set(f.x, 0, f.z); o.updateMatrix(); M.setMatrixAt(M.count, o.matrix); M.setColorAt(M.count++, col); }
     for (const k of NAMES) { const M = pool[k]; M.visible = M.count > 0; M.instanceMatrix.needsUpdate = M.instanceColor.needsUpdate = M.geometry.attributes.aGround.needsUpdate = true; } uHero.value.set(x, z, R);
   }
+  // ---- for layers/felling.js: what stands at (x, z), taking it out of the three versions, and its parts to build it again
+  const made = {};
+  ctx.trees = {
+    material: heroM,
+    at(x, z) {
+      for (const l of cells.get(Math.floor(x/40)*4096 + Math.floor(z/40)) || []) for (let q = 0; q < l.length; q += 3) if (Math.abs(l[q]-x) < .06 && Math.abs(l[q+1]-z) < .06) {
+        const a = Math.round(x*10), b = Math.round(z*10), name = setup(l[q+2], a, b), S = SHAPE[name];
+        return { x: l[q], z: l[q+1], name, k: o.scale.x, ky: o.scale.y, yaw: o.rotation.y, color: col.clone(), lift: lifted, cy: S[0], r: S[1], ry: S[2], tr: S[3] };
+      }
+      return null;
+    },
+    hide(x, z) {
+      const q = id(Math.round(x*10), Math.round(z*10)); if (dead.has(q)) return; dead.add(q); stale = true;
+      const m = midAt.get(q); if (m) { m[0].setMatrixAt(m[1], none); m[0].instanceMatrix.needsUpdate = true; }
+      for (const M of ctx.farTrees || []) { const s = M.userData.src; if (!s || !M.parent || x < s.X - 1 || x > s.X + 501 || z < s.Z - 1 || z > s.Z + 501) continue;
+        for (let i = 0; i < s.t.length/2; i++) if (id(Math.round((s.t[2*i]*.1+s.X)*10), Math.round((s.t[2*i+1]*.1+s.Z)*10)) === q) { M.setMatrixAt(i, none); M.instanceMatrix.needsUpdate = true; } }
+    },
+    stem: (name, y0, y1, jag) => stem(name, y0, y1, jag), boughs: (name, fallen) => (made[name + !!fallen] ||= boughs(name, fallen)).map(p => ({ ...p, g: p.g.clone() })),      // built once per shape
+    species: NAMES,
+  };
   let k = 0; return (dt, now) => {
     uTime.value = now % 3600; const p = ctx.camera.position;
     if ((k += dt) < .2) return; k = 0; const R = ctx.touch ? 1400 : 3200;       // distant trees are only worth drawing up to a few kilometres
