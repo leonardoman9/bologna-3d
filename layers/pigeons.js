@@ -438,9 +438,18 @@ export async function add(ctx) {
   }
 
   // ---- flight and behaviour
+  // the highest building a straight flight would meet, 0 if the way is open
+  function pathTop(x0, z0, x1, z1) {
+    const n = Math.min(60, Math.ceil(Math.hypot(x1 - x0, z1 - z0) / 1.5)); let top = 0;
+    for (let i = 1; i <= n; i++) { const b = geo.inBuilding(x0 + (x1 - x0) * i / n, z0 + (z1 - z0) * i / n); if (b && (b.h || 0) > top) top = b.h; }
+    return top;
+  }
+  // is there a facade just ahead, higher than the bird?
+  const wallAhead = (b, fx, fz) => { for (const d of [1.5, 4]) { const h = geo.inBuilding(b.x + fx * d, b.z + fz * d); if (h && b.y < (h.h || 0) + .8) return h.h; } return 0; };
   function startFlight(b, tx, ty, tz, land, kind, speed, cruiseY) {
     b.queued = false; b.state = 'takeoff'; b.t = 0; b.takeDur = .28 + rnd() * .22; b.takeY0 = b.y;
     b.tx = tx; b.tz = tz; b.landY = ty; b.land = land; b.flyKind = kind; b.tspeed = speed;
+    const top = pathTop(b.x, b.z, tx, tz); if (top) cruiseY = Math.max(cruiseY, top + 2.5);      // over the roofs, not at the walls
     b.cruiseY = Math.max(cruiseY, b.y > 2 ? b.y + .4 : 0); b.perch = land === 'perch' ? { x: tx, y: ty, z: tz } : null;
     b.glide = false; b.glideT = .6 + rnd() * 1.1; b.roll = 0;
     flapSfx(b.x, b.z, nearVol(b.x, b.z, 24) * (kind === 'flee' ? 1 : .7));
@@ -450,6 +459,11 @@ export async function add(ctx) {
     if (d < .01) { const a = rnd() * TAU; ax = Math.cos(a); az = Math.sin(a); } else { ax /= d; az /= d; }
     const sp = (rnd() - .5) * 1.5, cs = Math.cos(sp), sn = Math.sin(sp), dx = ax * cs - az * sn, dz = ax * sn + az * cs;
     const dist = 22 + rnd() * 26;
+    // away from whoever frightened it, but along open air: the first heading with no building across it
+    for (const turn of [0, .5, -.5, 1, -1, 1.6, -1.6, 2.4, -2.4]) for (const far of [dist, dist * .5]) {
+      const c = Math.cos(turn), s = Math.sin(turn), X = b.x + (dx * c - dz * s) * far, Z = b.z + (dx * s + dz * c) * far;
+      if (geo.free(X, Z, .4) && !pathTop(b.x, b.z, X, Z)) return [X, Z];
+    }
     let px = b.x + dx * dist, pz = b.z + dz * dist;
     if (!geo.free(px, pz, .4) || geo.inBuilding(px, pz)) { const f = geo.nearestFree(px, pz, .4); px = f[0]; pz = f[1]; }
     return [px, pz];
@@ -538,7 +552,7 @@ export async function add(ctx) {
         const dx = b.tx - b.x, dz = b.tz - b.z, d = Math.hypot(dx, dz) || 1;
         b.yaw = turnTo(b.yaw, Math.atan2(-dx, -dz), dt * 6.5);
         const hs = b.tspeed * (.25 + .65 * k), fx = -Math.sin(b.yaw), fz = -Math.cos(b.yaw);
-        const step = Math.min(d, hs * dt); b.x += fx * step; b.z += fz * step;
+        const step = wallAhead(b, fx, fz) ? 0 : Math.min(d, hs * dt); b.x += fx * step; b.z += fz * step;
         const climb = Math.max(1.6, Math.min(5.6, (b.cruiseY - b.y) * 2.2 + 2.2));
         b.y += climb * dt; b.roll *= Math.max(0, 1 - dt * 4); b.pitch = 0;
         if (b.t >= b.takeDur) { b.state = 'fly'; b.t = 0; }
@@ -556,11 +570,13 @@ export async function add(ctx) {
         b.yaw = turnTo(b.yaw, wantYaw, dt * 3.5);
         const fx = -Math.sin(b.yaw), fz = -Math.cos(b.yaw);
         const sp = b.tspeed * (b.flyKind === 'flee' ? 1 : .94 + .08 * Math.min(1, b.t));
-        b.x += fx * sp * dt; b.z += fz * sp * dt;
+        const wall = wallAhead(b, fx, fz);      // a facade ahead: climb first, then go on over it
+        if (!wall) { b.x += fx * sp * dt; b.z += fz * sp * dt; } else b.y += 7 * dt;
         // descend smoothly towards the landing spot instead of holding cruise height until the end
         let ty = Math.min(b.cruiseY, b.landY + 2.4 + Math.min(dist, 30) * .2);
         const bl = geo.inBuilding(b.x, b.z);
         if (bl && b.y < (bl.h || 0) + 1.6) ty = Math.max(ty, (bl.h || 0) + 2.4);
+        if (wall) ty = Math.max(ty, wall + 2.4);
         b.y += (ty - b.y) * Math.min(1, dt * 1.9);
         b.roll += (-dy * .38 - b.roll) * Math.min(1, dt * 4);
         b.glideT -= dt;
