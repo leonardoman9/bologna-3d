@@ -105,7 +105,7 @@ export async function add(ctx) {
   // ---- the counter: white front, black top, the chalk board, taps, sugar, cakes under glass
   const CX = 1.3, C0 = -4.55, C1 = -8.1, CM = (C0 + C1) / 2, CL = C0 - C1;
   b.box(.07, 1.06, CL, CX + .04, .53, CM, '#efece5'); b.box(.75, 1.06, .07, CX + .38, .53, C1 + .035, '#efece5'); b.box(.86, .07, CL + .12, CX + .34, 1.095, CM, '#141315');
-  b.box(.03, .1, CL, CX + .02, .05, CM, '#222'); b.card('chalk', 1.05, .85, CX - .001, .57, -6.3, -Math.PI / 2);
+  b.box(.03, .1, CL, CX - .006, .05, CM, '#222'); b.card('chalk', 1.05, .85, CX - .001, .57, -6.3, -Math.PI / 2);
   solid(ctx, F, CX + .38, .565, CM, .42, .565, CL / 2, base);
   wall(CX, C0, CX, C1); wall(CX, C1, X, C1); wall(CX, C0, CX + .75, C0);
   // taps with their three round badges, facing the room
