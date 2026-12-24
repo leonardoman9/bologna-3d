@@ -1,6 +1,6 @@
 // La Scuderia, Piazza Verdi 2: the bar in the old stables of Palazzo Bentivoglio. The portico in front of it is part of the
 // city (tools/patch-scuderia.mjs, lib/portico.js); this layer adds the doorway with its Pietà lunette and plaques, and the
-// hall behind: groin vaults on two rows of stone columns, terracotta floor, the lit counter, the red one, tables, people.
+// hall behind as it is today: long, white and vaulted, red curtains, food stalls, tables full of students.
 // Local frame: origin on the facade line, +x to the right seen from the square (south-west), +z out into the square.
 import * as THREE from 'three';
 import { material, scaleSurfaceUV, addGround } from '../lib/interior.js';
@@ -10,8 +10,8 @@ import { OPEN, crowdAt } from '../lib/scuderia-hours.js';
 const F = [635.05, -261.6], NX = -0.467, NZ = -0.884, YAW = Math.atan2(NX, NZ), CS = Math.cos(YAW), SN = Math.sin(YAW);
 const wp = (lx, lz) => [F[0] + lx * CS + lz * SN, F[1] - lx * SN + lz * CS];
 const local = (x, z) => { const dx = x - F[0], dz = z - F[1]; return [dx * CS - dz * SN, dx * SN + dz * CS]; };
-const WALL = -3.2, X0 = -15, X1 = 2.6, Z0 = -3.45, Z1 = -11.6, MID = (X0 + X1) / 2, W = X1 - X0, D = Z0 - Z1, H = 4.6, SPRING = 3.0, CROWN = 4.55;
-const XS = [0, 1, 2, 3, 4].map(k => X0 + W * k / 4), ZS = [Z0, -6.2, -8.9, Z1];
+const WALL = -3.2, Z0 = -3.45, Z1 = -25, ZA = -11.65, X0 = -18, XB = -4.6, XA = 2.8, H = 5.3, SPRING = 3.35, CROWN = 5.25;
+const XL = -13, XM = -7.9, XC = -2.4, ZS = [Z0, -8.1, ZA, -16.1, -20.55, Z1];       // pillar lines: the central aisle runs straight back from the door
 const DOOR = -4.9, DW = .95, DH = 1.97, WINS = [[-1.95, -.75, 1.15, 2.95], [.75, 1.95, 1.15, 2.95]];
 
 // ---------------------------------------------------------------- painted textures (all original)
@@ -20,9 +20,43 @@ function paint(w, h, draw) {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
 }
 const rnd = s => () => (s = (s * 16807) % 2147483647) / 2147483647;
-const floorTexture = () => { const t = paint(512, 512, (g, n) => { const r = rnd(41); g.fillStyle = '#4a2318'; g.fillRect(0, 0, n, n);
-  for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) { const s = n / 6; g.fillStyle = `hsl(${11 + r() * 6},${52 + r() * 10}%,${31 + r() * 8}%)`; g.fillRect(i * s + 2, j * s + 2, s - 4, s - 4); for (let k = 0; k < 40; k++) { g.fillStyle = r() < .5 ? '#00000018' : '#ffc0900f'; g.fillRect(i * s + r() * s, j * s + r() * s, 3, 3); } } });
+const floorTexture = () => { const t = paint(512, 512, (g, n) => { const r = rnd(41), s = n / 6; g.fillStyle = '#6d5a4c'; g.fillRect(0, 0, n, n);
+  for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) { g.fillStyle = `hsl(${19 + r() * 4},${48 + r() * 8}%,${28 + r() * 7}%)`; g.fillRect(i * s + 1.5, j * s + 1.5, s - 3, s - 3); for (let k = 0; k < 40; k++) { g.fillStyle = r() < .5 ? '#00000016' : '#ffd0a00e'; g.fillRect(i * s + r() * s, j * s + r() * s, 3, 3); } } });
   t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; };
+// white glazed tiles on the counter fronts
+const tileTexture = () => { const t = paint(256, 256, (g, n) => { g.fillStyle = '#b9b6ad'; g.fillRect(0, 0, n, n); for (let j = 0; j < 8; j++) for (let i = -1; i < 4; i++) { g.fillStyle = (i + j) % 5 ? '#e8e6df' : '#dfddd5'; g.fillRect(i * 64 + (j % 2) * 32 + 1, j * 32 + 1, 62, 30); } }); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; };
+// every sign, screen and poster of the hall, painted on one sheet (all names and drawings are our own)
+const REG = { buona: [0, 0, 1024, 384], tortellino: [1024, 0, 768, 448], pizza: [0, 448, 1024, 256], cocktail: [0, 704, 768, 448], tv1: [768, 704, 512, 320], tv2: [1280, 704, 384, 256], beer: [1664, 704, 384, 256],
+  lunch: [0, 1152, 384, 512], notes: [384, 1152, 320, 240], bag: [704, 1152, 512, 480], smoke: [1216, 1152, 384, 128], fire: [1216, 1280, 192, 192], exit: [1408, 1280, 256, 128], words: [1664, 960, 384, 192],
+  poster: [0, 1664, 448, 384], q1: [448, 1664, 420, 384], q2: [868, 1664, 420, 384], q3: [1288, 1664, 420, 384] };
+const atlasTexture = () => paint(2048, 2048, g => {
+  const sans = 'Helvetica,Arial,sans-serif', serif = 'Georgia,"Times New Roman",serif';
+  const at = (key, bg, draw) => { const [x, y, w, h] = REG[key]; g.save(); g.translate(x, y); g.beginPath(); g.rect(0, 0, w, h); g.clip(); if (bg) { g.fillStyle = bg; g.fillRect(0, 0, w, h); } g.textAlign = 'center'; g.textBaseline = 'middle'; draw(w, h); g.restore(); };
+  const text = (s, x, y, size, color, font = sans, weight = 700, max) => { g.font = `${weight} ${size}px ${font}`; g.fillStyle = color; g.fillText(s, x, y, max); };
+  at('buona', '#b9773c', (w, h) => { text('BUONAFFÈ', w / 2, 165, 210, '#2c2623', sans, 900, w * .94); text('SANO & ALLEGRO', w / 2, 310, 72, '#2c2623', sans, 800, w * .9); });
+  at('tortellino', null, (w, h) => { g.fillStyle = '#1e2350'; g.strokeStyle = '#d9b56a'; g.lineWidth = 14; g.beginPath(); g.moveTo(90, 50); g.bezierCurveTo(260, 90, 280, 10, w / 2, 14); g.bezierCurveTo(w - 280, 10, w - 260, 90, w - 90, 50); g.bezierCurveTo(w - 10, 160, w - 10, 280, w - 90, 390); g.bezierCurveTo(w - 260, 350, w - 280, 440, w / 2, 434); g.bezierCurveTo(280, 440, 260, 350, 90, 390); g.bezierCurveTo(10, 280, 10, 160, 90, 50); g.fill(); g.stroke();
+    text('TORTELLINO', w / 2, 160, 112, '#e2574a', serif, 700, w * .78); text('PASTA FRESCA D’ASPORTO', w / 2, 260, 40, '#f0e6cc'); text('Bologna', w / 2, 345, 70, '#d9b56a', serif, 'italic 400'); });
+  at('pizza', '#23201f', (w, h) => { g.font = `900 200px ${serif}`; g.lineWidth = 34; g.strokeStyle = '#d8d3c6'; g.strokeText('P I Z Z A', w / 2, h / 2, w * .9); g.fillStyle = '#efeadd'; g.fillText('P I Z Z A', w / 2, h / 2, w * .9);
+    const img = g.getImageData(REG.pizza[0], REG.pizza[1], w, h).data; for (let y = 18; y < h; y += 30) for (let x = 16; x < w; x += 26) if (img[(y * w + x) * 4] > 225) { g.fillStyle = '#ffd46a'; g.beginPath(); g.arc(x, y, 8, 0, 7); g.fill(); } });
+  at('cocktail', '#111a2c', (w, h) => { text('COCKTAILS', w / 2, 48, 62, '#fff'); const cols = [['EURO 6', 'Americano', 'Negroni', 'Negroni sbagliato', 'Moscow mule', 'Daiquiri', 'Margarita', 'Mojito'], ['EURO 7', 'Cuba libre', 'Gin fizz', 'Gin lemon', 'Gin tonic', 'Vodka arancia', 'Vodka lemon', 'Vodka tonic'], ['ALTRO', 'Shot', 'Amaro', '', 'VINI EURO 5', 'bianco · rosso', 'bollicine', '']];
+    cols.forEach((c, i) => c.forEach((s, k) => text(s, 130 + i * 254, 118 + k * 42, k ? 27 : 36, k ? '#dfe6f4' : '#f2d27a', sans, k ? 400 : 800, 240))); });
+  at('tv1', '#eef1ee', (w, h) => { g.fillStyle = '#2f7d5b'; g.fillRect(0, 0, w, 58); text('MENU STUDENTI', w / 2, 30, 36, '#fff'); g.fillStyle = '#e7b45a'; g.beginPath(); g.arc(150, 190, 90, 0, 7); g.fill(); g.fillStyle = '#6da04a'; g.beginPath(); g.arc(120, 170, 38, 0, 7); g.fill(); g.fillStyle = '#c8503c'; g.beginPath(); g.arc(178, 215, 30, 0, 7); g.fill();
+    ['primo + acqua', '+ caffè', 'sconto Unibo', '€ 6,50'].forEach((s, k) => text(s, 370, 110 + k * 52, k === 3 ? 50 : 30, '#24382e', sans, k === 3 ? 900 : 500, 230)); });
+  at('tv2', '#8fb4e0', (w, h) => { const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, '#dcecff'); gr.addColorStop(1, '#6d93c8'); g.fillStyle = gr; g.fillRect(0, 0, w, h); text('ordina qui', w / 2, h / 2, 46, '#1f3355', sans, 700); });
+  at('beer', '#1d1b1a', (w, h) => { g.fillStyle = '#e8b33a'; g.fillRect(40, 70, 90, 140); g.fillStyle = '#f7f2e4'; g.fillRect(36, 48, 98, 34); text('BIRRA', 260, 90, 50, '#f0e7d2', serif); text('artigianale', 260, 150, 34, '#f0e7d2', serif, 'italic 400'); text('alla spina', 260, 200, 30, '#c9a45c'); });
+  at('lunch', '#f4f2ec', w => { text('ZONA PRANZO', w / 2, 70, 46, '#222', sans, 800, w * .9); text('LUNCH ZONE', w / 2, 128, 38, '#222', sans, 500); g.fillStyle = '#26262a'; g.fillRect(34, 180, w - 68, 130); text('DIFFERENZIAMO!', w / 2, 215, 30, '#fff'); text('Lascia il tavolo pulito', w / 2, 265, 24, '#fff', sans, 400);
+    ['#c8392f', '#e2a12c', '#4a8a3c', '#2f66a8'].forEach((c, i) => { g.fillStyle = c; g.fillRect(34, 335 + i * 38, w - 68, 26); }); });
+  at('notes', '#fbfaf5', w => { text('AVVISO', w / 2, 34, 34, '#222', sans, 800); for (let k = 0; k < 9; k++) { g.fillStyle = '#8b8a86'; g.fillRect(28, 66 + k * 18, w - 56 - (k * 53) % 90, 7); } });
+  at('bag', '#14161c', (w, h) => { g.strokeStyle = g.fillStyle = '#f2f0ea'; g.lineWidth = 16; g.lineJoin = 'round'; g.strokeRect(130, 130, 240, 290); g.beginPath(); g.moveTo(130, 130); g.lineTo(158, 62); g.lineTo(344, 62); g.lineTo(370, 130); g.stroke(); g.beginPath(); g.moveTo(370, 130); g.lineTo(410, 90); g.lineTo(410, 370); g.lineTo(370, 420); g.stroke();
+    g.fillRect(194, 270, 18, 110); for (const x of [182, 198, 214]) g.fillRect(x, 190, 10, 75); g.fillRect(182, 255, 42, 22); g.fillRect(284, 265, 20, 115); g.beginPath(); g.moveTo(304, 185); g.quadraticCurveTo(264, 215, 284, 285); g.lineTo(304, 285); g.fill(); });
+  at('smoke', '#fff', (w, h) => { g.strokeStyle = '#c8202a'; g.lineWidth = 12; g.beginPath(); g.arc(60, h / 2, 44, 0, 7); g.moveTo(30, 34); g.lineTo(90, 94); g.stroke(); g.fillStyle = '#222'; g.fillRect(32, 58, 56, 10); text('VIETATO FUMARE', 248, h / 2, 34, '#222', sans, 800, 250); });
+  at('fire', '#b8201c', (w, h) => { g.fillStyle = '#fff'; g.fillRect(70, 62, 52, 100); g.fillRect(82, 34, 28, 30); g.fillRect(96, 34, 44, 12); });
+  at('exit', '#1e8a4a', (w, h) => { text('USCITA →', w / 2, h / 2, 52, '#fff', sans, 800, w * .9); });
+  at('words', null, (w, h) => { text('ingredienti', w / 2, 60, 78, '#2b2826', serif, 'italic 400'); text('per innovare', w / 2 + 20, 140, 70, '#2b2826', serif, 'italic 400'); });
+  at('poster', '#f6f3ea', (w, h) => { text('LA CITTÀ CHE VOGLIAMO', w / 2, 34, 28, '#1d3a5f', sans, 900, w * .92); const c = ['#e2574a', '#e7a82e', '#4f9a57', '#3a7fbf', '#8a5aa8', '#2aa6a0'], words = ['meno sprechi', 'acqua pubblica', 'più alberi', 'bici ovunque', 'cibo giusto', 'aria pulita'];
+    for (let i = 0; i < 6; i++) { const x = 115 + (i % 2) * 220, y = 100 + Math.floor(i / 2) * 100; g.fillStyle = c[i]; g.beginPath(); g.arc(x - 60, y, 34, 0, 7); g.fill(); g.fillStyle = '#f2c9a4'; g.beginPath(); g.arc(x - 60, y - 6, 14, 0, 7); g.fill(); text(words[i], x + 40, y, 22, c[i], sans, 800, 120); } });
+  [['q1', 'MANGIA BENE', 'STUDIA', 'MEGLIO'], ['q2', 'IL FUTURO', 'È NEL', 'PIATTO'], ['q3', 'NIENTE', 'SI BUTTA', 'VIA']].forEach(([k, ...lines]) => at(k, '#f7f5ef', (w, h) => { g.strokeStyle = '#1f1e1c'; g.lineWidth = 14; g.strokeRect(7, 7, w - 14, h - 14); lines.forEach((s, i) => text(s, w / 2, 110 + i * 80, 62, '#1f1e1c', sans, i === 1 ? 300 : 900, w * .82)); }));
+});
 // The lunette over the door: a Pietà after the lay-out of the painted one (dead Christ across the foreground, mourners, a ladder)
 function pietaTexture() {
   return paint(1024, 560, (g, w, h) => {
@@ -47,24 +81,6 @@ const plateTexture = (lines, { bg, fg, w = 512, h = 384, round = false, border }
   g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle';
   for (const [text, y, size, weight = 600] of lines) { g.font = `${weight} ${size}px Georgia,"Times New Roman",serif`; g.fillText(text, w / 2, y, w * .86); }
 });
-// Lit front of the main counter: milk glass with warm light and the shadows of glasses and bottles behind it
-const counterTexture = () => paint(1024, 192, (g, w, h) => {
-  const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#fff6d2'); gr.addColorStop(.5, '#ffd97a'); gr.addColorStop(1, '#d98a2c'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
-  const r = rnd(77); for (let i = 0; i < 70; i++) { const x = r() * w, hh = 30 + r() * 100, ww = 8 + r() * 18; g.fillStyle = `rgba(${120 + r() * 60},${60 + r() * 40},20,${.18 + r() * .25})`; g.fillRect(x, h - 18 - hh, ww, hh); g.fillRect(x + ww * .32, h - 18 - hh - 20, ww * .36, 22); }
-  g.fillStyle = '#2a1a12'; for (let x = 0; x <= w; x += w / 5) g.fillRect(x - 5, 0, 10, h); g.fillRect(0, 0, w, 9); g.fillRect(0, h - 12, w, 12);
-});
-// Framed pictures of musicians on red: invented silhouettes
-const musicianTexture = i => paint(256, 340, (g, w, h) => {
-  g.fillStyle = '#a8231d'; g.fillRect(0, 0, w, h); g.fillStyle = '#e9e0d0'; g.fillRect(28, 40, 200, 250);
-  g.fillStyle = g.strokeStyle = '#171412'; g.lineCap = 'round';
-  g.beginPath(); g.ellipse(118 + i % 3 * 8, 108, 26, 32, -.2, 0, 7); g.fill(); g.beginPath(); g.moveTo(60, 290); g.bezierCurveTo(70, 170, 110, 140, 130, 140); g.bezierCurveTo(190, 150, 200, 220, 204, 290); g.fill();
-  g.strokeStyle = g.fillStyle = '#c79a34'; g.lineWidth = 13; g.beginPath();
-  if (i % 3 === 0) { g.moveTo(132, 122); g.quadraticCurveTo(190, 170, 160, 250); g.quadraticCurveTo(142, 278, 196, 262); }          // saxophone
-  else if (i % 3 === 1) { g.moveTo(130, 126); g.lineTo(214, 112); g.moveTo(214, 96); g.lineTo(214, 130); }                          // trumpet
-  else { g.moveTo(68, 250); g.lineTo(214, 126); } g.stroke();                                                                       // guitar neck
-  if (i % 3 === 2) { g.beginPath(); g.ellipse(84, 240, 38, 46, .9, 0, 7); g.fill(); }
-  g.fillStyle = '#e9e0d0'; g.font = 'italic 600 22px Georgia,serif'; g.textAlign = 'center'; g.fillText(['jazz del lunedì', 'beat del venerdì', 'live in piazza'][i % 3], 128, 318);
-});
 
 export async function add(ctx) {
   const { scene, geo } = ctx;
@@ -79,7 +95,7 @@ export async function add(ctx) {
 
   const g = new THREE.Group(); g.position.set(F[0], 0, F[1]); g.rotation.y = YAW; scene.add(g);
   // one level floor for the hall: the highest ground under it, so the paving never shows through
-  let base = -Infinity; for (let lx = X0; lx <= X1; lx += 2.2) for (let lz = WALL; lz >= Z1; lz -= 2.1) base = Math.max(base, geo.height?.(...wp(lx, lz)) ?? 0);
+  let base = -Infinity; for (let lx = X0; lx <= XA; lx += 2.2) for (let lz = WALL; lz >= Z1; lz -= 2.1) base = Math.max(base, geo.height?.(...wp(lx, lz)) ?? 0);
   if (!Number.isFinite(base)) base = 0;
   // the portico and its doorway follow the street; the hall behind is level, a step up (lift)
   let ext = geo.height?.(...wp(DOOR, WALL)) ?? 0; if (!Number.isFinite(ext)) ext = 0;
@@ -88,9 +104,8 @@ export async function add(ctx) {
   const T = m => addGround(m, level);
   const cache = new Map();
   const M = (c, kind = 'plaster', o) => { const k = c + kind; let m = cache.get(k); if (!m) { cache.set(k, m = material(kind, c, o)); m.userData.surface = kind; } return m; };
-  const STONE = M('#d6ccb6', 'stone'), SERENA = M('#b7aa8e', 'stone'), PLASTER = M('#dfc292'), VAULT = M('#ead7ae'), DARK = M('#3a2a22', 'wood'), BLACK = M('#1d1b1a', 'wood'),
-    OAK = M('#6a4a30', 'wood'), RED = M('#8f1f1a', 'wood'), CURTAIN = M('#5e3420'), CANVAS = M('#f1e2bd'), WHITE = M('#f4eddc'), BRICK = M('#b98467', 'brick'), IRON = M('#2b2926', 'stone');
-  const METAL = new THREE.MeshStandardMaterial({ color: '#c9cbcc', metalness: .85, roughness: .22 }), GOLD = new THREE.MeshStandardMaterial({ color: '#b8964f', metalness: .35, roughness: .55 });
+  const STONE = M('#d6ccb6', 'stone'), SERENA = M('#b7aa8e', 'stone'), DARK = M('#3a2a22', 'wood'), OAK = M('#6a4a30', 'wood'), BRICK = M('#b98467', 'brick'), IRON = M('#2b2926', 'stone');
+  const GOLD = new THREE.MeshStandardMaterial({ color: '#b8964f', metalness: .35, roughness: .55 });
   const GLOW = new THREE.MeshBasicMaterial({ color: '#fff0c4' });
   let target = g;
   const add3 = (m, x, y, z) => { m.position.set(x, y, z); m.receiveShadow = true; T(m); target.add(m); return m; };
@@ -143,118 +158,216 @@ export async function add(ctx) {
   target = g;
 
   // ================================================================ the hall
+  // As it is today (the "Scuderia Future Food Living Lab"): a long white vaulted hall running back from the door, square
+  // white pillars with grey capitals, dark red curtains tied back along the central aisle, white sails, terracotta tiles,
+  // food stalls on scaffold-pipe frames along the left wall, and students with laptops at the tables.
   const roomG = new THREE.Group(); roomG.userData.own = true; g.add(roomG); target = roomG; level = base;
-  { const geom = new THREE.PlaneGeometry(W, D + .25), uv = geom.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * W / 1.8, uv.getY(i) * (D + .25) / 1.8);
-    const floor = new THREE.MeshStandardMaterial({ map: floorTexture(), roughness: .5 }); const m = add3(new THREE.Mesh(geom, floor), MID, .045, (Z0 + .25 + Z1) / 2); m.rotation.x = -Math.PI / 2; }
-  // walls: the front one leaves the door and the windows free
-  box(W + .3, H, .15, MID, H / 2, Z1 - .075, PLASTER); box(.15, H, D, X0 - .075, H / 2, (Z0 + Z1) / 2, PLASTER); box(.15, H, D, X1 + .075, H / 2, (Z0 + Z1) / 2, PLASTER);
-  { const doorTop = DH + .14 - lift, holes = WINS.map(([a, b, y0, y1]) => [a, b, y0 - lift, y1 - lift]); for (const [a, b, y0, y1] of [[X0, DOOR - DW, 0, H], [DOOR - DW, DOOR + DW, doorTop, H], [DOOR + DW, WINS[0][0], 0, H], [WINS[0][1], WINS[1][0], 0, H], [WINS[1][1], X1, 0, H], ...holes.flatMap(q => [[q[0], q[1], 0, q[2]], [q[0], q[1], q[3], H]])]) box(b - a, y1 - y0, .1, (a + b) / 2, (y0 + y1) / 2, Z0 - .06, PLASTER);
-    // reveals through the thickness of the wall
+  const WALLM = M('#e6e5df'), VAULT = M('#eeede9'), GREY = M('#8f9092', 'stone'), WHITE = M('#eeece6'), WORN = M('#d6d2c6', 'stone'), PIPE = new THREE.MeshStandardMaterial({ color: '#8d9296', metalness: .6, roughness: .45 }),
+    BLK = M('#1c1b1c', 'wood'), VELVET = new THREE.MeshStandardMaterial({ color: '#5e0f17', roughness: .85, side: THREE.DoubleSide }), SAIL = M('#e6e0d2', 'stone'), TIMBER = M('#8a6540', 'wood'),
+    POT = M('#3a3b3d'), CLOTH = M('#9c1c22'), BASEBOARD = M('#4a372c', 'wood'), STEEL = new THREE.MeshStandardMaterial({ color: '#7d8083', metalness: .7, roughness: .38 }), EXT = M('#b51f1c'), BREAD = M('#c99452', 'stone'), GREENS = M('#668d3a', 'stone');
+  const glassCase = new THREE.MeshStandardMaterial({ color: '#cfe3e6', transparent: true, opacity: .13, roughness: .05, depthWrite: false, side: THREE.DoubleSide });
+  const tiles = new THREE.MeshStandardMaterial({ map: tileTexture(), roughness: .35 }); tiles.userData.surface = 'plaster';
+  const atlas = atlasTexture(), PRINT = lit(atlas), SCREEN = basic(atlas, { alphaTest: .4 });
+  // a plane showing one region of the atlas
+  const card = (key, w, h, x, y, z, ry = 0, mat = PRINT) => { const [px, py, pw, ph] = REG[key], geom = new THREE.PlaneGeometry(w, h), uv = geom.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, (px + uv.getX(i) * pw) / 2048, 1 - (py + (1 - uv.getY(i)) * ph) / 2048); const m = add3(new THREE.Mesh(geom, mat), x, y, z); m.rotation.y = ry; return m; };
+  const pipe = (a, b, r = .028, mat = PIPE) => { const va = new THREE.Vector3(...a), d = new THREE.Vector3(...b).sub(va), m = add3(new THREE.Mesh(new THREE.CylinderGeometry(r, r, d.length(), 6), mat), 0, 0, 0); m.position.copy(va).addScaledVector(d, .5); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); return m; };
+
+  // floor: square terracotta tiles laid on the diagonal
+  { const floor = new THREE.MeshStandardMaterial({ map: floorTexture(), roughness: .55 });
+    for (const [a, b, c, d] of [[X0, XB, Z0 + .25, Z1], [XB, XA, Z0 + .25, ZA]]) { const geom = new THREE.PlaneGeometry(b - a, c - d), uv = geom.attributes.uv, k = Math.SQRT1_2 / 1.8;
+      for (let i = 0; i < uv.count; i++) { const x = (a + b) / 2 + geom.attributes.position.getX(i), y = geom.attributes.position.getY(i) - (c + d) / 2; uv.setXY(i, (x + y) * k, (y - x) * k); }
+      const m = add3(new THREE.Mesh(geom, floor), (a + b) / 2, .045, (c + d) / 2); m.rotation.x = -Math.PI / 2; } }
+  // walls, the front one leaving the door and the windows free
+  const wallBox = (ax, az, bx, bz) => box(Math.abs(bx - ax) + .15, H, Math.abs(bz - az) + .15, (ax + bx) / 2, H / 2, (az + bz) / 2, WALLM);
+  wallBox(X0 - .075, Z0, X0 - .075, Z1); wallBox(X0, Z1 - .075, XB, Z1 - .075); wallBox(XB + .075, ZA, XB + .075, Z1); wallBox(XB, ZA - .075, XA, ZA - .075); wallBox(XA + .075, Z0, XA + .075, ZA);
+  { const doorTop = DH + .14 - lift, holes = WINS.map(([a, b, y0, y1]) => [a, b, y0 - lift, y1 - lift]); for (const [a, b, y0, y1] of [[X0, DOOR - DW, 0, H], [DOOR - DW, DOOR + DW, doorTop, H], [DOOR + DW, WINS[0][0], 0, H], [WINS[0][1], WINS[1][0], 0, H], [WINS[1][1], XA, 0, H], ...holes.flatMap(q => [[q[0], q[1], 0, q[2]], [q[0], q[1], q[3], H]])]) box(b - a, y1 - y0, .1, (a + b) / 2, (y0 + y1) / 2, Z0 - .06, WALLM);
     for (const [a, b, y0, y1] of [[DOOR - DW, DOOR + DW, 0, doorTop], ...holes]) { for (const e of [a - .04, b + .04]) box(.08, y1 - y0, .28, e, (y0 + y1) / 2, (Z + Z0) / 2 - .02, SERENA); box(b - a, .06, .28, (a + b) / 2, y1 + .03, (Z + Z0) / 2 - .02, SERENA); box(b - a, .05, .28, (a + b) / 2, y0 + .02, (Z + Z0) / 2 - .02, SERENA); } }
   box(DW * 2 + .1, .08, .34, DOOR, .02 - lift / 2, Z0 + .1, SERENA);                    // the step at the door
-  // dark wooden skirting
-  box(W, .14, .03, MID, .07, Z1 + .015, DARK); for (const x of [X0 + .015, X1 - .015]) box(.03, .14, D, x, .07, (Z0 + Z1) / 2, DARK);
-  // groin vaults, one over each bay of the three aisles
-  { const P = [], UV = [], I = [], N = 10, s = Array.from({ length: N + 1 }, (_, k) => Math.sin((k / N - .5) * Math.PI));
-    for (let bi = 0; bi < 4; bi++) for (let bj = 0; bj < 3; bj++) { const cu = (XS[bi] + XS[bi + 1]) / 2, hu = (XS[bi + 1] - XS[bi]) / 2, cv = (ZS[bj] + ZS[bj + 1]) / 2, hv = (ZS[bj] - ZS[bj + 1]) / 2, k0 = P.length / 3;
+  for (const [w, d, x, z] of [[.04, Z0 - Z1, X0 + .02, (Z0 + Z1) / 2], [XB - X0, .04, (X0 + XB) / 2, Z1 + .02], [.04, ZA - Z1, XB - .02, (ZA + Z1) / 2], [XA - XB, .04, (XA + XB) / 2, ZA + .02], [.04, Z0 - ZA, XA - .02, (Z0 + ZA) / 2]]) box(w, .16, d, x, .08, z, BASEBOARD);
+
+  // ---- white cross vaults, one over each bay
+  const bays = [];
+  for (let j = 0; j < 5; j++) { const xs = j < 2 ? [X0, XL, XM, XC, XA] : [X0, XL, XM, XB]; for (let i = 0; i < xs.length - 1; i++) bays.push([xs[i], xs[i + 1], ZS[j], ZS[j + 1]]); }
+  { const P = [], UV = [], I = [], N = 12, s = Array.from({ length: N + 1 }, (_, k) => Math.sin((k / N - .5) * Math.PI));
+    for (const [a, b, za, zb] of bays) { const cu = (a + b) / 2, hu = (b - a) / 2, cv = (za + zb) / 2, hv = (za - zb) / 2, k0 = P.length / 3;
       for (let i = 0; i <= N; i++) for (let j = 0; j <= N; j++) { const x = cu + s[i] * hu, z = cv + s[j] * hv, y = SPRING + (CROWN - SPRING) * Math.sqrt(Math.max(0, 1 - Math.min(s[i] ** 2, s[j] ** 2))); P.push(x, y, z); UV.push(x / 1.2, z / 1.2); }
-      for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) { const a = k0 + i * (N + 1) + j, b = a + N + 1; if ((i < N / 2) === (j < N / 2)) I.push(a, b, b + 1, a, b + 1, a + 1); else I.push(a, b, a + 1, b, b + 1, a + 1); } }
+      for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) { const p = k0 + i * (N + 1) + j, q = p + N + 1; if ((i < N / 2) === (j < N / 2)) I.push(p, q, q + 1, p, q + 1, p + 1); else I.push(p, q, p + 1, q, q + 1, p + 1); } }
     const geom = new THREE.BufferGeometry(); geom.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); geom.setAttribute('uv', new THREE.Float32BufferAttribute(UV, 2)); geom.setIndex(I); geom.computeVertexNormals(); add3(new THREE.Mesh(geom, VAULT), 0, 0, 0); }
-  // lunettes left open between wall tops and vaults
-  box(W, H - SPRING, .02, MID, (H + SPRING) / 2, Z1 + .005, PLASTER);
-  // stone columns with their capitals; half columns against the end walls
-  const columns = [];
-  for (const x of XS.slice(1, 4)) for (const z of ZS.slice(1, 3)) { columns.push([x, z]);
-    box(.52, .14, .52, x, .07, z, SERENA); lathe([[.25, .14], [.26, .2], [.21, .27], [.2, .34], [.172, 2.62], [.2, 2.64], [.2, 2.69], [.175, 2.71], [.19, 2.78], [.28, 2.92]], x, z, STONE, 16);
-    box(.6, .1, .6, x, 2.97, z, SERENA);
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) box(.09, .14, .09, x + sx * .2, 2.85, z + sz * .2, STONE, Math.PI / 4);
-    // black speakers hung under some capitals
-    if (z === ZS[1] && x !== XS[2]) { const sp = box(.42, .28, .3, x, 2.5, z + .34, BLACK); sp.rotation.x = .25; box(.05, .3, .05, x, 2.68, z + .2, BLACK); } }
-  for (const z of ZS.slice(1, 3)) for (const [x, s] of [[X0, 1], [X1, -1]]) { box(.24, SPRING, .44, x + s * .1, SPRING / 2, z, STONE); box(.34, .12, .54, x + s * .14, SPRING - .06, z, SERENA); }
-  // white curved light tracks from column to column, with their little lamps
+  // the vaults change span where the hall narrows: close the gap between the two arches, or the sky shows through
+  { const arch = (x, a, b) => SPRING + (CROWN - SPRING) * Math.sqrt(Math.max(0, 1 - ((2 * x - a - b) / (b - a)) ** 2)), P = [], N = 16;
+    for (let i = 0; i < N; i++) { const [x0, x1] = [i, i + 1].map(k => XM + (XB - XM) * k / N), [a0, a1] = [x0, x1].map(x => arch(x, XM, XB)), [b0, b1] = [x0, x1].map(x => arch(x, XM, XC)); P.push(x0, a0, ZA, x1, a1, ZA, x1, b1, ZA, x0, a0, ZA, x1, b1, ZA, x0, b0, ZA); }
+    const geom = new THREE.BufferGeometry(); geom.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); geom.setAttribute('uv', new THREE.Float32BufferAttribute(P.flatMap((v, i) => i % 3 === 2 ? [] : v / 1.2), 2)); geom.computeVertexNormals(); add3(new THREE.Mesh(geom, VAULT), 0, 0, 0); }
+  // ---- square pillars with cut corners, grey bases and capitals
+  const columns = [...ZS.slice(1, 5).flatMap(z => [[XL, z], [XM, z]]), ...ZS.slice(1, 3).map(z => [XC, z])];
+  const oct = (r0, r1, h, x, y, z, mat) => { const m = cyl(r0 * 1.082, r1 * 1.082, h, x, y, z, mat, 8); m.rotation.y = Math.PI / 8; return m; };
+  const pillar = (x, z) => { oct(.33, .33, .34, x, .17, z, GREY); oct(.32, .27, .08, x, .38, z, GREY); oct(.27, .27, 2.45, x, 1.62, z, WHITE); oct(.3, .3, .07, x, 2.86, z, GREY); oct(.27, .29, .22, x, 3.0, z, GREY); oct(.29, .4, .2, x, 3.21, z, GREY); box(.86, .1, .86, x, SPRING + .02, z, GREY); };
+  for (const [x, z] of columns) pillar(x, z);
+  for (const z of ZS.slice(3, 5)) { box(.2, SPRING, .56, XB - .08, SPRING / 2, z, WHITE); box(.3, .26, .68, XB - .12, SPRING - .12, z, GREY); }
+  for (const z of ZS.slice(1, 5)) { box(.2, SPRING, .56, X0 + .08, SPRING / 2, z, WHITE); box(.3, .26, .68, X0 + .12, SPRING - .12, z, GREY); }
+  // iron tie rods across every bay, the long white beams with their spotlights and black speakers
+  for (const [a, b, za, zb] of bays) if (zb > Z1 + .1) pipe([a, SPRING + .12, zb], [b, SPRING + .12, zb], .016, BLK);
   const bulbs = [];
-  for (const z of ZS.slice(1, 3)) for (let i = 0; i < 4; i++) { const a = XS[i], b = XS[i + 1], n = 8;
-    for (let k = 0; k < n; k++) { const t0 = k / n, t1 = (k + 1) / n, y = t => 3.12 + Math.sin(t * Math.PI) * .22, x0 = a + (b - a) * t0, x1 = a + (b - a) * t1; const m = box(Math.hypot(x1 - x0, y(t1) - y(t0)) + .01, .07, .05, (x0 + x1) / 2, (y(t0) + y(t1)) / 2, z + .22, WHITE); m.rotation.z = Math.atan2(y(t1) - y(t0), x1 - x0); if (k % 2) bulbs.push([x0, y(t0) - .08, z + .22]); } }
-  // canvas sails slung under the vaults of the middle aisle
-  for (const i of [1, 2]) { const cu = (XS[i] + XS[i + 1]) / 2, cv = (ZS[1] + ZS[2]) / 2, geom = new THREE.PlaneGeometry(2.6, 1.7, 8, 4), p = geom.attributes.position;
-    for (let k = 0; k < p.count; k++) { const u = p.getX(k) / 1.3, v = p.getY(k) / .85; p.setZ(k, -.3 * (1 - u * u) * (1 - v * v * .3)); } geom.rotateX(-Math.PI / 2); geom.computeVertexNormals(); add3(new THREE.Mesh(geom, CANVAS), cu, 3.95, cv);
-    for (const sx of [-1.3, 1.3]) for (const sz of [-.85, .85]) box(.012, .5, .012, cu + sx, 4.2, cv + sz, IRON); }
-  // the cluster of mirrored discs that hangs near the entrance
-  { const cx = DOOR, cz = -5.0; box(.02, .9, .02, cx, 4.05, cz, IRON); for (const [dx, dy, dz, r] of [[0, 0, 0, .34], [.34, .1, .12, .22], [-.3, .08, .18, .24], [.06, .14, -.34, .2], [-.12, -.14, -.08, .18]]) { const m = add3(new THREE.Mesh(new THREE.SphereGeometry(r, 14, 8), METAL), cx + dx, 3.6 + dy, cz + dz); m.scale.y = .42; } }
+  for (const [x, z0, z1] of [[XL, Z0, Z1], [XC + .45, Z0, ZA]]) { box(.14, .24, z0 - z1, x, 3.62, (z0 + z1) / 2, WHITE);
+    for (let z = z0 - 1.6; z > z1 + 1; z -= 3.2) { box(.34, .06, .2, x + .09, 3.5, z, STEEL); bulbs.push([x + .03, 3.46, z], [x + .16, 3.46, z]); }
+    for (let z = z0 - 3.4; z > z1 + 1; z -= 6.4) { const sp = box(.26, .24, .34, x + .24, 3.28, z, BLK); sp.rotation.z = -.3; } }
+  // square white posts beside some pillars, carrying the beams
+  for (const z of [ZS[2], ZS[4]]) box(.24, 3.55, .24, XL + .55, 1.78, z + .1, WHITE);
 
-  // ---- the lit counter across the right end, with bottle shelves behind
-  const BAR = { x: .25, z0: -5.1, z1: -10.1 }, barZ = (BAR.z0 + BAR.z1) / 2, barL = BAR.z0 - BAR.z1;
-  box(.62, 1.02, barL, BAR.x + .03, .51, barZ, DARK); plane(barL - .06, .82, BAR.x - .29, .53, barZ, basic(counterTexture()), -Math.PI / 2);
-  box(.86, .07, barL + .2, BAR.x, 1.08, barZ, M('#2b2420', 'marble', { roughness: .3 })); box(.05, .05, barL, BAR.x - .42, .2, barZ, METAL);
-  box(.4, .45, .7, BAR.x + .08, 1.34, BAR.z1 + .7, METAL); box(.3, .08, .6, BAR.x + .08, 1.6, BAR.z1 + .7, BLACK);
-  for (let k = 0; k < 3; k++) { const z = BAR.z0 - 1.1 - k * .35; box(.06, .34, .06, BAR.x + .1, 1.28, z, METAL); box(.16, .05, .05, BAR.x + .02, 1.46, z, METAL); box(.05, .16, .05, BAR.x + .1, 1.54, z, BLACK); }
-  const glasses = []; for (let k = 0; k < 14; k++) glasses.push([BAR.x - .2 + (k % 3) * .06, 1.18, BAR.z0 - .3 - k * .1]);
-  box(.06, 2.3, barL + .3, X1 - .03, 1.75, barZ, DARK); const shelves = [1.05, 1.55, 2.05, 2.55];
-  for (const y of shelves) box(.3, .04, barL, X1 - .18, y, barZ, OAK); box(.55, .95, barL, X1 - .3, .48, barZ, DARK);
-  plane(2.2, .42, X1 - .07, 3.05, barZ, lit(plateTexture([['La Scuderia', 62, 74, 700]], { bg: '#3a1410', fg: '#f3ddb0', w: 640, h: 122, border: '#b8964f' })), -Math.PI / 2);
+  // ---- dark red curtains on black rods, tied back to the pillars either side of the central aisle
+  const curtain = (xo, xi, z) => { const geom = new THREE.PlaneGeometry(1, 1, 24, 20), p = geom.attributes.position, top = 3.5, tie = 1.35, dir = Math.sign(xi - xo);
+    for (let k = 0; k < p.count; k++) { const u = p.getX(k) + .5, v = .5 - p.getY(k), y0 = top * (1 - v), t = Math.min(1, (top - y0) / (top - tie)), below = Math.max(0, (tie - y0) / tie);
+      const inner = xi + (xo + dir * (.26 + below * .28) - xi) * Math.pow(t, 1.5), x = xo + (inner - xo) * u;
+      const y = y0 - Math.abs(Math.sin(u * Math.PI * 5)) * .14 * (1 - v) ** 6 - (1 - u) * 0 + (t < 1 ? -Math.sin(t * Math.PI) * u * .22 : 0) + (v > .98 ? .06 : 0);
+      p.setXYZ(k, x, y, Math.sin(u * Math.PI * 11) * (.085 - .05 * t * (1 - below)) + Math.sin(u * 23 + v * 3) * .012); }
+    geom.computeVertexNormals(); add3(new THREE.Mesh(geom, VELVET), 0, 0, z);
+    box(.3, .09, .2, xo + dir * .14, tie, z, VELVET); };
+  const curtains = [[ZS[1], XM, XC], [ZS[2], XM, XC], [ZS[3], XM, XB], [ZS[4], XM, XB]];
+  for (const [z, a, b] of curtains) { const l = a + .3, r = b - (b === XB ? .06 : .3), w = (r - l) * .44; curtain(l, l + w, z - .34); curtain(r, r - w, z - .34); pipe([a + .2, 3.52, z - .34], [b - (b === XB ? 0 : .2), 3.52, z - .34], .016, BLK);
+    for (let k = 0; k <= 12; k++) box(.035, .07, .05, l + (r - l) * k / 12, 3.52, z - .34, BLK); }
+  // a long red drape on the right of the door bay
+  curtain(XA - .15, XA - 2.0, ZS[1] - .3);
+  // ---- white sails slung under the vaults of the central aisle, each on its black cable
+  { let i = 0; for (const z of [-7.0, -10.0, -13.9, -18.3, -22.6]) { const x = z > ZA ? (XM + XC) / 2 : (XM + XB) / 2, geom = new THREE.PlaneGeometry(2.0, 1.45, 10, 8), p = geom.attributes.position, sag = i % 2 ? -.34 : .12;
+      for (let k = 0; k < p.count; k++) { const u = p.getX(k), v = p.getY(k) / .725; p.setX(k, u * (1 - .1 * (1 - v * v))); p.setZ(k, sag * (1 - u * u) * (1 - v * v * .4)); } geom.rotateX(-Math.PI / 2 + (i % 2 ? 0 : .5)); geom.computeVertexNormals();
+      add3(new THREE.Mesh(geom, SAIL), x, 4.0 + (i % 2) * .12, z); pipe([x, 4.0 + (i % 2) * .12 + (i % 2 ? sag : .1), z], [x, CROWN, z], .009, BLK); i++; } }
 
-  // ---- the red counter at the left end: coffee and food, with its glass case
-  const RED2 = { x: X0 + 1.45, z0: -5.0, z1: -9.0 }, rz = (RED2.z0 + RED2.z1) / 2, rl = RED2.z0 - RED2.z1;
-  box(.66, 1.0, rl, RED2.x, .5, rz, RED); box(.82, .06, rl + .16, RED2.x, 1.03, rz, M('#d9d2c4', 'marble', { roughness: .35 })); box(.02, .1, rl - .1, RED2.x + .345, .78, rz, METAL);
-  for (let k = 0; k < 2; k++) { const z = RED2.z0 - .8 - k * 1.1; box(.5, .03, .9, RED2.x, 1.09, z, OAK); for (let i = 0; i < 4; i++) for (let j = 0; j < 2; j++) box(.17, .07, .15, RED2.x - .12 + j * .24, 1.14, z - .32 + i * .21, M(['#c98f45', '#e0b56a', '#a9632f', '#d9a35a'][i], 'stone')); }
-  box(.45, .42, .6, X0 + .35, 1.3, -8.2, METAL); box(.6, 1.08, rl, X0 + .32, .54, rz, DARK);
-  { const glass = new THREE.MeshStandardMaterial({ color: '#cfe3e6', transparent: true, opacity: .14, roughness: .05, depthWrite: false }); const m = box(.55, .36, 2.1, RED2.x, 1.26, RED2.z0 - 1.35, glass); m.renderOrder = 6; }
-  plane(1.5, .95, X0 + .02, 2.3, rz, lit(plateTexture([['CAFFETTERIA', 56, 46, 700], ['Caffè  1,20   Cappuccino  1,60', 130, 26, 400], ['Panino  6,00   Piadina  5,50', 180, 26, 400], ['Insalatona  8,00   Zuppa  7,00', 230, 26, 400], ['Sconto studenti Unibo', 285, 24, 400]], { bg: '#211c18', fg: '#efe3c8', w: 512, h: 320, border: '#7a5a35' })), Math.PI / 2);
-
-  // ---- tall dark display cabinets and the red framed pictures on the walls
-  const cabinets = [-8.4, -3.9];
-  for (const x of cabinets) { box(1.9, 2.55, .34, x, 1.28, Z1 + .18, BLACK); box(1.74, 2.2, .02, x, 1.35, Z1 + .36, M('#4a3526', 'wood')); for (const y of [.55, 1.1, 1.65, 2.2]) box(1.74, .03, .06, x, y, Z1 + .39, OAK); for (const s of [-.87, 0, .87]) box(.05, 2.3, .06, x + s, 1.35, Z1 + .42, BLACK); box(2.0, .1, .42, x, 2.6, Z1 + .21, DARK); }
-  const pics = [-13.3, -11.0, -6.15, -1.4, 1.0].map((x, i) => [x, Z1 + .02, 0, i]).concat([[-9.3, Z0 - .12, Math.PI, 1], [-12.2, Z0 - .12, Math.PI, 2]]);
-  const picMats = [0, 1, 2].map(i => lit(musicianTexture(i)));
-  for (const [x, z, ry, i] of pics) { const s = ry ? -1 : 1; box(.92, 1.2, .04, x, 1.95, z + s * .01, BLACK); plane(.8, 1.06, x, 1.95, z + s * .04, picMats[i % 3], ry); }
-  // brown curtains at the windows and along the street wall
-  for (const x of [WINS[0][0] - .2, WINS[0][1] + .2, WINS[1][0] - .2, WINS[1][1] + .2, -10.8, -13.7]) for (let k = -1; k <= 1; k++) cyl(.075, .06, 2.2, x + k * .11, 1.95, Z0 - .2, CURTAIN, 8);
-
-  // ---- dark tables with black chairs; the way from the door to both counters stays clear
-  const tables = [[-12.3, -4.75], [-10.3, -7.55], [-8.1, -4.75], [-8.2, -10.2], [-12.0, -10.2], [-4.6, -10.2], [-3.9, -7.55], [-7.6, -7.55], [-1.9, -4.75], [-1.7, -10.2], [-1.6, -7.55]];
-  const seats = [], candles = [];
-  for (const [i, [tx, tz]] of tables.entries()) {
-    box(.74, .045, .74, tx, .76, tz, DARK); cyl(.04, .04, .72, tx, .37, tz, METAL, 8); cyl(.24, .22, .025, tx, .06, tz, BLACK, 16);
-    candles.push([tx + .08, .82, tz - .05]);
-    for (const s of (i % 3 === 1 ? [-1, 1] : [1, -1])) { const sx = tx + s * .68, sz = tz; if (sx < X0 + 2.2 || sx > BAR.x - .7) continue;
-      const c = new THREE.Group(); c.position.set(sx, 0, sz); c.rotation.y = Math.atan2(tx - sx, tz - sz); roomG.add(c); target = c;
-      box(.42, .05, .42, 0, .46, 0, BLACK); for (const x of [-.17, .17]) for (const z of [-.17, .17]) box(.035, .45, .035, x, .225, z, BLACK); for (const x of [-.18, .18]) box(.035, .46, .035, x, .7, -.19, BLACK); box(.4, .24, .035, 0, .82, -.19, BLACK); target = roomG;
-      seats.push({ x: sx, z: sz, yaw: YAW + Math.atan2(tx - sx, tz - sz) }); }
-  }
-
-  // ---- instanced small things: bottles, glasses, candle flames, lamps of the tracks
+  // ---- furniture: instanced, one mesh per kind
+  const combine = list => { const P = [], N = []; for (const src of list) { const q = src.index ? src.toNonIndexed() : src; for (const v of q.attributes.position.array) P.push(v); for (const v of q.attributes.normal.array) N.push(v); } const o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); o.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); o.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(P.length / 3 * 2), 2)); return o; };
+  const bx = (w, h, d, x, y, z, rx = 0, rz = 0) => new THREE.BoxGeometry(w, h, d).rotateX(rx).rotateZ(rz).translate(x, y, z);
+  const rod = (r0, r1, h, x, y, z, rx = 0, rz = 0, n = 7) => new THREE.CylinderGeometry(r1, r0, h, n).rotateX(rx).rotateZ(rz).translate(x, y, z);
+  const legs = (s, h, r0, r1, splay) => [-1, 1].flatMap(a => [-1, 1].map(b => rod(r0, r1, h, a * s, h / 2, b * s, -b * splay, a * splay)));
+  // the transparent "ghost" chair: tapered legs and an oval medallion back; seats face +z
+  const ghostG = combine([bx(.42, .04, .4, 0, .455, 0), ...legs(.17, .45, .014, .024, .05), rod(.018, .018, .24, -.13, .59, -.19), rod(.018, .018, .24, .13, .59, -.19), new THREE.TorusGeometry(.165, .022, 6, 22).scale(1, 1.14, 1).translate(0, .86, -.2), new THREE.CircleGeometry(.16, 20).scale(1, 1.14, 1).translate(0, .86, -.2)]);
+  const shellG = combine([new THREE.SphereGeometry(.27, 18, 8, 0, Math.PI * 2, Math.PI * .56, Math.PI * .44).scale(1, .5, 1).translate(0, .53, 0), new THREE.CylinderGeometry(.29, .265, .3, 18, 1, true, Math.PI * .55, Math.PI * .9).translate(0, .66, 0), bx(.34, .035, .34, 0, .45, 0)]);
+  const shellLegsG = combine([...legs(.17, .46, .016, .026, .13), rod(.012, .012, .4, 0, .2, .2, 0, Math.PI / 2), rod(.012, .012, .4, 0, .2, -.2, 0, Math.PI / 2)]);
+  const padG = combine([bx(.44, .07, .42, 0, .46, 0), bx(.44, .22, .05, 0, .82, -.2, -.08)]);
+  const frameG = combine([...legs(.19, .44, .016, .016, 0), rod(.014, .014, .42, -.2, .66, -.2), rod(.014, .014, .42, .2, .66, -.2), bx(.03, .03, .4, -.2, .64, 0), bx(.03, .03, .4, .2, .64, 0), rod(.014, .014, .2, -.2, .55, .18), rod(.014, .014, .2, .2, .55, .18)]);
+  const stoolG = combine([bx(.32, .045, .32, 0, .74, 0), ...legs(.13, .73, .022, .016, .06), bx(.27, .025, .025, 0, .3, .15), bx(.27, .025, .025, 0, .3, -.15)]);
+  const chairs = { ghost: [], shell: [], pad: [], stool: [] }, seats = [], tableAt = [];
+  const seat = (kind, x, z, tx, tz, tint) => { const a = Math.atan2(tx - x, tz - z); chairs[kind].push([x, z, a, tint]); seats.push({ x, z, a, kind, tx, tz }); };
+  // tables: white tops on a metal post, bent square foot; `sides`: 'z' two chairs up and down the hall, 'x' left and right
+  const table = (x, z, { kind = 'ghost', sides = 'z', w = .76, d = .76, top = WHITE, four = false } = {}) => {
+    box(w, .055, d, x, .755, z, top); box(.07, .72, .07, x, .37, z, STEEL); box(.46, .025, .46, x, .02, z, STEEL); tableAt.push([x, z, Math.max(w, d) / 2 + .04]);
+    const off = (sides === 'z' ? d : w) / 2 + .27;
+    for (const s of [1, -1]) for (const e of four ? [-.36, .36] : [0]) sides === 'z' ? seat(kind, x + e, z + s * off, x + e, z) : seat(kind, x + s * off, z + e, x, z + e); };
+  for (const z of [-10.1, -13.6, -17.8, -21.6]) table(-6.95, z);
+  table(-3.4, -9.55); table(-3.4, -11.0, { sides: 'x', w: .7 }); table(-.9, -9.7); table(1.5, -9.7, { sides: 'x', w: .7 });
+  // round wooden tables with the white shell chairs, on the right just inside the door
+  for (const [x, z] of [[-3.15, -6.35], [.3, -5.2]]) { cyl(.46, .46, .045, x, .745, z, TIMBER, 24); cyl(.035, .035, .72, x, .37, z, STEEL, 8); cyl(.28, .26, .025, x, .02, z, STEEL, 16); tableAt.push([x, z, .48]);
+    for (const [dx, dz] of [[-.68, .1], [.68, -.1], [.05, -.7]]) seat('shell', x + dx, z + dz, x, z); }
+  // the middle aisle: tables pushed together, four chairs each
+  for (const z of [-5.9, -9.6, -13.7, -16.9, -20.3]) table(-9.35, z, { sides: 'x', d: 1.4, four: true });
+  // worn white tables with chrome and white leather chairs, facing the stalls
+  for (const z of [-6.0, -10.0, -14.0]) table(-11.35, z, { kind: 'pad', top: WORN, w: .9 });
+  for (const z of [-20.2, -23]) table(-15.2, z, { sides: 'x', top: TIMBER });
+  for (const z of [-18, -22]) table(-12.1, z, { kind: 'pad', top: WORN });
+  // high white counter along the right wall with orange and yellow stools
+  box(.5, .06, 8.6, XB - .28, 1.05, -16.4, WHITE); for (const z of [-12.4, -15.2, -17.8, -20.4]) box(.06, 1.02, .06, XB - .45, .51, z, STEEL);
+  for (let k = 0; k < 9; k++) chairs.stool.push([XB - .74, -12.6 - k * .95, Math.PI / 2, ['#e8821e', '#efc21c', '#d9cdb4', '#2f3133'][k % 4]]);
   { const d = new THREE.Object3D(), col = new THREE.Color();
-    const inst = (geom, mat, list, scale) => { const m = new THREE.InstancedMesh(geom, mat, list.length); list.forEach((p, i) => { d.position.set(p[0], p[1], p[2]); d.scale.set(1, scale?.(i) ?? 1, 1); d.updateMatrix(); m.setMatrixAt(i, d.matrix); }); m.computeBoundingSphere(); T(m); roomG.add(m); return m; };
-    const bottles = []; for (const [k, y] of shelves.entries()) for (let z = BAR.z0 - .15; z > BAR.z1 + .1; z -= .17) bottles.push([X1 - .2, y + .02, z - (k % 2) * .05]);
-    for (const x of cabinets) for (const y of [.57, 1.12, 1.67]) for (let i = 0; i < 9; i++) bottles.push([x - .76 + i * .19, y, Z1 + .4]);
-    const profile = [[0, 0], [.042, 0], [.046, .02], [.045, .19], [.018, .255], [.015, .33], [0, .335]].map(q => new THREE.Vector2(...q));
-    const bm = inst(new THREE.LatheGeometry(profile, 8), new THREE.MeshStandardMaterial({ color: '#fff', metalness: .2, roughness: .2, emissive: '#3a2a14' }), bottles, i => .75 + (i * 7 % 5) * .09);
-    const cols = ['#3c6850', '#8a5a32', '#d3a850', '#5a6a96', '#a8402e', '#d9d5c4']; bottles.forEach((_, i) => bm.setColorAt(i, col.set(cols[(i * 5 + (i >> 3)) % 6])));
-    inst(new THREE.CylinderGeometry(.032, .024, .12, 8, 1, true), new THREE.MeshStandardMaterial({ color: '#e4f0f2', transparent: true, opacity: .45, roughness: .05, depthWrite: false }), glasses);
-    inst(new THREE.SphereGeometry(.028, 6, 5), GLOW, candles);
-    inst(new THREE.SphereGeometry(.045, 8, 6), GLOW, bulbs);
+    const inst = (geom, mat, list, y = 0) => { const m = new THREE.InstancedMesh(geom, mat, list.length); list.forEach(([x, z, a, tint], i) => { d.position.set(x, y, z); d.rotation.set(0, a, 0); d.updateMatrix(); m.setMatrixAt(i, d.matrix); if (tint) m.setColorAt(i, col.set(tint)); }); m.computeBoundingSphere(); T(m); roomG.add(m); return m; };
+    const ghost = inst(ghostG, new THREE.MeshStandardMaterial({ color: '#e9f4f8', emissive: '#8aa0a8', emissiveIntensity: .35, transparent: true, opacity: .34, roughness: .04, metalness: .2, depthWrite: false, side: THREE.DoubleSide }), chairs.ghost); ghost.renderOrder = 7;
+    inst(shellG, new THREE.MeshStandardMaterial({ color: '#e7e4dc', roughness: .4, side: THREE.DoubleSide }), chairs.shell); inst(shellLegsG, TIMBER, chairs.shell);
+    inst(padG, M('#d8d3c8', 'plaster'), chairs.pad); inst(frameG, STEEL, chairs.pad);
+    inst(stoolG, new THREE.MeshStandardMaterial({ color: '#fff', roughness: .5 }), chairs.stool); }
+
+  // ---- beside the door, on the left: the standing table, the ordering kiosk, the hanging take-away sign, safety signs
+  box(1.05, .1, .6, -6.6, 1.08, -5.9, WHITE); box(.09, 1.02, .09, -6.6, .52, -5.9, STEEL); box(.7, .03, .16, -6.6, .02, -5.9, STEEL); box(.16, .03, .7, -6.6, .02, -5.9, STEEL);
+  box(.3, .02, .22, -6.75, 1.15, -5.85, TIMBER, .3); card('notes', .24, .18, -6.75, 1.27, -5.89, .3);
+  box(.34, 1.0, .24, -7.35, .5, -7.6, WHITE); box(.42, .03, .34, -7.35, .015, -7.6, BLK); box(.44, .66, .07, -7.35, 1.38, -7.6, BLK, .35); card('tv2', .36, .54, -7.337, 1.38, -7.564, .35, SCREEN);
+  pipe([-8.0, 2.95, -6.4], [-6.35, 2.95, -6.4], .035); pipe([-8.0, 2.15, -6.4], [-6.35, 2.15, -6.4], .035); pipe([-6.4, 2.08, -6.4], [-6.4, 3.02, -6.4], .035); pipe([-8.0, 0, -6.4], [-8.0, 3.0, -6.4], .04);
+  box(.82, .74, .05, -6.82, 2.55, -6.4, BLK); card('bag', .76, .7, -6.82, 2.55, -6.368);
+  card('smoke', .46, .16, XM, 1.75, ZS[1] + .282); card('fire', .2, .2, XM, 1.45, ZS[1] + .283);
+  for (const [x, z] of [[XM, ZS[1] + .36], [XC - .36, ZS[1]]]) { cyl(.09, .09, .5, x, 1.05, z, EXT, 10); cyl(.03, .02, .08, x, 1.34, z, BLK, 8); box(.14, .03, .03, x + .05, 1.36, z, BLK); }
+
+  // ---- the food stalls along the left wall, on frames of scaffold tube
+  const SF = -13.05, XK = -15.6, GX = -12.35, STALLS = [[-4.2, -7.75], [-8.45, -11.3], [-12.0, -15.9]];
+  box(.12, H, Z0 + 16.4, XK - .06, H / 2, (Z0 - 16.4) / 2, WALLM); box(SF - XK, 1.05, .1, (SF + XK) / 2, .52, -14.55, tiles);
+  for (const [k, [za, zb]] of STALLS.entries()) { const zc = (za + zb) / 2, L = za - zb;
+    // white tiled counter front with a timber top (the middle one under a red cloth)
+    const front = box(.5, 1.0, L, SF, .5, zc, tiles); box(.56, .1, L, SF + .01, .05, zc, BASEBOARD); box(.66, .07, L + .06, SF + .03, 1.04, zc, TIMBER);
+    if (k === 2) { box(.69, .09, L - .1, SF + .035, 1.045, zc, CLOTH); const cloth = new THREE.Mesh(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 1.7), new THREE.Vector3(0, -.72, 0), new THREE.Vector3(0, 0, -1.7)]), CLOTH); cloth.geometry.setAttribute('uv', new THREE.Float32BufferAttribute([0, 1, .5, 0, 1, 1], 2)); cloth.geometry.computeVertexNormals(); add3(cloth, SF + .258, 1.0, zc); }
+    // the frame: uprights, rails and couplers
+    for (const z of [za - .04, zb + .04]) for (const x of [SF + .2, XK + .25]) { pipe([x, x > SF ? 1.05 : 0, z], [x, 3.25, z], .034); for (const y of [2.2, 3.2]) box(.1, .1, .1, x, y, z, STEEL); }
+    for (const y of [2.2, 3.2]) { pipe([SF + .2, y, za], [SF + .2, y, zb], .03); pipe([XK + .25, y, za], [XK + .25, y, zb], .03); for (const z of [za - .04, zb + .04]) pipe([SF + .2, y, z], [XK + .25, y, z], .03); }
+    pipe([SF + .2, 2.2, za - .04], [SF + .2, 3.2, za - .9], .022);
+    // a glass case with what is on offer
+    const gc = box(.46, .42, L * .5, SF - .02, 1.29, zc + L * .2, glassCase); gc.renderOrder = 8;
+    for (const y of [1.08, 1.5]) box(.48, .02, L * .5, SF - .02, y, zc + L * .2, STEEL);
+    for (let i = 0; i < 12; i++) { const z = zc + L * .43 - i * L * .042, x = SF - .1 + (i % 2) * .16; const b = add3(new THREE.Mesh(new THREE.SphereGeometry(.085, 8, 5), BREAD), x, 1.14, z); b.scale.set(1, .6, 1.15); if (i % 3 === 0) box(.14, .03, .1, x, 1.15, z, GREENS); }
   }
-  // round wall lamps between the pictures, warm pools of light on the plaster
-  for (const x of [-12.15, -9.75, -5.05, -2.65, 0]) add3(new THREE.Mesh(new THREE.SphereGeometry(.09, 10, 8), GLOW), x, 2.55, Z1 + .12);
+  // signs and screens: our own names, in the manner of the stalls that are there
+  card('buona', 2.5, .94, SF + .3, 2.85, -5.9, Math.PI / 2); card('cocktail', 1.55, .9, SF + .26, 2.0, -6.7, Math.PI / 2, SCREEN); card('tv1', .9, .56, SF + .26, 2.05, -4.9, Math.PI / 2, SCREEN);
+  card('tortellino', 2.0, 1.17, SF + .3, 2.85, -9.9, Math.PI / 2, SCREEN); box(.07, .82, 1.4, SF - .3, 1.95, -10.0, BLK); card('tv2', 1.32, .74, SF - .258, 1.95, -10.0, Math.PI / 2, SCREEN);
+  card('pizza', 3.2, .8, SF + .3, 2.85, -13.9, Math.PI / 2, SCREEN); card('tv1', 1.15, .72, SF + .26, 2.05, -12.7, Math.PI / 2, SCREEN);
+  // the double-deck pizza oven with its flue, bottles and the espresso machine against the wall
+  box(.9, .95, 1.7, XK + .5, .48, -14.4, BLK); for (const y of [1.18, 1.62]) { box(.9, .4, 1.7, XK + .5, y, -14.4, STEEL); box(.03, .14, 1.15, XK + .96, y, -14.5, BLK); box(.05, .025, 1.2, XK + .98, y + .13, -14.5, PIPE); } box(.94, .08, 1.76, XK + .5, 1.88, -14.4, BLK); pipe([XK + .4, 1.9, -14.4], [XK + .4, 4.2, -14.4], .14, STEEL);
+  box(.45, .42, .7, XK + .35, 1.32, -5.0, STEEL); box(.5, 1.1, 8.4, XK + .28, .55, -8.9, BASEBOARD);
+  for (const y of [1.55, 1.95]) box(.26, .035, 2.6, XK + .16, y, -8.2, TIMBER);
+  card('beer', .8, .54, XK + .03, 2.45, -6.6, Math.PI / 2); card('beer', .8, .54, XK + .03, 2.45, -9.6, Math.PI / 2);
+  // the white wire grid with its notices, and a stanchion
+  { const zc = -13.3, x = GX; for (let i = 0; i <= 10; i++) box(.014, 1.95, .014, x, 1.12, zc - .55 + i * .11, WHITE); for (let i = 0; i <= 18; i++) box(.014, .014, 1.12, x, .16 + i * .107, zc, WHITE); for (const s of [-.55, .55]) { box(.05, 2.1, .05, x, 1.05, zc + s, WHITE); box(.4, .04, .06, x, .02, zc + s, WHITE); }
+    card('lunch', .42, .56, x + .02, 1.6, zc + .2, Math.PI / 2); card('notes', .4, .3, x + .02, 1.1, zc - .2, Math.PI / 2); card('notes', .34, .26, x + .02, 1.75, zc - .25, Math.PI / 2);
+    for (const z of [-12.1, -14.5]) { cyl(.16, .16, .03, GX + .25, .015, z, STEEL, 14); cyl(.025, .025, .98, GX + .25, .5, z, STEEL, 8); } box(.02, .06, 2.4, GX + .25, .96, -13.3, BLK); }
+  // a second grid wall with plant pots at the start of the left-hand aisle, seen from the door
+  { const z = -18.6; for (let i = 0; i <= 26; i++) box(.012, 1.9, .012, -14.9 + i * .1, 1.05, z, WHITE); for (let i = 0; i <= 12; i++) box(2.6, .012, .012, -13.6, .2 + i * .155, z, WHITE); for (let i = 0; i < 9; i++) { const x = -14.7 + (i * 7 % 9) * .28, y = .75 + (i % 3) * .46; cyl(.06, .08, .12, x, y, z + .06, TIMBER, 8); add3(new THREE.Mesh(new THREE.IcosahedronGeometry(.11, 0), GREENS), x, y + .13, z + .06); } }
+
+  // ---- posters on the right-hand walls, lettering on the left, green exit signs
+  card('poster', 1.5, 1.3, XA - .03, 1.75, -7.2, -Math.PI / 2); card('q1', .6, .52, XA - .03, 2.0, -9.6, -Math.PI / 2);
+  for (const [k, z] of [['q1', -13.2], ['q2', -14.6], ['q3', -17.2], ['q2', -19.0], ['poster', -22.6]]) { box(.03, .82, .9, XB - .02, 2.05, z, BLK); card(k, .82, .74, XB - .04, 2.05, z, -Math.PI / 2); }
+  card('q3', .7, .62, -1.2, 2.0, ZA + .03); card('q2', .7, .62, .6, 2.0, ZA + .03);
+  card('words', 2.6, 1.3, X0 + .02, 2.25, -21.6, Math.PI / 2, SCREEN);
+  card('exit', .4, .2, XM, 2.5, ZS[2] + .284); card('exit', .5, .25, -10.4, 3.3, Z1 + .03);
+  // ---- the far end: a low stage with a grey projection screen, stacked chairs, a white beanbag, spotlights on a black truss
+  box(5.0, .42, 1.5, -10.45, .21, Z1 + .75, BLK); box(4.0, 2.2, .04, -10.45, 1.75, Z1 + .03, GREY);
+  { const bag = add3(new THREE.Mesh(new THREE.SphereGeometry(.42, 14, 10), WHITE), -11.4, .72, Z1 + .8); bag.scale.set(1.1, .8, 1); }
+  for (let i = 0; i < 4; i++) { box(.45, .05, .42, -9.0, .5 + i * .14, Z1 + .65, WHITE); box(.45, .4, .05, -9.0, .72 + i * .14, Z1 + .46, WHITE); }
+  box(9.0, .1, .1, -10.5, 3.05, Z1 + 1.6, BLK); box(9.0, .1, .1, -10.5, 2.8, Z1 + 1.6, BLK); for (let x = -14.6; x < -6.4; x += .5) pipe([x, 2.8, Z1 + 1.6], [x + .25, 3.05, Z1 + 1.6], .012, BLK); for (let x = -14; x < -7; x += 1.6) { box(.2, .22, .2, x, 2.63, Z1 + 1.6, BLK); bulbs.push([x, 2.5, Z1 + 1.66]); }
+
+  // ---- big leafy plants in dark pots
+  { const leafG = new THREE.PlaneGeometry(.34, .8, 4, 8), p = leafG.attributes.position;
+    for (let k = 0; k < p.count; k++) { const t = p.getY(k) / .8 + .5, x = p.getX(k) * Math.sin(Math.PI * Math.min(.96, t * .88 + .06)); p.setXYZ(k, x, t * .8, Math.abs(x) * .45 + t * t * .26); } leafG.computeVertexNormals();
+    const pots = [[-13.8, -19.6, 1.1], [-17.3, -18.9, 1], [-17.3, -21.8, 1.15], [-16.6, -24.3, .95], [-13.6, -24.2, 1.05], [-8.45, -23.6, .9], [2.25, -10.9, .85], [-17.4, -3.95, .8]];
+    const per = 16, leaves = new THREE.InstancedMesh(leafG, new THREE.MeshStandardMaterial({ color: '#fff', roughness: .65, side: THREE.DoubleSide, emissive: '#0d1c08' }), pots.length * per), d = new THREE.Object3D(), col = new THREE.Color(); const r = rnd(5); let n = 0;
+    for (const [x, z, s] of pots) { cyl(.22, .3, .55, x, .28, z, POT, 14);
+      for (let i = 0; i < per; i++) { const a = i * 2.4 + r(), tilt = .2 + r() * .75, y = .55 + (i / per) * .9 * s; d.position.set(x + Math.sin(a) * tilt * .2, y + .25, z + Math.cos(a) * tilt * .2); d.rotation.set(tilt, a, 0, 'YXZ'); d.scale.setScalar(s * (.75 + r() * .45)); d.updateMatrix(); leaves.setMatrixAt(n, d.matrix); leaves.setColorAt(n++, col.setHSL(.27 + r() * .06, .48, .17 + r() * .14)); pipe([x, .5, z], [d.position.x, d.position.y, d.position.z], .012, GREENS); } }
+    leaves.computeBoundingSphere(); T(leaves); roomG.add(leaves); }
+
+  // ---- instanced small things: bottles, lamps, and the students' laptops
+  let laptops, glows;
+  { const d = new THREE.Object3D(), col = new THREE.Color();
+    const inst = (geom, mat, list) => { const m = new THREE.InstancedMesh(geom, mat, list.length); list.forEach((q, i) => { d.position.set(...q); d.updateMatrix(); m.setMatrixAt(i, d.matrix); }); m.computeBoundingSphere(); T(m); roomG.add(m); return m; };
+    const bottles = []; for (const y of [1.58, 1.98]) for (let z = -7.0; z > -9.45; z -= .14) bottles.push([XK + .17, y, z]); for (let i = 0; i < 10; i++) bottles.push([SF + .1, 1.08, -12.6 - i * .14]);
+    const profile = [[0, 0], [.038, 0], [.042, .02], [.04, .18], [.016, .24], [.014, .31], [0, .315]].map(q => new THREE.Vector2(...q));
+    const bm = inst(new THREE.LatheGeometry(profile, 8), new THREE.MeshStandardMaterial({ color: '#fff', metalness: .2, roughness: .2 }), bottles);
+    const cols = ['#3c6850', '#8a5a32', '#d3a850', '#5a6a96', '#a8402e', '#d9d5c4']; bottles.forEach((_, i) => bm.setColorAt(i, col.set(cols[(i * 5 + (i >> 3)) % 6])));
+    inst(new THREE.SphereGeometry(.045, 8, 6), GLOW, bulbs);
+    // a laptop as seen by the one using it at +z of the origin... base on the table, screen standing at the far edge
+    laptops = new THREE.InstancedMesh(combine([bx(.33, .015, .23, 0, 0, 0), bx(.33, .22, .012, 0, .105, .145, .28)]), M('#55585c', 'plaster'), 48);
+    glows = new THREE.InstancedMesh(new THREE.PlaneGeometry(.3, .19).rotateY(Math.PI).rotateX(.28).translate(0, .105, .137), new THREE.MeshBasicMaterial({ color: '#cfe2ff' }), 48);
+    for (const m of [laptops, glows]) { m.count = 0; m.frustumCulled = false; T(m); roomG.add(m); } }
   target = g;
 
   // ================================================================ collision
-  geo.walkIn.push((x, z) => { const [lx, lz] = local(x, z); return lx > X0 - .1 && lx < X1 + .1 && lz > Z1 - .1 && lz < WALL + .1; });
+  const inHall = (lx, lz, m = 0) => lz < WALL + m && lz > Z1 - m && lx > X0 - m && lx < (lz > ZA ? XA : XB) + m;
+  geo.walkIn.push((x, z) => inHall(...local(x, z), .1));
   const wall = (ax, az, bx, bz) => geo.addWall(wp(ax, az), wp(bx, bz));
   const post = (lx, lz, r) => geo.addPost(...wp(lx, lz), r);
-  wall(X0, Z0, X0, Z1); wall(X1, Z0, X1, Z1); wall(X0, Z1, X1, Z1);
-  wall(X0, Z0 + .05, DOOR - DW, Z0 + .05); wall(DOOR + DW, Z0 + .05, X1, Z0 + .05); wall(DOOR - DW, Z0, DOOR - DW, WALL); wall(DOOR + DW, Z0, DOOR + DW, WALL);
+  wall(X0, Z0, X0, Z1); wall(X0, Z1, XB, Z1); wall(XB, Z1, XB, ZA); wall(XB, ZA, XA, ZA); wall(XA, ZA, XA, Z0);
+  wall(X0, Z0 + .05, DOOR - DW, Z0 + .05); wall(DOOR + DW, Z0 + .05, XA, Z0 + .05); wall(DOOR - DW, Z0, DOOR - DW, WALL); wall(DOOR + DW, Z0, DOOR + DW, WALL);
   const doorWall = wall(DOOR - DW, WALL + .02, DOOR + DW, WALL + .02);
-  for (const [a, b] of [[BAR.z0, BAR.z1]]) { wall(BAR.x - .43, a + .1, BAR.x - .43, b - .1); wall(BAR.x - .43, a + .1, X1, a + .1); wall(BAR.x - .43, b - .1, X1, b - .1); }
-  wall(RED2.x + .41, RED2.z0 + .08, RED2.x + .41, RED2.z1 - .08); wall(X0, RED2.z0 + .08, RED2.x + .41, RED2.z0 + .08); wall(X0, RED2.z1 - .08, RED2.x + .41, RED2.z1 - .08);
-  for (const [x, z] of columns) post(x, z, .26);
-  for (const [x, z] of tables) post(x, z, .4);
-  for (const s of seats) geo.addPost(...wp(s.x, s.z), .18);
-  for (const x of cabinets) wall(x - .95, Z1 + .4, x + .95, Z1 + .4);
+  for (const [za, zb] of STALLS) { wall(SF + .33, za, SF + .33, zb); wall(SF - .3, za, SF + .33, za); wall(SF - .3, zb, SF + .33, zb); }
+  wall(SF - .3, Z0, SF - .3, -16.35); wall(XK, -16.35, SF - .3, -16.35); wall(XK, Z0, XK, -16.35);
+  for (const [x, z] of columns) post(x, z, .34);
+  for (const [x, z, r] of tableAt) post(x, z, r);
+  for (const s of seats) post(s.x, s.z, .17);
+  for (const q of chairs.stool) post(q[0], q[1], .17);
+  post(-6.6, -5.9, .36); post(-7.35, -7.6, .24); post(-8, -6.4, .1); post(GX, -13.6, .2); post(GX, -13.0, .2);
+  wall(XB - .52, -12.1, XB - .52, -20.7); wall(-14.95, -18.6, -12.3, -18.6); wall(-12.95, Z1 + 1.5, -7.95, Z1 + 1.5);
   // The city's own walls run through the hall (the inner wall of the portico, the backs of houses): open them once their tile is in
   let carved = false;
   function carve() {
-    const c = wp(MID, (Z0 + Z1) / 2), list = [...geo.walls.near(c[0], c[1], 14)].filter(w => w.building && !w.off);
+    const c = wp((X0 + XA) / 2, (Z0 + Z1) / 2), list = [...geo.walls.near(c[0], c[1], 24)].filter(w => w.building && !w.off);
     if (!list.some(w => w.building.gf?.look === 'scuderia')) return;
     carved = true;
     for (const w of list) { const a = local(...w.a), b = local(...w.b);
@@ -262,90 +375,101 @@ export async function add(ctx) {
         const lo = Math.min(a[0], b[0]), hi = Math.max(a[0], b[0]); if (hi <= DOOR - DW || lo >= DOOR + DW) continue; w.off = true;
         if (lo < DOOR - DW - .02) geo.addWall(wp(lo, WALL), wp(DOOR - DW, WALL), w.kind, w.building); if (hi > DOOR + DW + .02) geo.addWall(wp(DOOR + DW, WALL), wp(hi, WALL), w.kind, w.building); continue;
       }
-      for (let k = 0; k <= 40; k++) { const x = a[0] + (b[0] - a[0]) * k / 40, z = a[1] + (b[1] - a[1]) * k / 40; if (x > X0 + .2 && x < X1 - .2 && z < Z0 - .2 && z > Z1 + .2) { w.off = true; break; } } }
+      for (let k = 0; k <= 80; k++) { const x = a[0] + (b[0] - a[0]) * k / 80, z = a[1] + (b[1] - a[1]) * k / 80; if (z < Z0 - .2 && inHall(x, z, -.2)) { w.off = true; break; } } }
   }
 
   // ================================================================ the wall is cut while someone can look in
-  g.updateMatrixWorld(true); lampLit(roomG, .5);
-  for (const c of [...roomG.children]) if (c.isGroup) { for (const m of [...c.children]) roomG.attach(m); roomG.remove(c); }
+  g.updateMatrixWorld(true); lampLit(roomG, .3);
+  const boost = new Map([[VAULT, .26], [WALLM, .14], [SAIL, .42], [WHITE, .12]]);
+  // whitewash under strong lamps: it must read white, not take the brown bounce off the floor
+  for (const [m, b] of boost) { m.emissive.set('#eef0f2'); m.emissiveIntensity = .3 + b; }
+  const lamped = []; roomG.traverse(m => { const a = m.material; if (a?.isMeshStandardMaterial && a.emissiveMap === a.map && !lamped.includes(a) && a.map) lamped.push(a); });
   for (const d of doors) merge(d);
   merge(roomG); merge(panes); merge(g); roomG.visible = false;
-  roomG.traverse(m => { if (m.isInstancedMesh && m.material.isMeshStandardMaterial) m.material.emissiveIntensity = .1; });   // or the bottles wash out white
   let drawn = false, open = true;
-  const origin = wp(MID, Z0), ox = q => q - MID;
-  addRoom({ x: origin[0], z: origin[1], yaw: YAW, base: ext, out: 1, W, D, w0: -.2, w1: .6, far: 70,
-    holes: [[ox(DOOR - DW), ox(DOOR + DW), -.4, DH + .14], ...WINS.map(q => [ox(q[0]), ox(q[1]), q[2], q[3]])], set(o) { drawn = o; roomG.visible = o; panes.visible = !o; setDoors(); } });
+  const cx = (X0 + XA) / 2, origin = wp(cx, Z0), ox = q => q - cx, frame = { x: origin[0], z: origin[1], yaw: YAW, out: 1, W: XA - X0, D: Z0 - Z1, far: 75 };
+  addRoom({ ...frame, base: ext, w0: -.2, w1: .6, holes: [[ox(DOOR - DW), ox(DOOR + DW), -.4, DH + .14], ...WINS.map(q => [ox(q[0]), ox(q[1]), q[2], q[3]])], set(o) { drawn = o; roomG.visible = o; panes.visible = !o; setDoors(); } });
   // everything of the city inside the volume of the hall (house walls behind the facade) goes too
-  addRoom({ x: origin[0], z: origin[1], yaw: YAW, base, out: 1, W, D, w0: -D - .1, w1: -.02, far: 70, holes: [[-W / 2, W / 2, -.2, CROWN + .1]], set() {} });
+  addRoom({ ...frame, base, w0: Z1 - Z0 - .1, w1: -.02, holes: [[ox(X0), ox(XB), -.2, CROWN + .1]], set() {} });
+  addRoom({ ...frame, base, w0: ZA - Z0 - .1, w1: -.02, holes: [[ox(XB), ox(XA), -.2, CROWN + .1]], set() {} });
   // the leaves stand open into the hall in opening hours, and shut the doorway otherwise
   function setDoors() { const swung = open && drawn; doors[0].rotation.y = swung ? 1.45 : 0; doors[1].rotation.y = swung ? Math.PI - 1.45 : Math.PI; doors[0].position.z = doors[1].position.z = swung ? Z0 - .06 : WALL + .02; }
 
-  // ================================================================ people: staff behind the counters, customers by the hour
-  const spot = (lx, lz, yaw, extra) => ({ x: lx, z: lz, yaw, ...extra });
-  const toward = (lx, lz, tx, tz) => YAW + Math.atan2(tx - lx, tz - lz);
-  const staff = [spot(1.35, -7.4, toward(1.35, -7.4, -3, -7.4), { role: 'barista' }), spot(X0 + .8, -6.6, toward(X0 + .8, -6.6, -8, -6.6), { role: 'barista' }), spot(-5.4, -8.9, 0, { role: 'waiter' })];
-  const chairs = seats.map((s, i) => spot(s.x, s.z, s.yaw, { sit: 1, order: (i * 7) % seats.length })).sort((a, b) => a.order - b.order);
-  const standing = [[-.75, -6.2, 1, -6.2], [-.7, -8.6, 1, -8.6], [RED2.x + .75, -6.0, X0, -6.0], [-.8, -7.0, -.6, -6.2], [RED2.x + .8, -8.3, X0, -8.3], [-3.3, -5.0, -2.8, -4.2], [-2.8, -4.3, -3.3, -5.0]].map(([x, z, tx, tz]) => spot(x, z, toward(x, z, tx, tz)));
+  // ================================================================ people: staff at the stalls, students by the hour
+  // People look along -z at yaw 0, the other way round from meshes: hence the half turn
+  const turn = a => YAW + a + Math.PI;
+  const spot = (lx, lz, a, extra) => ({ x: lx, z: lz, a, ...extra });
+  const toward = (lx, lz, tx, tz) => Math.atan2(tx - lx, tz - lz);
+  const staff = [...STALLS.map(([za, zb]) => spot(SF - .75, (za + zb) / 2, Math.PI / 2, { role: 'barista' })), spot(-8.25, -11, 0, { role: 'waiter' })];
+  const sitters = seats.map((s, i) => spot(s.x, s.z, s.a, { sit: 1, order: (i * 37) % seats.length, table: [s.tx, s.tz], kind: s.kind })).sort((a, b) => a.order - b.order);
+  const standing = [[-12.3, -5.2], [-12.3, -9.4], [-12.3, -15.2], [-12.35, -7.0], [-6.6, -5.2], [-7.4, -6.9], [-12.3, -10.8], [-12.2, -23.4], [-11.2, -23.2], [-6.3, -23.4], [-17.0, -17.2], [-13.6, -23.6]].map(([x, z], i) => spot(x, z, toward(x, z, i < 7 && x < -12 ? -18 : -8, i > 6 ? -25 : z)));
   const outside = [[-7.3, -1.9, -6.6, -1.3], [-6.6, -1.2, -7.3, -1.9], [-2.0, -1.7, -1.3, -2.2], [-1.3, -2.3, -2.0, -1.7], [-.3, -1.1, -1.3, -2.0], [2.3, -.3, 3.0, .6], [3.1, .7, 2.3, -.3]].map(([x, z, tx, tz]) => spot(x, z, toward(x, z, tx, tz), { out: 1 }));
   const people = new Map();                                    // spot -> handle
+  const dummy = new THREE.Object3D();
   function fill(near) {
-    const want = near ? crowdAt(ctx.time ?? 12) : [0, 0, 0, 0], k = (ctx.quality ?? 2) < 2 ? .5 : 1;
-    const wanted = new Set([...staff.slice(0, want[0]), ...chairs.slice(0, Math.round(want[1] * k)), ...standing.slice(0, Math.round(want[2] * k)), ...outside.slice(0, Math.round(want[3] * k))]);
+    const want = near ? crowdAt(ctx.time ?? 12) : [0, 0, 0, 0], k = (ctx.quality ?? 2) < 2 ? .45 : 1;
+    const seated = sitters.slice(0, Math.round(want[1] * k));
+    const wanted = new Set([...staff.slice(0, want[0]), ...seated, ...standing.slice(0, Math.round(want[2] * k)), ...outside.slice(0, Math.round(want[3] * k))]);
     for (const [s, h] of people) if (!wanted.has(s) || !h.alive) { if (h.alive) h.remove(); people.delete(s); }
     let made = 0;
-    for (const s of wanted) { if (people.has(s) || made >= 4) continue; const [x, z] = wp(s.x, s.z);
-      const h = ctx.people?.spawn?.({ x, z, yaw: s.yaw + Math.PI, seed: .21 + (s.x * 3.7 + s.z * 1.3 + 90) % 7 }); if (!h) break; made++;
-      h.set(x, z, s.yaw + Math.PI, s.out ? 0 : base + .05 - (geo.height?.(x, z) ?? 0)); h.setPose(s.sit ? 'sit' : 'stand'); people.set(s, h); }
+    for (const s of wanted) { if (people.has(s) || made >= 6) continue; const [x, z] = wp(s.x, s.z);
+      const h = ctx.people?.spawn?.({ x, z, yaw: turn(s.a), seed: .21 + Math.abs(s.x * 3.7 + s.z * 1.3) % 7, age: 1 }); if (!h) break; made++;
+      h.set(x, z, turn(s.a), s.out ? 0 : base + .05 - (geo.height?.(x, z) ?? 0)); h.setPose(s.sit ? 'sit' : 'stand'); people.set(s, h); }
+    // a laptop in front of every other seated student, not in front of the diners on the shell chairs
+    let n = 0; if (near) seated.forEach((s, i) => { if (i % 3 === 2 || s.kind === 'shell' || !people.has(s) || n >= 48) return; const [tx, tz] = s.table; dummy.position.set(s.x + (tx - s.x) * .62, .795, s.z + (tz - s.z) * .62); dummy.rotation.set(0, s.a, 0); dummy.updateMatrix(); laptops.setMatrixAt(n, dummy.matrix); glows.setMatrixAt(n, dummy.matrix); n++; });
+    laptops.count = glows.count = n; laptops.instanceMatrix.needsUpdate = glows.instanceMatrix.needsUpdate = true;
   }
-  // the barista works along the counter, the waiter goes round the tables
-  const rounds = [[-5.4, -8.9], [-2.9, -8.9], [-2.9, -6.2], [-5.4, -6.2], [-9.4, -6.2], [-9.4, -8.9]];
+  // the staff work along their counters, the waiter goes round the tables
+  const rounds = [[-8.25, -5], [-8.25, -11], [-8.25, -15.3], [-10.6, -15.3], [-10.6, -11.6], [-10.6, -5]];
   let clock = 0;
   function animate(dt) {
     clock += dt;
-    for (const s of staff) { const h = people.get(s); if (!h?.alive || h.person.home || h.person.state !== 'script') continue;
-      let x = s.x, z = s.z, yaw = s.yaw, walking = false;
-      if (s.role === 'waiter') { const T0 = 7, k = Math.floor(clock / T0), u = Math.min(1, (clock / T0 - k) * 1.8), a = rounds[k % rounds.length], b = rounds[(k + 1) % rounds.length]; x = a[0] + (b[0] - a[0]) * u; z = a[1] + (b[1] - a[1]) * u; walking = u < 1; yaw = YAW + Math.atan2(b[0] - a[0], b[1] - a[1]); }
-      else { const p = (clock + (s.x > 0 ? 0 : 5)) % 14, to = p < 4 ? 0 : p < 7 ? (p - 4) / 3 : p < 11 ? 1 : (14 - p) / 3; z = s.z + (to - .5) * 1.7; walking = (p > 4 && p < 7) || p > 11; yaw = walking ? YAW + (p < 7 ? 0 : Math.PI) : s.yaw; }
-      const wx = F[0] + x * CS + z * SN, wz = F[1] - x * SN + z * CS; h.set(wx, wz, yaw + Math.PI, base + .05 - (geo.height?.(wx, wz) ?? 0));
+    for (let n = 0; n < staff.length; n++) { const s = staff[n], h = people.get(s); if (!h?.alive || h.person.home || h.person.state !== 'script') continue;
+      let x = s.x, z = s.z, a = s.a, walking = false;
+      if (s.role === 'waiter') { const k = Math.floor(clock / 7), u = Math.min(1, (clock / 7 - k) * 1.8), p = rounds[k % rounds.length], q = rounds[(k + 1) % rounds.length]; x = p[0] + (q[0] - p[0]) * u; z = p[1] + (q[1] - p[1]) * u; walking = u < 1; a = Math.atan2(q[0] - p[0], q[1] - p[1]); }
+      else { const p = (clock + n * 4.3) % 14, to = p < 4 ? 0 : p < 7 ? (p - 4) / 3 : p < 11 ? 1 : (14 - p) / 3; z = s.z + (to - .5) * 1.4; walking = (p > 4 && p < 7) || p > 11; if (walking) a = p < 7 ? 0 : Math.PI; }
+      const wx = F[0] + x * CS + z * SN, wz = F[1] - x * SN + z * CS; h.set(wx, wz, turn(a), base + .05 - (geo.height?.(wx, wz) ?? 0));
       if (walking !== s.walking) { s.walking = walking; h.setPose(walking ? 'walk' : 'stand'); }
       h.person.sp = walking ? .9 : 0;
     }
   }
 
   // ================================================================ ordering
-  const MENU = { bar: [['Birra artigianale', 5, 'birra'], ['Spritz', 6, 'spritz'], ['Vino della casa', 4.5, 'vino'], ['Tagliere', 9, 'tagliere'], ['Acqua', 1, 'acqua']], caffe: [['Caffè', 1.2, 'caffe'], ['Panino', 6, 'panino'], ['Piadina', 5.5, 'piadina'], ['Acqua', 1, 'acqua']] };
+  const MENU = { bar: ['Buonaffè · cocktail e panini', [['Panino', 6, 'panino'], ['Piadina', 5.5, 'piadina'], ['Spritz', 6, 'spritz'], ['Gin tonic', 7, 'gintonic'], ['Vodka lemon', 7, 'vodkalemon'], ['Birra media', 5, 'birramedia'], ['Caffè', 1.2, 'caffe'], ['Acqua', 1, 'acqua']]],
+    pasta: ['Il Tortellino · cucina', [['Tagliere', 9, 'tagliere'], ['Vino della casa', 5, 'vino'], ['Acqua', 1, 'acqua']]], pizza: ['Pizza e birre', [['Birra artigianale', 5, 'birra'], ['Birra media', 5, 'birramedia'], ['Acqua', 1, 'acqua']]] };
   let msg = '', counter = 'bar';
   const money = () => { const m = ctx.tobacco?.state?.money ?? Infinity; return Number.isFinite(m) ? '€' + m.toFixed(2).replace('.', ',') : '∞'; };
   function drawBar() {
-    const items = MENU[counter];
-    panel.innerHTML = `<h2>La Scuderia</h2><p class="bsub">${counter === 'bar' ? 'Banco bar' : 'Caffetteria'} · Piazza Verdi 2 · portafoglio: <b>${money()}</b></p>
+    const [title, items] = MENU[counter];
+    panel.innerHTML = `<h2>La Scuderia</h2><p class="bsub">${title} · Piazza Verdi 2 · portafoglio: <b>${money()}</b></p>
       ${items.map(([n, p], i) => `<div class="brow"><span>${n}<small>€${p.toFixed(2).replace('.', ',')}</small></span><button class="bbtn" data-o="${i}">Ordina</button></div>`).join('')}
       <p class="bmsg">${msg}</p><div class="bfoot"><span class="bsub">Finisce tutto nello zaino (I).</span><button id="bar-close">Chiudi</button></div>`;
     panel.querySelectorAll('[data-o]').forEach(b => b.onclick = () => { const [n, p, id] = items[+b.dataset.o]; msg = ctx.food?.buy(id, p) || `Ordinato: ${n}`; drawBar(); });
     panel.querySelector('#bar-close').onclick = closeBar;
   }
-  function openBar(which = 'bar') { counter = which === 'caffe' ? 'caffe' : 'bar'; msg = ''; drawBar(); panel.hidden = false; document.exitPointerLock?.(); }
+  function openBar(which) { counter = MENU[which] ? which : 'bar'; msg = ''; drawBar(); panel.hidden = false; document.exitPointerLock?.(); }
   function closeBar() { panel.hidden = true; }
   addEventListener('keydown', e => { if (e.code === 'Escape' && !panel.hidden) { e.stopPropagation(); closeBar(); } });
-  const acts = { bar: { label: 'Ordina al banco della Scuderia', dist: .4, run: () => openBar('bar') }, caffe: { label: 'Ordina alla caffetteria', dist: .4, run: () => openBar('caffe') } };
+  const acts = [['bar', 'Ordina al banco Buonaffè'], ['pasta', 'Ordina al Tortellino'], ['pizza', 'Ordina alla pizzeria']].map(([id, label]) => ({ label, dist: .4, run: () => openBar(id) }));
   ctx.actions.push(() => {
     if (ctx.driver || ctx.mode !== 'walk' || !open) return null;
-    const [lx, lz] = local(ctx.player.x, ctx.player.z); if (lz > Z0 || lz < Z1 || lx < X0 || lx > X1) return null;
-    const bar = Math.hypot(lx - BAR.x + .9, Math.max(0, lz - BAR.z0, BAR.z1 - lz)), caf = Math.hypot(lx - RED2.x - .8, Math.max(0, lz - RED2.z0, RED2.z1 - lz));
-    const a = bar < caf ? acts.bar : acts.caffe; a.dist = Math.min(bar, caf) * .4; return Math.min(bar, caf) < 1.5 ? a : null;
+    const [lx, lz] = local(ctx.player.x, ctx.player.z); if (!inHall(lx, lz) || lz > Z0) return null;
+    let best = null, bd = 1.7; STALLS.forEach(([za, zb], i) => { const d = Math.hypot(lx - SF - .6, Math.max(0, lz - za, zb - lz)); if (d < bd) { bd = d; best = acts[i]; } });
+    if (best) best.dist = bd * .4; return best;
   });
 
   ctx.scuderia = { open: openBar, close: closeBar, x: F[0], z: F[1], localOf: local, at: wp, base, npcs: people, seats,
-    rect: [wp(X0, Z1), wp(X1, Z1), wp(X1, WALL), wp(X0, WALL)], door: wp(DOOR, WALL),
+    rect: [wp(X0, Z1), wp(XB, Z1), wp(XB, ZA), wp(XA, ZA), wp(XA, WALL), wp(X0, WALL)], door: wp(DOOR, WALL),
     get staff() { return staff.filter(s => people.get(s)?.alive).length; }, get isOpen() { return open; } };
   let tick = 0;
   return dt => {
     const p = ctx.camera.position, d = Math.hypot(p.x - F[0], p.z - F[1]); g.visible = d < 260;
     if ((tick += dt) > .4) { tick = 0;
       if (!carved && d < 200) carve();
-      const [lx, lz] = local(ctx.player.x, ctx.player.z), inside = lx > X0 && lx < X1 && lz < WALL && lz > Z1;
+      const [lx, lz] = local(ctx.player.x, ctx.player.z), inside = inHall(lx, lz);
       const now = OPEN(ctx.time ?? 12) || inside;                    // nobody gets locked in
       doorWall.off = now; if (now !== open) { open = now; setDoors(); if (!now) closeBar(); }
+      const night = ctx.uniforms.uNight.value; for (const m of lamped) m.emissiveIntensity = .3 + (boost.get(m) || 0) + night * (boost.has(m) ? .04 : .22);       // lamps carry the room after dark
       fill(d < 60);
     }
     if (d < 45) animate(dt);
