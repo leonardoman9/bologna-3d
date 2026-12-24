@@ -294,8 +294,8 @@ export async function add(ctx) {
     for (const [s, h] of people) if (!wanted.has(s) || !h.alive) { if (h.alive) h.remove(); people.delete(s); }
     let made = 0;
     for (const s of wanted) { if (people.has(s) || made >= 4) continue; const [x, z] = wp(s.x, s.z);
-      const h = ctx.people?.spawn?.({ x, z, yaw: s.yaw, seed: .21 + (s.x * 3.7 + s.z * 1.3 + 90) % 7 }); if (!h) break; made++;
-      h.set(x, z, s.yaw, s.out ? 0 : base + .05 - (geo.height?.(x, z) ?? 0)); h.setPose(s.sit ? 'sit' : 'stand'); people.set(s, h); }
+      const h = ctx.people?.spawn?.({ x, z, yaw: s.yaw + Math.PI, seed: .21 + (s.x * 3.7 + s.z * 1.3 + 90) % 7 }); if (!h) break; made++;
+      h.set(x, z, s.yaw + Math.PI, s.out ? 0 : base + .05 - (geo.height?.(x, z) ?? 0)); h.setPose(s.sit ? 'sit' : 'stand'); people.set(s, h); }
   }
   // the barista works along the counter, the waiter goes round the tables
   const rounds = [[-5.4, -8.9], [-2.9, -8.9], [-2.9, -6.2], [-5.4, -6.2], [-9.4, -6.2], [-9.4, -8.9]];
@@ -306,7 +306,7 @@ export async function add(ctx) {
       let x = s.x, z = s.z, yaw = s.yaw, walking = false;
       if (s.role === 'waiter') { const T0 = 7, k = Math.floor(clock / T0), u = Math.min(1, (clock / T0 - k) * 1.8), a = rounds[k % rounds.length], b = rounds[(k + 1) % rounds.length]; x = a[0] + (b[0] - a[0]) * u; z = a[1] + (b[1] - a[1]) * u; walking = u < 1; yaw = YAW + Math.atan2(b[0] - a[0], b[1] - a[1]); }
       else { const p = (clock + (s.x > 0 ? 0 : 5)) % 14, to = p < 4 ? 0 : p < 7 ? (p - 4) / 3 : p < 11 ? 1 : (14 - p) / 3; z = s.z + (to - .5) * 1.7; walking = (p > 4 && p < 7) || p > 11; yaw = walking ? YAW + (p < 7 ? 0 : Math.PI) : s.yaw; }
-      const wx = F[0] + x * CS + z * SN, wz = F[1] - x * SN + z * CS; h.set(wx, wz, yaw, base + .05 - (geo.height?.(wx, wz) ?? 0));
+      const wx = F[0] + x * CS + z * SN, wz = F[1] - x * SN + z * CS; h.set(wx, wz, yaw + Math.PI, base + .05 - (geo.height?.(wx, wz) ?? 0));
       if (walking !== s.walking) { s.walking = walking; h.setPose(walking ? 'walk' : 'stand'); }
       h.person.sp = walking ? .9 : 0;
     }

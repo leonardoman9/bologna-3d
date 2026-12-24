@@ -11,8 +11,9 @@ const WALLS = {
   scuderie: { a: [608.05, -243.9], b: [627.9, -254.28], see: [610, -262], of: [604.4, -245.6], porch: true },      // back wall of the portico of the Scuderie
   zamboni:  { a: [580.82, -265.63], b: [521.84, -234.58], see: [550, -240], of: [524.3, -232.6], porch: true },   // long portico of Via Zamboni
   west:     { a: [544.6, -306.5], b: [582.8, -263.4], see: [590, -295], of: [524.3, -232.6] },                    // west side of the square
-  corner:   { a: [582.7, -233.6], b: [604.4, -245.6], see: [588, -250], of: [604.4, -245.6], until: 18.5 },       // towards Via Zamboni, up to the passage
+  corner:   { a: [582.7, -233.6], b: [598.89, -242.55], see: [588, -250], of: [604.4, -245.6] },       // towards Via Zamboni, up to the passage
   east:     { a: [639.1, -281.1], b: [667.4, -298.3], see: [645, -300], of: [639.1, -281.1] },
+  teatro:   { a: [591.5, -273.6], b: [632, -295], see: [600, -262], of: [591.5, -273.6], porch: true, depth: 4.4 },   // back wall of the arcade of the Teatro Comunale
   petroniA: { a: [614.42, -237.51], b: [624.32, -224.76], see: [606, -222], of: [620.1, -241.3], porch: true },
   petroniB: { a: [628.91, -218.86], b: [642.99, -200.38], see: [626, -204], of: [626.6, -217.1], porch: true },
 };
@@ -35,6 +36,10 @@ const PAINT = [
   ['corner', 3, 1.4, 1.2, 'freeRed'], ['corner', 5.4, 1.5, .85, 'falceBlack'], ['corner', 8.4, 1.35, .7, 'freeBlack'], ['corner', 12, 1.4, 1.05, 'studio'], ['corner', 15, 1.45, .7, 'tag3'], ['corner', 17, 1.5, .62, 'flyer4'],
   // east of the square, along Via Zamboni
   ['east', 3, 1.4, 1.1, 'affitti'], ['east', 7.5, 1.5, .95, 'falce'], ['east', 11.5, 1.3, 1.05, 'libera'], ['east', 17, 1.45, .75, 'antifa'], ['east', 23, 1.4, 1.1, 'freeRed'], ['east', 28.5, 1.5, .7, 'tag6'],
+  // Teatro Comunale: ten bays of 4.58 m; on the piers between the openings, and under the window sills
+  ...[['freeRed', 1.3], ['falce', 1.1], ['guerra', 1.5], ['tag1', 1], ['falceRing', 1.2], ['antifa', .8], ['freeBlack', .9], ['tag3', 1], ['resist', 1.4]].map(([piece, h], i) => ['teatro', 4.58 * (i + 1), 1.65, h, piece, 0, 1.55]),
+  // under the sills there are the theatre's notice cases, so the second row sits low on the piers
+  ...[['libera', 1], ['freeGaza', 3], ['affitti', 4], ['verdi', 6], ['saperi', 7], ['casa', 9]].map(([piece, k]) => ['teatro', 4.58 * k, .6, .8, piece, 0, 1.5]),
   // Via Petroni
   ['petroniA', 3, 1.4, .85, 'casa'], ['petroniA', 6, 1.5, .7, 'tag1'], ['petroniA', 9, 1.4, .8, 'falce'], ['petroniA', 12, 1.35, .9, 'freeGaza'],
   ['petroniB', 3.5, 1.45, .75, 'tag4'], ['petroniB', 8, 1.4, .9, 'affitti'], ['petroniB', 13, 1.5, .62, 'flyer0'], ['petroniB', 13.6, 1.46, .62, 'flyer2', .05], ['petroniB', 18, 1.45, .8, 'falceBlack'],
@@ -67,10 +72,11 @@ export async function add(ctx) {
   // The building each wall belongs to: its pieces must stand on the same level floor as the building (lib/terrain.js)
   const near = (p, q) => Math.abs(p[0] - q[0]) < .15 && Math.abs(p[1] - q[1]) < .15;
   const keyOf = corner => {
-    for (const s of ctx.tiles.subs.values()) for (const b of s.b) if (b.k !== 'church' && b.p[0].some(p => near(p, corner))) {
+    for (const s of [...ctx.tiles.subs.values(), { b: (ctx.data?.buildings || []).filter(b => b.id === 148753535) }]) for (const b of s.b) if (b.k !== 'church' && b.p[0].some(p => near(p, corner))) {
       const c = b.p[0].reduce((t, p) => [t[0] + p[0] / b.p[0].length, t[1] + p[1] / b.p[0].length], [0, 0]);
       const key = Math.round(c[0] * 10) + ',' + Math.round(c[1] * 10);
       if (!ctx.terrain || ctx.terrain.floors?.has(key)) return key;
+      if (b.id === 148753535) return 'slope';      // the theatre follows the ground, it has no level floor
     }
     return null;
   };
@@ -99,8 +105,8 @@ export async function add(ctx) {
     };
     // ---- paint and paper flat on the walls; later entries lie a hair further out, so that overlaps never fight
     let layer = 0;
-    const flat = (name, s, y, h, piece, tilt = 0) => {
-      const w = WALLS[name], f = frame(w.a, w.b, w.see), c = cells[piece], width = h * c.aspect, out = .012 + (layer++ % 5) * .0015;
+    const flat = (name, s, y, h, piece, tilt = 0, fit = Infinity) => {      // fit: the widest it may be
+      const w = WALLS[name], f = frame(w.a, w.b, w.see), c = cells[piece]; h = Math.min(h, fit / c.aspect); const width = h * c.aspect, out = .012 + (layer++ % 5) * .0015 - (w.depth || 0);
       if (s - width / 2 < 0 || s + width / 2 > Math.min(f.L, w.until ?? f.L)) return;
       const cos = Math.cos(tilt), sin = Math.sin(tilt);
       patch(paint, c, (a, b) => { const dx = (a - .5) * width, dy = (b - .5) * h, [x, z] = f.at(s + dx * cos - dy * sin, out); return [x, y + dx * sin + dy * cos, z, f.n[0], f.n[1]]; }, 1, 1, w.porch ? .2 : 0, keys[name]);
@@ -109,6 +115,7 @@ export async function add(ctx) {
     // small tags, stickers and torn paper in the gaps between the big pieces, the same every time
     let seed = 4271; const R = () => (seed = seed * 16807 % 2147483647) / 2147483647;
     for (const [name, w] of Object.entries(WALLS)) {
+      if (name === 'teatro' || name === 'corner') continue;          // doors, shop and awning: only the placed pieces
       const L = Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]);
       for (let s = 1; s < L - .8; s += 1.7 + R() * 1.6) {
         const k = R(), low = .42 + R() * .35, tilt = (R() - .5) * .16;
