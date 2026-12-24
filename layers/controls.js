@@ -338,7 +338,22 @@ export async function add(ctx) {
     menu.querySelectorAll('#menu-quality [data-q]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.q === ctx.quality)));
     menu.querySelectorAll('#menu-density [data-d]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.d === ctx.density)));
   }
+  // Which commit is being played, bottom right in the menu. GitHub Pages stamps every file with the time of its deployment:
+  // the deployment of that moment names the commit. Served from this computer there is none.
+  let versionAsked = false;
+  async function showVersion() {
+    if (versionAsked) return; versionAsked = true;
+    const el = document.createElement('p'); el.id = 'menu-version'; el.style.cssText = 'position:fixed;right:10px;bottom:6px;margin:0;font:11px monospace;color:#fff;background:#0008;padding:3px 7px;border-radius:5px;z-index:40'; el.textContent = 'versione …'; menu.append(el);
+    if (/^(localhost|127\.|192\.168\.)/.test(location.hostname)) { el.textContent = 'versione locale'; return; }
+    try {
+      const built = Date.parse((await fetch('main.js', { method: 'HEAD' })).headers.get('last-modified'));
+      const list = await (await fetch('https://api.github.com/repos/leonardoman9/bologna-3d/deployments?environment=github-pages&per_page=20')).json();
+      const d = list.find(d => Date.parse(d.created_at) <= built + 60000) || list[0];
+      el.textContent = `versione ${d.sha.slice(0, 7)} · ${new Date(d.created_at).toLocaleString('it-IT', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}`;
+    } catch { el.textContent = 'versione non disponibile'; versionAsked = false; el.remove(); }
+  }
   function openMenu() {
+    showVersion();
     if (menuOpen) return;
     menuOpen = true; release(); menu.hidden = false;
     $menu('#menu-main').hidden = false; $menu('#menu-cmds').hidden = true; $menu('#menu-cmds-btn').setAttribute('aria-expanded', 'false'); $menu('#menu-credits').hidden = true; $menu('#menu-credits-btn').setAttribute('aria-expanded', 'false');
