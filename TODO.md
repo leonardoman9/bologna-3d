@@ -182,6 +182,11 @@ Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/b
 
 ## Luoghi, edifici e ambiente
 
+- [ ] **Bar Maurizio** (l’utente lo chiama “Bar Mauro”; il vero è Bar Maurizio): locale reale da ricreare fedelmente, visitabile e usabile.
+- [ ] **Osteria delle Donzelle** (l’utente la chiama “Osteria Belle Donnine”; la vera è Osteria delle Donzelle): ricreare il locale reale, visitabile, con tavoli/cucina/ordini.
+- [ ] **Via delle Moline fatta bene**: sistemare bene la via (edifici, negozi, arredo urbano, atmosfera) come nella realtà.
+- [ ] **Pizzeria Sorbillo** (l’utente la chiama “Pizzeria Sorbitto”; la vera è Sorbillo): ricreare la pizzeria reale, visitabile e con ordini/pizze.
+
 - [~] **Stazione Ovest** (piazzale ovest): rifatti da foto il corpo basso con le cinque porte, l’atrio (soffitto a cassettoni, tabelloni, lanterne, negozi) e il piazzale coperto con lucernario (`lib/station-ovest.js`, `lib/station-plan.js`, `layers/stazione.js`, `lib/station-furnish.js`). La scala dall’atrio scende al sottopassaggio Ovest; le cinque porte si attraversano (`lib/binari-plan.js`, `lib/binari-under.js`). Resta: il passaggio a nord fra padiglione e palazzo (nella realtà è costruito).
 - [x] **Stazione Piazzale Est**: ingresso in mattoni di via Iacopo Barozzi con biglietteria, panche, scalinata ai binari Est, torre dell’acqua (`lib/station-est.js`, `lib/station-plan.js`, `layers/stazione.js`, `lib/station-furnish.js`, `lib/station-crowd.js`, `lib/binari-surface.js`).
 - [~] **Treni come veicoli** (massa per carrozza, sagoma solida coi musi, ammaccature e vetri rotti agli urti, dondolio; non guidabili: `lib/train-body.js`, `ctx.trains.vehicles`) e **piano superiore** dei treni a due piani, nella carrozza aperta, con scale e posti a sedere (`lib/trains.js`, `lib/train-deck.js`, `layers/treni.js`). Manca il movimento sui binari (collisioni da spostare insieme al treno).
