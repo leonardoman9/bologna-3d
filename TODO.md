@@ -2,6 +2,12 @@
 
 Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/bologna-3d`), quelle `[~]` sono in stage e vanno testate/pubblicate.
 
+## Làbas, vicolo Bolognetti 2 (clone r2-labas, da testare)
+
+- [~] **«Fare il Làbas»**: lo spazio sociale nell’ex convento dei Santi Leonardo e Orsola. Cortile con archi su colonne sui quattro lati, finestre con tende rosse, striscione, bandierine, tavoli da birreria, tavolini pieghevoli, banchi del mercato contadino con gazebo, gallerie voltate, ciclofficina Labike, ingresso dal vicolo con scritta a spruzzo, bar. Si siede, si ordina al banco, al mercato o dal posto, si consuma; arredi, casse e gazebo spostabili; persone secondo l’ora; luce, pioggia fuori dai portici, edificio evidenziato in mappa.
+  Verificato da foto: cortile e portici, striscione, arredi, gazebo, muro dipinto sul vicolo. **Senza foto:** interno del bar (inventato), posizione di ingresso/bar/ciclofficina, orientamento delle facce del cortile. Murales e grafica originali; prezzi inventati. Mercato sempre montato (nella realtà è un giorno a settimana). Il cancello sul retro visto in una foto non è modellato.
+  File: `layers/labas.js`, `lib/labas-{plan,arch,things,art}.js`, `main.js`.
+
 ## Porta Europa, l’edificio-ponte su via Stalingrado (clone r2-portaeuropa, da testare)
 
 - [~] **«In via Stalingrado c’è un ponte di Bologna Fiere, o di CUBO… fallo uguale»**: era Porta Europa (piazza Sergio Vieira de Mello). Via Stalingrado ora passa sotto a livello strada (auto nei due sensi, traffico, pedoni); sopra, la piazza rialzata con i giardini e quattro scale, il portale con ponte degli uffici e passerella vetrata, il padiglione curvo a sud, le ali con la griglia rossa, le torri in pietra, l’insegna storpiata «Unibol GRUBBO» e due sale «CUBBO» visitabili (reception, opere, mediateca con posti a sedere). Sulla mappa è evidenziato.
