@@ -299,6 +299,8 @@ export async function add(ctx) {
   }
   function shove(p, dt) { bump(p); solids.move(p, p.vx*dt + bx, p.vz*dt + bz); }
   function fall(p, dt) {                              // hit the ground, lie, sit up, crouch, stand: nothing worse ever happens
+    // whoever goes down lets go of the bicycle they were pushing: it falls beside them, a thing of its own (layers/traffic.js)
+    if (p.prop === 'bike') { p.prop = null; bus.emit('bikedrop', { x: p.x, z: p.z, yaw: p.yaw, vx: p.vx, vz: p.vz }); }
     if (p.rag) { p.t = 0; p.sp = 0; health.landing(p); if (dolls.step(p, dt)) { p.body = p.rag.x.slice(); dolls.settle(p); p.vx = p.vz = 0; p.ghost = null; if (p.dead) { p.still = true; p.up = null; } else p.up = { wait: p.quick ? .15 : p.lie, body: p.body, move: null }; } return; }
     if (p.dead) return lieDead(p, dt);
     if (p.up) return rising(p, dt);
