@@ -173,6 +173,8 @@ Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/b
 
 ## Personaggi, fisica e animazioni
 
+- [~] **Piazza Verdi viva: giovani, interazione e panico** (in stage su :8160, da pubblicare): gli studenti di Piazza Verdi, Via Zamboni e Via Petroni non sono più script immobili e vecchi. Ora sono persone del crowd normale con look chiaramente giovane/studentesco (`why: 2`, `age: 1`, `student: true`: niente anziani/grigi/impermeabili, vestiti casual e colorati, zaini), formano cerchietti che si girano verso il centro e si alternano a parlare con gesti (`spawnGroup` in `layers/people.js`, stato `chat`), e ci sono anche alcuni camminatori. Artisti di strada e spacciatori sono `reactive`: scappano in caso di panico/pugni/incidenti e poi tornano al loro posto. Aggiornati anche i gruppi notturni (`layers/nightlife.js`: giovani e reattivi). File: `layers/studentlife.js`, `layers/people.js`, `lib/people-look.js`, `layers/nightlife.js`, `CONTRACT.md`.
+
 - [ ] **Sistema fisico e di animazioni migliore** e **personaggi più realistici**: corpi/volti/abiti più curati, proporzioni e movimenti più naturali (camminata, corsa, gesti, reazioni, cadute, salite/discese), fisica più credibile per urti, cadute, veicoli e props.
 
 ## Grafica generale
