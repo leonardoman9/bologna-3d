@@ -1,41 +1,54 @@
 // Biblioteca Salaborsa, Piazza del Nettuno 3: the door on the square with the Sacrario of the partisans and the plaques beside
-// it, and the library behind. Indoors the player walks on the hall's own floors (ctx.driver) and only the hall, the sky and
-// the people are drawn: the city stays on the camera's layer 0, the inside lives on layer 1. Built at the first visit.
+// it, the way out on Via Ugo Bassi beside the Fontana Vecchia, and the library behind. The inside is built in small slices
+// while one is still far, is seen through the real doorways from the street and entered by just walking in. Indoors the
+// player walks on the hall's own floors (ctx.driver) and only the hall, the sky and the people are drawn: the city stays on
+// the camera's layer 0, the inside lives on layer 1 (and on both while one looks in from outside).
 import * as THREE from 'three';
 import * as P from '../lib/salaborsa-plan.js';
 import * as art from '../lib/salaborsa-art.js';
+import * as indoor from '../lib/indoor.js';
+import { addRoom } from '../lib/openings.js';
 import { Bake, litMaterial } from '../lib/salaborsa-kit.js';
 import { build, light } from '../lib/salaborsa-model.js';
+import { KINDS, furniture } from '../lib/salaborsa-furniture.js';
 
 const C = Math.cos(P.YAW), S = Math.sin(P.YAW);
 const world = (x, z) => [P.CENTRE[0] + x * C + z * S, P.CENTRE[1] - x * S + z * C];
 const local = (x, z) => { const dx = x - P.CENTRE[0], dz = z - P.CENTRE[1]; return [dx * C - dz * S, dx * S + dz * C]; };
 const front = (u, w) => [P.FA[0] + P.DU[0] * u + P.OUT[0] * w, P.FA[1] + P.DU[1] * u + P.OUT[1] * w];      // along the wall, out into the square
-const R = .24, EYE = 1.65;
+const north = (u, w) => [P.NE[0] + P.NDU[0] * u + P.NOUT[0] * w, P.NE[1] + P.NDU[1] * u + P.NOUT[1] * w];
+const R = .24, EYE = 1.7;
+const BAR = [['Caffè', 1.2, 'caffe'], ['Acqua', 1, 'acqua'], ['Panino con mortadella', 5, 'panino'], ['Piadina', 5.5, 'piadina'], ['Spritz', 5, 'spritz']];
 
-// every surface of the inside, by the key the model uses
+// every surface of the inside, by the key the model uses; textures are painted when first needed, one per slice
 function materials(uniforms) {
+  const dig = () => art.paint(1536, 640, g => { [['LA BASILICA DI BONONIA', 'I secolo a.C. - III secolo d.C.'], ['LE CASE E LA STRADA', 'II secolo a.C. - XIII secolo'], ['L’ORTO BOTANICO', 'Ulisse Aldrovandi, XVI secolo']].forEach(([t, s], i) => { const x = i * 512; g.fillStyle = '#efe9da'; g.fillRect(x, 0, 512, 640); g.fillStyle = '#1d1c1c'; g.fillRect(x, 0, 512, 130); g.fillStyle = '#f3efe4'; g.textAlign = 'center'; g.font = '700 32px Georgia,serif'; g.fillText(t, x + 256, 62, 480); g.font = '400 26px Georgia,serif'; g.fillText(s, x + 256, 104, 480);
+    g.fillStyle = '#a5402f'; for (const [a, b, c, d] of [[60, 200, 260, 40], [60, 300, 260, 40], [360, 190, 40, 260], [80, 420, 180, 30]]) g.fillRect(x + a, b, c, d); g.strokeStyle = '#2d6b80'; g.lineWidth = 16; g.beginPath(); g.arc(x + 360, 520, 70, 0, 7); g.stroke(); g.fillStyle = '#77705f'; for (let y = 500; y < 610; y += 22) g.fillRect(x + 40, y, 200, 7); }); }, false);
   const tex = {
-    stucco: art.stucco(), spandrel: art.spandrel(), coffers: art.coffers(), panels: art.panels(), terrazzo: art.terrazzo(), galleryglass: art.glassFloor(), glassfloor: art.glassFloor(), skylight: art.skylight(),
-    rail: art.railing(), doorway: art.doorway(), books: art.books(), magazines: art.magazines(), posters: art.posters(), medallions: art.medallions(), screen: art.screens(), grate: art.grating(),
-    marbledark: art.marble('#77716a', '#d8d2c626', 61), marblewarm: art.marble('#a4988a', '#f4ecdc30', 67), marblecream: art.marble('#d9cfba', '#8a7a6030', 71), wood: art.marble('#b08058', '#5a331c40', 73),
-    concrete: art.marble('#9d968a', '#4a443a18', 79), earth: art.stones(['#6d5540', '#7c6249', '#5c4735', '#86705a'], '#57432f', 130, 83), rubble: art.stones(['#b5a48a', '#9c8a72', '#c6b698'], '#6e5e4a', 60, 89),
-    road: art.stones(['#c9c2b2', '#aaa294', '#d8d1c0'], '#8b8373', 14, 97), pebble: art.stones(['#a8a396', '#8f8a7e', '#bdb6a6'], '#6b665c', 40, 101), bricks: art.brickwork(), section: art.stones(['#8a6a4c', '#a2835f', '#6f5540', '#b39a76'], '#77593e', 90, 103),
-    'sign-bebe': art.sign('bebè\n↓', { w: 256, h: 256, bg: '#c5202a', font: 76, round: 70 }), 'sign-video': art.sign('video\nspettacolo', { w: 256, h: 180, bg: '#e9b21c', fg: '#1d1a16', font: 44, round: 80 }),
-    'sign-libri': art.sign('libri\nmusica\nricerca ↓', { w: 256, h: 276, bg: '#e9b21c', fg: '#1d1a16', font: 46, round: 90 }), 'sign-name': art.sign('BIBLIOTECA SALABORSA', { w: 768, h: 128, bg: '#f1ede2', fg: '#8a1f24', font: 52 }),
-    'sign-info': art.sign('info >', { w: 256, h: 140, bg: '#d8d2c2', fg: '#222', font: 66 }), 'sign-bar': art.sign('BAR', { w: 320, h: 128, bg: '#2a1a14', fg: '#f4e2bc', font: 74 }),
-    'sign-eco': art.sign('Piazza coperta\nUmberto Eco', { w: 384, h: 256, bg: '#c9cbca', fg: '#222', font: 38, sub: 'umanista' }), 'sign-dig': art.sign('Scavi archeologici ↓', { w: 640, h: 128, bg: '#1d1c1c', fg: '#f3efe4', font: 48 }),
-    'dig-panels': art.paint(1536, 640, g => { [['LA BASILICA DI BONONIA', 'I secolo a.C. - III secolo d.C.'], ['LE CASE E LA STRADA', 'II secolo a.C. - XIII secolo'], ['L’ORTO BOTANICO', 'Ulisse Aldrovandi, XVI secolo']].forEach(([t, s], i) => { const x = i * 512; g.fillStyle = '#efe9da'; g.fillRect(x, 0, 512, 640); g.fillStyle = '#1d1c1c'; g.fillRect(x, 0, 512, 130); g.fillStyle = '#f3efe4'; g.textAlign = 'center'; g.font = '700 32px Georgia,serif'; g.fillText(t, x + 256, 62, 480); g.font = '400 26px Georgia,serif'; g.fillText(s, x + 256, 104, 480);
-      g.fillStyle = '#a5402f'; for (const [a, b, c, d] of [[60, 200, 260, 40], [60, 300, 260, 40], [360, 190, 40, 260], [80, 420, 180, 30]]) g.fillRect(x + a, b, c, d); g.strokeStyle = '#2d6b80'; g.lineWidth = 16; g.beginPath(); g.arc(x + 360, 520, 70, 0, 7); g.stroke(); g.fillStyle = '#77705f'; for (let y = 500; y < 610; y += 22) g.fillRect(x + 40, y, 200, 7); }); }, false),
+    stucco: art.stucco, spandrel: art.spandrel, coffers: art.coffers, panels: art.panels, terrazzo: art.terrazzo, galleryglass: art.glassFloor, glassfloor: art.glassFloor, skylight: art.skylight,
+    rail: art.railing, doorway: art.doorway, books: art.books, magazines: art.magazines, posters: art.posters, medallions: art.medallions, screen: art.screens, grate: art.grating, dvds: art.dvds,
+    marbledark: () => art.marble('#77716a', '#d8d2c626', 61), marblewarm: () => art.marble('#a4988a', '#f4ecdc30', 67), marblecream: () => art.marble('#d9cfba', '#8a7a6030', 71), wood: () => art.marble('#b08058', '#5a331c40', 73),
+    concrete: () => art.marble('#9d968a', '#4a443a18', 79), earth: () => art.stones(['#6d5540', '#7c6249', '#5c4735', '#86705a'], '#57432f', 130, 83), rubble: () => art.stones(['#b5a48a', '#9c8a72', '#c6b698'], '#6e5e4a', 60, 89),
+    road: () => art.stones(['#c9c2b2', '#aaa294', '#d8d1c0'], '#8b8373', 14, 97), pebble: () => art.stones(['#a8a396', '#8f8a7e', '#bdb6a6'], '#6b665c', 40, 101), bricks: art.brickwork, section: () => art.stones(['#8a6a4c', '#a2835f', '#6f5540', '#b39a76'], '#77593e', 90, 103),
+    'sign-bebe': () => art.sign('bebè\n↓', { w: 256, h: 256, bg: '#c5202a', font: 76, round: 70 }), 'sign-video': () => art.sign('video\nprimo piano ↑', { w: 256, h: 180, bg: '#e9b21c', fg: '#1d1a16', font: 36, round: 80 }),
+    'sign-libri': () => art.sign('libri\nmusica\nricerca ↓', { w: 256, h: 276, bg: '#e9b21c', fg: '#1d1a16', font: 46, round: 90 }), 'sign-name': () => art.sign('BIBLIOTECA SALABORSA', { w: 768, h: 128, bg: '#f1ede2', fg: '#8a1f24', font: 52 }),
+    'sign-info': () => art.sign('info >', { w: 256, h: 140, bg: '#d8d2c2', fg: '#222', font: 66 }), 'sign-bar': () => art.sign('BAR', { w: 320, h: 128, bg: '#2a1a14', fg: '#f4e2bc', font: 74 }),
+    'sign-menu': () => art.sign('caffè  1,20\nacqua  1,00\npanino  5,00\npiadina  5,50\nspritz  5,00', { w: 384, h: 288, bg: '#1f2420', fg: '#f2efe2', font: 40, weight: 500 }),
+    'sign-ugo': () => art.sign('Uscita\nvia Ugo Bassi', { w: 512, h: 128, bg: '#f1ede2', fg: '#222', font: 46 }),
+    'sign-eco': () => art.sign('Piazza coperta\nUmberto Eco', { w: 384, h: 256, bg: '#c9cbca', fg: '#222', font: 38, sub: 'umanista' }), 'sign-dig': () => art.sign('Scavi archeologici ↓', { w: 640, h: 128, bg: '#1d1c1c', fg: '#f3efe4', font: 48 }),
+    'dig-panels': dig,
   };
   const cache = new Map();
-  return key => {
+  const get = key => {
     let m = cache.get(key); if (m) return m;
-    const o = { map: tex[key] || null };
+    const make = key.startsWith('room:') ? () => art.sign(key.slice(5), { w: 512, h: 138, bg: '#2f4a52', fg: '#f6f1e2', font: key.includes('\n') ? 40 : 54 }) : tex[key];
+    const o = { map: make ? make() : null };
     if (key === 'rail' || key === 'medallions' || key === 'grate') Object.assign(o, { alphaTest: .4 }); else if (key.startsWith('sign-')) o.alphaTest = .5;
     if (key === 'glassfloor' || key === 'skylight') Object.assign(o, { transparent: true, depthWrite: false });
     m = litMaterial(uniforms, o); cache.set(key, m); return m;
   };
+  get.all = () => [...cache.values()];
+  return get;
 }
 
 export async function add(ctx) {
@@ -56,7 +69,7 @@ export async function add(ctx) {
   plane(art.paint(1024, 240, (g, w) => { g.fillStyle = '#e8e3d6'; g.fillRect(0, 0, w, 240); g.fillStyle = '#2d2a25'; g.textAlign = 'center'; g.font = '600 82px Georgia,serif'; g.fillText('S A L A', w * .24, 112); g.fillText('B O R S A', w * .76, 112); g.fillStyle = '#8a1f24'; g.beginPath(); g.ellipse(w / 2, 84, 34, 46, 0, 0, 7); g.fill(); g.fillStyle = '#e8e3d6'; g.fillRect(w / 2 - 5, 50, 10, 68); g.fillRect(w / 2 - 22, 78, 44, 10); g.fillStyle = '#2d2a25'; g.font = '500 30px Georgia,serif'; g.fillText('PIAZZA COPERTA · BIBLIOTECA · MEDIATECA', w / 2, 176); g.fillText('SCAVI ARCHEOLOGICI', w / 2, 216); }, false), 3.2, .74, P.DOOR_U, P.STEP + 4.42, .145);
   plane(art.sign('3', { w: 96, h: 96, bg: '#f0ede4', fg: '#222', font: 66 }), .26, .26, P.DOOR_U + 1.75, P.STEP + 2.6, .03);
   // two glazed leaves; open they swing into the dark of the passage
-  const glassDoor = lam('#3b4a4c', { transparent: true, opacity: .75 }), frame = lam('#2b2620');
+  const glassDoor = lam('#8fa5a3', { transparent: true, opacity: .22, depthWrite: false }), frame = lam('#2b2620');
   const leaves = [-1, 1].map(s => { const g = new THREE.Group(); g.position.set(s * 1, P.STEP, -.12); out.add(g);
     const piece = (mat, w, h, d, x, y) => { const m = new THREE.Mesh(fixed(new THREE.BoxGeometry(w, h, d), H0), mat); m.position.set(-s * x, y, 0); g.add(m); };
     piece(glassDoor, .92, 2.6, .02, .5, 1.42); for (const x of [.04, .96]) piece(frame, .08, 2.75, .07, x, 1.4); for (const y of [.06, 1.1, 2.72]) piece(frame, .98, .1, .07, .5, y); piece(lam('#c9a14a'), .04, .4, .1, .86, 1.15); return g; });
@@ -83,75 +96,135 @@ export async function add(ctx) {
   for (const [u, y, w, h, title, lines] of plaques) { box(marbleW, w + .1, h + .1, .08, u, y, .04); plane(art.plaque(title, lines, 768, Math.round(768 * h / w)), w, h, u, y, .086); }
   geo.addFloor?.(P.FA, P.FB, 12.5, 33.5, 0, 1.94, w => w < 1.1 ? P.STEP : w < 1.52 ? .3 : .15);
 
-  // ================================================================ inside, built at the first visit
+  // ================================================================ the way out on Via Ugo Bassi
+  const drop = (geo.height?.(...north(P.EXIT_U, 1)) ?? 0) - LEVEL, H1 = LEVEL + drop;
+  const out2 = new THREE.Group(); out2.position.set(P.EXIT[0], 0, P.EXIT[1]); out2.rotation.y = P.NYAW; scene.add(out2);
+  const piece2 = (geom, mat, x, y, z, parent = out2) => { const m = new THREE.Mesh(fixed(geom, H1), mat); m.position.set(x, y, z); parent.add(m); return m; };
+  const leaves2 = [-1, 1].map(s => { const g = new THREE.Group(); g.position.set(s * 1.3, 0, -.22); out2.add(g);
+    piece2(new THREE.BoxGeometry(1.22, 3.1, .02), glassDoor, -s * .65, 1.62, 0, g);
+    for (const x of [.04, 1.26]) piece2(new THREE.BoxGeometry(.08, 3.3, .07), frame, -s * x, 1.66, 0, g); for (const y of [.06, 1.15, 3.24]) piece2(new THREE.BoxGeometry(1.28, .1, .07), frame, -s * .65, y, 0, g); return g; });
+  piece2(new THREE.PlaneGeometry(2.4, .5), painted(art.sign('BIBLIOTECA SALABORSA', { w: 768, h: 160, bg: '#f1ede2', fg: '#8a1f24', font: 56 })), 0, 4.2, .06);
+  // the tablet of the Fontana Vecchia: only its heading can be read, as in the photographs of it
+  piece2(new THREE.PlaneGeometry(2.2, 2.55), painted(art.plaque('PIVS IIII PONT MAX', 11, 448, 520)), P.FOUNTAIN_U - P.EXIT_U, 4.45, .47);
+
+  // ================================================================ inside, built in slices while one comes near
   const hall = new THREE.Group(); hall.position.set(P.CENTRE[0], 0, P.CENTRE[1]); hall.rotation.y = P.YAW; hall.visible = false; scene.add(hall);
-  let model = null, mats = null, lamps = null;
-  function make() {
-    if (model) return;
-    const B = new Bake(light); model = build(B); mats = materials(uniforms); B.meshes(mats, LEVEL, hall);
-    hall.traverse(o => o.layers.set(1)); hall.updateMatrixWorld(true); for (const m of hall.children) m.updateMatrix();
+  let model = null, mats = null, lamps = [], ready = false, job = null, peek = false, layered = false, dim = 1, dimmed = 1;
+  const cuts = new Set();
+  const paint = k => { if (!hall.children.length) return; hall.traverse(o => { if (o.material) o.material.color.setScalar(k); }); };
+  const layers = () => { hall.traverse(o => { o.layers.set(1); if (peek) o.layers.enable(0); }); layered = peek; };
+  function* prepare() {
+    mats = materials(uniforms);
+    const B = new Bake(light), made = yield* build(B, drop);
+    for (const key of [...B.parts.keys()]) { mats(key); yield; B.mesh(key, mats, LEVEL, hall); yield; }
+    const shade = it => { const L = [0, 0, 0, 0, 0, 0]; light(it.x, it.y + 1, it.z, 0, 1, 0, L); return Math.max(.7, Math.min(1.12, L[0])); };
+    const loose = yield* furniture(made.items, mats, LEVEL, shade); hall.add(loose);
+    hall.updateMatrixWorld(true); hall.traverse(o => { if (o !== hall) { o.matrixAutoUpdate = false; o.updateMatrix(); } });
+    // heavy pieces stop a walker until something moves them
+    const blockOf = it => { const k = KINDS[it.kind], turned = Math.abs(Math.sin(it.yaw || 0)) > .7, [hx, hz] = turned ? [k.half[1], k.half[0]] : k.half; return { x0: it.x - hx, x1: it.x + hx, z0: it.z - hz, z1: it.z + hz, y0: it.y, y1: it.y + k.h, off: false }; };
+    const fixedBlocks = made.blockers.slice();
+    for (const it of made.items) if (KINDS[it.kind].heavy) { it.block = blockOf(it); made.blockers.push(it.block); }
+    model = made; yield;
+    // every piece of furniture can be shoved, carried along and knocked over (lib/indoor.js); walls and columns stop them
+    if (indoor.carveProps) {
+      const specs = made.items.map(it => ({ instances: it.instances, mass: KINDS[it.kind].mass, walls: false, floor: it.kind === 'armchair' && it.y === .24 ? 0 : it.y,
+        onMove: () => { it.gone = true; if (it.block) it.block.off = true; }, onReset: () => { it.gone = false; if (it.block) it.block.off = false; } }));
+      for (const q of fixedBlocks) specs.push({ solid: true, level: LEVEL, at: [(q.x0 + q.x1) / 2, (q.z0 + q.z1) / 2], y: [q.y0, Math.min(q.y1, q.y0 + 6)], half: [(q.x1 - q.x0) / 2, (q.z1 - q.z0) / 2] });
+      for (const q of made.posts) specs.push({ solid: true, level: LEVEL, at: [q.x, q.z], y: [q.y0, q.y1], half: [q.r * .8, q.r * .8] });
+      for (let i = 0; i < specs.length; i += 60) { indoor.carveProps(ctx, loose, specs.slice(i, i + 60)); yield; }
+    }
+    layers();
+    for (const m of mats.all()) { if (m.map) ctx.renderer.initTexture?.(m.map); yield; }
+    // shaders are compiled before the first look, not at it
+    hall.visible = true; const done = ctx.renderer.compileAsync?.(hall, camera, scene); hall.visible = false;
+    let ok = !done; done?.then(() => ok = true, () => ok = true); while (!ok && !hurry) yield 'wait';
     // lamps for the people, who are lit like the rest of the city
-    lamps = ctx.lights ? [[0, 6, -10], [0, 6, 0], [0, 6, 10], [-10.8, 8.5, 0], [10.8, 8.5, 0], [0, 13, 0], [0, 4, -17]].map(([x, y, z]) => { const [a, b] = world(x, z), l = ctx.lights.add({ x: a, y, z: b, color: '#ffd9a6', intensity: 1.2, radius: 14, night: true }); l.on = false; return l; }) : [];
+    lamps = ctx.lights ? [[0, 6, -10], [0, 6, 0], [0, 6, 10], [-10.8, 8.5, 0], [10.8, 8.5, 0], [0, 13, 0], [0, 4, -17], [25.5, 3, -22.5], [26, 3, P.EXIT_Z]].map(([x, y, z]) => { const [a, b] = world(x, z), l = ctx.lights.add({ x: a, y, z: b, color: '#ffd9a6', intensity: 1.2, radius: 14, night: true }); l.on = false; return l; }) : [];
+    // and two pools of light on the pavement in front of the doors
+    doorLamps = ctx.lights ? [front(P.DOOR_U, 1.4), north(P.EXIT_U, 1.4)].map(([a, b]) => ctx.lights.add({ x: a, y: 3.1, z: b, color: '#ffcf8a', intensity: 1.6, radius: 9, night: true })) : [];
+    // real holes in the walls of the map: the doorway, and whatever of the city stands inside the volume of the hall
+    const cut = (at, yaw, base, holes, w0, w1, far) => { const r = addRoom({ x: at[0], z: at[1], yaw, base, out: 1, W: 2.8, D: 5, far, w0, w1, holes, set(o) { o ? cuts.add(r) : cuts.delete(r); } }); };
+    cut(P.DOOR, P.YAW, LEVEL, [[-.99, .99, -.1, 3.5]], -.8, .62, 45);
+    cut(P.DOOR, P.YAW, LEVEL, [[-13, 13, -.1, 12]], -26, -.66, 45);
+    cut(P.EXIT, P.NYAW, H1, [[-1.29, 1.29, -.1, 3.45]], -.75, .55, 45);
+    cut(P.EXIT, P.NYAW, H1, [[-7, 12, -1, 9]], -14, -.56, 45);
+    ready = true; fill();
   }
+  let doorLamps = [];
+  let hurry = false;
+  function work(budget) { if (ready) return; job ||= prepare(); const t = performance.now(); do { const n = job.next(); if (n.done || n.value === 'wait') return; } while (performance.now() - t < budget); }
+  // all of it at once (the places menu and the tests: walking up to a door never needs this)
+  const make = () => { hurry = true; work(1e9); };
 
   // ================================================================ walking inside
-  const css = document.createElement('style'); css.textContent = `#sb-act { position: fixed; left: 50%; bottom: calc(92px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 3; background: var(--paper, #f6ecda); color: var(--ink, #2b1d16); border: 0; border-radius: 9px; padding: 9px 16px; font: 600 15px/1.2 inherit; box-shadow: 0 2px 14px #0006; white-space: nowrap; cursor: pointer; }
-#sb-act[hidden] { display: none; } body.in-salaborsa #act, body.map-open #sb-act { display: none !important; }
-#sb-fade { position: fixed; inset: 0; background: #0d0907; opacity: 0; pointer-events: none; transition: opacity .22s; z-index: 1; } #sb-fade.on { opacity: 1; }`; document.head.append(css);
+  const css = document.createElement('style'); css.textContent = `#sb-act { position: fixed; left: 50%; bottom: calc(150px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 3; background: var(--paper, #f6ecda); color: var(--ink, #2b1d16); border: 0; border-radius: 9px; padding: 9px 16px; font: 600 15px/1.2 inherit; box-shadow: 0 2px 14px #0006; white-space: nowrap; cursor: pointer; }
+#sb-act[hidden] { display: none; } body.in-salaborsa #act, body.map-open #sb-act, body.map-open #sb-bar { display: none !important; }
+#sb-bar { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 6; width: min(330px, calc(100vw - 32px)); background: var(--paper, #f6ecda); color: var(--ink, #2b1d16); border-radius: 12px; padding: 14px 16px; box-shadow: 0 8px 40px #0008; }
+#sb-bar[hidden] { display: none; } #sb-bar h2 { margin: 0 0 8px; font-size: 18px; } #sb-bar div { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 3px 0; } #sb-bar button { border: 0; border-radius: 7px; padding: 7px 12px; font: inherit; font-weight: 700; background: #a8432a; color: #fff8ee; cursor: pointer; } #sb-bar p { margin: 8px 0 0; font-size: 13px; min-height: 1.2em; }`; document.head.append(css);
   const button = document.createElement('button'); button.id = 'sb-act'; button.type = 'button'; button.hidden = true; document.body.append(button);
-  const fade = document.createElement('div'); fade.id = 'sb-fade'; document.body.append(fade);
+  const panel = document.createElement('section'); panel.id = 'sb-bar'; panel.hidden = true; document.body.append(panel); panel.addEventListener('pointerdown', e => e.stopPropagation());
   const setLabel = text => { if (button.dataset.t === text) return; button.dataset.t = text; button.textContent = text ? (ctx.touch ? text : `E · ${text}`) : ''; button.hidden = !text; };
-  let x = 0, z = 0, y = 0, inside = false, seat = null, shown = false, busy = false, bob = 0;
+  let x = 0, z = 0, y = 0, inside = false, seat = null, shown = false, bob = 0, served = 0;
 
   function floorAt(a, b, h) {                    // the floor within a step of height h at this spot, or null
     let best = null; for (const s of model.surfaces) { if (a < s.x0 || a > s.x1 || b < s.z0 || b > s.z1) continue; const v = s.h(a, b); if (Math.abs(v - h) < .45 && (best === null || v > best)) best = v; } return best;
   }
   function canStand(a, b, h) {
     const f = floorAt(a, b, h); if (f === null) return null;
-    for (const q of model.blockers) if (a > q.x0 - R && a < q.x1 + R && b > q.z0 - R && b < q.z1 + R && q.y0 < f + 1.5 && q.y1 > f + .25) return null;
+    for (const q of model.blockers) if (!q.off && a > q.x0 - R && a < q.x1 + R && b > q.z0 - R && b < q.z1 + R && q.y0 < f + 1.5 && q.y1 > f + .25) return null;
     for (const q of model.posts) if (q.y0 < f + 1.5 && q.y1 > f + .25 && (a - q.x) ** 2 + (b - q.z) ** 2 < (q.r + R) ** 2) return null;
     return f;
   }
-  const nearSeat = () => { let best = null, bd = 1.3; for (const s of model.seats) { if (Math.abs(s.y - y) > .5 || taken.has(s)) continue; const d = Math.hypot(s.x - x, s.z - z); if (d < bd) { bd = d; best = s; } } return best; };
-  const atDoor = () => y > -.3 && y < .5 && z > P.GZ - 1;
+  const nearSeat = () => { let best = null, bd = 1.15; for (const s of model.seats) { if (Math.abs(s.y - y) > .5 || s.item.gone || taken.has(s) || s.kind === 'staffseat') continue; const d = Math.hypot(s.x - x, s.z - z); if (d < bd) { bd = d; best = s; } } return best; };
+  const atBar = () => Math.abs(y) < .3 && x > 25.4 && x < 26.9 && z > -25.6 && z < -19.4;
+  const SIT = { video: 'Guarda un film', music: 'Siediti ad ascoltare', talk: 'Siediti', read: 'Siediti', cafe: 'Siediti al tavolino', hall: 'Siediti' };
+  function money() { const m = ctx.tobacco?.state?.money ?? Infinity; return Number.isFinite(m) ? '€' + m.toFixed(2).replace('.', ',') : '∞'; }
+  function order(msg = '') {
+    panel.innerHTML = `<h2>Bar di Salaborsa</h2><p>portafoglio: <b>${money()}</b></p>${BAR.map(([n, p], i) => `<div><span>${n} · €${p.toFixed(2).replace('.', ',')}</span><button type="button" data-o="${i}">Ordina</button></div>`).join('')}<p>${msg}</p><div><span></span><button type="button" data-x>Chiudi (Esc)</button></div>`;
+    panel.querySelectorAll('[data-o]').forEach(b => b.onclick = () => { const [n, p, id] = BAR[+b.dataset.o]; served = 4; const F = ctx.food;
+      if (!F) return order(`Ecco: ${n}.`); const had = ctx.tobacco?.state?.money; const said = F.buy(id, p); if (Number.isFinite(had) && ctx.tobacco.state.money === had) return order(said); F.hold(id); panel.hidden = true; ctx.tobacco?.say?.(`${n}: buona pausa. Premi B per ${F.FOOD[id].drink ? 'bere' : 'mangiare'}.`); });
+    panel.querySelector('[data-x]').onclick = () => panel.hidden = true; panel.hidden = false; document.exitPointerLock?.();
+  }
+  addEventListener('keydown', e => { if (e.code === 'Escape' && !panel.hidden) { e.stopImmediatePropagation(); panel.hidden = true; } }, true);
   function act() {
     if (seat) { [x, z] = seat.back; seat = null; return; }
-    if (atDoor()) return leave();
+    if (!panel.hidden) { panel.hidden = true; return; }
+    if (atBar()) return order();
     const s = nearSeat(); if (!s) return; seat = { ...s, back: [x, z] }; x = s.x; z = s.z; ctx.look?.(P.YAW + s.yaw, -.12);
   }
   button.addEventListener('click', e => { e.stopPropagation(); if (inside) act(); });
   const driver = {
-    kind: 'walk', leave: () => leave(true), key: code => { if (code === 'KeyE') act(); else if (code === 'Space' && seat) act(); },
+    kind: 'walk', get seated() { return !!seat; }, leave: () => leave(), key: code => { if (code === 'KeyE') act(); else if (code === 'Space' && seat) act(); },
     update(dt, input) {
       const Q = ctx.player;
       if (!seat) {
-        const c = Math.cos(input.yaw), s = Math.sin(input.yaw), l = Math.max(1, Math.hypot(input.x, input.y)), v = (input.run ? 5 : 2.9) * dt / l;
+        const c = Math.cos(input.yaw), s = Math.sin(input.yaw), l = Math.max(1, Math.hypot(input.x, input.y)), v = (input.speed ?? (input.run ? 9.5 : 5.2)) * dt / l;
         const mx = (input.x * c - input.y * s) * v, mz = (-input.y * c - input.x * s) * v, dx = mx * C - mz * S, dz = mx * S + mz * C;
         const n = Math.max(1, Math.ceil(Math.hypot(dx, dz) / .1));
         for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) { const a = k === 2 ? 0 : dx / n, b = k === 1 ? 0 : dz / n; if (!a && !b) continue; const f = canStand(x + a, z + b, y); if (f !== null) { x += a; z += b; y = f; bob += Math.hypot(a, b) * 2.1; break; } }
-        if (y > -.3 && y < .5 && z > P.DEPTH - .7 && input.y !== 0) return leave();
       }
       const [wx, wz] = world(x, z); Q.speed = seat ? 0 : Math.hypot(wx - Q.x, wz - Q.z) / (dt || 1); Q.x = wx; Q.z = wz; Q.yaw = input.yaw; Q.floor = P.STEP + y; Q.lift = 0;
       const eye = y + (seat ? 1.18 : EYE + Math.sin(bob) * .022);
       camera.position.set(wx, LEVEL + eye - (geo.height?.(wx, wz) ?? 0), wz); camera.rotation.set(input.pitch, input.yaw, 0, 'YXZ');
-      setLabel(seat ? 'Alzati' : atDoor() ? 'Esci in Piazza del Nettuno' : nearSeat() ? (y > 1 ? 'Siediti a studiare' : 'Siediti') : '');
+      if (!panel.hidden && !atBar()) panel.hidden = true;
+      // through either door and you are in the street again, on the very same spot
+      if (!seat && ((z > P.DEPTH + .85 && y > -.6 && y < 1) || (x > P.EXIT_X + .85 && Math.abs(z - P.EXIT_Z) < 1.6))) return leave();
+      const sat = seat || nearSeat();
+      setLabel(seat ? 'Alzati' : !panel.hidden ? '' : atBar() ? 'Ordina al bar' : sat ? (sat.kind === 'read' && y > 1 ? 'Siediti a studiare' : SIT[sat.kind] || 'Siediti') : '');
     },
   };
-  // a short dip to black covers the change of world (and the building of the hall the first time)
-  const through = f => { busy = true; fade.classList.add('on'); setTimeout(() => { try { f(); } finally { busy = false; setTimeout(() => fade.classList.remove('on'), 80); } }, 240); };
-  function arrive() {
-    make(); inside = true; seat = null; x = 0; z = P.GZ + 2.4; y = 0; ctx.driver = driver; ctx.look?.(P.YAW, .06);
+  function arrive(a, b, h) {
+    make(); if (!ready) return; inside = true; seat = null; x = a; z = b; y = h; ctx.driver = driver;
     const [wx, wz] = world(x, z); ctx.player.x = wx; ctx.player.z = wz; document.body.classList.add('in-salaborsa'); setLabel(''); show(true); fill();
-    ctx.renderer.compile(scene, camera);
   }
-  function enter() { if (inside || busy || ctx.driver || ctx.mode !== 'walk') return; through(() => { if (!ctx.driver && ctx.mode === 'walk') arrive(); }); }
-  function leave(now) {
-    if (!inside) return;
-    const done = () => { if (!inside) return; inside = false; seat = null; if (ctx.driver === driver) ctx.driver = null; document.body.classList.remove('in-salaborsa'); setLabel(''); show(false); empty(); ctx.placePlayer?.(...front(P.DOOR_U, 2.6), P.YAW + Math.PI); };
-    if (now) done(); else if (!busy) through(done);
+  // straight to the middle of the entrance (tests and the places menu)
+  function enter() { if (inside || ctx.driver || ctx.mode !== 'walk') return; make(); if (!ready) return; arrive(0, P.GZ + 2.4, 0); ctx.look?.(P.YAW, .06); }
+  function leave() {
+    if (!inside) return; inside = false; seat = null; panel.hidden = true; if (ctx.driver === driver) ctx.driver = null; document.body.classList.remove('in-salaborsa'); setLabel(''); show(false);
+    const [wx, wz] = world(x, z); ctx.placePlayer?.(wx, wz, ctx.player.yaw);
   }
   function show(on) {
-    if (on === shown) return; shown = on; hall.visible = on; ctx.indoor = on; camera.layers.set(on ? 1 : 0); if (lamps) for (const l of lamps) l.on = on; ctx.shadowsDirty = true;
+    if (on === shown) return; shown = on; camera.layers.set(on ? 1 : 0); ctx.indoor = on; for (const l of lamps) l.on = on; ctx.shadowsDirty = true;
   }
 
   // ================================================================ people
@@ -162,13 +235,13 @@ export async function add(ctx) {
     [P.Y1, [[9.4, -13], [9.4, 14], [9.4, 0]]], [P.Y1, [[-9.3, -13], [-9.3, 14]]], [P.Y2, [[9.2, 15], [9.2, -15]]],
   ];
   let spots = null;
+  const barista = { x: 28.25, z: -22.8, y: 0, yaw: Math.PI / 2, staff: true, order: -2 };
   function plan() {
     spots = [];
-    const list = model.seats;
-    list.forEach((s, i) => { const k = pseudo(i * 7 + 3); if (k < (s.kind === 'hall' ? .16 : s.kind === 'cafe' ? .6 : .34)) spots.push({ x: s.x, z: s.z, y: s.y, yaw: s.yaw, sit: true, seat: s, order: pseudo(i) }); });
+    model.seats.forEach((s, i) => { const k = pseudo(i * 7 + 3); if (s.kind === 'staffseat' || k < (s.kind === 'hall' ? .1 : s.kind === 'cafe' ? .5 : .2)) spots.push({ x: s.x, z: s.z, y: s.y, yaw: s.yaw, sit: true, seat: s, order: s.kind === 'staffseat' ? -1 : pseudo(i) }); });
     for (const [x0, z0, yaw] of [[-4.5, -19, Math.PI], [4.5, -19, Math.PI]]) spots.push({ x: x0, z: z0, y: 0, yaw, staff: true, order: -1 });
-    spots.push({ x: 12.55, z: 10.4, y: 0, yaw: Math.PI / 2, staff: true, order: -1 });
-    for (const [a, b, yaw] of [[-4.5, -17, 0], [-11.4, -3, Math.PI / 2], [11.4, -7.5, -Math.PI / 2], [10.9, 12, -Math.PI / 2]]) spots.push({ x: a, z: b, y: 0, yaw, order: .3 });
+    spots.push(barista);      // behind the counter, never in it
+    for (const [a, b, yaw] of [[-4.5, -17, 0], [-11.4, -3, Math.PI / 2], [26.1, -20.6, -Math.PI / 2], [11.4, -7.5, -Math.PI / 2]]) spots.push({ x: a, z: b, y: 0, yaw, order: .3 });
     PATHS.forEach(([level, pts], i) => spots.push({ path: pts, i: 1, x: pts[0][0], z: pts[0][1], y: level, yaw: 0, order: -.5 + i * .02 }));
     spots.sort((a, b) => a.order - b.order);
   }
@@ -176,10 +249,10 @@ export async function add(ctx) {
   const put = (s, h) => { const [wx, wz] = world(s.x, s.z); h.set(wx, wz, P.YAW + s.yaw, LEVEL + s.y - (geo.height?.(wx, wz) ?? 0) + (s.sit ? .03 : 0)); };
   function fill() {
     if (!ctx.people?.spawn) return; if (!spots) plan();
-    const want = inside ? Math.round(crowd(ctx.time ?? 12) * ((ctx.quality ?? 2) < 2 ? .5 : 1)) : 0;
+    const want = inside || peek ? Math.round(crowd(ctx.time ?? 12) * ((ctx.quality ?? 2) < 2 ? .5 : 1)) : 0;
     let n = 0, made = 0;
     for (const s of spots) {
-      const has = people.get(s), need = n < want && !(seat && seat.x === s.x && seat.z === s.z && Math.abs(seat.y - s.y) < 1);
+      const has = people.get(s), need = n < want && !s.seat?.item.gone && !(seat && seat.x === s.x && seat.z === s.z && Math.abs(seat.y - s.y) < 1);
       if (need) n++;
       if (has && (!need || !has.alive)) { if (has.alive) has.remove(); people.delete(s); if (s.seat) taken.delete(s.seat); }
       else if (!has && need && made < 60) { const [wx, wz] = world(s.x, s.z); const h = ctx.people.spawn({ x: wx, z: wz, yaw: P.YAW + s.yaw, seed: .2 + pseudo(Math.round(s.x * 13 + s.z * 7 + 900)) * 9 }); if (!h) break; made++; put(s, h); h.setPose(s.sit ? 'sit' : s.path ? 'walk' : s.staff ? 'stand' : 'crossed'); people.set(s, h); if (s.seat) taken.add(s.seat); }
@@ -187,6 +260,8 @@ export async function add(ctx) {
   }
   function empty() { for (const h of people.values()) if (h.alive) h.remove(); people.clear(); taken.clear(); }
   function animate(dt) {
+    // the barista turns to the machine and back when somebody has ordered
+    if (served > 0) { served -= dt; const to = served > 1.3 ? -21.8 : -22.8, d = to - barista.z; barista.z += Math.sign(d) * Math.min(Math.abs(d), .8 * dt); barista.yaw = served > 1.3 && Math.abs(d) < .05 ? -Math.PI / 2 : Math.PI / 2; const h = people.get(barista); if (h?.alive && !h.person.home && h.person.state === 'script') put(barista, h); }
     for (const [s, h] of people) {
       if (!h.alive || h.person.home || h.person.state !== 'script') continue;
       if (s.path) { const [a, b] = s.path[s.i], dx = a - s.x, dz = b - s.z, d = Math.hypot(dx, dz), step = .85 * dt;
@@ -203,35 +278,47 @@ export async function add(ctx) {
       else if (!h && want && ctx.people?.spawn) { const [wx, wz] = front(v.u, v.w), n = ctx.people.spawn({ x: wx, z: wz, yaw: P.YAW, seed: v.u }); if (n) { n.setPose('pockets'); outside.set(v, n); } } }
   }
 
-  const action = { label: '', dist: 0, run: () => { if (P.OPEN(ctx.time ?? 12)) enter(); } };
-  const atFront = () => { const dx = ctx.player.x - P.DOOR[0], dz = ctx.player.z - P.DOOR[1]; return [dx * P.DU[0] + dz * P.DU[1], dx * P.OUT[0] + dz * P.OUT[1]]; };
+  const action = { label: '', dist: 0, run: () => {} };
+  const rel = (o, du, out) => { const dx = ctx.player.x - o[0], dz = ctx.player.z - o[1]; return [dx * du[0] + dz * du[1], dx * out[0] + dz * out[1]]; };
+  const DOORS = [{ at: P.DOOR, du: P.DU, out: P.OUT, half: .95 }, { at: P.EXIT, du: P.NDU, out: P.NOUT, half: 1.25 }];
   ctx.actions.push(() => {
-    if (ctx.driver || ctx.mode !== 'walk') return null; const [u, w] = atFront(); if (Math.abs(u) > 2.2 || w < -.5 || w > 2.8) return null;
-    action.label = P.OPEN(ctx.time ?? 12) ? 'Entra in Salaborsa' : 'Salaborsa è chiusa (apre alle 10, chiude alle 20)'; action.dist = Math.hypot(u, w); return action;
+    if (ctx.driver || ctx.mode !== 'walk' || P.OPEN(ctx.time ?? 12)) return null;
+    for (const d of DOORS) { const [u, w] = rel(d.at, d.du, d.out); if (Math.abs(u) < 2.2 && w > -.5 && w < 2.8) { action.label = 'Salaborsa è chiusa (apre alle 10, chiude alle 20)'; action.dist = Math.hypot(u, w); return action; } }
+    return null;
   });
   const view = front(P.DOOR_U, 13);
-  ctx.salaborsa = { poi: { name: 'Biblioteca Salaborsa', x: view[0], z: view[1], yaw: P.YAW, sub: 'Piazza del Nettuno 3' }, world, local, front, enter, leave, people,
-    get state() { return { inside, x, z, y, seated: !!seat, built: !!model }; }, set: (a, b, c) => { x = a; z = b; y = c; seat = null; }, canStand: (a, b, c) => model && canStand(a, b, c), get model() { return model; }, group: hall };
+  ctx.salaborsa = { poi: { name: 'Biblioteca Salaborsa', x: view[0], z: view[1], yaw: P.YAW, sub: 'Piazza del Nettuno 3 · uscita in via Ugo Bassi' }, world, local, front, north, enter, leave, people, work: make,
+    get state() { return { inside, x, z, y, seated: !!seat, built: !!model, ready, peek }; }, set: (a, b, c) => { x = a; z = b; y = c; seat = null; }, canStand: (a, b, c) => model && canStand(a, b, c), get model() { return model; }, group: hall };
 
-  let tick = 0, open = null, dim = 0;
+  { const [bx, bz] = north(P.EXIT_U, 8); ctx.salaborsa.bar = { name: 'Bar di Salaborsa', x: bx, z: bz, yaw: Math.atan2(P.NOUT[0], P.NOUT[1]), sub: 'dentro Salaborsa, porta di via Ugo Bassi' }; }
+  let tick = 0, open = null, was = [null, null];
   return dt => {
-    const walking = ctx.mode === 'walk';
-    if (inside && ctx.driver !== driver) { inside = false; seat = null; document.body.classList.remove('in-salaborsa'); setLabel(''); show(false); empty(); }
+    const walking = ctx.mode === 'walk', cx = camera.position.x, cz = camera.position.z;
+    const d = Math.hypot(cx - P.DOOR[0], cz - P.DOOR[1]), d2 = Math.hypot(cx - P.EXIT[0], cz - P.EXIT[1]);
+    if (!ready && Math.min(d, d2) < 170) work(d < 12 || d2 < 12 ? 7 : 2.5);
+    if (inside && ctx.driver !== driver) { inside = false; seat = null; panel.hidden = true; document.body.classList.remove('in-salaborsa'); setLabel(''); }
     show(inside && walking);
-    if (shown) {                               // the sky, the lights and the people stay visible indoors
+    const isOpen = P.OPEN(ctx.time ?? 12);
+    peek = ready && !shown && cuts.size > 0;
+    if (ready) {
+      if (peek !== layered) layers();
+      hall.visible = shown || peek;
+      const k = isOpen ? 1 : .45; if (k !== dimmed) { dimmed = k; paint(k); }
+    }
+    if (shown) {                               // the sky, the lights, the people and what is in one's hands stay visible indoors
       for (const o of scene.children) if (o.isLight || o.renderOrder === -20) o.layers.enable(1);
       ctx.people?.view.group.traverse(o => o.layers.enable(1));
-      animate(dt);
+      camera.traverse(o => o.layers.enable(1));
     }
-    const isOpen = P.OPEN(ctx.time ?? 12);
-    if (isOpen !== open) { open = isOpen; leaves[0].rotation.y = open ? 1.35 : 0; leaves[1].rotation.y = open ? -1.35 : 0; }
-    if (mats) { const k = isOpen ? 1 : .45; if (k !== dim) { dim = k; for (const m of hall.children) m.material.color.setScalar(k); } }
-    // walking into the open door takes you in
-    if (!inside && !busy && walking && !ctx.driver && isOpen && ctx.player.lift < .2 && ctx.player.speed > .3) {
-      const [u, w] = atFront(); if (Math.abs(u) < .85 && w > 0 && w < .75 && Math.sin(ctx.player.yaw) * P.OUT[0] + Math.cos(ctx.player.yaw) * P.OUT[1] > .6) enter();
-    }
-    const d = Math.hypot(camera.position.x - P.DOOR[0], camera.position.z - P.DOOR[1]);
-    out.visible = !shown && d < 320;
-    if ((tick += dt) > .5) { tick = 0; if (inside) fill(); mourners(!inside && walking && d < 70); }
+    if (shown || peek) animate(dt);
+    if (isOpen !== open) { open = isOpen; leaves[0].rotation.y = open ? 1.35 : 0; leaves[1].rotation.y = open ? -1.35 : 0; leaves2[0].rotation.y = open ? 1.45 : 0; leaves2[1].rotation.y = open ? -1.45 : 0; for (const l of doorLamps) l.on = open; }
+    // walking through an open door takes you in, on the very spot and still looking the same way
+    if (ready && !inside && walking && !ctx.driver && isOpen) DOORS.forEach((door, i) => {
+      const [u, w] = rel(door.at, door.du, door.out), before = was[i]; was[i] = w;
+      if (ctx.driver || before === null || Math.abs(u) >= door.half || w >= .75 || w < -.3 || !(w < before - .002 || (w < .5 && ctx.player.speed > .3))) return;
+      const [a, b] = local(ctx.player.x, ctx.player.z), h = i ? drop : 0, f = floorAt(a, b, h); arrive(a, b, f ?? h);
+    });
+    out.visible = !shown && d < 320; out2.visible = !shown && d2 < 320;
+    if ((tick += dt) > .5) { tick = 0; if (inside || peek) fill(); else if (people.size) empty(); mourners(!inside && walking && d < 70); }
   };
 }
