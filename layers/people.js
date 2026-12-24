@@ -41,7 +41,7 @@ export async function add(ctx) {
   const playerVehicle = v => v.ref === 'player' || !!(ctx.transit?.driving && ctx.transit.driving.sec?.some(e => e.m === v));
 
   function take(why, opt) {
-    if (!free.length) return null; const p = pool[free.pop()]; p.on = true; health.reset(p); p.brolly = false; p.opt = opt; p.reactive = false; p.student = false; p.lead = p.group = p.link = p.next = p.prev = p.face = p.seat = p.resolve = p.path = null; p.seed = R(); p.why = why; p.dog = null; p.way = 0; p.roll = 0; p.jolt = 0; p.poseMix = null; p.fleeT = 0; p.angry = null; p.ejected = false; p.double = p.quick = false; p.fallYaw = undefined; p.wantYaw = null; p.lockPose = false; p.partner = false; p.play = false; p.turning = false; p.fy = undefined; p.sipT = undefined; p.up = null; p.over = null; p.state = 'walk'; p.mode = null; p.home = p.ghost = p.back = null; p.t = 0; p.hold = 0; p.go = false; p.lat = clamp(.45 + (R() - .5) * 1.2, -.9, .95);
+    if (!free.length) return null; const p = pool[free.pop()]; p.on = true; health.reset(p); p.brolly = false; p.opt = opt; p.reactive = false; p.student = false; p.lead = p.group = p.link = p.next = p.prev = p.face = p.seat = p.resolve = p.path = null; p.seed = R(); p.why = why; p.dog = null; p.way = 0; p.roll = 0; p.jolt = 0; p.flinch = 0; p.blows = 0; p.blowAt = -99; p.poseMix = null; p.fleeT = 0; p.angry = null; p.ejected = false; p.double = p.quick = false; p.fallYaw = undefined; p.wantYaw = null; p.lockPose = false; p.partner = false; p.play = false; p.turning = false; p.fy = undefined; p.sipT = undefined; p.up = null; p.over = null; p.state = 'walk'; p.mode = null; p.home = p.ghost = p.back = null; p.t = 0; p.hold = 0; p.go = false; p.lat = clamp(.45 + (R() - .5) * 1.2, -.9, .95);
     p.held = false; p.phase = R(); p.walkA = 0; p.vx = p.vz = p.avx = p.avz = 0; p.y = 0; p.fade = 0; p.fadeTo = 1; p.fadeV = 1.2; p.lookT = 0; p.look = null; p.hurry = 0; p.gest = 0; p.stuckT = 0; p.sx = p.sz = 1e9; p.stuckN = 0; p.goalX = p.goalZ = 0; p.brake = 1; p.tick = p.id & 3; p.script = false; p.hidden = false; p.spin = 0; p.base = POSE.stand; p.idleN = 0; p.phoneT = 0; p.sp = 0; p.blend = 7;
     dress(p, data, R, why, hour, opt); p.pose.set(POSE.stand); p.crowd = !opt?.script; if (p.crowd) crowd++; act.push(p); p.ai = act.length - 1; stats.spawned++; return p;
   }
@@ -191,19 +191,30 @@ export async function add(ctx) {
   function punch(yaw, pitch) {
     if (ctx.mode !== 'walk' || ctx.driver && (ctx.driver.kind !== 'walk' || ctx.driver.seated)) return false;
     const a = aimPunch(yaw, pitch); if (!a) return false;
-    const player = ctx.player, fx = -Math.sin(yaw), fz = -Math.cos(yaw), damage = 22 + R() * 9, target = a.p || a.rider;
+    const player = ctx.player, fx = -Math.sin(yaw), fz = -Math.cos(yaw), damage = 9 + R() * 4, target = a.p || a.rider;
     if (a.rider) unhorse(ctx, a.rider);
     else if (a.down) strikeDown(target, a, fx, fz, damage);
-    else { const dx = a.d > .05 ? (target.x - player.x) / a.d : fx, dz = a.d > .05 ? (target.z - player.z) / a.d : fz;
-      knock(target, dx * 4.2, dz * 4.2, 0, { h: a.y, spread: .3, base: .08, up: .3 });
-      health.hurt(target, damage, dx, dz, a.y);
-      target.lie = .6 + R() * .8 + (100 - target.hp) / 45; }
+    else { const dx = a.d > .05 ? (target.x - player.x) / a.d : fx, dz = a.d > .05 ? (target.z - player.z) / a.d : fz; blow(target, a.y, dx, dz, damage); }
     stats.punched++; scare(7);
     for (const p of act) {
       if (p === target || Math.hypot(p.x - target.x, p.z - target.z) > 7) continue;
       flee(p, player.x, player.z, 3 + R() * 3, 3.2);
     }
     return true;
+  }
+  // One punch on somebody standing: they take it and show it, turn on you; after a few in a row (or with no life left)
+  // they go down, get up again after a while, and so on until there is nothing left of them.
+  function blow(p, y, dx, dz, damage) {
+    const now = health.clock; if (now - (p.blowAt ?? -99) > 6) { p.blows = 0; p.need = p.age === 2 || p.hp < 35 ? 2 : 3 + (R() < .5 ? 1 : 0); } p.blowAt = now;
+    if (++p.blows >= p.need || p.hp <= damage * 1.3) {
+      p.blows = 0; p.flinch = 0; knock(p, dx * 4.2, dz * 4.2, 0, { h: y, spread: .3, base: .08, up: .3 });
+      health.hurt(p, damage, dx, dz, y); p.lie = .6 + R() * .8 + (100 - p.hp) / 35; return; }
+    health.hurt(p, damage, dx, dz, y); if (p.age === 0) return;
+    p.flinch = .45; p.flinchY = y; p.flinchSide = R() < .5 ? -1 : 1; p.kx = dx; p.kz = dz; p.blend = 16;
+    if (p.blows === 1 || R() < .4) bus.emit('pedhit', { x: p.x, z: p.z, vx: dx, vz: dz, woman: p.woman, age: p.age });
+    if (p.state === 'fall' || p.script || p.home) return;      // somebody at their post flinches and stays there
+    if (p.state === 'sit') { p.off = !!p.seat; leaveSeat(p); p.group = null; }
+    solo(p); p.fleeT = 0; p.path = null; p.angry = [ctx.player.x, ctx.player.z]; p.state = 'fist'; p.t = 3.4; p.base = POSE.fist; p.gest = 3;
   }
   // A blow from above: the body goes limp where it was (getting up is over), the part that is hit is driven down and away,
   // the rest jumps with it.
@@ -420,6 +431,10 @@ export async function add(ctx) {
       const dx = p.x - cam.x, dy = .9 + p.y - cam.y, dz = p.z - cam.z, d = Math.sqrt(dx*dx + dy*dy + dz*dz), see = d < 3 || (dx*camF.x + dy*camF.y + dz*camF.z) / d > cosD - 1.4 / d; const settle = d > 45 && ((frame + p.id) & 3) !== 0;
       if (!p.rag && !p.up && !p.still && (r[56] || r[57])) { for (const j of [56, 57]) r[j] = Math.abs(r[j]) < .02 ? 0 : r[j] * .8; }
       if (!settle && !p.rag && !p.up && !p.still) { tgt.set(p.poseMix && p.state === 'sit' ? mixSit(p) : p.base); if (p.brolly) { tgt[K.aRp] = .5; tgt[K.aRo] = .04; tgt[K.aRt] = .3; tgt[K.aRe] = 1.9; tgt[K.swR] = 0; } if (d < 45 || p.gest === 3) gesture(tgt, p.gest, now, p.seed, 1); if (p.lookT > 0 && p.look) { p.lookT -= dt * (d > 45 ? 4 : 1); const a = wrap(yawTo(p.look[0] - p.x, p.look[1] - p.z) - p.yaw); tgt[K.turn] = clamp(a, -1.15, 1.15); tgt[K.twist] += clamp(a, -1.6, 1.6) * .22; tgt[K.nod] *= .3; } if (p.jolt > 0) { p.jolt -= dt; tgt.set(POSE.startle); }
+        if (p.flinch > 0) { p.flinch -= dt; const f = Math.max(0, p.flinch / .45), k = f > .75 ? (1 - f) * 4 : f / .75, side = p.flinchSide;
+          if (p.flinchY > 1.35) { tgt[K.nod] -= .8 * k; tgt[K.pitch] -= .3 * k; tgt[K.twist] += .55 * side * k; }      // the head snaps back
+          else { tgt[K.pitch] += .6 * k; tgt[K.nod] += .35 * k; tgt[K.twist] += .3 * side * k; tgt[K.aRp] += .5 * k; tgt[K.aLp] += .5 * k; tgt[K.aRe] += .9 * k; tgt[K.aLe] += .9 * k; }      // doubled over, arms to the body
+          if (f > .5) { const x = p.x + p.kx * dt * 1.5, z = p.z + p.kz * dt * 1.5; if (!geo.free || geo.free(x, z, .22)) { p.x = x; p.z = z; } } }
         if (p.roll) tgt[K.side] = 0; const k = Math.min(1, dt * p.blend * (d > 45 ? 4 : 1)), q = p.pose; for (let j = 0; j < 30; j++) q[j] += (tgt[j] - q[j]) * k; if (p.roll) q[K.side] = p.roll; else if (q[K.side] > 3) q[K.side] = 0; }
       if (!see || d > FAR + 25) continue; drawn++;
       if (geo.floor && (d < 40 || p.fl === undefined || ((frame + p.id) & 7) === 0)) rise(p, d < 40 ? dt : dt * 8); r[ROW.floor] = p.fl || 0; r[0] = p.x - ox; r[1] = p.y + (p.fl || 0); r[2] = p.z - oz; r[3] = p.yaw; r[4] = p.phase; r[5] = p.walkA; r[6] = p.C || .6; r[10] = p.run || 0; r[11] = Math.min(p.fade, high ? 1 : smooth(FAR + 6, FAR - 14, d)); if (geo.height && (p.held || ((frame + p.id) & 7) === 0)) ground(p);
@@ -510,7 +525,7 @@ export async function add(ctx) {
   // For tests: 0 not on a roadway, 1 crossing it, 2 along the edge of a street without pavement, 3 where nobody should be
   const whereRoad = p => { if (nav.road(p.x, p.z) > -.05) return 0; const q = p.lead || p, l = q.link, m = q.prev, n = q.next; if (!l || p.state === 'dodge' || p.state === 'fall' || p.state === 'rejoin') return 1; if (l.x || m?.x || n?.x && q.go) return 1; const e = k => k && (k.a.t === 3 || k.b.t === 3); return e(l) || e(m) || e(n) ? 2 : 3; };
   const health = new Health({ ctx, blood, act, dolls, stats, K, POSE, R, hiddenAt, knock, resume, drop, rejoin, movers, scare, panic, flee, flag, PART, nocrowd: p => { if (p.crowd) { p.crowd = false; crowd--; } } });
-  ctx.people = { spawn, spawnGroup, drop, aimPunch, hurt: (p, amount, dx, dz, h, how) => health.hurt(p, amount, dx, dz, h, how), blood, whereRoad, punch, hitByVehicle, panic, hold: takeUp, stay, carryTo, letGo, motion: (p, out) => dolls.motion(p, out), slow: (p, k) => { if (p.rag) dolls.slow(p, k); }, get count() { return act.length; }, get drawn() { return drawn; }, get want() { return want; }, list: act, nav, view, stats, POSE, flag, PART, knock, update, take, place, pool,
+  ctx.people = { blow, spawn, spawnGroup, drop, aimPunch, hurt: (p, amount, dx, dz, h, how) => health.hurt(p, amount, dx, dz, h, how), blood, whereRoad, punch, hitByVehicle, panic, hold: takeUp, stay, carryTo, letGo, motion: (p, out) => dolls.motion(p, out), slow: (p, k) => { if (p.rag) dolls.slow(p, k); }, get count() { return act.length; }, get drawn() { return drawn; }, get want() { return want; }, list: act, nav, view, stats, POSE, flag, PART, knock, update, take, place, pool,
     audit() { let walls = 0, posts = 0, road = 0, edge = 0, crossing = 0, stuck = 0; for (const p of act) { if (geo.inBuilding(p.x, p.z)) walls++; if (!p.seat && nav.post(p.x, p.z, 1) < .05) posts++; const w = whereRoad(p); if (w === 1) crossing++; else if (w === 2) edge++; else if (w === 3) road++; if (p.stuckN > 2) stuck++; } return { n: act.length, walls, posts, road, edge, crossing, stuck, want: Math.round(want), tris: Math.round(view.tris), calls: view.calls + props.calls, nodes: nav.nodes }; } };
   // Wake people up behind the loading screen
   hour = ctx.time ?? 12; dens.setHour(hour); fresh = 3; lastX = ctx.focus.x; lastZ = ctx.focus.z; const T0 = performance.now(); while (performance.now() - T0 < 2500 && !nav.run(ctx.focus.x, ctx.focus.z, 30)) await new Promise(r => setTimeout(r, 0));
