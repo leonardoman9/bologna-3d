@@ -96,22 +96,29 @@ export async function add(ctx) {
   const H = (a, b) => T ? T.height(a, b) : 0, land0 = () => { if (T) T.lift = H(map.target.x, map.target.z); };
   let yaw = 0, pitch = 0, x = 0, z = 0, lift = 0, rise = 0; const keys = new Set(), joy = { x: 0, y: 0 }, v = new THREE.Vector3(), q = new THREE.Vector3();
   const arm = makePunchArm(); camera.add(arm); if (!camera.parent) ctx.scene.add(camera);
-  let strikeTime = -1, strikeSide = 1, struck = false;
+  let strikeTime = -1, strikeSide = 1, struck = false, strikeLow = false;
+  // rooms that walk the player themselves (ctx.driver.kind 'walk') punch like the street, unless one is sitting
+  const afoot = () => ctx.mode === 'walk' && (!ctx.driver || ctx.driver.kind === 'walk' && !ctx.driver.seated);
   const rightBusy = () => !!ctx.food?.held || !!ctx.tobacco?.smoking;   // cigarette, joint, food or drink in the right hand
   function punch() {
     if (ctx.carry?.holding) return;                                      // while carrying, E throws and G puts down (Q does not punch)
-    if (ctx.mode !== 'walk' || ctx.driver || !ctx.people?.punch || strikeTime >= 0) return;
+    if (!afoot() || !ctx.people?.punch || strikeTime >= 0) return;
     strikeTime = 0; strikeSide = rightBusy() ? -1 : -strikeSide; struck = false;
+    strikeLow = pitch < -.5;      // at somebody on the ground: the fist comes down instead of forward
     ctx.audio?.play?.('swing');
   }
   function animatePunch(dt) {
     ctx.punching = arm.visible ? strikeSide : 0;
-    if (touch) { const hidden = ctx.mode !== 'walk' || !!ctx.driver || !ctx.people?.punch || !!ctx.carry?.holding; if (punchButton.hidden !== hidden) punchButton.hidden = hidden; if (punchButton.textContent !== 'Punch') punchButton.textContent = 'Punch'; }
-    if (strikeTime < 0 || ctx.mode !== 'walk' || ctx.driver) { arm.visible = false; strikeTime = -1; return; }
-    strikeTime += dt;
+    if (touch) { const hidden = !afoot() || !ctx.people?.punch || !!ctx.carry?.holding; if (punchButton.hidden !== hidden) punchButton.hidden = hidden; if (punchButton.textContent !== 'Punch') punchButton.textContent = 'Punch'; }
+    if (strikeTime < 0 || !afoot()) { arm.visible = false; strikeTime = -1; return; }
+    strikeTime += dt * (window.__slow || 1);
     if (!struck && strikeTime >= .11) { struck = true; if (ctx.people?.punch(yaw, pitch)) ctx.audio?.play?.('punch'); }
     if (strikeTime >= .42) { arm.visible = false; strikeTime = -1; return; }
     const reach = Math.sin(Math.PI * Math.min(1, strikeTime / .42));
+    if (strikeLow) {      // drawn back high, then driven down into what lies below
+      const u = strikeTime / .42, back = u < .22 ? Math.sin(u / .22 * Math.PI) : 0, blow = u < .1 ? 0 : Math.sin(Math.PI * Math.min(1, (u - .1) / .9));
+      arm.visible = true; arm.scale.x = strikeSide; arm.position.set(strikeSide * (.32 - .22 * blow), -.38 + .08 * back - .02 * blow, -.26 - .2 * blow); arm.rotation.set(.3 * back - .2 * blow + .1, strikeSide * (.1 + .08 * blow), strikeSide * -.25 * blow); return;
+    }
     arm.visible = true; arm.scale.x = strikeSide; arm.position.set(strikeSide * (.34 - .18 * reach), -.46 + .22 * reach, -.30 + .04 * reach); arm.rotation.set(.06 + .20 * reach, strikeSide * (.10 + .10 * reach), strikeSide * (-.04 + .05 * reach));
   }
 
