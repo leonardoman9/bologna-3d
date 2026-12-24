@@ -116,7 +116,8 @@ export async function add(ctx) {
   function launch(du, dv, jump) {
     const l = Math.hypot(du, dv) || 1, run = Math.min(9.5, Math.max(4.5, ctx.player.speed || 0)), [x, z] = P.world(u, v, y);
     const wu = du / l * run, wv = dv / l * run;
-    fall = { x, z, y: y + jump, vx: wu * P.EX[0] + wv * P.EZ[0], vz: wu * P.EX[1] + wv * P.EZ[1], vy: run * .28 + (jump > .05 ? 2 : 0), t: 0 };
+    // (feet just clear of the planks and their cleats: starting flush with them the flight catches on them)
+    fall = { x, z, y: y + Math.max(.3, jump), vx: wu * P.EX[0] + wv * P.EZ[0], vz: wu * P.EX[1] + wv * P.EZ[1], vy: run * .28 + (jump > .05 ? 2 : 0), t: 0 };
     fov = camera.fov; inTower = false; hud.hidden = true; ctx.driver = flight; ctx.audio?.play?.('swing', .8);
   }
   const driver = {
