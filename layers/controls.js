@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { MapCamera } from '../lib/map-camera.js';
 import { makePunchArm } from '../lib/first-person-arm.js';
+import { savePhoto as storePhoto } from '../lib/photo-store.js';
 const EYE = 1.7, R = .4;
 // walk: stand at [x, z] looking at [x, y, z]; fly: camera and target
 const PLACES = [
@@ -59,7 +60,7 @@ export async function add(ctx) {
   photoUI.innerHTML = `<div class="ph-row"><b>Modalità foto</b><button id="photo-exit" type="button">Esci (K)</button></div>
     <div class="ph-row"><label>FOV <input id="photo-fov" type="range" min="25" max="95" step="1" value="62"><output id="photo-fovv">62</output></label><label>Ora <input id="photo-time" type="range" min="0" max="24" step="0.05"><output id="photo-timev"></output></label></div>
     <div class="ph-filters" id="photo-filters" role="group" aria-label="Filtro"></div>
-    <div class="ph-row"><span class="ph-help">Trascina per ruotare · rotella per zoomare · K/Esc per uscire</span><button id="photo-save" type="button">Salva foto</button></div>`;
+    <div class="ph-row"><span class="ph-help">Trascina per ruotare · rotella per zoomare · K/Esc per uscire</span><span id="photo-msg" class="ph-msg" aria-live="polite"></span><button id="photo-save" type="button">Salva sul telefono</button></div>`;
   document.body.append(photoUI);
   { const st = document.createElement('style'); st.textContent = `body.photo-mode #quickhelp, body.photo-mode #street-now, body.photo-mode #tobacco-hud, body.photo-mode #poi-menu, body.photo-mode #minimap, body.photo-mode #minimap-info, body.photo-mode #credit, body.photo-mode #credit2, body.photo-mode #act, body.photo-mode #punch, body.photo-mode #hint, body.photo-mode #dot, body.photo-mode #pin, body.photo-mode #transit-hud, body.photo-mode #rb-status, body.photo-mode #menu, body.photo-mode #phone, body.photo-mode #eat-bar, body.photo-mode #verdi-hud { display: none !important; }
     #photo-ui { position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 8; display: flex; flex-direction: column; gap: 8px; width: min(540px, calc(100vw - 24px)); padding: 10px 12px; background: #1c1714e6; color: #fff8ee; border-radius: 12px; box-shadow: 0 8px 34px #0008; font-size: 13px; }
@@ -68,7 +69,7 @@ export async function add(ctx) {
     #photo-ui input[type=range] { flex: 1 1 auto; min-width: 0; accent-color: #e07b4f; height: 24px; } #photo-ui output { width: 2.8em; text-align: right; font-variant-numeric: tabular-nums; color: #ffd9b8; }
     #photo-ui .ph-filters { display: flex; flex-wrap: wrap; gap: 6px; } #photo-ui .ph-filters button, #photo-ui #photo-exit, #photo-ui #photo-save { min-height: 32px; padding: 0 10px; border-radius: 7px; background: #3a2f28; color: #fff8ee; font-size: 12.5px; font-weight: 600; }
     #photo-ui .ph-filters button[aria-pressed=true] { background: #b5532e; } #photo-ui .ph-filters button:hover, #photo-ui #photo-exit:hover, #photo-ui #photo-save:hover { background: #5a463a; }
-    #photo-ui #photo-save { background: #a8432a; margin-left: auto; } #photo-ui .ph-help { color: #cdbfb0; font-size: 11.5px; flex: 1 1 200px; }
+    #photo-ui #photo-save { background: #a8432a; margin-left: auto; } #photo-ui .ph-help { color: #cdbfb0; font-size: 11.5px; flex: 1 1 200px; } #photo-ui .ph-msg { color: #ffd9b8; font-size: 12px; }
     #photo-flash { position: fixed; inset: 0; background: #fff; opacity: 0; pointer-events: none; z-index: 9; transition: opacity .25s; }
     @media (max-width: 640px) { #photo-ui { bottom: calc(8px + env(safe-area-inset-bottom)); padding: 8px; gap: 6px; } #photo-ui .ph-help { display: none; } }`; document.head.append(st); }
   const flash = document.createElement('div'); flash.id = 'photo-flash'; document.body.append(flash);
@@ -191,10 +192,11 @@ export async function add(ctx) {
     if (photoFilter !== 'none') { try { g.filter = photoFilter; } catch {} } g.drawImage(gl, 0, 0, w, h);
     let url = ''; try { url = out.toDataURL('image/png'); } catch {}
     flash.style.opacity = '.7'; requestAnimationFrame(() => { flash.style.opacity = '0'; });
-    if (url) { const a = document.createElement('a'); a.download = `bologna-in-3d-${new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19)}.png`; a.href = url; document.body.append(a); a.click(); a.remove(); }
-    ctx.photo.last = url; return url;
+    ctx.photo.last = url;
+    if (url) { const msg = photoUI.querySelector('#photo-msg'); storePhoto(url, { filter: photoFilter, time: ctx.time }).then(() => { if (msg) { msg.textContent = 'Salvata nella galleria del telefono'; setTimeout(() => { if (msg.textContent.startsWith('Salvata')) msg.textContent = ''; }, 2600); } }).catch(() => { if (msg) msg.textContent = 'Impossibile salvare la foto'; }); }
+    return url;
   }
-  ctx.photo = { get open() { return !!photo; }, toggle: togglePhoto, save: savePhoto, get filter() { return photoFilter; }, setFilter: setPhotoFilter, setOrbit(yy, el, dist) { if (!photo) return; if (yy !== undefined) photo.yaw = yy; if (el !== undefined) photo.el = Math.max(-.12, Math.min(1.35, el)); if (dist !== undefined) photo.dist = Math.max(1.8, Math.min(60, dist)); }, get state() { return photo ? { yaw: photo.yaw, el: photo.el, dist: photo.dist, fov: photo.fov } : null; } };
+  ctx.photo = { get open() { return !!photo; }, open() { if (!photo) togglePhoto(); }, close() { if (photo) leavePhoto(); }, toggle: togglePhoto, save: savePhoto, get filter() { return photoFilter; }, setFilter: setPhotoFilter, setOrbit(yy, el, dist) { if (!photo) return; if (yy !== undefined) photo.yaw = yy; if (el !== undefined) photo.el = Math.max(-.12, Math.min(1.35, el)); if (dist !== undefined) photo.dist = Math.max(1.8, Math.min(60, dist)); }, get state() { return photo ? { yaw: photo.yaw, el: photo.el, dist: photo.dist, fov: photo.fov } : null; } };
   const ray = new THREE.Raycaster(), ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
   const solids = () => { const l = []; ctx.scene.traverseVisible(o => { if (o.isMesh && !o.isInstancedMesh && o.castShadow) l.push(o); }); return l; };
   function pickAt(px, py) {
