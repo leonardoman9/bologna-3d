@@ -6,6 +6,8 @@ Tutto gira nel browser con **Three.js** (incluso in `vendor/`), senza build step
 
 ---
 
+**Online:** https://bologna.archleo.net (GitHub Pages, dal ramo `main`).
+
 ## Come lanciare
 
 Serve un browser moderno con WebGL 2 (Chrome, Edge, Safari, Firefox) e Python 3.
