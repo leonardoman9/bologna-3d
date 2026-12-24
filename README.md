@@ -43,6 +43,7 @@ Il primo caricamento scarica i dati locali (`data/`); non serve alcuna connessio
 | Mappa grande (volo) | `M` (o `F`); in volo un clic mostra “Walk here” |
 | Menu, impostazioni, “Vai a” | `Esc` |
 | Guidare mezzi | `W`/`S` acceleratore e freno, `Space` freno a mano, `A`/`D` sterzo, `V` vista, `R` ripara / rimetti l'asta del filobus, `E` sali / scendi / salta fuori |
+| Acrobazie | bici non elettrica e moto: tieni `Q` per impennare (in moto con `W`), `Space`/`S` rimettono giù la ruota; bici: `C` salta (tienuto un attimo, più in alto) |
 | Bici: sprint | colpi rapidi di `Shift` o `W` mentre si pedala |
 | Chiudere pannelli o menu | `Esc` |
 

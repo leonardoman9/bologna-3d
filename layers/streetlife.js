@@ -136,7 +136,7 @@ export async function add(ctx) {
   // energy out of the blow. Returns false if it stays where it is.
   function ram(o, v, m) {
     if (o.state >= 3 || o.hold >= INF || o.state === 1 && !o.armed || !o.M.mass) return false;
-    const c = motion(v, m), C = contact(v, o.x, o.z), H = o.M.box.max.y*o.s, r = Math.min(o.M.r*o.s, .5), vn = c.x*C.nx + c.z*C.nz; if (vn <= 0 || v.t.mass*vn < o.hold) return false;
+    const c = motion(v, m), C = contact(v, o.x, o.z), H = o.M.box.max.y*o.s, r = Math.min(o.M.r*o.s, .5), vn = c.x*C.nx + c.z*C.nz; if (vn <= 0 || v.t.mass*vn < o.hold || v.air > 0 && v.air + .12 > H) return false;
     const mass = o.M.mass, B = o.M.box, hx = (B.max.x-B.min.x)/2, hy = (B.max.y-B.min.y)/2, hz = (B.max.z-B.min.z)/2, I = boxInertia(mass, hx, hy, hz);
     if (o.posts || o.hold > 100) tear(v, m, C.nx, C.nz, C.px, C.pz, o.hold*1.5);
     // the contact is on the face of the prop turned towards the vehicle, at bumper height
@@ -147,7 +147,7 @@ export async function add(ctx) {
   }
   const runOver = (o) => {
     if (o.state >= 3 || o.state === 1 && !o.armed || o.state === 2) return;      // lying things: lib/lying.js
-    const lane = veh && !veh.mode; if (lane && (o.hold > 100 || vsp < 2)) return;
+    const lane = veh && !veh.mode; if (lane && (o.hold > 100 || vsp < 2) || V.air > 0 && V.air + .12 > o.M.box.max.y*o.s) return;
     const x = o.x-V.x, z = o.z-V.z, u = x*vfx+z*vfz, w = x*vfz-z*vfx, pad = Math.min(o.M.r*o.s, .4)*.7; if (Math.abs(w) > (V.hw || .8)+pad || u < -(V.hl || 1.5)-pad || u > (V.hl || 1.5)+pad+vsp*vdt) return;
     if (o.M.mass === 0 || !veh) { I = { vx: V.vx, vz: V.vz, mass: V.kind === 'bus' || V.kind === 'tram' ? 9000 : V.kind === 'moto' ? 220 : 1200 }; strike(o, x, z); return; }
     ram(o, veh, V);

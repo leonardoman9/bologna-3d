@@ -48,7 +48,7 @@ export async function add(ctx) {
   const prepare = o => { o.traverse(q => q.layers.enableAll()); scene.add(o); return o; };
   body.group.traverse(o => o.layers.enableAll());
   const cockpit = (key, make) => { let c = cockpits.get(key); if (!c) { c = make(); c.root.visible = false; prepare(c.root); cockpits.set(key, c); } return c; };
-  const E = new THREE.Euler(), written = new THREE.Quaternion();
+  const eyeAt = new THREE.Vector3(), E = new THREE.Euler(), written = new THREE.Quaternion();
   let k = 0, side = 1, shown = null, seatedOn = false, clock = 0;
 
   return dt => {
@@ -72,7 +72,7 @@ export async function add(ctx) {
         c.root.position.set(v.x, (v.y || 0) + (ctx.geo.vfloor?.(v, v.x, v.z) || 0) + H(v.x, v.z), v.z); c.root.rotation.set(v.pitch || 0, v.yaw, (v.rollS || 0) + (two ? v.roll || 0 : 0), 'YXZ');
         if (c.body) { c.body.position.y = .3 + (v.heave || 0); c.body.rotation.set(-(v.nod || 0), 0, v.roll || 0); }      // the springs, as the bodywork moves on them
         const speed = Math.round(Math.abs(v.u || 0) * 3.6);
-        c.update(v, 1, busy);
+        c.update(v, 1, busy, two ? eyeAt.set(camera.position.x, camera.position.y + H(v.x, v.z), camera.position.z) : null);
         const gear = v.t.gears, g = D.gear || 1; c.clock?.show(speed, gear ? .12 + .7 * Math.min(1, Math.max(0, (Math.abs(v.u || 0) - (gear[g - 1] || 0) * .55) / Math.max(1, (gear[g] || v.t.max) - (gear[g - 1] || 0) * .55))) : speed / 200, (v.damage || 0) > .35);
       }
     } else if (walk && M?.v && driver === M.api) {

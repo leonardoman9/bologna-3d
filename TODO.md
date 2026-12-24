@@ -2,6 +2,13 @@
 
 Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/bologna-3d`), quelle `[~]` sono in stage e vanno testate/pubblicate.
 
+## Impennata e salto (clone r2-acrobazie, da testare)
+
+- [~] **«Movimenti in bici (non elettrica): impennata (anche in moto), salto»**: `Q` (tenuto) impennata in bici e in moto (in moto serve `W`), con indicatore di equilibrio sotto il tachimetro; tenuto troppo ci si ribalta, `Space`/`S` rimettono giù la ruota, sterzando forte o quasi fermi si cade. `C` salto in bici (si carica fino a 0,3 s); atterrando col manubrio girato, di muso o dall’alto si cade; urti in volo fanno cadere; oggetti bassi e persone a terra si scavalcano. Le due ruote ora salgono sui gradini del pavimento (Crescentone compreso, aggiunto a `geo.floor`) e se ne scendono in volo; un gradino alto preso di petto senza saltare fa cadere. Corpo del pilota e mani in prima persona seguono. Touch: pulsanti Impenna e Salta.
+  I marciapiedi in mappa sono piatti (solo disegnati), non ci sono dossi nei dati: nessuna geometria nuova.
+  Da provare a mano: sensazione dell’equilibrio a frame rate normale, pulsanti touch, gradinata di San Petronio e del Nettuno.
+  File: `lib/stunts.js` (nuovo), `lib/driving.js`, `lib/riders.js`, `lib/fp-cockpit.js`, `layers/firstperson.js`, `layers/traffic.js`, `layers/controls.js`, `layers/streetlife.js`, `lib/lying.js`, `lib/ragdoll.js`, `lib/places-maggiore.js`, `layers/fire.js`, `README.md`.
+
 ## Làbas, vicolo Bolognetti 2 (clone r2-labas, da testare)
 
 - [~] **«Fare il Làbas»**: lo spazio sociale nell’ex convento dei Santi Leonardo e Orsola. Cortile con archi su colonne sui quattro lati, finestre con tende rosse, striscione, bandierine, tavoli da birreria, tavolini pieghevoli, banchi del mercato contadino con gazebo, gallerie voltate, ciclofficina Labike, ingresso dal vicolo con scritta a spruzzo, bar. Si siede, si ordina al banco, al mercato o dal posto, si consuma; arredi, casse e gazebo spostabili; persone secondo l’ora; luce, pioggia fuori dai portici, edificio evidenziato in mappa.
