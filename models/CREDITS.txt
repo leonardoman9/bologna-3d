@@ -1,0 +1,5 @@
+Car models, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), downloaded from the Objaverse copy of Sketchfab.
+Changed: rescaled and turned to the game's axes, materials made matte, helper objects left out, dented in play.
+
+panda.glb: "Fiat Panda 1984" by Bratva02  https://sketchfab.com/3d-models/72669ecac7564a389f2c7714a16f71fb
+duster.glb: "Dacia Duster Low Poly" by solidmodelsproject  https://sketchfab.com/3d-models/ea275644cd634593b6a97eacf0ede405

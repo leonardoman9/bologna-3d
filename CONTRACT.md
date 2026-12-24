@@ -34,6 +34,21 @@ Inside a building the game behaves exactly as outside. This holds for every exis
 - Use lib/indoor.js. `registerProp(ctx, object3d, { mass })` for a thing that is its own Object3D (keep it out of the room's merged mesh; its geometry carries `aGround` if the room is not at terrain level). `carveProps(ctx, roomGroup, specs)` for pieces already merged into a room mesh or instanced (lists in lib/indoor-places.js): same look, no extra draw calls. Options: `onMove` / `onReset` (e.g. whoever was sitting there gets up and leaves), `walls: false` for rooms off street level, `room(x, z, floorY)` to keep things inside their floor.
 - Cost: bodies exist only near the walker, stay fixed until first touched, sleep again afterwards; things return home once the walker is far away. The layers do not step anything: layers/loose.js calls `ctx.indoorProps.update`.
 
+## Steps and ways in (owner's rule, for every place, past and future)
+
+- **Every step, platform or raised floor must be in `geo.floor`** (`geo.addSurface` / `geo.addFloor`, or `geo.roadFloor` for decks).
+  Drawing a step without telling `geo.floor` makes wheels and bodywork sink into it. Nothing else is needed: `lib/treads.js`
+  poses every vehicle on the real surface wheel by wheel, stops it against a riser taller than it can climb (about 25 cm for
+  a car, 12 cm for a city bus), carries loose things on the steps and stops walkers at a high one. Do not add per-place code.
+- A level below or above the street that vehicles drive on goes through `geo.vfloor` / `geo.floorFor`.
+- **Thresholds of 25 cm or less** are climbable by cars; anything taller at an entrance needs a ramp or counts as closed to cars.
+- **Entrances are tried with vehicles**: a way in is either wide enough to drive through and out again, or what closes it is
+  breakable (`post.snap = { need }`, or a wall with `canopy`/`need` as in `lib/canopy-break.js`; set `wall.off` when it goes).
+  A wall that is removed must take its drawing with it; a drawing that is removed must take its wall with it. Nothing breaks
+  in the zones of `lib/protected.js`. A room vehicles may be inside is listed in `geo.walkIn`.
+- `post.snap` is shared: a layer that listens to `crash` must check that the object is its own.
+- Check a new place with `tools/check-steps.js` (from the browser console): it lists drawn steps `geo.floor` does not know.
+
 # Terrain (hills)
 
 The terrain layer adds real elevation. Everybody else keeps working in flat coordinates: **y = height above the local ground**.

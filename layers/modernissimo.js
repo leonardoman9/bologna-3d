@@ -16,6 +16,7 @@ import { addGround, portalDepthReset } from '../lib/interior.js';
 import { closed } from '../lib/places-common.js';
 import { cinemaPeople } from '../lib/modernissimo-people.js';
 import { registerProp } from '../lib/indoor.js';
+import { canopyBreak, bayOf, NEED } from '../lib/canopy-break.js';
 
 // canopy centre: on the palace side of Piazza Re Enzo, where OpenStreetMap has the customers' stair (way 572205224, from
 // 49.4,-69.7 to 50.9,-76.6), clear of the carriageway the buses of line A take down the other side of the square
@@ -344,38 +345,46 @@ export async function add(ctx) {
   }
 
   // ------------------------------------------------------------ Mario Nanni's canopy in the square
-  const canopy = group('canopy'), bulbs = [];
+  const canopy = group('canopy'), bulbs = [], pieces = new Map();
   {
     const lam = (color, o) => new THREE.MeshLambertMaterial({ color, side: THREE.DoubleSide, ...o });
     const steel = lam('#4a3d33'), red = lam('#c10f24', { emissive: '#3a0308' }), glass = new THREE.MeshPhongMaterial({ color: '#bcd8dc', transparent: true, opacity: .14, depthWrite: false, side: THREE.DoubleSide, shininess: 90, specular: '#ffffff' });
-    const lists = new Map(), add = (mat, g) => { let l = lists.get(mat); if (!l) lists.set(mat, l = []); l.push(g.index ? g.toNonIndexed() : g); };
+    // every part belongs to a named piece that can break off (lib/canopy-break.js); 'kerb' never does
+    let tag = 'kerb';
+    const lists = new Map(), add = (mat, g) => { let l = lists.get(mat); if (!l) lists.set(mat, l = []); const q = g.index ? g.toNonIndexed() : g; q.userData.tag = tag; l.push(q); };
+    const bays = [[-7.1, -2.4], [-2.4, 2.4], [2.4, 7.1]];
     const box = (mat, x0, x1, y0, y1, z0, z1) => { const g = new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0); g.translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2); add(mat, g); };
     const rod = (mat, a, b, s, s2 = s) => { const A = new THREE.Vector3(...a), D = new THREE.Vector3(...b).sub(A), g = new THREE.BoxGeometry(s, D.length(), s2); g.translate(0, D.length() / 2, 0); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), D.normalize())); g.translate(A.x, A.y, A.z); add(mat, g); };
     const quad = (mat, a, b, c, d) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([...a, ...b, ...c, ...a, ...c, ...d], 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1], 2)); g.computeVertexNormals(); add(mat, g); };
     // sides lean inwards; the roof sags in the middle like a sail
     const side = y => 3.35 - .17 * y, roofY = u => 3.95 + .85 * (u / 2.55) ** 2, zs = [-7, -2.4, 2.4, 7];
     for (const s of [-1, 1]) {
-      for (const z of zs) { rod(steel, [s * 3.15, 0, z], [s * side(roofY(2.55)), roofY(2.55), z], .17, .22); }
-      for (const y of [3.35, roofY(2.55)]) rod(steel, [s * side(y), y, -7.1], [s * side(y), y, 7.1], .11);
-      for (let z = -7; z <= 7.01; z += .5) rod(steel, [s * side(3.35), 3.35, z], [s * side(roofY(2.55)), roofY(2.55), z], .05);
-      quad(glass, [s * 3.17, .12, -7], [s * 3.17, .12, s < 0 ? 7 : 1.5], [s * side(3.3), 3.3, s < 0 ? 7 : 1.5], [s * side(3.3), 3.3, -7]);
-      for (let z = -4.7; z < 7; z += 4.7) if (s < 0) rod(steel, [s * 3.17, .05, z], [s * side(3.35), 3.35, z], .035);
+      zs.forEach((z, i) => { tag = `post${s}${i}`; rod(steel, [s * 3.15, 0, z], [s * side(roofY(2.55)), roofY(2.55), z], .17, .22); });
+      bays.forEach(([a, b], k) => { tag = `rail${s}|${k}`; for (const y of [3.35, roofY(2.55)]) rod(steel, [s * side(y), y, a], [s * side(y), y, b], .11); });
+      for (let z = -7; z <= 7.01; z += .5) { tag = `rail${s}|${bayOf(z)}`; rod(steel, [s * side(3.35), 3.35, z], [s * side(roofY(2.55)), roofY(2.55), z], .05); }
+      bays.forEach(([a, b], k) => { const z0 = Math.max(a, -7), z1 = Math.min(b, s < 0 ? 7 : 1.5); if (z1 <= z0) return; tag = `glass${s}|${k}`; quad(glass, [s * 3.17, .12, z0], [s * 3.17, .12, z1], [s * side(3.3), 3.3, z1], [s * side(3.3), 3.3, z0]); });
+      for (let z = -4.7; z < 7; z += 4.7) if (s < 0) { tag = `glass${s}|${bayOf(z)}`; rod(steel, [s * 3.17, .05, z], [s * side(3.35), 3.35, z], .035); }
     }
     // curved ribs under a glazed roof
-    for (let z = -7; z <= 7.01; z += .875) for (let i = 0; i < 12; i++) { const a = -2.55 + i * .425, b = a + .425; rod(steel, [a, roofY(a) - .06, z], [b, roofY(b) - .06, z], .26, .05); }
-    for (let i = 0; i < 12; i++) { const a = -2.6 + i * .4333, b = a + .4333; quad(glass, [a, roofY(a) + .1, -7.1], [b, roofY(b) + .1, -7.1], [b, roofY(b) + .1, 7.1], [a, roofY(a) + .1, 7.1]); }
-    for (const z of [-7, 7]) { rod(steel, [-side(3.1), 3.1, z], [side(3.1), 3.1, z], .08); for (const u of [.6, 2]) rod(steel, [u, 0, z], [u, roofY(u), z], .08); }
-    quad(glass, [-3.15, .1, -7], [3.15, .1, -7], [side(3.1), 3.1, -7], [-side(3.1), 3.1, -7]);
+    for (let z = -7; z <= 7.01; z += .875) { tag = `rib${Math.round(z * 1000)}|${bayOf(z)}`; for (let i = 0; i < 12; i++) { const a = -2.55 + i * .425, b = a + .425; rod(steel, [a, roofY(a) - .06, z], [b, roofY(b) - .06, z], .26, .05); } }
+    bays.forEach(([za, zb], k) => { tag = `roofglass${k}`; for (let i = 0; i < 12; i++) { const a = -2.6 + i * .4333, b = a + .4333; quad(glass, [a, roofY(a) + .1, za], [b, roofY(b) + .1, za], [b, roofY(b) + .1, zb], [a, roofY(a) + .1, zb]); } });
+    for (const z of [-7, 7]) { tag = `end|${bayOf(z)}`; rod(steel, [-side(3.1), 3.1, z], [side(3.1), 3.1, z], .08); for (const u of [.6, 2]) rod(steel, [u, 0, z], [u, roofY(u), z], .08); }
+    tag = 'endglass|0'; quad(glass, [-3.15, .1, -7], [3.15, .1, -7], [side(3.1), 3.1, -7], [-side(3.1), 3.1, -7]);
+    // the low kerb and rail between the red wall and the stair: they stay when the wall is gone
+    tag = 'kerb'; for (const y of [.06, 1.02]) rod(steel, [-.2, y, -4.6], [-.2, y, 5.5], y < .5 ? .14 : .05);
+    tag = 'redwall';
     // the red wall that carries the name and lines the stair
     box(red, .02, .34, 0, 2.55, -4.5, 5.5);
     // lift: a steel drum with its doors, and the dark column behind it
-    const drum = new THREE.CylinderGeometry(1.1, 1.1, 2.35, 28, 1, false); drum.translate(1.75, 1.175, 3.9); add(lam('#b8bcc0'), drum);
+    tag = 'lift'; const drum = new THREE.CylinderGeometry(1.1, 1.1, 2.35, 28, 1, false); drum.translate(1.75, 1.175, 3.9); add(lam('#b8bcc0'), drum);
     for (const [y, h] of [[0, .1], [2.35, .12]]) { const g = new THREE.CylinderGeometry(1.17, 1.17, h, 28); g.translate(1.75, y + h / 2, 3.9); add(steel, g); }
     for (const a of [-.34, 0, .34]) box(steel, 1.75 + Math.sin(a) * 1.11 - .015, 1.75 + Math.sin(a) * 1.11 + .015, .1, 2.25, 3.9 + Math.cos(a) * 1.11 - .015, 3.9 + Math.cos(a) * 1.11 + .015);
-    const column = new THREE.CylinderGeometry(.45, .45, 3.9, 16); column.translate(1.3, 1.95, 2.2); add(lam('#111013'), column);
+    tag = 'column'; const column = new THREE.CylinderGeometry(.45, .45, 3.9, 16); column.translate(1.3, 1.95, 2.2); add(lam('#111013'), column);
     // kerb and handrail around the stair opening
+    tag = 'kerb';
     for (const [a, b] of [[[-3, 5.5], [-3, -4.6]], [[-3, -4.6], [0, -4.6]]]) { rod(steel, [a[0], .06, a[1]], [b[0], .06, b[1]], .14); rod(steel, [a[0], 1.02, a[1]], [b[0], 1.02, b[1]], .06); const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 1.4); for (let i = 0; i <= n; i++) { const x = a[0] + (b[0] - a[0]) * i / n, z = a[1] + (b[1] - a[1]) * i / n; rod(steel, [x, 0, z], [x, 1.02, z], .045); } }
     // bulbs on their wires along the red wall
+    tag = 'redwall';
     const bulbMat = new THREE.MeshBasicMaterial({ color: '#ffe8b0', toneMapped: false }); bulbs.push(bulbMat);
     for (let z = -4; z < 5.2; z += .66) { rod(steel, [-.22, 3.75, z], [-.22, 2.75, z], .012); const g = new THREE.SphereGeometry(.065, 8, 6); g.translate(-.22, 2.7, z); add(bulbMat, g); }
     // brass lettering on both faces of the wall
@@ -384,9 +393,10 @@ export async function add(ctx) {
       quad(gold, [x, 2.5, a], [x, 2.5, b], [x, 3.6, b], [x, 3.6, a]); quad(white, [x + s * .002, 1.55, a * .3 + b * .7 - (b - a) * .18], [x + s * .002, 1.55, a * .3 + b * .7 + (b - a) * .02], [x + s * .002, 1.9, a * .3 + b * .7 + (b - a) * .02], [x + s * .002, 1.9, a * .3 + b * .7 - (b - a) * .18]); }
     for (const [mat, list] of lists) {
       const n = list.reduce((s, g) => s + g.attributes.position.count, 0), P = new Float32Array(n * 3), N = new Float32Array(n * 3), U = new Float32Array(n * 2); let at = 0;
-      for (const g of list) { P.set(g.attributes.position.array, at * 3); N.set(g.attributes.normal.array, at * 3); U.set(g.attributes.uv.array, at * 2); at += g.attributes.position.count; g.dispose(); }
+      const ranges = []; for (const g of list) { const last = ranges.at(-1), count = g.attributes.position.count; if (last?.tag === g.userData.tag) last.count += count; else ranges.push({ tag: g.userData.tag, start: at, count }); P.set(g.attributes.position.array, at * 3); N.set(g.attributes.normal.array, at * 3); U.set(g.attributes.uv.array, at * 2); at += g.attributes.position.count; g.dispose(); }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.BufferAttribute(U, 2));
       const m = new THREE.Mesh(g, mat); addGround(m, H0); m.castShadow = !mat.transparent && !mat.map; m.receiveShadow = !mat.map; canopy.add(m);
+      for (const q of ranges) if (q.tag !== 'kerb') (pieces.get(q.tag) || pieces.set(q.tag, []).get(q.tag)).push({ mesh: m, start: q.start, count: q.count });
     }
   }
   ctx.shadowsDirty = true;
@@ -450,10 +460,14 @@ export async function add(ctx) {
 
   // street level: the opening and the canopy are obstacles for everybody else
   const wall = (a, b) => geo.addWall(world(...a), world(...b));
-  wall([-3, -4.6], [-3, 5.4]); wall([-.2, -4.6], [-.2, 5.4]); wall([-3, -4.6], [.4, -4.6]); wall([-3, 5.4], [-.2, 5.4]); wall([.36, -4.5], [.36, 5.5]); wall([-.2, 5.5], [.36, 5.5]);
-  for (const s of [-1, 1]) for (const z of [-7, -2.4, 2.4, 7]) geo.addPost(...world(s * 3.1, z), .14);
-  wall([-3.15, -7], [-3.15, 7]); wall([-3.15, -7], [3.15, -7]); wall([3.15, -7], [3.15, 1.5]);
-  geo.addPost(...world(1.75, 3.9), 1.15); geo.addPost(...world(1.3, 2.2), .5);
+  wall([-3, -4.6], [-3, 5.4]); wall([-.2, -4.6], [-.2, 5.4]); wall([-3, -4.6], [.4, -4.6]); wall([-3, 5.4], [-.2, 5.4]);
+  // the canopy breaks: its posts, glass, red wall and lift (lib/canopy-break.js)
+  const broken = canopyBreak(ctx, { canopy, pieces, world, yaw: -PHI, H0 });
+  for (const s of [-1, 1]) [-7, -2.4, 2.4, 7].forEach((z, i) => broken.post(`post${s}${i}`, s * 3.1, z, .14, NEED.post));
+  [[-7, -2.4], [-2.4, 2.4], [2.4, 7]].forEach(([a, b], k) => { broken.wall(`glass-1|${k}`, [-3.15, a], [-3.15, b]); if (a < 1.5) broken.wall(`glass1|${k}`, [3.15, a], [3.15, Math.min(b, 1.5)]); });
+  broken.wall('endglass|0', [-3.15, -7], [3.15, -7]);
+  broken.wall('redwall', [.36, -4.5], [.36, 5.5], NEED.redwall); broken.wall('redwall', [-.2, 5.5], [.36, 5.5], NEED.redwall);
+  broken.post('lift', 1.75, 3.9, 1.15, NEED.lift); broken.post('column', 1.3, 2.2, .5, NEED.column);
   closed(geo, [[-2.9, -4.6], [.3, -4.6], [.3, 5.35], [-2.9, 5.35]].map(q => world(...q)));      // passers-by are never put down over the stair
   // warm light on the square at night
   const lamps = () => { if (!ctx.lights) return; for (const [u, w] of [[-1.4, -2], [-1.4, 3.5], [1.8, -3]]) { const [x, z] = world(u, w); ctx.lights.add({ x, y: 2.8, z, color: '#ffd9a0', intensity: 1.1, radius: 9, night: true }); } };
@@ -553,6 +567,7 @@ export async function add(ctx) {
 
   let lit = false, sheltered = false;
   return dt => {
+    broken.update(dt);
     if (!lit) { lit = true; lamps(); }
     if (!sheltered && ctx.weather) { sheltered = true; shelter(); }
     const walking = ctx.mode === 'walk';

@@ -2,6 +2,15 @@
 
 Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/bologna-3d`), quelle `[~]` sono in stage e vanno testate/pubblicate.
 
+## Scalini, ingressi per i veicoli, Modernissimo e Piazza Verdi rompibili (clone r2-ingressi)
+
+- [x] **Scalini**: una sola legge per tutti i veicoli (`lib/treads.js`); auto salgono fino a ~25 cm, bus 12 cm. Regola in CONTRACT.md, controllo in `tools/check-steps.js`.
+- [x] **Modernissimo**: la pensilina si rompe a pezzi (montanti, copertura per campate, vetri, muro rosso, ascensore); l'interno è invariato.
+- [x] **Colonne di Piazza Verdi** (arcata del Teatro Comunale) rompibili come quelle dei portici.
+- [ ] Vetrine e porte strette (Freud, tabaccherie, Torinese, Bar Romano) non si rompono: ci passano scooter e moto, non le auto. Torre Asinelli, Salaborsa: nessun passaggio per veicoli.
+- [ ] Chiostro del Conservatorio: le sue arcate restano fisse.
+  File: `lib/treads.js`, `lib/canopy-break.js`, `tools/check-steps.js` (nuovi), `lib/driving.js`, `lib/vehicle-hit.js`, `lib/transit-driving.js`, `lib/physics.js`, `lib/props-physics.js`, `lib/stunts.js`, `lib/geo.js`, `lib/unstick.js`, `lib/places-verdi.js`, `lib/autostazione-poles.js`, `layers/traffic.js`, `layers/transit.js`, `layers/controls.js`, `layers/firstperson.js`, `layers/colonne.js`, `layers/modernissimo.js`, `CONTRACT.md`.
+
 ## Persona presa in spalla (clone r2-spalla)
 
 - [x] **«Le persone che prendo con G devono essere prese IN SPALLA»**: presa da pompiere (ci si china, si solleva, si carica sulla spalla destra; gambe davanti tenute dal braccio, busto e testa dietro), si cammina senza correre, `G` posa accucciandosi, `E` lancia dalla spalla; in modalità foto il personaggio regge il corpo. Il corpo è posato, non simulato, finché lo si tiene. Portatore da mocap CMU (115_07, 69_75, 113_26); in CMU non c’è una clip di persona trasportata, il corpo è animato a mano. I bambini non si prendono.
@@ -327,4 +336,5 @@ Quando farlo: a nessun agente al lavoro sugli stessi file; un passo alla volta, 
 - Oggetti lanciati: danno anche quelli leggeri; fanno cadere chi è in bici o in moto (`layers/carry.js`).
 
 - [x] Spawner veicoli col tasto Z (`layers/spawner.js`, `main.js`, `layers/controls.js`).
+- [~] Panda e Duster da modelli scaricati, nel menu Z (`lib/model-cars.js`, `models/`, `lib/vehicles.js`, `layers/spawner.js`). Da rifinire: chiazze scure nelle botte forti, striature e vetri della Panda, loghi, portiere/vetri/ruote.
 - [~] **Salaborsa, soglia e arco del bar**: sugli scalini e nel primo mezzo metro dentro la porta non si vede più la sala «da fuori» con la città tagliata (si passa alla sola sala quando gli occhi superano il muro, anche uscendo); l’arco fra l’uscita di via Ugo Bassi e il bar ha pavimento e spallette (prima: buco e non si passava); Z non crea veicoli invisibili dentro. File: `layers/salaborsa.js`, `lib/salaborsa-model.js`, `layers/spawner.js`.

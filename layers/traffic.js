@@ -1,3 +1,4 @@
+import { pose as treads } from '../lib/treads.js';
 import * as THREE from 'three';
 import { Graph, HIDDEN, CAR } from '../lib/roadgraph.js';
 import { Signals } from '../lib/signals.js';
@@ -94,8 +95,12 @@ export async function add(ctx) {
   const draw = (v, x, z, yaw, two) => {
     const p = cam.position, dx = x - p.x, dz = z - p.z, d = Math.sqrt(dx*dx + dz*dz + p.y*p.y); if (d > 14 && dx*fwd.x + dz*fwd.z < -(p.y + 9)) return; if (d > 30 && (dx*fwd.x + dz*fwd.z) < d * tight - p.y - 8) return;
     if (v !== driving.v && !(v.flags & ON.DRIVER) && v.flags) v.flags &= ~(ON.LIGHTS | ON.BRAKE);      // nobody at the wheel: lamps off
-    const lod = d < near0 * (v.t.two ? .7 : 1) ? 0 : 1; if (!lod) shown++; fleet.put(v, lod, x, (v.y || 0) + ctx.geo.vfloor(v,x,z), z, yaw); if (v.act) v.act(d); else if (v.flags & ON.DRIVER && !v.slot) { riders.put(v, d, clock); if (!v.t.two && d < 34 && v.look % 4 === 1 && v !== driving.v) riders.passenger(v, d); }
-    fleet.quad(fleet.sh, x, .025 + ctx.geo.vfloor(v,x,z) + (v.sur || 0), z, yaw, v.t.hw + .32, v.t.hl + .28, shade * (v.air ? Math.max(.35, 1 - v.air) : 1)); if (night > .05 && v.flags) glow(v, x, z, yaw, d);
+    const lod = d < near0 * (v.t.two ? .7 : 1) ? 0 : 1; if (!lod) shown++;
+    // on steps (lib/treads.js) the body is lifted and tipped on top of what the road and the springs give it
+    treads(ctx.geo, v, frame); const y0 = v.y, p0 = v.pitch, r0 = v.rollS, lifted = v.stepY || v.stepP || v.stepR; if (lifted) { v.y = (y0 || 0) + v.stepY; v.pitch = (p0 || 0) + v.stepP; v.rollS = (r0 || 0) + v.stepR; }
+    fleet.put(v, lod, x, (v.y || 0) + ctx.geo.vfloor(v,x,z), z, yaw); if (v.act) v.act(d); else if (v.flags & ON.DRIVER && !v.slot) { riders.put(v, d, clock); if (!v.t.two && d < 34 && v.look % 4 === 1 && v !== driving.v) riders.passenger(v, d); }
+    if (lifted) { v.y = y0; v.pitch = p0; v.rollS = r0; }
+    fleet.quad(fleet.sh, x, .025 + ctx.geo.vfloor(v,x,z) + (v.stepY || 0), z, yaw, v.t.hw + .32, v.t.hl + .28, shade * (v.air ? Math.max(.35, 1 - v.air) : 1)); if (night > .05 && v.flags) glow(v, x, z, yaw, d);
   };
   const at = [0, 0, 0];
   const glow = (v, x, z, yaw, d) => {        // lamps at night: halos on the lenses, a pool of light on the road ahead of the closer ones
@@ -128,7 +133,9 @@ export async function add(ctx) {
   ctx.traffic = Object.assign(traffic, { graph, signals, fleet, driving, get parkedNear() { return parked; } });
   traffic.simulate = (dt, on = true) => { signals.update(dt); if (on) traffic.step(dt); for (const v of traffic.dropped) if (v.mode === 1) { traffic.slide(v, dt); if (v.rest > .5 && (!v.roll2 || v.down)) v.mode = 3; } for (const v of traffic.dropped) settle(v); for (const v of traffic.cars) if (v.mode) settle(v); };
   traffic.paused = false;
+  let frame = .016;
   return (dt, now) => {
+    frame = dt;
     if ((graphT -= dt) < 0) { graphT = .4; const v = driving.v; graph.ensure(ctx.focus.x + (v ? v.vx * 5 : 0), ctx.focus.z + (v ? v.vz * 5 : 0)); if (v) ctx.tiles.ensure(v.x + v.vx * 7, v.z + v.vz * 7); }
     if (Math.hypot(ctx.focus.x - pxz[0], ctx.focus.z - pxz[1]) > 22 || pver !== graph.version || (ctx.mode === 'fly') !== (pR > 240 || pR === 0)) listParked(); if ((solidT -= dt) < 0) { solidT = .3; listSolid(); }
     if (!traffic.paused) traffic.simulate(dt); pushWalker(); showFallen(dt); ownLight(); paint.update();
