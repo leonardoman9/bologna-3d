@@ -269,6 +269,18 @@ export async function add(ctx) {
     smooth(v.pan.pan, listen(q.m.x, q.m.z).pan, ac, .12);
   }
   function stopTwo(v) { v.two?.stop(); v.two = null; }
+  // The electric bicycle: the thin whine of its hub motor, rising with speed; silent standing still or with a flat battery
+  const electric = m => (m.ref === 'player' ? m.veh : m.ref)?.t?.n === 'ebike' && (m.ref === 'player' ? m.veh : m.ref).battery !== 0;
+  function motor(v, q) {
+    if (!v.motor) {
+      if (!q) return;
+      const gain = ac.createGain(), tone = ac.createBiquadFilter(), oscs = [['triangle', 1, 1], ['sine', 2.01, .45], ['sawtooth', .5, .12]].map(([type, k, level]) => { const o = ac.createOscillator(), g = ac.createGain(); o.type = type; g.gain.value = level; o.connect(g).connect(tone); o.start(); return [o, k]; });
+      gain.gain.value = 0; tone.type = 'lowpass'; tone.frequency.value = 2600; tone.connect(gain).connect(v.pan); v.motor = { gain, oscs };
+    }
+    const sp = q ? q.speed : 0;
+    for (const [o, k] of v.motor.oscs) smooth(o.frequency, (190 + sp * 62) * k, ac, .09);
+    smooth(v.motor.gain.gain, q ? .16 * clamp((sp - .4) / 2.5, 0, 1) / (1 + (q.distance / 8) ** 2) : 0, ac, .12);
+  }
   function refresh() {
     if (!init || !ac) return;
     const c = ctx.camera.position, foot = ctx.mode === 'walk' && !ctx.driver, t = ac.currentTime;
@@ -285,13 +297,14 @@ export async function add(ctx) {
     candidates.sort((a, b) => a.distance - b.distance); candidates.length = Math.min(candidates.length, voices.length);
     for (const v of voices) {
       let q = candidates.find(q => q.m === v.mover && !q.used);
-      if (q) q.used = true; else { v.mover = null; stopTwo(v); smooth(v.gain.gain, 0, ac, .16); smooth(v.roadGain.gain, 0, ac, .2); }
+      if (q) q.used = true; else { v.mover = null; stopTwo(v); motor(v, null); smooth(v.gain.gain, 0, ac, .16); smooth(v.roadGain.gain, 0, ac, .2); }
     }
     for (const q of candidates) if (!q.used) { const v = voices.find(v => !v.mover); if (!v) break; v.mover = q.m; q.used = true; v.prevSpeed = q.speed; }
     for (const v of voices) {
       if (!v.mover) continue;
       const q = candidates.find(q => q.m === v.mover); if (!q) continue;
       const key = engineKey(q.m), spec = ENGINE[key] || ENGINE.hatch, bike = key === 'bike' || key === 'ebike', tram = key === 'tram';
+      motor(v, bike && electric(q.m) ? q : null);
       if (key === 'scooter' || key === 'moto') { twoWheeler(v, q, key, t); continue; }
       if (v.two) stopTwo(v);
       if (bike) { smooth(v.pan.pan,listen(q.m.x,q.m.z).pan,ac,.12); setEngineBuffer(v, null); smooth(v.gain.gain, 0, ac, .12); smooth(v.roadGain.gain, .55 * clamp(q.speed / 6, 0, 1) / (1 + (q.distance / 7) ** 2), ac, .2); smooth(v.roadFilter.frequency, 950 + q.speed * 55, ac, .2); continue; }
