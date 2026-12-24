@@ -91,7 +91,7 @@ export async function add(ctx) {
   const flash = document.createElement('div'); flash.id = 'photo-flash'; document.body.append(flash);
   const $ = s => ui.querySelector(s);
   const punchButton = $('#punch');
-  const map = new MapCamera(camera, cv, { bounds: ctx.city.bounds, lift: () => T?.lift ?? 0, pick: (o, d) => T ? T.hit(o, d) : null, floor: (a, b) => Math.max(3, H(a, b) - (T?.lift || 0) + 3) }); map.zoomToCursor = !touch; ctx.mapCamera = map;
+  const map = new MapCamera(camera, cv, { bounds: ctx.city.bounds, lift: () => T?.lift ?? 0, pick: (o, d) => T ? T.hit(o, d) : null, floor: (a, b) => Math.max(3, H(a, b) - (T?.lift || 0) + 3) }); map.zoomToCursor = !touch; map.minDistance = 260; ctx.mapCamera = map;      // closer than this the map would just be the street view
   // Everything here is flat: heights are measured from the local ground. In Fly the whole view stands on the ground below its
   // target, so it glides over the hills in one piece; T.lift is that ground level, and T.before() adds it while drawing.
   const H = (a, b) => T ? T.height(a, b) : 0, land0 = () => { if (T) T.lift = H(map.target.x, map.target.z); };
