@@ -32,3 +32,6 @@ After every city rebuild also run `node --max-old-space-size=6000 tools/build-tr
 - From the street the stair is seen through a stencil hole (ref 3, render orders 810–812); inside, the interior resets the depth and draws over the city, so every room must stay a closed shell.
 - Lighting is baked into vertex colours (`lib/modernissimo-kit.js`): no real lights, same look by day and night.
 - Modelled from published photos and the Cineteca's floor plan; room sizes are estimates, and foyer, bar and stairs are rearranged along a straight route.
+
+## Facade breaches (prototype)
+- `layers/breach.js`: listens to `'crash'` with a `wall`; momentum adds up per spot (scratches, fallen plaster, open hole). One quad per breach on the collision wall, the recess is ray-marched in the shader; city geometry is not touched. Only `house`/`plain` buildings that are not palaces, landmarks or listed places (`KEEP`, station). At most 24 breaches (farthest recycled) and 72 rubble bodies.

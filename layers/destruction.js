@@ -61,6 +61,7 @@ export async function add(ctx){
     if(w.building.k==='house' && w.building.st<3 && w.kind===0 && L>2){const n=Math.max(1,Math.round(L/3.1)),bay=Math.min(n-1,Math.floor(q/(L/n))),bw=L/n,cx=q-(bay+.5)*bw;
       const r=((bay*37+Math.round(w.building.r*1000)*17+(bay*bay%29)*11)%97)/97;isGlass=r>.45&&Math.abs(cx)<Math.min(1.05,bw*.36);
     } else if(w.kind===3 && L>2.3){const segment=w.building.gf?.i.find(a=>a[0]===w.b[0]&&a[1]===w.b[1]&&a[2]===w.a[0]&&a[3]===w.a[1]);if(segment&&segment[4]===0){const n=Math.max(1,Math.round(L/3.65)),bw=L/n,bay=Math.min(n-1,Math.floor(q/bw));const r=Math.abs(Math.round(((w.building.r*97+(bay+1)*.381+w.b[0]*.137+w.b[1]*.211)%1)*1000)/1000);isGlass=bw>=2.3&&r<.5;}}
+    if(!isGlass&&ctx.breach?.covers(w))return true;   // ordinary facades are damaged by layers/breach.js instead of a flat mark
     let p=null;for(const a of scars)if(a.on&&Math.hypot(a.x-x,a.z-z)<.55&&a.nx*e.nx+a.nz*e.nz>.8&&a.glass===isGlass){p=a;break;}
     const repeated=!!p; if(!p) p=scars.find(a=>!a.on) || scars.reduce((a,b)=>a.age<b.age?a:b);
     const height=Math.min(1.05,.42+e.speed*.042,w.building.h*.6);Object.assign(p,{on:true,x:x+e.nx*.024,z:z+e.nz*.024,y:Math.max(height*.5,isGlass?1.12:.62),glass:isGlass,nx:e.nx,nz:e.nz,w:Math.min(L*.9,Math.max(repeated?p.w:0,wide)),h:Math.max(repeated?p.h:0,height),age:++stamp});dirty=true;return !isGlass;
