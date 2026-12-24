@@ -45,6 +45,24 @@ Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/b
   Non collegati: sedie e panche di San Petronio (chiesa). Le tabaccherie non hanno posti.
   File nuovi: `lib/sit.js`, `lib/sit-body.js`, `lib/sit-paper.js`, `layers/sit.js`. Modificati: `main.js`, `lib/indoor.js` (sedersi/alzarsi non spinge più le sedie), `lib/station-furnish.js`, `layers/stazione.js`, `layers/binari.js`, `layers/treni.js`, `layers/autostazione.js`, `layers/caffe.js`, `layers/freud.js`, `layers/scuderia.js`, `layers/salaborsa.js`, `layers/modernissimo.js`, `layers/people.js`, `layers/controls.js`, `layers/food.js`.
 
+## Missioni: infrastruttura di gioco (da progettare e creare)
+
+- [ ] **Schema e infrastruttura missioni** (in futuro; da fare prima di scrivere missioni):
+  - **Schema di una missione**: id, titolo, descrizione, luogo/giver (NPC o marker), trigger di avvio, obiettivi/passi (con contatori, luoghi, oggetti, bersagli), condizioni (ora, meteo, giorno/notte, missioni prerequisite, stato mondo), dipendenze/blocchi (`requires`, `unlocks`, catene e missioni secondarie), fallimento/timeout/ritentabilità, ricompense, stato (locked/available/active/completed/failed), salvataggio.
+  - **Mission manager** (`lib/missions.js` + layer opzionale `layers/missions.js`): registro missioni, macchina a stati per obiettivo, eventi (`ctx.bus`: consegna oggetto, raggiungi luogo, parla con NPC, sopravvivi, ecc.), salvataggio/caricamento in `localStorage`, validazione dello schema, esempi di prova.
+  - **HUD missioni**: pannello compatto con missione attiva, obiettivi e progresso (es. 2/5), timer, toast di aggiornamento/completamento/fallimento, stile coerente con l’HUD esistente; mostra/nascondi.
+  - **Selezione e diario missioni**: menu per vedere disponibili/attive/completate/bloccate, prerequisiti, avvio da giver o menu, tracciamento della missione selezionata.
+  - **Mappa e POI**: mostrare giver e obiettivi sulla mappa grande, minimappa e menu Punti di interesse (icone dedicate, missione attiva evidenziata), waypoint/percorso verso l’obiettivo; integrazione con `ctx.poi` e `ctx.nav`.
+  - **Dipendenze e mondo**: sbloccare missioni secondarie/eventi in base a missioni completate, stato del mondo, ora/meteo; integrazione con eventi casuali, telefono e interazioni `ctx.actions`/E.
+  - **Testing e autoring**: validatore schema, missione demo end-to-end (giver → obiettivo → ricompensa), criteri di accettazione e documentazione in `CONTRACT.md`/README.
+
+## Vita in città (nuove richieste 24 dic)
+
+- [ ] **People Mover / Marconi Express** (chiamato scherzosamente “people pleaser”): monorotaia sopraelevata dalla Stazione Centrale all’Aeroporto con fermata intermedia Lazzaretto, tracciato e stazioni realistici, navette che vanno e vengono, orari, biglietti/ingresso e possibilità di salire a bordo; integrazione con la mappa e i POI.
+
+- [ ] **Piccioni**: girano per la città, si appollaiano su tetti/muri/statue/pavimento, volano in gruppo o da soli, reagiscono a rumori/auto/persone e possono essere colpiti (pugni, veicoli, ecc.); curare stormi, atterraggio/decollo e varietà.
+- [ ] **Eventi casuali nelle piazze e nei luoghi principali**: in Piazza Maggiore, piazzale davanti alla Stazione Centrale, Scaravilli, Via Zamboni, Piazza San Francesco, Via del Pratello, Via Mascarella e altri luoghi, in certe condizioni (giorno/notte, meteo, orario, stagione) possono svolgersi eventi casuali. Esempi: **proteste** (studenti contro polizia), **artisti di strada**, **cinema in piazza** (a Piazza Maggiore come nella realtà), **concerti** in venue tipo Labas (coda, ingresso, folla), **musica in giro** (artisti di strada o artisti più famosi con piccolo palco, tipo l'evento attuale a Scaravilli), più altri eventi che verranno proposti all'utente.
+
 ## Piazza Maggiore viva: quattro bar e musicisti di strada (clone r2-piazza, da testare)
 
 - [~] **Bar veri, con sala percorribile, banco, barista, clienti e dehors** (si ordina al banco o al tavolo, B per consumare): Caffè Vittorio Emanuele (Piazza Maggiore 1), La Torinese (Piazza Re Enzo 1/c), Bidibo (Piazza Maggiore 2/d), Bar Romano (Via de’ Pignattari 1). 56 tavolini, tutto mobile; chi è seduto su una sedia urtata si alza. Nomi e posizioni da OpenStreetMap e siti di recensioni (fonti nel README), **non** da Google Maps; interni, colori, listini e insegne sono inventati. Da confermare che siano aperti e come sono dal vivo.
@@ -61,6 +79,8 @@ Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/b
   File: `layers/freud.js`, `layers/unibostore.js`, `lib/verdi-kit.js`, `tools/patch-freud.mjs`, `data/t/0_-1.json`, `data/props/0_-1.json`, `layers/graffiti.js`, `layers/streetlife.js`, `layers/tobacco.js`, `layers/poimenu.js`, `layers/controls.js`, `lib/openings.js` (8→16 aperture), `main.js`.
 
 ## Stazione, secondo giro (clone r2-stazione, da testare)
+
+- [ ] **Kiss&Ride: uscita sbagliata**: l’uscita non esce affatto in via de’ Carracci ma in via Serlio (dove c’è già una strada); verificare online/com’è nella realtà e correggere l’uscita del Kiss&Ride.
 
 - [~] **Sottopassaggio**: chi entrava dal fianco di una scala restava bloccato. Sistemato.
 - [~] **Kiss&Ride e taxi**: corsia a senso unico con rampe da e per via de’ Carracci (pianta da OpenStreetMap), guidabile; 22 taxi e 5 auto sono veicoli veri. Sotto il piano stradale i veicoli hanno griglie di collisione proprie (`v.deep`, `geo.under`, `geo.vfloor`). Il traffico automatico non ci passa.
@@ -91,6 +111,8 @@ Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/b
 
 ## In corso / richieste già fatte in precedenza
 
+- [x] **Modalità foto** (`K` o app **Foto** nel telefono): si apre in **prima persona** (dal POV del giocatore, trascina per guardare, rotella per FOV); con il pulsante **Estesa** si passa alla camera libera attorno al personaggio, che diventa visibile (trascina per ruotare, rotella per zoom). FOV, ora del giorno, filtri (Caldo, B/n, Vintage, Vivido, Blu notte), HUD nascosto; le foto si salvano nella **Galleria** del telefono (IndexedDB) e da lì si possono scaricare sul PC o eliminare. App telefono aggiunte anche **Contatti** e **Telefono** (“Momentaneamente non disponibile”). File: `layers/controls.js`, `layers/phone.js`, `lib/photo-store.js`.
+
 - [x] **Densità di veicoli e persone**: 4 livelli (Bassa / Media / Alta / Elevata) in Menu → Impostazioni, con salvataggio in `localStorage` (`layers/controls.js`, `lib/density.js`).
 - [x] **Minimi garantiti**: sempre pedoni e auto nelle strade dove si trova il giocatore, anche di notte, in zone tranquille e con densità Bassa (`PEOPLE_MIN`, `CARS_MIN`, `LOCAL_CARS` in `lib/density.js`; spawn locale in `lib/vehicles-ai.js`).
 - [x] **Ciclo giorno/notte da 10 minuti a testa**: `DAY_SECONDS = 600`, `NIGHT_SECONDS = 600` in `layers/sky.js` (10 min di giorno + 10 min di notte).
@@ -99,6 +121,10 @@ Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/b
 - [x] **Auto e persone che compaiono/scompaiono**: niente pop visibile di veicoli o pedoni mentre si cammina/guida, a qualsiasi densità (spawn/despawn fuori vista o con occlusione, niente comparsa a vista).
 
 ## Fix e miglioramenti gameplay
+
+- [ ] **Reset degli oggetti rotti quando la mappa viene scaricata/ricaricata**: dopo un po’, quando l’area/tile viene scaricata e poi ricaricata, gli oggetti rotti devono tornare sani e al loro posto (come negli open world); non devono restare rotti per sempre fino al riavvio della partita.
+
+- [ ] **Bus/mezzi pubblici e collisioni**: colpendo bus/tram con l’auto sembrano “immortali” (non dovrebbero: devono subire danni/urti come gli altri veicoli); inoltre guidando un mezzo pubblico, ciò che si colpisce diventa “immortale” (bug di collisione/danno da sistemare in entrambe le direzioni).
 
 - [~] **Interni come la strada**: corsa e salto anche negli interni che muovono loro il giocatore (Salaborsa, Modernissimo, sottopassi/AV); arredi fisici e spostabili in Scuderia (sedie, sgabelli, tavoli, piante, totem, griglie, pila di sedie, pouf), Salaborsa (sedie, scrivanie, tavolini, panche, carrelli), Modernissimo (bar e sedie del foyer), Stazione (panche, sedute della sala d’attesa, tavolini e sedie dei bar, banchi libri), panche di sottopassi e binari. Principio scritto in `CONTRACT.md` e `AGENTS.md`. Restano: persone “scolpite” sedute su panche/sedie di stazione e sottopassi che non si alzano quando il sedile si sposta; Palazzo Re Enzo, Autostazione e San Petronio curati da altri blocchi. File: `lib/indoor.js`, `lib/indoor-places.js`, `lib/physics.js`, `layers/loose.js`, `layers/controls.js`, `layers/scuderia.js`, `layers/salaborsa.js`, `lib/salaborsa-model.js`, `layers/modernissimo.js`, `layers/binari.js`, `layers/stazione.js`.
 - [x] **Meteo / condizioni atmosferiche**: sereno, nuvoloso, pioggia, nebbia, ecc. (selezionabili o ciclo), integrati con cielo, luci, suolo bagnato e suoni. Fatto (menu Esc → Meteo, ciclo automatico, neve, temporale con lampi e tuoni, portici asciutti, ombrelli, aderenza ridotta): `layers/weather.js`, `lib/weather-*.js`; pubblicato.
@@ -201,6 +227,8 @@ Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/b
 - [x] **Salaborsa, fuori visibile da dentro e auditorium libero**: da dentro si disegna prima la città e sopra la sala (porte e finestre delle stanze sul fronte mostrano la piazza vera); tolta la ringhiera degli scavi che chiudeva la porta dell'Auditorium Enzo Biagi. File: `layers/salaborsa.js`, `lib/salaborsa-model.js`.
 
 ## Audio / telefono
+
+- [ ] **Audio dei props quando cadono o si muovono**: oggi c’è poco/nessun suono; aggiungere impatti, rimbalzi, rotolamento e scivolamento per props e arredi (legno, metallo, plastica, vetro, ceramica, ecc.) in base a materiale, velocità e massa, anche per detriti e oggetti spostati da auto/pedoni.
 
 - [x] **Suoni veri e vari per pugni, urla e urti**: registrazioni CC0 (freesound) per pugni, colpi sul corpo, urla di paura e di dolore (uomo/donna), urti (leggeri, medi, forti, pali, plastica, legno, vetro), scelte a caso senza ripetizioni. Da ascoltare e tarare. File: `layers/audio.js`, `layers/people.js` (solo eventi `fear`/`pedhit`), `sounds/`, `sounds/CREDITS.txt`.
 
