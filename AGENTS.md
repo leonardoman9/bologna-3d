@@ -48,7 +48,7 @@ All'inizio di **ogni** sessione, prima di modificare qualsiasi cosa, leggi in qu
 - **Test utente:** l'utente parla italiano, è sintetico e vuole implementazioni funzionanti, verificate e già sincronizzate su main; indica sempre cosa testare e dove (`http://127.0.0.1:8017/`, Cmd+Shift+R).
 - **Crediti obbligatori:** mantieni `© OpenStreetMap contributors` (ODbL) e i crediti DTM (CC BY 4.0) e `sounds/CREDITS.txt`.
 - **Prestazioni:** rispetta i budget in `CONTRACT.md` (instancing, geometrie unite, niente allocazioni per frame, nessun ridisegno ombre dell'intera città per frame).
-- **Rigenerazione dati:** segui `README.md` (build-city → build-props → build-transit → build-roadgraph → build-crowd → terrain → patch). Dopo ogni rebuild esegui le patch idempotenti (`patch-montagnola`, `patch-scaravilli`, `patch-cuore`).
+- **Rigenerazione dati:** segui `README.md` (build-city → build-props → build-transit → build-roadgraph → build-crowd → terrain → patch). Dopo ogni rebuild esegui le patch idempotenti (`patch-montagnola`, `patch-scaravilli`, `patch-cuore`, `patch-galliera`).
 
 ## 5. Cosa non fare
 
