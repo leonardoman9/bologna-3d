@@ -10,6 +10,7 @@ import { addLightRoom } from '../lib/rooms.js';
 import { registerVisitable } from '../lib/visitabili.js';
 import { counterPanel } from '../lib/verdi-kit.js';
 import { sitting } from '../lib/sit.js';
+import { Flat } from './streets.js';
 
 const { H, SOFFIT, at, local, PYLON, PASSAGE, PAVILION, ARTE, STUDIO, DECK, BLOCKS, STAIRS, GARDENS, inside } = P;
 const STONE = '#b9b7b3', STONE2 = '#a5a29d', DARK = '#4a4c50', PANEL = '#8f9194', RED = '#a2503d', FIN = '#9a5f50', ALU = '#c3c6c8', CONC = '#b4b0a8';
@@ -57,12 +58,16 @@ export async function add(ctx) {
   lobby([0, 25], [21, 25], 1, H); lobby([21, 25], [21, 41], 1, H);
   for (const block of BLOCKS) line(block, under, true);
   for (const s of [-1, 1]) line([[PYLON.u0, s*17.5], [PYLON.u0, s*PYLON.w0], [PYLON.u1, s*PYLON.w0], [PYLON.u1, s*17.5]], under);
+  // under the square the ground is paved from wall to wall: the city's own ground paint, over the grass and under the carriageways
+  { const g = new Flat(); g.poly([[[-3, -17.4], [PYLON.u1, -17.4], [PYLON.u1, 17.4], [-3, 17.4]].map(q => at(...q))], 4);
+    const m = g.mesh(ctx.groundMaterial, -7.8); m.frustumCulled = false; ctx.scene.add(m); }
   // the ceiling over the road, its beams and lamps
   for (let w = -17.5; w < 17.4; w += 1.75) { const a = P.southEdge(w), b = P.southEdge(w + 1.75); B.quad('stone', [a, SOFFIT, w], [b, SOFFIT, w + 1.75], [PYLON.u1, SOFFIT, w + 1.75], [PYLON.u1, SOFFIT, w], '#8c8a86'); }
   for (let u = 9; u < 92; u += 9) {
     B.box('plain', u - .25, u + .25, SOFFIT - .28, SOFFIT, -17.5, 17.5, '#77746f');
     for (const w of [-7, 6.8]) B.box('glow', u + 3.6, u + 5.4, SOFFIT - .06, SOFFIT - .01, w - .22, w + .22, '#ffe9bd');
   }
+  (ctx.roofs ||= []).push({ h: SOFFIT, p: [[[P.southEdge(-17.5), -17.5], [PYLON.u1, -17.5], [PYLON.u1, 17.5], [P.southEdge(17.4), 17.5], [P.southEdge(0), 0]].map(q => at(...q))] });      // rain and snow stop at the deck
   // columns on the central reservation and against the sidewalks, with a low kerb
   for (let u = 8; u <= 92; u += 12) { for (const w of [-.1, -16.9, 16.9]) {
     const r = w === -.1 ? .42 : .34, ring = Array.from({ length: 12 }, (_, i) => [u + Math.cos(i*Math.PI/6)*r, w + Math.sin(i*Math.PI/6)*r]);
@@ -119,8 +124,8 @@ export async function add(ctx) {
     B.pierced('stone', F, 0, F.L, 0, TOP, [...holes, band, ...doors, gap], STONE);
     for (const [s0, s1, y0, y1] of holes) { B.rect('glass', F, s0, s1, y0, y1, '#27333d', .16, { lit: R() < .2 ? .5 : 0 }); for (const [a, b, c, d] of [[s0, s1, y0, y0 + .08], [s0, s1, y1 - .08, y1], [s0, s0 + .08, y0, y1], [s1 - .08, s1, y0, y1]]) B.rect('metal', F, a, b, c, d, DARK, .14); }
     const [s0, s1, y0, y1] = band, cols = 20, cw = (s1 - s0)/cols, rh = (y1 - y0)/3;
-    B.rect('metal', F, s0, s1, y0, y1, '#2c3238', .14);
-    for (let i = 0; i < cols; i++) for (let j = 0; j < 3; j++) B.rect('glass', F, s0 + i*cw + .05, s0 + (i+1)*cw - .05, y0 + j*rh + .05, y0 + (j+1)*rh - .05, GLASSES[R()*5 | 0], .08, { lit: R() < .22 ? .45 + R()*.4 : 0 });
+    B.rect('metal', F, s0, s1, y0, y1, '#2c3238', .04);
+    for (let i = 0; i < cols; i++) for (let j = 0; j < 3; j++) B.rect('glass', F, s0 + i*cw + .05, s0 + (i+1)*cw - .05, y0 + j*rh + .05, y0 + (j+1)*rh - .05, GLASSES[R()*5 | 0], .09, { lit: R() < .22 ? .45 + R()*.4 : 0 });
   };
   faces(PU0, -1); faces(PU1, 1);
   for (const s of [-1, 1]) {
@@ -225,6 +230,8 @@ export async function add(ctx) {
     { const F = B.frame([33, 25], [33, 41], -1); B.pierced('stone', F, 0, F.L, H, HW, [], STONE); } plinth([33, 25], [33, 41], 1);
     fins([33, 41], [92.5, 41], 1); { const F = B.frame([92.5, 25.3], [92.5, 41], 1); B.pierced('stone', F, 0, F.L, H, HW, [], STONE); } plinth([92.5, 25.3], [92.5, 41], -1);
     B.lid('plain', [[33,25], [96,25], [96,25.5], [92.5,41], [33,41]], HW, '#6d6a66'); }
+  // the fronts on the square are solid (the two rooms bring their own walls)
+  line([[37, -42], [STUDIO.u0, -42]], up); line([[STUDIO.u1, -42], [82, -42], [82, -25.5]], up); line([[33, 25], [ARTE.u0, 25]], up); line([[ARTE.u1, 25], [81.5, 25]], up);
   // the stone towers with their slotted crowns
   const tower = (u0, u1, w0, w1, top) => {
     const ring = [[u0, w0], [u1, w0], [u1, w1], [u0, w1]];
