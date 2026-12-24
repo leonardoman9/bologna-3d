@@ -8,6 +8,13 @@ Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/b
   Verificato da foto: cortile e portici, striscione, arredi, gazebo, muro dipinto sul vicolo. **Senza foto:** interno del bar (inventato), posizione di ingresso/bar/ciclofficina, orientamento delle facce del cortile. Murales e grafica originali; prezzi inventati. Mercato sempre montato (nella realtà è un giorno a settimana). Il cancello sul retro visto in una foto non è modellato.
   File: `layers/labas.js`, `lib/labas-{plan,arch,things,art}.js`, `main.js`.
 
+## Incendi ed esplosioni (clone r2-incendi, da testare)
+
+- [~] **«Incendi, esplosioni, esplosioni che distruggono altre cose»**: l'esplosione di un'auto ora spinge e ammacca i veicoli vicini, che prendono fuoco ed esplodono a loro volta dopo qualche secondo (al massimo 3 per incidente); butta a terra e fa scappare le persone; rovescia e rompe l'arredo, abbatte lampioni, semafori, cartelli; strappa rami o abbatte alberi, scheggia o fa crollare le colonne dei portici, apre brecce nei muri delle case, annerisce gli altri muri e l'asfalto. Il fuoco passa a siepi, arredi in legno e plastica, alberi (restano scheletri neri) e auto, si spegne da sé, la pioggia lo accorcia. Il giocatore si ferisce (bordo rosso, scossa, fischio), se è vicino cade e si rialza: non muore mai. Nei luoghi della memoria (Memoriale della Shoah, ala della stazione con sala d'attesa, lapidi e orologio, Sacrario e lapidi di Piazza del Nettuno) niente fuoco né distruzione.
+  Non compresi: autobus, tram e corriere (non bruciano né si spostano), arredi degli interni, moto e bici (vengono sbalzate, non esplodono), oggetti già a terra.
+  Da provare: lo scoppio provocato guidando (nei test è chiamato da codice), il suono a orecchio, i fps su un Mac scarico.
+  File: `layers/fire.js`, `lib/protected.js` (nuovi), `lib/vehicle-fx.js`, `lib/vehicle-damage.js`, `lib/props-geo.js`, `layers/streetlife.js`, `layers/felling.js`, `layers/breach.js`, `layers/people.js`, `layers/audio.js`, `main.js`, `CONTRACT.md`.
+
 ## Porta Europa, l’edificio-ponte su via Stalingrado (clone r2-portaeuropa, da testare)
 
 - [~] **«In via Stalingrado c’è un ponte di Bologna Fiere, o di CUBO… fallo uguale»**: era Porta Europa (piazza Sergio Vieira de Mello). Via Stalingrado ora passa sotto a livello strada (auto nei due sensi, traffico, pedoni); sopra, la piazza rialzata con i giardini e quattro scale, il portale con ponte degli uffici e passerella vetrata, il padiglione curvo a sud, le ali con la griglia rossa, le torri in pietra, l’insegna storpiata «Unibol GRUBBO» e due sale «CUBBO» visitabili (reception, opere, mediateca con posti a sedere). Sulla mappa è evidenziato.
