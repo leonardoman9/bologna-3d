@@ -4,6 +4,7 @@
 // Two draw calls (paint on the walls, hanging cloth), built once; no per-frame work beyond showing and hiding them.
 import * as THREE from 'three';
 import { graffitiAtlas } from '../lib/graffiti-art.js';
+import { muralAtlas } from '../lib/mural-art.js';
 
 // Walls as footprint edges of real buildings: [from, to] as in the map data, the side they are seen from, and the depth
 // of the wall behind the line a -> b (0: the line is the wall itself).
@@ -14,6 +15,8 @@ const WALLS = {
   corner:   { a: [582.7, -233.6], b: [598.89, -242.55], see: [588, -250], of: [604.4, -245.6] },       // towards Via Zamboni, up to the passage
   east:     { a: [639.1, -281.1], b: [667.4, -298.3], see: [645, -300], of: [639.1, -281.1] },
   teatro:   { a: [591.5, -273.6], b: [632, -295], see: [600, -262], of: [591.5, -273.6], porch: true, depth: 4.4 },   // back wall of the arcade of the Teatro Comunale
+  muralL:   { a: [639.1, -281.1], b: [648.1, -271.2], see: [630, -268], of: [639.1, -281.1] },   // the red mural corner: towards Via Zamboni
+  muralR:   { a: [641.1, -264.8], b: [648.1, -271.2], see: [630, -268], of: [641.1, -264.8] },   // and next to the Scuderie
   petroniA: { a: [614.42, -237.51], b: [624.32, -224.76], see: [606, -222], of: [620.1, -241.3], porch: true },
   petroniB: { a: [628.91, -218.86], b: [642.99, -200.38], see: [626, -204], of: [626.6, -217.1], porch: true },
 };
@@ -59,8 +62,8 @@ export async function add(ctx) {
   const map = new THREE.CanvasTexture(canvas); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = Math.min(8, ctx.renderer.capabilities.getMaxAnisotropy());
   ctx.renderer.initTexture(map);          // upload now, not on the first frame that sees it
   // Lit like the walls below: sun and lamps, plus the warm night light that the portico walls carry in their own shader
-  const material = paint => {
-    const m = new THREE.MeshLambertMaterial({ map, transparent: paint, depthWrite: !paint, alphaTest: paint ? .02 : .4, polygonOffset: paint, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
+  const material = (paint, tex = map) => {
+    const m = new THREE.MeshLambertMaterial({ map: tex, transparent: paint, depthWrite: !paint, alphaTest: paint ? .02 : .4, polygonOffset: paint, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
     m.onBeforeCompile = s => {
       s.uniforms.uNight = uniforms.uNight;
       s.vertexShader = 'attribute float aGlow; varying float vGlow;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvGlow = aGlow;');
@@ -115,7 +118,7 @@ export async function add(ctx) {
     // small tags, stickers and torn paper in the gaps between the big pieces, the same every time
     let seed = 4271; const R = () => (seed = seed * 16807 % 2147483647) / 2147483647;
     for (const [name, w] of Object.entries(WALLS)) {
-      if (name === 'teatro' || name === 'corner') continue;          // doors, shop and awning: only the placed pieces
+      if (name === 'teatro' || name === 'corner' || name.startsWith('mural')) continue;          // doors, shop and awning: only the placed pieces
       const L = Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]);
       for (let s = 1; s < L - .8; s += 1.7 + R() * 1.6) {
         const k = R(), low = .42 + R() * .35, tilt = (R() - .5) * .16;
@@ -163,9 +166,18 @@ export async function add(ctx) {
       g.setIndex(B.idx); g.computeBoundingSphere();
       const m = new THREE.Mesh(g, mat); m.receiveShadow = true; m.matrixAutoUpdate = false; scene.add(m); return m;
     };
+    // ---- the mural, one panel per wall, and its two banners (their own texture)
+    const art = muralAtlas(), tex = new THREE.CanvasTexture(art.canvas); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = map.anisotropy;
+    const mural = buffer();
+    const panel = (name, piece, s0, s1, y0, y1, out) => { const w = WALLS[name], f = frame(w.a, w.b, w.see);
+      patch(mural, art.cells[piece], (a, b) => { const [x, z] = f.at(s0 + (s1 - s0) * a, out); return [x, y0 + (y1 - y0) * b, z, f.n[0], f.n[1]]; }, 8, 1, .05, keys[name]); };
+    for (const [name, piece] of [['muralL', 'left'], ['muralR', 'right']]) { const w = WALLS[name], L = frame(w.a, w.b, w.see).L; panel(name, piece, 0, L, 0, 3.3, .04); }
+    panel('muralL', 'sheet', 6.2, 9, 3.05, 4.45, .09);
+    panel('muralR', 'yellow', .25, 1, 3.5, 5.8, .09);
+    const big = mesh(mural, material(false, tex)); big.name = 'mural';
     const walls = mesh(paint, material(true)), sheets = mesh(cloth, material(false));
     walls.name = 'graffiti'; sheets.name = 'banners';
-    return [walls, sheets];
+    return [walls, sheets, big];
   }
 
   let meshes = null, wait = 0;
