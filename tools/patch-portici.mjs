@@ -48,7 +48,8 @@ const plans = new Map();
 for (const b of redo) {
   if (b.h < 6) b.h = Math.round((6 + b.r * .6) * 10) / 10;
   const d = b.gf?.d || DEPTH, z = b.w.some(w => w.includes('1')) ? bands(b, () => d) : [];
-  plans.set(b, { d, res: plan(b, z, (b.gf?.q || []).map(p => p[0])) });
+  const gates = touching(b).map(e => e.b).filter(o => o.k === 'gate' && o.gf).flatMap(o => [...o.gf.f, ...o.gf.q]);     // a gate tower owns the ground under it
+  plans.set(b, { d, res: plan(b, z, (b.gf?.q || []).map(p => p[0]), [], gates) });
 }
 const E = r => r.map((a, i) => [a, r[(i + 1) % r.length]]);
 const zones = o => plans.has(o) ? [plans.get(o).res.solid, plans.get(o).res.portico, plans.get(o).res.passage] : [o.gf?.g || [o.p], o.gf?.f || [], o.gf?.q || []];
