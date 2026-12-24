@@ -62,7 +62,7 @@ Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/b
 
 ## In corso / richieste già fatte in precedenza
 
-- [x] **Modalità foto** (`K` o app **Modalità foto** nel telefono): camera libera attorno al giocatore (trascina per ruotare, rotella per zoom), FOV, ora del giorno, filtri (Caldo, B/n, Vintage, Vivido, Blu notte), HUD nascosto; le foto si salvano nella **Galleria** del telefono (IndexedDB) e da lì si possono scaricare sul PC o eliminare. File: `layers/controls.js`, `layers/phone.js`, `lib/photo-store.js`.
+- [x] **Modalità foto** (`K` o app **Foto** nel telefono): camera libera attorno al giocatore (trascina per ruotare, rotella per zoom), FOV, ora del giorno, filtri (Caldo, B/n, Vintage, Vivido, Blu notte), HUD nascosto; le foto si salvano nella **Galleria** del telefono (IndexedDB) e da lì si possono scaricare sul PC o eliminare. File: `layers/controls.js`, `layers/phone.js`, `lib/photo-store.js`.
 
 - [x] **Densità di veicoli e persone**: 4 livelli (Bassa / Media / Alta / Elevata) in Menu → Impostazioni, con salvataggio in `localStorage` (`layers/controls.js`, `lib/density.js`).
 - [x] **Minimi garantiti**: sempre pedoni e auto nelle strade dove si trova il giocatore, anche di notte, in zone tranquille e con densità Bassa (`PEOPLE_MIN`, `CARS_MIN`, `LOCAL_CARS` in `lib/density.js`; spawn locale in `lib/vehicles-ai.js`).

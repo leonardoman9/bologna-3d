@@ -22,7 +22,7 @@ export async function add(ctx) {
     <button type="button" data-help="menu"><kbd>Esc</kbd><span>Menu e impostazioni</span></button>
     <button type="button" data-help="bag"><kbd>I</kbd><span>Inventario</span></button>
     <button type="button" data-help="phone"><kbd>P</kbd><span>Telefono</span></button>
-    <button type="button" data-help="photo"><kbd>K</kbd><span>Modalità foto</span></button>
+    <button type="button" data-help="photo"><kbd>K</kbd><span>Foto</span></button>
   </aside>
   <div id="stick" hidden><i></i></div><div id="dot" hidden></div><p id="hint" role="status" hidden></p><p id="act" hidden></p><button id="punch" hidden>Punch</button>
   <div id="pin" hidden><button id="here">Walk here</button><i></i></div>`;
@@ -57,7 +57,7 @@ export async function add(ctx) {
   { const st = document.createElement('style'); st.textContent = 'body.map-open #drive, body.map-open #drivekeys, body.map-open #drivepad, body.map-open #transit-hud, body.map-open #rb-status, body.map-open #tobacco-hud { display: none !important; }'; document.head.append(st); }
   // ---- photo mode: free camera around the player, filters, time of day and a clean PNG
   const photoUI = document.createElement('div'); photoUI.id = 'photo-ui'; photoUI.hidden = true;
-  photoUI.innerHTML = `<div class="ph-row"><b>Modalità foto</b><button id="photo-exit" type="button">Esci (K)</button></div>
+  photoUI.innerHTML = `<div class="ph-row"><b>Foto</b><button id="photo-exit" type="button">Esci (K)</button></div>
     <div class="ph-row"><label>FOV <input id="photo-fov" type="range" min="25" max="95" step="1" value="62"><output id="photo-fovv">62</output></label><label>Ora <input id="photo-time" type="range" min="0" max="24" step="0.05"><output id="photo-timev"></output></label></div>
     <div class="ph-filters" id="photo-filters" role="group" aria-label="Filtro"></div>
     <div class="ph-row"><span class="ph-help">Trascina per ruotare · rotella per zoomare · K/Esc per uscire</span><span id="photo-msg" class="ph-msg" aria-live="polite"></span><button id="photo-save" type="button">Salva sul telefono</button></div>`;

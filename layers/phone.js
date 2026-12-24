@@ -83,7 +83,7 @@ body.phone-open #quickhelp { opacity: 0; pointer-events: none; }
       <div class="p-grid">
         <button class="p-app" data-app="moviti"><span class="p-ic moviti">🚌</span><b>Moviti</b><small>Bus, fermate, orari e linee</small></button>
         <button class="p-app" data-app="ridebolo"><span class="p-ic ridebolo">🚲</span><b>RideBolo</b><small>E-bike condivise e stazioni</small></button>
-        <button class="p-app" data-app="photo"><span class="p-ic photo">📷</span><b>Modalità foto</b><small>Camera libera, filtri e cartoline</small></button>
+        <button class="p-app" data-app="photo"><span class="p-ic photo">📷</span><b>Foto</b><small>Camera libera, filtri e cartoline</small></button>
         <button class="p-app" data-app="gallery"><span class="p-ic gallery">🖼️</span><b>Galleria</b><small>Le foto salvate sul telefono</small></button>
       </div>
       <div class="p-dock"><span>Telefono · P o Esc per chiudere</span></div></div>`;
@@ -230,7 +230,7 @@ body.phone-open #quickhelp { opacity: 0; pointer-events: none; }
   function renderGallery() {
     if (gallerySel) { const r = (galleryList || []).find(x => x.id === gallerySel); if (!r) { gallerySel = null; return renderGallery(); } const when = new Date(r.at).toLocaleString('it-IT', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }); app.innerHTML = `<div class="p-head"><button class="p-back" data-gal="list">‹</button><div><h2>Foto</h2><small>${when}${r.filter && r.filter !== 'none' ? ' · filtro' : ''}</small></div></div><div class="p-viewer"><img src="${r.url}" alt="Foto scattata a Bologna"></div><div class="p-viewer-actions"><button class="p-btn" data-gal="download">Scarica sul PC</button><button class="p-btn ghost" data-gal="delete">Elimina</button></div>`; bindGallery(); return; }
     if (!galleryList) { app.innerHTML = `<div class="p-head"><button class="p-back" data-act="home">‹</button><div><h2>Galleria</h2><small>Foto scattate col telefono</small></div></div><div class="p-empty">Carico le foto…</div>`; bind(); listPhotos().then(l => { if (view === 'gallery' && !gallerySel && window.bologna) { galleryList = l; if (open) render(); } }); return; }
-    if (!galleryList.length) { app.innerHTML = `<div class="p-head"><button class="p-back" data-act="home">‹</button><div><h2>Galleria</h2><small>Foto scattate col telefono</small></div></div><div class="p-empty">Nessuna foto. Apri <b>Modalità foto</b>, inquadra Bologna e tocca “Salva sul telefono”.</div>`; bind(); return; }
+    if (!galleryList.length) { app.innerHTML = `<div class="p-head"><button class="p-back" data-act="home">‹</button><div><h2>Galleria</h2><small>Foto scattate col telefono</small></div></div><div class="p-empty">Nessuna foto. Apri <b>Foto</b>, inquadra Bologna e tocca “Salva sul telefono”.</div>`; bind(); return; }
     app.innerHTML = `<div class="p-head"><button class="p-back" data-act="home">‹</button><div><h2>Galleria</h2><small>${galleryList.length === 1 ? '1 foto' : galleryList.length + ' foto'} · tocca per aprirla</small></div></div><div class="p-gallery">${galleryList.map(r => `<button class="p-shot" data-shot="${r.id}" aria-label="Apri foto"><img src="${r.url}" alt=""></button>`).join('')}</div>`; bind(); bindGallery();
   }
   function render() {
