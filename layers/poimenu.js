@@ -24,8 +24,11 @@ const CENTRALE = [
   ['Alta Velocità · binari 16–19', -60, 123, 1.39, 'Bologna Centrale, −23 m', -23], ['Alta Velocità · atrio e biglietterie', -60, 132, -.18, '−15 m', -15],
   ['Kiss&Ride e taxi', -50, 122, 1.39, '−7 m', -7.5], ['Sottopassaggio dei binari', -12, 40, -.18, '−4 m', -4.2],
   ['Binari 6 · 7', -30, 62.2, 1.39, 'Bologna Centrale'], ['Piazzale Ovest', -126, -9, 1.39, 'binari 1–7 Ovest'], ['Piazzale Est', 249, 8, -1.75, 'binari 1–4 Est'],
-  ['Ingresso AV di via de\' Carracci', -40, 176, 2.96, 'Bolognina'],
+  ['Ingresso AV di via de\' Carracci', -40, 176, 2.96, 'Bolognina'], ['Edicola della Stazione', 50.5, 0, -.18, 'ala est'],
 ].map(([name, u, d, yaw, sub, y]) => { const [x, z] = at(u, d); return { name, x, z, yaw, sub, below: y === undefined ? undefined : [u, d, y] }; });
+// the cafés in the two end pavilions of the station
+const STATION_BARS = [['Bar della Stazione (padiglione ovest)', -41.8, -21], ['Caffetteria della Stazione (padiglione est)', 80.3, -21]]
+  .map(([name, u, d]) => { const [x, z] = at(u, d); return { name, x, z, yaw: -.18, sub: 'Piazza delle Medaglie d\'Oro' }; });
 const STAZIONI = [
   ['Bologna Centrale (Marconi Express)', 44.5071879, 11.342818], ['Lazzaretto (Marconi Express)', 44.5178846, 11.3178738],
   ['Bologna Zanolini', 44.4978306, 11.3597377], ['Bologna San Vitale', 44.496028, 11.3730902], ['Bologna Rimesse', 44.4939573, 11.3736096], ['Bologna Santa Rita', 44.4956326, 11.3834116], ['Bologna Via Larga', 44.496754, 11.3925763], ['Bologna Roveri', 44.4982873, 11.4093454],
@@ -58,7 +61,7 @@ const makeCats = (ctx, stops = makeStops(ctx)) => [
   { id: 'luoghi', name: 'Monumenti e luoghi', color: '#a8432a', maxH: 9000, list: pts(LUOGHI) },
   { id: 'chiese', name: 'Chiese', color: '#6b4fa8', maxH: 780, list: pts(CHIESE) },
   { id: 'tabacchi', name: 'Tabaccherie', color: '#a8791c', maxH: 480, list: () => (ctx.tobacco?.shops || []).map(s => ({ name: s.name, x: s.x, z: s.z })) },
-  { id: 'locali', name: 'Bar e locali', color: '#1d7f86', maxH: 2500, list: () => (ctx.scuderia ? [{ name: 'La Scuderia', x: ctx.scuderia.door[0], z: ctx.scuderia.door[1], sub: 'Piazza Verdi 2' }] : []) },
+  { id: 'locali', name: 'Bar e locali', color: '#1d7f86', maxH: 2500, list: () => (ctx.scuderia ? [{ name: 'La Scuderia', x: ctx.scuderia.door[0], z: ctx.scuderia.door[1], sub: 'Piazza Verdi 2' }] : []).concat(STATION_BARS) },
   { id: 'bici', name: 'Bici RideBolo', color: '#d81f3a', maxH: 640, list: () => (ctx.bikeshare?.stations || []).map(s => ({ name: s.name, x: s.x, z: s.z, sub: `${s.bikes} bici` })) },
   { id: 'bus', name: 'Fermate bus', color: '#1f6f54', ink: '#1a4d3c', icon: 'bus', names: 430, split: 190, level: 2, maxH: 9000, list: () => stops('bus') },
   { id: 'tram', name: 'Fermate tram', color: '#c8202a', ink: '#8c1a20', icon: 'tram', names: 900, split: 190, level: 1, maxH: 9000, list: () => stops('tram') },
