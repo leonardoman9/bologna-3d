@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { MapCamera } from '../lib/map-camera.js';
 import { makePunchArm } from '../lib/first-person-arm.js';
+import { punchSurface, punchSound, loadGround } from '../lib/punch-hit.js';
 import { savePhoto as storePhoto } from '../lib/photo-store.js';
 const EYE = 1.7, R = .4;
 // walk: stand at [x, z] looking at [x, y, z]; fly: camera and target
@@ -97,19 +98,27 @@ export async function add(ctx) {
   let yaw = 0, pitch = 0, x = 0, z = 0, lift = 0, rise = 0; const keys = new Set(), joy = { x: 0, y: 0 }, v = new THREE.Vector3(), q = new THREE.Vector3();
   const arm = makePunchArm(); camera.add(arm); if (!camera.parent) ctx.scene.add(camera);
   let strikeTime = -1, strikeSide = 1, struck = false;
+  loadGround(ctx);
+  // indoors one may be walked by a room's own driver (stairs, cinema, station): fists work there as in the street
+  const onFoot = () => ctx.mode === 'walk' && (!ctx.driver || ctx.driver.kind === 'walk' && !ctx.driver.seated);
+  // the fist has arrived: somebody (or a pigeon), else whatever solid thing is there, else only air
+  function land() {
+    if (ctx.people.punch(yaw, pitch)) return void ctx.audio?.play?.('punch');
+    const hit = punchSurface(ctx, yaw, pitch); ctx.punched = hit; if (hit) punchSound(ctx, hit);
+  }
   const rightBusy = () => !!ctx.food?.held || !!ctx.tobacco?.smoking;   // cigarette, joint, food or drink in the right hand
   function punch() {
     if (ctx.carry?.holding) return;                                      // while carrying, E throws and G puts down (Q does not punch)
-    if (ctx.mode !== 'walk' || ctx.driver || !ctx.people?.punch || strikeTime >= 0) return;
+    if (!onFoot() || !ctx.people?.punch || strikeTime >= 0) return;
     strikeTime = 0; strikeSide = rightBusy() ? -1 : -strikeSide; struck = false;
     ctx.audio?.play?.('swing');
   }
   function animatePunch(dt) {
     ctx.punching = arm.visible ? strikeSide : 0;
-    if (touch) { const hidden = ctx.mode !== 'walk' || !!ctx.driver || !ctx.people?.punch || !!ctx.carry?.holding; if (punchButton.hidden !== hidden) punchButton.hidden = hidden; if (punchButton.textContent !== 'Punch') punchButton.textContent = 'Punch'; }
-    if (strikeTime < 0 || ctx.mode !== 'walk' || ctx.driver) { arm.visible = false; strikeTime = -1; return; }
+    if (touch) { const hidden = !onFoot() || !ctx.people?.punch || !!ctx.carry?.holding; if (punchButton.hidden !== hidden) punchButton.hidden = hidden; if (punchButton.textContent !== 'Punch') punchButton.textContent = 'Punch'; }
+    if (strikeTime < 0 || !onFoot()) { arm.visible = false; strikeTime = -1; return; }
     strikeTime += dt;
-    if (!struck && strikeTime >= .11) { struck = true; if (ctx.people?.punch(yaw, pitch)) ctx.audio?.play?.('punch'); }
+    if (!struck && strikeTime >= .11) { struck = true; land(); }
     if (strikeTime >= .42) { arm.visible = false; strikeTime = -1; return; }
     const reach = Math.sin(Math.PI * Math.min(1, strikeTime / .42));
     arm.visible = true; arm.scale.x = strikeSide; arm.position.set(strikeSide * (.34 - .18 * reach), -.46 + .22 * reach, -.30 + .04 * reach); arm.rotation.set(.06 + .20 * reach, strikeSide * (.10 + .10 * reach), strikeSide * (-.04 + .05 * reach));
@@ -360,8 +369,8 @@ export async function add(ctx) {
       if (e.code === 'Space' && ctx.mode === 'walk' && (phoneLook || e.target.tagName !== 'BUTTON') && lift === 0 && !ctx.driver?.seated) rise = 4.9 * (ctx.high?.jump ?? 1) * (ctx.carry?.jump ?? 1);
       if (ctx.carry?.key(e.code)) { e.preventDefault(); return; }      // something in one's hands, or looked at to be picked up
       if (!ctx.driver) { const hit = acts.find(a => String(a.key || 'e').toLowerCase() === e.code.replace(/^Key/, '').toLowerCase()); if (hit) { hit.run(); e.preventDefault(); return; } }
+      if (e.code === 'KeyQ' && onFoot()) { punch(); return; }
       if (ctx.driver) { if (/^(Shift|Space|KeyE|KeyC)/.test(e.code)) ctx.driver.key?.(e.code); return; }
-      if (e.code === 'KeyQ' && ctx.mode === 'walk') { punch(); return; }
       if (e.code === 'KeyF') { toggleMap(); return; } if (e.code === 'Enter' && pin && e.target.tagName !== 'BUTTON') startAt(pin.x, pin.z); const n = /^Digit([1-4])$/.exec(e.code); if (n) { ctx.goTo(n[1] - 1, 'walk'); lock(); } }
     if (e.code.startsWith('Arrow')) e.preventDefault(); });
   addEventListener('keyup', e => keys.delete(e.code)); addEventListener('blur', () => keys.clear());

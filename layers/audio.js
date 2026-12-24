@@ -7,12 +7,15 @@ const FILES = {
   hornCar: 'horn-car.mp3', hornCar2: 'horn-car2.mp3', hornBus: 'horn-bus.mp3', hornTram: 'horn-tram.mp3', bell: 'bell-bike.mp3',
   crowd1: 'crowd-1.mp3', crowd2: 'crowd-2.mp3',
   engineCar1: 'engine-car-1.mp3', engineCar2: 'engine-car-2.mp3', engineMoto: 'engine-moto.mp3', scooterIdle: 'scooter-idle.mp3', scooterRide: 'scooter-ride.mp3', motoRide: 'moto-ride.mp3', engineBus: 'engine-bus.mp3', tramRun: 'tram-run.mp3',
-  crash1: 'crash-1.mp3', crash2: 'crash-2.mp3', glass: 'glass.mp3', punch: 'punch.mp3', steps: 'steps.mp3', door: 'door.mp3', wood: 'wood.mp3',
+  crash1: 'crash-1.mp3', crash2: 'crash-2.mp3', glass: 'glass.mp3', steps: 'steps.mp3', door: 'door.mp3', wood: 'wood.mp3',
 };
 // Families of takes: one is picked at random each time, never the same twice in a row. A number n means name-1 ... name-n.
 const series = (name, n, from = 1) => Array.from({ length: n - from + 1 }, (_, i) => `${name}-${i + from}`);
 const GROUPS = {
-  punch: ['punch', ...series('punch', 7)], body: series('body', 4),
+  body: series('body', 4),
+  // the fist (lib/punch-hit.js): the air it cuts, somebody's body, and each surface it can meet
+  swing: series('hit-swing', 6), punch: series('hit-flesh', 7), hitBrick: series('hit-brick', 5), hitStone: series('hit-stone', 4), hitWood: series('hit-wood', 5),
+  hitMetal: series('hit-metal', 4), hitCar: series('hit-car', 3), hitGlass: series('hit-glass', 5), hitPlastic: series('hit-plastic', 4), hitTree: series('hit-tree', 4), hitEarth: series('hit-earth', 3),
   screamF: series('scream-f', 6), screamM: series('scream-m', 6), painF: series('pain-f', 6), painM: series('pain-m', 7),
   knock: series('knock', 3), crunch: ['crash1', ...series('crunch', 4)], smash: ['crash2', ...series('smash', 2)], pole: series('pole', 4),
   plastic: series('plastic', 3), wood: ['wood', 'wood-2'], glass: ['glass', ...series('glass', 5, 2)],
@@ -221,18 +224,13 @@ export async function add(ctx) {
       const group = MATERIAL.find(m => m[0].test(info?.type || ''))?.[1] || 'wood';
       sample(group, { gain: .5 * loud, jitter: .13, pan }); if (group === 'glass') sample('knock', { gain: .35 * loud, pan }); return;
     }
-    if (kind === 'punch') { sample('punch', { gain: .65 * loud, pan }); sample('body', { gain: .25 * loud, pan }); return; }
+    if (kind === 'punch') { sample('punch', { gain: .7 * loud, pan }); return; }
     if (kind === 'body') { sample('body', { gain: .8 * loud, pan }); return; }
     if (kind === 'step') {
       const buf = buffers.steps; if (buf) { const off = .1 + Math.random() * Math.max(.05, buf.duration - .45); oneShot('steps', { gain: (intensity || .5) * .5, rate: .88 + Math.random() * .22, offset: off, dur: .24 + Math.random() * .07, pan: 0, filter: { type: 'lowpass', freq: 1700 + Math.random() * 500, q: .4 } }); return; }
     }
     if (kind === 'door') { if (oneShot('door', { gain: .3 * loud, rate: .95 + Math.random() * .1, pan, dur: .72 })) return; }
-    if (kind === 'swing') {
-      // The punch whoosh is too soft and short to need a sample: filtered noise is enough.
-      const source = ac.createBufferSource(), filter = ac.createBiquadFilter(), gain = ac.createGain(), p = ac.createStereoPanner();
-      source.buffer = white; filter.type = 'bandpass'; filter.frequency.value = 1100; filter.Q.value = 1.2; p.pan.value = pan; gain.gain.setValueAtTime(.0001, now); gain.gain.exponentialRampToValueAtTime(.09 * loud, now + .02); gain.gain.exponentialRampToValueAtTime(.0001, now + .17);
-      source.connect(filter).connect(gain).connect(p).connect(master); source.start(now, Math.random() * 2, .2); source.stop(now + .2); return;
-    }
+    if (kind === 'swing') { sample('swing', { gain: .2 * loud, jitter: .12, pan }); return; }
   }
   function engineKey(m) {
     const ref = m.ref === 'player' ? ctx.traffic?.driving.v : m.ref;
