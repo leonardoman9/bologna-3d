@@ -90,6 +90,8 @@ Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/b
 - [ ] **Binari dei treni** sistemati e **linee dei treni** attive.
 - [ ] **Ponti**: sistemare tutti i ponti almeno nel centro città; **Ponte di Stalingrado** e la banca col ponte su Stalingrado; valutare tangenziale e autostrada.
 
+- [~] **Salaborsa, secondo giro**: tutte le stanze entrabili (videoteca al primo piano, dove sta davvero; musica e auditorium accanto agli scavi), ingresso senza caricamento e illuminato da fuori, uscita su via Ugo Bassi con la Fontana Vecchia, bar rifatto e usabile, corrimano, arredi mobili. Da fare all'unione: con la `lib/indoor.js` vera, togliere da `layers/salaborsa.js` la vecchia chiamata `salaborsaProps` di "interni" (gli arredi li registra già il layer) e provare di nuovo. Targa 2 agosto: invariata, in attesa di decisione. File: `layers/salaborsa.js`, `layers/poimenu.js`, `layers/food.js`, `lib/salaborsa-{model,plan,kit,art,furniture,north}.js`, `lib/places-maggiore.js`, `lib/places-ids.js`, `lib/indoor.js` (stub), `tools/patch-salaborsa.mjs`, `data/{landmarks,far}.json`, `data/t/-1_-1.json`, `data/props/-1_-1.json`.
+
 ## Audio / telefono
 
 - [x] **Suoni veri e vari per pugni, urla e urti**: registrazioni CC0 (freesound) per pugni, colpi sul corpo, urla di paura e di dolore (uomo/donna), urti (leggeri, medi, forti, pali, plastica, legno, vetro), scelte a caso senza ripetizioni. Da ascoltare e tarare. File: `layers/audio.js`, `layers/people.js` (solo eventi `fear`/`pedhit`), `sounds/`, `sounds/CREDITS.txt`.
