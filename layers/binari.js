@@ -3,6 +3,7 @@
 //
 // As at the Cinema Modernissimo, below ground this layer drives the walker itself (ctx.driver) on its own floors, one
 // above the other, and only those levels are drawn. From the platforms the stairs show through holes cut in the paving.
+import { unbuild } from '../lib/station-plan.js';
 import * as THREE from 'three';
 import { textures, Signs, departures, frame, Bake } from '../lib/binari-kit.js';
 import { underpasses, kissAndRide, hall, altaVelocita } from '../lib/binari-under.js';
@@ -22,11 +23,22 @@ export async function add(ctx) {
   const { scene, geo, camera, renderer } = ctx, H = geo.height ? (x, z) => geo.height(x, z) : () => 0;
   const base = ctx.station?.base ?? H(...at(19, 9)) + .03, mouths = STAIRS.filter(S => S.surf);
   for (const S of mouths) S.f = footprint(S);          // kept: looked at every frame
-  for (const S of mouths) S.y1 = H(...at(...(S.axis === 'u' ? [S.a1, (S.b0 + S.b1) / 2] : [(S.b0 + S.b1) / 2, S.a1]))) + (S.street || S.platform === FIRST ? 0 : .3) - base;
+  for (const S of mouths) if (!S.indoor) S.y1 = H(...at(...(S.axis === 'u' ? [S.a1, (S.b0 + S.b1) / 2] : [(S.b0 + S.b1) / 2, S.a1]))) + (S.street || S.platform === FIRST ? 0 : .3) - base;
 
+  // the block of the map on via de' Carracci gives way to the glazed entrance, seen and walked
+  const av = (x, z) => { const [u, d] = local(x, z), E = P.ENTRANCE; return u > E.u0 - 4 && u < E.u1 + 6 && d > E.d0 - 3 && d < E.d1 + 2; };
+  unbuild(geo, av);
   // the map's generic platform roofs give way to ours
   { const previous = ctx.sift, ours = ring => { let x = 0, z = 0; for (const p of ring) { x += p[0]; z += p[1]; } const [u, d] = local(x / ring.length, z / ring.length); return u > -440 && u < 470 && d > -36 && d < 106 && (d > 27.5 || d < 12 || u < -100 || u > 240); };
-    ctx.sift = (name, data) => { if (previous) data = previous(name, data); if (name.startsWith('t/')) for (const v of Object.values(data)) v.b = v.b.map(b => b.k === 'roof' && ours(b.p[0]) ? { ...b, h: -1.5 } : b); return data; }; }
+    ctx.sift = (name, data) => { if (previous) data = previous(name, data); if (name.startsWith('t/')) for (const v of Object.values(data)) v.b = v.b.map(b => { const xs = b.p[0].map(q => q[0]), zs = b.p[0].map(q => q[1]);
+        return av((Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...zs) + Math.max(...zs)) / 2) ? { ...b, k: 'roof', h: -1.5, gf: undefined, mer: undefined, pal: undefined } : b.k === 'roof' && ours(b.p[0]) ? { ...b, h: -1.5 } : b; });
+      else if (name === 'lamps') {                              // no street lamp stands on a platform: those are put away, far under the west wing
+        const l = data.lamps, away = at(-6, 12);
+        for (let j = 0; j < l.length; j += 7) { const [u, d] = local(l[j + 1] / 10, l[j + 2] / 10);
+          if (onStation(u, d)) { l[j + 1] = Math.round(away[0] * 10); l[j + 2] = Math.round(away[1] * 10); l[j + 4] = -600; } } }
+      return data; }; }
+  // platforms, the glazed entrance: nothing of the street belongs there
+  function onStation(u, d) { const E = P.ENTRANCE; return PLATFORMS.some(p => u > p.u0 - 3 && u < p.u1 + 3 && Math.abs(d - p.c) < p.w / 2 + 1.5) || (u > -240 && u < 205 && d > 18.5 && d < 30) || (u > E.u0 && u < E.u1 && d > E.d0 && d < E.d1 + 2); }
 
   solids(geo, at);
   geo.addSurface?.((x, z) => { const [u, d] = local(x, z); for (const p of PLATFORMS) if (u > p.u0 && u < p.u1 && Math.abs(d - p.c) < p.w / 2) return .3; return 0; });
@@ -68,9 +80,10 @@ export async function add(ctx) {
   // ---- the hole in the paving: a stencil over each stairwell, then the depth behind it is cleared
   const maskMat = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, stencilWrite: true, stencilRef: 5, stencilFunc: THREE.AlwaysStencilFunc, stencilZPass: THREE.ReplaceStencilOp, side: THREE.DoubleSide });
   const M = new Bake(T);
-  for (const S of mouths) { const [u0, u1, d0, d1] = footprint(S); M.floor('m', u0, u1, d0, d1, (S.street ? 0 : S.platform === FIRST ? 0 : .3) + .012, '#000'); }
+  for (const S of mouths) { if (S.indoor) continue; const [u0, u1, d0, d1] = footprint(S); M.floor('m', u0, u1, d0, d1, (S.street ? 0 : S.platform === FIRST ? 0 : .3) + .012, '#000'); }
   const mask = new THREE.Group(); up.add(mask);
   for (const m of M.meshes(() => maskMat)) { m.renderOrder = 812.4; mask.add(m); }
+  { const I = new Bake(T), f = footprint(P.FROM_HALL); I.floor('m', f[0], f[1], f[2], f[3], .03, '#000'); for (const m of I.meshes(() => maskMat)) { fixed(m); m.renderOrder = 812.4; mask.add(m); } }
   const reset = portalDepthReset(scene); reset.material.stencilRef = 5; reset.renderOrder = 813; reset.visible = false;
   ctx.shadowsDirty = true;
 
