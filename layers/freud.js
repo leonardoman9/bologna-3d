@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import { addLightRoom } from '../lib/rooms.js';
 import { registerVisitable } from '../lib/visitabili.js';
+import { sitting } from '../lib/sit.js';
 import { paint, frameAt, builder, openWalls, counterPanel, place, loosen, solid, crowd } from '../lib/verdi-kit.js';
 
 const W = [582.7, -233.6], M = [604.4, -245.6], AT = 14.2;                   // the front, and the middle of the bar along it
@@ -175,31 +176,37 @@ export async function add(ctx) {
   const outside = [[-3, -2.3, -2.2, -2.0], [-2.2, -2.0, -3, -2.3], [.2, -2.2, .7, -1.5], [.7, -1.5, .2, -2.2], [3.6, .9, 4.4, 1.3], [4.4, 1.3, 3.6, .9], [-1.2, 4.2, -.4, 4.7], [-.4, 4.7, -1.2, 4.2]].map(([x, z, tx, tz]) => ({ x, z, a: Math.atan2(tx - x, tz - z), out: 1 }));
   // and whoever takes the chairs outside (they are the city's: whoever sat on a chair that goes, gets up)
   let chairs = [];
-  const sitting = new Map();
+  const taken = new Map();
   function outdoors(n) {
     chairs = ctx.props?.seatsNear?.(...F.at(0, .5), 16, chairs) || [];
     const used = [];
-    for (const c of chairs) { const [x, z] = F.to(c.x, c.z); if (c.v !== 99 || used.length >= n) continue; let q = sitting.get(c);
-      if (!q) sitting.set(c, q = { x, z, sit: 1, out: 1, a: c.yaw - F.yaw + Math.PI, chair: c, free: sitting.size % 4 === 3 }); if (!q.free) used.push(q); }
+    for (const c of chairs) { const [x, z] = F.to(c.x, c.z); if (c.v !== 99 || used.length >= n || ctx.sit?.mine(c.x, c.z) && !taken.has(c)) continue; let q = taken.get(c);
+      if (!q) taken.set(c, q = { x, z, sit: 1, out: 1, a: c.yaw - F.yaw + Math.PI, chair: c, free: taken.size % 4 === 3 }); if (!q.free) used.push(q); }
     // a chair that is knocked away: whoever was on it gets up and stays, nobody vanishes
-    for (const [c, q] of sitting) if (c.state !== 0) { const h = crew.people.get(q); if (!h?.alive) { sitting.delete(c); continue; } if (!q.up) { q.up = true; h.setPose('stand'); } used.push(q); }
+    for (const [c, q] of taken) if (c.state !== 0) { const h = crew.people.get(q); if (!h?.alive) { taken.delete(c); continue; } if (!q.up) { q.up = true; h.setPose('stand'); } used.push(q); }
     return used;
   }
   function fill(near) {
     const h = ctx.time ?? 12, k = (ctx.quality ?? 2) < 2 ? .5 : 1, open = P.open;
     const inN = !near || !open ? 0 : Math.round((h >= 18 || h < 2 ? 10 : h >= 12 && h < 15 ? 8 : 5) * k), outN = !near || !open ? 0 : h >= 17 || h < 2 ? 1 : h >= 11 ? .6 : .3;
-    crew.fill(inN || outN ? [...(near && open ? [barista] : []), ...seats.filter((q, i) => i % 2 === 0).concat(seats.filter((q, i) => i % 2)).slice(0, Math.ceil(inN * .7)), ...standing.slice(0, Math.floor(inN * .4)), ...outside.slice(0, Math.round(outside.length * outN * k)), ...outdoors(Math.round(44 * outN * k))] : []);
+    crew.fill(inN || outN ? [...(near && open ? [barista] : []), ...[...seats.filter((q, i) => i % 2 === 0).concat(seats.filter((q, i) => i % 2)).slice(0, Math.ceil(inN * .7))].filter(q => !ctx.sit?.mine(...F.at(q.x, q.z))), ...standing.slice(0, Math.floor(inN * .4)), ...outside.slice(0, Math.round(outside.length * outN * k)), ...outdoors(Math.round(44 * outN * k))] : []);
   }
 
   // ================================================================ ordering
   const panel = counterPanel(ctx);
-  const open = () => panel.open({ title: 'Bar Freud', sub: 'Piazza Verdi 4/a', items: ITEMS, verb: 'Ordina', note: 'Finisce tutto nello zaino (I).', buy: ([n, p, id]) => ctx.food?.buy(id, p) || `Ordinato: ${n}` });
+  const open = () => panel.open({ title: 'Bar Freud', sub: 'Piazza Verdi 4/a', items: ITEMS, verb: 'Ordina', note: 'Finisce tutto nello zaino (I).', buy: ([n, p, id]) => { const answer = ctx.food?.buy(id, p); ctx.food?.hold(id); return answer || `Ordinato: ${n}`; } });
   const act = { label: 'Ordina al banco del Bar Freud', dist: .5, run: open };
   ctx.actions.push(() => {
     if (ctx.driver || ctx.mode !== 'walk' || !P.open) return null;
     const [x, z] = F.to(ctx.player.x, ctx.player.z); if (x < -.3 || x > CX + .05 || z > C0 + .3 || z < C1 - .3 || !inRoom(x, z)) return null;
     act.dist = (CX - x) * .4; return act;
   });
+  // ---- seats for the walker (lib/sit.js): the stools, the white bench; the chairs outside are the street's own
+  { const S = sitting(ctx), [zx, zz] = F.at(0, .5), venue = S.venue({ name: 'Bar Freud', paper: true, menu: ITEMS, zone: [zx, zz, 17] });
+    const make = (lx, lz, a, h, tx, tz) => { const [x, z] = F.at(lx, lz), [u, v] = F.at(tx, tz); return { x, z, h, yaw: F.yaw + a + Math.PI, venue, floor: base + .05, table: { x: u, z: v, top: .76 } }; };
+    const all = [...seats.map(q => make(q.x, q.z, q.a, .49, q.x + Math.sin(q.a) * .6, q.z + Math.cos(q.a) * .6)), ...[-.6, .5, 1.35, 2.55].map(x => make(x, ZB + .5, 0, .48, x, -10.15))];
+    S.add((x, z, feet, push) => { if (Math.hypot(x - F.x, z - F.z) < 30) for (const q of all) push(q); });
+  }
   ctx.freud = { name: 'Bar Freud', door: F.at(DOORS[0], WALL), at: F.at, to: F.to, base, open, npcs: crew.people, rect: [F.at(-X, ZB), F.at(X, ZB), F.at(X, WALL), F.at(-X, WALL)], get isOpen() { return P.open; } };
 
   { const [x, z] = F.at(DOORS[0], 1.6); registerVisitable(ctx, { name: 'Bar Freud', x, z, yaw: F.yaw, sub: 'Piazza Verdi 4/a', poly: ctx.freud.rect, h: 0 }); }

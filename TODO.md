@@ -2,6 +2,12 @@
 
 Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/bologna-3d`), quelle `[~]` sono in stage e vanno testate/pubblicate.
 
+## Sedersi nei bar, consumare, leggere il giornale (clone r2-sedersi, da testare)
+
+- [~] **Un solo sistema per sedersi** (`lib/sit.js`): si guarda una sedia, uno sgabello o una panca libera, E per sedersi (prima persona, braccia e gambe visibili), E / Spazio / movimento per alzarsi; posto occupato rifiutato; se la sedia viene urtata ci si alza. Si ordina al tavolo o al banco (O), l'oggetto compare sul tavolo, B per consumare; giornale di fantasia «La Gazzetta del Portico» (G, 4 pagine), telefono (P), chiacchiera (C). Vale per i quattro bar di Piazza Maggiore, Bar Freud, Scuderia, Stazione (Caffetteria, Caffè del Piazzale, Burger King, atrio, attesa, panche dei binari), treni, Autostazione, Salaborsa, Modernissimo, sedie e panchine di strada.
+  Non collegati: sedie e panche di San Petronio (chiesa). Le tabaccherie non hanno posti.
+  File nuovi: `lib/sit.js`, `lib/sit-body.js`, `lib/sit-paper.js`, `layers/sit.js`. Modificati: `main.js`, `lib/indoor.js` (sedersi/alzarsi non spinge più le sedie), `lib/station-furnish.js`, `layers/stazione.js`, `layers/binari.js`, `layers/treni.js`, `layers/autostazione.js`, `layers/caffe.js`, `layers/freud.js`, `layers/scuderia.js`, `layers/salaborsa.js`, `layers/modernissimo.js`, `layers/people.js`, `layers/controls.js`, `layers/food.js`.
+
 ## Piazza Maggiore viva: quattro bar e musicisti di strada (clone r2-piazza, da testare)
 
 - [~] **Bar veri, con sala percorribile, banco, barista, clienti e dehors** (si ordina al banco o al tavolo, B per consumare): Caffè Vittorio Emanuele (Piazza Maggiore 1), La Torinese (Piazza Re Enzo 1/c), Bidibo (Piazza Maggiore 2/d), Bar Romano (Via de’ Pignattari 1). 56 tavolini, tutto mobile; chi è seduto su una sedia urtata si alza. Nomi e posizioni da OpenStreetMap e siti di recensioni (fonti nel README), **non** da Google Maps; interni, colori, listini e insegne sono inventati. Da confermare che siano aperti e come sono dal vivo.

@@ -1,6 +1,7 @@
 // The trains standing at the platforms of Bologna Centrale: regional, intercity and long distance stock of the kinds that
 // call there, the Austrian day and night trains, and two high speed trains in the underground station. Every train has one
 // coach with its doors open, to walk and sit in. Brand names are garbled on purpose.
+import { sitting as seating } from '../lib/sit.js';
 import * as THREE from 'three';
 import { LIVERY, Shape, car, openCoach } from '../lib/trains.js';
 import { at, ROT } from '../lib/station-plan.js';
@@ -120,31 +121,16 @@ export async function add(ctx) {
     const g = S.geometry(0); g.rotateY(ROT); const [x, z] = at(0, 0); g.translate(x, 0, z); const m = new THREE.Mesh(g, paint); m.receiveShadow = true; m.frustumCulled = false; root.add(m); }
   ctx.shadowsDirty = true;
 
-  // ---- sitting down
-  let sitting = null;
-  const stand = () => { const s = sitting; if (!s) return; sitting = null; ctx.driver = s.was; };
-  const sit = q => {
-    if (sitting) return; const was = ctx.driver, [x, z] = at(q.u, q.d), y = q.c.av ? AVF : FLOOR; let t = 0;
-    ctx.look?.(yawOf(q.du), 0);
-    ctx.driver = { kind: 'seat', leave: () => { stand(); ctx.driver?.leave?.(); },      // moved away by something else: the walker below goes too
-      key: code => { if (code === 'KeyE') stand(); },
-      update(dt, input) { if ((t += dt) > .4 && (input.x || input.y)) return stand(); camera.position.set(x, (q.c.av ? base - H(x, z) : 0) + y + 1.18, z); camera.rotation.set(input.pitch, input.yaw, 0, 'YXZ'); } };
-    sitting = { was, q };
-  };
-  const offer = () => {
-    if (ctx.mode !== 'walk' || (ctx.driver && ctx.driver.kind !== 'walk')) return null;
-    const P = ctx.player, st = ctx.binari?.state, below = !!ctx.driver, [u, d] = ctx.station.local(P.x, P.z);
-    let best = null, bd = 1.1; for (const q of seats) { if (q.c.av !== below || Math.abs(q.u - u) > 1.1) continue; const e = Math.hypot(q.u - u, q.d - d); if (e < bd) { bd = e; best = q; } }
-    if (!best || (best.c.av && Math.abs((st?.y ?? 0) - AVF) > 1)) return null;
-    return { label: `Siediti · ${best.c.t.name}`, dist: bd, run: () => sit(best) };
-  };
-  offer.vehicle = true;                                      // the underground walker passes E on only to these
-  ctx.actions.push(offer);
+  // ---- sitting down (lib/sit.js): every empty seat of the open coaches
+  { const S = seating(ctx), venue = c => c.venue ||= S.venue({ name: c.t.name });
+    const all = seats.map(q => { const [x, z] = at(q.u, q.d); return { x, z, h: .48, yaw: yawOf(q.du), av: q.c.av, train: true, venue: venue(q.c), floor: q.c.av ? base + AVF : () => H(x, z) + FLOOR }; });
+    S.add((x, z, feet, push) => { const below = !!ctx.binari?.state.inside; for (const q of all) if (q.av === below && Math.abs(q.x - x) < 3 && Math.abs(q.z - z) < 3) push(q); });
+  }
 
   // ---- per frame: which car is drawn how
   let tick = 1;
   const update = dt => {
-    const p = camera.position, st = ctx.binari?.state, belowNow = p.y < -3 && !!st?.inside || (ctx.driver?.kind === 'seat' && sitting.q.c.av);
+    const p = camera.position, st = ctx.binari?.state, belowNow = p.y < -3 && !!st?.inside || !!ctx.sit?.current?.seat.av;
     root.visible = !belowNow; deep.visible = belowNow;
     crowd.update(p.x, p.z, H(p.x, p.z), !belowNow); crowdAv.update(p.x, p.z, st?.y ?? AVF, belowNow);
     if ((tick += dt) < .25) return; tick = 0;
@@ -159,7 +145,7 @@ export async function add(ctx) {
     for (const e of kinds.values()) for (const m of e.meshes) { m.count = e.k; m.visible = e.k > 0; m.instanceMatrix.needsUpdate = true; }
     const night = uniforms.uNight.value; glass.color.setScalar(1 + night * 5);
   };
-  ctx.trains = { list: TRAINS, cars, opens, seats, get sitting() { return !!sitting; } };
+  ctx.trains = { list: TRAINS, cars, opens, seats, get sitting() { return !!ctx.sit?.current?.seat.train; } };
   // the underground camera sees only its own layer, so it must be asked every frame
   return update;
 }

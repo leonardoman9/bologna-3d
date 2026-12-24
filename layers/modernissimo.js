@@ -6,6 +6,7 @@
 // floors, one above the other (stalls under the gallery), so nothing else in the city has to know about depth.
 // Chairs, tables, stools and the like are separate objects handed to lib/indoor.js, which makes them loose.
 // Everything here is in local metres: u along the hall towards the screen (about east), w towards the south, y up.
+import { sitting } from '../lib/sit.js';
 import * as THREE from 'three';
 import { art } from '../lib/modernissimo-art.js';
 import { Bake, seatGeometry } from '../lib/modernissimo-kit.js';
@@ -479,23 +480,29 @@ export async function add(ctx) {
 #cinema-bar[hidden] { display: none; } #cinema-bar h2 { margin: 0; font-size: 21px; color: #8a2a1e; } #cinema-bar p { margin: 4px 0 8px; font-size: 13px; color: #6b5748; } #cinema-bar .cb-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 7px 0; border-top: 1px solid #e2d3bd; font-size: 14px; } #cinema-bar small { color: #8a6f5c; margin-left: 6px; }
 #cinema-bar button { border: 0; border-radius: 6px; padding: 6px 11px; background: #8a2a1e; color: #fff8ee; cursor: pointer; font: inherit; font-size: 13px; }`; document.head.append(css);
   const button = document.createElement('button'); button.id = 'cinema-act'; button.type = 'button'; button.hidden = true; document.body.append(button);
-  let u = 0, w = 0, y = 0, inside = false, seat = null, far = camera.far, dark = 0, open = 0, clock = 0, frame = 0, sounding = false, bob = 0;
+  let u = 0, w = 0, y = 0, inside = false, far = camera.far, dark = 0, open = 0, clock = 0, frame = 0, sounding = false, bob = 0;
   const setLabel = text => { if (button.dataset.t === text) return; button.dataset.t = text; button.textContent = text ? (ctx.touch ? text : `E · ${text}`) : ''; button.hidden = !text; };
   const nearSeat = () => {                     // the middle of the row you are standing beside, or the chair in reach upstairs
     let best = null, bd = 1e9; for (const s of SEATS) { if (Math.abs(s[1] - y) > .5) continue; const du = Math.abs(s[0] - u), dw = Math.abs(s[2] - w); if (du > 1.3 || dw > 7) continue; const d = du * 4 + Math.min(dw, 2.5) + Math.abs(s[2] - WC) * .6; if (d < bd) { bd = d; best = s; } } return best; };
-  function toggleSeat() {
-    if (seat) { [u, w] = seat.back; y = seat.y; seat = null; return; }
-    const s = nearSeat(); if (!s) return; seat = { u: s[0], w: s[2], y: s[1], back: [u, w] }; u = s[0]; w = s[2]; clock = 0;
-    ctx.look?.(Math.atan2(-CP, -SP), s[1] === LOW ? .1 : -.08);
-  }
-  const atBar = () => !seat && Math.abs(y - MID) < .3 && u > 14.6 && u < 25.4 && w < -5.9 && w > -7.4;
+  // ---- seats for the walker (lib/sit.js): the bar, the stools, the foyer, and the armchairs of the hall
+  const S = sitting(ctx), CAFE = S.venue({ name: 'Caffè Pathé', paper: true, menu: MENU }), COUNTER = { ...CAFE, service: 'banco' }, FILM = S.venue({ name: 'Cinema Modernissimo' });
+  const chairs = [];
+  const addChair = (cu, cw, tu, tw, extra) => { const [x, z] = world(cu, cw), [tx, tz] = world(tu, tw); chairs.push({ u: cu, w: cw, q: { x, z, h: .48, yaw: Math.atan2(x - tx, z - tz), floor: H0 + MID, venue: CAFE, table: { x: tx, z: tz, top: .76 }, ...extra } }); };
+  for (const [tu, tw] of TABLES) for (const side of [-1, 1]) addChair(tu + side * .62, tw, tu, tw);
+  for (let cu = 15.8; cu < 24.6; cu += 1.25) addChair(cu, -6.85, cu, -7.4, { h: .82, venue: COUNTER, table: (([tx, tz]) => ({ x: tx, z: tz, top: 1.1 }))(world(cu, -7.4)) });
+  for (const [cu, cw, tw] of [[31.2, -4.5, -3.9], [31.2, -2.5, -2.6], [32.9, -4.4, -3.9], [32.9, -3.3, -3.9], [32.9, -2.2, -2.6]]) addChair(cu, cw, 32.05, tw);
+  S.add((px, pz, feet, push) => { if (!inside || Math.abs(y - MID) > .5) return; for (const c of chairs) if (Math.abs(c.u - u) < 3.5 && Math.abs(c.w - w) < 3.5) push(c.q); });
+  const armchairs = new Map();
+  const armchair = s => { let q = armchairs.get(s); if (!q) { const [x, z] = world(s[0], s[2]); armchairs.set(s, q = { x, z, h: .48, eye: 1.36, forward: .3, film: true, pitch: s[1] === LOW ? .1 : -.08, yaw: Math.atan2(-CP, -SP), floor: H0 + s[1], venue: FILM }); } return q; };
+  function toggleSeat() { const s = nearSeat(); if (s && S.sit(armchair(s))) clock = 0; }
+  const atBar = () => Math.abs(y - MID) < .3 && u > 14.6 && u < 25.4 && w < -5.9 && w > -7.4;
   const use = () => { if (atBar()) openBar(); else toggleSeat(); };
   button.addEventListener('click', e => { e.stopPropagation(); use(); });
   const driver = {
-    kind: 'walk', get seated() { return !!seat; }, leave, key: code => { if (code === 'KeyE') use(); else if (code === 'Space' && seat) toggleSeat(); },
+    kind: 'walk', leave, key: code => { if (code === 'KeyE') use(); },
     update(dt, input) {
       const P = ctx.player;
-      if (!seat) {
+      {
         const c = Math.cos(input.yaw), s = Math.sin(input.yaw), l = Math.max(1, Math.hypot(input.x, input.y)), v = (input.speed ?? (input.run ? 9.5 : 5.2)) * dt / l;     // as fast as in the street
         const mx = (input.x * c - input.y * s) * v, mz = (-input.y * c - input.x * s) * v, du = mx * CP + mz * SP, dw = -mx * SP + mz * CP;
         const steps = Math.max(1, Math.ceil(Math.hypot(du, dw) / .12));
@@ -503,27 +510,27 @@ export async function add(ctx) {
           for (const [p, q] of [[a, b], [a, 0], [0, b]]) if ((p || q) && canStand(u + p, w + q, y)) { u += p; w += q; y = floorAt(u, w, y) ?? y; bob += Math.hypot(p, q) * 2.1; break; } }
         if (w > 6.6 && y > -.05) return leave();
       }
-      const [x, z] = world(u, w); P.speed = seat ? 0 : Math.hypot(x - P.x, z - P.z) / (dt || 1); P.x = x; P.z = z; P.yaw = input.yaw; P.floor = y; P.lift = 0;
-      const eye = y + (seat ? 1.36 : EYE + Math.sin(bob) * .02), [ex, ez] = world(seat ? u + .3 : u, w);
+      const [x, z] = world(u, w); P.speed = Math.hypot(x - P.x, z - P.z) / (dt || 1); P.x = x; P.z = z; P.yaw = input.yaw; P.floor = y; P.lift = 0;
+      const eye = y + EYE + Math.sin(bob) * .02, [ex, ez] = world(u, w);
       camera.position.set(ex, H0 - (geo.height?.(ex, ez) ?? 0) + eye, ez); camera.rotation.set(input.pitch, input.yaw, 0, 'YXZ');
       // deep down, nothing farther than the walls can be seen: a short view range saves drawing the city
       const want = eye < -3 && u > 3 ? 90 : far; if (camera.far !== want) { camera.far = want; camera.updateProjectionMatrix(); }
-      setLabel(!bar.hidden ? '' : seat ? 'Alzati' : atBar() ? 'Ordina al bar' : nearSeat() ? 'Siediti e guarda il film' : '');
+      setLabel(!bar.hidden ? '' : atBar() ? 'Ordina al bar' : nearSeat() ? 'Siediti e guarda il film' : '');
       if (!bar.hidden && !atBar()) closeBar();
     },
   };
   function enter() {
     if (ctx.driver || ctx.mode !== 'walk') return;
     [u, w] = local(ctx.player.x, ctx.player.z); u = Math.max(-2.55, Math.min(-.65, u)); w = Math.min(w, 5.45); y = floorAt(u, w, 0) ?? 0;
-    inside = true; seat = null; far = camera.far; ctx.driver = driver; document.body.classList.add('in-cinema'); setLabel('');
+    inside = true; far = camera.far; ctx.driver = driver; document.body.classList.add('in-cinema'); setLabel('');
   }
   function leave() {
     if (!inside) return;
-    inside = false; seat = null; closeBar(); if (ctx.driver === driver) ctx.driver = null; document.body.classList.remove('in-cinema'); setLabel('');
+    inside = false; closeBar(); if (ctx.driver === driver) ctx.driver = null; document.body.classList.remove('in-cinema'); setLabel('');
     camera.far = far; camera.updateProjectionMatrix();
     ctx.placePlayer?.(...world(-1.6, 7.1), ctx.player.yaw);
   }
-  ctx.modernissimo = { world, local, enter, leave, get state() { return { inside, u, w, y, seated: !!seat, dark, open, audio: film.audio }; }, set: (a, b, c) => { u = a; w = b; y = c; seat = null; }, canStand, floorAt };
+  ctx.modernissimo = { world, local, enter, leave, get state() { return { inside, u, w, y, seated: !!ctx.sit?.current, dark, open, audio: film.audio }; }, set: (a, b, c) => { u = a; w = b; y = c; }, canStand, floorAt };
 
   // Rain and snow (the weather layer comes after this one): the glazed canopy is a roof in the weather's roof map, so
   // nothing falls through it or down the stair, and underground the storm is only a murmur.
@@ -551,7 +558,7 @@ export async function add(ctx) {
       const [a, b] = local(ctx.player.x, ctx.player.z), hx = -Math.sin(ctx.player.yaw), hz = -Math.cos(ctx.player.yaw);
       if (a > -2.8 && a < -.4 && b > 5.3 && b < 6.4 && -hx * SP + hz * CP < -.3) enter();
     }
-    if (inside && ctx.driver !== driver) { inside = false; closeBar(); document.body.classList.remove('in-cinema'); setLabel(''); camera.far = far; camera.updateProjectionMatrix(); }
+    if (inside && ctx.driver !== driver && ctx.driver?.kind !== 'seat') { inside = false; closeBar(); document.body.classList.remove('in-cinema'); setLabel(''); camera.far = far; camera.updateProjectionMatrix(); }
     // (the map can be opened from inside: then the view is above the city again, and the walker waits below)
     const under = inside && walking, d = Math.hypot(camera.position.x - PLACE[0], camera.position.z - PLACE[1]), near = under || d < 120;
     if (!under && camera.far !== far && inside) { camera.far = far; camera.updateProjectionMatrix(); }
@@ -561,7 +568,8 @@ export async function add(ctx) {
     people.update(dt, under);
     for (const m of bulbs) m.color.setScalar(.75 + .25 * ctx.uniforms.uNight.value);
     // the show: lights down, curtain aside, picture on
-    const show = under && !!seat; if (show) clock += dt;
+    if (ctx.driver?.kind === 'seat') setLabel('');
+    const show = under && !!ctx.sit?.current?.seat.film; if (show) clock += dt;
     const toward = (v, to, rate) => v + Math.max(-rate * dt, Math.min(rate * dt, to - v));
     dark = toward(dark, show ? 1 : 0, .55); open = toward(open, show && clock > .9 ? 1 : 0, .4);
     for (const [m, low] of dimmed) m.color.setScalar(1 - (1 - low) * dark);
