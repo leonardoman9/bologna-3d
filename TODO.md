@@ -2,6 +2,15 @@
 
 Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/bologna-3d`), quelle `[~]` sono in stage e vanno testate/pubblicate.
 
+## Scalini, ingressi per i veicoli, Modernissimo e Piazza Verdi rompibili (clone r2-ingressi)
+
+- [x] **Scalini**: una sola legge per tutti i veicoli (`lib/treads.js`); auto salgono fino a ~25 cm, bus 12 cm. Regola in CONTRACT.md, controllo in `tools/check-steps.js`.
+- [x] **Modernissimo**: la pensilina si rompe a pezzi (montanti, copertura per campate, vetri, muro rosso, ascensore); l'interno è invariato.
+- [x] **Colonne di Piazza Verdi** (arcata del Teatro Comunale) rompibili come quelle dei portici.
+- [ ] Vetrine e porte strette (Freud, tabaccherie, Torinese, Bar Romano) non si rompono: ci passano scooter e moto, non le auto. Torre Asinelli, Salaborsa: nessun passaggio per veicoli.
+- [ ] Chiostro del Conservatorio: le sue arcate restano fisse.
+  File: `lib/treads.js`, `lib/canopy-break.js`, `tools/check-steps.js` (nuovi), `lib/driving.js`, `lib/vehicle-hit.js`, `lib/transit-driving.js`, `lib/physics.js`, `lib/props-physics.js`, `lib/stunts.js`, `lib/geo.js`, `lib/unstick.js`, `lib/places-verdi.js`, `lib/autostazione-poles.js`, `layers/traffic.js`, `layers/transit.js`, `layers/controls.js`, `layers/firstperson.js`, `layers/colonne.js`, `layers/modernissimo.js`, `CONTRACT.md`.
+
 ## Persona presa in spalla (clone r2-spalla)
 
 - [x] **«Le persone che prendo con G devono essere prese IN SPALLA»**: presa da pompiere (ci si china, si solleva, si carica sulla spalla destra; gambe davanti tenute dal braccio, busto e testa dietro), si cammina senza correre, `G` posa accucciandosi, `E` lancia dalla spalla; in modalità foto il personaggio regge il corpo. Il corpo è posato, non simulato, finché lo si tiene. Portatore da mocap CMU (115_07, 69_75, 113_26); in CMU non c’è una clip di persona trasportata, il corpo è animato a mano. I bambini non si prendono.

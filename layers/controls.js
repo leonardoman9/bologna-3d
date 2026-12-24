@@ -1,3 +1,4 @@
+import { walkStep } from '../lib/treads.js';
 import * as THREE from 'three';
 import { MapCamera } from '../lib/map-camera.js';
 import { makePunchArm } from '../lib/first-person-arm.js';
@@ -458,7 +459,7 @@ export async function add(ctx) {
       if (soft && mouse) turn(edge(mouse[0], innerWidth) * 2.2 * dt, edge(mouse[1], innerHeight) * 1.1 * dt, 1);
       const l = Math.max(1, Math.hypot(sx, sz)), s = Math.sin(yaw), c = Math.cos(yaw); const running = (!!run || keys.has('ShiftLeft') || keys.has('ShiftRight')) && !ctx.carry?.noRun; let sp = (slowKey ? 1.8 : running ? 9.5 : 5.2) * (ctx.high?.pace ?? 1) * (ctx.carry?.pace ?? 1) * dt / l;
       if (T && (sx || sz)) { const ux = (sx * c + sz * s) / l, uz = (sz * c - sx * s) / l, up = ((H(x + ux * 2, z + uz * 2) + (geo.floor?.(x + ux * 2, z + uz * 2) || 0)) - (H(x, z) + (geo.floor?.(x,z) || 0))) / 2; sp /= 1 + (up > 0 ? 1.8 * up : -.35 * Math.max(-.4, up) * .5); }      // climbing is slower
-      if (sx || sz) { const mx = (sx * c + sz * s) * sp, mz = (sz * c - sx * s) * sp, go = ctx.tiles.ready(x + mx * 20, z + mz * 20), [nx, nz] = go ? geo.move(x, z, mx, mz, R) : [x, z]; bob += Math.hypot(nx - x, nz - z) * 2.1; x = clampX(nx); z = clampZ(nz); }
+      if (sx || sz) { const mx = (sx * c + sz * s) * sp, mz = (sz * c - sx * s) * sp, go = ctx.tiles.ready(x + mx * 20, z + mz * 20), [mx1, mz1] = go ? geo.move(x, z, mx, mz, R) : [x, z], [nx, nz] = walkStep(geo, P, x, z, mx1, mz1, lift); bob += Math.hypot(nx - x, nz - z) * 2.1; x = clampX(nx); z = clampZ(nz); }
       if (rise || lift) { lift += rise * dt; rise -= 12.5 * dt; if (lift <= 0) lift = rise = 0; }
       const floor = geo.floor?.(x,z) ?? 0; P.x = x; P.z = z; P.yaw = yaw; P.floor = floor; P.lift = lift; P.speed = dt ? Math.hypot(x - x0, z - z0) / dt : 0;
       camera.position.set(x, floor + EYE + lift + (lift ? 0 : Math.sin(bob) * .025), z); camera.rotation.set(pitch, yaw, 0, 'YXZ'); ctx.focus.set(x, 0, z); nearPlane(.2);
