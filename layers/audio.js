@@ -26,7 +26,7 @@ const ENGINE = {
   saloon: { gears: [0, 10, 17.5, 25.5, 34, 44], gain: 1.2, car: 1 }, estate: { gears: [0, 9.5, 16.5, 24.5, 33, 42], gain: 1.15, car: 1 },
   suv: { gears: [0, 9, 15.5, 22.5, 30.5, 39], gain: 1.2, car: 1 },
   van: { gears: [0, 6.5, 11.5, 17, 23.5, 30], gain: 1.05, pitch: .94 },
-  lorry: { gears: [0, 4.5, 8, 12, 16.5, 21.5, 27], gain: 1.05, pitch: .76 },
+  lorry: { gears: [0, 4.5, 8, 12, 16.5, 21.5, 27], gain: 1.05, pitch: .76 }, coach: { gears: [0, 4, 7.5, 11.5, 16, 21, 27], gain: 1.15, pitch: .74 },
   bus: { gears: [0, 4.5, 8.5, 13, 18, 24], gain: 1.1, pitch: .80 }, artic: { gears: [0, 4.2, 7.8, 12, 16.5, 22], gain: 1.1, pitch: .80 },
   trolley: { gears: [0, 4.5, 8.5, 13, 18, 24], gain: 1.05, pitch: .82 },
   scooter: { gain: .95 }, moto: { gain: 1.05 },
@@ -264,7 +264,7 @@ export async function add(ctx) {
       if (key === 'scooter' || key === 'moto') { twoWheeler(v, q, key, t); continue; }
       if (v.two) stopTwo(v);
       if (bike) { smooth(v.pan.pan,listen(q.m.x,q.m.z).pan,ac,.12); setEngineBuffer(v, null); smooth(v.gain.gain, 0, ac, .12); smooth(v.roadGain.gain, .55 * clamp(q.speed / 6, 0, 1) / (1 + (q.distance / 7) ** 2), ac, .2); smooth(v.roadFilter.frequency, 950 + q.speed * 55, ac, .2); continue; }
-      const bufKey = tram ? 'tramRun' : (key === 'bus' || key === 'artic' || key === 'trolley' || key === 'lorry' || key === 'van') ? 'engineBus' : (v.variant ? 'engineCar2' : 'engineCar1');
+      const bufKey = tram ? 'tramRun' : (key === 'bus' || key === 'artic' || key === 'trolley' || key === 'lorry' || key === 'coach' || key === 'van') ? 'engineBus' : (v.variant ? 'engineCar2' : 'engineCar1');
       setEngineBuffer(v, buffers[bufKey] || null);
       if (!v.src) continue;
       const dt = Math.max(.05, t - (v.at || 0)), accel = clamp((q.speed - v.prevSpeed) / dt, -8, 8); v.prevSpeed = q.speed; v.at = t;
@@ -307,7 +307,7 @@ export async function add(ctx) {
     const b = ac.createOscillator(), bg = ac.createGain(); b.type = 'triangle'; b.frequency.setValueAtTime(sp.freq || 220, now + .1); bg.gain.setValueAtTime(.0001, now + .1); bg.gain.exponentialRampToValueAtTime(.1 * loud * loud, now + .13); bg.gain.exponentialRampToValueAtTime(.0001, now + .34); b.connect(bg).connect(pan); b.start(now + .1); b.stop(now + .36); }
   function hornKind(e) {
     let kind = e.by === 'player' ? (ctx.traffic?.driving.v?.t?.kind || (ctx.transit?.driving ? (ctx.transit.driving.r.type.tram ? 'tram' : 'bus') : 'car')) : (e.by?.t?.kind || e.by?.kind || 'bus');
-    if (kind === 'bike') return 'bike'; if (kind === 'tram') return 'tram'; if (/bus|artic|trolley|lorry/.test(kind)) return 'bus'; if (kind === 'van') return 'van'; return 'car';
+    if (kind === 'bike') return 'bike'; if (kind === 'tram') return 'tram'; if (e.by === 'player' && ctx.traffic?.driving.v?.t?.n === 'coach') return 'bus'; if (/bus|artic|trolley|lorry/.test(kind)) return 'bus'; if (kind === 'van') return 'van'; return 'car';
   }
   ctx.bus.on('horn', e => { const k = hornKind(e); pulse(k === 'bike' ? 'bell' : k === 'tram' ? 'hornTram' : k === 'bus' ? 'hornBus' : k === 'van' ? 'hornCar2' : 'hornCar', .85, e); });
   let lastProp = -1;

@@ -10,7 +10,7 @@ import { frontLights, rearLights } from '../lib/vehicle-damage.js';
 import { getTracks } from '../lib/tracks.js';
 import { unstick, occupied } from '../lib/unstick.js';
 // Puts the pieces together: road graph, lights, moving traffic, parked vehicles, driving, and one draw list for all.
-const NAMES = { scooter: 'Prendi lo scooter', moto: 'Prendi la moto', bike: 'Prendi la bici', ebike: 'Prendi la bici RideBolo', cargo: 'Prendi la cargo bike', kick: 'Prendi il monopattino', van: 'Guida il furgone', lorry: 'Guida il camion', suv: 'Guida il SUV', mini: 'Guida l’auto', hatch: 'Guida l’auto', saloon: 'Guida l’auto', estate: 'Guida l’auto', ferraresi: 'Guida l’auto' };
+const NAMES = { scooter: 'Prendi lo scooter', moto: 'Prendi la moto', bike: 'Prendi la bici', ebike: 'Prendi la bici RideBolo', cargo: 'Prendi la cargo bike', kick: 'Prendi il monopattino', van: 'Guida il furgone', lorry: 'Guida il camion', coach: 'Guida il pullman', suv: 'Guida il SUV', mini: 'Guida l’auto', hatch: 'Guida l’auto', saloon: 'Guida l’auto', estate: 'Guida l’auto', ferraresi: 'Guida l’auto' };
 const hash = (x, z, k) => { const v = Math.abs(Math.sin(x * 12.9898 + z * 78.233 + k * 37.7) * 43758.5453); return v - Math.floor(v); };
 
 export async function add(ctx) {
@@ -59,7 +59,7 @@ export async function add(ctx) {
       const bike = traffic.make(T.bike, x, z, v.yaw, 0); bike.col = v.tint || bike.col; bike.mode = 3; bike.driver = false; bike.flags = 0; driving.enter(bike); return;
     } driving.enter(v.slot ? traffic.wake(v) : v); };
   ctx.actions.push(() => {
-    if (ctx.driver) return null; const P = ctx.player; let best = null, bd = 2.4; const at = (o, q) => { const dx = P.x - q.x, dz = P.z - q.z; if (dx*dx + dz*dz > 60) return; const f = Math.abs(dx*Math.sin(q.yaw) + dz*Math.cos(q.yaw)) - q.hl, r = Math.abs(dx*Math.cos(q.yaw) - dz*Math.sin(q.yaw)) - q.hw, d = Math.hypot(Math.max(f, 0), Math.max(r, 0)); if (d < bd) { bd = d; best = o; } };
+    if (ctx.driver) return null; const P = ctx.player; let best = null, bd = 2.4; const at = (o, q) => { const dx = P.x - q.x, dz = P.z - q.z; if (dx*dx + dz*dz > Math.max(60, (q.hl + 3) ** 2)) return; const f = Math.abs(dx*Math.sin(q.yaw) + dz*Math.cos(q.yaw)) - q.hl, r = Math.abs(dx*Math.cos(q.yaw) - dz*Math.sin(q.yaw)) - q.hw, d = Math.hypot(Math.max(f, 0), Math.max(r, 0)); if (d < bd) { bd = d; best = o; } };
     for (const v of traffic.cars) if (!v.hid && !v.burnt && Math.hypot(v.vx, v.vz) < 4.5) at(v, v.m); for (const v of traffic.dropped) if (!v.burnt && Math.hypot(v.vx, v.vz) < 4.5) at(v, v.m); for (const p of solid) if (!p.gone) at(p, p.m);
     for (const p of ctx.props?.bikesNear?.(P.x, P.z, 3, propBikes) || []) { const d = Math.max(0, Math.hypot(p.x-P.x,p.z-P.z)-.45); if (d < bd) { bd = d; best = p; } }
     if (!best) return null; pick.v = best; pick.dist = bd; if (best.M) { pick.label = 'Prendi la bici'; return pick; } const t = best.t; pick.label = best.taxi ? 'Guida il taxi' : best.fire !== undefined ? 'Sali: attento, brucia!' : NAMES[t.n] || 'Guida'; return pick;
