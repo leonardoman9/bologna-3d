@@ -8,6 +8,7 @@ import { MeshBuilder } from '../lib/meshbuilder.js';
 import { SETBACK } from '../lib/portico.js';
 import { Pieces } from '../lib/debris-pieces.js';
 import { breakables, shorten, launch, Chunks } from '../lib/breakable.js';
+import { theatreArcade } from '../lib/places-verdi.js';
 
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, rand = Math.random;
 const CHIP = 2800, CRACK = 8400, BREAK = 15400;       // momentum (kg m/s) for a turned column 26 cm in radius
@@ -47,12 +48,45 @@ export async function add(ctx) {
   const near = (p, q) => Math.abs(p[0]-q[0]) < .08 && Math.abs(p[1]-q[1]) < .08, TOUCH = .75, among = (p, st) => st.ats.some(q => near(p, q));
   const stateAt = (x, z) => { for (const st of state.values()) if (st.ats.some(q => Math.hypot(q[0] - x, q[1] - z) < .1)) return st; return null; };
 
+  // ---- arcades of the hand-made places (lib/places-*.js): described like a portico cell; what falls is carved out of the
+  // place's own meshes by volume, again whenever the place is rebuilt
+  const extra = [], cells = () => extra.length ? [...ctx.porticoCells, ...extra] : ctx.porticoCells;
+  function arcadeCell(name, A) {
+    const du = [(A.r[0] - A.l[0])/A.L, (A.r[1] - A.l[1])/A.L], dv = [du[1], -du[0]], F = { u: du, v: dv, x: (u, v) => A.l[0] + du[0]*u + dv[0]*v, z: (u, v) => A.l[1] + du[1]*u + dv[1]*v };
+    const W = A.L/A.n, at = i => Math.min(A.L - A.rad*1.2, Math.max(A.rad*1.2, i*W)), v = A.thick/2, rise = (W - .56)/2, b = { k: 'arcade', st: 0 }, parts = [], regions = [];
+    for (let i = 0; i <= A.n; i++) { const u = at(i), x = F.x(u, v), z = F.z(u, v); parts.push({ type: 'col', x, z, u, v, F, rad: A.rad, hu: A.rad, hv: A.rad, square: false, spring: A.spring, column: 1, look: 0, out: col(A.colour), b });
+      for (const s of ctx.geo.posts.near(x, z, .6)) if (Math.hypot(s.x - x, s.z - z) < .25) s.col = true; }
+    for (let i = 0; i < A.n; i++) { const a = at(i), c = at(i + 1), ends = [a, c].map(u => [F.x(u, v), F.z(u, v)]);
+      parts.push({ type: 'bay', ends, F, a, c, h0: i*W + .28, h1: (i + 1)*W - .28, T: A.top - .01, spring: A.spring, rise, crown: A.spring + rise, arch: true, D: 0, C: A.top - .01, vault: [], ribs: [[], []], arches: [], lamp: -1, out: col(A.colour), inn: col(A.colour), trim: col('#e1cdb7'), b, i }); }
+    const cell = { parts, mesh: { geometry: { attributes: {} } }, level: 0, carve(st) {
+      let found = false;
+      for (const p of parts) {
+        if (p.type === 'col') { if (among([p.x, p.z], st)) { found = true; regions[p.u] ||= { u0: p.u - .55, u1: p.u + .55, v0: -.3, v1: .9, y0: -.5, y1: A.spring + .02 }; } }
+        else if (near(p.ends[0], st.bay[0]) && near(p.ends[1], st.bay[1])) { found = true; regions[1000 + p.i] ||= { u0: p.i*W - .03, u1: (p.i + 1)*W + .03, v0: -.25, v1: A.thick + .05, y0: A.spring - .02, y1: A.top + .005 }; }
+      }
+      cut(); return found;
+    } };
+    const cut = () => {
+      const it = ctx.placeItems?.find(q => q.p.name === name), R = Object.values(regions); if (!it || !R.length) return;
+      for (const root of [it.far, it.near]) root?.traverse(m => {
+        if (!m.isMesh || m.userData.cut === R.length) return; m.userData.cut = R.length; const g = m.geometry, P = g.attributes.position, I = g.index, G = g.attributes.aGround; if (G?.array[0] > 0) cell.level = G.array[0];
+        const inside = k => { const x = P.getX(k) - A.l[0], z = P.getZ(k) - A.l[1], u = x*du[0] + z*du[1], w = x*dv[0] + z*dv[1], y = P.getY(k); return r => u >= r.u0 && u <= r.u1 && w >= r.v0 && w <= r.v1 && y >= r.y0 && y <= r.y1; };
+        const n = I ? I.count : P.count; let changed = false;
+        for (let t = 0; t + 2 < n; t += 3) { const a = I ? I.getX(t) : t, b = I ? I.getX(t+1) : t+1, c = I ? I.getX(t+2) : t+2, A0 = inside(a), B0 = inside(b), C0 = inside(c); if (!R.some(r => A0(r) && B0(r) && C0(r))) continue;
+          if (I) { I.setX(t+1, a); I.setX(t+2, a); } else { P.setXYZ(b, P.getX(a), P.getY(a), P.getZ(a)); P.setXYZ(c, P.getX(a), P.getY(a), P.getZ(a)); } changed = true; }
+        if (changed) { (I || P).needsUpdate = true; ctx.shadowsDirty = true; }
+      });
+    };
+    cell.cut = cut; extra.push(cell);
+  }
+  { const B0 = new Map(); for (const q of ctx.data?.buildings || []) B0.set(q.id, q); const A = theatreArcade(B0); if (A) arcadeCell('Teatro Comunale', A); }
+
   function find(post) {
-    for (const c of ctx.porticoCells) { if (!c.parts) continue; for (const p of c.parts) if (p.type === 'col' && Math.abs(p.x - post.x) < .08 && Math.abs(p.z - post.z) < .08) return { c, p }; }
+    for (const c of cells()) { if (!c.parts) continue; for (const p of c.parts) if (p.type === 'col' && Math.abs(p.x - post.x) < .08 && Math.abs(p.z - post.z) < .08) return { c, p }; }
     return null;
   }
   // the level of the building the run of vertices belongs to (attribute aGround, lib/terrain.js)
-  const levelOf = (c, run) => c.mesh.geometry.attributes.aGround?.array[run[0]] || 0;
+  const levelOf = (c, run) => c.carve ? c.level : c.mesh.geometry.attributes.aGround?.array[run[0]] || 0;
   const world = (F, u, v, y) => [F.x(u, v), y, F.z(u, v)];
   const mesh = (M, level) => { const g = M.geometry(); if (level) g.setAttribute('aGround', new THREE.BufferAttribute(new Float32Array(M.pos.length/3).fill(level), 1)); const m = new THREE.Mesh(g, ctx.facade); m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; return m; };
 
@@ -62,7 +96,7 @@ export async function add(ctx) {
     for (const [s, e] of runs) { if (done.has(s)) continue; done.add(s); for (let i = s; i < e; i++) P.setXYZ(i, P.getX(s), P.getY(s), P.getZ(s)); P.needsUpdate = true; ctx.shadowsDirty = true; }
   }
   function apply(st, c) {
-    if (!st.broken || !c.parts || !c.mesh) return false; const done = (c.gone ||= new WeakMap()).get(c.mesh) || new Set(); c.gone.set(c.mesh, done); let found = false;
+    if (!st.broken || !c.parts || !c.mesh) return false; if (c.carve) return c.carve(st); const done = (c.gone ||= new WeakMap()).get(c.mesh) || new Set(); c.gone.set(c.mesh, done); let found = false;
     for (const p of c.parts) {
       if (p.type === 'jamb') { if (st.ats.some(q => Math.hypot(q[0] - p.x, q[1] - p.z) < TOUCH)) collapse(c, [p.run], done); continue; }
       if (p.type === 'col') { if (among([p.x, p.z], st)) { collapse(c, [p.run], done); found = true; } continue; }
@@ -141,7 +175,7 @@ export async function add(ctx) {
   function collapseColumn(st, p, bay, car, dx, dz, mass, speed, flush) {
     const t0 = performance.now(), F = bay.F, { a, c, T, spring, rise } = bay, level = st.level0;
     st.broken = true; st.bay = bay.ends; st.group.clear();
-    for (const cell of ctx.porticoCells) if (apply(st, cell)) st.cell = cell;
+    for (const cell of cells()) if (apply(st, cell)) st.cell = cell;
     wreck(st, p, bay);
     // heights of the loose pieces above the local ground
     const lift = level ? level - 4096 - H(p.x, p.z) : 0, square = p.square, n = square ? 4 : 12, turn = square ? Math.atan2(F.u[1], F.u[0]) + Math.PI/4 : 0, R = square ? (p.hu + p.hv)*.707 : p.rad*.95;
@@ -206,7 +240,7 @@ export async function add(ctx) {
   let frames = 0, tidy = 0;
   return dt => {
     clock += dt; if (++frames === 110) { warm(); chunks.prepare(); } chunks.update(dt); bits?.update(dt);
-    if (!state.size || (tidy += dt) < .5) return; tidy = 0; const p = ctx.camera.position;
+    if (!state.size || (tidy += dt) < .5) return; tidy = 0; for (const c of extra) c.cut(); const p = ctx.camera.position;
     for (const st of state.values()) st.group.visible = !!st.cell?.parts && Math.hypot(st.at[0] - p.x, st.at[1] - p.z) < 320;
   };
 }
