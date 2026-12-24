@@ -16,6 +16,15 @@
 - **Terreno**: DTM 5×5 LiDAR della Regione Emilia-Romagna, CC BY 4.0.
 - **Three.js** e esempi (`vendor/GLTFLoader.js`, `vendor/BufferGeometryUtils.js`, `vendor/SkeletonUtils.js`, `vendor/three.module.js`): MIT.
 - **Rapier 3D**: Apache 2.0, © Dimforge.
-- **Suoni e musica**: vedi `sounds/CREDITS.txt`.
+- **Suoni e musica**: tutte registrazioni vere (CC0 o CC BY), elenco completo in `sounds/CREDITS.txt`.
 - **Pugni** (`sounds/hit-*.mp3`: aria, corpo, mattoni/intonaco, pietra, legno, metallo, carrozzeria, vetro, plastica, albero, terra): registrazioni CC0 da freesound.org, tagliate e portate allo stesso volume; autori e link in `sounds/CREDITS.txt`.
 - **Bici elettrica** (`sounds/ebike-motor.mp3`): “Cargo bike drive turn clean-constant” di Eelke, CC BY 4.0, https://freesound.org/s/523605/ (tagliata e amplificata). **Piccioni** (`sounds/pigeon-*.mp3`): CC0, freesound.org, autori in `sounds/CREDITS.txt`.
+- **Suoni CC BY** (da freesound.org; tagliati, portati in mono e livellati):
+  - `sounds/busk-accordion-4.mp3`: “spring accordion_180312.wav” di miastodzwiekow, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), https://freesound.org/s/149254/
+  - `sounds/busk-accordion-5.mp3`: “accordion street musician 01 121205_00.wav” di klankbeeld, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), https://freesound.org/s/172314/
+  - `sounds/ebike-motor-2.mp3`: “Urban Arrow Ebike drive” di Eelke, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), https://freesound.org/s/523601/
+  - `sounds/ebike-motor-3.mp3`: “Electric bicycle in forest 0108 PM 250304_1053” di klankbeeld, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), https://freesound.org/s/791973/
+  - `sounds/ebike-motor-4.mp3`: “Electric bicycle in forest 0109 PM 250304_1053” di klankbeeld, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), https://freesound.org/s/791978/
+  - `sounds/moto-ride-5.mp3`: “Motorcycle riding on Plymouth st.” di j.choi03, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), https://freesound.org/s/868514/
+  - `sounds/busk-violin-2.mp3`: “street violinist Rade Jovanovic Vrcinac.wav” di Tomlija, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), https://freesound.org/s/98263/
+  - `sounds/busk-violin-4.mp3`: “26.07.19- Street Ambiance - Street Violinist, Traffic, Birdsongs, and Pedestrians” di Valerie-Vivegnis, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), https://freesound.org/s/864399/

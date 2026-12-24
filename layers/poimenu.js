@@ -7,7 +7,7 @@ const LUOGHI = [
   ['Piazza Maggiore', 13, 11], ['Due Torri', 300, -45], ['Fontana del Nettuno', -27, -52], ['Palazzo Re Enzo', -13, -61.2, -Math.PI / 2], ['Voltone del Podestà', 19.6, -41, 0],
   ['Fontana Vecchia (via Ugo Bassi)', -83.2, -139, 2.9],
   ['Cinema Modernissimo', 48.7, -66.5],                     // the stair under Mario Nanni's canopy (layers/modernissimo.js)
-  ['Teatro Comunale', 599, -299], ['Montagnola', 235, -927], ['Giardini Margherita', 780, 1220], ['San Luca', -3572, 1632],
+  ['Piazza Verdi', 599, -299], ['Montagnola', 235, -927], ['Giardini Margherita', 780, 1220], ['San Luca', -3572, 1632],
   ['Memoriale della Shoah', 205, -1434], ['Torre Prendiparte', 138, -244], ['Torre Galluzzi', -65, 218], ['Torre dell\'Orologio', -64, 19],
   // Bologna Centrale (lib/station-plan.js): the clock stopped at 10:25 seen from the square, and the memorial waiting room
   ['Orologio fermo alle 10:25 (Stazione)', 2.4, -1314.7, -.18], ['Memoriale 2 agosto 1980 (sala d\'attesa)', -8.9, -1351.4, -.18],
@@ -66,18 +66,18 @@ const VISIT = ['Sottopassaggio dei binari', 'Kiss&Ride e taxi', 'Alta Velocità 
 const named = () => { const all = [...CENTRALE, ...STATION_BARS, ...pts(LUOGHI)]; return VISIT.map(n => all.find(p => p.name === n)).filter(Boolean); };
 const makeCats = (ctx, stops = makeStops(ctx)) => [
   // always on: the map shows every place you can go into
-  { id: 'visitabili', name: 'Da visitare (si entra)', color: '#ffaa28', ink: '#7a4a00', always: true, maxH: 9000, list: () => visitable(ctx, named()) },
-  { id: 'luoghi', name: 'Monumenti e luoghi', color: '#a8432a', maxH: 9000, list: pts(LUOGHI) },
-  { id: 'chiese', name: 'Chiese', color: '#6b4fa8', maxH: 780, list: pts(CHIESE) },
-  { id: 'biblioteche', name: 'Biblioteche', color: '#2f6b8a', maxH: 9000, list: () => (ctx.salaborsa ? [ctx.salaborsa.poi] : []) },
-  { id: 'tabacchi', name: 'Tabaccherie', color: '#a8791c', maxH: 480, list: () => (ctx.tobacco?.shops || []).map(s => ({ name: s.name, x: s.x, z: s.z })) },
-  { id: 'locali', name: 'Bar e locali', color: '#1d7f86', maxH: 2500, list: () => (ctx.scuderia ? [{ name: 'La Scuderia', x: ctx.scuderia.door[0], z: ctx.scuderia.door[1], sub: 'Piazza Verdi 2' }] : []).concat(ctx.freud ? [{ name: 'Bar Freud', x: ctx.freud.door[0], z: ctx.freud.door[1], sub: 'Piazza Verdi 4/a' }] : [], STATION_BARS, ctx.salaborsa ? [ctx.salaborsa.bar] : [], ctx.caffe?.spots() || [], ctx.sanvitale?.spots() || []) },
-  { id: 'negozi', name: 'Negozi', color: '#9c2a22', maxH: 1600, list: () => (ctx.unibostore ? [{ name: 'UniBo Store', x: ctx.unibostore.door[0], z: ctx.unibostore.door[1], sub: 'Piazza Verdi 2/a' }] : []) },
-  { id: 'bici', name: 'Bici RideBolo', color: '#d81f3a', maxH: 640, list: () => (ctx.bikeshare?.stations || []).map(s => ({ name: s.name, x: s.x, z: s.z, sub: `${s.bikes} bici` })).concat((ctx.bikeshare?.free?.() || []).map(f => ({ name: f.name, x: f.x, z: f.z, sub: `⚡ ${f.battery}% · in giro` }))) },
-  { id: 'bus', name: 'Fermate bus', color: '#1f6f54', ink: '#1a4d3c', icon: 'bus', names: 430, split: 190, level: 2, maxH: 9000, list: () => stops('bus') },
-  { id: 'tram', name: 'Fermate tram', color: '#c8202a', ink: '#8c1a20', icon: 'tram', names: 900, split: 190, level: 1, maxH: 9000, list: () => stops('tram') },
+  { id: 'visitabili', glyph: '🚪', name: 'Da visitare (si entra)', color: '#ffaa28', ink: '#7a4a00', always: true, maxH: 9000, list: () => visitable(ctx, named()) },
+  { id: 'luoghi', glyph: '🏛️', name: 'Monumenti e luoghi', color: '#a8432a', maxH: 9000, list: pts(LUOGHI) },
+  { id: 'chiese', glyph: '⛪', name: 'Chiese', color: '#6b4fa8', maxH: 780, list: pts(CHIESE) },
+  { id: 'biblioteche', glyph: '📚', name: 'Biblioteche', color: '#2f6b8a', maxH: 9000, list: () => (ctx.salaborsa ? [ctx.salaborsa.poi] : []) },
+  { id: 'tabacchi', glyph: '🚬', icon: 'sign:T', names: 0, name: 'Tabaccherie', color: '#a8791c', maxH: 480, list: () => (ctx.tobacco?.shops || []).map(s => ({ name: s.name, x: s.x, z: s.z })) },
+  { id: 'locali', glyph: '🍷', icon: 'sign:🍷', names: 0, name: 'Bar e locali', color: '#1d7f86', maxH: 2500, list: () => (ctx.scuderia ? [{ name: 'La Scuderia', x: ctx.scuderia.door[0], z: ctx.scuderia.door[1], sub: 'Piazza Verdi 2' }] : []).concat(ctx.freud ? [{ name: 'Bar Freud', x: ctx.freud.door[0], z: ctx.freud.door[1], sub: 'Piazza Verdi 4/a' }] : [], STATION_BARS, ctx.salaborsa ? [ctx.salaborsa.bar] : [], ctx.caffe?.spots() || [], ctx.sanvitale?.spots() || []) },
+  { id: 'negozi', glyph: '🛍️', icon: 'sign:🛍️', names: 0, name: 'Negozi', color: '#9c2a22', maxH: 1600, list: () => (ctx.unibostore ? [{ name: 'UniBo Store', x: ctx.unibostore.door[0], z: ctx.unibostore.door[1], sub: 'Piazza Verdi 2/a' }] : []) },
+  { id: 'bici', glyph: '🚲', icon: 'sign:🚲', names: 0, name: 'Bici RideBolo', color: '#d81f3a', maxH: 640, list: () => (ctx.bikeshare?.stations || []).map(s => ({ name: s.name, x: s.x, z: s.z, sub: `${s.bikes} bici` })).concat((ctx.bikeshare?.free?.() || []).map(f => ({ name: f.name, x: f.x, z: f.z, sub: `⚡ ${f.battery}% · in giro` }))) },
+  { id: 'bus', name: 'Fermate bus', color: '#1f6f54', ink: '#1a4d3c', icon: 'bus', names: 0, split: 190, level: 2, maxH: 9000, list: () => stops('bus') },
+  { id: 'tram', name: 'Fermate tram', color: '#c8202a', ink: '#8c1a20', icon: 'tram', names: 0, split: 190, level: 1, maxH: 9000, list: () => stops('tram') },
   { id: 'stazioni', name: 'Stazioni', color: '#28527a', ink: '#1e3d5b', icon: 'train', names: 3200, maxH: 9000, list: STAZIONI },
-  { id: 'spacciatori', name: 'Spacciatori', color: '#4f7a28', maxH: 9000, list: () => (ctx.studentlife?.dealers || []).map(d => ({ name: d.name, x: d.x, z: d.z, sub: d.place })) },
+  { id: 'spacciatori', glyph: '🌿', icon: 'sign:🌿', names: 0, name: 'Spacciatori', color: '#4f7a28', maxH: 9000, list: () => (ctx.studentlife?.dealers || []).map(d => ({ name: d.name, x: d.x, z: d.z, sub: d.place })) },
 ];
 const LIST_MAX = 40, plain = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''), esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 export async function add(ctx) {
@@ -103,7 +103,7 @@ export async function add(ctx) {
 @media (max-height: 560px) and (min-width: 641px) { #poi-menu { top: calc(96px + env(safe-area-inset-top)); } #poi-panel { max-height: 34vh; } }`;
   document.head.append(css);
   const CATS = makeCats(ctx);
-  ctx.poi = { cats: CATS, active: new Set(['visitabili', 'luoghi']) };
+  ctx.poi = { cats: CATS, active: new Set(CATS.map(c => c.id)) };      // everything is on the map until one unticks it
   const box = document.createElement('div'); box.id = 'poi-menu';
   box.innerHTML = `<button id="poi-toggle" aria-expanded="false" aria-controls="poi-panel"><span><b style="color:var(--brick)">◎</b> Punti di interesse</span><span class="caret">▾</span></button>
   <div id="poi-panel" hidden></div>`;
@@ -119,7 +119,7 @@ export async function add(ctx) {
   allRow.querySelector('[data-all="0"]').addEventListener('click', () => setAll(false));
   for (const c of CATS) {
     const row = document.createElement('div'); row.className = 'poi-row';
-    row.innerHTML = `<label class="poi-check"><input type="checkbox" ${ctx.poi.active.has(c.id) ? 'checked' : ''} aria-label="${c.name}"><span class="dot" style="background:${c.color}"></span><span>${c.name}</span><em></em></label><button class="poi-more" aria-expanded="false" aria-label="Elenco ${c.name}">▸</button>`;
+    row.innerHTML = `<label class="poi-check"><input type="checkbox" ${ctx.poi.active.has(c.id) ? 'checked' : ''} aria-label="${c.name}">${c.glyph ? `<span class="glyph" aria-hidden="true">${c.glyph}</span>` : `<span class="dot" style="background:${c.color}"></span>`}<span>${c.name}</span><em></em></label><button class="poi-more" aria-expanded="false" aria-label="Elenco ${c.name}">▸</button>`;
     panel.append(row);
     const list = document.createElement('div'); list.className = 'poi-list'; list.hidden = true; panel.append(list);
     const find = document.createElement('input'), out = document.createElement('div'); find.type = 'search'; find.className = 'poi-find'; find.placeholder = 'Cerca…'; find.autocomplete = 'off'; find.setAttribute('aria-label', `Cerca in ${c.name}`); out.className = 'poi-rows'; list.append(find, out);

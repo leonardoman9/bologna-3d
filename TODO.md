@@ -2,6 +2,30 @@
 
 Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/bologna-3d`), quelle `[~]` sono in stage e vanno testate/pubblicate.
 
+## Refactoring del motore (scritto il 24/12 — NON iniziare finché non lo chiede Leonardo)
+
+Obiettivo: modifiche più rapide e meno bug, senza cambiare motore (restano Three.js, Rapier, moduli ES) e **senza cambiare niente di ciò che si vede o si fa giocando**. Ogni passo si pubblica da solo e lascia il gioco funzionante.
+Regole che restano valide: quelle di AGENTS.md/CONTRACT.md (densità e minimi, niente pop, giorno/notte, rompibili, POI/minimappa/telefono, sostanze, braccia, niente pointer lock su Firefox/Zen, Esc, console pulita), risorse locali senza CDN.
+Quando farlo: a nessun agente al lavoro sugli stessi file; un passo alla volta, mai in parallelo sugli stessi moduli.
+
+- [ ] **0. Prove automatiche** (per prime, proteggono tutto il resto). Una cartella `test/` nel repo con un solo comando che lancia: caricamento pulito (console e layer), guida auto/pullman/bus/bici, urto contro muro, palo e veicolo, lasciare e riprendere un mezzo, pugni fino alla morte e rialzata, prendi/lascia/lancia, lancio su pedone e ciclista, entrata a piedi e in veicolo in ogni edificio entrabile, mappa e tempo fermo. Partire dagli script oggi fuori repo (`/private/tmp/bologna-work/phys/`, cartella temporanea: copiarli presto).
+  Fatto quando: il comando dice passa/non passa senza guardare screenshot.
+- [ ] **1. Un solo sistema per ogni cosa** (uno alla volta, ciascuno con la sua prova):
+  - [ ] veicoli: una sola fisica d'urto per auto del giocatore, traffico sbalzato, pullman, bus, moto e bici (oggi `lib/driving.js`, `slide` in `lib/vehicles-ai.js`, `lib/transit-driving.js`, `lib/vehicle-hit.js`);
+  - [ ] colpi e danni: un unico punto «qualcuno/qualcosa è colpito» (chi, forza, direzione, causa) usato da pugni, lanci, veicoli, esplosioni e detriti, per persone, ciclisti, oggetti e vetrine;
+  - [ ] oggetti solidi e rompibili: un'unica registrazione (muri, pali, arredi, colonne) valida per piedi, veicoli e lanci;
+  - [ ] ingressi e scalini: un unico modo di dichiarare una porta/soglia, valido per tutti gli edifici presenti e futuri.
+  Fatto quando: per cambiare un comportamento si tocca un solo file.
+- [ ] **2. Codice leggibile**: spezzare le righe lunghissime e i file troppo grandi (`layers/people.js`, `lib/driving.js`, `layers/transit.js`, `layers/controls.js`), niente commenti a metà riga (ne è già nato un bug), formattazione automatica come solo strumento di sviluppo, commit separati «solo forma».
+  Fatto quando: prove identiche prima e dopo.
+- [ ] **3. Librerie pronte, solo dove conviene** (incluse in `vendor/` con licenza e crediti; prima una prova misurata, poi si decide): `recast-navigation` per far camminare le persone, `three-mesh-bvh` per collisioni e mira precise, modelli e animazioni glTF al posto di quelli costruiti nel codice (legato al lavoro sulla grafica).
+  Fatto quando: per ciascuna c'è un sì/no motivato con fps, memoria e tempo di caricamento.
+
+## Suoni: tante registrazioni vere per tutto ciò che suona (clone r2-suoni)
+
+- [x] **«Scarica tanti suoni con lo stesso criterio, per cose che ci sono già»** (licenze usabili, 4–5 varianti per tipo, niente suoni sintetizzati): 285 nuove registrazioni (CC0, 8 CC BY) per clacson, campanelli, motori, strada, gomme, pioggia, vento, tuoni, fuoco, esplosioni, crolli, passi, porte, monete, accendino, cibo, oggetti, piccioni, folla, casse, musicisti, carillon, coro. Caricamento pigro (`lib/sound-bank.js`). **Da ascoltare a orecchio**: nessuna è stata ascoltata.
+  File: `layers/{audio,buskers,pigeons,sanpetronio,tobacco,controls}.js`, `lib/{sound-bank,engine-two,weather-audio,busker-music,modernissimo-film}.js`, `sounds/`, `CREDITS.md`.
+
 ## Pugni: suoni realistici per materiale e danni ai veicoli (clone r2-pugni, da testare)
 
 - [~] **«I suoni dei pugni più realistici, e diversi a seconda di cosa colpisco»**: registrazioni CC0 da freesound (aria, corpo, muro, pietra, legno, metallo, carrozzeria, vetro, plastica, albero, terra, più quelle dei props per cartone, stoffa, gomma, ceramica); il materiale è quello di ciò che il pugno colpisce davvero (veicoli, arredi, muri e vetrine dal modello disegnato, anche negli interni, dove ora si può tirare pugni). **«I pugni dovrebbero danneggiare i veicoli»**: segno nel punto colpito, pannello che cede poco (mai fuoco), vetri e fari che si crepano e al terzo/secondo colpo si rompono, moto e bici a terra, allarme delle auto vuote, clacson e frenata del conducente che al quarto colpo scende.
@@ -72,7 +96,7 @@ Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/b
 ## Piazza Maggiore viva: quattro bar e musicisti di strada (clone r2-piazza, da testare)
 
 - [~] **Bar veri, con sala percorribile, banco, barista, clienti e dehors** (si ordina al banco o al tavolo, B per consumare): Caffè Vittorio Emanuele (Piazza Maggiore 1), La Torinese (Piazza Re Enzo 1/c), Bidibo (Piazza Maggiore 2/d), Bar Romano (Via de’ Pignattari 1). 56 tavolini, tutto mobile; chi è seduto su una sedia urtata si alza. Nomi e posizioni da OpenStreetMap e siti di recensioni (fonti nel README), **non** da Google Maps; interni, colori, listini e insegne sono inventati. Da confermare che siano aperti e come sono dal vivo.
-- [~] **Musicisti di strada**: fisarmonica (davanti ai Banchi), violino (Nettuno), chitarra e cajón (lato Palazzo Comunale), con pubblico, custodia per le monete (E) e musica originale sintetizzata; si sente solo il più vicino. **Da ascoltare a orecchio.**
+- [~] **Musicisti di strada**: fisarmonica (davanti ai Banchi), violino (Nettuno), chitarra e cajón (lato Palazzo Comunale), con pubblico, custodia per le monete (E) e musica registrata (più brani per strumento, a caso); si sente solo il più vicino. **Da ascoltare a orecchio.**
   Tolti i tre caffè anonimi che `layers/centro.js` metteva in piazza.
   File: `layers/caffe.js`, `lib/caffe-data.js`, `layers/buskers.js`, `lib/busker-music.js`, `lib/busker-spots.js`, `main.js`, `layers/centro.js`, `layers/poimenu.js`, `layers/controls.js`, `layers/food.js`, `lib/food-view.js`, `lib/crowd-nav.js`, `lib/openings.js` (8→16 aperture, come r2-freud), `README.md`, `sounds/CREDITS.txt`.
 
@@ -172,6 +196,8 @@ Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/b
 - [~] **RideBolo e-bike sparse (in stage, da testare)**: 56 e-bike sparse in 26 zone, deterministiche, batteria 10–45%, presa con E/prompt con carica, lasciate dove si vuole o restituite/ricaricate in stazione; app RideBolo (“In giro”), POI e marker mappa (`layers/bikeshare.js`, `layers/traffic.js`, `layers/phone.js`, `lib/phone-map.js`, `layers/poimenu.js`).: trovare e-bike in giro anche fuori dalle stazioni, in punti casuali (marciapiedi, angoli, vicino ai portici), ma con batteria più scarica (es. 10–45%); prelevabili e restituibili come le altre.
 
 ## Personaggi, fisica e animazioni
+
+- [~] **Piazza Verdi viva: giovani, interazione e panico** (in stage su :8160, da pubblicare): gli studenti di Piazza Verdi, Via Zamboni e Via Petroni non sono più script immobili e vecchi. Ora sono persone del crowd normale con look chiaramente giovane/studentesco (`why: 2`, `age: 1`, `student: true`: niente anziani/grigi/impermeabili, vestiti casual e colorati, zaini), formano cerchietti che si girano verso il centro e si alternano a parlare con gesti (`spawnGroup` in `layers/people.js`, stato `chat`), e ci sono anche alcuni camminatori. Artisti di strada e spacciatori sono `reactive`: scappano in caso di panico/pugni/incidenti e poi tornano al loro posto. Aggiornati anche i gruppi notturni (`layers/nightlife.js`: giovani e reattivi). File: `layers/studentlife.js`, `layers/people.js`, `lib/people-look.js`, `layers/nightlife.js`, `CONTRACT.md`.
 
 - [ ] **Sistema fisico e di animazioni migliore** e **personaggi più realistici**: corpi/volti/abiti più curati, proporzioni e movimenti più naturali (camminata, corsa, gesti, reazioni, cadute, salite/discese), fisica più credibile per urti, cadute, veicoli e props.
 
@@ -280,3 +306,8 @@ Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/b
   File: `lib/rooms.js`, `lib/lights.js`, `layers/sky.js`, `layers/salaborsa.js`, `lib/salaborsa-model.js`, `layers/scuderia.js`, `layers/modernissimo.js`, `layers/binari.js`, `layers/tobacco.js`, `layers/freud.js`, `layers/unibostore.js`, `layers/caffe.js`.- [ ] **«G Prendi» fisso, non prende nulla** (visto una volta online su un altro PC, sparito al riavvio): se ricapita, guardare la console (F12). Riproducibile impedendo il caricamento del motore fisico.
 
 - Clacson/campanello tenuti premuti (H o pulsante touch): lib/horn.js (nuovo), lib/driving.js, lib/transit-driving.js, layers/audio.js. Non ascoltato a orecchio.
+
+## 24/12 — bus, pugni, lanci (fatto)
+- Bus: urti e spinte con la stessa fisica dei pullman (`lib/transit-driving.js`, `lib/driving.js`, `layers/transit.js`). Un bus urtato resta fermo dove finisce.
+- Pugni: barcolla e si mette in guardia, cade dopo 3–4 colpi, si rialza, muore a vita finita (`layers/people.js`).
+- Oggetti lanciati: danno anche quelli leggeri; fanno cadere chi è in bici o in moto (`layers/carry.js`).

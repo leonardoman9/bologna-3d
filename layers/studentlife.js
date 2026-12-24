@@ -28,13 +28,14 @@ export async function add(ctx) {
 @media (max-width: 640px) { #dealer-panel { padding: 12px 12px 10px; } }`;
   document.head.append(css);
   const panel = document.createElement('div'); panel.id = 'dealer-panel'; panel.hidden = true; document.body.append(panel);
-  const dealers = [], spawned = [], artists = [];
+  const dealers = [], spawned = [], artists = []; let local = [];
+  const STUDENT = { why: 2, age: 1, student: true };      // university quarter: young people, clearly students
   const S = () => ctx.tobacco?.state;
   const money = () => { const m = S()?.money ?? Infinity; return Number.isFinite(m) ? '€' + m.toFixed(2).replace('.', ',') : '∞'; };
   const persist = () => { const st = S(); if (!st) return; try { if (ctx.tobacco?.save) ctx.tobacco.save(); else localStorage.setItem('bologna-smoke', JSON.stringify({ ...st, money: Number.isFinite(st.money) ? st.money : 50 })); } catch {} ctx.tobacco?.refreshHud?.(); };
  
   const freeNear = (x, z, r = .4, max = 7) => { for (let d = 0; d <= max; d += .8) for (let k = 0; k < (d ? 8 : 1); k++) { const a = k * Math.PI / 4 + x * .03 + z * .017, px = x + Math.cos(a) * d, pz = z + Math.sin(a) * d; if (!geo.free(px, pz, r) || tracks.blocked(px, pz, .6) || (ctx.people?.nav?.road(px, pz) ?? 9) < .35) continue; if (spawned.some(q => Math.hypot(q[0] - px, q[1] - pz) < .95)) continue; return [px, pz]; } return null; };
-  const person = (x, z, yaw, seed, pose) => { if (!ctx.people?.spawn) return null; const f = freeNear(x, z, .32); if (!f) return null; const h = ctx.people.spawn({ x: f[0], z: f[1], yaw, seed }); if (!h) return null; if (pose) h.setPose?.(pose); spawned.push(f); return h; };
+  const person = (x, z, yaw, seed, pose, extra = {}) => { if (!ctx.people?.spawn) return null; const f = freeNear(x, z, .32); if (!f) return null; const h = ctx.people.spawn({ x: f[0], z: f[1], yaw, seed, ...STUDENT, reactive: true, ...extra }); if (!h) return null; if (pose) h.setPose?.(pose); spawned.push(f); return h; };
   const prop = (m) => { m.receiveShadow = true; scene.add(m); return m; };
   const lam = c => new THREE.MeshLambertMaterial({ color: c });
   const box = (w, h, d, x, y, z, c, ry = 0) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), lam(c)); m.position.set(x, y, z); m.rotation.y = ry; return prop(m); };
@@ -116,28 +117,33 @@ export async function add(ctx) {
   let dAct = dealerAct;
   ctx.actions.push(() => { if (ctx.driver || ctx.mode !== 'walk' || !panel.hidden) return null; const P = ctx.player; let best = null, bd = 3.3; for (const d of dealers) { const e = Math.hypot(d.x - P.x, d.z - P.z); if (e < bd) { bd = e; best = d; } } if (!best) { dealerAct.d = null; return null; } dealerAct.d = best; dealerAct.dist = bd * .5; dealerAct.label = `Compra da ${best.name}`; return dealerAct; });
 
+  const spots = [];
+  const addSpots = (pts, count, seed0) => { for (let i = 0; i < count; i++) { const t = ((i + .5) / count) * (pts.length - 1), k = Math.min(pts.length - 2, Math.floor(t)), u = t - k, x = pts[k][0] + (pts[k + 1][0] - pts[k][0]) * u, z = pts[k][1] + (pts[k + 1][1] - pts[k][1]) * u; spots.push({ x, z, size: 3 + ((i + Math.round(seed0)) % 2), seed: seed0 + i * .37, kind: 'group' }); } };
+  addSpots(ZAMBONI, 4, 2.1); addSpots(PETRONI, 4, 7.3); addSpots(PIAZZA.slice(0, 5), 5, 11.7);
+  for (let i = 0; i < 4; i++) { const pts = i < 2 ? ZAMBONI : PETRONI, k = Math.min(pts.length - 2, Math.floor((i % 2 ? .68 : .28) * (pts.length - 1))), x = (pts[k][0] + pts[k + 1][0]) / 2, z = (pts[k][1] + pts[k + 1][1]) / 2; spots.push({ x, z, seed: 20 + i * 1.3, kind: 'walk' }); }
+  let spotI = 0;
+  function seedSpot() { if (!spots.length || !ctx.people?.spawnGroup) return; const sp = spots[spotI++ % spots.length]; let f = null; for (let k = 0; k < 5 && !f; k++) { const ox = k ? (Math.random() - .5) * 3 : 0, oz = k ? (Math.random() - .5) * 3 : 0; f = freeNear(sp.x + ox, sp.z + oz, .42, 4); } if (!f) return;
+    if (sp.kind === 'walk') { const h = ctx.people.spawn({ x: f[0], z: f[1], yaw: .4, seed: sp.seed, ...STUDENT, crowd: true }); if (h) { local.push(h); spawned.push(f); } }
+    else { const hs = ctx.people.spawnGroup({ x: f[0], z: f[1], seed: sp.seed, size: sp.size, ...STUDENT }); if (hs?.length) { local.push(...hs); spawned.push(f); } } }
   async function init() {
     await Promise.all([...ZAMBONI, ...PETRONI, ...PIAZZA].map(([x, z]) => ctx.tiles.ensure(x, z, 50).catch(() => {})));
     // ---- dealers
     for (const [name, x, z, place] of DEALERS) dealers.push({ name, place, x, z, h: null, ready: false });
-    // ---- students along the three student streets, in groups
-    const groups = (pts, count, seed0) => { for (let i = 0; i < count; i++) { const t = ((i + .5) / count) * (pts.length - 1), k = Math.min(pts.length - 2, Math.floor(t)), u = t - k, x = pts[k][0] + (pts[k + 1][0] - pts[k][0]) * u, z = pts[k][1] + (pts[k + 1][1] - pts[k][1]) * u; const side = i % 3 === 0 ? 2.1 : i % 3 === 1 ? -2.0 : .5; const dx = pts[k + 1][0] - pts[k][0], dz = pts[k + 1][1] - pts[k][1], L = Math.hypot(dx, dz) || 1; const tx = x - dz / L * side, tz = z + dx / L * side; const f = freeNear(tx, tz, .3, 3.5); if (!f) continue; const h = ctx.people.spawn({ x: f[0], z: f[1], yaw: Math.atan2(dx, dz) + (i % 2 ? Math.PI : 0) + (i % 4 - 1.5) * .5, seed: seed0 + i * .37 }); if (h) spawned.push(f); } };
-    groups(ZAMBONI, 20, 2.1); groups(PETRONI, 16, 7.3); groups(PIAZZA.slice(0, 5), 12, 11.7);
-    // ---- a few students walking up and down the streets
-    const walkLoop = (h, pts) => { if (!h) return; (async () => { let i = Math.floor(Math.random() * pts.length); for (;;) { if (!h.alive) return; i = (i + 1 + Math.floor(Math.random() * 2)) % pts.length; const p = pts[i], f = freeNear(p[0] + (Math.random() - .5) * 3, p[1] + (Math.random() - .5) * 3, .32, 4); if (f) { try { await h.walkTo(f[0], f[1]); } catch {} } await new Promise(r => setTimeout(r, 1500 + Math.random() * 5000)); } })(); };
-    for (let i = 0; i < 4; i++) { const pts = i < 2 ? ZAMBONI : PETRONI, s0 = pts[Math.floor(Math.random() * 2)], s1 = pts[pts.length - 1 - Math.floor(Math.random() * 2)], h = person((s0[0] + s1[0]) / 2, (s0[1] + s1[1]) / 2, .4, 20 + i * 1.3); walkLoop(h, pts); }
-    // ---- street artists in Piazza Verdi
+    // ---- young students around Piazza Verdi, Via Zamboni and Via Petroni: little talking circles and some walkers.
+    // They are ordinary crowd people (young look, talking gestures, turn-taking, flee when there is danger); they are seeded
+    // when the player is in the university quarter and the normal crowd system takes over when they drift away.
+    // ---- street artists in Piazza Verdi (they too react to danger and go back to their spot afterwards)
     for (const [fn, ax, az] of [[busker, 599, -258], [easel, 588, -253], [bongos, 608, -259], [busker, 620, -266]]) { const f = freeNear(ax, az, .4, 6); if (!f) continue; fn(f[0], f[1], .6 + ax * .03); artists.push([f[0], f[1]]); }
-    // ---- hippies / fricchettoni hanging around the square
-    for (let i = 0; i < 6; i++) { const a = PIAZZA[i % PIAZZA.length], f = freeNear(a[0] + (i % 2 ? 2.2 : -2.2), a[1] + (i % 3 - 1) * 1.8, .34, 4); if (!f) continue; const h = ctx.people.spawn({ x: f[0], z: f[1], yaw: i * 1.3, seed: 40 + i * .9 }); if (h) { h.setPose?.('stand'); spawned.push(f); } }
-    ctx.studentlife = { dealers, artists, get spawned() { return spawned.length; }, openDealer };
+    ctx.studentlife = { dealers, artists, get spawned() { return spawned.length; }, get local() { return local.filter(h => h.alive && !h.person?.dead).length; }, openDealer };
   }
   setTimeout(() => init().catch(e => console.warn('studentlife:', e.message)), 1600);
   // dealers come out when the player gets near and stand by the nearest wall, clear of the traffic
   const wall = (x, z) => { let best = null, bs = 1e9; for (let r = 0; r <= 26; r += 1.6) for (let k = 0; k < (r ? 14 : 1); k++) { const a = k*Math.PI/7 + r, px = x+Math.cos(a)*r, pz = z+Math.sin(a)*r; if (!geo.free(px, pz, .42) || geo.inBuilding?.(px, pz) || tracks.blocked(px, pz, .6) || (ctx.people?.nav?.road(px, pz) ?? 9) < .5) continue; let w = 9; for (let j = 0; j < 8 && w > 8; j++) { const b = j*Math.PI/4; if (!geo.free(px+Math.cos(b)*1.1, pz+Math.sin(b)*1.1, .2)) w = 0; } const s = r + w*2.5; if (s < bs) { bs = s; best = [px, pz]; } } return best; };
   let tick = 0, busy = false;
   return dt => { if ((tick -= dt) > 0 || !dealers.length || busy) return; tick = .5; const P = ctx.player, walk = ctx.mode === 'walk' || ctx.driver;
+    // seed the student crowd when the player comes into the university quarter; the crowd system drops them when leaving
+    if (walk && Math.hypot(P.x - 590, P.z + 250) < 140) { local = local.filter(h => h.alive); for (let k = 0; k < 6 && local.filter(h => h.alive && !h.person?.dead).length < 46; k++) seedSpot(); }
     for (const d of dealers) { const e = Math.hypot(d.x-P.x, d.z-P.z); if (d.h && (e > 120 || !walk)) { d.h.remove?.(); d.h = null; } if (d.h || !walk || e > 95) continue;
       if (!d.ready) { busy = true; ctx.tiles.ensure(d.x, d.z, 40).catch(() => {}).then(() => { const f = wall(d.x, d.z); if (f) [d.x, d.z] = f; d.ready = true; busy = false; }); return; }
-      const h = ctx.people?.spawn?.({ x: d.x, z: d.z, yaw: Math.atan2(d.x-P.x, d.z-P.z), seed: d.name.length*.17 + d.x*.01 }); if (h) { h.setPose?.('phone'); d.h = h; } } };
+      const h = ctx.people?.spawn?.({ x: d.x, z: d.z, yaw: Math.atan2(d.x-P.x, d.z-P.z), seed: d.name.length*.17 + d.x*.01, ...STUDENT, reactive: true }); if (h) { h.setPose?.('phone'); d.h = h; } } };
 }
