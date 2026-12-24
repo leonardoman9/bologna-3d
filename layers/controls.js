@@ -23,6 +23,7 @@ export async function add(ctx) {
     <button type="button" data-help="bag"><kbd>I</kbd><span>Inventario</span></button>
     <button type="button" data-help="phone"><kbd>P</kbd><span>Telefono</span></button>
     <button type="button" data-help="photo"><kbd>K</kbd><span>Foto</span></button>
+    <button type="button" data-help="map"><kbd>M</kbd><span>Mappa</span></button>
   </aside>
   <div id="stick" hidden><i></i></div><div id="dot" hidden></div><p id="hint" role="status" hidden></p><p id="act" hidden></p><button id="punch" hidden>Punch</button>
   <div id="pin" hidden><button id="here">Walk here</button><i></i></div>`;
@@ -289,6 +290,7 @@ export async function add(ctx) {
     if (b.dataset.help === 'bag') { ctx.tobacco?.openInv?.(); return; }
     if (b.dataset.help === 'phone') { ctx.phone?.open?.(); return; }
     if (b.dataset.help === 'photo') { togglePhoto(); return; }
+    if (b.dataset.help === 'map') { toggleMap(); return; }
     else if (e.detail) cv.focus({ preventScroll: true }); });
   // ---- menu behaviour: live time slider, sound, graphics quality, modes and places
   function syncTime() {
