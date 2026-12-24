@@ -4,6 +4,7 @@
 //
 // Below ground there is no city: while you are inside, this layer drives the walker itself (ctx.driver) on its own
 // floors, one above the other (stalls under the gallery), so nothing else in the city has to know about depth.
+// Chairs, tables, stools and the like are separate objects handed to lib/indoor.js, which makes them loose.
 // Everything here is in local metres: u along the hall towards the screen (about east), w towards the south, y up.
 import * as THREE from 'three';
 import { art } from '../lib/modernissimo-art.js';
@@ -11,7 +12,8 @@ import { Bake, seatGeometry } from '../lib/modernissimo-kit.js';
 import { makeFilm } from '../lib/modernissimo-film.js';
 import { addGround, portalDepthReset } from '../lib/interior.js';
 import { closed } from '../lib/places-common.js';
-import { cinemaProps, CINEMA_TABLES } from '../lib/indoor-places.js';
+import { cinemaPeople } from '../lib/modernissimo-people.js';
+import { registerProp } from '../lib/indoor.js';
 
 export const PLACE = [63, -63];                       // canopy centre, in the middle of Piazza Re Enzo
 const PHI = .19, CP = Math.cos(PHI), SP = Math.sin(PHI);   // the street grid of Palazzo Ronzani
@@ -33,10 +35,10 @@ const AREAS = [
 // ---- furniture in the way: [u0, u1, w0, w1, level]
 const BLOCKS = [
   [39.7, 54, -3.1, 7.1, LOW], [37.5, 41, -3.2, 7.2, MID], [42.6, 54.6, -5.5, -4.6, MID], [42.6, 54.6, 8.6, 9.5, MID],
-  [54.3, 56, -5.9, -3.9, LOW], [15, 25, -8.5, -7.3, MID], [34.6, 35.6, -3.6, 1.6, MID],
+  [15, 25, -8.5, -7.3, MID], [34.6, 35.6, -3.6, 1.6, MID],
   ...[41.9, 49, 56].flatMap(u => [-4.6, 8.6].map(w => [u - .3, u + .3, w - .3, w + .3, LOW])),
 ];
-const TABLES = CINEMA_TABLES;      // loose, like the chairs and stools: lib/indoor.js
+const TABLES = [[18, -4.7], [21.5, -4.7], [25, -4.7]];
 const yOf = (a, u, w) => typeof a[4] === 'function' ? a[4](u, w) : a[4];
 function floorAt(u, w, near) {
   let best = null;
@@ -62,7 +64,7 @@ export async function add(ctx) {
   const basic = o => new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, fog: false, toneMapped: false, ...o });
   const dimmed = [];                                    // hall materials that go dark during the show: [material, how far]
   const maker = (dim) => (key, map) => {
-    const kind = key.split(':')[0], cut = ['rail', 'cinema'].includes(kind);
+    const kind = key.split(':')[0], cut = ['rail', 'cinema', 'pathe'].includes(kind);
     const m = basic({ map, ...(cut ? { alphaTest: .4 } : {}) }); if (dim && !key.endsWith(':lit')) dimmed.push([m, key.endsWith(':lamp') ? .12 : .24]); else if (dim) dimmed.push([m, .5]); return m;
   };
   const put = (B, g, dim = false) => { for (const m of B.meshes(H0, maker(dim))) { m.renderOrder = 812; m.updateMatrix(); g.add(m); } };
@@ -83,19 +85,28 @@ export async function add(ctx) {
       B.quad('plain', P(a), P(b), sq(b), sq(a), { ...red, su: 1, sv: 1 }); B.quad('plain', Q(a, 0), Q(b, 0), Q(b, .5), Q(a, .5), { col: '#a80c22', n: [0, -Math.sin(a), -Math.cos(a)], su: 1, sv: 1 });
       B.quad('plain', [.5, H[1], H[0]], Q(a, .5), Q(b, .5), [.5, H[1], H[0]], { col: '#3a3432', glow: true, su: 1, sv: 1 }); }
     // handrails, and the bulbs hanging along the red wall
-    for (const u of [-2.78, -.14]) { B.rod('plain', [u, .95, 5.5], [u, MID + .95, -4.5], .03, { col: '#6b5560' }); for (let k = 0; k <= 5; k++) B.rod('plain', [u, stairY(u, 5.5 - k * 2), 5.5 - k * 2], [u, stairY(u, 5.5 - k * 2) + .95, 5.5 - k * 2], .02, { col: '#6b5560' }); }
+    for (const u of [-2.8, -.12]) B.rod('plain', [u, .89, 5.5], [u, MID + .89, -4.5], .012, { col: '#fff1d0', glow: true });
+    for (const u of [-2.78, -.14]) { B.rod('plain', [u, .95, 5.5], [u, MID + .95, -4.5], .042, { col: '#7a3f22' }); for (let k = 0; k <= 5; k++) B.rod('plain', [u, stairY(u, 5.5 - k * 2), 5.5 - k * 2], [u, stairY(u, 5.5 - k * 2) + .95, 5.5 - k * 2], .02, { col: '#6b5560' }); }
     for (let k = 0; k < 14; k++) { const w = 4.8 - k * .66, y = stairY(0, w) + 2.5; if (y > -.1) continue; B.rod('plain', [-.22, -.05, w], [-.22, y, w], .006, { col: '#222222' }); B.turn('plain', -.22, w, [[0, y - .13], [.055, y - .07], [.035, y], [0, y + .02]], { col: '#fff2c8', glow: true, n: 6 }); }
-    // landing and corridor: mosaic floor, dark ceiling, backlit posters
-    B.flat('mosaic', -2.9, 13.2, -7, -4.5, MID, true, { k: 2.5, col: '#efe6d4' });
-    B.flat('plain', -2.9, 13.2, -7, -4.45, -2.9, false, { col: '#37322f' });
-    B.wall('plaster', -2.9, -7, 13.2, -7, MID, -2.9, { col: '#d9c19a' });
-    B.wall('plaster', 13.2, -4.5, 0, -4.5, MID, -2.9, { col: '#d9c19a' });
+    // landing and corridor, after the photographs: cream terrazzo with rectangles of terracotta Greek key, tan ceiling
+    // panels, posters lit from inside deep wooden frames that glow on the wall around them
+    for (let a = -2.9; a < 13.1; a += 3.22) B.quad('mosaic', [a, MID, -4.5], [a + 3.22, MID, -4.5], [a + 3.22, MID, -7], [a, MID, -7], { n: [0, 1, 0], uv: [0, 0, 1, 1], su: 3, sv: 3 });
+    B.flat('tiles', -2.9, 13.2, -7, -4.45, -2.9, false, { k: 1.2 });
+    const cream = '#e8d6b6';
+    B.wall('plaster', -2.9, -7, 13.2, -7, MID, -2.9, { col: cream });
+    B.wall('plaster', 13.2, -4.5, 0, -4.5, MID, -2.9, { col: cream });
+    for (const [w, n] of [[-6.985, 1], [-4.515, -1]]) B.box('plain', n > 0 ? -2.9 : 0, 13.2, MID, MID + .09, w - .012, w + .012, { col: '#d9d0bc' });
     B.quad('plaster', [0, -2.9, -4.5], [-2.9, -2.9, -4.5], [-2.9, TOP * 0, -4.5], [0, 0, -4.5], { n: [0, 0, -1], col: '#2d2b2c' });   // head of the stair well
     B.quad('cinema', [-2.2, -2.3, -4.47], [-.7, -2.3, -4.47], [-.7, -1.92, -4.47], [-2.2, -1.92, -4.47], { uv: [0, 0, 1, 1], glow: true, su: 1, sv: 1 });
-    const poster = (u, w, i, face) => { const q = .25 * i; B.box('plain', u - .66, u + .66, MID + .62, MID + 2.62, w - .05, w + .05, { col: '#3a2a1c' });
-      B.quad('posters:lit', [u - .58 * face, MID + .7, w + .06 * face], [u + .58 * face, MID + .7, w + .06 * face], [u + .58 * face, MID + 2.54, w + .06 * face], [u - .58 * face, MID + 2.54, w + .06 * face], { uv: [q, 0, q + .25, 1], glow: true, su: 1, sv: 1 });
-      for (const y of [MID + .58, MID + 2.64]) B.box('plain', u - .66, u + .66, y, y + .03, w + .06 * face - .02, w + .06 * face + .02, { col: '#ffd48a', glow: true }); };
-    poster(3.2, -6.93, 0, 1); poster(6.6, -6.93, 1, 1); poster(10, -6.93, 2, 1); poster(8.3, -4.57, 3, -1); poster(11.4, -4.57, 0, -1);
+    const poster = (u, w, i, face) => { const q = .25 * i, y0 = MID + .55, y1 = MID + 2.65, o = [u - .78, u + .78, y0, y1], g = [u - .6, u + .6, y0 + .17, y1 - .17], d = .13 * face;
+      // the halo on the wall, then the four bevelled sides of the frame
+      for (const [a, b, c, e] of [[o[0] - .07, o[1] + .07, o[2] - .07, o[2]], [o[0] - .07, o[1] + .07, o[3], o[3] + .07], [o[0] - .07, o[0], o[2], o[3]], [o[1], o[1] + .07, o[2], o[3]]]) B.quad('plain', [a, c, w + .012 * face], [b, c, w + .012 * face], [b, e, w + .012 * face], [a, e, w + .012 * face], { col: '#ffd690', glow: true, su: 1, sv: 1 });
+      const F = (x, y) => [x, y, w + d], G = (x, y) => [x, y, w + .02 * face];
+      const O = [[o[0], o[2]], [o[1], o[2]], [o[1], o[3]], [o[0], o[3]]], I = [[g[0], g[2]], [g[1], g[2]], [g[1], g[3]], [g[0], g[3]]];
+      for (let k = 0; k < 4; k++) { const j = (k + 1) % 4; B.quad('plain', F(...O[k]), F(...O[j]), G(...I[j]), G(...I[k]), { n: [0, 0, face], col: ['#8a5a30', '#9d6a39', '#b07c46', '#96632f'][k], glow: true, su: 1, sv: 1 });
+        B.quad('plain', [...O[k], w], [...O[j], w], F(...O[j]), F(...O[k]), { col: '#6a4526', su: 1, sv: 1 }); }
+      B.quad('posters:lit', [u - .6 * face, g[2], w + .022 * face], [u + .6 * face, g[2], w + .022 * face], [u + .6 * face, g[3], w + .022 * face], [u - .6 * face, g[3], w + .022 * face], { uv: [q, 0, q + .25, 1], glow: true, su: 1, sv: 1 }); };
+    poster(3.2, -6.99, 0, 1); poster(6.6, -6.99, 1, 1); poster(10, -6.99, 2, 1); poster(8.3, -4.51, 3, -1); poster(11.4, -4.51, 0, -1);
     B.box('plain', 13.15, 13.19, -3.62, -2.9, -6.7, -4.8, { col: '#1c1a19' });
     for (const [at, a, b] of [[13.14, -6.6, -4.9], [13.2, -4.9, -6.6]]) B.quad('cinema', [at, -3.55, a], [at, -3.55, b], [at, -3.05, b], [at, -3.05, a], { uv: [0, 0, 1, 1], glow: true, su: 1, sv: 1 });
     put(B, stairG);
@@ -105,7 +116,7 @@ export async function add(ctx) {
   const barG = group('bar');
   {
     const B = new Bake(T, [[16, -3.4, -6, .7, 3], [20, -3.4, -6, .7, 3], [24, -3.4, -6, .7, 3]], .5);
-    B.flat('checker', 13.2, 27, -8.5, -4, MID, true, { k: 2.2 });
+    B.flat('checker', 13.2, 27, -8.5, -4, MID, true, { k: 3.6 });
     // the mirrored panels of the ceiling, two slopes meeting in the middle
     for (let k = 0; k < 10; k++) { const a = 13.2 + k * 1.38, c = ['#4a4744', '#77716a', '#59544e'][k % 3];
       B.quad('plain', [a, -2.7, -8.5], [a + 1.3, -2.7, -8.5], [a + 1.3, -3.05, -6.25], [a, -3.05, -6.25], { col: c, n: [0, -1, 0], su: 1, sv: 2 });
@@ -115,13 +126,33 @@ export async function add(ctx) {
     B.wall('plaster', 13.2, -8.5, 27, -8.5, MID, -2.68, { col: '#8d8478' }); B.wall('plaster', 27, -4, 13.2, -4, MID, -2.68, { col: '#ece6da' });
     B.wall('plaster', 13.2, -7, 13.2, -8.5, MID, -2.68, { col: '#ece6da' }); B.wall('plaster', 13.2, -4, 13.2, -4.5, MID, -2.68, { col: '#ece6da' });
     B.wall('plaster', 13.2, -4.5, 13.2, -7, -3, -2.68, { col: '#37322f' });
-    // counter with a rounded wooden top, stools, shelves of bottles
-    B.box('concrete', 15, 25, MID, MID + 1.05, -7.75, -7.35, { col: '#5d6066' }); B.box('wood', 14.9, 25.1, MID + 1.05, MID + 1.13, -7.85, -7.22, { col: '#d6a266' });
-    B.rod('plain', [15, MID + .22, -7.2], [25, MID + .22, -7.2], .035, { col: '#b9bcc0' });
-    for (let u = 15.8; u < 24.6; u += 1.25) { B.turn('plain', u, -6.85, [[.19, MID + .76], [.19, MID + .82], [0, MID + .83]], { col: '#b98a5a', n: 9 }); for (const [a, b] of [[-.16, -.16], [.16, -.16], [-.16, .16], [.16, .16]]) B.rod('plain', [u + a, MID, -6.85 + b], [u + a * .6, MID + .76, -6.85 + b * .6], .018, { col: '#8d8f92' }); }
-    B.quad('bottles:lit', [15.2, MID + 1.35, -8.46], [24.8, MID + 1.35, -8.46], [24.8, MID + 2.75, -8.46], [15.2, MID + 2.75, -8.46], { uv: [0, 0, 2, 1], glow: true });
-    for (const [u, w] of TABLES) { B.turn('wood', u, w, [[0, MID + .74], [.36, MID + .74], [.36, MID + .78], [0, MID + .78]], { col: '#f0c88e', n: 12 }); B.rod('plain', [u, MID, w], [u, MID + .74, w], .03, { col: '#3a3836' }); B.turn('plain', u, w, [[.22, MID], [.02, MID + .05]], { col: '#3a3836' });
-      for (const s of [-1, 1]) chair(B, u + s * .66, w, MID, s < 0 ? 0 : Math.PI, '#d9b179'); }
+    // the dark beams that cross the mirrors on the slant
+    for (let a = 13.4; a < 25.5; a += 2.7) { B.rod('plain', [a, -2.74, -8.45], [a + .75, -3.1, -6.25], .09, { col: '#161514' }); B.rod('plain', [a + .75, -3.1, -6.25], [a + 1.5, -2.74, -4.05], .09, { col: '#161514' }); }
+    // the counter: patchwork front, rounded wooden top, light under the foot, the foot rail
+    B.box('concrete', 15, 25, MID + .1, MID + 1.05, -7.75, -7.37, { col: '#55575d' });
+    B.quad('patch', [15, MID + .1, -7.36], [25, MID + .1, -7.36], [25, MID + 1.05, -7.36], [15, MID + 1.05, -7.36], { uv: [0, 0, 2.6, 1], n: [0, 0, 1], su: 8, sv: 2 });
+    B.box('plain', 15.05, 24.95, MID + .02, MID + .09, -7.55, -7.4, { col: '#fff0cc', glow: true });
+    B.box('wood', 14.9, 25.1, MID + 1.05, MID + 1.13, -7.85, -7.28, { col: '#d6a266' }); B.rod('wood', [14.9, MID + 1.09, -7.27], [25.1, MID + 1.09, -7.27], .05, { col: '#d6a266' });
+    B.rod('plain', [15, MID + .24, -7.2], [25, MID + .24, -7.2], .028, { col: '#b9bcc0' });
+    // the wall behind: two black shelves of bottles, glasses, the coffee machine, the till, pastries under glass
+    B.quad('bottles:lit', [16.6, MID + 1.45, -8.46], [23.4, MID + 1.45, -8.46], [23.4, MID + 2.75, -8.46], [16.6, MID + 2.75, -8.46], { uv: [0, 0, 1.5, 1], glow: true });
+    for (const y of [MID + 1.45, MID + 2.09]) B.box('plain', 16.55, 23.45, y, y + .05, -8.49, -8.3, { col: '#121011' });
+    B.box('concrete', 15, 25, MID, MID + .92, -8.5, -8.2, { col: '#3b3c40' });
+    B.box('plain', 16.1, 17.1, MID + .92, MID + 1.36, -8.45, -8.12, { col: '#c6c9cd' }); B.box('plain', 16.15, 17.05, MID + 1.36, MID + 1.42, -8.4, -8.16, { col: '#35353a' });
+    for (const u of [16.35, 16.85]) B.rod('plain', [u, MID + 1.12, -8.1], [u, MID + 1.0, -8.04], .022, { col: '#1d1d20' });
+    for (let k = 0; k < 9; k++) B.turn('plain', 18 + k * .14, -8.3, [[.04, MID + .92], [.052, MID + 1.02], [0, MID + 1.02]], { col: '#f2efe8', n: 8 });
+    B.box('plain', 23.7, 24.25, MID + 1.13, MID + 1.36, -7.75, -7.45, { col: '#232326' }); B.quad('plain', [23.76, MID + 1.2, -7.755], [24.19, MID + 1.2, -7.755], [24.19, MID + 1.33, -7.755], [23.76, MID + 1.33, -7.755], { col: '#9fd8ff', glow: true, n: [0, 0, -1], su: 1, sv: 1 });
+    for (let k = 0; k < 6; k++) B.turn('wood', 20.3 + k * .17, -7.55, [[.07, MID + 1.13], [.06, MID + 1.18], [0, MID + 1.2]], { col: ['#e0a45a', '#c88a3e', '#e8bb70'][k % 3], n: 7 });
+    for (const [a, b] of [[20.18, -7.7], [21.3, -7.7], [20.18, -7.4], [21.3, -7.4]]) B.rod('plain', [a, MID + 1.13, b], [a, MID + 1.4, b], .006, { col: '#d8dde2' });
+    B.box('plain', 20.18, 21.3, MID + 1.39, MID + 1.4, -7.7, -7.4, { col: '#e8f0f4' });
+    // glasses hanging from a rail over the counter
+    B.rod('plain', [17, -3.62, -7.5], [23, -3.62, -7.5], .012, { col: '#b9bcc0' }); for (const u of [17, 20, 23]) B.rod('plain', [u, -2.72, -7.5], [u, -3.62, -7.5], .008, { col: '#77787c' });
+    for (let u = 17.2; u < 23; u += .19) B.turn('plain', u, -7.5, [[0, -3.63], [.008, -3.72], [.045, -3.78], [.04, -3.84]], { col: '#cfe2ea', n: 6 });
+    // the yellow bubble of the Caffè Pathé behind the counter and at the entrance of the bar
+    B.quad('pathe', [23.55, MID + 1.55, -8.47], [24.9, MID + 1.55, -8.47], [24.9, MID + 2.39, -8.47], [23.55, MID + 2.39, -8.47], { uv: [0, 0, 1, 1], glow: true, n: [0, 0, 1], su: 1, sv: 1 });
+    B.quad('pathe', [13.45, MID + 1.3, -8.47], [15.9, MID + 1.3, -8.47], [15.9, MID + 2.83, -8.47], [13.45, MID + 2.83, -8.47], { uv: [0, 0, 1, 1], glow: true, n: [0, 0, 1], su: 1, sv: 1 });
+    // a shelf along the other wall, under the lit posters
+    B.box('wood', 15.5, 25.5, MID + 1.08, MID + 1.13, -4.22, -4.01, { col: '#c89060' });
     for (const [u, i] of [[16.5, 1], [19.6, 2], [23, 0]]) { B.box('plain', u - 1.05, u + 1.05, MID + 1.35, MID + 2.45, -4.04, -4.01, { col: '#fff0cc', glow: true });
       for (const d of [-.5, .5]) { const q = ((i + (d > 0 ? 1 : 0)) % 4) / 4; B.quad('posters:lit', [u + d + .36, MID + 1.42, -4.05], [u + d - .36, MID + 1.42, -4.05], [u + d - .36, MID + 2.38, -4.05], [u + d + .36, MID + 2.38, -4.05], { uv: [q, 0, q + .25, 1], glow: true, su: 1, sv: 1 }); } }
     B.box('plain', 15.5, 25.5, -3.48, -3.44, -4.04, -4.01, { col: '#ffe2b0', glow: true });
@@ -174,9 +205,7 @@ export async function add(ctx) {
     B.quad('plain', [29.7, MID + .55, -8.92], [31.1, MID + .55, -8.92], [31.1, -2.8, -8.92], [29.7, -2.8, -8.92], { col: '#8d7a66', glow: true, su: 1, sv: 1 });
     B.quad('plain', [29.85, MID + .55, -8.91], [30.25, MID + .55, -8.91], [30.9, -2.8, -8.91], [30.5, -2.8, -8.91], { col: '#b6a288', glow: true, su: 1, sv: 1 });
     for (const [u, i] of [[32.4, 2], [34.1, 1]]) { B.box('plain', u - .68, u + .68, MID + 1.0, MID + 3.0, -9, -8.95, { col: '#efe8d8' }); B.quad('posters', [u - .6, MID + 1.08, -8.93], [u + .6, MID + 1.08, -8.93], [u + .6, MID + 2.92, -8.93], [u - .6, MID + 2.92, -8.93], { uv: [i / 4, 0, i / 4 + .25, 1], su: 1, sv: 1 }); }
-    // the black chairs and little tables, and the giant footprints on the carpet
-    for (const [u, w, yaw] of [[31.2, -4.5, 0], [31.2, -2.5, .2], [32.9, -4.4, Math.PI], [32.9, -3.3, Math.PI], [32.9, -2.2, Math.PI]]) chair(B, u, w, MID, yaw, '#17120f', true);
-    for (const [u, w] of [[32.05, -3.9], [32.05, -2.6]]) { B.box('wood', u - .28, u + .28, MID + .62, MID + .67, w - .3, w + .3, { col: '#b0522c' }); for (const [a, b] of [[-.22, -.24], [.22, -.24], [-.22, .24], [.22, .24]]) B.rod('plain', [u + a, MID, w + b], [u + a, MID + .62, w + b], .02, { col: '#4a1c10' }); }
+    // the giant footprints on the carpet
     const foot = (u, w, side) => { const oval = (cu, cw, a, b) => { for (let i = 0; i < 10; i++) { const p = i / 10 * 6.283, q = (i + 1) / 10 * 6.283; B.quad('plain', [cu, MID + .006, cw], [cu + Math.cos(p) * a, MID + .006, cw + Math.sin(p) * b], [cu + Math.cos(q) * a, MID + .006, cw + Math.sin(q) * b], [cu, MID + .006, cw], { n: [0, 1, 0], col: '#1a0b0c', su: 1, sv: 1 }); } };
       oval(u, w, .34, .19); for (let i = 0; i < 4; i++) oval(u + .44 - Math.abs(i - 1) * .04, w + side * (.17 - i * .11), .07, .05); };
     foot(28.6, -3.6, 1); foot(29.7, -2.8, -1);
@@ -245,12 +274,14 @@ export async function add(ctx) {
     for (const u of [41.9, 56]) arch([u, -4.4], [u, 8.4], 1.55, -3);
     for (const w of [-4.6, 8.6]) { arch([42.2, w], [48.7, w], 1.4, -3); arch([49.3, w], [55.7, w], 1.4, -3); arch([36.2, w], [41.6, w], 1.4, -3); }
     for (const u of [41.9, 49, 56]) for (const w of [-4.6, 8.6]) B.box('plaster', u - .2, u + .2, -3, TOP, w - .2, w + .2, { col: '#e8c98e' });
-    // the octagonal lamps on their thin rods, strung with red beads
-    for (const [u, w] of lampsAt) { const y = -2.15;
-      B.turn('plain', u, w, [[.5, TOP - .02], [.42, TOP - .1], [0, TOP - .11]], { col: gold, n: 8 });
-      for (const [a, b] of [[-.28, 0], [.28, 0], [0, -.28], [0, .28]]) { B.rod('plain', [u + a, TOP, w + b], [u + a, y + .3, w + b], .008, { col: '#8a6a30' }); B.turn('plain:lamp', u + a, w + b, [[0, y + .55], [.055, y + .6], [0, y + .65]], { col: '#c01830', glow: true, n: 6 }); }
-      B.turn('plain', u, w, [[.3, y + .3], [.5, y + .22], [.5, y + .12], [.42, y + .1], [.42, y]], { col: '#e8c680', n: 8 });
-      B.turn('plain:lamp', u, w, [[.42, y], [.3, y - .15], [.12, y - .22], [0, y - .23]], { col: '#fff4d8', glow: true, n: 8 }); }
+    // the octagonal lamps: a plate on the ceiling, thin rods strung with red beads, a stepped bowl with its white dome
+    for (const [u, w] of lampsAt) { const y = -2.2;
+      B.turn('plain', u, w, [[.62, TOP - .02], [.62, TOP - .08], [.54, TOP - .12]], { col: '#9a744c', n: 8 }); B.turn('plain:lamp', u, w, [[.54, TOP - .12], [0, TOP - .13]], { col: '#ffeecb', glow: true, n: 8 });
+      for (let k = 0; k < 8; k++) { const a = (k + .5) / 8 * Math.PI * 2, x = u + Math.cos(a) * .34, z = w + Math.sin(a) * .34, bead = y + .5 + (k % 3) * .17;
+        B.rod('plain', [x, TOP - .12, z], [x, y + .36, z], .006, { col: '#c9b48a' }); B.turn('plain:lamp', x, z, [[0, bead - .04], [.038, bead], [0, bead + .04]], { col: '#c01830', glow: true, n: 6 }); }
+      B.turn('plain', u, w, [[0, y + .36], [.54, y + .36], [.56, y + .2], [.47, y + .2], [.47, y + .08], [.4, y + .08], [.4, y], [.34, y]], { col: '#a98458', n: 8 });
+      for (const [r, h] of [[.56, .36], [.47, .2]]) B.turn('plain:lamp', u, w, [[r + .004, y + h], [r + .004, y + h - .025]], { col: '#f4dfae', glow: true, n: 8 });
+      B.turn('plain:lamp', u, w, [[.36, y], [.31, y - .11], [.18, y - .19], [0, y - .22]], { col: '#fff7e2', glow: true, n: 8 }); }
     // proscenium: a deep golden frame around the curtain
     const o0 = -3.3, o1 = 7.3, head = -3.3;
     B.wall('plaster', U1, 11, U1, o1, LOW, TOP, { col: '#d3a86c' }); B.wall('plaster', U1, o0, U1, -7, LOW, TOP, { col: '#d3a86c' }); B.wall('plaster', U1, o1, U1, o0, head, TOP, { col: '#d3a86c' });
@@ -266,10 +297,6 @@ export async function add(ctx) {
     B.quad('feathers', [U1 - .03, -2.55, -4.1], [U1 - .03, -2.55, 8.1], [U1 - .03, -1.6, 8.1], [U1 - .03, -1.6, -4.1], { n: [-1, 0, 0], uv: [0, .1, 7, .9] });
     // loudspeakers on the pillars
     for (const w of [-4.25, 8.25]) for (const y of [-4.6, -4.1]) B.box('plain', 55.5, 55.95, y, y + .36, w - .18, w + .18, { col: '#141214' });
-    // grand piano beside the stage
-    B.box('plain', 54.5, 55.9, LOW + .7, LOW + .98, -5.8, -4.3, { col: '#0d0c0e' }); B.box('plain', 54.25, 54.5, LOW + .72, LOW + .82, -5.75, -4.35, { col: '#e8e4da' });
-    B.quad('plain', [54.6, LOW + .99, -5.8], [55.9, LOW + .99, -5.8], [55.9, LOW + 1.75, -4.6], [54.6, LOW + 1.75, -4.6], { col: '#17161a' });
-    for (const [u, w] of [[54.65, -5.65], [54.65, -4.45], [55.75, -5.05]]) B.rod('plain', [u, LOW, w], [u, LOW + .7, w], .06, { col: '#0d0c0e' });
     put(B, hallG, true);
 
     // the curtain: two halves of deep pleats with a golden fringe, drawn aside for the show
@@ -358,7 +385,63 @@ export async function add(ctx) {
   }
   ctx.shadowsDirty = true;
 
-  cinemaProps(ctx, barG, foyerG, MID, (x, z, f) => floorAt(...local(x, z), f - H0) !== null);
+  // ------------------------------------------------------------ everything that can be knocked about: one object each
+  const loose = group('loose');
+  root.updateWorldMatrix(true, true);
+  const room = (x, z, f) => canStand(...local(x, z), f - H0);
+  const prop = (u, w, y, mass, build, { lamps = [[u, y + 2.6, w, .55, 3]], amb = .5, dim = false } = {}) => {
+    const B = new Bake(T, lamps, amb), o = new THREE.Group(); o.position.set(u, y, w); build(B);
+    for (const m of B.meshes(H0, maker(dim))) { m.geometry.translate(-u, -y, -w); m.geometry.computeBoundingSphere(); m.renderOrder = 812; m.updateMatrix(); o.add(m); }
+    loose.add(o); registerProp(ctx, o, { mass, walls: false, room }); return o;
+  };
+  const barLight = u => [[u, -3.4, -6, .7, 3], [u + 3.5, -3.4, -6, .6, 3]];
+  // the bar: square tables of light wood with bentwood chairs, black stools at the counter, the programme stand, a plant
+  for (const [u, w] of TABLES) {
+    prop(u, w, MID, 12, B => { B.box('wood', u - .34, u + .34, MID + .72, MID + .76, w - .34, w + .34, { col: '#f0cd95' }); for (const [a, b] of [[-.28, -.28], [.28, -.28], [-.28, .28], [.28, .28]]) B.rod('wood', [u + a, MID, w + b], [u + a, MID + .72, w + b], .025, { col: '#d9ad74' }); }, { lamps: barLight(u) });
+    for (const side of [-1, 1]) prop(u + side * .62, w, MID, 5, B => chair(B, u + side * .62, w, MID, side < 0 ? 0 : Math.PI, '#e0b47a'), { lamps: barLight(u) });
+  }
+  for (let u = 15.8; u < 24.6; u += 1.25) prop(u, -6.85, MID, 6, B => { B.turn('plain', u, -6.85, [[.19, MID + .76], [.19, MID + .81], [0, MID + .82]], { col: '#2b2724', n: 9 }); for (const [a, b] of [[-.16, -.16], [.16, -.16], [-.16, .16], [.16, .16]]) B.rod('plain', [u + a, MID, -6.85 + b], [u + a * .6, MID + .76, -6.85 + b * .6], .018, { col: '#77797e' }); B.rod('plain', [u - .13, MID + .3, -6.98], [u + .13, MID + .3, -6.98], .012, { col: '#77797e' }); }, { lamps: barLight(u) });
+  prop(14.1, -7.9, MID, 9, B => { for (const d of [-.3, .3]) B.rod('plain', [14.1 + d, MID, -7.9], [14.1 + d, MID + 1.45, -7.9], .018, { col: '#151416' }); B.box('plain', 13.8, 14.4, MID + .45, MID + 1.35, -7.92, -7.88, { col: '#d9a62e', glow: true }); B.box('plain', 13.84, 14.36, MID + .49, MID + 1.31, -7.875, -7.87, { col: '#f4efe2', glow: true }); for (let k = 0; k < 12; k++) B.box('plain', 13.9, 14.3 - (k % 3) * .06, MID + 1.18 - k * .055, MID + 1.2 - k * .055, -7.868, -7.866, { col: '#55504a', glow: true }); }, { lamps: barLight(14) });
+  prop(26.3, -8.05, MID, 18, B => { B.turn('plain', 26.3, -8.05, [[0, MID], [.19, MID], [.25, MID + .5], [0, MID + .48]], { col: '#3a3b3f', n: 10 }); for (let k = 0; k < 14; k++) { const a = k * 2.4, r = .12 + (k % 4) * .06, h = .8 + (k % 5) * .13; B.rod('plain', [26.3, MID + .45, -8.05], [26.3 + Math.cos(a) * r, MID + h, -8.05 + Math.sin(a) * r], .012, { col: '#3d5a32' }); B.turn('plain', 26.3 + Math.cos(a) * r, -8.05 + Math.sin(a) * r, [[0, MID + h - .1], [.09, MID + h], [0, MID + h + .14]], { col: k % 2 ? '#3f6b3a' : '#547d46', n: 5 }); } }, { lamps: barLight(24) });
+  // the foyer: the black chairs and the red little tables
+  const foyerLight = [[30, -2.4, 1, .8, 3.5], [33.5, -2.4, -5.5, .7, 3], [29, -2.4, -6, .7, 3]];
+  for (const [u, w, yaw] of [[31.2, -4.5, 0], [31.2, -2.5, 0], [32.9, -4.4, Math.PI], [32.9, -3.3, Math.PI], [32.9, -2.2, Math.PI]]) prop(u, w, MID, 5, B => chair(B, u, w, MID, yaw, '#17120f', true), { lamps: foyerLight, amb: .42 });
+  for (const [u, w] of [[32.05, -3.9], [32.05, -2.6]]) prop(u, w, MID, 8, B => { B.box('wood', u - .28, u + .28, MID + .62, MID + .67, w - .3, w + .3, { col: '#b0522c' }); for (const [a, b] of [[-.22, -.24], [.22, -.24], [-.22, .24], [.22, .24]]) B.rod('plain', [u + a, MID, w + b], [u + a, MID + .62, w + b], .02, { col: '#4a1c10' }); }, { lamps: foyerLight, amb: .42 });
+  // the grand piano beside the stage, and its stool
+  prop(55.1, -5.05, LOW, 220, B => {
+    B.box('plain', 54.5, 55.9, LOW + .7, LOW + .98, -5.8, -4.3, { col: '#0d0c0e' }); B.box('plain', 54.25, 54.5, LOW + .72, LOW + .82, -5.75, -4.35, { col: '#e8e4da' });
+    B.quad('plain', [54.6, LOW + .99, -5.8], [55.9, LOW + .99, -5.8], [55.9, LOW + 1.75, -4.6], [54.6, LOW + 1.75, -4.6], { col: '#17161a' });
+    for (const [u, w] of [[54.65, -5.65], [54.65, -4.45], [55.75, -5.05]]) B.rod('plain', [u, LOW, w], [u, LOW + .7, w], .06, { col: '#0d0c0e' });
+  }, { lamps: lampsAt.map(([u, w]) => [u, -2.2, w, .42, 3.6]), dim: true });
+  prop(53.8, -5.05, LOW, 7, B => { B.box('plain', 53.62, 53.98, LOW + .42, LOW + .5, -5.4, -4.7, { col: '#2a1214' }); for (const [a, b] of [[-.14, -.3], [.14, -.3], [-.14, .3], [.14, .3]]) B.rod('plain', [53.8 + a, LOW, -5.05 + b], [53.8 + a, LOW + .42, -5.05 + b], .018, { col: '#0d0c0e' }); }, { lamps: lampsAt.map(([u, w]) => [u, -2.2, w, .42, 3.6]), dim: true });
+
+  // ------------------------------------------------------------ people: the barista, customers and somebody strolling
+  const people = cinemaPeople(ctx, H0, world,
+    [{ u: 19.4, y: MID, w: -8.0, face: [0, 1], pose: 'push' }, { u: 22.2, y: MID, w: -6.55, face: [-.2, -1], pose: 'drink' }, { u: 16.6, y: MID, w: -6.5, face: [.4, -1], pose: 'pockets' },
+      { u: 26.0, y: MID, w: -6.0, face: [-1, -.4], pose: 'phone' }, { u: 40.4 + 4 * .92, y: LOW, w: -2.5 + 6 * .565, face: [1, 0], pose: 'sit' }, { u: 40.4 + 4 * .92, y: LOW, w: -2.5 + 7 * .565, face: [1, 0], pose: 'sit' }, { u: 40.4 + 9 * .92, y: LOW, w: -2.5 + 11 * .565, face: [1, 0], pose: 'sit' }],
+    [{ y: MID, speed: .9, path: [[2, -5.3], [13.5, -5.6], [26.4, -5.6], [29.5, -3], [29.5, 2]] }, { y: MID, speed: .75, path: [[34, 2.6], [29, 2.6], [29, -7.5], [33.6, -7.5]] },
+      { y: MID, speed: .7, path: [[38, -5.8], [53.5, -5.8]] }, { y: LOW, speed: .65, path: [[39, 9.6], [52, 9.6], [52, 7.8]] }]);
+
+  // ------------------------------------------------------------ the counter of the Caffè Pathé
+  const MENU = [['Caffè', 1.4, 'caffe'], ['Acqua', 1.5, 'acqua'], ['Spritz', 6, 'spritz'], ['Vino della casa', 5.5, 'vino'], ['Birra artigianale', 5.5, 'birra'], ['Gin tonic', 8, 'gintonic'], ['Panino', 6, 'panino'], ['Tagliere', 10, 'tagliere']];
+  const bar = document.createElement('div'); bar.id = 'cinema-bar'; bar.hidden = true; document.body.append(bar); bar.addEventListener('pointerdown', e => e.stopPropagation());
+  let order = '';
+  const money = () => { const m = ctx.tobacco?.state?.money ?? Infinity; return Number.isFinite(m) ? '€' + m.toFixed(2).replace('.', ',') : '∞'; };
+  const closeBar = () => { bar.hidden = true; };
+  function drawBar() {
+    bar.innerHTML = `<h2>Caffè Pathé</h2><p>Il bar del Modernissimo · portafoglio: <b>${money()}</b></p>
+      ${MENU.map(([n, price], i) => `<div class="cb-row"><span>${n}<small>€${price.toFixed(2).replace('.', ',')}</small></span><button data-o="${i}">Ordina</button></div>`).join('')}
+      <p class="cb-msg">${order}</p><div class="cb-row"><small>Quello che ordini finisce anche nello zaino (I). B per bere o mangiare.</small><button data-x>Chiudi</button></div>`;
+    for (const b of bar.querySelectorAll('[data-o]')) b.onclick = () => {
+      const [n, price, id] = MENU[b.dataset.o], broke = Number.isFinite(ctx.tobacco?.state?.money) && ctx.tobacco.state.money + 1e-6 < price;
+      order = ctx.food?.buy(id, price) || 'Il banco è chiuso.'; ctx.audio?.play?.('door', .2);
+      if (!broke && ctx.food) { closeBar(); ctx.food.hold(id); ctx.tobacco?.say?.(`${n}: ecco a te.`); } else drawBar();
+    };
+    bar.querySelector('[data-x]').onclick = closeBar;
+  }
+  const openBar = () => { order = ''; drawBar(); bar.hidden = false; document.exitPointerLock?.(); };
+  addEventListener('keydown', e => { if (e.code === 'Escape' && !bar.hidden) { e.stopPropagation(); closeBar(); } });
+
   // street level: the opening and the canopy are obstacles for everybody else
   const wall = (a, b) => geo.addWall(world(...a), world(...b));
   wall([-3, -4.6], [-3, 5.4]); wall([-.2, -4.6], [-.2, 5.4]); wall([-3, -4.6], [.4, -4.6]); wall([-3, 5.4], [-.2, 5.4]); wall([.36, -4.5], [.36, 5.5]); wall([-.2, 5.5], [.36, 5.5]);
@@ -385,11 +468,14 @@ export async function add(ctx) {
     void main(){ float h = cameraPosition.y - uGround, t = -h / ray.y; bool opening = false;
       if (t > 0.0) { vec2 q = cameraPosition.xz + ray.xz * t - uPlace; float u = dot(q, uTurn), w = q.y * uTurn.x - q.x * uTurn.y; opening = u > -2.9 && u < 0.0 && w > -4.5 && w < 5.5; }
       if (opening != (h > 0.0)) discard; gl_FragColor = vec4(0.0); }`;
-  for (const g of [stairG, barG, foyerG, hallG]) g.visible = false;
+  for (const g of [stairG, barG, foyerG, hallG, loose]) g.visible = false;
 
   // ------------------------------------------------------------ walking inside, sitting down, the show
   const css = document.createElement('style'); css.textContent = `#cinema-act { position: fixed; left: 50%; bottom: calc(92px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 3; background: var(--paper, #f6ecda); color: var(--ink, #2b1d16); border: 0; border-radius: 9px; padding: 9px 16px; font: 600 15px/1.2 inherit; box-shadow: 0 2px 14px #0006; white-space: nowrap; cursor: pointer; }
-#cinema-act[hidden] { display: none; } body.in-cinema #act, body.map-open #cinema-act { display: none !important; }`; document.head.append(css);
+#cinema-act[hidden] { display: none; } body.in-cinema #act, body.map-open #cinema-act { display: none !important; }
+#cinema-bar { position: fixed; left: 50%; top: 50%; transform: translate(-50%,-50%); z-index: 7; background: #f6ecdd; color: #2b1d16; border-radius: 12px; box-shadow: 0 8px 40px #2b1d1670; width: min(390px, calc(100vw - 28px)); max-height: 82vh; overflow: auto; padding: 16px 18px 14px; }
+#cinema-bar[hidden] { display: none; } #cinema-bar h2 { margin: 0; font-size: 21px; color: #8a2a1e; } #cinema-bar p { margin: 4px 0 8px; font-size: 13px; color: #6b5748; } #cinema-bar .cb-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 7px 0; border-top: 1px solid #e2d3bd; font-size: 14px; } #cinema-bar small { color: #8a6f5c; margin-left: 6px; }
+#cinema-bar button { border: 0; border-radius: 6px; padding: 6px 11px; background: #8a2a1e; color: #fff8ee; cursor: pointer; font: inherit; font-size: 13px; }`; document.head.append(css);
   const button = document.createElement('button'); button.id = 'cinema-act'; button.type = 'button'; button.hidden = true; document.body.append(button);
   let u = 0, w = 0, y = 0, inside = false, seat = null, far = camera.far, dark = 0, open = 0, clock = 0, frame = 0, sounding = false, bob = 0;
   const setLabel = text => { if (button.dataset.t === text) return; button.dataset.t = text; button.textContent = text ? (ctx.touch ? text : `E · ${text}`) : ''; button.hidden = !text; };
@@ -400,13 +486,15 @@ export async function add(ctx) {
     const s = nearSeat(); if (!s) return; seat = { u: s[0], w: s[2], y: s[1], back: [u, w] }; u = s[0]; w = s[2]; clock = 0;
     ctx.look?.(Math.atan2(-CP, -SP), s[1] === LOW ? .1 : -.08);
   }
-  button.addEventListener('click', e => { e.stopPropagation(); if (inside) toggleSeat(); else enter(); });
+  const atBar = () => !seat && Math.abs(y - MID) < .3 && u > 14.6 && u < 25.4 && w < -5.9 && w > -7.4;
+  const use = () => { if (atBar()) openBar(); else toggleSeat(); };
+  button.addEventListener('click', e => { e.stopPropagation(); use(); });
   const driver = {
-    kind: 'walk', get seated() { return !!seat; }, leave, key: code => { if (code === 'KeyE') toggleSeat(); else if (code === 'Space' && seat) toggleSeat(); },
+    kind: 'walk', get seated() { return !!seat; }, leave, key: code => { if (code === 'KeyE') use(); else if (code === 'Space' && seat) toggleSeat(); },
     update(dt, input) {
       const P = ctx.player;
       if (!seat) {
-        const c = Math.cos(input.yaw), s = Math.sin(input.yaw), l = Math.max(1, Math.hypot(input.x, input.y)), v = (input.speed ?? 5.2) * dt / l;
+        const c = Math.cos(input.yaw), s = Math.sin(input.yaw), l = Math.max(1, Math.hypot(input.x, input.y)), v = (input.speed ?? (input.run ? 9.5 : 5.2)) * dt / l;     // as fast as in the street
         const mx = (input.x * c - input.y * s) * v, mz = (-input.y * c - input.x * s) * v, du = mx * CP + mz * SP, dw = -mx * SP + mz * CP;
         const steps = Math.max(1, Math.ceil(Math.hypot(du, dw) / .12));
         for (let i = 0; i < steps; i++) { const a = du / steps, b = dw / steps;
@@ -418,7 +506,8 @@ export async function add(ctx) {
       camera.position.set(ex, H0 - (geo.height?.(ex, ez) ?? 0) + eye, ez); camera.rotation.set(input.pitch, input.yaw, 0, 'YXZ');
       // deep down, nothing farther than the walls can be seen: a short view range saves drawing the city
       const want = eye < -3 && u > 3 ? 90 : far; if (camera.far !== want) { camera.far = want; camera.updateProjectionMatrix(); }
-      setLabel(seat ? 'Alzati' : nearSeat() ? 'Siediti e guarda il film' : '');
+      setLabel(!bar.hidden ? '' : seat ? 'Alzati' : atBar() ? 'Ordina al bar' : nearSeat() ? 'Siediti e guarda il film' : '');
+      if (!bar.hidden && !atBar()) closeBar();
     },
   };
   function enter() {
@@ -428,12 +517,10 @@ export async function add(ctx) {
   }
   function leave() {
     if (!inside) return;
-    inside = false; seat = null; if (ctx.driver === driver) ctx.driver = null; document.body.classList.remove('in-cinema'); setLabel('');
+    inside = false; seat = null; closeBar(); if (ctx.driver === driver) ctx.driver = null; document.body.classList.remove('in-cinema'); setLabel('');
     camera.far = far; camera.updateProjectionMatrix();
     ctx.placePlayer?.(...world(-1.6, 7.1), ctx.player.yaw);
   }
-  const action = { label: 'Scendi al Cinema Modernissimo', dist: 0, run: enter };
-  ctx.actions.push(() => { if (ctx.driver || ctx.mode !== 'walk') return null; const [a, b] = local(ctx.player.x, ctx.player.z); action.dist = Math.hypot(a + 1.6, b - 6); return action.dist < 2.4 ? action : null; });
   ctx.modernissimo = { world, local, enter, leave, get state() { return { inside, u, w, y, seated: !!seat, dark, open, audio: film.audio }; }, set: (a, b, c) => { u = a; w = b; y = c; seat = null; }, canStand, floorAt };
 
   // Rain and snow (the weather layer comes after this one): the glazed canopy is a roof in the weather's roof map, so
@@ -458,17 +545,18 @@ export async function add(ctx) {
     if (!sheltered && ctx.weather) { sheltered = true; shelter(); }
     const walking = ctx.mode === 'walk';
     // walking into the mouth of the stair takes you down
-    if (!inside && walking && !ctx.driver && ctx.player.lift < .2 && ctx.player.speed > .3) {
+    if (!inside && walking && !ctx.driver && ctx.player.lift < .6 && ctx.player.speed > .15) {
       const [a, b] = local(ctx.player.x, ctx.player.z), hx = -Math.sin(ctx.player.yaw), hz = -Math.cos(ctx.player.yaw);
-      if (a > -2.8 && a < -.4 && b > 5.4 && b < 6.25 && -hx * SP + hz * CP < -.3) enter();
+      if (a > -2.8 && a < -.4 && b > 5.3 && b < 6.4 && -hx * SP + hz * CP < -.3) enter();
     }
-    if (inside && ctx.driver !== driver) { inside = false; document.body.classList.remove('in-cinema'); setLabel(''); camera.far = far; camera.updateProjectionMatrix(); }
+    if (inside && ctx.driver !== driver) { inside = false; closeBar(); document.body.classList.remove('in-cinema'); setLabel(''); camera.far = far; camera.updateProjectionMatrix(); }
     // (the map can be opened from inside: then the view is above the city again, and the walker waits below)
     const under = inside && walking, d = Math.hypot(camera.position.x - PLACE[0], camera.position.z - PLACE[1]), near = under || d < 120;
     if (!under && camera.far !== far && inside) { camera.far = far; camera.updateProjectionMatrix(); }
     canopy.visible = under || d < 450; mask.visible = !under && d < 120; reset.visible = near;
     reset.material.stencilFunc = under ? THREE.AlwaysStencilFunc : THREE.EqualStencilFunc;
-    stairG.visible = near; barG.visible = foyerG.visible = hallG.visible = under;
+    stairG.visible = near; barG.visible = foyerG.visible = hallG.visible = loose.visible = under;
+    people.update(dt, under);
     for (const m of bulbs) m.color.setScalar(.75 + .25 * ctx.uniforms.uNight.value);
     // the show: lights down, curtain aside, picture on
     const show = under && !!seat; if (show) clock += dt;
