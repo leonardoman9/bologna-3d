@@ -126,7 +126,7 @@ export async function add(ctx) {
   };
 
   // ---- walking below
-  let was = 1, u = 0, d = 0, y = 0, inside = false, far = camera.far, layers = camera.layers.mask, background = scene.background, sky = new THREE.Color(), bob = 0;
+  let ey = 0, was = 1, u = 0, d = 0, y = 0, inside = false, far = camera.far, layers = camera.layers.mask, background = scene.background, sky = new THREE.Color(), bob = 0;
   let below = false;
   const surface = () => { if (!below) return; below = false; camera.layers.mask = layers; scene.background = background; if (camera.far !== far) { camera.far = far; camera.updateProjectionMatrix(); } };
   const near = [], body = { x: 0, z: 0, yaw: 0, hw: .28, hl: .28 }, hit = { d: 0, nx: 0, nz: 0, x: 0, z: 0 };
@@ -145,7 +145,8 @@ export async function add(ctx) {
       // back in the open at the head of a stair
       for (const S of mouths) { const along = S.axis === 'u' ? u : d, across = S.axis === 'u' ? d : u; if (across > S.b0 && across < S.b1 && Math.abs(y - S.y1) < .15 && (along - S.a1) * Math.sign(S.a1 - S.a0) > .5 && (along - S.a1) * Math.sign(S.a1 - S.a0) < 2) return leave(); }
       const [x, z] = at(u, d); pl.speed = Math.hypot(x - pl.x, z - pl.z) / (dt || 1); pl.x = x; pl.z = z; pl.yaw = input.yaw; pl.floor = y; pl.lift = 0;
-      camera.position.set(x, base - H(x, z) + y + EYE + Math.sin(bob) * .025, z); camera.rotation.set(input.pitch, input.yaw, 0, 'YXZ');
+      ey = Math.abs(y - ey) > 2 ? y : ey + (y - ey) * Math.min(1, dt * 12);      // the step off a platform is eased
+      camera.position.set(x, base - H(x, z) + ey + EYE + Math.sin(bob) * .025, z); camera.rotation.set(input.pitch, input.yaw, 0, 'YXZ');
     },
   };
   function enter(a, b, c) {

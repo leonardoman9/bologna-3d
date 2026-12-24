@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { LIVERY, Shape, car, openCoach } from '../lib/trains.js';
 import { at, ROT } from '../lib/station-plan.js';
-import { LEVEL, block, floorArea } from '../lib/binari-plan.js';
+import { LEVEL, block, floorArea, PIT_HOLES, AV } from '../lib/binari-plan.js';
 import { figures } from '../lib/binari-people.js';
 import { registerVisitable } from '../lib/visitabili.js';
 
@@ -51,6 +51,8 @@ export async function add(ctx) {
       cars.push(c); if (c.open) opens.push(c); u += L;
     }
     // what stops a walker (the underground walker has floors instead: only the hollow coach is given to him, below)
+    // underground the train takes its whole trench away from the walker, but for the coach that is open
+    if (t.av) { const p = AV.pits.find(([a, b]) => t.d > a && t.d < b); PIT_HOLES.push([t.u - .3, t.u + len + .3, p[0] - .01, p[1] + .01]); }
     if (!t.av) { const c = opens[opens.length - 1], w = LIVERY[c.liv].w / 2; shut(t.u, c.u - c.L / 2, t.d, w); shut(c.u + c.L / 2, t.u + len, t.d, w); }
   }
 
