@@ -38,7 +38,7 @@ Il primo caricamento scarica i dati locali (`data/`); non serve alcuna connessio
 | Camminare | `W` `A` `S` `D` (o stick sinistro su touch) |
 | Correre / andare piano | `Shift` (o `Caps Lock` come interruttore) / `Ctrl` o `⌘` |
 | Saltare | `Space` |
-| Pugno | `Q` (o pulsante Punch su touch) |
+| Pugno | `Q` (o pulsante Punch su touch): il suono cambia con ciò che si colpisce; i veicoli si ammaccano, vetri e fari si crepano e poi si rompono, moto e bici cadono, le auto suonano l’allarme o il conducente reagisce |
 | Interagire (negozi, portali, mezzi, oggetti) | `E` (o tap sul pulsante azione) |
 | Borsa / inventario | `I` |
 | Telefono (Moviti, RideBolo) | `P` |
@@ -198,7 +198,7 @@ Dopo ogni ricostruzione di `build-city`, ripetere `build-props`, `build-transit`
 - **Animazioni per rialzarsi**: ricavate dal CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu), conversione BVH di B. Hahne. I dati sono stati ottenuti da mocap.cs.cmu.edu; il database è stato creato con il finanziamento NSF EIA-0196217.
 - **Modello 3D dei piccioni** (`models/pigeon.glb`, usato da `layers/pigeons.js`): **"Pigeon" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0**; sorgente https://vinish.dev/free-3d-models/birds#pigeon, licenza https://creativecommons.org/licenses/by/4.0/. Modificato: ridotto/riscalato per il gioco (LOD riggato + sagome semplificate). Dettagli in `CREDITS.md`.
 - **Suoni e musica**: registrazioni e brani con licenza libera, elencati in `sounds/CREDITS.txt`.
-- **Suoni**: campioni da freesound.org (CC0) musica techno/house CC0 da opengameart.org per il set di Scaravilli e canto gregoriano di pubblico dominio da Internet Archive; elenco completo in `sounds/CREDITS.txt`.
+- **Suoni**: campioni da freesound.org (CC0; quelli dei pugni, `sounds/hit-*.mp3`, con autori e link in `sounds/CREDITS.txt`) musica techno/house CC0 da opengameart.org per il set di Scaravilli e canto gregoriano di pubblico dominio da Internet Archive; elenco completo in `sounds/CREDITS.txt`.
 - Il codice del progetto è dell'autore; le licenze dei dati e degli asset sopra restano valide.
 
 **Bar di Piazza Maggiore** (`lib/caffe-data.js`): nomi e indirizzi da OpenStreetMap (© contributori OpenStreetMap, ODbL; nodi 3247425712, 2353728893, 3247425709, 4265181386), confrontati con [tripaligner: Vittorio Emanuele](https://tripaligner.com/countries/italy-15/destinations/bologna-3072/places/bar-vittorio-emanuele-dal-1882-4132286), [zero.eu](https://zero.eu/de/luoghi/219744-caffe-vittorio-emanuele,bologna/), [wanderlog: La Torinese](https://app.wanderlog.com/place/details/1700649), [italianliving](https://italianliving.com/restaurants/chinese/lov/la-torinese-1888), [tripaligner: Bidibo](https://tripaligner.com/countries/italy-15/destinations/bologna-3072/places/bidibo-cafe-bistro-2102591), [wanderlog: Bidibo](https://wanderlog.com/place/details/3391005/bidibo), [cylex: Bar Romano](https://www.cylex-italia.it/bologna/bar-romano-s-n-c--7459691.html). Interni, colori, listini e insegne sono di fantasia; nessun logo è copiato. La musica dei musicisti di strada è originale e sintetizzata nel browser.

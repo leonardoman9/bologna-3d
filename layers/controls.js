@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { MapCamera } from '../lib/map-camera.js';
 import { makePunchArm } from '../lib/first-person-arm.js';
+import { punchSurface, punchSound, loadGround } from '../lib/punch-hit.js';
+import { createVehiclePunch } from '../lib/vehicle-punch.js';
 import { savePhoto as storePhoto } from '../lib/photo-store.js';
 const EYE = 1.7, R = .4;
 // walk: stand at [x, z] looking at [x, y, z]; fly: camera and target
@@ -61,7 +63,7 @@ export async function add(ctx) {
         <p><b>Motore</b> Three.js (MIT, © three.js authors) · Rapier 3D (Apache 2.0, © Dimforge) · GLTFLoader, SkeletonUtils e BufferGeometryUtils (Three.js, MIT).</p>
         <p><b>Piccioni 3D</b>: "Pigeon" by <a href="https://vinish.dev/free-3d-models/" target="_blank" rel="noopener">vinish.dev</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> — <a href="https://vinish.dev/free-3d-models/birds#pigeon" target="_blank" rel="noopener">sorgente</a>. Modificato: ridotto/riscalato per il gioco, LOD.</p>
         <p><b>Animazioni per rialzarsi</b>: CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu), conversione BVH di B. Hahne; finanziamento NSF EIA-0196217.</p>
-        <p><b>Suoni</b>: campioni da freesound.org (CC0), autori elencati in <a href="sounds/CREDITS.txt" target="_blank" rel="noopener">sounds/CREDITS.txt</a>; brani techno/house CC0 per il set di Scaravilli; canto gregoriano di pubblico dominio (Internet Archive).</p>
+        <p><b>Suoni</b>: campioni da freesound.org (CC0), autori elencati in <a href="sounds/CREDITS.txt" target="_blank" rel="noopener">sounds/CREDITS.txt</a> (pugni e urti: dylanperitz, Kinoton, newagesoup, bellick, itinerantmonk108 e altri, CC0); brani techno/house CC0 per il set di Scaravilli; canto gregoriano di pubblico dominio (Internet Archive).</p>
         <p><b>Altri crediti</b>: <a href="CREDITS.md" target="_blank" rel="noopener">CREDITS.md</a> · <a href="README.md" target="_blank" rel="noopener">README.md</a>.</p>
       </div>
       <button id="menu-credits-back" class="menu-big">← Indietro</button>
@@ -98,8 +100,18 @@ export async function add(ctx) {
   let yaw = 0, pitch = 0, x = 0, z = 0, lift = 0, rise = 0; const keys = new Set(), joy = { x: 0, y: 0 }, v = new THREE.Vector3(), q = new THREE.Vector3();
   const arm = makePunchArm(); camera.add(arm); if (!camera.parent) ctx.scene.add(camera);
   let strikeTime = -1, strikeSide = 1, struck = false, strikeLow = false;
-  // rooms that walk the player themselves (ctx.driver.kind 'walk') punch like the street, unless one is sitting
+  loadGround(ctx);
+  const fists = createVehiclePunch(ctx);
+  // indoors one may be walked by a room's own driver (stairs, cinema, station): fists work there as in the street
   const afoot = () => ctx.mode === 'walk' && !ctx.falling && (!ctx.driver || ctx.driver.kind === 'walk' && !ctx.driver.seated);
+  // the fist has arrived: somebody (or a pigeon), else whatever solid thing is there, else only air
+  function strike() {
+    if (ctx.people.punch(yaw, pitch)) return void ctx.audio?.play?.('punch');
+    const hit = punchSurface(ctx, yaw, pitch); ctx.punched = hit; if (!hit) return;
+    punchSound(ctx, hit);
+    if (hit.vehicle) fists.punch({ ...hit.vehicle, x: hit.x, y: hit.y, z: hit.z });
+    if (hit.bike && hit.bike.state === 0) ctx.props?.knock?.(hit.bike, -Math.sin(yaw) * 1.3, -Math.cos(yaw) * 1.3, 0, .6);      // over it goes
+  }
   const rightBusy = () => !!ctx.food?.held || !!ctx.tobacco?.smoking;   // cigarette, joint, food or drink in the right hand
   function punch() {
     if (ctx.carry?.holding) return;                                      // while carrying, E throws and G puts down (Q does not punch)
@@ -113,7 +125,7 @@ export async function add(ctx) {
     if (touch) { const hidden = !afoot() || !ctx.people?.punch || !!ctx.carry?.holding; if (punchButton.hidden !== hidden) punchButton.hidden = hidden; if (punchButton.textContent !== 'Punch') punchButton.textContent = 'Punch'; }
     if (strikeTime < 0 || !afoot()) { arm.visible = false; strikeTime = -1; return; }
     strikeTime += dt;
-    if (!struck && strikeTime >= .11) { struck = true; if (ctx.people?.punch(yaw, pitch)) ctx.audio?.play?.('punch'); }
+    if (!struck && strikeTime >= .11) { struck = true; strike(); }
     if (strikeTime >= .42) { arm.visible = false; strikeTime = -1; return; }
     const reach = Math.sin(Math.PI * Math.min(1, strikeTime / .42));
     if (strikeLow) {      // drawn back high, then driven down into what lies below
@@ -369,8 +381,8 @@ export async function add(ctx) {
       if (e.code === 'Space' && ctx.mode === 'walk' && (phoneLook || e.target.tagName !== 'BUTTON') && lift === 0 && !ctx.driver?.seated) rise = 4.9 * (ctx.high?.jump ?? 1) * (ctx.carry?.jump ?? 1);
       if (ctx.carry?.key(e.code)) { e.preventDefault(); return; }      // something in one's hands, or looked at to be picked up
       if (!ctx.driver) { const hit = acts.find(a => String(a.key || 'e').toLowerCase() === e.code.replace(/^Key/, '').toLowerCase()); if (hit) { hit.run(); e.preventDefault(); return; } }
+      if (e.code === 'KeyQ' && onFoot()) { punch(); return; }
       if (ctx.driver) { if (/^(Shift|Space|KeyE|KeyC)/.test(e.code)) ctx.driver.key?.(e.code); return; }
-      if (e.code === 'KeyQ' && ctx.mode === 'walk') { punch(); return; }
       if (e.code === 'KeyF') { toggleMap(); return; } if (e.code === 'Enter' && pin && e.target.tagName !== 'BUTTON') startAt(pin.x, pin.z); const n = /^Digit([1-4])$/.exec(e.code); if (n) { ctx.goTo(n[1] - 1, 'walk'); lock(); } }
     if (e.code.startsWith('Arrow')) e.preventDefault(); });
   addEventListener('keyup', e => keys.delete(e.code)); addEventListener('blur', () => keys.clear());
