@@ -2,6 +2,7 @@
 // outside, people inside and out, a barista, a waiter, and ordering at the counter or at a table (layers/food.js).
 // Local frame of a bar: origin on the wall, +z into the building, so the terrace is at negative z.
 import * as THREE from 'three';
+import { addLightRoom } from '../lib/rooms.js';
 import { BARS } from '../lib/caffe-data.js';
 import { material, scaleSurfaceUV } from '../lib/interior.js';
 import { addRoom, updateRooms, merge as mergeRoom, lampLit } from '../lib/openings.js';
@@ -123,6 +124,7 @@ export async function add(ctx) {
     target = g;
 
     // ---- collisions: the room with a doorway, the counter; the wall of the palace is opened at the door
+    addLightRoom(wp, -W/2 - .1, W/2 + .1, .03, D + .1, -.3, H + .3, 'shop', { window: [0, -1] });
     geo.walkIn.push((x, z) => { const [lx, lz] = local(x, z); return lx > -W/2 - .1 && lx < W/2 + .1 && lz > -.05 && lz < D + .15; });
     const solid = (a0, b0, a1, b1) => geo.addWall(wp(a0, b0), wp(a1, b1));
     solid(-W/2, .06, -W/2, D); solid(W/2, .06, W/2, D); solid(-W/2, D, W/2, D);

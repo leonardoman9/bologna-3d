@@ -4,6 +4,7 @@
 // player walks on the hall's own floors (ctx.driver) and only the hall, the sky and the people are drawn: the city stays on
 // the camera's layer 0, the inside lives on layer 1 (and on both while one looks in from outside).
 import * as THREE from 'three';
+import { addLightRoom, roomInPass } from '../lib/rooms.js';
 import * as P from '../lib/salaborsa-plan.js';
 import * as art from '../lib/salaborsa-art.js';
 import * as indoor from '../lib/indoor.js';
@@ -168,6 +169,9 @@ export async function add(ctx) {
     camera.updateMatrixWorld(); frustum.setFromProjectionMatrix(view4.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
     return openings.some(o => (!o.side || x > P.GX) && frustum.intersectsBox(o.box));
   }
+  // the hall has its own soft light under the glass roof, seen from inside or through the door; the city around it does not
+  const hallLight = addLightRoom(world, -20.5, 19.7, -27.7, 24.3, P.DIG - .4, P.TOP + .6, 'glazed', { window: [0, 1], fill: .2 });
+  hallLight.when = () => shown || peek;
   const renderer = ctx.renderer, draw = renderer.render.bind(renderer);
   let through = false;
   renderer.render = (s, c) => {
@@ -178,7 +182,7 @@ export async function add(ctx) {
     if (!through) return draw(s, c);
     const auto = renderer.autoClear, back = scene.background;
     // (what hangs on the front of the palace is not drawn: from behind it would only be dark shapes across the windows)
-    const front0 = out.visible; out.visible = false; camera.layers.set(0); draw(s, c); out.visible = front0;
+    const front0 = out.visible; out.visible = false; camera.layers.set(0); roomInPass(hallLight, false); draw(s, c); roomInPass(hallLight, true); out.visible = front0;
     renderer.autoClear = false; renderer.clearDepth(); scene.background = null; camera.layers.set(1); draw(s, c);
     renderer.autoClear = auto; scene.background = back;
   };
@@ -334,7 +338,8 @@ export async function add(ctx) {
     if (ready) {
       if (peek !== layered) layers();
       hall.visible = shown || peek;
-      const k = isOpen ? 1 : .45; if (k !== dimmed) { dimmed = k; paint(k); }
+      // the painted walls are self-lit: held a little under paper white
+      const k = isOpen ? .84 : .42; if (k !== dimmed) { dimmed = k; paint(k); }
     }
     if (shown) {                               // the sky, the lights, the people and what is in one's hands stay visible indoors
       for (const o of scene.children) if (o.isLight) o.layers.enable(1);

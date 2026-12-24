@@ -3,6 +3,7 @@
 // hall behind as it is today: long, white and vaulted, red curtains, food stalls, tables full of students.
 // Local frame: origin on the facade line, +x to the right seen from the square (south-west), +z out into the square.
 import * as THREE from 'three';
+import { addLightRoom } from '../lib/rooms.js';
 import { material, scaleSurfaceUV, addGround } from '../lib/interior.js';
 import { addRoom, updateRooms, merge, lampLit } from '../lib/openings.js';
 import { OPEN, crowdAt } from '../lib/scuderia-hours.js';
@@ -360,6 +361,7 @@ export async function add(ctx) {
   // ================================================================ collision
   const inHall = (lx, lz, m = 0) => lz < WALL + m && lz > Z1 - m && lx > X0 - m && lx < (lz > ZA ? XA : XB) + m;
   geo.walkIn.push((x, z) => inHall(...local(x, z), .1));
+  addLightRoom(wp, X0, XB, Z1, WALL, -.3, CROWN + .2, 'cosy', { window: [0, 1], fill: .2 }); addLightRoom(wp, XB - .1, XA, ZA, WALL, -.3, CROWN + .2, 'cosy', { window: [0, 1], fill: .2 });
   const wall = (ax, az, bx, bz) => geo.addWall(wp(ax, az), wp(bx, bz));
   const post = (lx, lz, r) => geo.addPost(...wp(lx, lz), r);
   wall(X0, Z0, X0, Z1); wall(X0, Z1, XB, Z1); wall(XB, Z1, XB, ZA); wall(XB, ZA, XA, ZA); wall(XA, ZA, XA, Z0);

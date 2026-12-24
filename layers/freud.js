@@ -5,6 +5,7 @@
 // mirror, the white bench and the little slatted tables. The arcade itself and the chairs are city data
 // (tools/patch-freud.mjs). Local frame: origin on the column line, +x to the right seen from the square, +z into it.
 import * as THREE from 'three';
+import { addLightRoom } from '../lib/rooms.js';
 import { registerVisitable } from '../lib/visitabili.js';
 import { paint, frameAt, builder, openWalls, counterPanel, place, loosen, solid, crowd } from '../lib/verdi-kit.js';
 
@@ -159,6 +160,7 @@ export async function add(ctx) {
   for (const [a, c] of [[-X, DOORS[0] - DW], [DOORS[0] + DW, DOORS[1] - DW], [DOORS[1] + DW, X]]) wall(a, Z0, c, Z0);
   for (const x of DOORS) for (const e of [-DW, DW]) wall(x + e, Z0, x + e, WALL);
   const shutWalls = DOORS.map(x => wall(x - DW, WALL + .02, x + DW, WALL + .02));
+  addLightRoom(F.at, -X, X, ZB, Z0 + .1, -.3, H + .2, 'shop', { window: [0, 1] });
   const inRoom = (x, z) => Math.abs(x) < X + .1 && z < Z0 + .1 && z > ZB - .1;
   // the doorsteps too, up to the face of the wall: a gap between street and room would snag whoever walks through
   geo.walkIn.push((x, z) => { const [lx, lz] = F.to(x, z); return inRoom(lx, lz) || lz >= Z0 && lz < WALL + .1 && DOORS.some(d => Math.abs(lx - d) < DW); });
