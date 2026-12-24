@@ -3,17 +3,30 @@
 // lib/asinelli-model.js. The Garisenda next to it (lib/places-ravegnana.js) is not open to visitors and stays closed.
 import * as THREE from 'three';
 import * as P from '../lib/asinelli-plan.js';
+import { K } from '../lib/people-pose.js';
 import { buildTower, buildLamps } from '../lib/asinelli-model.js';
 import { addLightRoom } from '../lib/rooms.js';
 import { registerVisitable } from '../lib/visitabili.js';
-import { registerProp } from '../lib/indoor.js';
+import { registerProp, indoorProps } from '../lib/indoor.js';
+import { shellOf } from '../lib/tri-shell.js';
 
-const EYE = 1.7;
+const EYE = 1.7, DROP = K.drop;
 
 export async function add(ctx) {
   const { geo, camera, scene } = ctx, H0 = geo.height?.(...P.CENTRE) ?? 0;
   const { outside, inside, plugs } = buildTower(ctx, H0), bulbs = buildLamps(H0);
   scene.add(outside, inside, plugs, bulbs); ctx.shadowsDirty = true;
+
+  // ---- what is thrown, dropped or falls here meets exactly what is drawn, down to the real ground
+  { const inZone = (x, z, grow = 0) => { const a = P.local(x, z); return Math.abs(a[0]) < P.RH + .6 + grow && Math.abs(a[1]) < P.RH + 2 + grow; };
+    const shell = shellOf([outside, inside]); shell.has = (x, z) => inZone(x, z);
+    (ctx.shells ||= []).push(shell);
+    const up = shell.vertices.slice(); for (let i = 1; i < up.length; i += 3) up[i] += H0;      // rooms' things live at absolute heights
+    indoorProps(ctx).shell({ has: inZone, vertices: up, indices: shell.indices });
+    ctx.physics?.mesh(shell.vertices, shell.indices);
+    // the map's own outline walls of the two buildings would be walls in the air
+    for (const l of geo.walls.m.values()) for (const w of l) if ([w.a, w.b].every(q => { const a = P.local(q[0], q[1]); return Math.abs(a[0]) < P.RH + .4 && Math.abs(a[1]) < P.RH + .4; })) w.meshed = true;
+  }
 
   // ---- light: the shaft is lit by its own lamps, floor after floor
   const room = (u0, u1, v0, v1, y0, y1, floor, more = {}) => {
@@ -92,7 +105,8 @@ export async function add(ctx) {
     ctx.viewHigh = inTower && walking && y > 12 ? y : 0;
     const d = Math.hypot(cam.x - P.CENTRE[0], cam.z - P.CENTRE[1]), near = inTower || d < 140;
     inside.visible = bulbs.visible = near; plugs.visible = !near;
-    loose.visible = inTower || d < 40;
+    // someone let go of up there stays where they came to rest, instead of standing up in the air
+    for (const q of ctx.people?.list || []) if (q.up && (.95 - q.pose[DROP]) * q.scale > 1.2 && ctx.shells?.[0]?.has(q.x, q.z)) ctx.people.stay(q);
     bulbs.material.color.copy(tint).multiplyScalar(.8 + .2 * ctx.uniforms.uNight.value);
     if ((tick += dt) < .2 || !inTower) return; tick = 0;
     const count = y >= P.TOP - .05 ? 'Terrazza sommitale, 89 m: 498 gradini' : y > .15 ? `Gradino ${P.stepAt(y)} di 498, ${Math.round(y)} m` : '';

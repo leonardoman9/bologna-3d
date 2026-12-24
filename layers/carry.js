@@ -43,7 +43,9 @@ export async function add(ctx) {
     const t = clamp(dx * dir.x + dy * dir.y + dz * dir.z, 0, 4), miss = Math.hypot(dir.x * t - dx, dir.y * t - dy, dir.z * t - dz);
     return miss < clamp(size * .75 + .16, .24, 1.05) ? miss + t * .04 : -1;
   }
-  const blocked = (x, z, y) => !!ctx.physics?.crossed(eye.x, eye.z, x, z, y);
+  const blocked = (x, z, y) => !!ctx.physics?.crossed(eye.x, eye.z, x, z, y)
+    // where a building is solid as drawn (the Asinelli tower), by its own walls
+    || !!ctx.shells?.some(s => s.has(eye.x, eye.z) && s.segment(eye.x, eye.y, eye.z, x - eye.x, y - eye.y, z - eye.z));
   function offer(score, make) { if (score >= 0 && score < bestScore) { const t = make(); if (t) { best = t; bestScore = score; } } }
   function scan() {
     best = null; bestScore = 1e9; const x = ctx.player.x, z = ctx.player.z;
@@ -53,7 +55,7 @@ export async function add(ctx) {
       if (!p.rag && !p.up && p.t < .4 || p.up && p.pose[K.drop] < .35 || Math.hypot(p.vx, p.vz) > 1.2) continue;      // nearly on their feet again: no
       const base = p.fl || 0; let s = -1;
       if (p.rag) { const P = p.rag.x; for (const i of [0, 2, 4, 9, 11]) { const v = aim(P[i*3], P[i*3+1] + base, P[i*3+2], .35); if (v >= 0 && (s < 0 || v < s)) s = v; } }
-      else s = aim(p.x, base + .3, p.z, .8);
+      else s = aim(p.x, base + Math.max(.3, (.95 - p.pose[K.drop]) * p.scale), p.z, .8);      // some lie on a floor high up
       if (s >= 0 && !blocked(p.x, p.z, base + .3)) offer(s * .7, () => ({ kind: 'person', p, mass: Math.round(70 * p.scale ** 3), name: 'la persona', soft: false }));
     }
     // knocked over, broken, dropped: whatever lies or slowly moves in the street
