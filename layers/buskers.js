@@ -2,18 +2,12 @@
 // an open case for coins and music that comes from where they stand (lib/busker-music.js). Only the nearest is heard.
 import * as THREE from 'three';
 import { render, TUNES } from '../lib/busker-music.js';
+import { BUSKERS as SPOTS } from '../lib/busker-spots.js';
 import { registerProp } from '../lib/indoor.js';
 import { merge } from '../lib/merge.js';
 import { POSE, K } from '../lib/people-pose.js';
 
 const NEAR = 80, FAR = 105, REACH = 32;
-// spot, the way they face (towards their listeners), what they play
-const SPOTS = [
-  { name: 'Fisarmonica', tune: 'waltz', x: 43, z: 31, yaw: Math.PI / 2, players: ['accordion'] },
-  { name: 'Violino', tune: 'air', x: -31, z: -77, yaw: Math.PI, players: ['violin'] },
-  { name: 'Chitarra e cajón', tune: 'rumba', x: -24, z: 15, yaw: -Math.PI / 2, players: ['guitar', 'cajon'] },
-];
-
 // ---- instruments, in the frame of the player: +x to their right, -z in front of them, metres for a person of average height
 const paint = (g, color) => { const n = g.index ? g.toNonIndexed() : g, c = new THREE.Color(color), a = new Float32Array(n.attributes.position.count * 3); for (let i = 0; i < a.length; i += 3) a.set([c.r, c.g, c.b], i); n.setAttribute('color', new THREE.BufferAttribute(a, 3)); return n; };
 const box = (w, h, d, x, y, z, color, rz = 0) => paint(new THREE.BoxGeometry(w, h, d).rotateZ(rz).translate(x, y, z), color);
@@ -78,7 +72,7 @@ export async function add(ctx) {
     const gear = (parts, f, r, mass, turn = 0) => { const g = new THREE.Group(), m = solid(parts); g.add(m); const [px, pz] = s.at(f, r); g.position.set(px, 0, pz); g.rotation.y = def.yaw + turn; scene.add(g); registerProp(ctx, g, { mass }); return g; };
     const coins = Array.from({ length: 14 }, (_, k) => disc(.018, .006, 0, 0, 0, k % 3 ? '#c9a34a' : '#c8ccd0').rotateX(Math.PI / 2).translate(((k * 37) % 19 - 9) * .03, .035, ((k * 23) % 11 - 5) * .022));
     s.case = gear([box(.72, .025, .34, 0, .013, 0, '#1b1b1f'), box(.68, .006, .3, 0, .029, 0, '#7a1f2c'), box(.74, .06, .025, 0, .03, -.17, '#1b1b1f'), box(.74, .06, .025, 0, .03, .17, '#1b1b1f'), box(.025, .06, .34, -.36, .03, 0, '#1b1b1f'), box(.025, .06, .34, .36, .03, 0, '#1b1b1f'), ...coins], 1.15, -.1, 4);
-    gear([box(.34, .34, .22, 0, .17, 0, '#26262a'), box(.28, .22, .012, 0, .15, -.114, '#4c4c52'), box(.28, .03, .012, 0, .3, -.114, '#c4a05a')], .25, -.95, 9, -.3);
+    gear([box(.34, .34, .22, 0, .17, 0, '#26262a'), box(.28, .22, .012, 0, .15, -.114, '#4c4c52'), box(.28, .03, .012, 0, .3, -.114, '#c4a05a')], .7, -.95, 9, -.3);
     return s;
   });
   ctx.buskers = { spots, zones };

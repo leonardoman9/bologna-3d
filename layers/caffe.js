@@ -8,6 +8,9 @@ import { addRoom, updateRooms, merge as mergeRoom, lampLit } from '../lib/openin
 import { shopFront, signTexture } from '../lib/shopfront.js';
 import { registerVisitable } from '../lib/visitabili.js';
 import { indoorProps, carveProps } from '../lib/indoor.js';
+import { getTracks } from '../lib/tracks.js';
+import { closest } from '../lib/geo.js';
+import { BUSKERS } from '../lib/busker-spots.js';
 import { merge } from '../lib/merge.js';
 import { POSE, K } from '../lib/people-pose.js';
 
@@ -59,6 +62,11 @@ export async function add(ctx) {
       },
     };
   }
+
+  // where a table may stand: free ground, not on a road or the rails, clear of the other tables and of the musicians
+  const tracks = await getTracks(ctx), taken = [];
+  const carRoad = (x, z) => { for (const { a, b, s } of geo.roads.near(x, z, 6)) { if (/pedestrian|footway|path|steps|cycleway/.test(s.k)) continue; const [u, v] = closest(x, z, a, b); if (Math.hypot(x - u, z - v) < 3.2) return true; } return false; };
+  const roomFor = (x, z, r = .7) => geo.free(x, z, r) && !carRoad(x, z) && !tracks.blocked(x, z, 1) && !(r > .5 && taken.some(t => Math.hypot(t[0] - x, t[1] - z) < 2.1)) && !BUSKERS.some(t => Math.hypot(t.x - x, t.z - z) < 6);
 
   // ---- a bar
   const outside = new THREE.Group(); scene.add(outside);
@@ -162,9 +170,9 @@ export async function add(ctx) {
 
     // ---- the terrace
     b.tables = []; const seatsOut = [];
-    def.terrace.forEach(([u, d], t) => {
-      const lx = u, lz = -d, [x, z] = wp(lx, lz); if (!geo.free(x, z, .75)) return;
-      b.tables.push([x, z]); zones.push([x, z]); (geo.navPosts ||= []).push({ x, z, r: .95 });
+    def.rows.flatMap(d => def.cols.map(u => [u, d])).forEach(([u, d], t) => {
+      const lx = u, lz = -d, [x, z] = wp(lx, lz); if (!roomFor(x, z) || !roomFor(...wp(lx - .65, lz), .25) || !roomFor(...wp(lx + .65, lz), .25)) return;
+      b.tables.push([x, z]); taken.push([x, z]); zones.push([x, z]); (geo.navPosts ||= []).push({ x, z, r: .95 });
       const tspec = out.prop([out.piece('top', def.top, x, 0, z, 0), out.piece('foot', '#3a3834', x, 0, z, 0)], 12);
       const [cx, cz] = wp(lx + .12, lz), [gx, gz] = wp(lx - .14, lz + .08);
       out.prop([out.piece('cup', '#f4f1ea', cx, .758, cz, 0)], .3, { floor: 0 });
@@ -174,7 +182,7 @@ export async function add(ctx) {
     });
     for (const [u, d] of def.umbrellas) { const [x, z] = wp(u, -d); if (!geo.free(x, z, .4)) continue; out.prop([out.piece('base', '#4a4844', x, 0, z, 0)], 25); out.prop([out.piece('pole', '#8f8a80', x, 0, z, 0), out.piece('canopy', def.umbrella, x, 0, z, yaw + .39)], 14, { core: [.06, 2.4] }); }
     b.seatsOut = seatsOut;
-    b.center = wp(0, -def.terrace[0][1]/2); zones.push(wp(0, -2), b.center);
+    b.center = wp(0, -def.rows.at(-1)/2 - 1); zones.push(wp(0, -2), b.center);
 
     // where one orders, and the outline shown on the maps
     b.counter = wp(CX + .6, CZ - .8); b.clerk = wp(CX - .1, 3.92); b.door = wp(0, -.7);
@@ -207,7 +215,7 @@ export async function add(ctx) {
       a.setPose('sit'); if (a.person) a.person.gest = talk; b.folk.push(a); b.sitters.push({ a, t: Math.random()*4, talk });
     };
     b.seats.forEach((s, i) => { if (i % 3 !== 2 && (i*7 + b.i*3) % 10 < 10*q) sit(s, b.i*1.7 + i*.31 + .2, i % 2 ? 2 : 1); });
-    b.seatsOut.forEach((s, i) => { if ((i*5 + b.i*7) % 9 < 6*q) sit(s, b.i*2.3 + i*.47 + .6, i % 2 ? 2 : 1); });
+    let out = Math.round(18*q); b.seatsOut.forEach((s, i) => { if ((i*5 + b.i*7) % 9 < 4 && out > 0 && out--) sit(s, b.i*2.3 + i*.47 + .6, i % 2 ? 2 : 1); });
     // one at the counter with a coffee, and the waiter between the door and the tables
     if (q > .5) { const [x, z] = b.wp(b.W/2 - 2.6, 2.3), a = spawn(x, z, b.yaw + Math.PI, 5.3 + b.i); if (a) { a.setPose('drink'); b.folk.push(a); } }
     if (q > .5 && b.tables.length) { const a = spawn(...b.wp(0, 1.4), b.yaw, 7.7 + b.i*.9); if (a) { b.folk.push(a); b.waiter = { a, wait: 1 + b.i, table: b.i, step: 0 }; } }
@@ -219,15 +227,15 @@ export async function add(ctx) {
     if (w.walking) { if (p.path && p.pi < p.path.length) return; w.walking = false; w.wait = w.step ? 1.2 : 3 + Math.random()*5; if (w.step === 1) p.wantYaw = yawTo(p.x, p.z, ...b.tables[w.table % b.tables.length]); return; }
     if ((w.wait -= dt) > 0) return;
     if (w.legs?.length) { const [x, z] = w.legs.shift(); w.walking = true; w.wait = 0; w.a.walkTo(x, z); return; }
-    const d = -b.path, way = [b.wp(0, .6), b.wp(0, -.9), b.wp(0, d)];
-    if (w.step === 0) { const [tx, tz] = b.tables[++w.table % b.tables.length], [lx, lz] = b.local(tx, tz); w.last = b.wp(lx - Math.sign(lx || 1)*.95, lz); w.legs = [...way, w.last]; w.step = 1; }
-    else { w.legs = [...way.reverse(), b.wp(0, 2.3), b.wp(.3, 1.6)]; w.step = 0; }
+    const way = () => [b.wp(0, .6), b.wp(0, -.9), b.wp(0, -b.path)];
+    if (w.step === 0) { const [tx, tz] = b.tables[++w.table % b.tables.length], [lx, lz] = b.local(tx, tz); w.row = lz; w.legs = [...way(), b.wp(0, lz), b.wp(lx - Math.sign(lx || 1)*.95, lz)]; w.step = 1; }
+    else { w.legs = [b.wp(0, w.row), ...way().reverse(), b.wp(0, 2.3), b.wp(.3, 1.6)]; w.step = 0; }
   }
   function liven(b, dt) {
     for (const s of b.sitters) {
       const p = s.a.person; if (!p?.on || p.home || !p.lockPose || (s.t -= dt) > 0) continue;
       const r = Math.random(), sip = r < .25; s.t = sip ? 1.6 : 2.5 + r*5;
-      p.base = p.idle = sip ? sipPose : r < .5 ? holdPose : POSE.sit; p.gest = sip ? 0 : r < .75 ? s.talk : 3 - s.talk;
+      p.base = sip ? sipPose : r < .5 ? holdPose : POSE.sit; p.gest = sip ? 0 : r < .75 ? s.talk : 3 - s.talk;
     }
     const p = b.barista?.person;
     if (p?.on && !p.home && (b.tick = (b.tick || 0) - dt) <= 0) {
