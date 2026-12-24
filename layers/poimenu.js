@@ -22,7 +22,7 @@ const STAZIONI = [
   ['Bologna Centrale Alta Velocità', 44.507242, 11.3429171], ['Bologna Centrale (Marconi Express)', 44.5071879, 11.342818], ['Lazzaretto (Marconi Express)', 44.5178846, 11.3178738],
   ['Bologna Zanolini', 44.4978306, 11.3597377], ['Bologna San Vitale', 44.496028, 11.3730902], ['Bologna Rimesse', 44.4939573, 11.3736096], ['Bologna Santa Rita', 44.4956326, 11.3834116], ['Bologna Via Larga', 44.496754, 11.3925763], ['Bologna Roveri', 44.4982873, 11.4093454],
   ['Bologna Mazzini', 44.4826161, 11.3762573], ['Bologna San Ruffillo', 44.4626716, 11.3730831], ['Bologna Fiere', 44.5128098, 11.3686679], ['Bologna Corticella', 44.5519633, 11.3541735], ['Casteldebole', 44.5035645, 11.2745798], ['Bologna Borgo Panigale', 44.5151514, 11.2849781],
-].map(([name, lat, lon]) => ({ name, x: (lon - 11.3430) * MLON, z: -(lat - 44.4938) * MLAT })).concat({ name: 'Bologna Centrale', x: 23.9, z: -1323.9, yaw: -.18, sub: 'Piazza delle Medaglie d\'Oro' }, { name: 'Autostazione', x: 268, z: -1147, sub: 'autobus' });
+].map(([name, lat, lon]) => ({ name, x: (lon - 11.3430) * MLON, z: -(lat - 44.4938) * MLAT })).concat({ name: 'Bologna Centrale', x: 23.9, z: -1323.9, yaw: -.18, sub: 'Piazza delle Medaglie d\'Oro' }, { name: 'Autostazione', x: 228.4, z: -1158.8, yaw: -1.88, sub: 'Piazza XX Settembre · atrio e biglietterie' }, { name: 'Autostazione · pensiline', x: 331, z: -1137, yaw: -2.02, sub: '23 stalli dei pullman' });
 // Bus and tram stops, from the transit layer or, without it, from its data file. Stops with the same name standing close together
 // (the two sides of the road) become one entry; its parts are shown one by one when the map is close enough.
 function makeStops(ctx) {
