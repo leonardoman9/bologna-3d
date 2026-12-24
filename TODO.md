@@ -336,3 +336,4 @@ Quando farlo: a nessun agente al lavoro sugli stessi file; un passo alla volta, 
 - Oggetti lanciati: danno anche quelli leggeri; fanno cadere chi è in bici o in moto (`layers/carry.js`).
 
 - [x] Spawner veicoli col tasto Z (`layers/spawner.js`, `main.js`, `layers/controls.js`).
+- [~] Panda e Duster da modelli scaricati, nel menu Z (`lib/model-cars.js`, `models/`, `lib/vehicles.js`, `layers/spawner.js`). Da rifinire: chiazze scure nelle botte forti, striature e vetri della Panda, loghi, portiere/vetri/ruote.

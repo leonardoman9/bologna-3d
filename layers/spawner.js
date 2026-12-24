@@ -1,5 +1,6 @@
 // Z opens a list of vehicles; picking one puts it in front of the player, parked and ready to be driven.
 import { T, TYPES } from '../lib/vehicles.js';
+import { MODELS } from '../lib/model-cars.js';
 
 const NAMES = { mini: 'Utilitaria', hatch: 'Compatta', saloon: 'Berlina', estate: 'Familiare', suv: 'SUV', van: 'Furgone', lorry: 'Camion', coach: 'Pullman', ferraresi: 'Sportiva', scooter: 'Scooter', moto: 'Moto', bike: 'Bici', ebike: 'Bici RideBolo', cargo: 'Cargo bike', kick: 'Monopattino' };
 const EXTRA = 12;          // how many spawned vehicles are kept: the oldest goes when there is one more
@@ -13,24 +14,24 @@ export async function add(ctx) {
   let open = false;
   const toggle = on => { open = on; box.style.display = on ? 'block' : 'none'; note.textContent = ''; ctx.setPhoneLook?.(on); };
 
-  function spawn(type) {
+  function spawn(type, model) {
     const traffic = ctx.traffic, geo = ctx.geo; if (!traffic || ctx.mode !== 'walk') return false;
-    const t = TYPES[type], P = ctx.player, yaw = ctx.camera.rotation.y, fx = -Math.sin(yaw), fz = -Math.cos(yaw);
+    const M = MODELS[model], t = M ? { ...TYPES[type], hl: M.length / 2 } : TYPES[type], P = ctx.player, yaw = ctx.camera.rotation.y, fx = -Math.sin(yaw), fz = -Math.cos(yaw);
     // ahead of the player, side on so that the whole of it is seen; further out if a wall is in the way
     for (const d of [t.hl + 2, t.hl + 4, t.hl + 1, t.hl + 7]) for (const turn of [Math.PI / 2, 0]) {
       const x = P.x + fx * d, z = P.z + fz * d, a = yaw + turn, ax = -Math.sin(a), az = -Math.cos(a);
       if (![-1, 0, 1].every(k => geo.free(x + ax * k * t.hl * .85, z + az * k * t.hl * .85, t.hw))) continue;
-      const v = traffic.make(type, x, z, a); v.mode = 3; v.driver = false; v.flags = 0; traffic.reg(v, true); traffic.drop(v, true);
+      const v = traffic.make(type, x, z, a); v.mode = 3; v.driver = false; v.flags = 0; if (M) { v.model = model; v.hl = v.m.hl = M.length / 2; } traffic.reg(v, true); traffic.drop(v, true);
       made.push(v); while (made.length > EXTRA) { const old = made.shift(); if (old === traffic.driving?.v) { made.push(old); continue; } const i = traffic.dropped.indexOf(old); if (i >= 0) { traffic.dropped.splice(i, 1); traffic.reg(old, false); } }
       return true;
     }
     return false;
   }
 
-  for (const t of TYPES) {
-    const b = document.createElement('button'); b.textContent = NAMES[t.n] || t.label; b.dataset.type = t.n;
+  for (const [key, label, type, model] of [...Object.entries(MODELS).map(([k, m]) => [k, m.label, m.type, k]), ...TYPES.map(t => [t.n, NAMES[t.n] || t.label, t.n])]) {
+    const b = document.createElement('button'); b.textContent = label; b.dataset.type = key;
     b.style.cssText = 'padding:10px 6px;border:1px solid #c9b79a;border-radius:9px;background:#fff;cursor:pointer;font:inherit;color:inherit';
-    b.addEventListener('click', e => { e.stopPropagation(); b.blur(); if (spawn(T[t.n])) toggle(false); else note.textContent = 'Qui non c’è spazio: spostati in un punto più largo.'; });
+    b.addEventListener('click', e => { e.stopPropagation(); b.blur(); if (spawn(T[type], model)) toggle(false); else note.textContent = 'Qui non c’è spazio: spostati in un punto più largo.'; });
     list.appendChild(b);
   }
   for (const ev of ['pointerdown', 'mousedown', 'click', 'wheel', 'touchstart']) box.addEventListener(ev, e => e.stopPropagation());
