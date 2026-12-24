@@ -1,5 +1,6 @@
-// A smartphone in the pocket (P): two apps — Moviti for transport and RideBolo for bike sharing.
+// A smartphone in the pocket (P): apps — Moviti for transport, RideBolo for bike sharing, photo mode and its gallery.
 import { fitMap, mountPhoneMap } from '../lib/phone-map.js';
+import { listPhotos, deletePhoto } from '../lib/photo-store.js';
 export async function add(ctx) {
   const css = document.createElement('style'); css.textContent = `
 #phone { position: fixed; top: 0; right: 0; height: 100%; max-width: 100vw; z-index: 5; display: flex; align-items: center; padding: 12px max(14px, env(safe-area-inset-right)) 12px 0; pointer-events: none; }
@@ -23,7 +24,10 @@ body.phone-open #quickhelp { opacity: 0; pointer-events: none; }
 .p-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 12px; padding: 10px 2px; }
 .p-app { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 6px 10px; background: none; min-height: 0; border-radius: 16px; white-space: normal; color: #2b1d16; } .p-app:hover { background: #ffffff50; }
 .p-ic { width: 66px; height: 66px; border-radius: 17px; display: grid; place-items: center; font-size: 34px; line-height: 1; box-shadow: 0 6px 16px #2b1d1640; }
-.p-ic.moviti { background: linear-gradient(160deg, #ffd24a, #f29a24); color: #3a2208; } .p-ic.ridebolo { background: linear-gradient(160deg, #ee3a52, #b7132b); color: #fff; }
+.p-ic.moviti { background: linear-gradient(160deg, #ffd24a, #f29a24); color: #3a2208; } .p-ic.ridebolo { background: linear-gradient(160deg, #ee3a52, #b7132b); color: #fff; } .p-ic.photo { background: linear-gradient(160deg, #8fc7ff, #3d78c9); color: #fff; } .p-ic.gallery { background: linear-gradient(160deg, #f7b267, #d96c3b); color: #fff; } .p-ic.contacts { background: linear-gradient(160deg, #9bd0a0, #3f8a60); color: #fff; } .p-ic.call { background: linear-gradient(160deg, #7fe0a8, #1f9d63); color: #fff; }
+.p-soon { padding: 34px 18px; text-align: center; color: #6b5748; } .p-soon b { display: block; font-size: 18px; color: #2b1d16; margin-bottom: 6px; }
+.p-gallery { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 8px 12px 14px; } .p-shot { border-radius: 11px; overflow: hidden; padding: 0; min-height: 0; background: #d9cdb9; aspect-ratio: 4 / 3; box-shadow: 0 2px 8px #2b1d1630; } .p-shot img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.p-viewer { padding: 8px 12px; } .p-viewer img { width: 100%; display: block; border-radius: 11px; box-shadow: 0 3px 14px #2b1d1640; } .p-viewer-actions { display: flex; gap: 8px; padding: 10px 12px 4px; } .p-btn { flex: 1 1 0; min-height: 40px; border-radius: 9px; background: #b5532e; color: #fff8ee; font-weight: 700; font-size: 13px; padding: 0 10px; } .p-btn.ghost { background: #e8dcc9; color: #5c2a1c; } .p-btn:hover { background: #9c4326; } .p-btn.ghost:hover { background: #dccbb2; }
 .p-app b { font-size: 14px; margin-top: 3px; } .p-app small { font-size: 11px; color: #6b5748; line-height: 1.2; }
 .p-dock { margin-top: auto; display: flex; justify-content: center; gap: 10px; padding: 10px 0 2px; font-size: 11.5px; color: #7d6654; }
 .p-tabs { display: flex; gap: 6px; padding: 10px 12px 6px; } .p-tab { flex: 1; min-height: 36px; border-radius: 10px; background: #e8dcc9; font-weight: 600; font-size: 13.5px; color: #4a3a2e; } .p-tab[aria-pressed=true] { background: #2b1d16; color: #fff8ee; }
@@ -80,9 +84,13 @@ body.phone-open #quickhelp { opacity: 0; pointer-events: none; }
       <div class="p-grid">
         <button class="p-app" data-app="moviti"><span class="p-ic moviti">🚌</span><b>Moviti</b><small>Bus, fermate, orari e linee</small></button>
         <button class="p-app" data-app="ridebolo"><span class="p-ic ridebolo">🚲</span><b>RideBolo</b><small>E-bike condivise e stazioni</small></button>
+        <button class="p-app" data-app="photo"><span class="p-ic photo">📷</span><b>Foto</b><small>Camera libera, filtri e cartoline</small></button>
+        <button class="p-app" data-app="gallery"><span class="p-ic gallery">🖼️</span><b>Galleria</b><small>Le foto salvate sul telefono</small></button>
+        <button class="p-app" data-app="contatti"><span class="p-ic contacts">👤</span><b>Contatti</b><small>Rubrica e numeri utili</small></button>
+        <button class="p-app" data-app="telefono"><span class="p-ic call">📞</span><b>Telefono</b><small>Chiamate e compositore</small></button>
       </div>
       <div class="p-dock"><span>Telefono · P o Esc per chiudere</span></div></div>`;
-    app.querySelectorAll('[data-app]').forEach(b => b.onclick = () => { view = b.dataset.app; mvStop = null; mvLine = null; mvRoute = null; app.scrollTop = 0; render(); });
+    app.querySelectorAll('[data-app]').forEach(b => b.onclick = () => { if (b.dataset.app === 'photo') { closePhone(); ctx.photo?.open?.(); return; } view = b.dataset.app; if (view === 'gallery') { galleryList = null; gallerySel = null; } mvStop = null; mvLine = null; mvRoute = null; app.scrollTop = 0; render(); });
   }
 
   // ---- Moviti: stops, live times, lines and routes
@@ -211,13 +219,31 @@ body.phone-open #quickhelp { opacity: 0; pointer-events: none; }
       if (ctx.nav?.setWaypoint) { ctx.nav.setWaypoint(st.x, st.z); closePhone(); }
     });
   }
+  // ---- Gallery: photos taken in photo mode, kept on the phone; one can be downloaded to the computer
+  let galleryList = null, gallerySel = null;
+  function bindGallery() {
+    app.querySelectorAll('[data-shot]').forEach(b => b.onclick = () => { gallerySel = b.dataset.shot; app.scrollTop = 0; render(); });
+    app.querySelectorAll('[data-gal]').forEach(b => b.onclick = async () => {
+      const a = b.dataset.gal;
+      if (a === 'list') { gallerySel = null; app.scrollTop = 0; render(); }
+      else if (a === 'download') { const r = (galleryList || []).find(x => x.id === gallerySel); if (!r) return; const dt = new Date(r.at).toISOString().replace(/[:.]/g, '-').slice(0, 19), l = document.createElement('a'); l.href = r.url; l.download = `bologna-in-3d-${dt}.png`; document.body.append(l); l.click(); l.remove(); }
+      else if (a === 'delete') { if (!gallerySel) return; await deletePhoto(gallerySel); galleryList = (galleryList || []).filter(x => x.id !== gallerySel); gallerySel = null; app.scrollTop = 0; render(); }
+    });
+  }
+  function renderGallery() {
+    if (gallerySel) { const r = (galleryList || []).find(x => x.id === gallerySel); if (!r) { gallerySel = null; return renderGallery(); } const when = new Date(r.at).toLocaleString('it-IT', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }); app.innerHTML = `<div class="p-head"><button class="p-back" data-gal="list">‹</button><div><h2>Foto</h2><small>${when}${r.filter && r.filter !== 'none' ? ' · filtro' : ''}</small></div></div><div class="p-viewer"><img src="${r.url}" alt="Foto scattata a Bologna"></div><div class="p-viewer-actions"><button class="p-btn" data-gal="download">Scarica sul PC</button><button class="p-btn ghost" data-gal="delete">Elimina</button></div>`; bindGallery(); return; }
+    if (!galleryList) { app.innerHTML = `<div class="p-head"><button class="p-back" data-act="home">‹</button><div><h2>Galleria</h2><small>Foto scattate col telefono</small></div></div><div class="p-empty">Carico le foto…</div>`; bind(); listPhotos().then(l => { if (view === 'gallery' && !gallerySel && window.bologna) { galleryList = l; if (open) render(); } }); return; }
+    if (!galleryList.length) { app.innerHTML = `<div class="p-head"><button class="p-back" data-act="home">‹</button><div><h2>Galleria</h2><small>Foto scattate col telefono</small></div></div><div class="p-empty">Nessuna foto. Apri <b>Foto</b>, inquadra Bologna e tocca “Salva sul telefono”.</div>`; bind(); return; }
+    app.innerHTML = `<div class="p-head"><button class="p-back" data-act="home">‹</button><div><h2>Galleria</h2><small>${galleryList.length === 1 ? '1 foto' : galleryList.length + ' foto'} · tocca per aprirla</small></div></div><div class="p-gallery">${galleryList.map(r => `<button class="p-shot" data-shot="${r.id}" aria-label="Apri foto"><img src="${r.url}" alt=""></button>`).join('')}</div>`; bind(); bindGallery();
+  }
+  function renderSoon(title) { app.innerHTML = `<div class="p-head"><button class="p-back" data-act="home">‹</button><div><h2>${esc(title)}</h2><small>App del telefono</small></div></div><div class="p-soon"><b>Momentaneamente non disponibile</b><span>Stiamo lavorando a questa app: torna più tardi.</span></div>`; bind(); }
   function render() {
     mapHandle = null;
-    if (view === 'home') renderHome(); else if (view === 'moviti') renderMoviti(); else renderRidebolo();
+    if (view === 'home') renderHome(); else if (view === 'moviti') renderMoviti(); else if (view === 'gallery') renderGallery(); else if (view === 'contatti') renderSoon('Contatti'); else if (view === 'telefono') renderSoon('Telefono'); else renderRidebolo();
   }
   function openPhone() {
     if (open) return;
-    open = true; view = 'home'; mvStop = mvLine = mvRoute = null; rbSel = routeStop = null; bikeView = {}; routeView = {}; stopView = {}; routeMapId = stopMapId = null; el.hidden = false; document.body.classList.add('phone-open'); setClock(); app.scrollTop = 0; render();
+    open = true; view = 'home'; mvStop = mvLine = mvRoute = null; rbSel = routeStop = null; bikeView = {}; routeView = {}; stopView = {}; routeMapId = stopMapId = null; galleryList = null; gallerySel = null; el.hidden = false; document.body.classList.add('phone-open'); setClock(); app.scrollTop = 0; render();
     ctx.setPhoneLook?.(true);   // free the mouse for the buttons without pausing the game or leaving the vehicle
   }
   function closePhone() {
