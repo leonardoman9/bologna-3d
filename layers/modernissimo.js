@@ -7,6 +7,7 @@
 // Chairs, tables, stools and the like are separate objects handed to lib/indoor.js, which makes them loose.
 // Everything here is in local metres: u along the hall towards the screen (about east), w towards the south, y up.
 import * as THREE from 'three';
+import { addLightRoom, bakedRoom } from '../lib/rooms.js';
 import { art } from '../lib/modernissimo-art.js';
 import { Bake, seatGeometry } from '../lib/modernissimo-kit.js';
 import { makeFilm } from '../lib/modernissimo-film.js';
@@ -60,10 +61,12 @@ for (let i = 0; i < 4; i++) for (let j = 0; j < 17; j++) SEATS.push([38 + i * .8
 for (let i = 0; i < 14; i++) for (const w of [-5.05, 9.05]) SEATS.push([43.2 + i * .8, MID, w]);
 
 export async function add(ctx) {
+  addLightRoom(world, -3.2, 56.5, -9.6, 11.6, -12, -.35, 'under', { floor: -6, day: [.60, .49, .39], night: [.60, .49, .39], lamp: [2.1, 2.1], gap: 4.4, glow: .5 });
   const { scene, geo, camera } = ctx, H0 = geo.height?.(...PLACE) ?? 0, T = art(), film = makeFilm();
   const root = new THREE.Group(); root.position.set(PLACE[0], 0, PLACE[1]); root.rotation.y = -PHI; root.name = 'modernissimo'; scene.add(root);
   const group = name => { const g = new THREE.Group(); g.name = name; root.add(g); return g; };
-  const basic = o => new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, fog: false, toneMapped: false, ...o });
+  // (the hall paints its own light; bakedRoom lays the pools of the lamps and the shade of the corners over it)
+  const basic = o => bakedRoom(new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, fog: false, toneMapped: false, ...o }), 1.45, .38, 1.08);
   const dimmed = [];                                    // hall materials that go dark during the show: [material, how far]
   const maker = (dim) => (key, map) => {
     const kind = key.split(':')[0], cut = ['rail', 'cinema', 'pathe'].includes(kind);

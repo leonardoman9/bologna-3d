@@ -5,6 +5,7 @@
 // above the other, and only those levels are drawn. From the platforms the stairs show through holes cut in the paving.
 import { unbuild } from '../lib/station-plan.js';
 import * as THREE from 'three';
+import { bakedRoom } from '../lib/rooms.js';
 import { textures, Signs, departures, frame, Bake } from '../lib/binari-kit.js';
 import { underpasses, kissAndRide, hall, altaVelocita } from '../lib/binari-under.js';
 import { build, solids, PLATFORMS, BENCHES, BOARDS } from '../lib/binari-surface.js';
@@ -54,7 +55,7 @@ export async function add(ctx) {
   const fixed = mesh => { const g = mesh.geometry; g.setAttribute('aGround', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count).fill(4096 + base), 1)); mesh.frustumCulled = false; return mesh; };
   const basic = o => new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, ...o });
   const signMat = basic({ map: signs.tex, toneMapped: false }), made = new Map();
-  const inMat = (key, map) => { if (key === 'signs') return signMat; let m = made.get(key); if (!m) made.set(key, m = basic({ map, side: THREE.DoubleSide })); return m; };
+  const inMat = (key, map) => { if (key === 'signs') return signMat; let m = made.get(key); if (!m) made.set(key, m = bakedRoom(basic({ map, side: THREE.DoubleSide }), 1.2, .38, 1.15)); return m; };
   for (const [name, maker] of [['under', underpasses], ['kiss', kissAndRide], ['hall', hall], ['av', altaVelocita]]) {
     const g = frame(scene, 'binari-' + name); zones[name] = g;
     const made = maker(T, signs); if (name === 'kiss') cars.meshes(made);

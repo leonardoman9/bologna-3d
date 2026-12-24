@@ -361,7 +361,7 @@ export async function add(ctx) {
   // ================================================================ collision
   const inHall = (lx, lz, m = 0) => lz < WALL + m && lz > Z1 - m && lx > X0 - m && lx < (lz > ZA ? XA : XB) + m;
   geo.walkIn.push((x, z) => inHall(...local(x, z), .1));
-  addLightRoom(wp, X0, XB, Z1, WALL, -.3, CROWN + .2, 'cosy', { window: [0, 1], fill: .2 }); addLightRoom(wp, XB - .1, XA, ZA, WALL, -.3, CROWN + .2, 'cosy', { window: [0, 1], fill: .2 });
+  addLightRoom(wp, X0, XB, Z1, WALL, -.3, CROWN + .2, 'cosy', { window: [0, 1], depth: 9, gap: 4.2, lampH: 3.7, lamp: [3.8, 3.8], day: [.66, .51, .37], night: [.56, .43, .32], glow: .3 }); addLightRoom(wp, XB - .1, XA, ZA, WALL, -.3, CROWN + .2, 'cosy', { window: [0, 1], depth: 9, gap: 4.2, lampH: 3.7, lamp: [3.8, 3.8], day: [.66, .51, .37], night: [.56, .43, .32], glow: .3 });
   const wall = (ax, az, bx, bz) => geo.addWall(wp(ax, az), wp(bx, bz));
   const post = (lx, lz, r) => geo.addPost(...wp(lx, lz), r);
   wall(X0, Z0, X0, Z1); wall(X0, Z1, XB, Z1); wall(XB, Z1, XB, ZA); wall(XB, ZA, XA, ZA); wall(XA, ZA, XA, Z0);
