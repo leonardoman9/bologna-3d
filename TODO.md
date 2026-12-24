@@ -35,6 +35,12 @@ Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/b
 - [ ] Verificare su telefono, Firefox e livelli di densità bassi. Frecciabanca: non confermato che nel 2026 fermi ancora a Bologna.
 - File: lib/trains.js, layers/treni.js (nuovi); main.js (layer "treni"), lib/binari-plan.js (floorArea, binari AV), lib/binari-under.js (tolto il vecchio treno finto), layers/binari.js (seduti sottoterra), layers/traffic.js (niente prompt taxi dal piano AV).
 
+## Stazione: Kiss&Ride e Alta Velocità
+
+- [x] Kiss&Ride: ingresso da via Domenico Svampa come su OpenStreetMap (rampa curva, galleria sotto via de' Carracci), uscita su via de' Carracci a est; rampe percorse in auto nei due sensi e a piedi (`lib/binari-plan.js`, `lib/binari-drive.js`, `layers/binari.js`).
+- [ ] Kiss&Ride: ingresso nord e sud dall’asse Nord-Sud e prosecuzione a est (OSM) non disegnati.
+- [x] Alta Velocità: tolte le barriere invisibili ai bordi delle banchine (si scende sui binari e si risale) e oltre le testate (`lib/binari-plan.js`, `lib/binari-under.js`, `layers/treni.js`, `layers/binari.js`).
+
 ## Da fare per PRIMA da Claude (sessione principale, al riavvio 18:10)
 
 - [x] **Scaravilli di notte** (23:00–05:00, angolo nord-ovest del cortile): DJ e console, 5 casse, LED wall e fasci di luce, traccia techno CC0 “Going Deep” posizionale, folla che balla, banchetto drink (E) che mette le bevande nello zaino. File: `layers/rave.js`, `lib/merge.js`, `main.js`, `sounds/rave-going-deep.ogg`; corretto `ctx.audio.music` (`layers/audio.js`) e aggiunto `age` a `ctx.people.spawn`.
@@ -103,6 +109,7 @@ Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/b
 
 ## Luoghi, edifici e ambiente
 
+- [~] **Stazione Ovest** (piazzale ovest): rifatti da foto il corpo basso con le cinque porte, l’atrio (soffitto a cassettoni, tabelloni, lanterne, negozi) e il piazzale coperto con lucernario (`lib/station-ovest.js`, `lib/station-plan.js`, `layers/stazione.js`, `lib/station-furnish.js`). Resta: la scala del sottopassaggio Ovest dentro l’atrio; il passaggio a nord fra padiglione e palazzo (nella realtà è costruito).
 - [ ] **Prossimi (scelti dall'utente, dopo i lavori in corso)**: Torre degli Asinelli scalabile (interno e vista dalla cima); alberi, colonne e portici distruttibili. San Luca non adesso.
 - [ ] **Prendere, lasciare e lanciare con E** (richiesta utente): prendere da terra oggetti o persone (cadute, vive o morte), poi posarli o lanciarli con abbastanza forza; fisica credibile per chi e cosa viene colpito.
 - [ ] **Animazione e posa col cellulare** (richiesta utente): quando il personaggio usa il telefono deve avere una posa e un'animazione proprie (mani, braccia, sguardo) in ogni situazione: a piedi, in auto, in bici, scooter/moto, sui mezzi, seduto e in qualsiasi altro caso.
@@ -112,7 +119,6 @@ Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/b
 - [ ] **Làbas** (richiesta utente): ricreare lo spazio sociale Làbas, fedele ed entrabile (skill `ricreare-interni`), verificandone sede attuale, spazi interni ed esterni su foto e fonti.
 - [ ] **Sistemare la prima persona** (richiesta utente): rivedere la visuale in prima persona (braccia, mani, posa e camera, a piedi e sui veicoli). Chiedere all'utente quali difetti vede.
 - [ ] **Incendi ed esplosioni** (richiesta utente): esplosioni che danneggiano e distruggono ciò che hanno vicino (le auto troppo vicine esplodono a catena, persone, props e muri reagiscono), vegetazione che prende fuoco, incendi che si propagano e si spengono; con prestazioni sotto controllo.
-- [ ] **Stazione Ovest** (piazzale ovest): rifarla fedele, esterno e interni, da Street View di Piazzale Ovest (44.5056, 11.3429).
 - [ ] **Luci degli interni di giorno**: differenza ancora poco visibile; serve una passata più decisa (ombre negli angoli, luce dalle finestre, stacco dentro/fuori).
 - [~] **Brecce più realistiche** (seconda passata, da far approvare; nella versione pubblicata la voce `breach` in `main.js` resta spenta finché non è approvata): muro che si gonfia e rientra, placche fuori piano, crepe dal punto d'urto, intonaco in lastre, mattoni sfalsati e spezzati, solaio e travetti rotti, stanza al piano di sopra, finestre e persiane storte, cumuli, polvere. **Non fatto** (non approvato): crollo dei piani superiori. File: `layers/breach.js`, `lib/breach-wall.js`, `lib/breach-room.js`.
 - [ ] **Una delle Due Torri scalabile** (almeno una).
