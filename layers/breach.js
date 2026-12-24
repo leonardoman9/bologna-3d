@@ -1,235 +1,240 @@
-// Breaches in ordinary facades. A vehicle that hits a wall hard leaves scratches, then a patch where the plaster has fallen off
-// the bricks, then a ragged hole. Damage adds up at the same spot. The merged city geometry is never rebuilt: each breach is one
-// small quad laid on the collision wall that was hit, and the recess behind it (broken brick reveal, dark room) is ray-marched in
-// its fragment shader. Bricks and rubble that come out are rigid bodies (lib/debris-pieces.js). Monuments are never marked.
-// Cost: one draw call for all breaches, one for the rubble; geometry is rewritten only when a breach changes.
+// Breaches in ordinary facades. The first serious blow takes that stretch of wall out of the merged city geometry and puts a
+// deformable one in its place (lib/breach-wall.js): dents, fallen plaster and cracks, then bricks come out, adding up blow after
+// blow, until there is a real hole with the thickness of the wall, a furnished room behind it (lib/breach-room.js) and, when it
+// is wide enough, a way in for walkers and cars. Collision walls are split round the opening. Bricks, glass and awnings that
+// come down are rigid bodies (lib/debris-pieces.js). Monuments, palaces, listed places and rooms of other layers are never marked.
+// Nothing runs and nothing is drawn until a wall is hit.
 import * as THREE from 'three';
 import { Pieces } from '../lib/debris-pieces.js';
+import { facadeMaterial } from '../lib/facade.js';
+import { inPoly } from '../lib/geo.js';
+import { Wall, damagedMaterial, brickColour, THICK } from '../lib/breach-wall.js';
+import { insideMaterial, buildRoom, furnish, furniture, depthAt } from '../lib/breach-room.js';
+import { nearRoom } from '../lib/openings.js';
+import { WALLS as PAINTED } from './graffiti.js';
 import { local as station } from '../lib/station-plan.js';
 
-const MAX = 24, NX = 6, THICK = .34;
-// momentum (kg m/s), added up at one spot: from here on scratches, fallen plaster, an open hole
-const SCRATCH = 4000, PLASTER = 11000, HOLE = 24000;
+const MAX = 24, SERIOUS = 4000;      // momentum (kg m/s): a car at 11 km/h
 // Places that stay intact although their walls are ordinary map buildings: centre x, z and radius
 const KEEP = [[622, -255, 30]];      // La Scuderia
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, rand = Math.random;
-const patchR = D => D < PLASTER ? 0 : Math.min(2, .28 + .85 * Math.sqrt((D - PLASTER) / 30000));
-const holeR = D => D < HOLE ? 0 : Math.min(1.55, .3 + .62 * Math.sqrt((D - HOLE) / 60000));
-
-function material(uniforms) {
-  const m = new THREE.MeshLambertMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6 });
-  m.onBeforeCompile = s => {
-    s.uniforms.uNight = uniforms.uNight;
-    s.vertexShader = `attribute vec2 aLocal; attribute vec4 aShape; attribute vec3 aMore;
-varying vec2 vP; varying vec4 vS; varying vec3 vM, vT, vU, vN;\n` + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
-vP = aLocal; vS = aShape; vM = aMore;
-vT = mat3(viewMatrix) * vec3(normal.z, 0., -normal.x); vU = mat3(viewMatrix) * vec3(0., 1., 0.); vN = mat3(viewMatrix) * normal;`);
-    const head = `uniform float uNight; varying vec2 vP; varying vec4 vS; varying vec3 vM, vT, vU, vN; float gDark = 0.;
-float h21(vec2 p){ p = fract(p*vec2(123.34,456.21)); p += dot(p,p+45.32); return fract(p.x*p.y); }
-float vn(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y); }
-float fbm(vec2 p){ return vn(p)*.6 + vn(p*2.7)*.28 + vn(p*7.1)*.12; }
-const vec2 BR = vec2(.27, .095);
-vec2 cellOf(vec2 q){ float row = floor(q.y/BR.y); return vec2(floor(q.x/BR.x + .5*mod(row,2.)), row); }
-vec2 centreOf(vec2 c){ return vec2((c.x + .5 - .5*mod(c.y,2.))*BR.x, (c.y+.5)*BR.y); }
-float dist(vec2 q){ return length((q - vec2(0., vS.w)) * vec2(.8, 1.)); }
-// is there no masonry at q? The edge steps brick by brick, with a few broken halves
-bool open_(vec2 q){ float R = vS.x; if (R <= 0.) return false; vec2 c = centreOf(cellOf(q));
-  return mix(dist(c), dist(q), .3) + (h21(cellOf(q) + vS.z) - .5)*.2 + (fbm(q*2.3 + vS.z) - .5)*R*.9 < R; }
-float patchD(vec2 q){ return dist(q) + (fbm(q*1.9 + vS.z*3.) - .5)*vS.y*1.15 + (vn(q*13.) - .5)*.07 - vS.y; }
-vec3 bricks(vec2 q){ vec2 c = cellOf(q), f = vec2(q.x/BR.x + .5*mod(c.y,2.), q.y/BR.y) - c; float k = h21(c + vS.z);
-  vec3 col = mix(vec3(.40,.13,.065), vec3(.62,.27,.13), k); if (k > .86) col = vec3(.56,.38,.22);
-  vec2 a = fwidth(q) + .006; float mortar = 1. - smoothstep(0., a.x, min(f.x, 1.-f.x)*BR.x - .007) * smoothstep(0., a.y, min(f.y, 1.-f.y)*BR.y - .006);
-  return mix(col*(.8 + .35*vn(q*31.)), vec3(.46,.40,.32), mortar*.85); }
-// what is seen looking into the hole: first the broken thickness of the wall, then a dark room
-vec3 inside_(vec2 p){
-  vec3 V = normalize(-vViewPosition); float dz = max(-dot(V, vN), .08); vec2 s = vec2(dot(V, vT), dot(V, vU)) / dz;
-  for (int i = 1; i <= 12; i++) { float z = ${THICK.toFixed(2)} * float(i) / 12.; vec2 q = p + s*z;
-    if (q.y < 0.) { gDark = .5; return vec3(.24,.16,.11) * (.6 + .7*vn(vec2(q.x, z)*19.)) * (1. - z*1.6); }
-    if (!open_(q)) { gDark = .4; float depth = z/${THICK.toFixed(2)}; return bricks(vec2(q.x + z*.9, q.y)) * mix(.82, .3, depth) * (s.y < 0. && q.y < vS.w ? 1.25 : .85); } }
-  gDark = 1.;
-  // a box behind the wall: floor, ceiling, side walls, back wall
-  float D = 2.6, t = D - ${THICK.toFixed(2)}; vec2 o = p + s*${THICK.toFixed(2)}; int face = 0;
-  if (s.y < 0. && -o.y/s.y < t) { t = -o.y/s.y; face = 1; }
-  if (s.y > 0. && (3.1-o.y)/s.y < t) { t = (3.1-o.y)/s.y; face = 2; }
-  if (abs(s.x) > 1e-4) { float side = (sign(s.x)*2.3 - o.x)/s.x; if (side < t) { t = max(side, 0.); face = 3; } }
-  float z = ${THICK.toFixed(2)} + t; vec2 q = o + s*t; float lit = exp(-z*.8); vec3 col;
-  if (face == 1) col = vec3(.20,.12,.075) * (.75 + .5*step(.5, fract(q.x/.34))) * (.8 + .4*vn(vec2(q.x*8., z*1.5))) + step(.62, fbm(vec2(q.x, z)*5.)) * step(z, 1.1) * vec3(.16,.09,.055);
-  else if (face == 2) col = vec3(.08,.07,.06) * (1. - .6*step(.86, fract(q.x/.55)));
-  else if (face == 3) col = vec3(.19,.16,.115);
-  else { col = vec3(.24,.20,.14) * (.85 + .25*vn(q*2.));
-    vec2 f = q - vec2(.55 - h21(vec2(vS.z, 2.))*1.1, 1.45);                                   // a picture and a shelf
-    if (abs(f.x) < .34 && abs(f.y) < .26) col = abs(f.x) > .28 || abs(f.y) > .2 ? vec3(.22,.13,.05) : vec3(.07,.11,.12) + vn(f*9.)*.06;
-    if (abs(q.y - .86) < .025 && abs(q.x + .2) < .8) col = vec3(.2,.11,.05);
-    if (q.y < .84 && abs(abs(q.x + .2) - .72) < .03) col = vec3(.14,.08,.04); }
-  return col * (.12 + 1.1*lit);
-}\n`;
-    // the helpers go just above main(): they read vViewPosition, declared by the lighting chunks
-    s.fragmentShader = s.fragmentShader.replace('void main() {', head + 'void main() {').replace('#include <color_fragment>', `#include <color_fragment>
-{
-  vec2 p = vP, c = p - vec2(0., vS.w); float D = dist(p), edge = fwidth(D) + .004; vec3 col = vec3(0.); float a = 0.;
-  if (open_(p)) { col = inside_(p); a = 1.; }
-  else {
-    float pd = vS.y > 0. ? patchD(p) : 9.;
-    if (pd < 0.) {                                    // plaster gone: bare brick, sunk a little under the plaster
-      col = bricks(p); a = 1.;
-      float above = patchD(p + vec2(0., .045)); col *= above > 0. ? .42 : 1.;              // the plaster edge throws its shadow downwards
-      col = mix(col, vec3(.55,.47,.37), smoothstep(.55,.8,fbm(p*5.+7.))*.5);                // dust and old mortar left on it
-      if (vS.x > 0.) { col *= mix(.55, 1., smoothstep(0., .22, D - vS.x)); if (open_(p + vec2(0., .025))) col = mix(col, vec3(.7,.38,.22), .45); }
-    } else {
-      // the plaster around: broken rim, cracks, soot-grey scuffing and the scrapes of the bodywork
-      if (pd < .05) { float rim = 1. - smoothstep(.015, .05, pd); bool low = patchD(p - vec2(0., .04)) < 0.; col = low ? vec3(.93,.85,.70) : vec3(.20,.14,.09); a = rim*(low ? .9 : .65); }
-      float reach = vM.y;
-      if (reach > 0.) {
-        float r = length(c), ang = atan(c.y, c.x)/6.28318 + .5, N = 9.;
-        for (int k = 0; k < 2; k++) {
-          float x = ang*N + float(k)*.5, i = mod(floor(x), N), h = h21(vec2(i + float(k)*13., vS.z));
-          float centre = .25 + .5*h + (vn(vec2(r*4.5, i*7. + vS.z)) - .5)*.55/(1. + r) + (vn(vec2(r*17., i)) - .5)*.12/(1. + r);
-          float d = abs(fract(x) - centre)/N*6.28318*r, len = reach*(.45 + .8*h21(vec2(h, 4.))), w = .013*(1. - r/len);
-          if (r < len && h > .2) { float line = 1. - smoothstep(w, w + fwidth(c.x) + .002, d); if (line*.85 > a) { col = vec3(.11,.075,.05); a = line*.85; } }
-        }
-      }
-      float sc = vM.x;
-      if (sc > 0.) {
-        float fall = (1. - smoothstep(.35, 1., abs(c.x)/(.45 + sc*.75))) * (1. - smoothstep(.2, 1., abs(c.y)/(.18 + sc*.2)));
-        float line = smoothstep(.68, .8, vn(vec2(p.x*2.2 + vS.z*9., (p.y + p.x*.07 + vn(p*3.)*.03)*38.))) * smoothstep(.3, .55, vn(p*vec2(3., 8.) + vS.z));
-        float rub = smoothstep(.45, .8, fbm(p*vec2(3.5, 6.) + vS.z*5.));
-        float k = fall*max(line*.95, rub*.5)*min(1., .4 + sc);
-        if (k > a) { col = mix(vec3(.16,.14,.13), vec3(.88,.80,.66), step(.55, vn(p*vec2(5., 29.) + 3.))); a = k; }
-      }
-      float soot = (1. - smoothstep(vS.y, vS.y*1.7 + .25, D)) * .28 * fbm(p*4.) * step(.001, vS.y);
-      if (a < soot) { col = vec3(.28,.2,.14); a = soot; }
-    }
-  }
-  if (p.y < 0. || a < .02) discard;
-  diffuseColor = vec4(col, a);
-}`).replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * vec3(1.,.6,.3) * vM.z * uNight * (1. - gDark);')
-      // inside the room the sun that falls on the facade does not reach
-      .replace('#include <opaque_fragment>', 'outgoingLight = mix(outgoingLight, diffuseColor.rgb * mix(.85, .2, uNight), gDark);\n#include <opaque_fragment>');
-  };
-  return m;
-}
 
 export async function add(ctx) {
   const { scene, geo } = ctx;
-  const list = [], color = new THREE.Color(), rubble = new Pieces(ctx, [14, 40, 72]), queue = [], near = [], stats = { hits: 0, breaches: 0, holes: 0, bricks: 0 };
-  const landmarks = new Set(ctx.data?.buildings || []);
-  const V = (NX + 1) * 2, g = new THREE.BufferGeometry();
-  const attr = (name, size) => { const a = new THREE.BufferAttribute(new Float32Array(MAX * V * size), size); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(name, a); return a; };
-  const P = attr('position', 3), N = attr('normal', 3), L = attr('aLocal', 2), S = attr('aShape', 4), M = attr('aMore', 3), G = ctx.terrain ? attr('aGround', 1) : null;
-  const index = []; for (let q = 0; q < MAX; q++) for (let i = 0; i < NX; i++) { const k = q * V + i * 2; index.push(k, k + 2, k + 3, k, k + 3, k + 1); }
-  g.setIndex(index); g.setDrawRange(0, 0);
-  const mesh = new THREE.Mesh(g, material(ctx.uniforms)); mesh.name = 'breaches'; mesh.frustumCulled = false; mesh.renderOrder = .5; mesh.visible = false; mesh.receiveShadow = true; scene.add(mesh);
+  const list = [], stats = { hits: 0, breaches: 0, holes: 0, bricks: 0, ms: 0 };
+  const materials = { facade: ctx.facade, damaged: damagedMaterial(facadeMaterial(ctx.uniforms)), inside: insideMaterial(ctx.uniforms) };
+  const rubble = new Pieces(ctx, [40, 90, 170]), queue = [], near = [], color = new THREE.Color();
+  const landmarks = new Set(ctx.data?.buildings || []), height = (x, z) => geo.height?.(x, z) ?? 0;
 
-  // Only the walls of plain houses and sheds. Churches, towers, gates, city walls, palaces, hand-made landmarks and listed places are left alone.
+  // Only the walls of plain houses and sheds. Churches, towers, gates, city walls, palaces, hand-made places and painted walls are left alone.
   function covers(w) {
     const b = w?.building; if (!b || w.kind === 2 || w.off) return false;
-    if ((b.k !== 'house' && b.k !== 'plain') || b.st > 3 || b.pal || b.mer || b.sl || b.lm || b.por || landmarks.has(b) || b.h < 2.6) return false;
+    if ((b.k !== 'house' && b.k !== 'plain') || b.st > 3 || b.pal || b.mer || b.sl || b.lm || b.por || b.gf?.look || landmarks.has(b) || b.h < 2.6) return false;
     const x = (w.a[0] + w.b[0]) / 2, z = (w.a[1] + w.b[1]) / 2;
     for (const [cx, cz, r] of KEEP) if (Math.hypot(x - cx, z - cz) < r) return false;
     const [u, d] = station(x, z); return !(u > -60 && u < 98 && d > -24 && d < 24);
   }
+  // shop rooms of other layers, and the writings of the university quarter
+  function taken(x, z, nx, nz) {
+    if (nearRoom(x, z, 1.5) || geo.walkIn.some(f => f(x - nx * 1.2, z - nz * 1.2))) return true;
+    for (const { a, b, depth = 0 } of Object.values(PAINTED)) { const dx = b[0] - a[0], dz = b[1] - a[1], k = clamp(((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz), 0, 1); if (Math.hypot(x - a[0] - k * dx, z - a[1] - k * dz) < depth + .8) return true; }
+    return false;
+  }
   // The straight stretch of masonry the wall belongs to: footprints and collision walls are often cut into several pieces
   function stretch(w, ux, uz, q) {
-    const all = geo.walls.near(q[0], q[1], 8); let lo = 1e9, hi = -1e9; const spans = [];
-    for (const o of all) { if (o.building !== w.building || o.off) continue;
+    let lo = 1e9, hi = -1e9; const spans = [];
+    for (const o of geo.walls.near(q[0], q[1], 9)) { if (o.building !== w.building || o.off) continue;
       const off = p => Math.abs((p[0] - q[0]) * -uz + (p[1] - q[1]) * ux); if (off(o.a) > .06 || off(o.b) > .06) continue;
       const s = (o.a[0] - q[0]) * ux + (o.a[1] - q[1]) * uz, e = (o.b[0] - q[0]) * ux + (o.b[1] - q[1]) * uz; spans.push([Math.min(s, e), Math.max(s, e)]); }
     spans.sort((a, b) => a[0] - b[0]);
     for (const [s, e] of spans) { if (s > hi + .03) { if (lo <= 0 && hi >= 0) break; lo = s; hi = e; } else hi = Math.max(hi, e); }
     return [lo, hi];
   }
-  // level of the building's floor under (x, z), as the walls are drawn (lib/terrain.js); null if it follows the ground
-  function floorOf(b) {
-    if (!ctx.terrain) return null; const r = b.p[0], n = r.length;
-    const f = ctx.terrain.floors?.get(Math.round(r.reduce((s, p) => s + p[0], 0) / n * 10) + ',' + Math.round(r.reduce((s, p) => s + p[1], 0) / n * 10));
-    return f && !f.bend ? f : null;
+
+  // ---- taking the city geometry out, now and whenever a tile or a cell of porticoes is drawn again
+  function cut(r) {
+    let n = 0; const mid = (r.lo + r.hi) / 2, x = r.px(mid, 0), z = r.pz(mid, 0); let shown = false;
+    for (const [k, e] of ctx.nearTiles || []) { if (!e.ready) continue; const [i, j] = k.split(',').map(Number); if (x < i * 500 - 120 || x > i * 500 + 620 || z < j * 500 - 120 || z > j * 500 + 620) continue;
+      shown = true;
+      e.g.traverse(m => { if (!m.isMesh || r.seen.has(m)) return; const board = m.material === ctx.boardMaterial; if (m.material !== ctx.facade && !board) return; if (m.geometry.attributes.aAnchor) return; r.seen.add(m); n += r.cut(m, board); }); }
+    for (const o of list) if (o !== r && o.building === r.building && o.nx * r.nx + o.nz * r.nz > .97 && Math.abs(r.w(o.x, o.z)) < .1) r.take(o);
+    r.shown = shown; return n;
   }
 
-  function write(i, r) {
-    const fl = floorOf(r.building), rh = r.rh, rp = r.rp;
-    const reach = r.D < PLASTER ? 0 : rp * 1.6 + .25, scratch = r.D < SCRATCH ? 0 : clamp(r.D / 20000, .25, 1);
-    const ext = Math.max(scratch ? .45 + scratch * .75 : 0, reach * 1.1, rp * 2.2, rh * 2);
-    const u0 = Math.max(-ext, r.lo), u1 = Math.min(ext, r.hi), tx = r.nz, tz = -r.nx;
-    for (let k = 0; k <= NX; k++) {
-      const u = u0 + (u1 - u0) * k / NX, x = r.x + tx * u + r.nx * .032, z = r.z + tz * u + r.nz * .032;
-      const level = fl ? fl.l + fl.gx * (x - fl.x) + fl.gz * (z - fl.z) : 0, ground = fl ? (geo.height?.(x, z) ?? 0) - level : 0;
-      const top = Math.min(r.cy + ext * .9, r.building.h - (ground) - .25);
-      for (let j = 0; j < 2; j++) { const v = j ? top : 0, at = i * V + k * 2 + j;
-        P.setXYZ(at, x, ground + v, z); N.setXYZ(at, r.nx, 0, r.nz); L.setXY(at, u, v); S.setXYZW(at, rh, rp, r.seed, r.cy); M.setXYZ(at, scratch, reach, r.glow);
-        G?.setX(at, fl ? 4096 + level : 0); }
+  // ---- the opening in the collision walls
+  const originals = new Map(), solids = geo.holes ||= [];
+  function segment(a, b, kind, building) { const w = geo.addWall(a, b, kind, building); w.mine = true; return w; }
+  function remove(w) { w.off = true; const C = 16, a = w.a, b = w.b; for (let i = Math.floor(Math.min(a[0], b[0]) / C); i <= Math.floor(Math.max(a[0], b[0]) / C); i++) for (let j = Math.floor(Math.min(a[1], b[1]) / C); j <= Math.floor(Math.max(a[1], b[1]) / C); j++) { const l = geo.walls.m.get(i * 4096 + j), k = l?.indexOf(w); if (k >= 0) l.splice(k, 1); } }
+  function collect(r) {
+    r.covered = [];
+    for (const w of geo.walls.near(r.px((r.lo + r.hi) / 2, 0), r.pz((r.lo + r.hi) / 2, 0), (r.hi - r.lo) / 2 + 1)) {
+      if (w.mine || w.building !== r.building || Math.abs(r.w(...w.a)) > .08 || Math.abs(r.w(...w.b)) > .08) continue;
+      const s = r.u(...w.a), e = r.u(...w.b); if (Math.max(s, e) < r.lo || Math.min(s, e) > r.hi) continue;
+      if (!originals.has(w)) originals.set(w, { gaps: new Map(), added: [] }); r.covered.push(w);
     }
   }
-  function upload() { for (let i = 0; i < list.length; i++) write(i, list[i]); for (const a of Object.values(g.attributes)) a.needsUpdate = true; g.setDrawRange(0, list.length * NX * 6); mesh.visible = list.length > 0; stats.breaches = list.length; stats.holes = list.filter(r => r.rh > 0).length; }
-
-  // is this point inside a vehicle? then what falls there starts on top of it
-  function clearOfVehicles(x, y, z) {
-    if (!ctx.movers) return y; for (const m of ctx.movers.near(x, z, 4, near)) { if (m.kind === 'ped' || m.hidden) continue; const dx = x - m.x, dz = z - m.z, s = Math.sin(m.yaw), c = Math.cos(m.yaw), top = m.kind === 'bus' || m.kind === 'tram' ? 3.1 : m.kind === 'car' ? 1.5 : 1.1;
-      if (y < top && Math.abs(-dx * s - dz * c) < m.hl + .1 && Math.abs(dx * c - dz * s) < m.hw + .1) return null; }
-    return y;
+  function split(w) {
+    const o = originals.get(w); o.added.forEach(remove); o.added = [];
+    const gaps = []; for (const [r, list] of o.gaps) for (const [a, b] of list) gaps.push([[r.px(a, 0), r.pz(a, 0)], [r.px(b, 0), r.pz(b, 0)]]);
+    const dx = w.b[0] - w.a[0], dz = w.b[1] - w.a[1], L = Math.hypot(dx, dz), t = p => ((p[0] - w.a[0]) * dx + (p[1] - w.a[1]) * dz) / L, P = s => [w.a[0] + dx * s / L, w.a[1] + dz * s / L];
+    const cuts = gaps.map(([a, b]) => { const s = t(a), e = t(b); return [Math.min(s, e), Math.max(s, e)]; }).filter(([s, e]) => e > .01 && s < L - .01).sort((a, b) => a[0] - b[0]);
+    w.off = !!cuts.length; if (!cuts.length) return;
+    let at = 0; for (const [s, e] of cuts) { if (s - at > .02) o.added.push(segment(P(at), P(s), w.kind, w.building)); at = Math.max(at, e); } if (L - at > .02) o.added.push(segment(P(at), P(L), w.kind, w.building));
   }
-  function brick(q) {
-    const { r, plaster } = q, R = Math.max(r.rh, r.rp * .6, .25), u = clamp((rand() - .5) * R * 2, r.lo + .05, r.hi - .05), tx = r.nz, tz = -r.nx, off = .17 + rand() * .2;
-    const x = r.x + tx * u + r.nx * off, z = r.z + tz * u + r.nz * off; let y = Math.max(.08, r.cy + (rand() - .6) * R * 1.3);
-    if (geo.inBuilding(x, z)) return false;
-    if (clearOfVehicles(x, y, z) === null) { if (q.tries++ < 4) return true; y = 1.65 + rand() * .3; }     // wait for the car to back off, then give up and drop it on top
-    const half = rand() < .45, w = plaster ? .07 + rand() * .11 : half ? .11 + rand() * .05 : .25, h = plaster ? .02 + rand() * .025 : .065, d = plaster ? .05 + rand() * .08 : .12;
-    color.setHex(plaster ? (rand() < .5 ? 0xc9b094 : 0xb98f70) : [0xa4492c, 0x8e3d26, 0xb45a36, 0x9a5434, 0xc4a98a][rand() * 5 | 0]);
-    const out = .4 + rand() * q.force, side = (rand() - .5) * 1.8;
-    const s = rubble.add(x, y, z, Math.atan2(r.nx, r.nz) + (rand() - .5) * 1.4, w, h, d, Math.max(.3, w * h * d * 1800), color, r.nx * out + tx * side, .2 + rand() * 1.6, r.nz * out + tz * side);
-    if (s) s.life = plaster ? 30 + rand() * 30 : 120 + rand() * 90; stats.bricks++; return false;
-  }
-  function dust(r, strength) {
-    const fx = ctx.fx; if (!fx?.smoke) return; const tx = r.nz, tz = -r.nx, R = Math.max(r.rh, r.rp * .6, .2), n = Math.ceil(strength * ([.4, .7, 1][ctx.quality] ?? 1));
-    for (let i = 0; i < n; i++) { const u = (rand() - .5) * R * 2; fx.smoke(r.x + tx * u + r.nx * .3, Math.max(.2, r.cy + (rand() - .5) * R), r.z + tz * u + r.nz * .3, r.nx * (.4 + rand() * 1.6) + tx * u * .5, .15 + rand() * .5, r.nz * (.4 + rand() * 1.6) + tz * u * .5, .3 + R * .45 + rand() * .3, 1.6 + rand() * 1.8, rand() < .5 ? 0xb89c80 : 0xa58068, .5, 1.8); }
+  // walls of the room, the inner face of the broken wall and the two sides of the opening
+  function collide(r) {
+    const gaps = r.gaps, m = r.room; r.walls.forEach(remove); r.walls = [];
+    for (const w of r.covered) { originals.get(w).gaps.set(r, gaps); split(w); }
+    if (!m) return; const add = (u0, w0, u1, w1) => r.walls.push(segment([r.px(u0, w0), r.pz(u0, w0)], [r.px(u1, w1), r.pz(u1, w1)], 0, null));
+    add(m.u0, THICK, m.u0, m.D); add(m.u1, THICK, m.u1, m.D); add(m.u0, m.D, m.u1, m.D);
+    let at = m.u0; for (const [a, b] of gaps) { if (a - at > .05) add(at, THICK, a, THICK); at = b; add(a, 0, a, THICK); add(b, 0, b, THICK); } if (m.u1 - at > .05) add(at, THICK, m.u1, THICK);
   }
 
-  let clock = 0;
+  // ---- the room behind
+  function plan(r, u) {
+    const samples = []; for (let a = r.lo + .08; a < r.hi - .05; a += .35) samples.push([a, depthAt(r, a, inPoly, list)]);
+    // the widest run round the blow that is deep enough for a room, or at least for a recess
+    for (const need of [1.6, .8]) { let best = null, from = -1;
+      for (let i = 0; i <= samples.length; i++) { const ok = i < samples.length && samples[i][1] >= need; if (ok && from < 0) from = i; if (!ok && from >= 0) { const u0 = samples[from][0] - .05, u1 = samples[i - 1][0] + .05; if (u1 - u0 > .8 && u > u0 - .6 && u < u1 + .6 && (!best || u1 - u0 > best.u1 - best.u0)) best = { u0, u1, D: Math.min(...samples.slice(from, i).map(s => s[1])) }; from = -1; } }
+      if (best) { best.D = Math.min(3.4, best.D); best.u0 = Math.max(best.u0, r.lo + .05); best.u1 = Math.min(best.u1, r.hi - .05); const g = r.ground((best.u0 + best.u1) / 2, height); best.H = Math.min(3.15, r.top - g - .02);
+        best.has = (x, z) => { const a = r.u(x, z), w = r.w(x, z); return a > best.u0 - .05 && a < best.u1 + .05 && w > -.05 && w < best.D + .05; }; return best; } }
+    return null;
+  }
+  function open(r) {
+    const m = r.room, shop = r.glass.some((g, k) => g && r.cy(Math.floor(k / r.nc)) < 3), opt = { u0: m.u0, u1: m.u1, D: m.D, H: m.H, shop, seed: r.seed * 7 + .31 };
+    r.group.add(m.mesh = buildRoom(ctx, r, materials.inside, opt));
+    r.stuff = new THREE.Group(); r.group.add(r.stuff); r.things = furnish(ctx, r, materials.inside, r.stuff, opt);
+    solids.push((x, z) => r.gaps.length > 0 && m.has(x, z));
+  }
+
+  // ---- what falls
+  function clearOfVehicles(x, y, z) {      // is this point inside a vehicle? then what falls there waits
+    if (!ctx.movers) return true; for (const m of ctx.movers.near(x, z, 4, near)) { if (m.kind === 'ped' || m.hidden) continue; const dx = x - m.x, dz = z - m.z, s = Math.sin(m.yaw), c = Math.cos(m.yaw), top = m.kind === 'bus' || m.kind === 'tram' ? 3.1 : m.kind === 'car' ? 1.5 : 1.1;
+      if (y < top && Math.abs(-dx * s - dz * c) < m.hl + .15 && Math.abs(dx * c - dz * s) < m.hw + .15) return false; }
+    return true;
+  }
+  function piece(q) {
+    const { r, kind } = q, x = r.px(q.u, q.w), z = r.pz(q.u, q.w);
+    if (q.w < 0 && geo.inBuilding(x, z)) return false;
+    if (!clearOfVehicles(x, q.y, z)) { if (q.tries++ < 5) return true; q.y = 1.75 + rand() * .3; }
+    let w, h, d, mass;
+    if (kind === 'brick') { const k = rand(); w = k < .14 ? .42 : k < .55 ? .25 : .1 + rand() * .07; h = k < .14 ? .16 : .065; d = .12; color.copy(brickColour(rand())); if (rand() < .2) color.setHex(0xc4a98a); }
+    else if (kind === 'plaster') { w = .06 + rand() * .15; h = .02 + rand() * .025; d = .05 + rand() * .1; color.copy(q.colour).multiplyScalar(.85 + rand() * .3); }
+    else if (kind === 'glass') { w = .05 + rand() * .14; h = .012; d = .04 + rand() * .1; color.setHex(rand() < .5 ? 0x9fc4c8 : 0xcfe4e6); }
+    else { w = q.size; h = .035; d = .24 + rand() * .2; color.copy(q.colour); }      // a torn awning or shop board
+    mass = Math.max(.15, w * h * d * (kind === 'glass' ? 2500 : kind === 'cloth' ? 120 : 1800));
+    const into = q.w < 0 ? -1 : 1, push = into * (.3 + rand() * q.force * (into > 0 ? 1.1 : .6)), side = (rand() - .5) * 1.6;
+    const s = rubble.add(x, q.y, z, Math.atan2(r.nx, r.nz) + (rand() - .5) * 1.5, w, h, d, mass, color, -r.nx * push + r.tx * side, rand() * 1.4, -r.nz * push + r.tz * side);
+    if (s) s.life = kind === 'brick' || kind === 'cloth' ? 900 + rand() * 300 : 240 + rand() * 120; stats.bricks++; return false;
+  }
+  // a few of the list, spread over the next frames
+  function fall(r, kind, points, max, force, extra = {}) {
+    const y0 = (u) => r.ground(u, height), n = Math.min(max, points.length);
+    for (let i = 0; i < n; i++) { const [u, y] = points[(rand() * points.length) | 0], inward = !!r.room.mesh && rand() < .62;
+      queue.push({ r, kind, u: u + (rand() - .5) * .1, y: Math.max(.08, y - y0(u)), w: inward ? THICK + .15 + rand() * .45 : -.16 - rand() * .25, force, at: clock + i * .012 + (i > n * .7 ? .3 + rand() * .7 : 0), tries: 0, ...extra }); }
+  }
+  function dust(r, u, y, R, strength) {
+    const fx = ctx.fx; if (!fx?.smoke) return; const n = Math.ceil(strength * ([.4, .7, 1][ctx.quality] ?? 1));
+    for (let i = 0; i < n; i++) { const a = u + (rand() - .5) * R * 2, out = i % 3 ? .3 : -THICK - .2, s = i % 3 ? 1 : -1; fx.smoke(r.px(a, -out), Math.max(.2, y + (rand() - .5) * R), r.pz(a, -out), r.nx * s * (.4 + rand() * 1.6) + r.tx * (a - u) * .5, .15 + rand() * .5, r.nz * s * (.4 + rand() * 1.6) + r.tz * (a - u) * .5, .3 + R * .45 + rand() * .3, 1.6 + rand() * 2.2, rand() < .5 ? 0xb4aba0 : 0x9d958c, .36, 1.8); }
+  }
+
+  // ---- a blow
+  let clock = 0; const pending = [];
   function hit(e) {
-    const w = e.wall; if (!w || e.speed < 3.5 || !covers(w)) return;
-    const f = ctx.focus; if (Math.hypot(e.x - f.x, e.z - f.z) > 150) return;
-    const p = e.mass * e.speed; if (!(p > 1500)) return;
-    let ux = w.b[0] - w.a[0], uz = w.b[1] - w.a[1]; const len = Math.hypot(ux, uz); if (len < .05) return; ux /= len; uz /= len;
+    const w = e.wall; if (!w || !w.building || e.speed < 3.2) return;
+    const f = ctx.focus; if (Math.hypot(e.x - f.x, e.z - f.z) > 140) return;
+    const p = (e.mass || 1000) * e.speed; if (!(p > 1500)) return;
+    let ux = w.b[0] - w.a[0], uz = w.b[1] - w.a[1]; const len = Math.hypot(ux, uz); if (len < .02) return; ux /= len; uz /= len;
     let nx = uz, nz = -ux; if (nx * e.nx + nz * e.nz < 0) { nx = -nx; nz = -nz; }
-    if (nx * e.nx + nz * e.nz < .6) return;                                          // a corner or an end of a wall, not its face
-    const k = (e.x - w.a[0]) * ux + (e.z - w.a[1]) * uz, q = [w.a[0] + ux * k, w.a[1] + uz * k];
-    let r = list.find(o => o.nx * nx + o.nz * nz > .93 && Math.abs((q[0] - o.x) * o.nx + (q[1] - o.z) * o.nz) < .25 && Math.abs((q[0] - o.x) * o.nz - (q[1] - o.z) * o.nx) < Math.max(1.3, o.rh * 1.5, o.rp));
-    const bus = e.mass > 5000, hy = bus ? 1.15 : e.mass < 600 ? .6 : .72;
+    if (nx * e.nx + nz * e.nz < .5) return;                                          // a corner or an end of a wall, not its face
+    let r = list.find(o => o.building === w.building && o.nx * nx + o.nz * nz > .97 && Math.abs(o.w(e.x, e.z)) < .6 && o.u(e.x, e.z) > o.lo - .25 && o.u(e.x, e.z) < o.hi + .25);
     if (!r) {
-      const [lo, hi] = stretch(w, ux, uz, q); if (hi - lo < .9) return;                                                   // a pier or a sliver
-      // `lo`/`hi` are along the facade as seen from the street (u grows with (nz, -nx))
-      const same = ux * nz - uz * nx > 0, a = same ? lo : -hi, b = same ? hi : -lo;
-      r = { x: q[0], z: q[1], nx, nz, lo: a, hi: b, building: w.building, kind: w.kind, seed: rand() * 40, D: 0, rh: 0, rp: 0, cy: hy, at: -1, last: 0, glow: w.kind === 3 ? .2 : 0 };
-      if (list.length >= ([10, MAX, MAX][ctx.quality] ?? MAX)) { let far = 0, d = -1; list.forEach((o, i) => { const dd = Math.hypot(o.x - f.x, o.z - f.z); if (dd > d) { d = dd; far = i; } }); list.splice(far, 1); }
-      list.push(r);
+      if (p < SERIOUS || list.length >= MAX || !covers(w)) return;
+      const k = (e.x - w.a[0]) * ux + (e.z - w.a[1]) * uz, q = [w.a[0] + ux * k, w.a[1] + uz * k];
+      let [lo, hi] = stretch(w, ux, uz, q); if (hi - lo < 1.1 || taken(q[0], q[1], nx, nz)) return;                 // a pier or a sliver
+      // along the facade as seen from the street: u grows with (nz, -nx)
+      if (ux * nz - uz * nx < 0) [lo, hi] = [-hi, -lo];
+      lo = Math.max(lo, -3.6); hi = Math.min(hi, 3.6);
+      for (const o of list) { if (o.building !== w.building || o.nx * nx + o.nz * nz < .97 || Math.abs(o.w(q[0], q[1])) > .1) continue;      // beside an earlier breach, never over it
+        const a = (o.px(o.lo, 0) - q[0]) * nz - (o.pz(o.lo, 0) - q[1]) * nx, b = (o.px(o.hi, 0) - q[0]) * nz - (o.pz(o.hi, 0) - q[1]) * nx; if (Math.min(a, b) >= 0) hi = Math.min(hi, Math.min(a, b)); else if (Math.max(a, b) <= 0) lo = Math.max(lo, Math.max(a, b)); }
+      const top = Math.min(4.75, w.building.h - .3); if (hi - lo < 1.1 || top < 2) return;
+      r = new Wall({ x: q[0], z: q[1], nx, nz, lo, hi, top, building: w.building, kind: w.kind }, materials);
+      cut(r); if (!r.src.length) return;                                                                        // nothing drawn there to take out
+      r.room = null; r.gaps = []; r.walls = []; r.at = -1; r.last = 0; r.groundAt = u => r.ground(u, height);
+      collect(r); scene.add(r.group); list.push(r); r.build();
+      // the first blow is split in two frames: now the stretch is swapped (it looks just the same), next frame it is struck
+      const b = r.fresh = { x: e.x, z: e.z, speed: e.speed, mass: e.mass, vehicle: e.vehicle, p }; pending.push(() => { r.fresh = null; strike(r, b, b.p); }); return;
     }
+    if (r.fresh) { r.fresh.p = Math.max(r.fresh.p, p); return; }
+    strike(r, e, p);
+  }
+  function strike(r, e, p) {
+    const t0 = performance.now();
     // one blow is reported several times (each side of the bumper, several steps): only its peak counts
     let add = p; if (clock - r.at < .45) { add = Math.max(0, p - r.last); r.last = Math.max(r.last, p); } else r.last = p; r.at = clock;
-    if (!add) return; const was = { D: r.D, rh: r.rh, rp: r.rp }; r.D = Math.min(400000, r.D + add); stats.hits++;
-    const room = Math.max(.2, (r.hi - r.lo) / 2), tall = Math.max(.3, r.building.h - .5);
-    r.rh = Math.min(holeR(r.D), room * .72, tall * .55); r.rp = Math.min(patchR(r.D), room * 1.05, tall * .7);
-    r.cy = Math.max(r.cy, hy + (r.rh > .6 ? (r.rh - .6) * .5 : 0));
-    // keep the whole of it on this stretch of wall, sliding it away from a corner
-    const half = Math.max(r.rh * 1.35, r.rp * 1.05, .3);
-    if (r.hi - r.lo >= half * 2) { const shift = r.lo > -half ? r.lo + half : r.hi < half ? r.hi - half : 0; if (shift) { r.x += r.nz * shift; r.z -= r.nx * shift; r.lo -= shift; r.hi -= shift; } }
-    upload();
-    const grown = r.rh * r.rh - was.rh * was.rh, peeled = r.rp * r.rp - was.rp * was.rp, force = Math.min(4, e.speed * .2);
-    const many = grown > .005 ? Math.min(30, Math.round(6 + grown * 26)) : 0, chips = peeled > .02 ? Math.min(10, Math.round(3 + peeled * 6)) : r.rp ? 2 : 0;
-    for (let i = 0; i < many; i++) queue.push({ r, plaster: false, force, at: clock + (i < many * .6 ? rand() * .12 : .25 + rand() * 1.1), tries: 0 });
-    for (let i = 0; i < chips; i++) queue.push({ r, plaster: true, force, at: clock + rand() * .5, tries: 0 });
-    if (many) { dust(r, 14); ctx.audio?.play?.('rubble', Math.min(1, .5 + r.rh * .5), { x: r.x, z: r.z }); }
-    else if (chips) { dust(r, 5); ctx.audio?.play?.('rubble', .35, { x: r.x, z: r.z }); }
-    for (let i = queue.length - 1; i >= 0; i--) if (queue[i].at <= clock + .02 && !brick(queue[i])) queue.splice(i, 1);
+    if (add < 300) return; stats.hits++;
+    const veh = e.vehicle, two = e.mass < 600, big = e.mass > 5000, hw = veh?.hw ?? (big ? 1.25 : two ? .35 : .85);
+    const size = .75 + Math.min(.75, Math.sqrt(add / 60000)) + Math.min(.35, r.total / 250000);
+    const rx = clamp(hw * size, .4, 2.6), ry = (two ? .7 : big ? 1.35 : 1) * clamp(.55 + size * .45, .7, 1.35);
+    const u = clamp(r.u(e.x, e.z), r.lo + .25, r.hi - .25), y = r.ground(u, height) + (big ? 1.25 : two ? .7 : .85);
+    if (r.room === null) r.room = plan(r, u) || false;
+    const m = r.room, had = r.holes, gapsBefore = JSON.stringify(r.gaps);
+    const range = m ? [m.u0 + .2, m.u1 - .2] : [0, -1], ceiling = m ? r.ground(u, height) + m.H - .25 : 0;
+    const lossBefore = r.loss.reduce((a, b) => a + Math.min(1, b), 0);
+    const out = r.blow(u, y, rx, ry, add, range, ceiling);
+    r.gaps = r.holes ? r.gapsOf(height) : [];
+    if (r.holes && m && !m.mesh) open(r);
+    if (JSON.stringify(r.gaps) !== gapsBefore || (r.holes && !had)) collide(r);
+    const force = Math.min(4, e.speed * .22), peeled = r.loss.reduce((a, b) => a + Math.min(1, b), 0) - lossBefore;
+    const colour = sampleColour(r);
+    if (out.bricks.length) fall(r, 'brick', out.bricks, big ? 46 : 30, force);
+    if (out.glass.length) { fall(r, 'glass', out.glass, 18, force + 1); ctx.audio?.play?.('glass', .7, { x: e.x, z: e.z }); }
+    if (peeled > 4) fall(r, 'plaster', [[u - rx * .5, y], [u, y + ry * .5], [u + rx * .5, y], [u, y - ry * .3]], Math.min(14, Math.round(3 + peeled / 40)), force, { colour });
+    for (const h of r.hang) { if (h.done || !h.mesh.parent) continue; const a = Math.max(h.u0, r.lo), b = Math.min(h.u1, r.hi); let n = 0, gone = 0;
+      for (let i = Math.max(0, Math.floor((a - r.lo) / r.du)); i < Math.min(r.nc, (b - r.lo) / r.du); i++) for (let yy = h.y0 - .9; yy < h.y0; yy += r.dy) { const j = Math.floor((yy + 16 * .095) / r.dy); if (j >= 0 && j < r.nr) { n++; gone += r.gone[r.cell(i, j)]; } }
+      if ((n && gone > n * .25) || (add > 30000 && Math.abs((a + b) / 2 - u) < rx && h.y0 - y < 2)) { r.drop(h); fall(r, 'cloth', [[(a + b) / 2, h.y0]], 1, force, { colour: h.colour, size: clamp(b - a, .5, 2.2), w: -h.o / 2 - .15 }); } }
+    stats.ms = performance.now() - t0;
+    if (out.bricks.length) { dust(r, u, y, rx, 16); ctx.audio?.play?.('rubble', Math.min(1, .5 + out.bricks.length / 80), { x: e.x, z: e.z }); }
+    else { dust(r, u, y, rx * .6, 6); ctx.audio?.play?.('rubble', .35, { x: e.x, z: e.z }); }
+    stats.breaches = list.length; stats.holes = list.filter(o => o.holes).length;
   }
+  // the colour of the plaster that was hit, for the lumps that fall off it
+  function sampleColour(r) { const T = r.src[0]; return T ? new THREE.Color(T.a[0][3], T.a[0][4], T.a[0][5]).lerp(new THREE.Color(0xc9b094), .3) : new THREE.Color(0xc9b094); }
   ctx.bus.on('crash', hit);
-  ctx.breach = { covers, list, stats, rubble, mesh };
+  ctx.breach = { covers, list, stats, rubble, hit, materials };
 
-  let tidy = 0;
+  // Shaders are made ready while nothing happens yet, so that the first blow does not stall a frame
+  function warm() {
+    const g = new THREE.Group(), tri = attrs => { const geometry = new THREE.BufferGeometry(); for (const [n, s] of attrs) geometry.setAttribute(n, new THREE.Float32BufferAttribute(new Float32Array(s * 3), s)); return geometry; };
+    const facade = [['position', 3], ['normal', 3], ['color', 3], ['aUv', 2], ['aInfo', 4], ['aGround', 1]];
+    for (const [material, attrs] of [[materials.facade, facade], [materials.damaged, [...facade, ['aDm', 4], ['aQ', 2]]], [materials.inside, [['position', 3], ['normal', 3], ['color', 3], ['aQ', 3], ['aGround', 1]]]]) { const m = new THREE.Mesh(tri(attrs), material); m.receiveShadow = true; g.add(m); }
+    furniture(); scene.add(g); const compile = o => ctx.renderer.compileAsync?.(o, ctx.camera, scene) ?? Promise.resolve(); compile(rubble.mesh); compile(g).finally(() => { scene.remove(g); g.traverse(o => o.geometry?.dispose()); });
+  }
+
+  // … and so is the code that reshapes a wall, run once on a wall that nobody sees
+  function rehearse() {
+    const r = new Wall({ x: 0, z: 0, nx: 0, nz: 1, lo: -3.5, hi: 3.5, top: 4.5, building: null }, materials);
+    const corner = (u, y) => [0, 0, 1, 1, 1, 1, u / 3, y, 12, 1, .5, 3, 0];
+    for (const t of [[-3.5, 0, 3.5, 0, 3.5, 4.5], [-3.5, 0, 3.5, 4.5, -3.5, 4.5]]) { const T = { p: [[t[0], t[1]], [t[2], t[3]], [t[4], t[5]]], tri: t }; T.a = T.p.map(q => corner(...q)); r.src.push(T); r.marks(T); }
+    r.level = null; r.blow(0, .9, 1.2, 1.2, 40000, [-3, 3], 3); r.gapsOf(height); r.build(); r.dispose();
+  }
+
+  let tidy = 0, frames = 0;
   return dt => {
     clock += dt;
-    for (let i = queue.length - 1; i >= 0; i--) { const q = queue[i]; if (q.at > clock) continue; if (brick(q)) q.at = clock + .2; else queue.splice(i, 1); }
+    if (++frames === 90) warm(); else if (frames === 120) rehearse();
+    if (pending.length) pending.shift()();
+    let budget = 7;
+    for (let i = queue.length - 1; i >= 0 && budget > 0; i--) { const q = queue[i]; if (q.at > clock) continue; budget--; if (piece(q)) q.at = clock + .2; else queue.splice(i, 1); }
     rubble.update(dt);
-    if ((tidy += dt) < .7) return; tidy = 0; const f = ctx.focus;
-    for (const s of rubble.slots) if (s.on && Math.hypot(s.x - f.x, s.z - f.z) > 140) s.life = Math.min(s.life, s.age + 1.2);       // rubble left far behind is swept up
-    mesh.visible = list.length > 0 && ctx.camera.position.y < 250;
+    if (!list.length) return;
+    for (const r of list) if (r.dirty || r.patchDirty) r.build();
+    if ((tidy += dt) < .25) return; tidy = 0; const p = ctx.camera.position;
+    for (const r of list) {
+      const d = Math.hypot(r.x - p.x, r.z - p.z);
+      if (d < 260) cut(r); else r.shown = false;
+      r.group.visible = r.shown && p.y < 250 && d < 230; if (r.stuff) r.stuff.visible = d < 60 || (r.things || []).some(t => t.prop?.moved);
+      r.hang = r.hang.filter(h => h.mesh.parent);
+    }
   };
 }

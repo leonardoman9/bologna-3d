@@ -6,7 +6,7 @@ import { visitable } from '../lib/visitabili.js';
 const LUOGHI = [
   ['Piazza Maggiore', 13, 11], ['Due Torri', 300, -45], ['Fontana del Nettuno', -27, -52], ['Palazzo Re Enzo', -13, -61.2, -Math.PI / 2], ['Voltone del Podestà', 19.6, -41, 0],
   ['Fontana Vecchia (via Ugo Bassi)', -83.2, -139, 2.9],
-  ['Cinema Modernissimo', 60.2, -58],                     // the stair under Mario Nanni's canopy (layers/modernissimo.js)
+  ['Cinema Modernissimo', 48.7, -66.5],                     // the stair under Mario Nanni's canopy (layers/modernissimo.js)
   ['Teatro Comunale', 599, -299], ['Montagnola', 235, -927], ['Giardini Margherita', 780, 1220], ['San Luca', -3572, 1632],
   ['Memoriale della Shoah', 205, -1434], ['Torre Prendiparte', 138, -244], ['Torre Galluzzi', -65, 218], ['Torre dell\'Orologio', -64, 19],
   // Bologna Centrale (lib/station-plan.js): the clock stopped at 10:25 seen from the square, and the memorial waiting room
@@ -71,7 +71,8 @@ const makeCats = (ctx, stops = makeStops(ctx)) => [
   { id: 'chiese', name: 'Chiese', color: '#6b4fa8', maxH: 780, list: pts(CHIESE) },
   { id: 'biblioteche', name: 'Biblioteche', color: '#2f6b8a', maxH: 9000, list: () => (ctx.salaborsa ? [ctx.salaborsa.poi] : []) },
   { id: 'tabacchi', name: 'Tabaccherie', color: '#a8791c', maxH: 480, list: () => (ctx.tobacco?.shops || []).map(s => ({ name: s.name, x: s.x, z: s.z })) },
-  { id: 'locali', name: 'Bar e locali', color: '#1d7f86', maxH: 2500, list: () => (ctx.scuderia ? [{ name: 'La Scuderia', x: ctx.scuderia.door[0], z: ctx.scuderia.door[1], sub: 'Piazza Verdi 2' }] : []).concat(STATION_BARS, ctx.salaborsa ? [ctx.salaborsa.bar] : [], ctx.caffe?.spots() || []) },
+  { id: 'locali', name: 'Bar e locali', color: '#1d7f86', maxH: 2500, list: () => (ctx.scuderia ? [{ name: 'La Scuderia', x: ctx.scuderia.door[0], z: ctx.scuderia.door[1], sub: 'Piazza Verdi 2' }] : []).concat(ctx.freud ? [{ name: 'Bar Freud', x: ctx.freud.door[0], z: ctx.freud.door[1], sub: 'Piazza Verdi 4/a' }] : [], STATION_BARS, ctx.salaborsa ? [ctx.salaborsa.bar] : [], ctx.caffe?.spots() || []) },
+  { id: 'negozi', name: 'Negozi', color: '#9c2a22', maxH: 1600, list: () => (ctx.unibostore ? [{ name: 'UniBo Store', x: ctx.unibostore.door[0], z: ctx.unibostore.door[1], sub: 'Piazza Verdi 2/a' }] : []) },
   { id: 'bici', name: 'Bici RideBolo', color: '#d81f3a', maxH: 640, list: () => (ctx.bikeshare?.stations || []).map(s => ({ name: s.name, x: s.x, z: s.z, sub: `${s.bikes} bici` })) },
   { id: 'bus', name: 'Fermate bus', color: '#1f6f54', ink: '#1a4d3c', icon: 'bus', names: 430, split: 190, level: 2, maxH: 9000, list: () => stops('bus') },
   { id: 'tram', name: 'Fermate tram', color: '#c8202a', ink: '#8c1a20', icon: 'tram', names: 900, split: 190, level: 1, maxH: 9000, list: () => stops('tram') },
