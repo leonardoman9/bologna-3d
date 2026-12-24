@@ -2,7 +2,7 @@
 // Besides the docks, a stable set of e-bikes is parked around the neighbourhoods with a partly flat battery.
 import * as THREE from 'three';
 import { T, TYPES } from '../lib/vehicles.js';
-import { GEO, propMaterial } from '../lib/props-geo.js';
+import { RIDEBIKE, propMaterial } from '../lib/props-geo.js';
 import { atlas } from '../lib/props-art.js';
 import { getTracks } from '../lib/tracks.js';
 import { clear as clearBox } from '../lib/unstick.js';
@@ -64,9 +64,9 @@ export async function add(ctx) {
   const isParkedBike = v => !!v && !v.dead && !v.burnt && ctx.traffic.dropped.includes(v);
   let rented = null, ready = false;
   const matPost = new THREE.MeshLambertMaterial({ color: '#5b6066' }), matBase = new THREE.MeshLambertMaterial({ color: '#a8a196' }), matTotem = new THREE.MeshLambertMaterial({ color: BRAND });
-  const bikeGeo = GEO.bike(), bikeMat = propMaterial(ctx.uniforms.uNight, atlas());
-  const brand = new THREE.Color(BRAND), tint = brand.clone(), colors = new Float32Array(Math.max(...ANCHORS.map(a => a[3])) * 4);
-  for (let i=0;i<colors.length;i+=4) colors.set([tint.r,tint.g,tint.b,0],i);
+  const bikeGeo = RIDEBIKE(), bikeMat = propMaterial(ctx.uniforms.uNight, atlas());
+  const frame = new THREE.Color('#b9bec2'), colors = new Float32Array(Math.max(...ANCHORS.map(a => a[3])) * 4);
+  for (let i=0;i<colors.length;i+=4) colors.set([1,1,1,0],i);
   bikeGeo.setAttribute('iV',new THREE.InstancedBufferAttribute(colors,4));
   const loc = (st, lx, lz) => { const c = Math.cos(st.yaw), s = Math.sin(st.yaw); return [st.x + lx * c + lz * s, st.z - lx * s + lz * c]; };
   function build(st) {
@@ -81,7 +81,7 @@ export async function add(ctx) {
     const s1 = new THREE.Mesh(pl, sm); s1.position.set(tx, 1.34, tz + .075); g.add(s1);
     const s2 = new THREE.Mesh(pl, sm); s2.position.set(tx, 1.34, tz - .075); s2.rotation.y = Math.PI; g.add(s2);
     const [px, pz] = loc(st, tx, tz); geo.addPost(px, pz, .32);
-    // Use the city's existing detailed bicycle model for the docked fleet.
+    // Docked fleet: the same RideMovi-style e-bike model used by the bikes out on the street.
     st.models = new THREE.InstancedMesh(bikeGeo, bikeMat, st.cap);
     st.models.frustumCulled = false; st.models.receiveShadow = true; g.add(st.models);
     st.models.count = 0; st.shown = -1;
@@ -268,7 +268,7 @@ export async function add(ctx) {
         if (!spotOk(x, z, yaw)) continue;
         const battery = 10 + Math.floor(rand() * 36), look = Math.floor(rand() * 90);      // 10..45% left
         const v = ctx.traffic.make(T.ebike, x, z, yaw, 0);
-        v.col = brand; v.battery = battery; v.look = look; v.mode = 3; v.driver = false; v.flags = 0; v.roll = .12; v.steer = 0;
+        v.col = frame; v.battery = battery; v.look = look; v.mode = 3; v.driver = false; v.flags = 0; v.roll = .12; v.steer = 0;
         v.keepParkedBike = true; v.sparse = true; v.zone = zone;
         ctx.traffic.drop(v, true); ctx.traffic.reg(v, true); ctx.traffic.sync(v);
         v.stood = [v.x, v.z, v.yaw, v.roll];
@@ -298,7 +298,7 @@ export async function add(ctx) {
     const slot = st.bikes - 1, lx = -(st.cap - 1) / 2 * .72 + slot * .72;
     let [x, z] = loc(st, lx, 1.05); if (!geo.free(x, z, .45)) [x, z] = geo.nearestFree(x, z, .45);
     if (!geo.free(x, z, .3) || Math.hypot(x-st.x, z-st.z) > 8) { say("Non c’è spazio per prendere la bici in sicurezza."); return; }
-    const bike = ctx.traffic.make(T.ebike, x, z, st.yaw + Math.PI, 0); bike.col = brand; bike.battery = 100; bike.look = 8; bike.mode = 3; bike.driver = false; bike.flags = 0; bike.rb = st.id;
+    const bike = ctx.traffic.make(T.ebike, x, z, st.yaw + Math.PI, 0); bike.col = frame; bike.battery = 100; bike.look = 8; bike.mode = 3; bike.driver = false; bike.flags = 0; bike.rb = st.id;
     bike.keepParkedBike = true; st.bikes--; syncStation(st); ctx.poi?.refresh?.();
     driving.enter(bike);
     ctx.audio?.play?.('door', .5, { x, z }); say(`<b>RideBolo</b> · e-bike presa a ${st.name}. Pedalata assistita: più veloce delle bici normali! <b>W</b> accelera, <b>S</b> frena · <b>E</b> per lasciarla.`);

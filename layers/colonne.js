@@ -10,7 +10,7 @@ import { Pieces } from '../lib/debris-pieces.js';
 import { breakables, shorten, launch, Chunks } from '../lib/breakable.js';
 
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, rand = Math.random;
-const CHIP = 4000, CRACK = 12000, BREAK = 22000;      // momentum (kg m/s) for a turned column 26 cm in radius
+const CHIP = 2800, CRACK = 8400, BREAK = 15400;       // momentum (kg m/s) for a turned column 26 cm in radius
 const col = h => new THREE.Color(h), BRICK = col('#a8593e'), STONE = col('#cdb896'), DARK = col('#3a2a22'), WOOD = col('#6b4a2e'), MORTAR = col('#a8998a');
 const shade = (c, k) => ({ r: Math.min(1, c.r*k), g: Math.min(1, c.g*k), b: Math.min(1, c.b*k) });
 
