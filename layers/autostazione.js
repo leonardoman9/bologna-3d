@@ -1,6 +1,7 @@
 // Autostazione di Bologna, Piazza XX Settembre: the 1967 building with its hall, the coach yard with its three
 // canopies and 23 bays, coaches that come and go, departure boards and waiting travellers.
 // Plan (from OpenStreetMap) in lib/autostazione-plan.js; models in lib/autostazione-{model,yard,coach,art}.js.
+import { sitting } from '../lib/sit.js';
 import * as THREE from 'three';
 import { Kit, Ground, placeMaterial, groundMaterial } from '../lib/places-kit.js';
 import { at, local, W, D, REC, CEIL, Y0, SHOPS, DOORS_W, DOORS_E, BAR, BAYS, AXIS, bay, along, onTerrace, roadway, SOUTH, CENTRAL, NORTH, zAt, ROOFS } from '../lib/autostazione-plan.js';
@@ -293,7 +294,7 @@ export async function add(ctx) {
     for (let i = 0; i < spots.length; i++) {
       const s = spots[i], want = near && (s.staff || (s.rank*7 + i*3) % 20 < k*20), h = who.get(s);
       if (h && (!want || !h.alive)) { if (h.alive) h.remove(); who.delete(s); }
-      else if (!h && want && made < 4) {
+      else if (!h && want && made < 4 && !ctx.sit?.mine(s.x, s.z)) {
         const p = ctx.people?.spawn?.({ x: s.x, z: s.z, yaw: s.yaw, seed: .2 + i*.37 % 5 }); if (!p) continue; made++;
         p.set(s.x, s.z, s.yaw, 0); p.setPose(s.sit ? 'sit' : 'stand'); if (s.luggage && !s.sit && p.person) p.person.prop = 'trolley'; who.set(s, p);
       }
@@ -309,11 +310,19 @@ export async function add(ctx) {
   { const yaw = yawTo(.9527, .304); let k = 0;
     for (const u0 of yard.RACKS) for (let i = 0; i < 8; i++) { const u = u0 + .2 + i*.6, [x, z] = at(u - .02, -1.55); seeds.push({ type: 'rack', x, z, yaw }); if ((i*7 + u0) % 3 === 0) continue; const [bx, bz] = at(u + .12, -1.25); seeds.push({ type: 'bike', x: bx, z: bz, yaw, v: k++ }); } }
   // inside: one object each, registered with the shared indoor physics
-  const things = [], made = new Map();
+  const things = [], made = new Map(), S = sitting(ctx), seats = [];
+  const cafe = S.venue({ name: 'Bar dell’Autostazione', paper: true, menu: [['Caffè', 1.2, 'caffe'], ['Cappuccino', 1.7, 'cappuccino'], ['Cornetto', 1.4, 'cornetto'], ['Panino', 4.5, 'panino'], ['Piadina', 5, 'piadina'], ['Acqua', 1.2, 'acqua'], ['Birra media', 4.5, 'birramedia']] }), wait = S.venue({ name: 'Autostazione' });
+  S.add((px, pz, feet, push) => { for (const s of seats) if (Math.abs(px - s.x) < 4 && Math.abs(pz - s.z) < 4) push(s); });
   for (const f of furniture()) {
     let g = made.get(f.key);
     if (!g) { const K = new Kit(false); building(K); K.o = [0, 0, 0]; f.draw(K); g = K.geometry(); g.deleteAttribute('aAnchor'); g.setAttribute('aGround', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count).fill(level), 1)); made.set(f.key, g); }
     const m = new THREE.Mesh(g, inside); m.receiveShadow = true; const [x, z] = at(f.u, f.d); m.position.set(x, 0, z); rooms.add(m); things.push(m); registerProp(ctx, m, { mass: f.mass });
+    // seats for the walker (lib/sit.js): the café chairs at their tables, the metal benches down the hall
+    if (/^(chair|bench)/.test(f.key)) {
+      const chair = f.key.startsWith('chair'), way = chair ? -Math.sign(+f.key.slice(5)) : +f.key.slice(5), yaw = ((a, b) => yawTo(a - x, b - z))(...at(f.u, f.d + way));
+      for (const k of chair ? [0] : [-.62, 0, .62]) { const [sx, sz] = at(f.u + k, f.d); const [tx, tz] = at(f.u, f.d + way * .62);
+        seats.push({ x: sx, z: sz, h: chair ? .47 : .46, yaw, floor: () => level - 4096, venue: chair ? cafe : wait, table: chair ? { x: tx, z: tz, top: .76 } : null, bench: !chair }); }
+    }
     if (f.key.startsWith('bench')) benches.push({ x, z, moved: () => Math.hypot(m.position.x - x, m.position.z - z) > .25 });
   }
 

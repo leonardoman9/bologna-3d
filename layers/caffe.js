@@ -14,6 +14,7 @@ import { closest } from '../lib/geo.js';
 import { BUSKERS } from '../lib/busker-spots.js';
 import { merge } from '../lib/merge.js';
 import { POSE, K } from '../lib/people-pose.js';
+import { sitting } from '../lib/sit.js';
 
 const NONE = 4096, D = 4.6, H = 3.15, FLOOR = .065, NEAR = 75, FAR = 100;
 const DRINKS = { vino: '#6d1226', spritz: '#f0641c', birra: '#d98a1c', caffe: '#3a1d10' };
@@ -160,7 +161,8 @@ export async function add(ctx) {
       const seats = t < 2 ? [[x - .55, z, -Math.PI/2], [x + .55, z, Math.PI/2]] : [[x, z - .58, Math.PI], [x, z + .55, 0]];
       for (const [sx, sz, ry] of seats) b.seats.push({ set: k, spec: chair(sx, sz, ry), at: wp(sx, sz), look: wp(x, z), inside: true });
     });
-    for (let i = 0; i < 3; i++) { const x = CX - 1.5 + i*.7; k.prop([k.piece('stool', '#8a6a44', x, FLOOR, 2.62, 0)], 5, { floor: FLOOR }); }
+    b.stools = [];
+    for (let i = 0; i < 3; i++) { const x = CX - 1.5 + i*.7; b.stools.push({ spec: k.prop([k.piece('stool', '#8a6a44', x, FLOOR, 2.62, 0)], 5, { floor: FLOOR }), at: wp(x, 2.62), look: wp(x, CZ) }); }
     for (let i = 0; i < 3; i++) k.prop([k.piece('cup', '#f4f1ea', CX - .55 + i*.75, 1.09, CZ - .2, 0)], .3, { floor: FLOOR });
 
     // lamps lit, one mesh for each material
@@ -197,6 +199,16 @@ export async function add(ctx) {
   for (const b of bars) for (const seat of b.seatsOut) seat.prop = outProps[seat.spec];
   for (const b of bars) for (const seat of b.seats) seat.prop = seat.set[seat.spec];
 
+  // ---- seats for the walker (lib/sit.js): the room, the stools at the counter, the terrace
+  const S = sitting(ctx);
+  for (const b of bars) {
+    const table = S.venue({ name: b.name, paper: true, menu: b.menu.map(([id, p]) => [null, p, id]) }), counter = { ...table, service: 'banco' };
+    const seat = (q, inside, extra) => ({ x: q.at[0], z: q.at[1], h: .48, yaw: Math.atan2(-(q.look[0] - q.at[0]), -(q.look[1] - q.at[1])), venue: table, floor: inside ? b.base + FLOOR : undefined, table: { x: q.look[0], z: q.look[1], top: .76 }, ...extra(q) });
+    b.sit = [...b.seats.map(q => seat(q, true, () => ({ gone: () => !!q.prop?.moved }))), ...b.seatsOut.map(q => seat(q, false, () => ({ gone: () => !!q.prop?.moved }))),
+      ...b.stools.map(q => { const prop = b.props[q.spec]; return seat(q, true, () => ({ h: .77, venue: counter, table: { x: q.look[0], z: q.look[1], top: 1.1 }, gone: () => !!prop?.moved })); })];
+  }
+  S.add((x, z, feet, push) => { for (const b of bars) if (Math.abs(x - b.wallX) + Math.abs(z - b.wallZ) < 40) for (const s of b.sit) push(s); });
+
   ctx.caffe = { bars, zones, spots: () => bars.map(b => ({ name: b.name, x: b.x, z: b.z, sub: b.address })) };
   ctx.shadowsDirty = true;
 
@@ -213,7 +225,8 @@ export async function add(ctx) {
     if (!open) return;
     const sit = (seat, seed, talk) => {
       if (seat.prop?.moved) return;                         // a chair somebody has knocked away stays empty
-      const [x, z] = seat.at, a = spawn(x, z, yawTo(x, z, ...seat.look), seed); if (!a) return;
+      const [x, z] = seat.at; if (ctx.sit?.mine(x, z)) return;
+      const a = spawn(x, z, yawTo(x, z, ...seat.look), seed); if (!a) return;
       a.setPose('sit'); if (a.person) a.person.gest = talk; b.folk.push(a); b.sitters.push({ a, t: Math.random()*4, talk });
     };
     b.seats.forEach((s, i) => { if (i % 3 !== 2 && (i*7 + b.i*3) % 10 < 10*q) sit(s, b.i*1.7 + i*.31 + .2, i % 2 ? 2 : 1); });
@@ -296,7 +309,7 @@ export async function add(ctx) {
     for (const b of bars) if (b.folk) { liven(b, dt); if (b.waiter) serve(b, dt); }
     // a vehicle driven through a terrace throws the tables about (and scares whoever sits there)
     const vx = dt ? (P.x - px)/dt : 0, vz = dt ? (P.z - pz)/dt : 0, v = Math.hypot(vx, vz); px = P.x; pz = P.z; hit -= dt;
-    if (ctx.driver && ctx.driver.kind !== 'walk' && v > 2 && v < 60 && hit <= 0) {
+    if (ctx.driver && ctx.driver.kind !== 'walk' && ctx.driver.kind !== 'seat' && v > 2 && v < 60 && hit <= 0) {
       for (const b of bars) if (Math.hypot(P.x - b.center[0], P.z - b.center[1]) < 14 && b.tables.some(t => Math.hypot(P.x - t[0], P.z - t[1]) < 2.2)) { hit = .3; ctx.bus.emit('impact', { x: P.x, z: P.z, r: 1.6, vx, vz, mass: 600, by: 'player' }); break; }
     }
   };
