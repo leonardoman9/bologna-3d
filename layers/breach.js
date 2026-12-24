@@ -2,7 +2,8 @@
 // deformable one in its place (lib/breach-wall.js): dents, fallen plaster and cracks, then bricks come out, adding up blow after
 // blow, until there is a real hole with the thickness of the wall, a furnished room behind it (lib/breach-room.js) and, when it
 // is wide enough, a way in for walkers and cars. Collision walls are split round the opening. Bricks, glass and awnings that
-// come down are rigid bodies (lib/debris-pieces.js). Monuments, palaces, listed places and rooms of other layers are never marked.
+// come down are rigid bodies (lib/debris-pieces.js); the heap left at the foot of the wall is solid too: walkers and vehicles climb
+// over it, loose things rest on it. Monuments, palaces, listed places and rooms of other layers are never marked.
 // Nothing runs and nothing is drawn until a wall is hit.
 import * as THREE from 'three';
 import { Pieces } from '../lib/debris-pieces.js';
@@ -11,6 +12,7 @@ import { inPoly } from '../lib/geo.js';
 import { Wall, damagedMaterial, brickColour, THICK } from '../lib/breach-wall.js';
 import { insideMaterial, buildRoom, furnish, furniture, depthAt } from '../lib/breach-room.js';
 import { nearRoom } from '../lib/openings.js';
+import { damageVehicle } from '../lib/vehicle-damage.js';
 import { WALLS as PAINTED } from './graffiti.js';
 import { local as station } from '../lib/station-plan.js';
 
@@ -223,9 +225,42 @@ export async function add(ctx) {
     r.level = null; r.groundAt = () => 0; r.height = () => 0; r.room = { u0: -3, u1: 3, D: 3, H: 3 }; r.blow(0, 1.4, 1.8, 2, 60000, [-3, 3], 3.8); r.blow(0, 2, 1.8, 2, 60000, [-3, 3], 3.8); r.gapsOf(height); r.build(true); r.dispose();
   }
 
+  // ---- the heaps are solid: a mound that walkers and wheels ride over
+  function heapHeight(x, z) {
+    let best = 0;
+    for (const r of list) { const m = r.mound; if (!m) continue; const u = r.u(x, z), w = r.w(x, z), a = (u - m.mid) / (m.spread * 1.3); if (a <= -1 || a >= 1) continue;
+      const d = w < 0 ? -w / 1.25 : w > THICK ? (m.inside ? (w - THICK) / 1.1 : 2) : 0; if (d >= 1) continue;
+      best = Math.max(best, m.high * (1 - a * a) * (1 - d * d)); }
+    return best;
+  }
+  const floor0 = geo.floor, vfloor0 = geo.vfloor;
+  geo.floor = (x, z) => (floor0?.(x, z) || 0) + (list.length ? heapHeight(x, z) : 0);
+  geo.vfloor = function (v, x, z) { return vfloor0.call(this, v, x, z) + (list.length && !v?.deep ? heapHeight(x, z) : 0); };
+  if (geo.floorFor) { const floorFor0 = geo.floorFor; geo.floorFor = (p, x, z) => floorFor0(p, x, z) + (list.length ? heapHeight(x, z) : 0); }      // people on foot climb them too
+  // loose things rest on the same shape (a hull for the side on the street, one for the side in the room)
+  function solidify(r) {
+    const W = ctx.physics, m = r.mound; if (!W || !m || r.hull === Math.round(m.high * 20) + ':' + m.inside) return;
+    r.hull = Math.round(m.high * 20) + ':' + m.inside; for (const c of r.hulls || []) W.world.removeCollider(c, false); r.hulls = [];
+    for (const [dir, from, reach] of [[-1, 0, 1.1], [1, THICK, m.inside ? .9 : 0]]) { if (!reach) continue; const pts = [];
+      for (let i = 0; i <= 8; i++) { const a = i / 4 - 1, u = m.mid + a * m.spread * 1.25, h = m.high * Math.max(.02, 1 - a * a) * .8, edge = from + dir * reach * Math.max(.1, 1 - a * a); pts.push(r.px(u, from), h, r.pz(u, from), r.px(u, from), 0, r.pz(u, from), r.px(u, edge), 0, r.pz(u, edge)); }
+      const desc = W.hull?.(new Float32Array(pts)); if (desc) r.hulls.push(desc); }
+  }
+  // wheels on rubble: it drags, it shakes, and at speed it knocks the underside
+  const on = new WeakMap(), around = [];
+  function rumble(dt) {
+    for (const r of list) { const m = r.mound; if (!m || m.high < .1) continue;
+      for (const o of ctx.movers?.near(r.px(m.mid, -.4), r.pz(m.mid, -.4), m.spread * 1.3 + 3, around) || []) { if (o.kind === 'ped' || o.hidden) continue; const v = o.ref === 'player' ? o.veh : o.ref?.t ? o.ref : null; if (!v?.t) continue;
+        let h = 0; const s = Math.sin(o.yaw), c = Math.cos(o.yaw); for (const f of [-.75, 0, .75]) for (const q of [-.8, .8]) h = Math.max(h, heapHeight(o.x - s * o.hl * f + c * o.hw * q, o.z - c * o.hl * f - s * o.hw * q));
+        if (h < .04) continue; const speed = Math.hypot(v.vx || 0, v.vz || 0), s0 = on.get(v); on.set(v, clock); if (!v.mode) continue;
+        const k = Math.max(0, 1 - dt * (.2 + h * 2) * Math.min(1, 1300 / v.t.mass)); v.vx *= k; v.vz *= k;
+        const D = ctx.traffic?.driving; if (D && D.v === v && speed > 1.5) { D.shake = Math.max(D.shake || 0, Math.min(.14, h * speed * .05)); D.heaveV = (D.heaveV || 0) + (rand() - .4) * h * speed * .25; D.rollV = (D.rollV || 0) + (rand() - .5) * h * speed * .3; }
+        if ((s0 === undefined || clock - s0 > 1) && speed > 7) { damageVehicle(v, 2 + speed * h * .9, o.x - s * o.hl * .8, o.z - c * o.hl * .8); ctx.audio?.play?.('curb', .7, { x: o.x, z: o.z }); }
+      } }
+  }
+
   let tidy = 0, frames = 0;
   return dt => {
-    clock += dt;
+    clock += dt; if (list.length) rumble(dt);
     if (++frames === 90) warm(); else if (frames === 120) rehearse();
     if (pending.length) pending.shift()();
     let budget = 7;
@@ -236,6 +271,7 @@ export async function add(ctx) {
     for (const r of list) if (r.dirty || r.patchDirty || r.pendingCore) r.build();
     if ((tidy += dt) < .25) return; tidy = 0; const p = ctx.camera.position;
     for (const r of list) {
+      solidify(r);
       const d = Math.hypot(r.x - p.x, r.z - p.z);
       if (d < 260) cut(r); else r.shown = false;
       r.group.visible = r.shown && p.y < 250 && d < 230; if (r.stuff) r.stuff.visible = d < 60 || (r.things || []).some(t => t.prop?.moved);
