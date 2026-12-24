@@ -95,7 +95,7 @@ export async function add(ctx) {
   return (dt, now) => {
     time += dt; cycle(dt); const moving = approach(dt);
     const P = camera.position, walk = ctx.mode === 'walk', high = walk ? Math.max(0, ctx.player.lift || 0) : P.y;
-    const rain = api.rain, snow = api.snow;
+    const indoor = !!ctx.indoor, rain = indoor ? 0 : api.rain, snow = indoor ? 0 : api.snow;      // inside a hall nothing falls or lies
     // ---- the ground gets wet quickly and dries slowly; snow lies and melts
     wet = clamp(wet + (rain > .02 ? dt * (.012 + rain * .05) : -dt / 130 * (1 - cur.over * .5)), 0, 1);
     puddle = clamp(puddle + (rain > .02 ? dt * rain * .022 : -dt / 220), 0, 1);
@@ -136,7 +136,7 @@ export async function add(ctx) {
     // reflections in the puddles: the sky as it looks now
     if (sky) { hor.copy(sky.hor.value).lerp(sky.wxHor.value, gloom); zen.copy(sky.zen.value).lerp(sky.wxZen.value, gloom); hor.toArray(surf.hor); zen.toArray(surf.zen); }
     const s = ctx.sunDir; if (s) { surf.sun[0] = s.x; surf.sun[1] = s.y; surf.sun[2] = s.z; surf.sun[3] = Math.max(0, 1 - gloom * 1.2) * (1 - night); }
-    surf.a[3] = time % 1000; surf.b[0] = wet; surf.b[1] = puddle; surf.b[2] = snowCover; surf.b[3] = rain;
+    surf.a[3] = time % 1000; surf.b[0] = indoor ? 0 : wet; surf.b[1] = puddle; surf.b[2] = indoor ? 0 : snowCover; surf.b[3] = rain;
     // with the clock stopped nobody else refreshes the lights
     const key = moving || flash > 0 || lit !== 'done';
     if ((ctx.clock && (!ctx.clock.playing || ctx.clock.held)) && key) ctx.setTime(ctx.time);
@@ -170,7 +170,7 @@ export async function add(ctx) {
     windUniform.value = .75 + wind * 3.6 + .4 * cur.storm * Math.sin(time * .9) * Math.sin(time * .37);
 
     if ((slow += dt) > .15) {
-      slow = 0; covered = walk && ctx.geo.ceiling(P.x, P.z) < Infinity || walk && !!ctx.geo.inBuilding(P.x, P.z);
+      slow = 0; covered = indoor || walk && ctx.geo.ceiling(P.x, P.z) < Infinity || walk && !!ctx.geo.inBuilding(P.x, P.z);
       audio.set(rain, wind, snow > .1, covered, !!car, ground + (walk ? 0 : P.y), time);
       if (!chip) paintUi();
     }
