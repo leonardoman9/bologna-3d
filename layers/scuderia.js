@@ -423,7 +423,7 @@ export async function add(ctx) {
   function fill(near) {
     const want = near ? crowdAt(ctx.time ?? 12) : [0, 0, 0, 0], k = (ctx.quality ?? 2) < 2 ? .45 : 1;
     const seated = sitters.slice(0, Math.round(want[1] * k));
-    const wanted = new Set([...staff.slice(0, want[0]), ...seated.filter(s => !gone.has(s.seat)), ...standing.slice(0, Math.round(want[2] * k)), ...outside.slice(0, Math.round(want[3] * k))]);
+    const wanted = new Set([...staff.slice(0, want[0]), ...seated.filter(s => !gone.has(s.seat) || people.has(s)), ...standing.slice(0, Math.round(want[2] * k)), ...outside.slice(0, Math.round(want[3] * k))]);
     for (const [s, h] of people) if (!wanted.has(s) || !h.alive) { if (h.alive) h.remove(); people.delete(s); }
     let made = 0;
     for (const s of wanted) { if (people.has(s) || made >= 6) continue; const [x, z] = wp(s.x, s.z);

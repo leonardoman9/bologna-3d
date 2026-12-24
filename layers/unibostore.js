@@ -166,7 +166,7 @@ export async function add(ctx) {
   });
   ctx.unibostore = { name: 'UniBo Store', door: F.at(0, .3), at: F.at, to: F.to, base, open, npcs: crew.people, rect: [F.at(X0, zBack(X0)), F.at(X1, zBack(X1)), F.at(X1, 0), F.at(X0, 0)], get isOpen() { return P.open; } };
 
-  { const [x, z] = F.at(0, 2.4); registerVisitable(ctx, { name: 'UniBo Store', x, z, yaw: F.yaw, sub: 'Piazza Verdi 2/a' }); }
+  { const [x, z] = F.at(0, 2.4); registerVisitable(ctx, { name: 'UniBo Store', x, z, yaw: F.yaw, sub: 'Piazza Verdi 2/a', poly: ctx.unibostore.rect, h: 0 }); }
 
   P.setOpen(false, false);
   let tick = 1, clock = 0;

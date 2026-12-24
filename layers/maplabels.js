@@ -5,6 +5,7 @@
 // fit; the others fade in and out. The choice also covers a band outside the window, so names slide in from the edges.
 import { MapView } from '../lib/map-view.js';
 import { Sprites, STREET } from '../lib/map-sprites.js';
+import { enterable } from '../lib/visitabili.js';
 const ZONES = [
   // [name, x, z, kind, minHeight], most important first
   ['Centro Storico', 60, 110, 'quartiere', 320], ['Porto-Saragozza', -1500, 250, 'quartiere', 380], ['Santo Stefano', 1250, 1000, 'quartiere', 380],
@@ -36,16 +37,8 @@ export async function add(ctx) {
   // street names: compact anchors from data/streetnames.json ([name, rank, x, z, dx, dz]), indexed on a 250 m grid
   let names = [], anchors = [], high = new Float32Array(0); const grid = new Map(), CELL = 250, gkey = (i, j) => i * 100000 + j;
   try { const data = await ctx.json('streetnames'); names = data.names || []; anchors = data.r || []; high = new Float32Array(anchors.length).fill(NaN); anchors.forEach((a, i) => { const k = gkey(Math.floor(a[2] / CELL), Math.floor(a[3] / CELL)), l = grid.get(k); if (l) l.push(i); else grid.set(k, [i]); }); } catch (e) { console.warn('street names:', e.message); }
-  // Enterable places (tobacconists, La Scuderia): only their own small unit is tinted on the big map, not the whole block
-  let enter = [], enterKey = '';
-  function refreshEnterable() {
-    const shops = ctx.tobacco?.shops || [], sc = ctx.scuderia, fr = ctx.freud, us = ctx.unibostore, key = shops.length + ':' + (sc ? 1 : 0) + (fr ? 1 : 0) + (us ? 1 : 0); if (key === enterKey || (!shops.length && !sc && !fr && !us)) return; enterKey = key; enter = [];
-    for (const s of shops) if (s.rect) enter.push({ name: s.name, kind: 'tabacchi', poly: s.rect });
-    if (sc?.rect) enter.push({ name: 'La Scuderia', kind: 'bar', poly: sc.rect });
-    if (fr) enter.push({ name: fr.name, kind: 'bar', poly: fr.rect });
-    if (us) enter.push({ name: us.name, kind: 'negozio', poly: us.rect });
-    for (const e of enter) e.y = e.poly.map(q => ground(q[0], q[1]) + .3); ctx.enterable = enter;
-  }
+  // Places one can walk into (lib/visitabili.js): their buildings are tinted on the big map
+  let enter = [];
   let dpr = 1, W = 1, H = 1;
   const resize = () => { const d = Math.min(2, devicePixelRatio || 1); if (d !== dpr || !S.map.size) S.reset(d); dpr = d; W = innerWidth; H = innerHeight; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cv.style.width = W + 'px'; cv.style.height = H + 'px'; wait = 0; };
   let wait = 0, frame = 0, active = -1; addEventListener('resize', resize); resize();
@@ -54,8 +47,7 @@ export async function add(ctx) {
   const streets = new Map(), pois = new Map(), used = new Map(), cand = [], lists = new Map();
   const inside = m => V.x > -m && V.x < W + m && V.y > -m && V.y < H + m;
   const zoneScale = (z, h) => z.kind === 'quartiere' ? Math.min(1.35, .78 + h / 1600) : Math.min(1.2, .85 + h / 2200), iconScale = h => Math.max(.62, Math.min(1, 1.12 - h / 3400));
-  const listOf = c => { let q = lists.get(c.id); const now = performance.now(); if (!q || now - q.t > 1000) { let l; try { l = (typeof c.list === 'function' ? c.list() : c.list) || []; } catch { l = []; } if (!c.always) { const star = ctx.poi.cats.find(o => o.always), v = star ? listOf(star) : []; l = l.filter(e => !v.some(p => Math.hypot(p.x - e.x, p.z - e.z) < 6)); }     // the star already names it
-      if (!q) lists.set(c.id, q = {}); q.t = now; q.l = l; } return q.l; };
+  const listOf = c => { let q = lists.get(c.id); const now = performance.now(); if (!q || now - q.t > 1000) { let l; try { l = (typeof c.list === 'function' ? c.list() : c.list) || []; } catch { l = []; } if (!q) lists.set(c.id, q = {}); q.t = now; q.l = l; } return q.l; };
   function choosePoi(h) {
     const cats = ctx.poi ? ctx.poi.cats : [], on = ctx.poi?.active, seen = ++frame, k = iconScale(h);
     for (const p of pois.values()) p.was = p.on;
@@ -117,7 +109,7 @@ export async function add(ctx) {
     for (const l of streets.values()) if (!l.on && l.a <= 0) streets.delete(l.id);
   }
   function choose(h) {
-    B.clear(); refreshEnterable(); { const P = ctx.player; if (V.at(P.x, ground(P.x, P.z), P.z) && inside(0)) { B.add(V.x, V.y - 27, S.width('Tu sei qui', 'tag') / 2 + 9, 11); B.add(V.x, V.y, 10, 10); } }
+    B.clear(); enter = ctx.enterable = enterable(ctx); { const P = ctx.player; if (V.at(P.x, ground(P.x, P.z), P.z) && inside(0)) { B.add(V.x, V.y - 27, S.width('Tu sei qui', 'tag') / 2 + 9, 11); B.add(V.x, V.y, 10, 10); } }
     for (const z of zones) {
       if (h < z.minH * (z.on ? .94 : 1) || !V.at(z.x, z.y, z.z) || !inside(260)) { z.on = false; continue; } const k = zoneScale(z, h), hw = S.width(z.text.toUpperCase(), z.kind) / 2 * k + 5, hh = (z.kind === 'zone' ? 15 : 19) * k, m = z.on ? -5 : 5;
       z.on = !B.hit(V.x, V.y - hh, hw + m, hh + m); if (z.on) B.add(V.x, V.y - hh, hw, hh);
@@ -141,16 +133,6 @@ export async function add(ctx) {
       const spr = S.get('street' + l.rank, l.text); if (!spr) continue; l.a = step(l.a, l.on && !wrong, dt); if (wrong && l.a <= 0) l.flip = !l.flip;
       if (l.a > 0 && inside(l.hw)) stamp(spr, l.sx, l.sy, c, s, 1, smooth(l.a));
     }
-  }
-  // Places to walk into: every one has its gold star at any height, drawn on top; the name where it does not cover another
-  const star = (x, y, r) => { g.beginPath(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, q = i % 2 ? r * .48 : r; i ? g.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q) : g.moveTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } g.closePath(); };
-  const starNames = new Boxes();
-  function drawVisitable(h) {
-    const c = ctx.poi?.cats.find(o => o.always); if (!c) return; const r = 11 * iconScale(h), seen = [];
-    g.globalAlpha = 1; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.font = '700 13px Helvetica,Arial,sans-serif'; g.textBaseline = 'middle'; g.textAlign = 'left'; g.lineJoin = 'round'; starNames.clear();
-    for (const p of listOf(c)) { if (!V.at(p.x, ground(p.x, p.z), p.z) || !inside(40)) continue; seen.push([V.x, V.y, p.name]); starNames.add(V.x, V.y, r, r); }
-    for (const [x, y] of seen) { star(x, y, r); g.lineWidth = 3.5; g.strokeStyle = '#fffaf1'; g.stroke(); g.fillStyle = c.color; g.fill(); g.lineWidth = 1; g.strokeStyle = c.ink; g.stroke(); }
-    for (const [x, y, name] of seen) { const w = g.measureText(name).width / 2, cx = x + r + 4 + w; if (starNames.hit(cx, y, w + 2, 8)) continue; starNames.add(cx, y, w + 2, 8); g.lineWidth = 4; g.strokeStyle = '#fffaf1'; g.strokeText(name, cx - w, y); g.fillStyle = c.ink; g.fillText(name, cx - w, y); }
   }
   function drawPois(dt, h) {
     const k = iconScale(h);
@@ -188,6 +170,6 @@ export async function add(ctx) {
     V.update(); const h = ctx.camera.position.y, on = ctx.poi?.active; let key = 0; if (on) { let i = 0; for (const c of ctx.poi.cats) key += on.has(c.id) ? 1 << i++ : (i++, 0); } if (key !== active) { active = key; wait = 0; lists.clear(); }
     if ((wait -= dt) <= 0) { wait = EVERY; const t = performance.now(); choose(h); chooseMs = performance.now() - t; }
     S.frame(2.5); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.clearRect(0, 0, cv.width, cv.height);
-    drawEnterable(); drawStreets(dt); drawPois(dt, h); drawZones(dt, h); drawVisitable(h); drawPlayer();
+    drawEnterable(); drawStreets(dt); drawPois(dt, h); drawZones(dt, h); drawPlayer();
   };
 }

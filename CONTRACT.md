@@ -51,4 +51,6 @@ lib/impact.js is the one law for a vehicle meeting a loose thing: `collide()` gi
 `ctx.loose` (lib/lying.js) lists every knocked object, snapped post and sizeable piece at rest. A pool made by `createPhysics` takes part by setting `pool.onWake(body)` (take the thing back among the moving ones); call `ctx.loose?.forget(o)` when it disappears or stands again. layers/loose.js runs it after vehicles and people have moved: vehicles (from `ctx.movers`, `m.veh` = the vehicle) and walkers wake and push them, or are held back by heavy ones.
 
 ## Mappa
-La mappa e la minimappa mostrano sempre tutti i posti visitabili o entrabili (stella dorata). Ogni nuovo luogo va registrato in `lib/visitabili.js` o con `registerVisitable`.
+La mappa e la minimappa mostrano sempre tutti i posti visitabili o entrabili con l'edificio evidenziato (tinta ambra, bordo arancio). Una sola convenzione: niente stelle o altri segni. Ogni nuovo luogo va registrato in `lib/visitabili.js` o con `registerVisitable`.
+
+Chi è seduto su un arredo che si muove si alza (lib/indoor.js): nessuna persona deve sparire o restare a mezz'aria.

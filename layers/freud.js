@@ -197,7 +197,7 @@ export async function add(ctx) {
   });
   ctx.freud = { name: 'Bar Freud', door: F.at(DOORS[0], WALL), at: F.at, to: F.to, base, open, npcs: crew.people, rect: [F.at(-X, ZB), F.at(X, ZB), F.at(X, WALL), F.at(-X, WALL)], get isOpen() { return P.open; } };
 
-  { const [x, z] = F.at(DOORS[0], 1.6); registerVisitable(ctx, { name: 'Bar Freud', x, z, yaw: F.yaw, sub: 'Piazza Verdi 4/a' }); }
+  { const [x, z] = F.at(DOORS[0], 1.6); registerVisitable(ctx, { name: 'Bar Freud', x, z, yaw: F.yaw, sub: 'Piazza Verdi 4/a', poly: ctx.freud.rect, h: 0 }); }
 
   let tick = 1, clock = 0;
   return dt => {
