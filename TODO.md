@@ -4,6 +4,8 @@ Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/b
 
 ## Vita in città (nuove richieste 24 dic)
 
+- [ ] **People Mover / Marconi Express** (chiamato scherzosamente “people pleaser”): monorotaia sopraelevata dalla Stazione Centrale all’Aeroporto con fermata intermedia Lazzaretto, tracciato e stazioni realistici, navette che vanno e vengono, orari, biglietti/ingresso e possibilità di salire a bordo; integrazione con la mappa e i POI.
+
 - [ ] **Piccioni**: girano per la città, si appollaiano su tetti/muri/statue/pavimento, volano in gruppo o da soli, reagiscono a rumori/auto/persone e possono essere colpiti (pugni, veicoli, ecc.); curare stormi, atterraggio/decollo e varietà.
 - [ ] **Eventi casuali nelle piazze e nei luoghi principali**: in Piazza Maggiore, piazzale davanti alla Stazione Centrale, Scaravilli, Via Zamboni, Piazza San Francesco, Via del Pratello, Via Mascarella e altri luoghi, in certe condizioni (giorno/notte, meteo, orario, stagione) possono svolgersi eventi casuali. Esempi: **proteste** (studenti contro polizia), **artisti di strada**, **cinema in piazza** (a Piazza Maggiore come nella realtà), **concerti** in venue tipo Labas (coda, ingresso, folla), **musica in giro** (artisti di strada o artisti più famosi con piccolo palco, tipo l'evento attuale a Scaravilli), più altri eventi che verranno proposti all'utente.
 
