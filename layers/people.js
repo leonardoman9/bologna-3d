@@ -41,7 +41,7 @@ export async function add(ctx) {
   const playerVehicle = v => v.ref === 'player' || !!(ctx.transit?.driving && ctx.transit.driving.sec?.some(e => e.m === v));
 
   function take(why, opt) {
-    if (!free.length) return null; const p = pool[free.pop()]; p.on = true; health.reset(p); p.brolly = false; p.opt = opt; p.reactive = false; p.student = false; p.lead = p.group = p.link = p.next = p.prev = p.face = p.seat = p.resolve = p.path = null; p.seed = R(); p.why = why; p.dog = null; p.way = 0; p.roll = 0; p.jolt = 0; p.flinch = 0; p.blows = 0; p.blowAt = -99; p.poseMix = null; p.fleeT = 0; p.angry = null; p.ejected = false; p.double = p.quick = false; p.fallYaw = undefined; p.wantYaw = null; p.lockPose = false; p.partner = false; p.play = false; p.turning = false; p.fy = undefined; p.sipT = undefined; p.up = null; p.over = null; p.state = 'walk'; p.mode = null; p.home = p.ghost = p.back = null; p.t = 0; p.hold = 0; p.go = false; p.lat = clamp(.45 + (R() - .5) * 1.2, -.9, .95);
+    if (!free.length) return null; const p = pool[free.pop()]; p.on = true; health.reset(p); p.brolly = false; p.opt = opt; p.reactive = false; p.student = false; p.lead = p.group = p.link = p.next = p.prev = p.face = p.seat = p.resolve = p.path = null; p.seed = R(); p.why = why; p.dog = null; p.way = 0; p.roll = 0; p.jolt = 0; p.flinch = 0; p.struck = false; p.blows = 0; p.blowAt = -99; p.poseMix = null; p.fleeT = 0; p.angry = null; p.ejected = false; p.double = p.quick = false; p.fallYaw = undefined; p.wantYaw = null; p.lockPose = false; p.partner = false; p.play = false; p.turning = false; p.fy = undefined; p.sipT = undefined; p.up = null; p.over = null; p.state = 'walk'; p.mode = null; p.home = p.ghost = p.back = null; p.t = 0; p.hold = 0; p.go = false; p.lat = clamp(.45 + (R() - .5) * 1.2, -.9, .95);
     p.held = false; p.phase = R(); p.walkA = 0; p.vx = p.vz = p.avx = p.avz = 0; p.y = 0; p.fade = 0; p.fadeTo = 1; p.fadeV = 1.2; p.lookT = 0; p.look = null; p.hurry = 0; p.gest = 0; p.stuckT = 0; p.sx = p.sz = 1e9; p.stuckN = 0; p.goalX = p.goalZ = 0; p.brake = 1; p.tick = p.id & 3; p.script = false; p.hidden = false; p.spin = 0; p.base = POSE.stand; p.idleN = 0; p.phoneT = 0; p.sp = 0; p.blend = 7;
     dress(p, data, R, why, hour, opt); p.pose.set(POSE.stand); p.crowd = !opt?.script; if (p.crowd) crowd++; act.push(p); p.ai = act.length - 1; stats.spawned++; return p;
   }
@@ -205,7 +205,7 @@ export async function add(ctx) {
   // One punch on somebody standing: they take it and show it, turn on you; after a few in a row (or with no life left)
   // they go down, get up again after a while, and so on until there is nothing left of them.
   function blow(p, y, dx, dz, damage) {
-    const now = health.clock; if (now - (p.blowAt ?? -99) > 6) { p.blows = 0; p.need = p.age === 2 || p.hp < 35 ? 2 : 3 + (R() < .5 ? 1 : 0); } p.blowAt = now;
+    p.struck = true; const now = health.clock; if (now - (p.blowAt ?? -99) > 6) { p.blows = 0; p.need = p.age === 2 || p.hp < 35 ? 2 : 3 + (R() < .5 ? 1 : 0); } p.blowAt = now;
     if (++p.blows >= p.need || p.hp <= damage * 1.3) {
       p.blows = 0; p.flinch = 0; knock(p, dx * 4.2, dz * 4.2, 0, { h: y, spread: .3, base: .08, up: .3 });
       health.hurt(p, damage, dx, dz, y); p.lie = .6 + R() * .8 + (100 - p.hp) / 35; return; }
@@ -214,7 +214,7 @@ export async function add(ctx) {
     if (p.blows === 1 || R() < .4) bus.emit('pedhit', { x: p.x, z: p.z, vx: dx, vz: dz, woman: p.woman, age: p.age });
     if (p.state === 'fall' || p.script || p.home) return;      // somebody at their post flinches and stays there
     if (p.state === 'sit') { p.off = !!p.seat; leaveSeat(p); p.group = null; }
-    solo(p); p.fleeT = 0; p.path = null; p.angry = [ctx.player.x, ctx.player.z]; p.state = 'fist'; p.t = 3.4; p.base = POSE.fist; p.gest = 3;
+    solo(p); p.fleeT = 0; p.path = null; p.angry = [ctx.player.x, ctx.player.z]; p.state = 'fist'; p.t = 3.4; p.base = POSE.guard; p.gest = 0;
   }
   // A blow from above: the body goes limp where it was (getting up is over), the part that is hit is driven down and away,
   // the rest jumps with it.
@@ -239,7 +239,7 @@ export async function add(ctx) {
   bus.on('crash', e => { const pv = ctx.traffic?.driving.v || ctx.transit?.driving; if (pv && e.vehicle === pv) scare(8); });
   bus.on('propbreak', e => { if (ctx.driver && Math.hypot(e.x - ctx.player.x, e.z - ctx.player.z) < 12) scare(6); });
   bus.on('eject', e => { let p = take(6, { plain: 1, age: 1 }); if (!p) { const q = act.find(a => a.crowd && !a.lead && hiddenAt(a.x, a.z)); if (!q) return; drop(q); p = take(6, { plain: 1, age: 1 }); } const f = geo.free(e.x, e.z, .3) ? [e.x, e.z] : geo.nearestFree(e.x, e.z, .3); place(p, f[0], f[1], e.yaw || 0); p.fade = 1; p.ejected = true; const inside_ = () => { for (const m of movers.near(p.x, p.z, 12, near)) if (isVehicle(m) && onBox(m, p.x, p.z, .28)) return m; return null; }; p.ghost = inside_(); const s = Math.hypot(e.vx || 0, e.vz || 0); p.y = .5; const k = s > .5 ? Math.min(6.5, 2 + s * .5) / s : 0, a = R() * 6.28; knock(p, k ? e.vx * k : Math.cos(a) * 2.5, k ? e.vz * k : Math.sin(a) * 2.5, 1, { h: 1.35, spread: .7, base: .5, up: s > 4 ? 1.2 : .1 }); if (!e.look) headOn(p, e);
-    if (!e.look || e.angry) p.angry = e.from ? [e.from[0], e.from[1]] : [e.x, e.z];
+    if (!e.look || e.angry) p.angry = e.from ? [e.from[0], e.from[1]] : [e.x, e.z]; p.struck = !!e.struck;
     if (e.look) {                                     // somebody who was visible in the vehicle: the same person, in the same pose
       const q = e.look, r = p.row, a = q.row; for (const i of [ROW.scale, ROW.build, ROW.head, ROW.skin, ROW.hair, ROW.top, ROW.bottom, ROW.shoe, ROW.accent, ROW.bag, ROW.flags, ROW.belly, ROW.style]) r[i] = a[i]; p.outfit = q.outfit; p.scale = q.scale; p.flags = q.flags; p.age = q.age; p.woman = q.woman; p.oname = q.oname;
       for (let i = 0; i < 30; i++) p.pose[i] = a[P0 + i]; p.yaw = e.yaw; p.x = e.x; p.z = e.z; if (!geo.free(p.x, p.z, .15)) [p.x, p.z] = geo.nearestFree(p.x, p.z, .15); p.ghost = inside_(); p.y = Math.max(0, e.y); p.pose[K.drop] = Math.max(0, -e.y) / p.scale; p.fy = e.up || 0; if (e.up) p.y = Math.max(p.y, .02); const w = Math.hypot(e.vx, e.vz); p.state = 'x'; knock(p, e.vx, e.vz, w > 3.2 ? 1 : 0, { h: 1.1, spread: 1.4, base: .85, up: 1 + (e.up || 0) * .5, max: 16, grip: w > 3 ? .22 : 1 }); if (!p.rag && w > 6) { p.vx = e.vx * Math.min(1, 11 / w); p.vz = e.vz * Math.min(1, 11 / w); } movers.update(p);
@@ -340,7 +340,7 @@ export async function add(ctx) {
     for (const m of movers.near(p.x, p.z, 7, near)) if (isVehicle(m) && !geo.apart?.(p, m) && Math.hypot(m.vx || 0, m.vz || 0) > .3 && onBox(m, p.x, p.z, .75)) {
       p.still = false; if (dolls.start(p, 0, 0, { h: .2, spread: .6, base: 0 })) p.rag.lying = true; else { p.t = .5; p.vx = m.vx * .5; p.vz = m.vz * .5; } return; }
   }
-  function recovered(p) { p.blend = 7; p.roll = 0; p.fy = undefined; p.y = 0; p.vx = p.vz = 0; p.ghost = null; if (p.home) goHome(p); else if (p.double) { p.state = 'script'; p.script = true; p.base = p.idle = POSE.stand; p.path = null; } else if (p.angry) { p.state = 'fist'; p.t = 3.4; p.base = POSE.fist; p.gest = 3; } else rejoin(p); }
+  function recovered(p) { p.blend = 7; p.roll = 0; p.fy = undefined; p.y = 0; p.vx = p.vz = 0; p.ghost = null; if (p.home) goHome(p); else if (p.double) { p.state = 'script'; p.script = true; p.base = p.idle = POSE.stand; p.path = null; } else if (p.angry) { p.state = 'fist'; p.t = 3.4; p.base = p.struck ? POSE.guard : POSE.fist; p.gest = p.struck ? 0 : 3; } else rejoin(p); }
   // still on the ground, then up again (lib/getup.js); a vehicle over them or coming into them is dealt with first
   function rising(p, dt) {
     const u = p.up, low = p.pose[K.drop] > .5; p.sp = 0; p.walkA = 0; p.vx = p.vz = 0;
