@@ -2,7 +2,7 @@
 // and on the minimap, and its places can be opened as a list to jump straight there.
 // Only places that really exist in the map as hand-made models or that can be explored on foot.
 const LUOGHI = [
-  ['Piazza Maggiore', 13, 11], ['Due Torri', 300, -45], ['Fontana del Nettuno', -27, -52], ['Palazzo Re Enzo', 15, -57],
+  ['Piazza Maggiore', 13, 11], ['Due Torri', 300, -45], ['Fontana del Nettuno', -27, -52], ['Palazzo Re Enzo', -13, -61.2, -Math.PI / 2], ['Voltone del Podestà', 19.6, -41, 0],
   ['Cinema Modernissimo', 60.2, -58],                     // the stair under Mario Nanni's canopy (layers/modernissimo.js)
   ['Teatro Comunale', 599, -299], ['Montagnola', 235, -927], ['Giardini Margherita', 780, 1220], ['San Luca', -3572, 1632],
   ['Memoriale della Shoah', 205, -1434], ['Torre Prendiparte', 138, -244], ['Torre Galluzzi', -65, 218], ['Torre dell\'Orologio', -64, 19],

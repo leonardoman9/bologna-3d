@@ -32,3 +32,9 @@ After every city rebuild also run `node --max-old-space-size=6000 tools/build-tr
 - From the street the stair is seen through a stencil hole (ref 3, render orders 810–812); inside, the interior resets the depth and draws over the city, so every room must stay a closed shell.
 - Lighting is baked into vertex colours (`lib/modernissimo-kit.js`): no real lights, same look by day and night.
 - Modelled from published photos and the Cineteca's floor plan; room sizes are estimates, and foyer, bar and stairs are rearranged along a straight route.
+
+## Palazzo Re Enzo
+- `lib/places-enzo.js` draws it and owns its collisions and floor heights: the same points make the walls and what stops you (`enzoSolid` switches off the generic outlines and replaces `b.gf` at run time, so a city rebuild needs no patch).
+- Courtyard 0.75 m above the square (steps outside the gate and into the west arm); the stair is walkable to its top landing; the upper loggia and the halls are not.
+- Also covers the four arms of the Voltone del Podestà (the Podestà's south passage is widened there) and the Torre dei Lambertini.
+- Heights are estimated from photographs; plan positions of stair, well, chapel and gate are placed by eye on the OSM footprint; inscriptions are our own wording.
