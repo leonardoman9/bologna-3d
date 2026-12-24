@@ -29,6 +29,6 @@ After every city rebuild also run `node --max-old-space-size=6000 tools/build-tr
 
 ## Cinema Modernissimo (underground)
 - `layers/modernissimo.js` works in local metres (u towards the screen, w south) around the canopy in Piazza Re Enzo. Below ground it drives the walker itself through `ctx.driver` on its own stacked floors (`AREAS`, `BLOCKS`), so `geo.floor` and the rest of the city are untouched.
-- From the street the stair is seen through a stencil hole (ref 3, render orders 810–812); inside, the interior resets the depth and draws over the city, so every room must stay a closed shell.
+- From the street the stair is seen through a stencil hole (ref 3, render orders 810–812). The depth reset forgets the city only where the rooms must win (down into the opening from above, everywhere but up through it from below), so every room must stay a closed shell. The canopy is painted into the weather's roof map: no rain or snow falls down the stair.
 - Lighting is baked into vertex colours (`lib/modernissimo-kit.js`): no real lights, same look by day and night.
 - Modelled from published photos and the Cineteca's floor plan; room sizes are estimates, and foyer, bar and stairs are rearranged along a straight route.

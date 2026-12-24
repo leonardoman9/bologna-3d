@@ -79,7 +79,7 @@ export async function add(ctx) {
     const H = [0, -2.7], RR = 1.05, red = { col: '#d0102a', n: [-1, 0, 0], su: 2, sv: 2 };      // porthole: centre (w, y), radius
     const redWall = (w0, w1, y0, y1) => B.quad('plain', [0, y0, w0], [0, y0, w1], [0, y1, w1], [0, y1, w0], red);
     redWall(-4.5, H[0] - RR, MID, .02); redWall(H[0] + RR, 5.5, MID, .02); redWall(H[0] - RR, H[0] + RR, MID, H[1] - RR); redWall(H[0] - RR, H[0] + RR, H[1] + RR, .02);
-    for (let i = 0; i < 28; i++) { const a = i / 28 * Math.PI * 2, b = (i + 1) / 28 * Math.PI * 2, P = t => [0, H[1] + Math.sin(t) * RR, H[0] + Math.cos(t) * RR], sq = t => { const c = Math.cos(t), s = Math.sin(t), k = RR / Math.max(Math.abs(c), Math.abs(s)); return [0, H[1] + s * k, H[0] + c * k]; }, Q = (t, u) => [u, P(t)[1], P(t)[2]];
+    for (let i = 0; i < 32; i++) { const a = i / 32 * Math.PI * 2, b = (i + 1) / 32 * Math.PI * 2, P = t => [0, H[1] + Math.sin(t) * RR, H[0] + Math.cos(t) * RR], sq = t => { const c = Math.cos(t), s = Math.sin(t), k = RR / Math.max(Math.abs(c), Math.abs(s)); return [0, H[1] + s * k, H[0] + c * k]; }, Q = (t, u) => [u, P(t)[1], P(t)[2]];
       B.quad('plain', P(a), P(b), sq(b), sq(a), { ...red, su: 1, sv: 1 }); B.quad('plain', Q(a, 0), Q(b, 0), Q(b, .5), Q(a, .5), { col: '#a80c22', n: [0, -Math.sin(a), -Math.cos(a)], su: 1, sv: 1 });
       B.quad('plain', [.5, H[1], H[0]], Q(a, .5), Q(b, .5), [.5, H[1], H[0]], { col: '#3a3432', glow: true, su: 1, sv: 1 }); }
     // handrails, and the bulbs hanging along the red wall
@@ -96,7 +96,8 @@ export async function add(ctx) {
       B.quad('posters:lit', [u - .58 * face, MID + .7, w + .06 * face], [u + .58 * face, MID + .7, w + .06 * face], [u + .58 * face, MID + 2.54, w + .06 * face], [u - .58 * face, MID + 2.54, w + .06 * face], { uv: [q, 0, q + .25, 1], glow: true, su: 1, sv: 1 });
       for (const y of [MID + .58, MID + 2.64]) B.box('plain', u - .66, u + .66, y, y + .03, w + .06 * face - .02, w + .06 * face + .02, { col: '#ffd48a', glow: true }); };
     poster(3.2, -6.93, 0, 1); poster(6.6, -6.93, 1, 1); poster(10, -6.93, 2, 1); poster(8.3, -4.57, 3, -1); poster(11.4, -4.57, 0, -1);
-    B.quad('cinema', [13.15, -3.55, -4.9], [13.15, -3.55, -6.6], [13.15, -3.05, -6.6], [13.15, -3.05, -4.9], { uv: [0, 0, 1, 1], glow: true, su: 1, sv: 1 });
+    B.box('plain', 13.15, 13.19, -3.62, -2.9, -6.7, -4.8, { col: '#1c1a19' });
+    for (const [at, a, b] of [[13.14, -6.6, -4.9], [13.2, -4.9, -6.6]]) B.quad('cinema', [at, -3.55, a], [at, -3.55, b], [at, -3.05, b], [at, -3.05, a], { uv: [0, 0, 1, 1], glow: true, su: 1, sv: 1 });
     put(B, stairG);
   }
 
@@ -123,7 +124,7 @@ export async function add(ctx) {
       for (const s of [-1, 1]) chair(B, u + s * .66, w, MID, s < 0 ? 0 : Math.PI, '#d9b179'); }
     for (const [u, i] of [[16.5, 1], [19.6, 2], [23, 0]]) { B.box('plain', u - 1.05, u + 1.05, MID + 1.35, MID + 2.45, -4.04, -4.01, { col: '#fff0cc', glow: true });
       for (const d of [-.5, .5]) { const q = ((i + (d > 0 ? 1 : 0)) % 4) / 4; B.quad('posters:lit', [u + d + .36, MID + 1.42, -4.05], [u + d - .36, MID + 1.42, -4.05], [u + d - .36, MID + 2.38, -4.05], [u + d + .36, MID + 2.38, -4.05], { uv: [q, 0, q + .25, 1], glow: true, su: 1, sv: 1 }); } }
-    B.box('plain', 15.5, 25.5, -3.7, -3.66, -4.04, -4.01, { col: '#ffe2b0', glow: true });
+    B.box('plain', 15.5, 25.5, -3.48, -3.44, -4.04, -4.01, { col: '#ffe2b0', glow: true });
     put(B, barG);
   }
 
@@ -154,9 +155,10 @@ export async function add(ctx) {
     B.box('wood', 35.5, 35.66, -3.5, -3.3, -6.8, -4.8, { col: '#8a5230' });
     // the stair down to the stalls, with its brass balustrade
     for (let k = 0; k < 22; k++) { const u = 28 + k * 6 / 22, y = MID - 4 * (k + 1) / 22; B.flat('marble', u, u + 6 / 22, 4.4, 6.8, y, true, { su: 1, sv: 2 }); B.wall('marble', u, 6.8, u, 4.4, y, y + 4 / 22, { col: '#b8aa94' }); }
-    B.flat('marble', 34, 36, 4.4, 6.8, LOW, true); B.flat('wood', 36, 36.4, 4.4, 6.8, LOW, true, { col: '#c89060' });
+    B.flat('marble', 34, 36, 4.4, 6.8, LOW, true);
+    B.wall('plaster', 27, 6.8, 28, 6.8, MID, -1.9, { col: cream }); B.flat('plaster', 35.6, 36, 4.4, 6.8, -1.9, false, { col: cream });
     B.wall('plaster', 36, 4.4, 28, 4.4, LOW, MID, { col: cream }); B.wall('plaster', 28, 6.8, 36, 6.8, LOW, -1.9, { col: cream });
-    B.wall('plaster', 35.6, 4.4, 36, 4.4, MID, -1.9, { col: cream }); B.wall('plaster', 36, 4.4, 36, 6.8, -7.2, -1.9, { col: cream });
+    B.wall('plaster', 35.6, 4.4, 36, 4.4, MID, -1.9, { col: cream }); B.wall('plaster', 35.98, 4.4, 35.98, 6.8, -7.2, -1.9, { col: cream });   // just inside the hall's back wall, not on it
     B.quad('rail', [28, MID, 4.4], [35.6, MID, 4.4], [35.6, MID + 1, 4.4], [28, MID + 1, 4.4], { uv: [0, 0, 7, 1], n: [0, 0, -1] }); B.rod('wood', [28, MID + 1.02, 4.4], [35.6, MID + 1.02, 4.4], .04, { col: '#8a5230' });
     B.quad('rail', [28, MID, 6.72], [34, LOW, 6.72], [34, LOW + 1, 6.72], [28, MID + 1, 6.72], { uv: [0, 0, 6, 1], n: [0, 0, -1] }); B.rod('wood', [28, MID + 1.02, 6.72], [34, LOW + 1.02, 6.72], .04, { col: '#8a5230' });
     // cabinet with the collection of projectors and cameras, lit from behind
@@ -201,7 +203,7 @@ export async function add(ctx) {
     // back wall: the projection booth under the gallery
     B.wall('plaster', 36, 4.4, 36, -7, LOW, MID - .35, { col: '#5d4438' }); B.wall('plaster', 36, 11, 36, 6.8, LOW, MID - .35, { col: '#5d4438' }); B.wall('plaster', 36, 6.8, 36, 4.4, -7.2, MID - .35, { col: '#5d4438' });
     for (const w of [-.2, 1.5, 3.2]) { B.box('plain', 36, 36.06, -8.1, -7.4, w, w + 1.2, { col: '#1a1614' }); B.box('plain:lamp', 36.06, 36.07, -8, -7.5, w + .1, w + 1.1, { col: '#8fa8c8', glow: true }); }
-    B.wall('plaster', 36, -5, 36, -7, MID, -2.6, { col: wall }); B.wall('plaster', 36, 11, 36, -5, MID, -2.6, { col: wall }); B.wall('plaster', 36, -5, 36, -6.6, -3.5, -2.6, { col: wall });
+    B.wall('plaster', 36, -6.6, 36, -7, MID, -2.6, { col: wall }); B.wall('plaster', 36, 11, 36, -5, MID, -2.6, { col: wall }); B.wall('plaster', 36, -5, 36, -6.6, -3.5, -2.6, { col: wall });
     B.wall('plaster', 36, 11, 36, -7, -2.6, TOP, { col: '#d9be8c' });
     // gallery floors, their undersides and the painted fascia
     const slab = (u0, u1, w0, w1) => { B.flat('wood', u0, u1, w0, w1, MID, true, { k: 3 }); B.flat('plaster', u0, u1, w0, w1, MID - .35, false, { col: '#c9a878' }); };
@@ -239,7 +241,7 @@ export async function add(ctx) {
         for (const side of [-1, 1]) B.quad('band', P(a, side), P(at, side), P(bt, side), P(b, side), { n: [n[0] * side, 0, n[1] * side], uv: [0, run / .34, 1, (run + len) / .34], su: 1, sv: 1 });
         B.quad('plaster', P(a, -1), P(b, -1), P(b, 1), P(a, 1), { n: [0, -1, 0], col: gold, su: 1, sv: 1 });
         B.quad('plaster', P(at, -1), P(bt, -1), P([b[0], Math.max(bt[1], TOP)], -1), P([a[0], Math.max(at[1], TOP)], -1), { n: [-n[0], 0, -n[1]], col: '#ecd29c', su: 1, sv: 1 });
-        B.quad('plaster', P(at, 1), P(bt, 1), P([b[0], Math.max(bt[1], TOP)], 1), P([a[0], Math.max(at[1], TOP)], 1), { n, col: '#ecd29c', su: 1, sv: 1 }); run += len; } };
+        B.quad('plaster', P(at, 1), P(bt, 1), P([b[0], Math.max(bt[1], TOP)], 1), P([a[0], Math.max(at[1], TOP)], 1), { n: [n[0], 0, n[1]], col: '#ecd29c', su: 1, sv: 1 }); run += len; } };
     for (const u of [41.9, 56]) arch([u, -4.4], [u, 8.4], 1.55, -3);
     for (const w of [-4.6, 8.6]) { arch([42.2, w], [48.7, w], 1.4, -3); arch([49.3, w], [55.7, w], 1.4, -3); arch([36.2, w], [41.6, w], 1.4, -3); }
     for (const u of [41.9, 49, 56]) for (const w of [-4.6, 8.6]) B.box('plaster', u - .2, u + .2, -3, TOP, w - .2, w + .2, { col: '#e8c98e' });
@@ -259,7 +261,7 @@ export async function add(ctx) {
     B.flat('wood', 56, 62, o0, o1, STAGE, true, { k: 3, col: '#e8b888' }); B.wall('wood', 56, o0, 56, o1, LOW, STAGE, { col: '#9a6a40', n: [-1, 0, 0] });
     for (const w of [o0, o1]) B.wall('plain', U1, w, 62, w, STAGE, head, { col: '#0c0807', glow: true });
     B.flat('plain', U1, 62, o0, o1, head, false, { col: '#0c0807', glow: true }); B.wall('plain', 62, o1, 62, o0, STAGE, head, { col: '#0c0807', glow: true });
-    B.wall('wood', 56, -7, U1, -7, LOW, STAGE, { col: '#9a6a40' });
+    for (const w of [o0, o1]) B.wall('wood', 56, w, U1, w, LOW, STAGE, { col: '#9a6a40' });   // the sides of the stage platform
     // the painted band of feathers high above the proscenium
     B.quad('feathers', [U1 - .03, -2.55, -4.1], [U1 - .03, -2.55, 8.1], [U1 - .03, -1.6, 8.1], [U1 - .03, -1.6, -4.1], { n: [-1, 0, 0], uv: [0, .1, 7, .9] });
     // loudspeakers on the pillars
@@ -367,12 +369,21 @@ export async function add(ctx) {
   const lamps = () => { if (!ctx.lights) return; for (const [u, w] of [[-1.4, -2], [-1.4, 3.5], [1.8, -3]]) { const [x, z] = world(u, w); ctx.lights.add({ x, y: 2.8, z, color: '#ffd9a0', intensity: 1.1, radius: 9, night: true }); } };
 
   // ------------------------------------------------------------ the hole in the ground
-  // Seen from the street, the stair is drawn through a stencil cut in the paving; from inside, the whole interior simply
-  // draws over whatever the city left behind it.
+  // Seen from the street, the stair is drawn through a stencil cut in the paving; from inside, the interior draws over
+  // whatever the city left behind the walls. The city's depth is only forgotten where the interior must win: from above,
+  // where the eye looks down into the opening; from below, everywhere but up through it. So the canopy, the passers-by
+  // and their shadows are never painted over by the rooms, nor seen through them.
   const maskMat = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, stencilWrite: true, stencilRef: 3, stencilFunc: THREE.AlwaysStencilFunc, stencilZPass: THREE.ReplaceStencilOp });
   const hole = new THREE.PlaneGeometry(2.9, 10); hole.rotateX(-Math.PI / 2); hole.translate(-1.45, .03, .5);
   const mask = new THREE.Mesh(hole, maskMat); addGround(mask, H0); mask.renderOrder = 810; root.add(mask);
   const reset = portalDepthReset(scene); reset.material.stencilRef = 3; reset.visible = false; reset.renderOrder = 811;
+  reset.material.uniforms = { uGround: { value: H0 + .03 }, uPlace: { value: new THREE.Vector2(...PLACE) }, uTurn: { value: new THREE.Vector2(CP, SP) } };
+  reset.material.vertexShader = `varying vec3 ray;
+    void main(){ vec4 v = inverse(projectionMatrix) * vec4(position.xy, 1.0, 1.0); ray = transpose(mat3(viewMatrix)) * (v.xyz / v.w); gl_Position = vec4(position.xy, 1.0, 1.0); }`;
+  reset.material.fragmentShader = `uniform float uGround; uniform vec2 uPlace, uTurn; varying vec3 ray;
+    void main(){ float h = cameraPosition.y - uGround, t = -h / ray.y; bool opening = false;
+      if (t > 0.0) { vec2 q = cameraPosition.xz + ray.xz * t - uPlace; float u = dot(q, uTurn), w = q.y * uTurn.x - q.x * uTurn.y; opening = u > -2.9 && u < 0.0 && w > -4.5 && w < 5.5; }
+      if (opening != (h > 0.0)) discard; gl_FragColor = vec4(0.0); }`;
   for (const g of [stairG, barG, foyerG, hallG]) g.visible = false;
 
   // ------------------------------------------------------------ walking inside, sitting down, the show
@@ -424,9 +435,26 @@ export async function add(ctx) {
   ctx.actions.push(() => { if (ctx.driver || ctx.mode !== 'walk') return null; const [a, b] = local(ctx.player.x, ctx.player.z); action.dist = Math.hypot(a + 1.6, b - 6); return action.dist < 2.4 ? action : null; });
   ctx.modernissimo = { world, local, enter, leave, get state() { return { inside, u, w, y, seated: !!seat, dark, open, audio: film.audio }; }, set: (a, b, c) => { u = a; w = b; y = c; seat = null; }, canStand, floorAt };
 
-  let lit = false;
+  // Rain and snow (the weather layer comes after this one): the glazed canopy is a roof in the weather's roof map, so
+  // nothing falls through it or down the stair, and underground the storm is only a murmur.
+  function shelter() {
+    const W = ctx.weather, roof = [[-3.2, -7.1], [3.2, -7.1], [3.2, 7.1], [-3.2, 7.1]].map(q => world(...q)), paint = W.roofs.update.bind(W.roofs), sound = W.audio.set.bind(W.audio);
+    W.roofs.update = (x, z, t) => {
+      if (!paint(x, z, t)) return false;
+      const R = W.roofs, g = R.g; g.fillStyle = 'rgb(8,8,8)'; g.beginPath(); roof.forEach((q, i) => i ? g.lineTo(...q) : g.moveTo(...q)); g.fill();   // the map holds metres x 2
+      R.data = g.getImageData(0, 0, g.canvas.width, g.canvas.height).data; return true;
+    };
+    W.roofs.x = 1e9;
+    W.audio.set = (rain, wind, snow, covered, car, high, time) => {
+      const down = inside && ctx.mode === 'walk' ? Math.max(0, Math.min(1, -y / 4)) : 0;
+      sound(rain * (1 - .92 * down), wind * (1 - .95 * down), snow, covered || down > 0, car, high, time);
+    };
+  }
+
+  let lit = false, sheltered = false;
   return dt => {
     if (!lit) { lit = true; lamps(); }
+    if (!sheltered && ctx.weather) { sheltered = true; shelter(); }
     const walking = ctx.mode === 'walk';
     // walking into the mouth of the stair takes you down
     if (!inside && walking && !ctx.driver && ctx.player.lift < .2 && ctx.player.speed > .3) {
@@ -435,9 +463,9 @@ export async function add(ctx) {
     }
     if (inside && ctx.driver !== driver) { inside = false; document.body.classList.remove('in-cinema'); setLabel(''); camera.far = far; camera.updateProjectionMatrix(); }
     // (the map can be opened from inside: then the view is above the city again, and the walker waits below)
-    const under = inside && walking, d = Math.hypot(camera.position.x - PLACE[0], camera.position.z - PLACE[1]), near = under || d < 70;
+    const under = inside && walking, d = Math.hypot(camera.position.x - PLACE[0], camera.position.z - PLACE[1]), near = under || d < 120;
     if (!under && camera.far !== far && inside) { camera.far = far; camera.updateProjectionMatrix(); }
-    canopy.visible = under || d < 450; mask.visible = !under && d < 70; reset.visible = near;
+    canopy.visible = under || d < 450; mask.visible = !under && d < 120; reset.visible = near;
     reset.material.stencilFunc = under ? THREE.AlwaysStencilFunc : THREE.EqualStencilFunc;
     stairG.visible = near; barG.visible = foyerG.visible = hallG.visible = under;
     for (const m of bulbs) m.color.setScalar(.75 + .25 * ctx.uniforms.uNight.value);

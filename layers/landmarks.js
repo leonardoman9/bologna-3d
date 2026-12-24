@@ -96,32 +96,6 @@ export async function add(ctx) {
       anchor(shade(g), cx, cz);
   } }
 
-  // ---- Cinema Modernissimo: historic cinema entrance in Piazza Re Enzo, with a lit marquee, sign and poster cases
-  { const c = [79.1, -76.8], nx = -.72, nz = -.69, ux = nz, uz = -nx, ry = Math.atan2(nx, nz), g = new THREE.Group();
-    const P = (u, y, w) => [c[0] + ux * u + nx * w, y, c[1] + uz * u + nz * w], put = (w, h, d, u, y, z, mat) => { const m = at(box(w, h, d), ...P(u, y, z), mat, g); m.rotation.y = ry; return m; };
-    const burg = lam('#32191c'), gold = lam('#c9a46a'), cream = lam('#ead9b8'), glow = lam('#ffd89a', { emissive: '#ffbf72', emissiveIntensity: .45 });
-    put(5.6, 4.35, .26, 0, 2.18, .14, burg);
-    for (const u of [-2.55, 2.55]) { put(.32, 4.0, .42, u, 2.0, .28, gold); put(.12, 3.4, .44, u * .86, 1.75, .3, cream); }
-    put(5.9, .46, .78, 0, 4.05, .42, gold); put(5.3, .18, .62, 0, 3.82, .42, cream);
-    // doorway with warm light from the foyer, framed by two brass columns and a red velvet band
-    put(2.55, 2.95, .16, 0, 1.48, .3, lam('#2a1716')); put(2.15, 2.55, .1, 0, 1.28, .38, lam('#5f3526', { emissive: '#ff9f55', emissiveIntensity: .28 }));
-    for (const u of [-1.32, 1.32]) put(.16, 2.95, .3, u, 1.48, .38, gold); put(2.8, .18, .34, 0, 2.92, .38, lam('#8f2d26'));
-    put(3.6, .12, .7, 0, .06, .75, stone); put(3.0, .12, .5, 0, .18, .55, stone); put(2.4, .12, .35, 0, .3, .42, stone);
-    // canopy over the entrance with a row of small bulbs
-    put(5.3, .22, 1.5, 0, 3.12, .95, burg); put(5.45, .12, 1.62, 0, 3.26, .96, gold);
-    for (let i = -5; i <= 5; i++) put(.09, .11, .09, i * .48, 2.98, 1.6, glow);
-    // sign band above the canopy
-    { const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 160; const x = cv.getContext('2d'); x.fillStyle = '#1c1213'; x.fillRect(0, 0, 1024, 160); x.strokeStyle = '#c9a46a'; x.lineWidth = 10; x.strokeRect(8, 8, 1008, 144);
-      x.fillStyle = '#f7e3b8'; x.font = '700 78px Georgia,"Times New Roman",serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('CINEMA MODERNISSIMO', 512, 72); x.fillStyle = '#d55338'; x.font = '600 25px Georgia,serif'; x.fillText('B I L O G N A', 512, 130);
-      const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; const sign = new THREE.Mesh(new THREE.PlaneGeometry(5.1, .8), new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide })); sign.position.set(...P(0, 3.55, 1.26)); sign.rotation.y = ry; sign.userData.live = true; g.add(sign); }
-    // illuminated poster cases on both sides
-    const posters = [['RITORNO AL CINEMA', '#7a2a24', '#d6a15a'], ['CLASSICI RESTAURATI', '#213d5c', '#e5c07b']];
-    posters.forEach(([title, bg, fg], i) => { const u = i ? 1.9 : -1.9; put(1.0, 1.45, .12, u, 1.83, .38, gold); put(.86, 1.28, .08, u, 1.83, .45, lam('#1f1718'));
-      const cv = document.createElement('canvas'); cv.width = 256; cv.height = 384; const x = cv.getContext('2d'); const gr = x.createLinearGradient(0, 0, 0, 384); gr.addColorStop(0, bg); gr.addColorStop(1, '#140f10'); x.fillStyle = gr; x.fillRect(0, 0, 256, 384); x.strokeStyle = fg; x.lineWidth = 6; x.strokeRect(10, 10, 236, 364); x.fillStyle = fg; x.font = '700 34px Georgia,serif'; x.textAlign = 'center'; title.split(' ').forEach((w, k) => x.fillText(w, 128, 170 + k * 42)); x.font = '600 20px Georgia,serif'; x.fillText('CINETECA DI BOLOGNA', 128, 340, 210);
-      const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; const pl = new THREE.Mesh(new THREE.PlaneGeometry(.76, 1.16), new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide })); pl.position.set(...P(u, 1.83, .5)); pl.rotation.y = ry; pl.userData.live = true; g.add(pl); });
-    anchor(shade(g), c[0], c[1]);
-  }
-
   // Everything that never moves becomes one mesh per material: hundreds of small boxes would each cost a draw call
   for (const [o] of groups) { o.updateMatrixWorld(true); const inv = o.matrixWorld.clone().invert(), by = new Map();
     o.traverse(m => { if (m.isMesh && !m.userData.live && m.material !== ctx.facade) (by.get(m.material) || by.set(m.material, []).get(m.material)).push(m); });
