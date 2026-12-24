@@ -35,3 +35,8 @@ After every city rebuild also run `node --max-old-space-size=6000 tools/build-tr
 
 ## Facade breaches (prototype)
 - `layers/breach.js`: listens to `'crash'` with a `wall`; momentum adds up per spot (scratches, fallen plaster, open hole). One quad per breach on the collision wall, the recess is ray-marched in the shader; city geometry is not touched. Only `house`/`plain` buildings that are not palaces, landmarks or listed places (`KEEP`, station). At most 24 breaches (farthest recycled) and 72 rubble bodies.
+## Palazzo Re Enzo
+- `lib/places-enzo.js` draws it and owns its collisions and floor heights: the same points make the walls and what stops you (`enzoSolid` switches off the generic outlines and replaces `b.gf` at run time, so a city rebuild needs no patch).
+- Courtyard 0.75 m above the square (steps outside the gate and into the west arm); the stair is walkable to its top landing; the upper loggia and the halls are not.
+- Also covers the four arms of the Voltone del Podestà (the Podestà's south passage is widened there) and the Torre dei Lambertini.
+- Heights are estimated from photographs; plan positions of stair, well, chapel and gate are placed by eye on the OSM footprint; inscriptions are our own wording.
