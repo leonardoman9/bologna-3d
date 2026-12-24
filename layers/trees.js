@@ -74,6 +74,10 @@ export async function add(ctx) {
   const mid = {}, best = {}, midM = material(false), heroM = material(true), farM = new THREE.MeshLambertMaterial(), low = new THREE.OctahedronGeometry(1.1, 0);
   for (const n of NAMES) mid[n] = tree(n, false); 
   { const p = low.attributes.position, c = []; for (let i = 0; i < p.count; i++) { const a = .66+.36*(p.getY(i)+1.1)/2.2; c.push(a, a, a*.94); } low.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); farM.vertexColors = true; }
+  // a trunk under each distant crown: without it, seen from the street, they are green shapes hanging in the air.
+  // It is long enough to reach the ground under the umbrella pines too; under the other shapes its end is buried
+  const farTree = (() => { const t = new THREE.CylinderGeometry(.09, .13, 4.9, 3, 1, true).translate(0, -3.35, 0).toNonIndexed(), crown = low.index ? low.toNonIndexed() : low, g = new THREE.BufferGeometry();
+    for (const k of ['position', 'normal', 'color']) { const extra = k === 'color' ? Array.from({ length: t.attributes.position.count }, () => [.34, .2, .16]).flat() : t.attributes[k].array; g.setAttribute(k, new THREE.Float32BufferAttribute([...crown.attributes[k].array, ...extra], 3)); } return g; })();
   const o = new THREE.Object3D(), col = new THREE.Color();
   let lifted = 0;                             // attribute aGround of the tree set up last (see lib/terrain.js)
   // Size and colour depend only on whole decimetres of the position, so every version of a tree agrees
@@ -89,7 +93,7 @@ export async function add(ctx) {
     for (const name in by) { const l = by[name], up = []; for (let i = 0; i < l.length; i += 3) { const T = tune(Math.round(l[i]*10), Math.round(l[i+1]*10)); up.push(T?.y ? 4096+T.y : 0); } const M = new THREE.InstancedMesh(raised(mid[name], up), midM, l.length/3); for (let i = 0; i < l.length; i += 3) { setup(l[i+2], Math.round(l[i]*10), Math.round(l[i+1]*10)); o.position.set(l[i], 0, l[i+1]); o.updateMatrix(); M.setMatrixAt(i/3, o.matrix); M.setColorAt(i/3, col); if (i % 450 === 447) yield; } M.castShadow = M.receiveShadow = true; M.computeBoundingSphere(); g.add(M); yield; }
   }
   function* far(t, g) {
-    const n = t.t.length/2; if (!n) return; const S = species[g.userData.k], X = g.position.x, Z = g.position.z, up = Array.from({ length: n }, (_, i) => { const T = tune(Math.round((t.t[2*i]*.1+X)*10), Math.round((t.t[2*i+1]*.1+Z)*10)); return T?.y ? 4096+T.y : 0; }), M = new THREE.InstancedMesh(raised(low, up), farM, n);
+    const n = t.t.length/2; if (!n) return; const S = species[g.userData.k], X = g.position.x, Z = g.position.z, up = Array.from({ length: n }, (_, i) => { const T = tune(Math.round((t.t[2*i]*.1+X)*10), Math.round((t.t[2*i+1]*.1+Z)*10)); return T?.y ? 4096+T.y : 0; }), M = new THREE.InstancedMesh(raised(farTree, up), farM, n);
     for (let i = 0; i < n; i++) { const x = t.t[2*i]*.1, z = t.t[2*i+1]*.1, a = Math.round((x+X)*10), b = Math.round((z+Z)*10), q = SHAPE[setup(speciesAt(S, i, a, b), a, b)]; o.position.set(x, q[0]*o.scale.y, z); o.scale.set(o.scale.x*q[1], o.scale.y*q[2], o.scale.z*q[1]); o.updateMatrix(); M.setMatrixAt(i, o.matrix); M.setColorAt(i, col); if (i % 300 === 299) yield; }
     M.computeBoundingSphere(); g.add(M); M.userData.tree = true; (ctx.farTrees ||= []).push(M); yield;
   }
