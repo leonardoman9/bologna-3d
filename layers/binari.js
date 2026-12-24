@@ -1,0 +1,158 @@
+// Bologna Centrale past the station building: the platforms of the through lines and of the western and eastern stubs,
+// the underpasses, the Kiss&Ride street and the Alta Velocita station 23 m down. Plan in lib/binari-plan.js.
+//
+// As at the Cinema Modernissimo, below ground this layer drives the walker itself (ctx.driver) on its own floors, one
+// above the other, and only those levels are drawn. From the platforms the stairs show through holes cut in the paving.
+import * as THREE from 'three';
+import { textures, Signs, departures, frame, Bake } from '../lib/binari-kit.js';
+import { underpasses, kissAndRide, hall, altaVelocita } from '../lib/binari-under.js';
+import { build, solids, PLATFORMS, BENCHES, BOARDS } from '../lib/binari-surface.js';
+import { figures } from '../lib/binari-people.js';
+import { portalDepthReset } from '../lib/interior.js';
+import * as P from '../lib/binari-plan.js';
+
+const { at, local, STAIRS, CARRACCI, FIRST, footprint, stairY, canStand, floorAt, LEVEL } = P;
+const { under: U, kiss: K, hall: H_, av: A } = LEVEL;
+const UNDER = 2, EYE = 1.7, HALLD1 = P.HALL.d1;
+const O = at(0, 0), AXIS_U = [at(1, 0)[0] - O[0], at(1, 0)[1] - O[1]], AXIS_D = [at(0, 1)[0] - O[0], at(0, 1)[1] - O[1]];
+// the yaw of somebody looking (du, dd) in the station frame: yaw 0 looks toward -z
+const yawFace = (du, dd) => Math.atan2(-(du * AXIS_U[0] + dd * AXIS_D[0]), -(du * AXIS_U[1] + dd * AXIS_D[1]));
+
+export async function add(ctx) {
+  const { scene, geo, camera, renderer } = ctx, H = geo.height ? (x, z) => geo.height(x, z) : () => 0;
+  const base = ctx.station?.base ?? H(...at(19, 9)) + .03, mouths = STAIRS.filter(S => S.surf);
+  for (const S of mouths) S.f = footprint(S);          // kept: looked at every frame
+  for (const S of mouths) S.y1 = H(...at(...(S.axis === 'u' ? [S.a1, (S.b0 + S.b1) / 2] : [(S.b0 + S.b1) / 2, S.a1]))) + (S.street || S.platform === FIRST ? 0 : .3) - base;
+
+  // the map's generic platform roofs give way to ours
+  { const previous = ctx.sift, ours = ring => { let x = 0, z = 0; for (const p of ring) { x += p[0]; z += p[1]; } const [u, d] = local(x / ring.length, z / ring.length); return u > -440 && u < 470 && d > -36 && d < 106 && (d > 27.5 || d < 12 || u < -100 || u > 240); };
+    ctx.sift = (name, data) => { if (previous) data = previous(name, data); if (name.startsWith('t/')) for (const v of Object.values(data)) v.b = v.b.map(b => b.k === 'roof' && ours(b.p[0]) ? { ...b, h: -1.5 } : b); return data; }; }
+
+  solids(geo, at);
+  geo.addSurface?.((x, z) => { const [u, d] = local(x, z); for (const p of PLATFORMS) if (u > p.u0 && u < p.u1 && Math.abs(d - p.c) < p.w / 2) return .3; return 0; });
+
+  const T = textures(), signs = new Signs(), zones = {};
+  const pause = () => new Promise(r => setTimeout(r, 0));
+  const fixed = mesh => { const g = mesh.geometry; g.setAttribute('aGround', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count).fill(4096 + base), 1)); mesh.frustumCulled = false; return mesh; };
+  const basic = o => new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, ...o });
+  const signMat = basic({ map: signs.tex, toneMapped: false }), made = new Map();
+  const inMat = (key, map) => { if (key === 'signs') return signMat; let m = made.get(key); if (!m) made.set(key, m = basic({ map, side: THREE.DoubleSide })); return m; };
+  for (const [name, maker] of [['under', underpasses], ['kiss', kissAndRide], ['hall', hall], ['av', altaVelocita]]) {
+    const g = frame(scene, 'binari-' + name); zones[name] = g;
+    for (const m of maker(T, signs).meshes(inMat)) { fixed(m); m.renderOrder = 814; m.layers.enable(UNDER); g.add(m); }
+    g.visible = false; await pause();
+  }
+  // ---- the platforms
+  const up = frame(scene, 'binari-platforms'), lamps = new Map(), glow = new THREE.Color();
+  const [B, L] = build(T, signs);
+  const lambert = (key, map) => { if (key === 'signs') return signMat; return new THREE.MeshLambertMaterial({ map, vertexColors: true, side: THREE.DoubleSide, ...(key === 'glass' ? { transparent: true, opacity: .4, depthWrite: false } : {}) }); };
+  for (const m of B.meshes(lambert)) { m.receiveShadow = true; up.add(m); }
+  for (const m of L.meshes((key, map) => { const mat = basic({ map, fog: true }); lamps.set(key, mat); return mat; })) up.add(m);
+
+  // ---- departure boards, above and below
+  const platformNames = ['1', '3', '4', '6', '7', '8', '9', '10', '2 Ovest', '1 Est', '16', '18'];
+  const board = departures(platformNames), boardAV = departures(['16', '17', '18', '19']);
+  const boards = (list, texture, parent, under) => {
+    const S = new Bake(T);
+    for (const [u, y, d, along, w, hang] of list) { const h = w / 2, o = { uv: [0, 0, 1, 1], glow: true };
+      if (along === 'u') { S.quad('b', [u - w / 2, y, d - .08], [u + w / 2, y, d - .08], [u + w / 2, y + h, d - .08], [u - w / 2, y + h, d - .08], '#fff', o); S.quad('b', [u + w / 2, y, d + .08], [u - w / 2, y, d + .08], [u - w / 2, y + h, d + .08], [u + w / 2, y + h, d + .08], '#fff', o); }
+      else { S.quad('b', [u - .08, y, d + w / 2], [u - .08, y, d - w / 2], [u - .08, y + h, d - w / 2], [u - .08, y + h, d + w / 2], '#fff', o); S.quad('b', [u + .08, y, d - w / 2], [u + .08, y, d + w / 2], [u + .08, y + h, d + w / 2], [u + .08, y + h, d - w / 2], '#fff', o); }
+      S.rod('rod', [u, y + h, d], [u, hang ?? y + h + .45, d], .05, '#44484d'); }
+    for (const m of S.meshes(key => key === 'b' ? basic({ map: texture, toneMapped: false }) : basic({}))) { if (under) { fixed(m); m.renderOrder = 814; m.layers.enable(UNDER); } parent.add(m); }
+  };
+  boards(BOARDS.map(b => [b.u, 2.55, b.p.c, 'd', 2.4]), board, up, false);
+  boards([[-12, U + 1.9, 36, 'u', 1.6], [-97, U + 1.9, 36, 'u', 1.6]], board, zones.under, true);
+  boards([[-80, H_ + 2.7, 128, 'u', 4.4], [-30, H_ + 2.7, 140, 'd', 4.4], [-115, H_ + 2.7, 135, 'd', 4.4]], boardAV, zones.hall, true);
+  { const l = []; for (let u = P.AV.u0 + 44; u < P.AV.u1 - 10; u += 40) for (const c of [124, 138.5]) l.push([u, A + 2.9, c, 'd', 2, A + P.AV.h]); boards(l, boardAV, zones.av, true); }
+
+  // ---- the hole in the paving: a stencil over each stairwell, then the depth behind it is cleared
+  const maskMat = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, stencilWrite: true, stencilRef: 5, stencilFunc: THREE.AlwaysStencilFunc, stencilZPass: THREE.ReplaceStencilOp, side: THREE.DoubleSide });
+  const M = new Bake(T);
+  for (const S of mouths) { const [u0, u1, d0, d1] = footprint(S); M.floor('m', u0, u1, d0, d1, (S.street ? 0 : S.platform === FIRST ? 0 : .3) + .012, '#000'); }
+  const mask = new THREE.Group(); up.add(mask);
+  for (const m of M.meshes(() => maskMat)) { m.renderOrder = 812.4; mask.add(m); }
+  const reset = portalDepthReset(scene); reset.material.stencilRef = 5; reset.renderOrder = 813; reset.visible = false;
+  ctx.shadowsDirty = true;
+
+  // ---- people waiting down below
+  const F = [];
+  const person = (u, d, y, du, dd, sit = false) => F.push({ u, d, y, sit, yaw: yawFace(du, dd) });
+  let seed = 99; const R = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  for (const [u, c, f] of P.AV_BENCHES) { if (R() < .8) person(u - .7, c, A, 0, f, true); if (R() < .5) person(u + .6, c, A, 0, f, true); }
+  for (const [p0, p1] of P.AV.platforms) for (let u = -190; u < 80; u += 5.5) if (R() < .55) { const far = R() < .5, d = far ? p1 - 1.7 - R() * .5 : p0 + 1.7 + R() * .5, x = u + R() * 3; if (canStand(x, d, A, .4)) { person(x, d, A, R() - .5, far ? 1 : -1); if (R() < .3 && canStand(x + .8, d, A)) person(x + .8, d, A, -1, (far ? .4 : -.4)); } }
+  for (const [u, d] of P.HALL_BENCHES) { if (R() < .7) person(u - .8, d, H_, 0, 1, true); if (R() < .7) person(u + .7, d - .6, H_, 0, -1, true); }
+  for (const [u, d, w, t] of P.HALL_COUNTERS) for (let i = 0; i < 2; i++) person(u - 1 + i * 2.1, d - t / 2 - .7 - R() * .4, H_, 0, 1);
+  for (const [u, d] of [[-100, 130], [-55, 141], [-30, 127], [-126, 148], [-5, 145]]) { person(u, d, H_, 1, .2); person(u + .9, d + .1, H_, -1, -.2); }
+  for (let u = -46; u <= -38; u += 2) if (R() < .8) person(u, HALLD1 - 2.1, H_, 0, 1);
+  for (const [u, d, f] of P.TAXIS) if (R() < .22) { const n = d === 128 ? d - 2.6 : d + 2.6; person(u + R(), n, K, R() - .5, d === 128 ? 1 : -1); }
+  for (const [u, d] of [[-13, 33], [-10.6, 64], [-96, 47], [-98.5, 80], [-176, 12], [-178, 52]]) person(u, d, U, u > -50 ? -1 : 1, 0);
+  const crowd = figures(ctx, F, base, at, UNDER);
+  scene.traverse(o => { if (o.isLight) o.layers.enable(UNDER); });
+
+  // ---- people waiting on the platforms: the city's own, put there when you come near
+  const spots = [];
+  for (const b of BENCHES) { if (R() < .75) spots.push({ u: b.u - .6, d: b.d, yaw: yawFace(0, 1), sit: true }); if (R() < .6) spots.push({ u: b.u + .6, d: b.d - .6, yaw: yawFace(0, -1), sit: true }); }
+  for (const p of PLATFORMS) for (let u = p.u0 + 14; u < p.u1 - 10; u += 8) if (R() < .45) { const s = R() < .5 ? 1 : -1, d = p.c + s * (p.w / 2 - 1.3 - R() * .4); if (!STAIRS.some(S => { const f = footprint(S); return S.surf && u > f[0] - 1.5 && u < f[1] + 1.5 && d > f[2] - 1 && d < f[3] + 1; })) spots.push({ u: u + R() * 4, d, yaw: yawFace((R() - .5) * .8, s) }); }
+  let live = 0, tick = 0;
+  const waiting = (dt, cx, cz, show) => {
+    if ((tick += dt) < .4) return; tick = 0; const cap = ctx.quality > 1 ? 34 : ctx.quality ? 20 : 10;
+    for (const s of spots) { const [x, z] = s.w || (s.w = at(s.u, s.d)), dist = Math.hypot(x - cx, z - cz);
+      if (s.h && (!show || dist > 110)) { s.h.remove(); s.h = null; live--; }
+      else if (!s.h && show && dist < 70 && live < cap && ctx.people) { const h = ctx.people.spawn({ x, z, yaw: s.yaw, age: 1 }); if (h) { if (s.sit) h.setPose('sit'); s.h = h; live++; } } }
+  };
+
+  // ---- walking below
+  let u = 0, d = 0, y = 0, inside = false, far = camera.far, layers = camera.layers.mask, background = scene.background, sky = new THREE.Color(), bob = 0;
+  const surface = () => { camera.layers.mask = layers; scene.background = background; if (camera.far !== far) { camera.far = far; camera.updateProjectionMatrix(); } };
+  const driver = {
+    kind: 'walk', leave, key: () => {},
+    update(dt, input) {
+      const pl = ctx.player, c = Math.cos(input.yaw), s = Math.sin(input.yaw), l = Math.max(1, Math.hypot(input.x, input.y)), v = (input.run ? 6 : 3) * dt / l;
+      const mx = (input.x * c - input.y * s) * v, mz = (-input.y * c - input.x * s) * v, du = mx * AXIS_U[0] + mz * AXIS_U[1], dd = mx * AXIS_D[0] + mz * AXIS_D[1];
+      const steps = Math.max(1, Math.ceil(Math.hypot(du, dd) / .12));
+      for (let i = 0; i < steps; i++) { const a = du / steps, b = dd / steps;
+        for (const [p, q] of [[a, b], [a, 0], [0, b]]) if ((p || q) && canStand(u + p, d + q, y)) { u += p; d += q; y = floorAt(u, d, y) ?? y; bob += Math.hypot(p, q) * 2.1; break; } }
+      // back in the open at the head of a stair
+      for (const S of mouths) { const along = S.axis === 'u' ? u : d, across = S.axis === 'u' ? d : u; if (across > S.b0 && across < S.b1 && Math.abs(y - S.y1) < .15 && (along - S.a1) * Math.sign(S.a1 - S.a0) > .5 && (along - S.a1) * Math.sign(S.a1 - S.a0) < 2) return leave(); }
+      const [x, z] = at(u, d); pl.speed = Math.hypot(x - pl.x, z - pl.z) / (dt || 1); pl.x = x; pl.z = z; pl.yaw = input.yaw; pl.floor = y; pl.lift = 0;
+      camera.position.set(x, base - H(x, z) + y + EYE + Math.sin(bob) * .025, z); camera.rotation.set(input.pitch, input.yaw, 0, 'YXZ');
+    },
+  };
+  function enter(a, b, c) {
+    if (ctx.driver || ctx.mode !== 'walk') return false;
+    u = a; d = b; y = c; inside = true; far = camera.far; layers = camera.layers.mask; background = scene.background; ctx.driver = driver; return true;
+  }
+  function leave() {
+    if (!inside) return;
+    inside = false; if (ctx.driver === driver) ctx.driver = null; surface();
+    ctx.placePlayer?.(...at(u, d), ctx.player.yaw);
+  }
+
+  let lit = -1;
+  ctx.binari = { base, enter, leave, at, local, figures: F, spots, stairs: STAIRS, get state() { return { inside, u, d, y, live }; }, jump: (a, b, c, yaw) => { if (inside) { u = a; d = b; y = c; return true; } const ok = enter(a, b, c); if (ok && yaw !== undefined) ctx.look?.(yaw, 0); return ok; }, yawFace };
+  return dt => {
+    const walking = ctx.mode === 'walk', pl = ctx.player, c = camera.position;
+    if (inside && ctx.driver !== driver) { inside = false; surface(); }
+    // walking into the mouth of a stair takes you down
+    if (!inside && walking && !ctx.driver && pl.lift < .2 && pl.speed > .3) {
+      const [a, b] = local(pl.x, pl.z), hu = -Math.sin(pl.yaw) * AXIS_U[0] - Math.cos(pl.yaw) * AXIS_U[1], hd = -Math.sin(pl.yaw) * AXIS_D[0] - Math.cos(pl.yaw) * AXIS_D[1];
+      for (const S of mouths) { const along = S.axis === 'u' ? a : b, across = S.axis === 'u' ? b : a, up = Math.sign(S.a1 - S.a0), depth = (S.a1 - along) * up, heading = (S.axis === 'u' ? hu : hd) * -up;
+        if (across > S.b0 + .15 && across < S.b1 - .15 && depth > .05 && depth < 1.2 && heading > .3) { enter(a, b, stairY(S, along)); break; } }
+    }
+    const under = inside && walking, [lu, ld] = local(c.x, c.z);
+    // eye below the street: the city cannot be seen, draw only the station
+    const deep = under && c.y < -.15;
+    if (deep) { camera.layers.set(UNDER); scene.background = y > -6 ? sky.setRGB(.55, .68, .85).multiplyScalar(1 - .9 * ctx.uniforms.uNight.value) : sky.setRGB(.05, .05, .055); if (camera.far !== 420) { camera.far = 420; camera.updateProjectionMatrix(); } }
+    else if (inside) surface();
+    let near = false; if (!under) for (const S of mouths) { const f = S.f; if (lu > f[0] - 45 && lu < f[1] + 45 && ld > f[2] - 45 && ld < f[3] + 45) { near = true; break; } }
+    mask.visible = !under && near; reset.visible = under || near; reset.material.stencilFunc = under ? THREE.AlwaysStencilFunc : THREE.EqualStencilFunc;
+    zones.under.visible = under ? y > -9.5 : near;
+    zones.kiss.visible = under ? y > -16 && y < -.5 || y > -.5 && Math.abs(d - 165) < 20 : near && Math.abs(ld - 165) < 60 && Math.abs(lu + 40) < 60;
+    zones.hall.visible = under && y < -5; zones.av.visible = under && y < -12;
+    up.visible = Math.hypot(Math.max(-430 - lu, 0, lu - 450), Math.max(-30 - ld, 0, ld - 100)) < 900;
+    const night = ctx.uniforms.uNight.value; if (night !== lit) { lit = night; lamps.get('plain')?.color.setScalar(.6 + .4 * night); lamps.get('speck')?.color.setScalar(1 - .68 * night); }
+    const m = Math.floor((((ctx.time % 24) + 24) % 24) * 60); board.paint(m); boardAV.paint(m);
+    crowd.update(c.x, c.z, y, under);
+    waiting(dt, c.x, c.z, !deep && walking);
+  };
+}
