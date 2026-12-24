@@ -6,6 +6,7 @@ import { DOORH, Pool, bar, bellows, doorLeaf, flat, glassMaterial, pantograph, s
 import { People, rnd } from '../lib/transit-people.js';
 import { Stops, WIRE, Wires, platforms, rails } from '../lib/transit-fixed.js';
 import { ManualTransit } from '../lib/transit-driving.js';
+import { top as stepTop, stepped } from '../lib/treads.js';
 import { F, figure, seated, standing } from '../lib/riders.js';
 const NAMES = ['mini', 'bus', 'artF', 'artR', 'cab', 'cabR', 'mid', 'pan'], FLOOR = .36, EYE = 1.62;
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -30,7 +31,9 @@ export async function add(ctx) {
   const atlas = signAtlas(R), rows = Math.ceil(R.length / 2), sg = new THREE.PlaneGeometry(1, 1), signUv = new THREE.InstancedBufferAttribute(new Float32Array(200 * 4), 4); sg.rotateY(Math.PI); sg.setAttribute('iUv', signUv); signUv.setUsage(THREE.DynamicDrawUsage);
   const sm = new THREE.MeshBasicMaterial({ map: atlas }); sm.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 iUv;').replace('#include <uv_vertex>', '#include <uv_vertex>\nvMapUv = iUv.xy + uv * iUv.zw;'); }; const sign = new Pool(scene, sg, sm, 200);
   const all = [...NAMES.flatMap(n => [M[n].body, M[n].glass, M[n].far]), leaf, leafGl, joint, wh, panto, rod, shade, beam, sign];
-  const bridgeHeight = (x,z) => geo.roadFloor?.(x,z) || 0;
+  let raise = 0;      // the step under the vehicle being drawn (lib/treads.js): it is lifted onto it whole
+  const bridgeHeight = (x,z) => (geo.roadFloor?.(x,z) || 0) + raise;
+  const stepUnder = v => { let y = 0; for (const e of v.sec) { if (!stepped(geo, e.x, e.z, e.m.hl + .5)) continue; const n = Math.ceil(e.m.hl * 2 / .6); for (let i = 0; i <= n; i++) { const k = (i / n * 2 - 1) * e.m.hl; for (const side of [-.8, 0, .8]) y = Math.max(y, stepTop(geo, e.x + e.dx * k - e.dz * side * e.m.hw, e.z + e.dz * k + e.dx * side * e.m.hw)); } } return y; };
   for (const p of all) { const put = p.put; p.put = function(x,y,z,...args) { return put.call(this,x,y+bridgeHeight(x,z),z,...args); }; }
   const putSign = (x, y, z, yaw, w, h, i, numberOnly) => { const n = sign.put(x, y, z, yaw, w, h, 1); if (n < 0) return; const a = signUv.array; a[n*4] = (i & 1) / 2; a[n*4+1] = 1 - ((i >> 1) + 1) / rows; a[n*4+2] = numberOnly ? 112/1024 : .5; a[n*4+3] = 1 / rows; };
 
@@ -119,6 +122,7 @@ export async function add(ctx) {
   const Q = { near: [45, 85, 135], doors: [30, 60, 110] };
   function draw(v) {
     const r = v.r, T = r.type, e0 = v.sec[0], cam = camera.position, mine = ride && ride.v === v, i0 = v.sec.length >> 1; v.d = Math.hypot(v.sec[i0].x - cam.x, v.sec[i0].z - cam.z); const D3 = Math.hypot(v.d, cam.y); v.near = D3 < Q.near[ctx.quality]; const inside = mine || v === manual.v && manual.first; if (!mine && v !== manual.v && !inView(v.sec[i0].x, v.sec[i0].z, T.len * .6 + 1)) return; if (D3 > 1500) return;
+    raise = stepUnder(v);
     const side = T.tram ? net.stops[r.stops[v.next].id].side : 1, close = D3 < Q.doors[ctx.quality], night = ctx.uniforms.uNight.value;
     for (let i = 0; i < v.sec.length; i++) { const e = v.sec[i], q = T.sec[i], m = M[q.m], yaw = q.flip ? e.yaw + Math.PI : e.yaw, len = q.b - q.a; if (D3 < 420) shade.put(e.x, .015, e.z, e.yaw, T.w * 1.55, 1, len * 1.16);
       if (!v.near) { m.far.put(e.x, 0, e.z, yaw); continue; } m.body.put(e.x, 0, e.z, yaw); m.glass.put(e.x, 0, e.z, yaw); if (inside) line(i, m.body.m.geometry, e.x, 0, e.z, yaw, 1, 1, 1); if (q.m === 'pan') { let on = false; for (const w of r.wire) if (w < v.s - 17) on = !on; const y = on && !v.dead ? 1 : .32; panto.put(e.x, 3.35 * (1 - y), e.z, yaw, 1, y, 1); }
@@ -132,6 +136,7 @@ export async function add(ctx) {
       const el = v.sec[v.sec.length-1], ql = T.sec[T.sec.length-1], g = (ql.b - ql.a)/2 + (T.tram ? -.72 : .035); putSign(el.x - el.dx*g, T.tram ? 2.92 : 2.62, el.z - el.dz*g, el.yaw + Math.PI, T.tram ? 1.3 : .52, T.tram ? .2 : .28, r.id, !T.tram); }
     if (T.trolley && v.near && v.poles) drawPoles(v); else if (T.trolley && v.near) { const e = v.sec[1], c = 12.4 - T.sec[1].p, x = e.ax - e.dx*c, z = e.az - e.dz*c, y = r.yaw(v.s - 18.2), cy = Math.cos(y), sy = Math.sin(y), c1 = Math.cos(e.yaw), s1 = Math.sin(e.yaw); r.point(v.s - 18.2, B); const top = WIRE[0] - wires.net.dip(B.x, B.z); for (const k of [-.3, .3]) rod.span(x + c1*k, 3.2, z - s1*k, B.x + cy*k, top, B.z - sy*k, .055); }
     if (night > .05 && D3 < 260) { beam.put(e0.x + e0.dx * 10.5, .03, e0.z + e0.dz * 10.5, e0.yaw, 5, 1, 13); for (const e of v.sec) beam.put(e.x, .025, e.z, e.yaw, T.w * 2.5, 1, e.m.hl * 2.5); }
+    raise = 0;
   }
   // Inside the one the player is in: its own shell seen from within (lib/fp-lining.js), so that one looks out only
   // through the glass. Meshes are kept and moved, one for each section and joint.

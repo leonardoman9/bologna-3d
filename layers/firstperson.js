@@ -70,7 +70,7 @@ export async function add(ctx) {
       const v = D.v;
       if (D.first && !D.board.active) {
         const c = now = cockpit(v.t.n, () => v.t.two ? twoCockpit(v.t) : carCockpit(v.t)), two = v.t.two;
-        c.root.position.set(v.x, (v.y || 0) + (ctx.geo.vfloor?.(v, v.x, v.z) || 0) + H(v.x, v.z), v.z); c.root.rotation.set(v.pitch || 0, v.yaw, (v.rollS || 0) + (two ? v.roll || 0 : 0), 'YXZ');
+        c.root.position.set(v.x, (v.y || 0) + (v.stepY || 0) + (ctx.geo.vfloor?.(v, v.x, v.z) || 0) + H(v.x, v.z), v.z); c.root.rotation.set((v.pitch || 0) + (v.stepP || 0), v.yaw, (v.rollS || 0) + (v.stepR || 0) + (two ? v.roll || 0 : 0), 'YXZ');
         if (c.body) { c.body.position.y = .3 + (v.heave || 0); c.body.rotation.set(-(v.nod || 0), 0, v.roll || 0); }      // the springs, as the bodywork moves on them
         const speed = Math.round(Math.abs(v.u || 0) * 3.6);
         c.update(v, 1, busy, two ? eyeAt.set(camera.position.x, camera.position.y + H(v.x, v.z), camera.position.z) : null);
