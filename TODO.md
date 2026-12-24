@@ -182,6 +182,8 @@ Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/b
 
 ## Luoghi, edifici e ambiente
 
+- [~] **Spawn point**: all’avvio (senza salvataggio) il giocatore deve partire nell’incrocio fra Via Indipendenza, Via Ugo Bassi e Via Rizzoli, cioè nella piazza davanti a Sala Borsa (lato Piazza Nettuno / via Ugo Bassi–Rizzoli), con visuale sensata verso il centro. Fatto in :8160 (`layers/controls.js`), da pubblicare.
+
 - [ ] **Bar Maurizio** (l’utente lo chiama “Bar Mauro”; il vero è Bar Maurizio): locale reale da ricreare fedelmente, visitabile e usabile.
 - [ ] **Osteria delle Donzelle** (l’utente la chiama “Osteria Belle Donnine”; la vera è Osteria delle Donzelle): ricreare il locale reale, visitabile, con tavoli/cucina/ordini.
 - [ ] **Via delle Moline fatta bene**: sistemare bene la via (edifici, negozi, arredo urbano, atmosfera) come nella realtà.
@@ -240,6 +242,10 @@ Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/b
 - [x] **Suoni veri e vari per pugni, urla e urti**: registrazioni CC0 (freesound) per pugni, colpi sul corpo, urla di paura e di dolore (uomo/donna), urti (leggeri, medi, forti, pali, plastica, legno, vetro), scelte a caso senza ripetizioni. Da ascoltare e tarare. File: `layers/audio.js`, `layers/people.js` (solo eventi `fear`/`pedhit`), `sounds/`, `sounds/CREDITS.txt`.
 
 - [ ] **Radio di Bologna**: app radio con solo radio bolognesi.
+
+## Pubblicazione online
+
+- [~] **Pubblicare il sito online (GitHub Pages / Cloudflare Pages) su `bologna.archleo.net`**: aggiungere `.nojekyll`, attivare GitHub Pages (o Cloudflare Pages) dal branch `main`, configurare il dominio personalizzato `bologna.archleo.net` (record DNS CNAME verso `leonardoman9.github.io` o Cloudflare, HTTPS), verificare che tutti i percorsi relativi (`data/`, `sounds/`, `models/`, `vendor/`, WASM Rapier, GLB) funzionino dal dominio, testare caricamento/console/fps e aggiornare README con il link. GitHub Pages attivo da `main` (`CNAME`, `.nojekyll`); manca il record CNAME `bologna` → `leonardoman9.github.io` su Njalla (lo aggiunge l’utente), poi HTTPS obbligatorio.
 
 ## Crediti e documentazione
 

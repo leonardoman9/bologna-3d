@@ -65,7 +65,9 @@ export async function add(ctx) {
   const vehicleAction = () => {
     if (ctx.driver && ctx.driver.kind !== 'walk') return null; const P = ctx.player, down = !!ctx.driver; if (down && !(ctx.binari?.state.y > -9)) return null;      // on foot below the street, only what is down there (the Alta Velocità is far below the lane)
     let best = null, bd = 2.4; const at = (o, q) => { const dx = P.x - q.x, dz = P.z - q.z; if (dx*dx + dz*dz > Math.max(60, (q.hl + 3) ** 2)) return; const f = Math.abs(dx*Math.sin(q.yaw) + dz*Math.cos(q.yaw)) - q.hl, r = Math.abs(dx*Math.cos(q.yaw) - dz*Math.sin(q.yaw)) - q.hw, d = Math.hypot(Math.max(f, 0), Math.max(r, 0)); if (d < bd) { bd = d; best = o; } };
-    for (const v of traffic.cars) if (!v.hid && !v.burnt && Math.hypot(v.vx, v.vz) < (v.t.two ? 9 : 4.5)) at(v, v.m);      // a rider can be pulled off on the move for (const v of traffic.dropped) if (!v.burnt && !!v.deep === down && Math.hypot(v.vx, v.vz) < 4.5) at(v, v.m); for (const p of solid) if (!p.gone && !down) at(p, p.m);
+    // a rider can be pulled off on the move
+    for (const v of traffic.cars) if (!v.hid && !v.burnt && Math.hypot(v.vx, v.vz) < (v.t.two ? 9 : 4.5)) at(v, v.m);
+    for (const v of traffic.dropped) if (!v.burnt && !!v.deep === down && Math.hypot(v.vx, v.vz) < 4.5) at(v, v.m); for (const p of solid) if (!p.gone && !down) at(p, p.m);
     for (const p of !down && ctx.props?.bikesNear?.(P.x, P.z, 3, propBikes) || []) { const d = Math.max(0, Math.hypot(p.x-P.x,p.z-P.z)-.45); if (d < bd) { bd = d; best = p; } }
     // somebody pushing a bicycle: it can be taken from their hands, or from beside them once they are down
     for (const p of !down && ctx.people?.list || []) { if (p.prop !== 'bike' || !p.on || p.hidden) continue; const d = Math.max(0, Math.hypot(p.x-P.x,p.z-P.z)-.6); if (d < bd) { bd = d; best = p; } }
