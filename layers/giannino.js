@@ -99,7 +99,7 @@ export async function add(ctx) {
   { const s = builder(atlas), z = .8, y = ground(-4, z) - street;
     s.at(-4.15, z, .35, () => { for (const k of [-1, 1]) s.box(.6, .92, .035, 0, .47, k * .13, WOOD, 0, 0, -k * .27); s.card('aboard', .52, .78, 0, .5, .153, 0, -.27); }, y);
     prop(outSpecs, -4.15, z, .36, .3, y, y + 1.0, 6, { yaw: .35 });
-    for (const [x, ry] of [[-2.7, .25], [-1.45, -.3]]) { chairAt(s, x, .62, ry, y); prop(outSpecs, x, .62, .25, .27, y, y + .93, 4, { yaw: ry }); }
+    for (const [x, ry] of [[-2.7, .25], [-1.45, -.3]]) { chairAt(s, x, .62, ry, y); prop(outSpecs, x, .62, .25, .27, y, y + .93, 4, { yaw: ry, material: 'metal' }); }
     s.finish(out, street, null); loosen(ctx, out, outSpecs); }
   // ---- and the door under the portico
   { const s = builder(atlas), y0 = H0(...P2.at((SIDE[0] + SIDE[1]) / 2, -.2)), [a, b] = SIDE, c = (a + b) / 2;
@@ -190,13 +190,13 @@ export async function add(ctx) {
 
   // ---- tables and chairs
   const table = (x, z) => { b.box(.7, .045, .66, x, .748, z, '#b5813f'); b.box(.72, .04, .68, x, .722, z, ORANGE); b.cyl(.035, .035, .69, x, .375, z, BLACK, 10); b.box(.42, .025, .42, x, .057, z, BLACK);
-    b.box(.14, .09, .09, x, .815, z, BLACK); b.box(.1, .006, .06, x, .862, z, '#f2efe8'); prop(specs, x, z, .37, .35, .03, .88, 11, { core: [.3, .77] }); };
+    b.box(.14, .09, .09, x, .815, z, BLACK); b.box(.1, .006, .06, x, .862, z, '#f2efe8'); prop(specs, x, z, .37, .35, .03, .88, 11, { core: [.3, .77], material: 'wood' }); };
   const seats = [];
-  const chair = (x, z, tx, tz) => { const a = Math.atan2(tx - x, tz - z); chairAt(b, x, z, a); prop(specs, x, z, .245, .27, .03, .93, 4, { yaw: a }); seats.push({ x, z, a, sit: 1, h: .47, tx, tz }); };
+  const chair = (x, z, tx, tz) => { const a = Math.atan2(tx - x, tz - z); chairAt(b, x, z, a, .045); prop(specs, x, z, .245, .27, .035, .98, 4, { yaw: a, material: 'metal' }); seats.push({ x, z, a, sit: 1, h: .47, tx, tz }); };
   for (const x of [-1.2, .65, 2.45]) { table(x, -6.55); chair(x, -5.9, x, -6.55); seats.push({ x, z: ZB + .36, a: 0, sit: 1, h: .47, tx: x, tz: -6.55, bench: 1 }); }
   for (const [x, z] of [[-.7, -3.6], [1.3, -4.4]]) { table(x, z); chair(x, z + .66, x, z); chair(x, z - .66, x, z); }
   // bins by the green machine
-  b.box(.34, .7, .34, X1 - .22, .38, -2.75, '#22303a'); b.box(.36, .05, .36, X1 - .22, .755, -2.75, '#2a72c8'); prop(specs, X1 - .22, -2.75, .2, .2, .03, .8, 5);
+  b.box(.34, .7, .34, X1 - .22, .38, -2.75, '#22303a'); b.box(.36, .05, .36, X1 - .22, .755, -2.75, '#2a72c8'); prop(specs, X1 - .22, -2.75, .2, .2, .03, .8, 5, { material: 'plastic' });
   // on the counter end: the napkin holder and the little spoons
   b.cyl(.05, .045, .13, -2.68, 1.495, CZ1 + .95, '#c9ccd0', 12); for (let k = 0; k < 7; k++) b.box(.008, .09, .003, -2.68 + Math.cos(k) * .025, 1.6, CZ1 + .95 + Math.sin(k) * .025, k % 2 ? '#2f7d4a' : ORANGE, k, .15);
   prop(specs, -2.68, CZ1 + .95, .06, .06, 1.42, 1.66, .5, { floor: 1.43 });

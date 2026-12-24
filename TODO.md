@@ -51,6 +51,10 @@ Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/b
   Non collegati: sedie e panche di San Petronio (chiesa). Le tabaccherie non hanno posti.
   File nuovi: `lib/sit.js`, `lib/sit-body.js`, `lib/sit-paper.js`, `layers/sit.js`. Modificati: `main.js`, `lib/indoor.js` (sedersi/alzarsi non spinge più le sedie), `lib/station-furnish.js`, `layers/stazione.js`, `layers/binari.js`, `layers/treni.js`, `layers/autostazione.js`, `layers/caffe.js`, `layers/freud.js`, `layers/scuderia.js`, `layers/salaborsa.js`, `layers/modernissimo.js`, `layers/people.js`, `layers/controls.js`, `layers/food.js`.
 
+## Gelateria Giannino, Due Torri (clone r2-giannino, da testare)
+- [~] Gelateria entrabile in via San Vitale 2/a, angolo via Zamboni (parodia della Gelateria Gianni): facciata verso le torri e porta dal portico, banco con 24 gusti dai cartellini veri, cono o coppetta a scelta preparati dal gelataio, da mangiare camminando o seduti, arredi fisici, sulla mappa tra i posti visitabili. File: `layers/giannino.js`, `lib/gelato.js`, `lib/food-view.js`, `layers/food.js`, `layers/vie.js`, `main.js`.
+- [ ] Nessuna foto pubblicata di interno e facciata di questa sede: la sala riprende quella di via Montegrappa (unica foto ufficiale), banco, facciata, disposizione e prezzi sono supposti. Da rifinire se l’utente manda foto.
+
 ## Missioni: infrastruttura di gioco (da progettare e creare)
 
 - [ ] **Schema e infrastruttura missioni** (in futuro; da fare prima di scrivere missioni):
