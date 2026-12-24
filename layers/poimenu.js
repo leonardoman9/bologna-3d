@@ -2,6 +2,7 @@
 // and on the minimap, and its places can be opened as a list to jump straight there.
 // Only places that really exist in the map as hand-made models or that can be explored on foot.
 import { at } from '../lib/station-plan.js';
+import { visitable } from '../lib/visitabili.js';
 const LUOGHI = [
   ['Piazza Maggiore', 13, 11], ['Due Torri', 300, -45], ['Fontana del Nettuno', -27, -52], ['Palazzo Re Enzo', -13, -61.2, -Math.PI / 2], ['Voltone del Podestà', 19.6, -41, 0],
   ['Cinema Modernissimo', 60.2, -58],                     // the stair under Mario Nanni's canopy (layers/modernissimo.js)
@@ -57,7 +58,13 @@ function makeStops(ctx) {
 }
 // icon: small round sign instead of a pill, with the name beside it below `names` metres of height; split: below this height the
 // parts of an entry are shown; level: who gives way when there is no room (0 last)
+// parts of the lists above that are places to walk into
+const VISIT = ['Sottopassaggio dei binari', 'Kiss&Ride e taxi', 'Alta Velocità · atrio e biglietterie', 'Alta Velocità · binari 16–19', 'Edicola della Stazione',
+  'Bar della Stazione (padiglione ovest)', 'Caffetteria della Stazione (padiglione est)', 'Memoriale 2 agosto 1980 (sala d\'attesa)', 'Memoriale della Shoah'];
+const named = () => { const all = [...CENTRALE, ...STATION_BARS, ...pts(LUOGHI)]; return VISIT.map(n => all.find(p => p.name === n)).filter(Boolean); };
 const makeCats = (ctx, stops = makeStops(ctx)) => [
+  // always on: the map shows every place you can go into
+  { id: 'visitabili', name: 'Da visitare (si entra)', color: '#e59a00', ink: '#7a4a00', always: true, maxH: 9000, list: () => visitable(ctx, named()) },
   { id: 'luoghi', name: 'Monumenti e luoghi', color: '#a8432a', maxH: 9000, list: pts(LUOGHI) },
   { id: 'chiese', name: 'Chiese', color: '#6b4fa8', maxH: 780, list: pts(CHIESE) },
   { id: 'biblioteche', name: 'Biblioteche', color: '#2f6b8a', maxH: 9000, list: () => (ctx.salaborsa ? [ctx.salaborsa.poi] : []) },
@@ -93,7 +100,7 @@ export async function add(ctx) {
 @media (max-height: 560px) and (min-width: 641px) { #poi-menu { top: calc(96px + env(safe-area-inset-top)); } #poi-panel { max-height: 34vh; } }`;
   document.head.append(css);
   const CATS = makeCats(ctx);
-  ctx.poi = { cats: CATS, active: new Set(['luoghi']) };
+  ctx.poi = { cats: CATS, active: new Set(['visitabili', 'luoghi']) };
   const box = document.createElement('div'); box.id = 'poi-menu';
   box.innerHTML = `<button id="poi-toggle" aria-expanded="false" aria-controls="poi-panel"><span><b style="color:var(--brick)">◎</b> Punti di interesse</span><span class="caret">▾</span></button>
   <div id="poi-panel" hidden></div>`;
@@ -104,7 +111,7 @@ export async function add(ctx) {
   const allRow = document.createElement('div'); allRow.className = 'poi-all';
   allRow.innerHTML = `<button type="button" data-all="1">Seleziona tutto</button><button type="button" data-all="0">Deseleziona tutto</button>`;
   panel.append(allRow);
-  const setAll = on => { for (const c of CATS) { if (on) ctx.poi.active.add(c.id); else ctx.poi.active.delete(c.id); } for (const r of rows.values()) { r.input.checked = on; r.refresh(); } };
+  const setAll = on => { for (const c of CATS) { if (on || c.always) ctx.poi.active.add(c.id); else ctx.poi.active.delete(c.id); } for (const r of rows.values()) { r.input.checked = on || r.input.disabled; r.refresh(); } };
   allRow.querySelector('[data-all="1"]').addEventListener('click', () => setAll(true));
   allRow.querySelector('[data-all="0"]').addEventListener('click', () => setAll(false));
   for (const c of CATS) {
@@ -115,6 +122,7 @@ export async function add(ctx) {
     const find = document.createElement('input'), out = document.createElement('div'); find.type = 'search'; find.className = 'poi-find'; find.placeholder = 'Cerca…'; find.autocomplete = 'off'; find.setAttribute('aria-label', `Cerca in ${c.name}`); out.className = 'poi-rows'; list.append(find, out);
     // what is typed here must not reach the game's keyboard commands (M closes the map, WASD move it)
     for (const n of ['keydown', 'keyup', 'keypress']) find.addEventListener(n, e => e.stopPropagation()); find.addEventListener('input', () => fill());
+    if (c.always) row.querySelector('input').disabled = true;
     const input = row.querySelector('input'), more = row.querySelector('.poi-more'), count = row.querySelector('em');
     const items = () => { try { return typeof c.list === 'function' ? c.list() : c.list; } catch { return []; } };
     let shown = [], drawn = '';
