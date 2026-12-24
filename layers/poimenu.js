@@ -1,6 +1,7 @@
 // Points of interest: a collapsible menu on the left of the map. Each category can be shown on the big map
 // and on the minimap, and its places can be opened as a list to jump straight there.
 // Only places that really exist in the map as hand-made models or that can be explored on foot.
+import { at } from '../lib/station-plan.js';
 const LUOGHI = [
   ['Piazza Maggiore', 13, 11], ['Due Torri', 300, -45], ['Fontana del Nettuno', -27, -52], ['Palazzo Re Enzo', 15, -57],
   ['Cinema Modernissimo', 60.2, -58],                     // the stair under Mario Nanni's canopy (layers/modernissimo.js)
@@ -18,11 +19,18 @@ const CHIESE = [
 const pts = l => l.map(([name, x, z, yaw]) => ({ name, x, z, yaw }));
 // Railway stations (OpenStreetMap) and the coach station
 const LAT0 = 44.4938 * Math.PI / 180, MLAT = 111132.92 - 559.82 * Math.cos(2 * LAT0) + 1.175 * Math.cos(4 * LAT0), MLON = 111412.84 * Math.cos(LAT0) - 93.5 * Math.cos(3 * LAT0);
+// the parts of Bologna Centrale (layers/binari.js), in the station's own frame; `below` puts you on a level underground
+const CENTRALE = [
+  ['Alta Velocità · binari 16–19', -60, 123, 1.39, 'Bologna Centrale, −23 m', -23], ['Alta Velocità · atrio e biglietterie', -60, 132, -.18, '−15 m', -15],
+  ['Kiss&Ride e taxi', -50, 122, 1.39, '−7 m', -7.5], ['Sottopassaggio dei binari', -12, 40, -.18, '−4 m', -4.2],
+  ['Binari 6 · 7', -30, 62.2, 1.39, 'Bologna Centrale'], ['Piazzale Ovest', -126, -9, 1.39, 'binari 1–7 Ovest'], ['Piazzale Est', 249, 8, -1.75, 'binari 1–4 Est'],
+  ['Ingresso AV di via de\' Carracci', -40, 176, 2.96, 'Bolognina'],
+].map(([name, u, d, yaw, sub, y]) => { const [x, z] = at(u, d); return { name, x, z, yaw, sub, below: y === undefined ? undefined : [u, d, y] }; });
 const STAZIONI = [
-  ['Bologna Centrale Alta Velocità', 44.507242, 11.3429171], ['Bologna Centrale (Marconi Express)', 44.5071879, 11.342818], ['Lazzaretto (Marconi Express)', 44.5178846, 11.3178738],
+  ['Bologna Centrale (Marconi Express)', 44.5071879, 11.342818], ['Lazzaretto (Marconi Express)', 44.5178846, 11.3178738],
   ['Bologna Zanolini', 44.4978306, 11.3597377], ['Bologna San Vitale', 44.496028, 11.3730902], ['Bologna Rimesse', 44.4939573, 11.3736096], ['Bologna Santa Rita', 44.4956326, 11.3834116], ['Bologna Via Larga', 44.496754, 11.3925763], ['Bologna Roveri', 44.4982873, 11.4093454],
   ['Bologna Mazzini', 44.4826161, 11.3762573], ['Bologna San Ruffillo', 44.4626716, 11.3730831], ['Bologna Fiere', 44.5128098, 11.3686679], ['Bologna Corticella', 44.5519633, 11.3541735], ['Casteldebole', 44.5035645, 11.2745798], ['Bologna Borgo Panigale', 44.5151514, 11.2849781],
-].map(([name, lat, lon]) => ({ name, x: (lon - 11.3430) * MLON, z: -(lat - 44.4938) * MLAT })).concat({ name: 'Bologna Centrale', x: 23.9, z: -1323.9, yaw: -.18, sub: 'Piazza delle Medaglie d\'Oro' }, { name: 'Autostazione', x: 268, z: -1147, sub: 'autobus' });
+].map(([name, lat, lon]) => ({ name, x: (lon - 11.3430) * MLON, z: -(lat - 44.4938) * MLAT })).concat({ name: 'Bologna Centrale', x: 23.9, z: -1323.9, yaw: -.18, sub: 'Piazza delle Medaglie d\'Oro' }, { name: 'Autostazione', x: 268, z: -1147, sub: 'autobus' }, ...CENTRALE);
 // Bus and tram stops, from the transit layer or, without it, from its data file. Stops with the same name standing close together
 // (the two sides of the road) become one entry; its parts are shown one by one when the map is close enough.
 function makeStops(ctx) {
@@ -106,7 +114,7 @@ export async function add(ctx) {
     const input = row.querySelector('input'), more = row.querySelector('.poi-more'), count = row.querySelector('em');
     const items = () => { try { return typeof c.list === 'function' ? c.list() : c.list; } catch { return []; } };
     let shown = [], drawn = '';
-    out.addEventListener('click', e => { const p = shown[+e.target.closest('button')?.dataset.i]; if (!p) return; closePanel(); ctx.goToPlace?.(p.x, p.z, p.name)?.then(() => { if (p.yaw !== undefined) { const w = ctx.walker?.get(); if (w) ctx.walker.set(w.x, w.z, p.yaw); } }); });     // some places say which way to look
+    out.addEventListener('click', e => { const p = shown[+e.target.closest('button')?.dataset.i]; if (!p) return; closePanel(); ctx.goToPlace?.(p.x, p.z, p.name)?.then(() => { if (p.yaw !== undefined) { const w = ctx.walker?.get(); if (w) ctx.walker.set(w.x, w.z, p.yaw); } if (p.below) ctx.binari?.jump(...p.below, p.yaw); }); });     // some places say which way to look
     const fill = () => {
       const arr = items(); count.textContent = arr.length || ''; find.hidden = arr.length < 12;
       const px = ctx.player?.x ?? 0, pz = ctx.player?.z ?? 0, words = plain(find.value).split(/\s+/).filter(Boolean), far = p => Math.hypot(p.x - px, p.z - pz);
