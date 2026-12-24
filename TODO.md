@@ -60,7 +60,7 @@ Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/b
 
 - [ ] **People Mover / Marconi Express** (chiamato scherzosamente “people pleaser”): monorotaia sopraelevata dalla Stazione Centrale all’Aeroporto con fermata intermedia Lazzaretto, tracciato e stazioni realistici, navette che vanno e vengono, orari, biglietti/ingresso e possibilità di salire a bordo; integrazione con la mappa e i POI.
 
-- [ ] **Piccioni**: girano per la città, si appollaiano su tetti/muri/statue/pavimento, volano in gruppo o da soli, reagiscono a rumori/auto/persone e possono essere colpiti (pugni, veicoli, ecc.); curare stormi, atterraggio/decollo e varietà.
+- [~] **Piccioni (in stage, da testare)**: modello Vinish “Pigeon” CC BY 4.0 (`models/pigeon.glb`, crediti in `CREDITS.md`, menu Esc, README), `layers/pigeons.js`: 13 zone + stormi locali, volo/appollaiamento su tetti/cornicioni/Nettuno/Stazione, beccheggio/camminata/volo, fuga da giocatore/veicoli, colpibili da pugni/veicoli con piume, LOD (max 4 riggati vicini + sagome instanced), audio leggero. **Piccioni**: girano per la città, si appollaiano su tetti/muri/statue/pavimento, volano in gruppo o da soli, reagiscono a rumori/auto/persone e possono essere colpiti (pugni, veicoli, ecc.); curare stormi, atterraggio/decollo e varietà.
 - [ ] **Eventi casuali nelle piazze e nei luoghi principali**: in Piazza Maggiore, piazzale davanti alla Stazione Centrale, Scaravilli, Via Zamboni, Piazza San Francesco, Via del Pratello, Via Mascarella e altri luoghi, in certe condizioni (giorno/notte, meteo, orario, stagione) possono svolgersi eventi casuali. Esempi: **proteste** (studenti contro polizia), **artisti di strada**, **cinema in piazza** (a Piazza Maggiore come nella realtà), **concerti** in venue tipo Labas (coda, ingresso, folla), **musica in giro** (artisti di strada o artisti più famosi con piccolo palco, tipo l'evento attuale a Scaravilli), più altri eventi che verranno proposti all'utente.
 
 ## Piazza Maggiore viva: quattro bar e musicisti di strada (clone r2-piazza, da testare)
@@ -163,7 +163,7 @@ Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/b
 - [x] **Auto più resistenti e danno realistico**: danno in base a velocità, massa e zona colpita (`lib/vehicle-damage.js`).
 - [~] **Ferraresi da sistemare**: pubblicati su main prompt generico come le altre auto, ingresso/uscita dal lato guida e sedili dentro la carrozzeria (`layers/traffic.js`, `lib/vehicles.js`, `lib/boarding.js`). **Ancora un po' buggata dopo il primo fix: da rifinire/verificare** (modello, interni, camera/guida, ecc.).
 - [ ] **Bici RideBolo visivamente distinte**: rendere le bici/e-bike RideBolo chiaramente riconoscibili e diverse rispetto alle bici normali (telaio/colore rosso RideBolo, cestino, parafanghi, batteria, adesivi, luci, ecc.) così che si distinguano subito in giro e alle stazioni.
-- [ ] **RideBolo e-bike sparse per la città**: trovare e-bike in giro anche fuori dalle stazioni, in punti casuali (marciapiedi, angoli, vicino ai portici), ma con batteria più scarica (es. 10–45%); prelevabili e restituibili come le altre.
+- [~] **RideBolo e-bike sparse (in stage, da testare)**: 56 e-bike sparse in 26 zone, deterministiche, batteria 10–45%, presa con E/prompt con carica, lasciate dove si vuole o restituite/ricaricate in stazione; app RideBolo (“In giro”), POI e marker mappa (`layers/bikeshare.js`, `layers/traffic.js`, `layers/phone.js`, `lib/phone-map.js`, `layers/poimenu.js`).: trovare e-bike in giro anche fuori dalle stazioni, in punti casuali (marciapiedi, angoli, vicino ai portici), ma con batteria più scarica (es. 10–45%); prelevabili e restituibili come le altre.
 
 ## Personaggi, fisica e animazioni
 
@@ -234,11 +234,16 @@ Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/b
 
 ## Audio / telefono
 
-- [ ] **Audio dei props quando cadono o si muovono**: oggi c’è poco/nessun suono; aggiungere impatti, rimbalzi, rotolamento e scivolamento per props e arredi (legno, metallo, plastica, vetro, ceramica, ecc.) in base a materiale, velocità e massa, anche per detriti e oggetti spostati da auto/pedoni.
+- [~] **Audio dei props quando cadono o si muovono (in stage, da testare)**: 48 suoni CC0 per legno/metallo/plastica/ceramica/cartone/pietra/gomma/tessuto (impatti, rimbalzi, rotolamento, scivolamento, rottura, detriti) + `lib/prop-audio.js` e agganci in fisica/indoor/carry/detriti; crediti in `sounds/CREDITS.txt`.: oggi c’è poco/nessun suono; aggiungere impatti, rimbalzi, rotolamento e scivolamento per props e arredi (legno, metallo, plastica, vetro, ceramica, ecc.) in base a materiale, velocità e massa, anche per detriti e oggetti spostati da auto/pedoni.
 
 - [x] **Suoni veri e vari per pugni, urla e urti**: registrazioni CC0 (freesound) per pugni, colpi sul corpo, urla di paura e di dolore (uomo/donna), urti (leggeri, medi, forti, pali, plastica, legno, vetro), scelte a caso senza ripetizioni. Da ascoltare e tarare. File: `layers/audio.js`, `layers/people.js` (solo eventi `fear`/`pedhit`), `sounds/`, `sounds/CREDITS.txt`.
 
 - [ ] **Radio di Bologna**: app radio con solo radio bolognesi.
+
+## Crediti e documentazione
+
+- [x] **Menu Crediti completo** (pulsante **Crediti** nel menu Esc → schermata dedicata, fuori dal menu principale): OSM ODbL, DTM CC BY 4.0, Three.js MIT, Rapier Apache-2.0, GLTFLoader/SkeletonUtils, Vinish Pigeon CC BY 4.0 (modificato), mocap CMU, suoni freesound CC0/Internet Archive, link a CREDITS.md/README. **Menu Crediti completo**: nel menu dei crediti (footer del menu Esc o schermata dedicata) elencare tutto ciò che è attualmente usato/presente a schermo: OpenStreetMap (ODbL), DTM Regione Emilia-Romagna (CC BY 4.0), Three.js (MIT), Rapier 3D (Apache-2.0), modello piccioni Vinish “Pigeon” (CC BY 4.0, modificato), suoni freesound (CC0), canto gregoriano (pubblico dominio), tracce rave/techno CC0, mocap CMU, ecc., con link a licenze/sorgenti e note modifiche. In futuro ogni nuovo asset/modello/suono/libreria aggiunto va inserito anche lì.
+- [ ] **AGENTS.md fix crediti**: aggiungere in `AGENTS.md` la regola che ogni nuovo asset/modello/suono/libreria (con relativa licenza) va documentato in `CREDITS.md`, nel menu Crediti in gioco e nel `README.md`, con titolo/autore/sorgente/licenza/note modifiche.
 
 ## Altri TODO precedenti (da `scratchpad/TODO.md`)
 

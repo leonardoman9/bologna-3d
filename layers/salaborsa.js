@@ -129,7 +129,7 @@ export async function add(ctx) {
     model = made; yield;
     // every piece of furniture can be shoved, carried along and knocked over (lib/indoor.js); walls and columns stop them
     if (indoor.carveProps) {
-      const specs = made.items.map(it => ({ instances: it.instances, mass: KINDS[it.kind].mass, walls: false, floor: it.kind === 'armchair' && it.y === .24 ? 0 : it.y,
+      const specs = made.items.map(it => ({ instances: it.instances, mass: KINDS[it.kind].mass, mat: /armchair|sofa/.test(it.kind) ? 'cloth' : /stanchion|trolley|station/.test(it.kind) ? 'metal' : 'wood', walls: false, floor: it.kind === 'armchair' && it.y === .24 ? 0 : it.y,
         onMove: () => { it.gone = true; if (it.block) it.block.off = true; }, onReset: () => { it.gone = false; if (it.block) it.block.off = false; } }));
       for (const q of fixedBlocks) specs.push({ solid: true, level: LEVEL, at: [(q.x0 + q.x1) / 2, (q.z0 + q.z1) / 2], y: [q.y0, Math.min(q.y1, q.y0 + 6)], half: [(q.x1 - q.x0) / 2, (q.z1 - q.z0) / 2] });
       for (const q of made.posts) specs.push({ solid: true, level: LEVEL, at: [q.x, q.z], y: [q.y0, q.y1], half: [q.r * .8, q.r * .8] });
