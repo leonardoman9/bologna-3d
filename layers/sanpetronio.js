@@ -11,6 +11,7 @@ import { naveAndAisles, frontWall, apse } from '../lib/sanpetronio-arch.js';
 import { chapels } from '../lib/sanpetronio-chapels.js';
 import { choir, deck, MERIDIAN } from '../lib/sanpetronio-choir.js';
 import { props } from '../lib/sanpetronio-props.js';
+import { people } from '../lib/sanpetronio-people.js';
 
 const PL = [46.6, 62.4], PR = [-15.9, 49.3], W = 63.86, D = 122;
 const CC = [(PR[0] - PL[0]) / W, (PR[1] - PL[1]) / W];            // along the facade, left to right
@@ -64,7 +65,7 @@ export async function add(ctx) {
 
   // the same ground level under everything, so the floor of so large a building does not follow the terrain cells
   g.updateWorldMatrix(true, true); for (const m of meshes) addGround(m, BASE);
-  const furniture = props(ctx, g, indoor, BASE, mat(null));
+  const sitters = {}, furniture = props(ctx, g, indoor, BASE, mat(null), sitters);
 
   // ---- floor heights and collisions
   geo.addFloor?.(PL, PR, 1, W - 1, -D + 1, 0, (w, u) => FLOOR + deck(u, -w));
@@ -107,6 +108,7 @@ export async function add(ctx) {
   addEventListener('pointerdown', unlock, { passive: true }); addEventListener('keydown', unlock, { passive: true });
   ctx.sanpetronio = { at, local, group: g, stats: { props: furniture.count, meshes: meshes.length + furniture.meshes.length, triangles: meshes.reduce((s, m) => s + m.geometry.index.count / 3, 0) + furniture.meshes.reduce((s, m) => s + m.geometry.index.count / 3 * m.count, 0) }, get audio() { return { started: !!ac, state: ac?.state || 'off', sample: !!choirBuf, playing: !!choirSrc, volume: +vol.toFixed(3), inside: choirOn }; } };
 
+  const folk = people(ctx, { at, furniture, sitters });
   const day = new THREE.Color(), WARM = new THREE.Color(1.04, .93, .80), DULL = new THREE.Color(.86, .88, .93);
   return dt => {
     const p = ctx.camera.position, [cu, cd] = local(p.x, p.z), inside = cu > 0 && cu < W && cd > 0 && cd < D;
@@ -119,6 +121,7 @@ export async function add(ctx) {
       const n = ctx.uniforms.uNight.value; sky.uGlass.value.copy(day).multiplyScalar(1 - .955 * n); sky.uGlass.value.b += .022 * n;
       sunSpot();
     }
+    folk(dt, p.y < 60 && (inside ? true : cd <= 0 && Math.hypot(cu - M, cd) < 90), p.y < 60 && cu > -110 && cu < W + 110 && cd > -110 && cd < D + 110);
     // choir level follows how far inside the church the listener is
     const [u, d] = local(ctx.player.x, ctx.player.z), inNow = ctx.mode === 'walk' && !ctx.driver && u > 2 && u < W - 2 && d > 2 && d < D - 2 && ctx.audio?.enabled !== false;
     choirOn = inNow; const target = inNow ? .34 : 0;
