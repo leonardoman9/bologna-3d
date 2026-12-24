@@ -61,40 +61,6 @@ export async function add(ctx) {
       anchor(shade(g), mx, mz);
   } }
 
-  // ---- Autostazione di Bologna: the low bus station by the railway, main glass entrance on the station side
-  { const b = byId.get(19201185); if (b) {
-      const ring = b.p[0], n = ring.length, cx = ring.reduce((s, p) => s + p[0], 0) / n, cz = ring.reduce((s, p) => s + p[1], 0) / n, HT = 10.2;
-      const area = ring.reduce((s, p, i) => { const q = ring[(i + 1) % n]; return s + p[0] * q[1] - q[0] * p[1]; }, 0) / 2, sgn = area > 0 ? 1 : -1;
-      const inside = (x, z) => { let c = false; for (let i = 0, j = n - 1; i < n; j = i++) { const a = ring[i], q = ring[j]; if ((a[1] > z) !== (q[1] > z) && x < (q[0] - a[0]) * (z - a[1]) / (q[1] - a[1]) + a[0]) c = !c; } return c; };
-      const g = new THREE.Group(), mats = new Map(), M = c => { let m = mats.get(c); if (!m) mats.set(c, m = new THREE.MeshLambertMaterial({ color: c, side: THREE.DoubleSide })); return m; };
-      const polyMesh = (tris, c) => { const pos = [], idx = []; for (let i = 0; i < tris.length; i += 4) { const k = pos.length / 3; for (let j = 0; j < 4; j++) { const v = tris[i + j]; pos.push(v[0], v[1], v[2]); } idx.push(k, k + 1, k + 2, k, k + 2, k + 3); } const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); geo.computeVertexNormals(); g.add(new THREE.Mesh(geo, M(c))); };
-      // walls around the curved plan, a base course, a long ribbon of upper windows and a flat roof
-      const walls = [], base = [], strip = [], out = ring.map((p, i) => { const q = ring[(i + 1) % n], dx = q[0] - p[0], dz = q[1] - p[1], L = Math.hypot(dx, dz) || 1; let nx = sgn * dz / L, nz = -sgn * dx / L; if (inside(p[0] + nx * .3, p[1] + nz * .3)) { nx = -nx; nz = -nz; } return [nx, nz]; });
-      for (let i = 0; i < n; i++) { const p = ring[i], q = ring[(i + 1) % n], [nx, nz] = out[i];
-        walls.push([p[0], 1.1, p[1]], [q[0], 1.1, q[1]], [q[0], HT, q[1]], [p[0], HT, p[1]]);
-        base.push([p[0] + nx * .04, 0, p[1] + nz * .04], [q[0] + nx * .04, 0, q[1] + nz * .04], [q[0] + nx * .04, 1.1, q[1] + nz * .04], [p[0] + nx * .04, 1.1, p[1] + nz * .04]);
-        strip.push([p[0] + nx * .06, 4.1, p[1] + nz * .06], [q[0] + nx * .06, 4.1, q[1] + nz * .06], [q[0] + nx * .06, 7.2, q[1] + nz * .06], [p[0] + nx * .06, 7.2, p[1] + nz * .06]); }
-      polyMesh(walls, '#cdbb9f'); polyMesh(base, '#9d8f7d'); polyMesh(strip, '#56686f');
-      { const sh = new THREE.Shape(ring.map(p => new THREE.Vector2(p[0], -p[1]))); const geo = new THREE.ShapeGeometry(sh); geo.rotateX(-Math.PI / 2); const roof = new THREE.Mesh(geo, M('#8d8880')); roof.position.y = HT; g.add(roof); }
-      // the main entrance is on the facade that looks at the railway station
-      const S = [-20, -1340]; let fe = null, best = -1e9;
-      for (let i = 0; i < n; i++) { const p = ring[i], q = ring[(i + 1) % n], dx = q[0] - p[0], dz = q[1] - p[1], L = Math.hypot(dx, dz); if (L < 8) continue; const mx = (p[0] + q[0]) / 2, mz = (p[1] + q[1]) / 2, [nx, nz] = out[i], to = Math.hypot(S[0] - mx, S[1] - mz), dot = ((S[0] - mx) * nx + (S[1] - mz) * nz) / to; if (dot > best) { best = dot; fe = { p, q, L, mx, mz, nx, nz, ux: nz, uz: -nx }; } }
-      const P = (m, u, y, w) => [m.mx + m.ux * u + m.nx * w, y, m.mz + m.uz * u + m.nz * w], ry = Math.atan2(-fe.uz, fe.ux);
-      const Wg = Math.min(fe.L * .68, 27), Hg = 6.6, glass = lam('#3f5159'), frame = lam('#d9d2c3'), cream = lam('#e8decb');
-      // recessed glazed hall, door, stone portal
-      at(box(Wg, Hg, .14), ...P(fe, 0, Hg / 2 + .55, .08), glass, g).rotation.y = ry;
-      for (let u = -Wg / 2; u <= Wg / 2 + .01; u += Wg / 10) at(box(.22, Hg, .24), ...P(fe, u, Hg / 2 + .55, .14), frame, g).rotation.y = ry;
-      for (const y of [.55, 2.6, 4.9, 7.15]) at(box(Wg + .3, .24, .26), ...P(fe, 0, y, .14), frame, g).rotation.y = ry;
-      at(box(4.6, 3.9, .22), ...P(fe, 0, 2.5, .24), lam('#273237'), g).rotation.y = ry;
-      at(box(.18, 2.1, .3), ...P(fe, -.85, 1.6, .27), frame, g).rotation.y = ry; at(box(.18, 2.1, .3), ...P(fe, .85, 1.6, .27), frame, g).rotation.y = ry;
-      at(box(6.2, .42, .36), ...P(fe, 0, 4.75, .18), lam('#9a3b2c'), g).rotation.y = ry;
-      // cantilevered canopy over the doors, on slim steel posts, with the name board above it
-      at(box(Wg + 3.4, .38, 5.4), ...P(fe, 0, 5.55, 2.65), cream, g).rotation.y = ry;
-      at(box(Wg + 3.4, .3, .2), ...P(fe, 0, 5.83, 5.3), lam('#b54a32'), g).rotation.y = ry;
-      for (const u of [-Wg * .46, -Wg * .2, Wg * .2, Wg * .46]) { const c = at(box(.28, 5.4, .28), ...P(fe, u, 2.7, 4.9), lam('#8d8f8e'), g); }
-      { const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 128; const c2 = cv.getContext('2d'); c2.fillStyle = '#efe5d2'; c2.fillRect(0, 0, 1024, 128); c2.strokeStyle = '#a8432a'; c2.lineWidth = 8; c2.strokeRect(8, 8, 1008, 112); c2.fillStyle = '#7f2b1f'; c2.font = '700 84px Helvetica,Arial,sans-serif'; c2.textAlign = 'center'; c2.textBaseline = 'middle'; c2.fillText('AUTOSTAZIONE', 512, 68); const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; const sign = new THREE.Mesh(new THREE.PlaneGeometry(Math.min(15, Wg * .68), Math.min(15, Wg * .68) * 128 / 1024), new THREE.MeshBasicMaterial({ map: tex, transparent: true, side: THREE.DoubleSide })); sign.position.set(...P(fe, 0, 8.25, .34)); sign.rotation.y = Math.atan2(fe.nx, fe.nz); sign.userData.live = true; g.add(sign); }
-      anchor(shade(g), cx, cz);
-  } }
 
   // Everything that never moves becomes one mesh per material: hundreds of small boxes would each cost a draw call
   for (const [o] of groups) { o.updateMatrixWorld(true); const inv = o.matrixWorld.clone().invert(), by = new Map();

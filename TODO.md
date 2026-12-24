@@ -99,7 +99,8 @@ Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/b
 - [ ] B6: tossicodipendenti nei vicoli, senzatetto con coperte sotto i portici, materassi (non splatter).
 - [ ] B7: Fiera di Santa Lucia ai Servi uguale al vero; dislivello portico Servi invertito (verificare foto).
 - [x] **Colonne di Via dei Servi** (portico/Fiera): appoggiate a terra; il luogo dichiara la quota del proprio piano (`level`, `lib/places.js`, `lib/places-chiese.js`). (Albero di Natale non più volante: ok. Base Due Torri e persona in strada a Piazza Verdi: risolti.)
-- [ ] B9: altezze LiDAR; Mazzini (elevazione); Autostazione interni.
+- [ ] B9: altezze LiDAR; Mazzini (elevazione).
+- [~] Autostazione, esterni e interni (layers/autostazione.js, lib/autostazione-*.js): edificio, atrio, bar, biglietterie, 23 stalli, pullman, viaggiatori. Mancano il piano superiore e la rampa del garage; altezze stimate da foto.
 - [ ] Locali vegani: iniziare da Zen Vegan, Via Mascarella 76a, poi altri.
 - [x] Graffiti Piazza Verdi: scritte a spruzzo, falce e martello, tag, volantini/adesivi (anche sulle colonne della Scuderia) e lenzuoli “Free Palestine” sotto gli archi e dalle finestre, a Piazza Verdi, portico di Via Zamboni e Via Petroni (`layers/graffiti.js`, `lib/graffiti-art.js`, `main.js`). Testi originali, nessuna persona reale; scritte anche sotto il portico del Teatro Comunale; niente su memoriali, lapidi, chiese o ingresso della Scuderia.
 - [ ] Prova guida manuale sul ponte Matteotti dopo il merge guida.
