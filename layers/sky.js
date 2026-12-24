@@ -96,7 +96,7 @@ void main(){ vec3 r=normalize(d); float y=max(r.y,0.); vec2 az=normalize(sun.xz+
   return (dt, now) => {
     updateRooms(ctx, dt, uniforms.uNight.value, Math.min(1, (ctx.weather?.rain || 0) + (ctx.weather?.snow || 0)));
     if (ctx.clock.playing && !ctx.clock.held) advanceClock(dt);
-    const high = ctx.mode === 'walk' ? 0 : camera.position.y, dusk = u.low.value; scene.fog.near = 200 + high * 1.5; scene.fog.far = (5000 - 1500 * dusk) + high * 5;
+    const high = ctx.mode === 'walk' ? ctx.viewHigh || 0 : camera.position.y, dusk = u.low.value; scene.fog.near = 200 + high * 1.5; scene.fog.far = (5000 - 1500 * dusk) + high * 5;
     dome.position.copy(camera.position); u.time.value = now % 5000;
     if ((cloudT += dt) > .12) { cloudT = 0; const t = renderer.getRenderTarget(); renderer.setRenderTarget(cloudMap); renderer.render(cloudScene, cloudCam); renderer.setRenderTarget(t); }
     camera.getWorldDirection(f);
@@ -105,7 +105,7 @@ void main(){ vec3 r=normalize(d); float y=max(r.y,0.); vec2 az=normalize(sun.xz+
     // by about one step of the shadow map. Small steps are cheap up close and make the shadows creep instead of jump.
     const hgt = camera.position.y, walk = ctx.mode === 'walk';
     const raw = clamp(hgt * 1.5, 120, 1800); if (raw > area || raw < area * .55) area = clamp(raw * 1.3, 120, 1800);      // in steps: resizing it on every frame of a zoom made all shadows shimmer
-    const half = walk ? 95 : area, grid = half / 6;
+    const half = walk ? (ctx.viewHigh ? 300 : 95) : area, grid = half / 6;
     if (walk) c.copy(camera.position).addScaledVector(f.setY(0).normalize(), 55); else { const k = f.y < -.05 ? Math.min(-hgt / f.y, half * 1.3) : half * .8; c.copy(camera.position).addScaledVector(f, k); }
     const hs = Math.round(half / 20) * 20; c.set(Math.round(c.x / grid) * grid, 0, Math.round(c.z / grid) * grid);
     const step = walk ? .0022 : .0045 + half * 3e-6, turned = used.distanceToSquared(ctx.lightDir) > step * step && sun.intensity > 0;

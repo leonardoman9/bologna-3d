@@ -361,7 +361,7 @@ export async function add(ctx) {
     if (!init || muted || document.hidden || ac.state !== 'running') return;
     if ((elapsed += dt) >= (ctx.traffic?.driving?.v && ctx.driver ? .06 : .12)) { elapsed = 0; refresh(); tyres(); }
     beatT += dt; if (beatT > .37) { beatT = 0; const list = ctx.nightlife?.speakers; if (list?.length) { const near = list.map(sp => [Math.hypot(sp.x - ctx.camera.position.x, sp.z - ctx.camera.position.z), sp]).filter(q => q[0] < 58).sort((a, b) => a[0] - b[0]).slice(0, 2); for (const [, sp] of near) { sp.freq = NOTES[(noteI + Math.round(sp.x)) % NOTES.length]; speakerBeat(sp); } noteI++; } }
-    if (ctx.mode === 'walk' && !ctx.driver && ctx.player.lift < .08 && ctx.player.speed > .5) {
+    if (ctx.mode === 'walk' && (!ctx.driver || ctx.driver.steps) && ctx.player.lift < .08 && ctx.player.speed > .5) {
       stepT += dt * Math.min(3.6, 1.3 + ctx.player.speed * .28); if (stepT >= 1) { stepT -= 1; pulse('step', .48); }
     } else stepT = 0;
   };
