@@ -103,6 +103,7 @@ Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/b
 
 ## Luoghi, edifici e ambiente
 
+- [ ] **Prossimi (scelti dall'utente, dopo i lavori in corso)**: Torre degli Asinelli scalabile (interno e vista dalla cima); alberi, colonne e portici distruttibili. San Luca non adesso.
 - [ ] **Stazione Ovest** (piazzale ovest): rifarla fedele, esterno e interni, da Street View di Piazzale Ovest (44.5056, 11.3429).
 - [ ] **Luci degli interni di giorno**: differenza ancora poco visibile; serve una passata più decisa (ombre negli angoli, luce dalle finestre, stacco dentro/fuori).
 - [ ] **Brecce più realistiche**: il prototipo in `layers/breach.js` non è approvato ed è spento nella versione pubblicata (voce `breach` in `main.js`).
