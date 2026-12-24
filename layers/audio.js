@@ -15,12 +15,12 @@ const GROUPS = {
   body: series('body', 4), punch: series('hit-flesh', 7), hitBrick: series('hit-brick', 5), hitStone: series('hit-stone', 4), hitWood: series('hit-wood', 5),
   hitMetal: series('hit-metal', 4), hitCar: series('hit-car', 5), hitGlass: series('hit-glass', 5), hitPlastic: series('hit-plastic', 4), hitTree: series('hit-tree', 4), hitEarth: series('hit-earth', 5),
   screamF: series('scream-f', 6), screamM: series('scream-m', 6), painF: series('pain-f', 6), painM: series('pain-m', 7),
-  knock: series('knock', 3), crunch: ['crash-1', ...series('crunch', 4)], smash: ['crash-2', ...series('smash', 4)], pole: series('pole', 4), thud: series('thud', 5),
+  knock: series('knock', 5), crunch: ['crash-1', ...series('crunch', 4)], smash: ['crash-2', ...series('smash', 4)], pole: series('pole', 4), thud: series('thud', 5),
   plastic: series('plastic', 5), wood: ['wood', ...series('wood', 5, 2)], glass: ['glass', ...series('glass', 5, 2)],
   // Loose props and furniture, by material and event (lib/prop-audio.js)
   woodHit: series('wood-hit', 4), woodSlide: series('wood-slide', 5), woodRoll: series('wood-roll', 5), woodBreak: series('wood-break', 5),
   metalHit: series('metal-hit', 4), metalSlide: series('metal-slide', 5), metalRoll: series('metal-roll', 5),
-  plasticHit: series('plastic-hit', 5), plasticDrop: series('plastic-drop', 5), plasticSlide: series('plastic-slide', 3), plasticRoll: series('plastic-roll', 4),
+  plasticHit: series('plastic-hit', 5), plasticDrop: series('plastic-drop', 5), plasticSlide: series('plastic-slide', 5), plasticRoll: series('plastic-roll', 4),
   ceramicHit: series('ceramic-hit', 5), ceramicBreak: series('ceramic-break', 5), ceramicRoll: series('ceramic-roll', 5),
   cardHit: series('card-hit', 5), cardSlide: series('card-slide', 5), paper: series('paper-rustle', 5),
   stoneHit: [...series('stone-hit', 3), 'concrete-hit-1'], stoneRubble: series('stone-rubble', 5), stoneSlide: series('stone-slide', 5),
@@ -171,7 +171,7 @@ export async function add(ctx) {
     voiceEnds.push(now + Math.min(1.7, buffers[stats.last].duration));
     if (fear) nextScream = now + .5 + Math.random() * .9; else nextPain = now + .16;
   }
-  const stats = { played: {}, last: '' };
+  const stats = { played: {}, takes: {}, last: '' };
   const HORNS = { hornCar: ['hornCar', .46], hornCar2: ['hornVan', .42], hornBus: ['hornBus', .55], hornTram: ['hornTram', .46], bell: ['bell', .42] };
   // The player's own tyres: squeal while they slide, scraping along a wall; and the roar of a fire
   let squeal = null, scrape = null, blaze = null;
@@ -229,16 +229,17 @@ export async function add(ctx) {
     if (m.kind === 'tram') return 'tram'; if (m.kind === 'bus') return 'bus'; if (m.kind === 'bike') return 'bike';
     return ref?.t?.n || (m.kind === 'car' ? 'hatch' : m.kind === 'moto' ? 'moto' : m.kind);
   }
-  function setEngineBuffer(v, buf) {
+  function setEngineBuffer(v, buf, key) {
     if (v.buf === buf) return; v.buf = buf;
     if (v.src) { try { v.src.stop(); } catch {} v.src = null; }
     if (!buf) return;
+    stats.takes[key] = (stats.takes[key] || 0) + 1;
     const s = ac.createBufferSource(); s.buffer = buf; s.loop = true; s.loopStart = .1; s.loopEnd = buf.duration - .1; s.playbackRate.value = .8; s.connect(v.tone); s.start(0, .1 + Math.random() * Math.max(0, buf.duration - .3)); v.src = s;
   }
   // A scooter or motorbike: the player's gas and gears, or for the others what their speed says; Doppler and distance
   function twoWheeler(v, q, kind, t) {
     if (v.two && (v.two.kind !== kind || v.two.mover !== q.m)) stopTwo(v);
-    if (!v.two) { const spec = TWO[kind], keys = v.keys[kind] ||= { idle: chooseLoop(spec.idle), ride: chooseLoop(spec.ride) }; v.two = engines?.start(kind, v.tone, keys.idle, keys.ride); if (!v.two) return; v.two.mover = q.m; v.at = t; v.prevSpeed = q.speed; v.accel = 0; v.range = null; setEngineBuffer(v, null); }
+    if (!v.two) { const spec = TWO[kind], keys = v.keys[kind] ||= { idle: chooseLoop(spec.idle), ride: chooseLoop(spec.ride) }; v.two = engines?.start(kind, v.tone, keys.idle, keys.ride); if (!v.two) return; for (const k of v.two.takes) stats.takes[k] = (stats.takes[k] || 0) + 1; v.two.mover = q.m; v.at = t; v.prevSpeed = q.speed; v.accel = 0; v.range = null; setEngineBuffer(v, null); }
     const dt = clamp(t - v.at, .02, .25); v.at = t; v.accel += (clamp((q.speed - v.prevSpeed) / dt, -8, 8) - v.accel) * .4; v.prevSpeed = q.speed;
     const D = ctx.traffic?.driving, mine = q.m.ref === 'player' && D?.v ? D : null, riding = mine && ctx.driver === mine.api;
     let throttle = q.speed < .4 && v.accel < .3 || v.accel < -.7 ? 0 : clamp(.3 + v.accel * .28, 0, 1), gear, cut, doppler = 1;
@@ -292,7 +293,7 @@ export async function add(ctx) {
       if (bike) { smooth(v.pan.pan,listen(q.m.x,q.m.z).pan,ac,.12); setEngineBuffer(v, null); v.road.set(0); v.roll.set(q.speed > .6 ? .7 * clamp(q.speed / 6, 0, 1) / (1 + (q.distance / 7) ** 2) : 0, .8 + q.speed * .05, .2); continue; }
       v.roll.set(0);
       const family = tram ? 'tramRun' : (key === 'bus' || key === 'artic' || key === 'trolley' || key === 'lorry' || key === 'coach' || key === 'van') ? 'engineBus' : 'engineCar';
-      setEngineBuffer(v, buffers[v.keys[family] ||= chooseLoop(family)] || null);
+      const take = v.keys[family] ||= chooseLoop(family); setEngineBuffer(v, buffers[take] || null, take);
       if (!v.src) continue;
       const dt = Math.max(.05, t - (v.at || 0)), accel = clamp((q.speed - v.prevSpeed) / dt, -8, 8); v.prevSpeed = q.speed; v.at = t;
       let rev;
@@ -421,7 +422,7 @@ export async function add(ctx) {
     m.tick = () => { if (!m.on) return 0; if (!el) begin(); if (!el || !ac) return 0; const L = listen(x, z), d = L.distance, near = Math.max(0, 1 - d/reach), k = ac.currentTime; if (!el.paused && el.currentTime > 0) since = now() - el.currentTime; else if (el.src && el.paused && !el.ended && !el.error && !document.hidden) el.play().catch(() => {}); gain.gain.setTargetAtTime(near*near*.95/(1 + (d/38)**2), k, .15); lp.frequency.setTargetAtTime(d < 18 ? 18000 : Math.max(170, 18000*Math.exp(-(d-18)/14)), k, .15); pan.pan.setTargetAtTime(L.pan*Math.min(1, d/12), k, .1); an.getByteFrequencyData(bins); return (bins[1]+bins[2])/510; };
     return m;
   }
-  ctx.audio = { sip, music, play: pulse, prop: propSound, get engines() { return voices.filter(v => v.two).map(v => ({ kind: v.two.kind, player: v.mover?.ref === 'player', ...v.two.state, doppler: v.doppler, pops: v.two.pops, gain: v.gain.gain.value, levels: v.two.levels })); }, get context() { return ac; }, get output() { return master; }, get enabled() { return !muted; }, get state() { return ac?.state || 'waiting'; }, get loaded() { return Object.keys(buffers).length; }, groups: ALL, stats };
+  ctx.audio = { sip, music, play: pulse, prop: propSound, get engines() { return voices.filter(v => v.two).map(v => ({ kind: v.two.kind, takes: v.two.takes, player: v.mover?.ref === 'player', ...v.two.state, doppler: v.doppler, pops: v.two.pops, gain: v.gain.gain.value, levels: v.two.levels })); }, get context() { return ac; }, get output() { return master; }, get enabled() { return !muted; }, get state() { return ac?.state || 'waiting'; }, get loaded() { return Object.keys(buffers).length; }, groups: ALL, stats };
   ctx.propAudio ||= createPropAudio(ctx);
   return dt => {
     if (!init || muted || document.hidden || ac.state !== 'running') return;

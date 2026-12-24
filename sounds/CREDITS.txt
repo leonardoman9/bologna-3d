@@ -21,7 +21,6 @@ tram-run.mp3      "tram14.wav"                   by vhaavisto               http
 crash-1.mp3       "car crash short 1"            by Logicogonist            https://freesound.org/s/807438/
 crash-2.mp3       "Car Crash (with Glass)"       by magnuswaker             https://freesound.org/s/592388/
 glass.mp3         "Breaking Glass #3.wav"        by abstraktgeneriert       https://freesound.org/s/233605/
-steps.mp3         "Footsteps - Stone, Rock, Concrete, Cement" by SecureSubset https://freesound.org/s/813622/
 door.mp3          "door01_close"                 by JohnyTud                https://freesound.org/s/710063/
 wood.mp3          "crate_break3"                 by K-Forces                https://freesound.org/s/856630/
 
@@ -471,3 +470,7 @@ wood-slide-2.mp3: "Chair Movement 01.wav" by LilMati (CC0)  https://freesound.or
 wood-slide-3.mp3: "Chair Movement 02.wav" by LilMati (CC0)  https://freesound.org/s/364988/
 wood-slide-4.mp3: "chair5.wav" by lezaarth (CC0)  https://freesound.org/s/232240/
 wood-slide-5.mp3: "Chair Moving on Wood.wav" by dannydandanshababaloo (CC0)  https://freesound.org/s/593180/
+knock-4.mp3: "aluminum11.wav" by Necrosensual (CC0)  https://freesound.org/s/33915/
+knock-5.mp3: "Steel_Sheet_Hitting.wav" by mickyman5000 (CC0)  https://freesound.org/s/340494/
+plastic-slide-4.mp3: "Plastic chair dragged on stone outside.wav" by lolamadeus (CC0)  https://freesound.org/s/161225/
+plastic-slide-5.mp3: "Garbage Can Dragged on Tile" by BennettFilmTeacher (CC0)  https://freesound.org/s/473796/

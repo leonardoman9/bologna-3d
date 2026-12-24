@@ -4,7 +4,7 @@ Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/b
 
 ## Suoni: tante registrazioni vere per tutto ciò che suona (clone r2-suoni)
 
-- [x] **«Scarica tanti suoni con lo stesso criterio, per cose che ci sono già»** (licenze usabili, 4–5 varianti per tipo, niente suoni sintetizzati): 282 nuove registrazioni (CC0, 8 CC BY) per clacson, campanelli, motori, strada, gomme, pioggia, vento, tuoni, fuoco, esplosioni, crolli, passi, porte, monete, accendino, cibo, oggetti, piccioni, folla, casse, musicisti, carillon, coro. Caricamento pigro (`lib/sound-bank.js`). **Da ascoltare a orecchio**: nessuna è stata ascoltata.
+- [x] **«Scarica tanti suoni con lo stesso criterio, per cose che ci sono già»** (licenze usabili, 4–5 varianti per tipo, niente suoni sintetizzati): 285 nuove registrazioni (CC0, 8 CC BY) per clacson, campanelli, motori, strada, gomme, pioggia, vento, tuoni, fuoco, esplosioni, crolli, passi, porte, monete, accendino, cibo, oggetti, piccioni, folla, casse, musicisti, carillon, coro. Caricamento pigro (`lib/sound-bank.js`). **Da ascoltare a orecchio**: nessuna è stata ascoltata.
   File: `layers/{audio,buskers,pigeons,sanpetronio,tobacco,controls}.js`, `lib/{sound-bank,engine-two,weather-audio,busker-music,modernissimo-film}.js`, `sounds/`, `CREDITS.md`.
 
 ## Pugni: suoni realistici per materiale e danni ai veicoli (clone r2-pugni, da testare)
