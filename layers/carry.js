@@ -7,16 +7,15 @@ import * as THREE from 'three';
 import { engine } from '../lib/physics.js';
 import { makeArm } from '../lib/fp-kit.js';
 import { damageVehicle, hooks } from '../lib/vehicle-damage.js';
-import { quietZone } from '../lib/quiet-zones.js';
 import { K } from '../lib/people-pose.js';
 
-const EYE = 1.7, THROW = 420;          // joules an arm puts into a throw
+const EYE = 1.7, THROW = 1800;          // joules an arm puts into a throw
 const TOO_HEAVY = 140, DRAG = 45;      // kg
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, ease = k => k * k * (3 - 2 * k);
 const V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion();
 const UP = new THREE.Vector3(0, 1, 0);
 const NAMES = { chair: 'la sedia', table: 'il tavolino', bin: 'il cestino', bike: 'la bici', box: 'lo scatolone', crate: 'la cassetta', cone: 'il cono', flowers: 'i fiori', menu: 'la lavagna', parasol: 'l’ombrellone', barrier: 'la transenna', bench: 'la panchina', planter: 'la fioriera', sign: 'il cartello', post: 'il palo' };
-export const throwSpeed = mass => clamp(Math.sqrt(2 * THROW / mass), 3.2, 15);
+export const throwSpeed = mass => clamp(Math.sqrt(2 * THROW / mass), 8, 28);
 
 export async function add(ctx) {
   const { camera, geo, scene } = ctx, H = (x, z) => geo.height?.(x, z) ?? 0;
@@ -202,9 +201,8 @@ export async function add(ctx) {
   function toss() {
     const h = held; if (!h || h.down || h.lift < .7 || !walking() || !h.ok()) return;
     look();
-    if (quietZone(ctx.player.x, ctx.player.z)) { put(); return; }      // by a memorial things are only put down
-    let speed = throwSpeed(h.mass); if (h.way === 'drag') speed = 1.8;
-    const cp = Math.cos(pitch), up = h.way === 'drag' ? .2 : Math.max(.5, Math.sin(pitch) * speed + 1 + speed * .12);
+    let speed = throwSpeed(h.mass); if (h.way === 'drag') speed = 6;
+    const cp = Math.cos(pitch), up = h.way === 'drag' ? 2 : Math.max(.5, Math.sin(pitch) * speed + 1 + speed * .12);
     held = null; rig.visible = false;
     h.free(fwd.x * cp * speed, up, fwd.z * cp * speed, h.kind === 'person' ? 0 : Math.min(6, speed * .45));
     h.thrown(true); flights.push({ h, t: 0, hit: new Set(), v: V(), at: V() });
@@ -216,8 +214,6 @@ export async function add(ctx) {
   function hits(f) {
     const h = f.h; if (!h.motion(pos, v)) return false;
     const sp = v.length(); f.t += f.dt; if (f.t > .25 && sp < 1.6 || f.t > 3.5) return false;
-    // nothing violent reaches a memorial: it runs out of speed before it gets there
-    if (quietZone(pos.x + v.x * .15, pos.z + v.z * .15)) { h.damp(.1); return false; }
     if (sp < 2) return true;
     const mass = h.mass, P = mass * sp, size = Math.min(.8, h.size), base = H(ctx.player.x, ctx.player.z);
     // people
@@ -290,17 +286,16 @@ export async function add(ctx) {
       return false;
     },
   };
-  const kg = m => m < 1 ? '' : ` (${Math.round(m)} kg)`;
   ctx.actions.push(() => {
     if (!walking()) return null;
-    if (held) return held.down ? null : { label: held.kind === 'person' ? 'Posa la persona' : `Posa ${held.name}`, dist: -10, run: put };
-    if (!target) return null;
-    const t = target, label = t.mass > TOO_HEAVY ? `Troppo pesante${kg(t.mass)}` : `${t.mass > DRAG && t.kind !== 'person' ? 'Trascina' : t.kind === 'person' ? 'Solleva' : 'Prendi'} ${t.name}${kg(t.mass)}`;
+    if (held) return held.down ? null : { label: 'Lascia', dist: -10, run: put };
+    if (!target || target.mass > TOO_HEAVY) return null;
+    const t = target, label = 'Prendi';
     // something standing may also be a seat or be next to a door: there E keeps its usual use and G picks it up
     if (t.soft && ctx.sit?.gaze?.()?.free) return { key: 'g', label, dist: 0, run: pick };      // E sits down on it
     return { label, dist: t.soft ? 50 : -1, alt: t.soft ? 'g' : undefined, run: pick };
   });
-  ctx.actions.push(() => held && !held.down && walking() ? { key: 'q', label: quietZone(ctx.player.x, ctx.player.z) ? 'Qui si posa soltanto' : held.way === 'drag' ? 'Spingi via (clic)' : 'Lancia (clic)', dist: -10, run: toss } : null);
+  ctx.actions.push(() => held && !held.down && walking() ? { key: 'q', label: 'Lancia', dist: -10, run: toss } : null);
 
   return dt => {
     look();

@@ -4,8 +4,8 @@ Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/b
 
 ## Prendere, posare e lanciare oggetti e persone (clone r2-prendere, da testare)
 
-- [~] **«Prendere con E oggetti o persone da terra, per poi lasciarle o lanciarle con abbastanza forza»**: si guarda una persona caduta o un oggetto e si preme E (G per sedie e arredi in piedi quando E serve a sedersi o ad altro); braccia in prima persona; E posa, clic o Q lancia. Fino a 5 kg con una mano, fino a 45 kg con due, persone in braccio (si cammina piano), 45–140 kg si trascinano, oltre non si alza. Ciò che è lanciato colpisce persone, veicoli e vetrine secondo la quantità di moto. Nelle zone dei memoriali (`lib/quiet-zones.js`) si può solo posare. Nel gioco non esistono persone morte: si prendono quelle cadute.
-  File: `layers/carry.js`, `lib/quiet-zones.js`, `main.js`, `layers/controls.js`, `layers/people.js`, `lib/ragdoll.js`, `lib/lying.js`, `lib/indoor.js`, `layers/streetlife.js`, `layers/destruction.js`, `layers/sit.js`, `layers/firstperson.js`, `CONTRACT.md`.
+- [~] **«Prendere con E oggetti o persone da terra, per poi lasciarle o lanciarle con abbastanza forza»**: si guarda una persona caduta o un oggetto e si preme E (G per sedie e arredi in piedi quando E serve a sedersi o ad altro); braccia in prima persona; E posa, clic o Q lancia. Fino a 5 kg con una mano, fino a 45 kg con due, persone in braccio (si cammina piano), 45–140 kg si trascinano, oltre non si alza. Ciò che è lanciato colpisce persone, veicoli e vetrine secondo la quantità di moto. Nel gioco non esistono persone morte: si prendono quelle cadute.
+  File: `layers/carry.js`, `main.js`, `layers/controls.js`, `layers/people.js`, `lib/ragdoll.js`, `lib/lying.js`, `lib/indoor.js`, `layers/streetlife.js`, `layers/destruction.js`, `layers/sit.js`, `layers/firstperson.js`, `CONTRACT.md`.
 
 ## Impennata e salto (clone r2-acrobazie, da testare)
 
