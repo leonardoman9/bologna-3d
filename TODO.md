@@ -308,5 +308,6 @@ Quando farlo: a nessun agente al lavoro sugli stessi file; un passo alla volta, 
 
 ## 24/12 — bus, pugni, lanci (fatto)
 - Bus: urti e spinte con la stessa fisica dei pullman (`lib/transit-driving.js`, `lib/driving.js`, `layers/transit.js`). Un bus urtato resta fermo dove finisce.
+- Bus e tram si ammaccano e si rompono i vetri negli urti e coi lanci (`lib/bus-damage.js`, `layers/transit.js`, `lib/driving.js`, `layers/carry.js`).
 - Pugni: barcolla e si mette in guardia, cade dopo 3–4 colpi, si rialza, muore a vita finita (`layers/people.js`).
 - Oggetti lanciati: danno anche quelli leggeri; fanno cadere chi è in bici o in moto (`layers/carry.js`).

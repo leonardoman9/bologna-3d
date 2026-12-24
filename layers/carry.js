@@ -272,7 +272,9 @@ export async function add(ctx) {
       const s = Math.sin(m.yaw), c = Math.cos(m.yaw), dx = pos.x - m.x, dz = pos.z - m.z, across = dx*c - dz*s, along = -dx*s - dz*c, tall = m.kind === 'bus' || m.kind === 'tram' ? 3 : (m.veh || m.ref)?.t?.h || 1.45;
       if (Math.abs(across) > m.hw + size || Math.abs(along) > m.hl + size || pos.y > tall + size) continue;
       f.hit.add(m);
-      let car = m.ref === 'player' ? m.veh : m.ref; if (car?.slot) car = ctx.traffic?.wake(car); if (!car?.t) continue;
+      let car = m.ref === 'player' ? m.veh : m.ref; if (car?.slot) car = ctx.traffic?.wake(car);
+      if (car?.r && car.sec) { f.hit.add(m); if (ctx.transit?.dent(car, pos.x, pos.z, 3 + P / 25, pos.y)) ctx.fx?.sparks(pos.x, pos.y, pos.z, -v.x / sp, -v.z / sp, 6, 2); h.damp(.4); ctx.audio?.play?.('thud', clamp(P / 200, .25, .8), m); continue; }
+      if (!car?.t) continue;
       damageVehicle(car, 3 + P / 60, pos.x, pos.z);
       if (pos.y > .85 && P >= 35) hooks.glass?.(car, Math.abs(along) / m.hl > Math.abs(across) / m.hw ? along > 0 ? 0 : 1 : across < 0 ? 2 : 3);
       h.damp(.4); ctx.audio?.play?.('thud', clamp(P / 200, .25, .8), m);
