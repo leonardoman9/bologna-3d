@@ -109,6 +109,7 @@ Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/b
 - [ ] **Acrobazie con bici e moto** (richiesta utente): impennata con la bici non elettrica e con la moto; salto con la bici non elettrica. Con fisica, posa del personaggio e cadute credibili.
 - [ ] **Via Zamboni percorribile in auto** (richiesta utente): verificare bene su OpenStreetMap (ed eventualmente altre fonti) quali tratti sono carrabili, in che verso e con quali limiti (ZTL, tratti pedonali, Piazza Verdi), e rendere guidabile la strada di conseguenza, senza ostacoli né muri invisibili.
 - [ ] **Prossime vie da sistemare** (richiesta utente): via del Pratello, via San Vitale, via Petroni, via Zamboni (per la percorribilità in auto di Zamboni vedi la voce sopra).
+- [ ] **Làbas** (richiesta utente): ricreare lo spazio sociale Làbas, fedele ed entrabile (skill `ricreare-interni`), verificandone sede attuale, spazi interni ed esterni su foto e fonti.
 - [ ] **Stazione Ovest** (piazzale ovest): rifarla fedele, esterno e interni, da Street View di Piazzale Ovest (44.5056, 11.3429).
 - [ ] **Luci degli interni di giorno**: differenza ancora poco visibile; serve una passata più decisa (ombre negli angoli, luce dalle finestre, stacco dentro/fuori).
 - [ ] **Brecce più realistiche**: il prototipo in `layers/breach.js` non è approvato ed è spento nella versione pubblicata (voce `breach` in `main.js`).
