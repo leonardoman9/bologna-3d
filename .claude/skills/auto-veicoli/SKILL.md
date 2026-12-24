@@ -1,0 +1,31 @@
+---
+name: auto-veicoli
+description: Regole per auto e veicoli in Bologna in 3D (modelli, parti che si rompono, portiere, ruote, luci, visuale interna, colori, clacson, traffico). Da leggere prima di aggiungere o modificare un veicolo.
+---
+
+# Auto e veicoli: principi (richiesti da Leonardo, valgono per OGNI veicolo)
+
+## Si rompe tutto
+Principio base: ogni auto, presente e futura, ha parti fisiche che si ammaccano, si aprono e si staccano urtando:
+portiere, cofano, bagagliaio, tettuccio, specchietti, vetri, fari, paraurti, ruote.
+Un pezzo staccato cade, rimbalza e resta a terra per un po'. Riparare l'auto rimette tutto a posto.
+
+## Sempre funzionante
+- Portiere che si aprono salendo, scendendo e saltando fuori; sbattono negli urti.
+- Ruote che girano e sterzano; fari, stop e frecce che si accendono.
+- Visuale interna: occhi abbastanza alti da vedere cruscotto e strada, non solo il volante, sotto il tetto.
+  Controllarla per ogni modello nuovo.
+- Ogni modello esiste in più colori.
+- La stessa auto ha sempre lo stesso clacson.
+- Scendendo o venendo sbalzati dentro un edificio si resta dentro.
+
+## Modelli
+- Auto belle e divise in parti, senza marchi; solo licenze libere (CC0 / CC BY), crediti in `models/CREDITS.txt` e `CREDITS.md`.
+- Niente modelli costruiti a mano: Leonardo li rifiuta.
+- Alleggerire prima di aggiungerle; per il traffico servono versione leggera e instancing.
+- Il traffico non deve aspettare i caricamenti (precaricare).
+
+## Dove
+- `lib/model-cars.js`: modelli scaricati (tabella `MODELS`, taglio delle parti, colori, visuale).
+- `lib/vehicles.js`: tipi e auto disegnate dalla città. `lib/driving.js`: guida e camera.
+- `layers/spawner.js`: menu Z. `layers/audio.js`: clacson e motori.
