@@ -2,6 +2,11 @@
 
 Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/bologna-3d`), quelle `[~]` sono in stage e vanno testate/pubblicate.
 
+## Galleria Accursio (clone r2-accursio, da testare)
+
+- [~] **«Fai anche realistici gli interni di Galleria Accursio»**: rifatti i passaggi di Palazzo d’Accursio chiamati così da OpenStreetMap: Cortile d’Onore con portici su tre lati, fronte rinascimentale con orologio, ingressi da Piazza Maggiore (portale e porta nord), dal portico della Farmacia Comunale, da ovest; Farmacia Comunale e URP entrabili; arredi mobili, persone, luci, edificio evidenziato in mappa. Misure stimate. Il sottopassaggio di via Rizzoli (l’odonimo ufficiale «Galleria Accursio») NON è stato toccato.
+  File: `layers/galleria.js`, `lib/galleria-plan.js`, `lib/galleria-arch.js`, `lib/galleria-shops.js`, `lib/places-maggiore.js`, `layers/buildings.js`, `lib/portico-trim.js`, `main.js`, `.claude/skills/ricreare-interni/SKILL.md`.
+
 ## Piazza Maggiore viva: quattro bar e musicisti di strada (clone r2-piazza, da testare)
 
 - [~] **Bar veri, con sala percorribile, banco, barista, clienti e dehors** (si ordina al banco o al tavolo, B per consumare): Caffè Vittorio Emanuele (Piazza Maggiore 1), La Torinese (Piazza Re Enzo 1/c), Bidibo (Piazza Maggiore 2/d), Bar Romano (Via de’ Pignattari 1). 56 tavolini, tutto mobile; chi è seduto su una sedia urtata si alza. Nomi e posizioni da OpenStreetMap e siti di recensioni (fonti nel README), **non** da Google Maps; interni, colori, listini e insegne sono inventati. Da confermare che siano aperti e come sono dal vivo.
