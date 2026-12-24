@@ -158,6 +158,8 @@ Quando farlo: a nessun agente al lavoro sugli stessi file; un passo alla volta, 
 
 ## Fix e miglioramenti gameplay
 
+- [x] **NPC reattivi in tutte le piazze**: tutti i personaggi scriptati (`ctx.people.spawn`, quindi bar, dehors, bancarelle, artisti di strada, piazze, chiese, stazioni, interni, ecc.) ora sono reattivi di default: scappano/panico, schivano e guardano come la folla normale quando succede qualcosa; poi tornano al loro posto. Anche chi è fuori dalla rete pedonale (interni/cortili) fugge libero con `geo.move` e rientra. `reactive: false` resta come opt-out esplicito. File: `layers/people.js`, `CONTRACT.md`.
+
 - [ ] **Reset degli oggetti rotti quando la mappa viene scaricata/ricaricata**: dopo un po’, quando l’area/tile viene scaricata e poi ricaricata, gli oggetti rotti devono tornare sani e al loro posto (come negli open world); non devono restare rotti per sempre fino al riavvio della partita.
 
 - [ ] **Bus/mezzi pubblici e collisioni**: colpendo bus/tram con l’auto sembrano “immortali” (non dovrebbero: devono subire danni/urti come gli altri veicoli); inoltre guidando un mezzo pubblico, ciò che si colpisce diventa “immortale” (bug di collisione/danno da sistemare in entrambe le direzioni).
@@ -318,3 +320,5 @@ Quando farlo: a nessun agente al lavoro sugli stessi file; un passo alla volta, 
 - Bus e tram si ammaccano e si rompono i vetri negli urti e coi lanci (`lib/bus-damage.js`, `layers/transit.js`, `lib/driving.js`, `layers/carry.js`).
 - Pugni: barcolla e si mette in guardia, cade dopo 3–4 colpi, si rialza, muore a vita finita (`layers/people.js`).
 - Oggetti lanciati: danno anche quelli leggeri; fanno cadere chi è in bici o in moto (`layers/carry.js`).
+
+- [x] Spawner veicoli col tasto Z (`layers/spawner.js`, `main.js`, `layers/controls.js`).
