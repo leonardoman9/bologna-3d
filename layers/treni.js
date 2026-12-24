@@ -146,7 +146,7 @@ export async function add(ctx) {
   // ---- per frame: which car is drawn how
   let tick = 1;
   const update = dt => {
-    const p = camera.position, st = ctx.binari?.state, belowNow = p.y < -3 && !!st?.inside || (ctx.driver?.kind === 'seat' && sitting.q.c.av);
+    const p = camera.position, st = ctx.binari?.state, belowNow = p.y < -3 && !!st?.inside || (ctx.driver?.kind === 'seat' && !!sitting?.q.c.av);
     root.visible = !belowNow; deep.visible = belowNow;
     crowd.update(p.x, p.z, H(p.x, p.z), !belowNow); crowdAv.update(p.x, p.z, st?.y ?? AVF, belowNow);
     if ((tick += dt) < .25) return; tick = 0;

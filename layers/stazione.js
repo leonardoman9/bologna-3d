@@ -190,8 +190,9 @@ export async function add(ctx) {
     if (R.id === 'atrio-ovest') hang(5, .42, mu, 4.45, R.d1 - .53, 0); else if (R.id === 'sala-ovest') hang(5, .42, mu, 4.45, R.d0 + .53, back); else if (R.id === 'polfer') hang(4.4, .42, R.u1 - .53, 4.45, 1.7, -Math.PI / 2); else if (R.id === 'servizi') hang(4.4, .42, R.u0 + .53, 4.45, 1.7, Math.PI / 2); }
   // café tables on platform 1, before the wing's arches
   { const T = new Kit(false); T.at(...at(W/2, DEPTH/2)); frame(T, 0, 0, W, 0);
-    for (let u = 45; u < 58; u += 3.2) { T.rod([u, 0, -20.6], [u, .74, -20.6], .04, .04, 30, '#2c2e31', 6); T.box(u - .4, u + .4, .74, .78, -21, -20.2, 30, '#b98a5a', { back: true, bottom: true });
+    for (let u = 45; u < 58; u += 3.2) { T.sub(0, H(...at(u, 20.6)) + .3 - base, 0, 0, () => { T.rod([u, 0, -20.6], [u, .74, -20.6], .04, .04, 30, '#2c2e31', 6); T.box(u - .4, u + .4, .74, .78, -21, -20.2, 30, '#b98a5a', { back: true, bottom: true });
       for (const s of [-.7, .7]) { T.box(u + s - .2, u + s + .2, .44, .48, -20.8, -20.4, 30, '#1d1b1a', { back: true, bottom: true }); T.box(u + s*1.28 - .03, u + s*1.28 + .03, .48, .95, -20.8, -20.4, 30, '#1d1b1a', { back: true }); for (const x of [-.16, .16]) for (const z of [-.16, .16]) T.rod([u + s + x, 0, -20.6 + z], [u + s + x, .45, -20.6 + z], .018, .018, 30, '#1d1b1a', 4); }
+      });
       geo.addPost(...at(u, 20.6), .5); }
     const g = T.geometry(); g.deleteAttribute('aAnchor'); group.add(lift(new THREE.Mesh(g, outside))); }
   // ---- the clocks: the west one stands at 10:25, the hour of the bomb; the east one keeps the city's time
