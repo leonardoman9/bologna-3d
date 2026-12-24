@@ -128,7 +128,7 @@ export async function add(ctx) {
     else { w = q.size; h = .035; d = .24 + rand() * .2; color.copy(q.colour); }      // a torn awning or shop board
     mass = Math.max(.15, w * h * d * (kind === 'glass' ? 2500 : kind === 'cloth' ? 120 : 1800));
     const into = q.w < 0 ? -1 : 1, push = into * (.3 + rand() * q.force * (into > 0 ? 1.1 : .6)), side = (rand() - .5) * 1.6;
-    const s = rubble.add(x, q.y, z, Math.atan2(r.nx, r.nz) + (rand() - .5) * 1.5, w, h, d, mass, color, -r.nx * push + r.tx * side, rand() * 1.4, -r.nz * push + r.tz * side);
+    const s = rubble.add(x, q.y, z, Math.atan2(r.nx, r.nz) + (rand() - .5) * 1.5, w, h, d, mass, color, -r.nx * push + r.tx * side, rand() * 1.4, -r.nz * push + r.tz * side, kind === 'glass' ? 'ceramic' : kind === 'cloth' ? 'cloth' : 'stone');
     if (s) s.life = kind === 'brick' || kind === 'cloth' ? 900 + rand() * 300 : 240 + rand() * 120; stats.bricks++; return false;
   }
   // a few of the list, spread over the next frames

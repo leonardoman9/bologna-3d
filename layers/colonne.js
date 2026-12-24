@@ -10,7 +10,7 @@ import { Pieces } from '../lib/debris-pieces.js';
 import { breakables, shorten, launch, Chunks } from '../lib/breakable.js';
 
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, rand = Math.random;
-const CHIP = 4000, CRACK = 12000, BREAK = 22000;      // momentum (kg m/s) for a turned column 26 cm in radius
+const CHIP = 2800, CRACK = 8400, BREAK = 15400;       // momentum (kg m/s) for a turned column 26 cm in radius
 const col = h => new THREE.Color(h), BRICK = col('#a8593e'), STONE = col('#cdb896'), DARK = col('#3a2a22'), WOOD = col('#6b4a2e'), MORTAR = col('#a8998a');
 const shade = (c, k) => ({ r: Math.min(1, c.r*k), g: Math.min(1, c.g*k), b: Math.min(1, c.b*k) });
 
@@ -76,7 +76,7 @@ export async function add(ctx) {
   // ---- bricks, mortar and dust
   const tint = new THREE.Color();
   function spray(x, y, z, n, vx, vz, c = BRICK, big = 1) {
-    for (let i = 0; i < n; i++) { tint.copy(rand() < .25 ? MORTAR : c).multiplyScalar(.75 + rand()*.5); const s = bits?.add(x + (rand()-.5)*.3, y + (rand()-.5)*.3, z + (rand()-.5)*.3, rand()*6.3, (.06 + rand()*.18)*big, (.035 + rand()*.05)*big, (.05 + rand()*.08)*big, .5 + rand()*2.5*big, tint, vx*(.3 + rand()) + (rand()-.5)*2.5, rand()*2, vz*(.3 + rand()) + (rand()-.5)*2.5); if (s) s.life = 500 + rand()*300; }
+    for (let i = 0; i < n; i++) { tint.copy(rand() < .25 ? MORTAR : c).multiplyScalar(.75 + rand()*.5); const s = bits?.add(x + (rand()-.5)*.3, y + (rand()-.5)*.3, z + (rand()-.5)*.3, rand()*6.3, (.06 + rand()*.18)*big, (.035 + rand()*.05)*big, (.05 + rand()*.08)*big, .5 + rand()*2.5*big, tint, vx*(.3 + rand()) + (rand()-.5)*2.5, rand()*2, vz*(.3 + rand()) + (rand()-.5)*2.5, 'stone'); if (s) s.life = 500 + rand()*300; }
   }
   function dust(x, y, z, n, R) {
     const fx = ctx.fx; if (!fx?.smoke) return; n = Math.ceil(n*([.4, .7, 1][ctx.quality] ?? 1));

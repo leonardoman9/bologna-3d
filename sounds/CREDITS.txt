@@ -20,7 +20,6 @@ tram-run.mp3      "tram14.wav"                   by vhaavisto               http
 crash-1.mp3       "car crash short 1"            by Logicogonist            https://freesound.org/s/807438/
 crash-2.mp3       "Car Crash (with Glass)"       by magnuswaker             https://freesound.org/s/592388/
 glass.mp3         "Breaking Glass #3.wav"        by abstraktgeneriert       https://freesound.org/s/233605/
-punch.mp3         "Punching-005.wav"             by kretopi                 https://freesound.org/s/406464/
 steps.mp3         "Footsteps - Stone, Rock, Concrete, Cement" by SecureSubset https://freesound.org/s/813622/
 door.mp3          "door01_close"                 by JohnyTud                https://freesound.org/s/710063/
 wood.mp3          "crate_break3"                 by K-Forces                https://freesound.org/s/856630/
@@ -32,10 +31,7 @@ rave-going-deep.ogg "Going Deep" by section31, CC0, https://opengameart.org/cont
 Used by layers/rave.js as the techno set in Piazza Scaravilli at night.
 
 Impacts, punches and voices (all freesound.org, CC0; taken from the public hq MP3 previews, cut, levelled and soft-limited):
-punch-1.mp3: "Punch" by danlucaz  https://freesound.org/s/517744/
-punch-2.mp3: "punch2.wav" by deoking  https://freesound.org/s/411693/
-punch-3/4/5.mp3, body-2.mp3: "Face Punch, Body Impact, 4x" by Kinoton  https://freesound.org/s/503277/
-punch-6/7.mp3: "Hitting in a Face" by florianreichelt  https://freesound.org/s/460509/
+body-2.mp3: "Face Punch, Body Impact, 4x" by Kinoton  https://freesound.org/s/503277/
 body-1.mp3: "body_hit.wav" by insanity54  https://freesound.org/s/276600/
 body-3.mp3: "Hits & Fight - Punching" by Vrymaa  https://freesound.org/s/753427/
 body-4.mp3, knock-3.mp3, smash-2.mp3: "_choque_ 3.wav" by juliandmc4  https://freesound.org/s/443520/
@@ -98,3 +94,97 @@ rave-hyperpulse.mp3: "Hyperpulse generator" by oglsdl  https://opengameart.org/c
 Weather (lib/weather-audio.js): rain, wind and thunder are synthesised in the browser from random noise; no recordings are used.
 
 Street musicians of Piazza Maggiore (lib/busker-music.js): a waltz for accordion, a rumba for guitar and cajón and an air for violin, written for this project and synthesised in the browser; no recordings are used.
+
+Prop impacts, bounces, rolls and scrapes (lib/prop-audio.js; all freesound.org, CC0 / public domain dedication;
+taken from the public hq MP3 previews, cut, mono, loudness-normalised and faded at the ends):
+wood-hit-1.mp3: "wood hit" by Ian_G  https://freesound.org/s/547414/
+wood-hit-2.mp3: "Hit Wood" by Abacagi  https://freesound.org/s/494476/
+wood-hit-3.mp3: "Wood block hit" by thomasjaunism  https://freesound.org/s/218460/
+wood-hit-4.mp3: "wooden-crate-impact1.wav" by DeltaCode  https://freesound.org/s/667655/
+wood-slide-1.mp3: "Wooden Chair Dragged Across Floor 3_3" by Joao_Janz  https://freesound.org/s/485145/
+wood-roll-1.mp3: "GAMEMisc_Dice Roll On Wood_Jaku5.wav" by jakubp.jp  https://freesound.org/s/558204/
+wood-break-1.mp3: "wooden-crate-break1.wav" by DeltaCode  https://freesound.org/s/667653/
+wood-break-2.mp3: "wooden-crate-break2.wav" by DeltaCode  https://freesound.org/s/667652/
+metal-hit-1.mp3: "Metal Trash Hit" by loganzsound  https://freesound.org/s/874699/
+metal-hit-2.mp3: "Basic Metal Clang Free" by AardsReal  https://freesound.org/s/842171/
+metal-hit-3.mp3: "can-drop-12.wav" by cyoung510  https://freesound.org/s/548248/
+metal-hit-4.mp3: "Stainless steel clatter.wav" by EntoClash  https://freesound.org/s/569286/
+metal-roll-1.mp3: "Rolling Metal Barrel" by Mateusz_Chenc  https://freesound.org/s/512215/
+metal-roll-2.mp3: "Small Hollow Metal Cylinder Impact and Roll" by loganzsound  https://freesound.org/s/850723/
+metal-slide-1.mp3: "Metal Hollow Bin Scraping.aif" by RutgerMuller  https://freesound.org/s/104360/
+metal-slide-2.mp3: "Metal Scrape" by dslrguide  https://freesound.org/s/321480/
+plastic-hit-1.mp3: "found trashbin plastic hit.wav" by apinasaundi  https://freesound.org/s/405655/
+plastic-hit-2.mp3: "Gõ Thao Nhựa - Hit Plastic" by SieuAmThanh  https://freesound.org/s/817951/
+plastic-drop-1.mp3: "hollow plastic box, dropped" by Lemato  https://freesound.org/s/697092/
+plastic-drop-2.mp3: "hollow plastic box, dropped (2)" by Lemato  https://freesound.org/s/697091/
+plastic-slide-1.mp3: "plasticslide1.wav" by Mihacappy  https://freesound.org/s/826147/
+plastic-roll-1.mp3: "Plastic Bottle Drop" by JonasTisell  https://freesound.org/s/442261/
+ceramic-hit-1.mp3: "Bottle_Clink.mp3" by schoman3  https://freesound.org/s/506913/
+ceramic-hit-2.mp3: "clinking of bottles" by Luisa_Sanchez  https://freesound.org/s/816964/
+ceramic-break-1.mp3: "Breaking pot short" by anna_bliss  https://freesound.org/s/810043/
+ceramic-break-2.mp3: "Tile Breaking" by Fission9  https://freesound.org/s/583310/
+ceramic-roll-1.mp3: "080122- vase A rolling and drops 000.clip 0001.wav" by martian  https://freesound.org/s/335888/
+card-hit-1.mp3: "Cardboard_Small Impact_07.wav" by BenDrain  https://freesound.org/s/488005/
+card-hit-2.mp3: "Cardboard_Small Impact_04.wav" by BenDrain  https://freesound.org/s/488002/
+card-hit-3.mp3: "Cardboard_Impact_01.wav" by BenDrain  https://freesound.org/s/487831/
+card-slide-1.mp3: "Cardboard_Slide_01.wav" by BenDrain  https://freesound.org/s/487850/
+card-slide-2.mp3: "Cardboard_Slide_02.wav" by BenDrain  https://freesound.org/s/487853/
+paper-rustle-1.mp3: "Paper Rustle" by BenjaminNelan  https://freesound.org/s/353125/
+stone-hit-1.mp3: "SFXBrick-EXT_Brick dropped on ground-Mia_OwSfx" by rvdw2004  https://freesound.org/s/709665/
+stone-hit-2.mp3: "Stone hit" by CamoMano  https://freesound.org/s/431019/
+stone-hit-3.mp3: "ROCKImpt_Brick25_InMotionAudio_FREESampleSunday.wav" by InMotionAudio  https://freesound.org/s/702860/
+concrete-hit-1.mp3: "Concrete Hit" by dslrguide  https://freesound.org/s/321477/
+stone-rubble-1.mp3: "Bricks/Stones/Rocks/Gravel Falling" by iwanPlays  https://freesound.org/s/567249/
+stone-rubble-2.mp3: "Stone Impact Rubble Debris 14" by Sheyvan  https://freesound.org/s/569510/
+stone-slide-1.mp3: "Stone Scrape 2" by alegemaate  https://freesound.org/s/667283/
+stone-slide-2.mp3: "SLIDING ON GRAVEL.wav" by trexlasso  https://freesound.org/s/630008/
+rubber-hit-1.mp3: "230104-013_normalized_tire_hit.wav" by mmmtoop  https://freesound.org/s/674021/
+rubber-hit-2.mp3: "Fump_44kHz" by razzia1967  https://freesound.org/s/886418/
+rubber-bounce-1.mp3: "rubber ball boucing on wall OWI.wav" by 1skyland  https://freesound.org/s/543176/
+rubber-bounce-2.mp3: "rubber-ball-00.flac" by pbimal  https://freesound.org/s/534111/
+cloth-hit-1.mp3: "clothes drop 5" by ZoviPoland  https://freesound.org/s/517729/
+cloth-rustle-1.mp3: "foley cloth rustle.wav" by martian  https://freesound.org/s/19291/
+cloth-flap-1.mp3: "cloth flap" by ssierra1202  https://freesound.org/s/391945/
+
+The player's fists (lib/punch-hit.js; the air, a body and each surface; all freesound.org, CC0; taken from the public hq MP3
+previews, cut at the blow, mono, loudness-matched and soft-limited; some takes on hard surfaces have "Punch Hard 2" mixed under
+them for the thump of the fist itself):
+hit-flesh-1.mp3: "Punch in the face" by Huminaatio  https://freesound.org/s/390462/
+hit-flesh-2.mp3: "Realistic Punch" by JewTwinz  https://freesound.org/s/244513/
+hit-flesh-3.mp3: "Face/Body Being Punched" by elynch0901  https://freesound.org/s/464492/
+hit-flesh-4.mp3: "PUNCH-BOXING-04.wav" by newagesoup  https://freesound.org/s/348241/
+hit-flesh-5.mp3: "PUNCH-BOXING-02.wav" by newagesoup  https://freesound.org/s/348243/
+hit-flesh-6/7.mp3: "Face Punch, Body Impact, 4x" by Kinoton  https://freesound.org/s/503277/
+hit-swing-1/2/3/4/5.mp3: "Short Whoosh, 13x" by Kinoton  https://freesound.org/s/427979/
+hit-swing-6.mp3: "Woosh (stick swung in the air)" by Dalesome  https://freesound.org/s/352719/
+hit-brick-1/2/3.mp3: "Punching a wall" by dylanperitz  https://freesound.org/s/452360/
+hit-brick-4/5.mp3: "FOLEY_SLAMMING_WALL_PROCESSED_48kHz_16bit.wav" by hongiboy  https://freesound.org/s/542708/
+hit-stone-1/2/3.mp3: "Slap Hand Clap Tile Punch.wav" by DeanOBamos  https://freesound.org/s/577971/
+under the stone, metal, car, tree and earth takes: "Punch Hard 2" by magnuswaker  https://freesound.org/s/524956/
+hit-stone-4.mp3: "Punch_a_wall.wav" by martingunchev  https://freesound.org/s/346059/
+hit-wood-1.mp3: "Punch Wood Table" by Blazewasbored  https://freesound.org/s/569495/
+hit-wood-2/3.mp3: "Hit table.wav" by bellick  https://freesound.org/s/151459/
+hit-wood-4.mp3: "Punching a Door" by Kodack  https://freesound.org/s/256857/
+hit-wood-5.mp3: "Wood Knock" by Mrguff  https://freesound.org/s/369710/
+hit-metal-1/2.mp3: "metal thud" by zaneclampett  https://freesound.org/s/263620/
+hit-metal-3.mp3: "Street Sign Gong - 03" by robin.kaf  https://freesound.org/s/711881/
+hit-metal-4.mp3: "Stick hitting off Metal Sign" by TheEpicFaceManBFY  https://freesound.org/s/760891/
+hit-car-1.mp3: "Car_Door_Hit.wav" by mickyman5000  https://freesound.org/s/340539/
+hit-car-2.mp3: "_choque_.wav" by juliandmc4  https://freesound.org/s/443519/
+hit-car-3.mp3: "Metal Hit 2" by dslrguide  https://freesound.org/s/321482/
+hit-glass-1/2.mp3: "Window Knock" by ZyrofomeAnimations  https://freesound.org/s/685583/
+hit-glass-3.mp3: "hit - glass - window 01.wav" by Anthousai  https://freesound.org/s/406261/
+hit-glass-4/5.mp3: "Knocking on Window.wav" by jimbo555  https://freesound.org/s/630495/
+hit-plastic-1/2.mp3: "hitting a plastic bin outdoors.wav" by itinerantmonk108  https://freesound.org/s/648723/
+hit-plastic-3/4.mp3: "Hitting a bin" by itinerantmonk108  https://freesound.org/s/707215/
+hit-tree-1.mp3: "WOODHit_Kick-Tree-Trunk-Solid-Impact_Dakenber_H1e-32b" by Dakenber  https://freesound.org/s/845997/
+hit-tree-2.mp3: "Tree Clunk.wav" by Teaganbear  https://freesound.org/s/672573/
+hit-tree-3.mp3: "hit - wooden - tree 01.wav" by Anthousai  https://freesound.org/s/406282/
+hit-tree-4.mp3: "tree 03.wav" by denalwa  https://freesound.org/s/57927/
+hit-earth-1.mp3: "Single Rock hit Dirt.wav" by worthahep88  https://freesound.org/s/319222/
+hit-earth-2.mp3: "BODY FALL - V HVY - DIRT" by leonelmail  https://freesound.org/s/504626/
+hit-earth-3.mp3: "Thud.ogg" by egomassive  https://freesound.org/s/536766/
+ebike-motor.mp3: "Cargo bike drive turn clean-constant" by Eelke (CC BY 4.0, cut and made louder)  https://freesound.org/s/523605/
+pigeon-coo-1.mp3, pigeon-coo-2.mp3: "Domestic Dove Coo" by haulaway (CC0)  https://freesound.org/s/735366/
+pigeon-coo-3.mp3: "Pigeon cooing" by Fsu2001 (CC0)  https://freesound.org/s/795558/
+pigeon-wings.mp3: "Beating wings of a pigeon" by gerardcatala (CC0)  https://freesound.org/s/153277/

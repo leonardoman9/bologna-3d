@@ -1,4 +1,4 @@
-// Picking things and fallen people up with one's hands (E), putting them down (E) and throwing them (click or Q).
+// Picking things and fallen people up with one's hands (G), putting them down (G) and throwing them (E or click).
 // Nothing is copied: a held thing stays the body its owner already draws (lib/physics.js, lib/indoor.js, the ragdoll of
 // layers/people.js), moved by hand while it is held and let go with a velocity that depends on its mass. So whatever it
 // does afterwards (bounce, lie, be run over) is what loose things already do; here only the blows of what was thrown are
@@ -6,10 +6,13 @@
 import * as THREE from 'three';
 import { engine } from '../lib/physics.js';
 import { makeArm } from '../lib/fp-kit.js';
+import { Shape, bodyShape, indoorShape } from '../lib/hold-shape.js';
 import { damageVehicle, hooks } from '../lib/vehicle-damage.js';
 import { K } from '../lib/people-pose.js';
+import { materialFor, materialForHint, bodyMaterial } from '../lib/prop-audio.js';
 
 const EYE = 1.7, THROW = 1800;          // joules an arm puts into a throw
+const ARM = .036, FOREARM = .28;        // radius and length of the drawn forearm
 const TOO_HEAVY = 140, DRAG = 45;      // kg
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, ease = k => k * k * (3 - 2 * k);
 const V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion();
@@ -43,17 +46,19 @@ export async function add(ctx) {
     const t = clamp(dx * dir.x + dy * dir.y + dz * dir.z, 0, 4), miss = Math.hypot(dir.x * t - dx, dir.y * t - dy, dir.z * t - dz);
     return miss < clamp(size * .75 + .16, .24, 1.05) ? miss + t * .04 : -1;
   }
-  const blocked = (x, z, y) => !!ctx.physics?.crossed(eye.x, eye.z, x, z, y);
+  const blocked = (x, z, y) => !!ctx.physics?.crossed(eye.x, eye.z, x, z, y)
+    // where a building is solid as drawn (the Asinelli tower), by its own walls
+    || !!ctx.shells?.some(s => s.has(eye.x, eye.z) && s.segment(eye.x, eye.y, eye.z, x - eye.x, y - eye.y, z - eye.z));
   function offer(score, make) { if (score >= 0 && score < bestScore) { const t = make(); if (t) { best = t; bestScore = score; } } }
   function scan() {
     best = null; bestScore = 1e9; const x = ctx.player.x, z = ctx.player.z;
     // fallen people: any point of the body will do
     for (const p of ctx.people?.list || []) {
       if (p.state !== 'fall' || p.hidden || p.fade < .5 || Math.abs(p.x - x) > 3.5 || Math.abs(p.z - z) > 3.5) continue;
-      if (!p.rag && !p.up && p.t < .4 || p.up && p.pose[K.drop] < .35 || Math.hypot(p.vx, p.vz) > 1.2) continue;      // nearly on their feet again: no
+      if (!p.rag && !p.up && !p.still && p.t < .4 || p.up && p.pose[K.drop] < .35 || Math.hypot(p.vx, p.vz) > 1.2) continue;      // nearly on their feet again: no
       const base = p.fl || 0; let s = -1;
       if (p.rag) { const P = p.rag.x; for (const i of [0, 2, 4, 9, 11]) { const v = aim(P[i*3], P[i*3+1] + base, P[i*3+2], .35); if (v >= 0 && (s < 0 || v < s)) s = v; } }
-      else s = aim(p.x, base + .3, p.z, .8);
+      else s = aim(p.x, base + Math.max(.3, (.95 - p.pose[K.drop]) * p.scale), p.z, .8);      // some lie on a floor high up
       if (s >= 0 && !blocked(p.x, p.z, base + .3)) offer(s * .7, () => ({ kind: 'person', p, mass: Math.round(70 * p.scale ** 3), name: 'la persona', soft: false }));
     }
     // knocked over, broken, dropped: whatever lies or slowly moves in the street
@@ -86,7 +91,7 @@ export async function add(ctx) {
     const R = engine(); if (!R || !b?.rb) return null;
     const rb = b.rb, o = b.o; rb.setBodyType(R.RigidBodyType.KinematicPositionBased, true); b.carried = o; b.thrown = null;
     return {
-      kind: 'body', name, mass: b.mass, half: [b.hx, b.hy, b.hz], q: Q().fromArray(b.q), at: out => out.set(b.px, b.py, b.pz),
+      kind: 'body', name, mass: b.mass, half: [b.hx, b.hy, b.hz], q: Q().fromArray(b.q), at: out => out.set(b.px, b.py, b.pz), tris: () => bodyShape(b),
       ok: () => b.on && b.o === o && b.rb === rb,
       set(c, q) {
         rb.setTranslation(c, true); rb.setRotation(q, true); b.px = c.x; b.py = c.y; b.pz = c.z; q.toArray(b.q); b.pool.rot(b);
@@ -108,7 +113,7 @@ export async function add(ctx) {
     for (const s of p.parts) { let m = s.mesh; if (m.isMesh) m.frustumCulled = false; else m.traverse(o => o.frustumCulled = false); }
     const h = () => H(ctx.player.x, ctx.player.z);
     return {
-      kind: 'indoor', name, mass: p.mass, half: [p.rx, p.height / 2, p.rz], q: p.q.clone(), at: out => out.copy(p.at).setY(p.at.y - h()),
+      kind: 'indoor', name, mass: p.mass, half: [p.rx, p.height / 2, p.rz], q: p.q.clone(), tris: () => indoorShape(p), at: out => out.copy(p.at).setY(p.at.y - h()),
       // the room it belongs to is no longer shown: it cannot be taken along out of it
       ok() { if (p.rb !== rb) return false; for (let m = p.parts[0]?.mesh; m; m = m.parent) if (!m.visible) return false; return true; },
       set(c, q) { tmp.copy(c); tmp.y += h(); rb.setTranslation(tmp, true); rb.setRotation(q, true); p.at.copy(tmp); p.q.copy(q); p.ok.copy(tmp); I.show(p); I.displaced(p); },
@@ -153,44 +158,71 @@ export async function add(ctx) {
     else if (t.kind === 'prop') { const b = ctx.props.grab(t.o); if (b) h = bodyHold(b, t.name); }
     else h = indoorHold(t.p, t.name);
     if (!h) return;
+    // what it is made of: the prop's material follows it into the hands (lib/prop-audio.js)
+    h.mat = t.kind === 'prop' ? materialFor(t.o.type, t.o.M?.key) : t.kind === 'indoor' ? (t.p.mat || materialForHint(t.p.opt)) : t.kind === 'body' ? bodyMaterial(t.s?.o) : null;
     // how it is carried
     const m = h.mass, long = Math.max(...h.half) > .85;
-    h.way = h.kind === 'person' ? 'cradle' : m > DRAG ? 'drag' : m <= 5 && h.size < .36 ? 'hand' : 'two';
+    h.way = h.kind === 'person' ? 'cradle' : m > DRAG ? 'drag' : m <= 5 && h.size < .24 ? 'hand' : 'two';
     h.pace = h.way === 'cradle' ? (m > 40 ? .5 : .65) : h.way === 'drag' ? .4 : m <= 5 ? 1 : m <= 25 ? .85 : .6;
     h.noRun = h.pace < .8; h.lift = 0; h.liftTime = .28 + Math.min(.55, m / 110); h.down = null;
     h.from = h.at(V()); h.low = h.from.y - feet.y < .9;
-    // how it is turned in one's hands: stood upright, or a long thing across the body
+    // how it is turned in one's hands: stood upright and square to the body, or a long thing across it
     qy.setFromAxisAngle(UP, yaw); h.q0 = h.q.clone(); h.rel = qy.clone().invert().multiply(h.q);
-    if (h.way !== 'drag' && h.kind !== 'person') {
-      if (long) { const i = h.half.indexOf(Math.max(...h.half)); h.rel.setFromAxisAngle(i === 1 ? tmp.set(0, 0, 1) : UP, i === 0 ? 0 : Math.PI / 2); }
-      else if (h.kind === 'body') { e.setFromQuaternion(h.rel, 'YXZ'); h.rel.setFromEuler(e.set(0, e.y, 0, 'YXZ')); }
+    if (h.kind !== 'person') {
+      const quarter = a => Math.round(a / (Math.PI / 2)) * (Math.PI / 2);
+      if (long && h.way !== 'drag') { const i = h.half.indexOf(Math.max(...h.half)); h.rel.setFromAxisAngle(i === 1 ? tmp.set(0, 0, 1) : UP, Math.PI / 2 * (i === 1 || i === 2 ? 1 : 0)); }
+      else if (h.kind === 'body' || h.way !== 'drag') { e.setFromQuaternion(h.rel, 'YXZ'); h.rel.setFromEuler(e.set(0, quarter(e.y), 0, 'YXZ')); }
+      const tris = h.tris(); h.shape = new Shape(tris, h.rel);
+      if (h.way === 'drag') {      // end on, the near end up in the hands and the far one on the ground
+        if (h.shape.max.x - h.shape.min.x > h.shape.max.z - h.shape.min.z) h.rel.premultiply(rightQ.setFromAxisAngle(UP, Math.PI / 2));
+        h.shape = new Shape(tris, h.rel); const len = h.shape.max.z - h.shape.min.z;
+        if (len < .8) h.way = 'two';      // too short to trail: carried like anything else, only slowly
+        else { h.rel.premultiply(rightQ.setFromAxisAngle(tmp.set(1, 0, 0), -Math.min(.5, Math.asin(Math.min(1, .55 / len))))); h.shape = new Shape(tris, h.rel); }
+      }
+      fit(h);
     }
     held = h; target = null; lastX = ctx.player.x; lastZ = ctx.player.z;
     ctx.audio?.play?.(h.kind === 'person' ? 'swing' : 'knock', .25);
+    ctx.propAudio?.carry?.('grab', h, ctx.player.x, ctx.player.z);
   }
 
-  // half extents of the held box along world axes when turned by q
-  const m3 = new THREE.Matrix3(), m4 = new THREE.Matrix4();
-  function extent(h, q, out) { m3.setFromMatrix4(m4.makeRotationFromQuaternion(q)); const a = m3.elements, [x, y, z] = h.half; return out.set(Math.abs(a[0])*x + Math.abs(a[3])*y + Math.abs(a[6])*z, Math.abs(a[1])*x + Math.abs(a[4])*y + Math.abs(a[7])*z, Math.abs(a[2])*x + Math.abs(a[5])*y + Math.abs(a[8])*z); }
-  const ext = V(), rightQ = Q();
-  // where the held thing should be now
+  // Where the arms go under a thing: two strips as far apart as it allows, or as deep as they can get into it (between
+  // the legs of a chair, under its seat). Offsets are relative to the point it is held by.
+  function fit(h) {
+    const S = h.shape, half = (S.max.x - S.min.x) / 2, mid = (S.max.x + S.min.x) / 2, near = S.max.z;
+    const z1 = near + (h.way === 'drag' ? 0 : .02), z0 = near - (h.way === 'drag' ? .2 : FOREARM + .06), low = x => { const y = S.under(x, z0, z1); return y === Infinity ? null : y; };
+    if (h.way === 'hand') { const y = low(mid) ?? S.min.y; h.arms = [null, { x: mid, y }]; h.seat = y; return; }
+    let best = null;
+    for (const d of [.3, .24, .18, .13, .09]) {
+      if (d > Math.max(.09, half - .02)) continue; const a = low(mid - d), b = low(mid + d); if (a === null || b === null) continue;
+      if (!best || Math.min(a, b) > Math.min(best[0].y, best[1].y) + .03) best = [{ x: mid - d, y: a }, { x: mid + d, y: b }];
+    }
+    if (!best) { const y = low(mid) ?? S.min.y; best = [{ x: mid - .05, y }, { x: mid + .05, y }]; }
+    h.arms = best; h.seat = Math.min(best[0].y, best[1].y);
+  }
+  const rightQ = Q();
+  // where the held thing should be now: the arms come first, at a height where they are seen, and the thing lies on them
   function place(h, out, q) {
     qy.setFromAxisAngle(UP, yaw); q.copy(qy).multiply(h.rel);
-    let d, side = 0, y;
-    if (h.kind === 'person') { d = .82; y = eye.y - .55 + Math.tan(clamp(pitch, -.6, .5)) * d * .8; }
+    let d, side = 0, y, min;
+    const tip = Math.tan(clamp(pitch, -.65, .5));
+    if (h.kind === 'person') { d = .66; min = .5; y = eye.y - .25 + tip * d; }
     else {
-      extent(h, q, ext); const depth = Math.min(1.2, Math.abs(ext.x * fwd.x) + Math.abs(ext.z * fwd.z));
-      if (h.way === 'drag') { // the near end lifted, the far one trailing on the ground
-        q.premultiply(rightQ.setFromAxisAngle(right, .16)); extent(h, q, ext); d = .55 + depth; y = feet.y + ext.y + .02; }
-      // held where it is seen but does not hide the way ahead: below the middle of the view, following the eyes
-      else if (h.way === 'hand') { d = .5 + depth; side = .2; y = eye.y - .26 - ext.y * .4 + Math.tan(clamp(pitch, -.7, .6)) * d * .85; }
-      else { d = .66 + depth + Math.min(.6, ext.y) * .3; y = eye.y - .34 - Math.min(.7, ext.y) * .55 + Math.tan(clamp(pitch, -.7, .6)) * d * .85; }
-      y = Math.max(y, feet.y + ext.y + .02);
+      const S = h.shape, above = clamp(S.max.y - h.seat - .2, 0, 1);
+      let n = .46 + above * .6;                                       // distance of its nearest point
+      let drop = Math.min(.25 + above * .45, (n + .2) * .5);           // how far below the eyes the tops of the arms are
+      if (h.way === 'hand') { n = .48; drop = .24; side = .16 - (S.max.x + S.min.x) / 2; }
+      d = n + S.max.z; min = S.max.z + .28;
+      y = h.way === 'drag' ? feet.y - S.min.y + .02 : Math.max(eye.y - drop + tip * (n + .15) - h.seat, feet.y - S.min.y + .02);
     }
     // never through a wall: brought in close instead
-    let x, z; for (const k of [1, .65, .35, .1]) { x = eye.x + fwd.x * d * k + right.x * side; z = eye.z + fwd.z * d * k + right.z * side; if (!blocked(x, z, y) && !(geo.inBuilding(x, z) && !geo.inBuilding(eye.x, eye.z))) break; }
+    let x, z; for (const k of [1, .65, .35, .1]) { const r = Math.max(min, d * k); x = eye.x + fwd.x * r + right.x * side; z = eye.z + fwd.z * r + right.z * side; if (!blocked(x, z, y) && !(geo.inBuilding(x, z) && !geo.inBuilding(eye.x, eye.z))) break; }
     return out.set(x, y, z);
   }
+  // Loose things are lifted by the ground under them, the arms by the ground under the eyes: on a slope the difference
+  // is taken out, so that the two stay together.
+  const lifted = V();
+  function hold(h, c, q, k, level = 1) { lifted.copy(c); if (h.kind !== 'indoor') lifted.y += (H(eye.x, eye.z) - H(c.x, c.z)) * level; h.set(lifted, q, k); }
 
   // ---- letting go
   function release() { if (!held) return; if (held.ok()) held.free(0, 0, 0, 0); held = null; rig.visible = false; }
@@ -207,6 +239,7 @@ export async function add(ctx) {
     h.free(fwd.x * cp * speed, up, fwd.z * cp * speed, h.kind === 'person' ? 0 : Math.min(6, speed * .45));
     h.thrown(true); flights.push({ h, t: 0, hit: new Set(), v: V(), at: V() });
     ctx.audio?.play?.('swing', .6);
+    ctx.propAudio?.carry?.('throw', h, ctx.player.x, ctx.player.z);
   }
 
   // ---- what was thrown meets people, vehicles, shop windows and trees
@@ -221,8 +254,8 @@ export async function add(ctx) {
       const dx = p.x - pos.x, dz = p.z - pos.z, R = size + .3; if (dx*dx + dz*dz > R*R || p === h.p || f.hit.has(p) || p.hidden || p.state === 'fall' || p.fade < .3) continue;
       const y = pos.y - (H(p.x, p.z) - base) - (p.fl || 0) - p.y; if (y < -size || y > 1.85 * p.scale + size) continue;
       f.hit.add(p);
-      if (P >= 40) { const k = clamp(1.4 * mass / (mass + 50), .2, .85); ctx.people.knock(p, v.x * k, v.z * k, 0, { h: clamp(y, .1, 1.7), spread: .35, base: .15, up: .4 }); h.damp(.55); ctx.audio?.play?.('punch', clamp(P / 150, .3, .9), p); }
-      else if (P >= 8) { p.jolt = .6; ctx.audio?.play?.('thud', .2, p); }
+      if (P >= 40) { const k = clamp(1.4 * mass / (mass + 50), .2, .85); ctx.people.knock(p, v.x * k, v.z * k, 0, { h: clamp(y, .1, 1.7), spread: .35, base: .15, up: .4 }); ctx.people.hurt?.(p, Math.min(90, P / 7), v.x / sp, v.z / sp, clamp(y, .3, 1.7)); h.damp(.55); ctx.audio?.play?.('punch', clamp(P / 150, .3, .9), p); }
+      else if (P >= 8 && p.age !== 0) { p.jolt = .6; ctx.audio?.play?.('thud', .2, p); }
     }
     // vehicles (heavy bodies are already seen to by lib/lying.js)
     if (!(h.body && mass >= 12) && P >= 22) for (const m of ctx.movers.near(pos.x, pos.z, 8, movers)) {
@@ -250,26 +283,25 @@ export async function add(ctx) {
     return true;
   }
 
-  // ---- the arms
-  const sh = V(), wrist = V(), fdir = V(), back = V(), grip = V(), pull = V();
-  function reach(h, c, q) {
-    rig.visible = true; camera.updateMatrixWorld(true);
-    if (h.kind !== 'person') extent(h, q, ext);
+  // ---- the arms: forearms flat under what is carried, c being where the thing (or the middle of the cradle) is
+  const sh = V(), wrist = V(), bend = V(), fdir = V(), back = V(), inv = Q();
+  function reach(h, c) {
+    rig.visible = true; camera.updateMatrixWorld(true); inv.copy(camera.quaternion).invert();
+    fdir.copy(fwd).applyQuaternion(inv); back.set(0, -1, 0).applyQuaternion(inv);
     for (let i = 0; i < 2; i++) {
-      const s = i ? 1 : -1; arms[i].group.visible = !(h.way === 'hand' && s < 0);
-      if (h.kind === 'person') grip.copy(c).addScaledVector(right, i ? .24 : -.3).addScaledVector(fwd, .02).setY(c.y - .12);
-      else if (h.way === 'hand') grip.set(c.x, c.y - ext.y * .7, c.z).addScaledVector(fwd, -.03);
-      else { const half = clamp(Math.abs(ext.x * right.x) + Math.abs(ext.z * right.z), .06, .42); grip.copy(c).addScaledVector(right, s * half).addScaledVector(fwd, h.way === 'drag' ? -Math.min(1, Math.abs(ext.x * fwd.x) + Math.abs(ext.z * fwd.z)) : -.04).setY(c.y + ext.y * (h.way === 'drag' ? .6 : .05)); }
-      camera.worldToLocal(grip);
-      // the wrist a little short of the grip, so that the fingers close on it; far things stretch the arms rather than
-      // leave them short, and what would fall below the view is brought up to its lower edge
-      sh.set(s * .27, -.42, .04); wrist.copy(grip); wrist.z += .07; if (wrist.z > -.22) wrist.z = -.22;
-      pull.copy(wrist).sub(sh); const d = pull.length(); if (d > .78) wrist.copy(sh).addScaledVector(pull, .78 / d);
-      if (wrist.y < wrist.z * .56) wrist.y = wrist.z * .56;
-      if (h.kind === 'person') { fdir.set(-s * .1, .12, -1); back.set(s * .3, -1, .1); }      // under the back and the knees, palms up
-      else { fdir.set(-s * .2, h.way === 'drag' ? -.55 : .1, -1); back.set(s, .15, .25); }      // round the sides, palms in
-      fdir.normalize(); back.normalize();
-      arms[i].rest(sh, wrist, fdir, back);
+      const s = i ? 1 : -1; let x, y, ze, zw;      // across, height of the forearm's axis, how far ahead of the middle of the thing elbow and wrist are
+      if (h.kind === 'person') {      // under the upper back and under the thighs
+        const k = h.p.scale; x = (i ? .42 : -.27) * k; y = c.y - (i ? .08 : .098) * k - ARM; ze = -.25; zw = .03;
+      } else {
+        const a = h.arms[i]; arms[i].group.visible = !!a; if (!a) continue;
+        const near = h.shape.max.z;      // towards oneself
+        x = a.x; y = c.y + a.y - ARM; ze = -(near + (h.way === 'drag' ? .24 : .05)); zw = ze + FOREARM;
+      }
+      wrist.set(c.x + right.x * x + fwd.x * zw, y, c.z + right.z * x + fwd.z * zw);
+      bend.set(c.x + right.x * x + fwd.x * ze, y, c.z + right.z * x + fwd.z * ze);
+      camera.worldToLocal(wrist); camera.worldToLocal(bend);
+      sh.set(s * .27, -.42, .04);
+      arms[i].lay(sh, bend, wrist, fdir, back);
     }
   }
 
@@ -281,21 +313,19 @@ export async function add(ctx) {
     // keys are taken here first, so that rooms that walk the player themselves get them too
     key(code) {
       if (!walking()) return false;
-      if (held) { if (code === 'KeyE' || code === 'KeyG') { put(); return true; } if (code === 'KeyQ') { toss(); return true; } return false; }
-      if (target && (code === 'KeyG' || code === 'KeyE' && !target.soft)) { pick(); return true; }
+      if (held) { if (code === 'KeyG') { put(); return true; } if (code === 'KeyE') { toss(); return true; } return false; }
+      if (target && code === 'KeyG') { pick(); return true; }
       return false;
     },
   };
   ctx.actions.push(() => {
     if (!walking()) return null;
-    if (held) return held.down ? null : { label: 'Lascia', dist: -10, run: put };
+    if (held) return held.down ? null : { key: 'g', label: 'Lascia', dist: -9, run: put };
     if (!target || target.mass > TOO_HEAVY) return null;
-    const t = target, label = 'Prendi';
-    // something standing may also be a seat or be next to a door: there E keeps its usual use and G picks it up
-    if (t.soft && ctx.sit?.gaze?.()?.free) return { key: 'g', label, dist: 0, run: pick };      // E sits down on it
-    return { label, dist: t.soft ? 50 : -1, alt: t.soft ? 'g' : undefined, run: pick };
+    // taking is always on G, so that E keeps its usual use (sit, open, talk) even on an item
+    return { key: 'g', label: 'Prendi', dist: 0, run: pick };
   });
-  ctx.actions.push(() => held && !held.down && walking() ? { key: 'q', label: 'Lancia', dist: -10, run: toss } : null);
+  ctx.actions.push(() => held && !held.down && walking() ? { key: 'e', label: 'Lancia', dist: -10, run: toss } : null);
 
   return dt => {
     look();
@@ -313,17 +343,17 @@ export async function add(ctx) {
     place(h, c1, q1);
     if (h.down) {      // set down on the ground just ahead
       const d = h.down; d.t += dt; const k = ease(Math.min(1, d.t / h.liftTime));
-      if (h.kind === 'person') { c1.y = feet.y + .24; h.set(c1, q1, k); }
-      else { extent(h, q1, ext); c1.y = feet.y + ext.y + .015; h.set(c0.copy(d.from).lerp(c1, k), q0.copy(d.q).slerp(q1, k)); }
+      if (h.kind === 'person') { c1.y = feet.y + .24; hold(h, c1, q1, k, 1 - k); c0.copy(d.from).lerp(c1, k); }
+      else { c1.y = feet.y - h.shape.min.y + .015; c0.copy(d.from).lerp(c1, k); q0.copy(d.q).slerp(q1, k); hold(h, c0, q0, k, 1 - k); }
       if (h.low) camera.position.y -= .28 * Math.sin(Math.PI * k);
-      reach(h, h.kind === 'person' ? h.at(c0) : c0, q1);
-      if (d.t >= h.liftTime) { h.free(0, 0, 0, 0); held = null; rig.visible = false; }
+      reach(h, c0);
+      if (d.t >= h.liftTime) { ctx.propAudio?.carry?.('put', h, c1.x, c1.z); h.free(0, 0, 0, 0); held = null; rig.visible = false; }
       return;
     }
     h.lift = Math.min(1, h.lift + dt / h.liftTime); const k = ease(h.lift);
-    if (h.kind === 'person') { h.set(c1, q1, k); h.at(c0); }
-    else h.set(c0.copy(h.from).lerp(c1, k), q0.copy(h.q0).slerp(q1, k));
+    if (h.kind === 'person') { hold(h, c1, q1, k); c0.copy(h.from).lerp(c1, k); }
+    else { c0.copy(h.from).lerp(c1, k); hold(h, c0, q0.copy(h.q0).slerp(q1, k), k, k); }
     if (h.low && h.lift < 1) camera.position.y -= .28 * Math.sin(Math.PI * h.lift);      // the knees bend to take it
-    reach(h, c0, q1);
+    reach(h, c0);
   };
 }

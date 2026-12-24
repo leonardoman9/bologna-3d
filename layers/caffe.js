@@ -50,7 +50,10 @@ export async function add(ctx) {
       k.push({ x, y, z, ry, color }); return { kind, i: k.length - 1 };
     };
     return {
-      piece, specs, prop(parts, mass, extra) { specs.push({ parts, mass, ...extra }); return specs.length - 1; },
+      piece, specs, prop(parts, mass, extra) {
+        const kinds = parts.map(p => p.kind), mat = kinds.some(k => k === 'cup' || k === 'glass') ? 'ceramic' : kinds.some(k => k === 'canopy') ? 'cloth' : kinds.some(k => k === 'top' || k === 'foot' || k === 'base' || k === 'pole') && !kinds.includes('seat') && !kinds.includes('stool') ? 'metal' : 'wood';
+        specs.push({ parts, mass, mat, ...extra }); return specs.length - 1;
+      },
       build() {
         const meshes = new Map(), o = new THREE.Object3D(), col = new THREE.Color();
         for (const [kind, list] of kinds) {

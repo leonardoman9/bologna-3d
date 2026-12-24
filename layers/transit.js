@@ -1,5 +1,6 @@
 // Buses and trams: timetable for the whole city, real simulation and drawing only near the viewer, rides for the player.
 import * as THREE from 'three';
+import { saloonLining } from '../lib/fp-lining.js';
 import { BRAKE, Net, crowd, runs } from '../lib/transit-net.js';
 import { DOORH, Pool, bar, bellows, doorLeaf, flat, glassMaterial, pantograph, section, softTexture, vehicleMaterial, wheel } from '../lib/transit-models.js';
 import { People, rnd } from '../lib/transit-people.js';
@@ -117,20 +118,28 @@ export async function add(ctx) {
   // ---- drawing
   const Q = { near: [45, 85, 135], doors: [30, 60, 110] };
   function draw(v) {
-    const r = v.r, T = r.type, e0 = v.sec[0], cam = camera.position, mine = ride && ride.v === v, i0 = v.sec.length >> 1; v.d = Math.hypot(v.sec[i0].x - cam.x, v.sec[i0].z - cam.z); const D3 = Math.hypot(v.d, cam.y); v.near = D3 < Q.near[ctx.quality]; if (!mine && !inView(v.sec[i0].x, v.sec[i0].z, T.len * .6 + 1)) return; if (D3 > 1500) return;
+    const r = v.r, T = r.type, e0 = v.sec[0], cam = camera.position, mine = ride && ride.v === v, i0 = v.sec.length >> 1; v.d = Math.hypot(v.sec[i0].x - cam.x, v.sec[i0].z - cam.z); const D3 = Math.hypot(v.d, cam.y); v.near = D3 < Q.near[ctx.quality]; const inside = mine || v === manual.v && manual.first; if (!mine && v !== manual.v && !inView(v.sec[i0].x, v.sec[i0].z, T.len * .6 + 1)) return; if (D3 > 1500) return;
     const side = T.tram ? net.stops[r.stops[v.next].id].side : 1, close = D3 < Q.doors[ctx.quality], night = ctx.uniforms.uNight.value;
     for (let i = 0; i < v.sec.length; i++) { const e = v.sec[i], q = T.sec[i], m = M[q.m], yaw = q.flip ? e.yaw + Math.PI : e.yaw, len = q.b - q.a; if (D3 < 420) shade.put(e.x, .015, e.z, e.yaw, T.w * 1.55, 1, len * 1.16);
-      if (!v.near) { m.far.put(e.x, 0, e.z, yaw); continue; } m.body.put(e.x, 0, e.z, yaw); m.glass.put(e.x, 0, e.z, yaw); if (q.m === 'pan') { let on = false; for (const w of r.wire) if (w < v.s - 17) on = !on; const y = on && !v.dead ? 1 : .32; panto.put(e.x, 3.35 * (1 - y), e.z, yaw, 1, y, 1); }
+      if (!v.near) { m.far.put(e.x, 0, e.z, yaw); continue; } m.body.put(e.x, 0, e.z, yaw); m.glass.put(e.x, 0, e.z, yaw); if (inside) line(i, m.body.m.geometry, e.x, 0, e.z, yaw, 1, 1, 1); if (q.m === 'pan') { let on = false; for (const w of r.wire) if (w < v.s - 17) on = !on; const y = on && !v.dead ? 1 : .32; panto.put(e.x, 3.35 * (1 - y), e.z, yaw, 1, y, 1); }
       for (const d of m.doors) { const f = q.flip ? -1 : 1, ws = d.side * f, o = ws === side ? v.open : 0; if (!close && !o) { doorLeafs(v, i, d, 0, ws); continue; } doorLeafs(v, i, d, o, ws); }
       if (close) passengers(v, i, e, m, yaw, mine); }
     if (v.near) drive1(v, v.d);
-    if (T.joints && v.near) for (let i = 0; i < T.joints.length; i++) { const a = v.sec[i], b = v.sec[i+1], qa = T.sec[i], qb = T.sec[i+1], c1 = qa.b - qa.p, c2 = qb.a - qb.p, x0 = a.ax - a.dx*c1, z0 = a.az - a.dz*c1, x1 = b.ax - b.dx*c2, z1 = b.az - b.dz*c2; joint.put((x0+x1)/2, T.tram ? .05 : 0, (z0+z1)/2, Math.atan2(x0-x1, z0-z1) + Math.PI, T.w * .97, T.tram ? 1.11 : 1.03, Math.hypot(x0-x1, z0-z1) + .3); }
+    if (T.joints && v.near) for (let i = 0; i < T.joints.length; i++) { const a = v.sec[i], b = v.sec[i+1], qa = T.sec[i], qb = T.sec[i+1], c1 = qa.b - qa.p, c2 = qb.a - qb.p, x0 = a.ax - a.dx*c1, z0 = a.az - a.dz*c1, x1 = b.ax - b.dx*c2, z1 = b.az - b.dz*c2; joint.put((x0+x1)/2, T.tram ? -.04 : -.01,      /* floor level with the sections' floors: a raised one leaves a slot under its edge */ (z0+z1)/2, Math.atan2(x0-x1, z0-z1) + Math.PI, T.w * .97, T.tram ? 1.11 : 1.03, Math.hypot(x0-x1, z0-z1) + .3); if (inside) line('j' + i, joint.m.geometry, (x0+x1)/2, T.tram ? -.05 : -.02, (z0+z1)/2, Math.atan2(x0-x1, z0-z1) + Math.PI, T.w * 1.03,      /* a little wider and lower than the bellows themselves: they leave slivers at floor and sides */ T.tram ? 1.11 : 1.03, Math.hypot(x0-x1, z0-z1) + .3); }
     if (v.near) for (const [i, c] of T.wheels) { const e = v.sec[i], q = T.sec[i], o = c - q.p, front = c < 3, y = front && v.manualPose ? e.yaw + v.manualPose.steer : front ? e.yaw + clamp(wrap(r.yaw(v.s - c + .8) - e.yaw), -.4, .4) : e.yaw, x = e.ax - e.dx*o, z = e.az - e.dz*o, w = T.w / 2 - .13, cy = Math.cos(e.yaw), sy = Math.sin(e.yaw); const h = .48 + bridgeHeight(x, z), a = v.wheel || 0; wh.wheel(x + cy*w, h, z - sy*w, y, -a); wh.wheel(x - cy*w, h, z + sy*w, y + Math.PI, a); }
     // destination displays: front, right side, back
     if (D3 < 180) { const m = M[T.sec[0].m], L = T.sec[0].b - T.sec[0].a, y = T.tram ? 2.92 : 2.75, f = L/2 + (T.tram ? -.72 : .0), c = Math.cos(e0.yaw), s = Math.sin(e0.yaw), W = T.w/2 + .012; putSign(e0.x + e0.dx*f, y, e0.z + e0.dz*f, e0.yaw, T.tram ? 1.3 : 1.75, T.tram ? .2 : .28, r.id); const z = T.tram ? .5 : 1.7; for (const k of T.tram ? [1, -1] : [1]) putSign(e0.x + c*W*k + e0.dx*z, T.tram ? 2.62 : 2.62, e0.z - s*W*k + e0.dz*z, e0.yaw - Math.PI/2*k, 1.4, .2, r.id);
       const el = v.sec[v.sec.length-1], ql = T.sec[T.sec.length-1], g = (ql.b - ql.a)/2 + (T.tram ? -.72 : .035); putSign(el.x - el.dx*g, T.tram ? 2.92 : 2.62, el.z - el.dz*g, el.yaw + Math.PI, T.tram ? 1.3 : .52, T.tram ? .2 : .28, r.id, !T.tram); }
     if (T.trolley && v.near && v.poles) drawPoles(v); else if (T.trolley && v.near) { const e = v.sec[1], c = 12.4 - T.sec[1].p, x = e.ax - e.dx*c, z = e.az - e.dz*c, y = r.yaw(v.s - 18.2), cy = Math.cos(y), sy = Math.sin(y), c1 = Math.cos(e.yaw), s1 = Math.sin(e.yaw); r.point(v.s - 18.2, B); const top = WIRE[0] - wires.net.dip(B.x, B.z); for (const k of [-.3, .3]) rod.span(x + c1*k, 3.2, z - s1*k, B.x + cy*k, top, B.z - sy*k, .055); }
     if (night > .05 && D3 < 260) { beam.put(e0.x + e0.dx * 10.5, .03, e0.z + e0.dz * 10.5, e0.yaw, 5, 1, 13); for (const e of v.sec) beam.put(e.x, .025, e.z, e.yaw, T.w * 2.5, 1, e.m.hl * 2.5); }
+  }
+  // Inside the one the player is in: its own shell seen from within (lib/fp-lining.js), so that one looks out only
+  // through the glass. Meshes are kept and moved, one for each section and joint.
+  const linings = [];
+  function line(key, geometry, x, y, z, yaw, sx, sy, sz) {
+    let l = linings.find(q => q.geometry === geometry && !q.userData.used);
+    if (!l) { l = saloonLining(geometry); l.userData.lining = true; l.layers.enableAll(); scene.add(l); linings.push(l); }
+    l.userData.used = l.visible = true; l.position.set(x, y + bridgeHeight(x, z), z); l.rotation.y = yaw; l.scale.set(sx, sy, sz);
   }
   function drawPoles(v) {                    // on the wire they reach to the shoes; off it they hang from their springs
     const e = v.sec[1], p = v.poles, c1 = Math.cos(e.yaw), s1 = Math.sin(e.yaw), up = bridgeHeight(p.bx, p.bz); if (p.bx === undefined) return;
@@ -243,7 +252,7 @@ export async function add(ctx) {
     const jump = Math.hypot(f.x - tick.x, f.z - tick.z) > 60 || !tick; if (jump) for (const r of R) scan(r, range); else for (let i = 0; i < 2; i++) scan(R[scanAt = (scanAt + 1) % R.length], range); tick = tick || { x: 0, z: 0 }; tick.x = f.x; tick.z = f.z;
     for (let i = list.length - 1; i >= 0; i--) { const v = list[i]; if (Math.hypot(v.sec[0].x - f.x, v.sec[0].z - f.z) > range + 80 && ride?.v !== v && manual.v !== v) remove(v); else { v.wheel = ((v.wheel || 0) + v.v * dt / .48) % 6.28318; if (v === manual.v || v.abandoned) { if (v.abandoned && v.poles) manual.poles(v, dt); continue; } drive(v, dt); if (v.dead && v.poles) manual.poles(v, dt); } }
     wires.tick(dt); stops.tick(dt);
-    push(); for (const p of all) p.begin(); people.stand.begin(); people.sit.begin(); aboard = 0; for (const v of list) draw(v); ctx.riders?.end();
+    push(); for (const p of all) p.begin(); for (const l of linings) l.userData.used = l.visible = false; people.stand.begin(); people.sit.begin(); aboard = 0; for (const v of list) draw(v); ctx.riders?.end();
     if (!high) { people.update(dt, camera.position, seen, ctx.quality); for (const p of people.list) if (!p.h && Math.hypot(p.x - camera.position.x, p.z - camera.position.z) < 60) shade.put(p.x, p.y + .016, p.z, 0, .75, 1, .75); }
     for (const p of all) p.end(); people.stand.end(); people.sit.end(); if (sign.n) { signUv.clearUpdateRanges(); signUv.addUpdateRange(0, sign.n * 4); signUv.needsUpdate = true; } shade.m.material.opacity = .62 - night * .3; beam.m.material.opacity = night * .3;
     if ((peopleT += dt) > .3) { peopleT = 0; people.tend(f.x, f.z, camera.position.y < 130, crowd(ctx.time), seen); wires.update(f.x, f.z, camera.position.y > 260); stops.update(f.x, f.z, camera.position.y > 60, night, dt); }

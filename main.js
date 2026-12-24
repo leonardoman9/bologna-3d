@@ -14,7 +14,7 @@ const LAYERS = [
   ['landmarks', 'Leaning the towers'], ['terrain', 'Raising the hills', 1], ['bridge', 'Crossing the rails', 1], ['shoah', 'Remembering', 1], ['stazione', 'Opening the station', 1], ['autostazione', 'Opening the coach station', 1], ['galleria', 'Opening Galleria Accursio', 1], ['labas', 'Opening Làbas', 1], ['binari', 'Laying the platforms', 1], ['stalingrado', 'Raising the Stalingrado bridge', 1], ['galliera', 'Laying the floor of Porta Galliera', 1], ['treni', 'Calling the trains in', 1], ['montagnola', 'Climbing the Montagnola', 1], ['trees', 'Planting the trees'], ['signs', 'Hanging the street signs'], ['vie', 'Painting the shop signs', 1],
   ['controls', 'Opening the city'], ['stream', 'Opening the city'], ['carry', 'Rolling up the sleeves', 1],
   // living city: each of these may be missing; a failure here never stops the map
-  ['physics', 'Giving things weight', 1], ['streetlife', 'Setting out the benches', 1], ['caffe', 'Laying the café tables', 1], ['buskers', 'Tuning the instruments', 1], ['people', 'Waking people up', 1], ['traffic', 'Starting the engines', 1], ['transit', 'Calling the buses', 1], ['loose', 'Leaving things where they fall', 1], ['effects', 'Lighting the lamps', 1], ['navigation', 'Finding the way', 1], ['tobacco', 'Opening the tobacconists', 1], ['food', 'Setting the tables', 1], ['sanvitale', 'Frying in Via San Vitale', 1], ['nightlife', 'Waking up the night', 1], ['scuderia', 'Opening La Scuderia', 1], ['graffiti', 'Painting the university walls', 1], ['freud', 'Opening Bar Freud', 1], ['unibostore', 'Opening the university store', 1], ['studentlife', 'Filling the university streets', 1], ['rave', 'Plugging in the speakers', 1], ['natale', 'Setting up the Christmas market', 1], ['sanpetronio', 'Opening San Petronio', 1], ['modernissimo', 'Raising the curtain', 1], ['portaeuropa', 'Raising Porta Europa', 1], ['destruction', 'Preparing physical damage', 1], ['breach', 'Checking the masonry', 1], ['felling', 'Rooting the trees', 1], ['colonne', 'Propping up the porticoes', 1], ['fire', 'Checking the extinguishers', 1], ['audio', 'Listening to the city', 1], ['bikeshare', 'Setting out the RideBolo bikes', 1], ['phone', 'Switching on the phone', 1], ['poimenu', 'Marking the points of interest', 1], ['maplabels', 'Labelling the map', 1], ['streetnow', 'Reading the street sign', 1], ['minimap', 'Drawing the minimap', 1], ['weather', 'Watching the sky', 1], ['salaborsa', 'Opening the library', 1], ['sit', 'Pulling up a chair', 1], ['asinelli', 'Climbing the Asinelli', 1], ['firstperson', 'Looking down at oneself', 1],
+  ['physics', 'Giving things weight', 1], ['streetlife', 'Setting out the benches', 1], ['caffe', 'Laying the café tables', 1], ['buskers', 'Tuning the instruments', 1], ['people', 'Waking people up', 1], ['traffic', 'Starting the engines', 1], ['transit', 'Calling the buses', 1], ['loose', 'Leaving things where they fall', 1], ['effects', 'Lighting the lamps', 1], ['navigation', 'Finding the way', 1], ['tobacco', 'Opening the tobacconists', 1], ['food', 'Setting the tables', 1], ['sanvitale', 'Frying in Via San Vitale', 1], ['nightlife', 'Waking up the night', 1], ['scuderia', 'Opening La Scuderia', 1], ['graffiti', 'Painting the university walls', 1], ['freud', 'Opening Bar Freud', 1], ['unibostore', 'Opening the university store', 1], ['studentlife', 'Filling the university streets', 1], ['rave', 'Plugging in the speakers', 1], ['natale', 'Setting up the Christmas market', 1], ['sanpetronio', 'Opening San Petronio', 1], ['modernissimo', 'Raising the curtain', 1], ['portaeuropa', 'Raising Porta Europa', 1], ['destruction', 'Preparing physical damage', 1], ['breach', 'Checking the masonry', 1], ['felling', 'Rooting the trees', 1], ['colonne', 'Propping up the porticoes', 1], ['fire', 'Checking the extinguishers', 1], ['audio', 'Listening to the city', 1], ['bikeshare', 'Setting out the RideBolo bikes', 1], ['phone', 'Switching on the phone', 1], ['poimenu', 'Marking the points of interest', 1], ['maplabels', 'Labelling the map', 1], ['streetnow', 'Reading the street sign', 1], ['minimap', 'Drawing the minimap', 1], ['weather', 'Watching the sky', 1], ['salaborsa', 'Opening the library', 1], ['sit', 'Pulling up a chair', 1], ['asinelli', 'Climbing the Asinelli', 1], ['firstperson', 'Looking down at oneself', 1], ['pigeons', 'Releasing the pigeons', 1],
 ];
 
 async function start() {
@@ -40,7 +40,7 @@ async function start() {
     far: [],                                 // layer builders for the simplified version of a tile
     focus: new THREE.Vector3(), mode: 'walk',
     movers: new Movers(), bus: new Bus(), quality: touch ? 0 : 2,       // 0 phone, 1 slow computer, 2 normal
-    density: 1,                              // 0 bassa, 1 media, 2 alta, 3 elevata (Impostazioni)
+    density: 3,                              // 0 bassa, 1 media, 2 alta, 3 elevata (Impostazioni); starts at the highest
     player: { x: 0, z: 0, yaw: 0, lift: 0, speed: 0 }, driver: null, actions: [],
   };
   ctx.geo.add(landmarks);
@@ -56,10 +56,19 @@ async function start() {
   addEventListener('resize', resize); resize();
 
   const updates = [], guard = (name, f) => { let bad = 0; return (dt, t) => { if (bad > 5) return; try { f(dt, t); } catch (e) { if (++bad === 1 || bad > 5) console.error('layer', name, e); } }; };
+  // The big map is a paused city: what lives or can be moved stands still and is out of sight while it is open
+  const LIVE = new Set(['streetlife', 'caffe', 'buskers', 'people', 'traffic', 'transit', 'loose', 'physics', 'effects', 'nightlife', 'studentlife', 'rave', 'fire', 'bikeshare', 'audio', 'carry', 'firstperson', 'pigeons', 'felling', 'colonne', 'breach', 'destruction']);
+  const live = new Set(), hidden = new Set();
+  const note = from => { for (let k = from; k < scene.children.length; k++) live.add(scene.children[k]); };      // what a live layer adds to the scene
   for (let i = 0; i < LAYERS.length; i++) {
     const [name, msg, optional] = LAYERS[i];
     progress(0.2 + 0.75 * i / LAYERS.length, msg + '…'); await paint();
-    try { const mod = await import(`./layers/${name}.js`), update = await mod.add(ctx); if (update) updates.push(guard(name, update)); }
+    try {
+      const mod = await import(`./layers/${name}.js`), before = scene.children.length, update = await mod.add(ctx), alive = LIVE.has(name);
+      if (alive) note(before);
+      if (update) updates.push(guard(name, alive ? (dt, t) => { if (ctx.mode === 'fly') return; const n = scene.children.length; update(dt, t); note(n); }
+        : name === 'sky' ? (dt, t) => update(ctx.mode === 'fly' ? 0 : dt, t) : update));      // the clock stops too
+    }
     catch (e) { if (!optional) throw e; console.warn(`layer ${name} skipped:`, e.message); }
   }
   progress(1, 'Ready');
@@ -70,6 +79,8 @@ async function start() {
     if (now - last < 400) { slow += now - last; if (++seen === 60) { if (slow / 60 > 26 && !ctx.busy && renderer.getPixelRatio() > 0.8) { renderer.setPixelRatio(Math.max(0.75, renderer.getPixelRatio() * 0.8)); if (renderer.getPixelRatio() < 1.3) ctx.quality = Math.min(ctx.quality, 1); resize(); } slow = seen = 0; } }
     const dt = Math.min((now - last) / 1000, 0.1); last = now;
     for (const u of updates) u(dt, now / 1000);
+    if (ctx.mode === 'fly') { for (const o of live) if (o.visible) { o.visible = false; hidden.add(o); } }
+    else if (hidden.size) { for (const o of hidden) o.visible = true; hidden.clear(); }
     // Layers think in flat coordinates; only while drawing are the camera and the sun raised to the real ground
     ctx.terrain?.before(ctx);
     try { ctx.render ? ctx.render() : renderer.render(scene, camera); }

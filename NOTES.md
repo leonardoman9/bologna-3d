@@ -49,6 +49,9 @@ After every city rebuild also run `node --max-old-space-size=6000 tools/build-tr
 - `lib/asinelli-plan.js` is the single source for plan and walking (floors, flights, barriers, headroom), in the tower's own frame; `lib/asinelli-model.js` builds the meshes from the same numbers, then leans and turns them; `layers/asinelli.js` drives the walker (`ctx.driver`), from the arches of the rocchetta's south front to the summit at 89 m.
 - While `ctx.viewHigh` (height above 12 m in the tower) detail, shadows, haze and the listed places reach further.
 - Published: 97.2 m, lean about 1.3° west, 498 steps, spiral then 42 flights, floors at 35, 54.5, 69, 83 m (Bologna Welcome emergency plan). Room sizes, openings and summit details are estimated from photographs. The real tower is closed to visitors since autumn 2023.
+- Walls are rubble-filled masonry: about 1.7 m at the foot of the shaft above the rocchetta and 1 m at the top (published: about 3 m at the foundations, 1 m at the summit; `WS` = inner half-width per section). The outer profile is the published one. Openings, floor ledges and doors show that depth.
+- What is thrown or falls inside and around the tower collides with the drawn meshes (`lib/tri-shell.js`, used by `lib/indoor.js`, `lib/physics.js`, `lib/ragdoll.js`, `layers/carry.js`), not with the map outline of the two buildings or the walker's floor.
+- On the summit a wooden take-off on the north-west side (`RAMP` in the plan, a game addition: it does not exist) lets the player jump: flight and landing are a driver in `layers/asinelli.js`; `ctx.falling` feeds the wind in `layers/audio.js`.
 
 ## Breakable trees and portico supports
 - Collision circles carry `post.tree` / `post.col` (`lib/geo.js`); driven, loose and bus collisions ask `ctx.breakables.hit()` (`lib/breakable.js`) before bouncing.
