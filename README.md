@@ -175,6 +175,7 @@ node tools/patch-cuore.mjs
 node tools/patch-scuderia.mjs   # portico reale delle Scuderie Bentivoglio (La Scuderia)
 node tools/patch-freud.mjs      # il suo tratto davanti al Bar Freud e il dehors
 node tools/patch-portaeuropa.mjs data   # Porta Europa: via Stalingrado sotto l’edificio-ponte
+node tools/patch-portici.mjs          # portici delle quattro vie dalla mappa del Comune (prima di patch-vie)
 node tools/patch-vie.mjs data          # Zamboni, Pratello, San Vitale, Petroni: traffico e carreggiate libere (dopo build-props e build-roadgraph)
 ```
 
@@ -192,6 +193,7 @@ Dopo ogni ricostruzione di `build-city`, ripetere `build-props`, `build-transit`
 ## Crediti e licenze
 
 - **Dati della città**: © collaboratori di OpenStreetMap, licenza [ODbL](https://www.openstreetmap.org/copyright).
+- **Portici di Zamboni, San Vitale, Petroni e Pratello**: Comune di Bologna, Open Data, “Origini di Bologna - portici” (CC BY 4.0).
 - **Terreno**: DTM 5×5 LiDAR della Regione Emilia-Romagna, CC BY 4.0.
 - **Three.js** e controlli: MIT (vedi `vendor/three-LICENSE`).
 - **Rapier 3D** (`vendor/rapier.mjs`, pacchetto compat 0.21.0, WASM incluso): Apache 2.0, © Dimforge (vedi `vendor/rapier-LICENSE`).

@@ -12,6 +12,7 @@
 ## Dati, terreno, librerie, suoni
 
 - **Dati della città**: © collaboratori di OpenStreetMap, licenza ODbL — https://www.openstreetmap.org/copyright
+- **Portici di Via Zamboni, San Vitale, Petroni e Pratello** (`tools/queries/portici-comune.json`): Comune di Bologna, Open Data, dataset “Origini di Bologna - portici”, CC BY 4.0 — https://opendata.comune.bologna.it/explore/dataset/origini-di-bologna-portici/ (ridotto alle quattro vie e convertito in metri di gioco).
 - **Terreno**: DTM 5×5 LiDAR della Regione Emilia-Romagna, CC BY 4.0.
 - **Three.js** e esempi (`vendor/GLTFLoader.js`, `vendor/BufferGeometryUtils.js`, `vendor/SkeletonUtils.js`, `vendor/three.module.js`): MIT.
 - **Rapier 3D**: Apache 2.0, © Dimforge.
