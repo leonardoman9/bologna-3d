@@ -152,7 +152,7 @@ Quando farlo: a nessun agente al lavoro sugli stessi file; un passo alla volta, 
 
 ## Fix e miglioramenti gameplay
 
-- [~] **NPC reattivi in tutte le piazze** (fatto in stage, da pubblicare): tutti i personaggi scriptati (`ctx.people.spawn`, quindi bar, dehors, bancarelle, artisti di strada, piazze, chiese, stazioni, interni, ecc.) ora sono reattivi di default: scappano/panico, schivano e guardano come la folla normale quando succede qualcosa; poi tornano al loro posto. Anche chi è fuori dalla rete pedonale (interni/cortili) fugge libero con `geo.move` e rientra. `reactive: false` resta come opt-out esplicito. File: `layers/people.js`, `CONTRACT.md`.
+- [x] **NPC reattivi in tutte le piazze**: tutti i personaggi scriptati (`ctx.people.spawn`, quindi bar, dehors, bancarelle, artisti di strada, piazze, chiese, stazioni, interni, ecc.) ora sono reattivi di default: scappano/panico, schivano e guardano come la folla normale quando succede qualcosa; poi tornano al loro posto. Anche chi è fuori dalla rete pedonale (interni/cortili) fugge libero con `geo.move` e rientra. `reactive: false` resta come opt-out esplicito. File: `layers/people.js`, `CONTRACT.md`.
 
 - [ ] **Reset degli oggetti rotti quando la mappa viene scaricata/ricaricata**: dopo un po’, quando l’area/tile viene scaricata e poi ricaricata, gli oggetti rotti devono tornare sani e al loro posto (come negli open world); non devono restare rotti per sempre fino al riavvio della partita.
 
