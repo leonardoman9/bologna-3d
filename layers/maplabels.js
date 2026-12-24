@@ -54,14 +54,15 @@ export async function add(ctx) {
   const streets = new Map(), pois = new Map(), used = new Map(), cand = [], lists = new Map();
   const inside = m => V.x > -m && V.x < W + m && V.y > -m && V.y < H + m;
   const zoneScale = (z, h) => z.kind === 'quartiere' ? Math.min(1.35, .78 + h / 1600) : Math.min(1.2, .85 + h / 2200), iconScale = h => Math.max(.62, Math.min(1, 1.12 - h / 3400));
-  const listOf = c => { let q = lists.get(c.id); const now = performance.now(); if (!q || now - q.t > 1000) { let l; try { l = (typeof c.list === 'function' ? c.list() : c.list) || []; } catch { l = []; } if (!q) lists.set(c.id, q = {}); q.t = now; q.l = l; } return q.l; };
+  const listOf = c => { let q = lists.get(c.id); const now = performance.now(); if (!q || now - q.t > 1000) { let l; try { l = (typeof c.list === 'function' ? c.list() : c.list) || []; } catch { l = []; } if (!c.always) { const star = ctx.poi.cats.find(o => o.always), v = star ? listOf(star) : []; l = l.filter(e => !v.some(p => Math.hypot(p.x - e.x, p.z - e.z) < 6)); }     // the star already names it
+      if (!q) lists.set(c.id, q = {}); q.t = now; q.l = l; } return q.l; };
   function choosePoi(h) {
     const cats = ctx.poi ? ctx.poi.cats : [], on = ctx.poi?.active, seen = ++frame, k = iconScale(h);
     for (const p of pois.values()) p.was = p.on;
     for (let level = 0; level < 3; level++) {                 // pills and stations first, then trams, then buses
       const fresh = cand; fresh.length = 0;
       for (const c of cats) {
-        if (!on.has(c.id) || (c.level || 0) !== level) continue;
+        if (c.always || !on.has(c.id) || (c.level || 0) !== level) continue;
         const split = c.split && h < c.split * (c.isSplit ? 1.12 : 1); c.isSplit = split; let shown = 0;
         for (const e of listOf(c)) for (const q of split && e.parts ? e.parts : [e]) {
           const key = c.id + '|' + e.name + '|' + Math.round(q.x) + '|' + Math.round(q.z); let p = pois.get(key);
@@ -141,6 +142,16 @@ export async function add(ctx) {
       if (l.a > 0 && inside(l.hw)) stamp(spr, l.sx, l.sy, c, s, 1, smooth(l.a));
     }
   }
+  // Places to walk into: every one has its gold star at any height, drawn on top; the name where it does not cover another
+  const star = (x, y, r) => { g.beginPath(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, q = i % 2 ? r * .48 : r; i ? g.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q) : g.moveTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } g.closePath(); };
+  const starNames = new Boxes();
+  function drawVisitable(h) {
+    const c = ctx.poi?.cats.find(o => o.always); if (!c) return; const r = 11 * iconScale(h), seen = [];
+    g.globalAlpha = 1; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.font = '700 13px Helvetica,Arial,sans-serif'; g.textBaseline = 'middle'; g.textAlign = 'left'; g.lineJoin = 'round'; starNames.clear();
+    for (const p of listOf(c)) { if (!V.at(p.x, ground(p.x, p.z), p.z) || !inside(40)) continue; seen.push([V.x, V.y, p.name]); starNames.add(V.x, V.y, r, r); }
+    for (const [x, y] of seen) { star(x, y, r); g.lineWidth = 3.5; g.strokeStyle = '#fffaf1'; g.stroke(); g.fillStyle = c.color; g.fill(); g.lineWidth = 1; g.strokeStyle = c.ink; g.stroke(); }
+    for (const [x, y, name] of seen) { const w = g.measureText(name).width / 2, cx = x + r + 4 + w; if (starNames.hit(cx, y, w + 2, 8)) continue; starNames.add(cx, y, w + 2, 8); g.lineWidth = 4; g.strokeStyle = '#fffaf1'; g.strokeText(name, cx - w, y); g.fillStyle = c.ink; g.fillText(name, cx - w, y); }
+  }
   function drawPois(dt, h) {
     const k = iconScale(h);
     for (const p of pois.values()) {
@@ -177,6 +188,6 @@ export async function add(ctx) {
     V.update(); const h = ctx.camera.position.y, on = ctx.poi?.active; let key = 0; if (on) { let i = 0; for (const c of ctx.poi.cats) key += on.has(c.id) ? 1 << i++ : (i++, 0); } if (key !== active) { active = key; wait = 0; lists.clear(); }
     if ((wait -= dt) <= 0) { wait = EVERY; const t = performance.now(); choose(h); chooseMs = performance.now() - t; }
     S.frame(2.5); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.clearRect(0, 0, cv.width, cv.height);
-    drawEnterable(); drawStreets(dt); drawPois(dt, h); drawZones(dt, h); drawPlayer();
+    drawEnterable(); drawStreets(dt); drawPois(dt, h); drawZones(dt, h); drawVisitable(h); drawPlayer();
   };
 }

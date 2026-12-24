@@ -3,7 +3,7 @@
 // Plan (from OpenStreetMap) in lib/autostazione-plan.js; models in lib/autostazione-{model,yard,coach,art}.js.
 import * as THREE from 'three';
 import { Kit, Ground, placeMaterial, groundMaterial } from '../lib/places-kit.js';
-import { at, local, W, D, REC, CEIL, Y0, SHOPS, DOORS_W, DOORS_E, BAR, BAYS, AXIS, bay, along, onTerrace, SOUTH, CENTRAL, NORTH, zAt, ROOFS } from '../lib/autostazione-plan.js';
+import { at, local, W, D, REC, CEIL, Y0, SHOPS, DOORS_W, DOORS_E, BAR, BAYS, AXIS, bay, along, onTerrace, roadway, SOUTH, CENTRAL, NORTH, zAt, ROOFS } from '../lib/autostazione-plan.js';
 import { exterior, pavilion, interior, building, furniture } from '../lib/autostazione-model.js';
 import * as yard from '../lib/autostazione-yard.js';
 import { loopPath, bayCurve, REST, LIVERY } from '../lib/autostazione-coach.js';
@@ -61,7 +61,7 @@ function solids(geo, ctx) {
   for (const s of SHOPS) { const n = s.face[0] === '+' ? .02 : -.02; if (s.face[1] === 'u') { const u = (s.face === '+u' ? s.u1 : s.u0) + n; wall(u, s.d0, u, s.d1); } else { const d = (s.face === '+d' ? s.d1 : s.d0) + n; wall(s.u0, d, s.u1, d); } }
   for (const [a, b, c, e] of [[49.2, REC, 49.2, BAR.door[0]], [49.2, BAR.door[1], 49.2, 36.45], [49.2, 36.45, 49.2, D - .25], [8.2, 36.4, 10, 36.4], [8.2, 36.4, 8.2, D - .25], [17.3, 36.45, 17.3, D - .25], [40.9, 36.45, 40.9, D - .25], [43, 36.45, 43, D - .25], [33.75, REC, 33.75, 16.4],
     [10.05, 23.1, 10.05, 36.4], [6.1, 23.1, 10.05, 23.1], [BAR.u0, BAR.d0, BAR.u1, BAR.d0], [BAR.u1, BAR.d0, BAR.u1, BAR.d1], [BAR.u0, BAR.d1, BAR.u1, BAR.d1],
-    [44.1, 15.2, 46.2, 15.2], [44.1, 15.2, 44.1, 23.2], [44.1, 23.2, 46.2, 23.2], [46.2, 15.2, 46.2, 23.2], [54.45, 15.8, 54.45, 27.2], [54.45, 15.8, 58.9, 15.8], [54.45, 27.2, 58.9, 27.2]]) wall(a, b, c, e);
+    [54.45, 15.8, 54.45, 27.2], [54.45, 15.8, 58.9, 15.8], [54.45, 27.2, 58.9, 27.2]]) wall(a, b, c, e);
   const P = (u, d, r) => geo.addPost(...at(u, d), r);
   for (const u of [.35, 10.3, 18.6, 26.9, 35.2, 45.6, 53.9, W - .35]) P(u, 1.1, .2);
   for (const [u, d] of [[17, 33.6], [30, 33.6], [44, 33.6], [17, 26], [30, 26], [44, 26]]) P(u, d, .22);
@@ -143,8 +143,8 @@ export async function add(ctx) {
     const put = (off, y, w, h, r) => front(flat ? line + n*off : m, y, flat ? m : line + n*off, s.face, w, h, r, signs.in), bw = Math.min(len - .2, 5.6);
     put(-.3, 1.42, len - .15, 2.14, show); put(.025, 3.02, bw, bw/9, name);
   }
-  { const big = sign('BIGLIETTERIA', { bg: '#e9e7e0', fg: '#2f3a46', ratio: 9 }, 448), bar = sign('BAR · BISTROT · NEW LINE', { bg: '#5f8f2c', ratio: 11 }, 448), ad = sign('L’EUROPA IN PULLMAN', { bg: '#a8323a', ratio: 4 }, 256), ad2 = sign('BOLOGNA WELCOME', { bg: '#f1ede2', fg: '#8a3324', ratio: 4 }, 256), stairs = sign('USCITA  ·  GARAGE  ↑', { bg: '#2f7a45', ratio: 8 }, 320);
-    front(9.62, 3.02, 29.8, '+u', 7, .72, big, signs.in); front(49.06, 3.03, 29.8, '-u', 6, .55, bar, signs.in); front(46.23, 2.2, 19, '+u', 2.4, .32, stairs, signs.in);
+  { const big = sign('BIGLIETTERIA', { bg: '#e9e7e0', fg: '#2f3a46', ratio: 9 }, 448), bar = sign('BAR · BISTROT · NEW LINE', { bg: '#5f8f2c', ratio: 11 }, 448), ad = sign('L’EUROPA IN PULLMAN', { bg: '#a8323a', ratio: 4 }, 256), ad2 = sign('BOLOGNA WELCOME', { bg: '#f1ede2', fg: '#8a3324', ratio: 4 }, 256);
+    front(9.62, 3.02, 29.8, '+u', 7, .72, big, signs.in); front(49.06, 3.03, 29.8, '-u', 6, .55, bar, signs.in);
     for (const d of [26, 29.8, 33.6]) front(6.12, 1.9, d, '+u', 2.6, .65, d === 29.8 ? ad2 : ad, signs.in);
     front(12, 3.03, 23.13, '+d', 3, .75, ad, signs.in); front(46, 3.0, 23.4, '+d', 2, .5, ad2, signs.in);
     front(17.45, 2.3, 40, '+u', 3, .75, ad2, signs.in); }
@@ -216,22 +216,35 @@ export async function add(ctx) {
     v.spin = (v.spin + ahead*dt/v.t.wr) % 6283.185; v.steer = moved > .02 ? Math.max(-.6, Math.min(.6, Math.atan(turn/moved*v.t.wb)*(ahead < 0 ? -1 : 1))) : v.steer;
     v.v = Math.abs(ahead); v.x = x; v.z = z; v.yaw = yaw; ctx.traffic.sync(v);
   };
-  // is anything in the way, `reach` metres beyond the nose (or the tail, when backing)?
-  const near = [];
-  const blocked = (v, sense, reach) => {
-    const hx = -Math.sin(v.yaw), hz = -Math.cos(v.yaw), test = (x, z, r) => { const ax = x - v.x, az = z - v.z, f = (ax*hx + az*hz)*sense, s = Math.abs(ax*hz - az*hx); return f > 0 && f < v.hl + reach + r && s < v.hw + r; };
-    if (ctx.mode === 'walk' && !ctx.driver && test(ctx.player.x, ctx.player.z, .4)) return true;
-    for (const m of ctx.movers.near(v.x, v.z, v.hl + reach + 8, near)) if (m !== v.m && m.kind !== 'ped') { const sx = -Math.sin(m.yaw)*(m.hl - 1), sz = -Math.cos(m.yaw)*(m.hl - 1); if (test(m.x, m.z, m.hw) || test(m.x + sx, m.z + sz, m.hw*.7) || test(m.x - sx, m.z - sz, m.hw*.7)) return true; }
-    return false;
+  // How much clear way there is beyond the nose (sense 1) or the tail (-1), looking along the path itself up to `reach`
+  // metres: the driver eases off as it shrinks and stops for the player, people and vehicles
+  const near = [], Q = [0, 0];
+  const clearance = (c, path, sense, reach) => {
+    const v = c.v, people = ctx.people?.list || [], walker = ctx.mode === 'walk' && !ctx.driver;
+    ctx.movers.near(v.x, v.z, v.hl + reach + 8, near);
+    for (let gap = 0; gap <= reach; gap += .8) {
+      const s = c.s + sense*(v.hl + gap), end = path.closed ? s : Math.max(0, Math.min(path.len, s));
+      path.at(end, Q); let x = Q[0], z = Q[1];
+      if (end !== s) { x -= Math.sin(v.yaw)*(s - end); z -= Math.cos(v.yaw)*(s - end); }      // past the end of the curve: straight on
+      const hit = (px, pz, r) => (px - x)**2 + (pz - z)**2 < (v.hw + r)**2;
+      if (walker && hit(ctx.player.x, ctx.player.z, .7)) return gap;
+      for (const p of people) if (hit(p.x, p.z, .6)) return gap;
+      for (const m of near) if (m !== v.m && m.kind !== 'ped') { const sx = -Math.sin(m.yaw)*(m.hl - 1), sz = -Math.cos(m.yaw)*(m.hl - 1); if (hit(m.x, m.z, m.hw) || hit(m.x + sx, m.z + sz, m.hw*.7) || hit(m.x - sx, m.z - sz, m.hw*.7)) return gap; }
+    }
+    return reach;
   };
+  // metres to go this frame at full speed `full`: nothing under 1.2 m of clearance, all of it from 9 m
+  const pace = (c, path, sense, full, dt) => full*Math.max(0, Math.min(1, (clearance(c, path, sense, 10) - 1.2)/7.8))*dt;
   const work = (c, dt) => {
     const v = c.v, cv = curve(c.bays[c.k]); v.vx = v.vz = v.v = 0;
     if (c.mode === 'loop') {
-      if (!blocked(v, 1, 5)) { const gap = (((cv.from - c.s) % loop.len) + loop.len) % loop.len; if (gap <= 4.2*dt + .01) { c.mode = 'in'; c.s = 0; } else { c.s = (c.s + 4.2*dt) % loop.len; place(c, loop, c.s, dt); return; } }
+      const step = pace(c, loop, 1, 4.2, dt), gap = (((cv.from - c.s) % loop.len) + loop.len) % loop.len;
+      if (gap <= 4.2*dt + .01) { c.mode = 'in'; c.s = 0; } else if (step > 0) { c.s = (c.s + step) % loop.len; place(c, loop, c.s, dt); return; }
     } else if (c.mode === 'in') {
-      if (!blocked(v, 1, 3)) { c.s = Math.min(cv.path.len, c.s + 2.4*dt); place(c, cv.path, c.s, dt); if (c.s >= cv.path.len) { c.mode = 'wait'; c.t = 45; } return; }
+      const step = pace(c, cv.path, 1, 2.4, dt); if (c.s >= cv.path.len) { c.mode = 'wait'; c.t = 45; }
+      else if (step > 0) { c.s = Math.min(cv.path.len, c.s + step); place(c, cv.path, c.s, dt); return; }
     } else if (c.mode === 'wait') { if ((c.t -= dt) <= 0) c.mode = 'out'; }
-    else if (!blocked(v, -1, 3)) { c.s = Math.max(0, c.s - 1.5*dt); place(c, cv.path, c.s, dt); if (c.s <= 0) { c.mode = 'loop'; c.s = cv.from; c.k = 1 - c.k; } return; }
+    else { const step = pace(c, cv.path, -1, 1.5, dt); if (step > 0) { c.s = Math.max(0, c.s - step); place(c, cv.path, c.s, dt); if (c.s <= 0) { c.mode = 'loop'; c.s = cv.from; c.k = 1 - c.k; } return; } }
     ctx.traffic.sync(v);
   };
   let filled = false;
@@ -253,6 +266,9 @@ export async function add(ctx) {
     });
   };
 
+  // people keep off the coach lanes and the standing places (lib/crowd-nav.js): pavements, platforms and the walkway only
+  ctx.keepOff = (x, z) => roadway(x, z, yard.ISLAND);
+  ctx.keepOffNear = (x, z) => x > 260 && x < 480 && z > -1200 && z < -1040;
   // ================================================================ travellers
   const spots = [];
   const person = (x, z, yaw, o = {}) => spots.push({ x, z, yaw, ...o });

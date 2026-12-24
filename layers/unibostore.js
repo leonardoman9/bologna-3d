@@ -5,6 +5,7 @@
 // counter, the CUSB rail, the red poster door, the seal painted under the vault. The seal and the lettering are our own
 // drawings. Local frame: origin in the middle of the doorway, +x to the right seen from the square, +z out into it.
 import * as THREE from 'three';
+import { registerVisitable } from '../lib/visitabili.js';
 import { paint, frameAt, builder, openWalls, counterPanel, place, loosen, solid, crowd } from '../lib/verdi-kit.js';
 
 // the mural wall from the Scuderie corner, and where along it (from its far end) the painted shutter is
@@ -164,6 +165,8 @@ export async function add(ctx) {
     act.dist = d * .4; return act;
   });
   ctx.unibostore = { name: 'UniBo Store', door: F.at(0, .3), at: F.at, to: F.to, base, open, npcs: crew.people, rect: [F.at(X0, zBack(X0)), F.at(X1, zBack(X1)), F.at(X1, 0), F.at(X0, 0)], get isOpen() { return P.open; } };
+
+  { const [x, z] = F.at(0, 2.4); registerVisitable(ctx, { name: 'UniBo Store', x, z, yaw: F.yaw, sub: 'Piazza Verdi 2/a' }); }
 
   P.setOpen(false, false);
   let tick = 1, clock = 0;

@@ -5,6 +5,7 @@
 // mirror, the white bench and the little slatted tables. The arcade itself and the chairs are city data
 // (tools/patch-freud.mjs). Local frame: origin on the column line, +x to the right seen from the square, +z into it.
 import * as THREE from 'three';
+import { registerVisitable } from '../lib/visitabili.js';
 import { paint, frameAt, builder, openWalls, counterPanel, place, loosen, solid, crowd } from '../lib/verdi-kit.js';
 
 const W = [582.7, -233.6], M = [604.4, -245.6], AT = 14.2;                   // the front, and the middle of the bar along it
@@ -195,6 +196,8 @@ export async function add(ctx) {
     act.dist = (CX - x) * .4; return act;
   });
   ctx.freud = { name: 'Bar Freud', door: F.at(DOORS[0], WALL), at: F.at, to: F.to, base, open, npcs: crew.people, rect: [F.at(-X, ZB), F.at(X, ZB), F.at(X, WALL), F.at(-X, WALL)], get isOpen() { return P.open; } };
+
+  { const [x, z] = F.at(DOORS[0], 1.6); registerVisitable(ctx, { name: 'Bar Freud', x, z, yaw: F.yaw, sub: 'Piazza Verdi 4/a' }); }
 
   let tick = 1, clock = 0;
   return dt => {

@@ -12,6 +12,8 @@ import { figures } from '../lib/binari-people.js';
 import { portalDepthReset } from '../lib/interior.js';
 import { binariProps } from '../lib/indoor-places.js';
 import * as P from '../lib/binari-plan.js';
+import { drive } from '../lib/binari-drive.js';
+import { boxes } from '../lib/driving.js';
 
 const { at, local, STAIRS, CARRACCI, FIRST, footprint, stairY, canStand, floorAt, LEVEL } = P;
 const { under: U, kiss: K, hall: H_, av: A } = LEVEL;
@@ -44,6 +46,9 @@ export async function add(ctx) {
   solids(geo, at);
   geo.addSurface?.((x, z) => { const [u, d] = local(x, z); for (const p of PLATFORMS) if (u > p.u0 && u < p.u1 && Math.abs(d - p.c) < p.w / 2) return .3; return 0; });
 
+  const cars = drive(ctx, base); for (const [x, d] of cars.columns) P.block(x, d, .8, .8, K);
+  // the map's blocks give way to the trenches of the ramps too
+  unbuild(geo, (x, z) => { const [u, d] = local(x, z), q = P.driveAt(u, d, 7); return !!q && q.s[5]; });
   const T = textures(), signs = new Signs(), zones = {};
   const pause = () => new Promise(r => setTimeout(r, 0));
   const fixed = mesh => { const g = mesh.geometry; g.setAttribute('aGround', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count).fill(4096 + base), 1)); mesh.frustumCulled = false; return mesh; };
@@ -52,12 +57,13 @@ export async function add(ctx) {
   const inMat = (key, map) => { if (key === 'signs') return signMat; let m = made.get(key); if (!m) made.set(key, m = basic({ map, side: THREE.DoubleSide })); return m; };
   for (const [name, maker] of [['under', underpasses], ['kiss', kissAndRide], ['hall', hall], ['av', altaVelocita]]) {
     const g = frame(scene, 'binari-' + name); zones[name] = g;
-    for (const m of maker(T, signs).meshes(inMat)) { fixed(m); m.renderOrder = 814; m.layers.enable(UNDER); g.add(m); }
+    const made = maker(T, signs); if (name === 'kiss') cars.meshes(made);
+    for (const m of made.meshes(inMat)) { fixed(m); m.renderOrder = 814; m.layers.enable(UNDER); g.add(m); }
     g.visible = false; await pause();
   }
   // ---- the platforms
   const up = frame(scene, 'binari-platforms'), lamps = new Map(), glow = new THREE.Color();
-  const [B, L] = build(T, signs);
+  const [B, L] = build(T, signs); cars.surface(B);
   const lambert = (key, map) => { if (key === 'signs') return signMat; return new THREE.MeshLambertMaterial({ map, vertexColors: true, side: THREE.DoubleSide, ...(key === 'glass' ? { transparent: true, opacity: .4, depthWrite: false } : {}) }); };
   for (const m of B.meshes(lambert)) { m.receiveShadow = true; up.add(m); }
   for (const m of L.meshes((key, map) => { const mat = basic({ map, fog: true }); lamps.set(key, mat); return mat; })) up.add(m);
@@ -82,6 +88,7 @@ export async function add(ctx) {
   const maskMat = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, stencilWrite: true, stencilRef: 5, stencilFunc: THREE.AlwaysStencilFunc, stencilZPass: THREE.ReplaceStencilOp, side: THREE.DoubleSide });
   const M = new Bake(T);
   for (const S of mouths) { if (S.indoor) continue; const [u0, u1, d0, d1] = footprint(S); M.floor('m', u0, u1, d0, d1, (S.street ? 0 : S.platform === FIRST ? 0 : .3) + .012, '#000'); }
+  cars.mask(M);
   const mask = new THREE.Group(); up.add(mask);
   for (const m of M.meshes(() => maskMat)) { m.renderOrder = 812.4; mask.add(m); }
   { const I = new Bake(T), f = footprint(P.FROM_HALL); I.floor('m', f[0], f[1], f[2], f[3], .03, '#000'); for (const m of I.meshes(() => maskMat)) { fixed(m); m.renderOrder = 812.4; mask.add(m); } }
@@ -101,7 +108,7 @@ export async function add(ctx) {
   for (const [u, d, w, t] of P.HALL_COUNTERS) for (let i = 0; i < 2; i++) person(u - 1 + i * 2.1, d - t / 2 - .7 - R() * .4, H_, 0, 1);
   for (const [u, d] of [[-100, 130], [-55, 141], [-30, 127], [-126, 148], [-5, 145]]) { person(u, d, H_, 1, .2); person(u + .9, d + .1, H_, -1, -.2); }
   for (let u = -46; u <= -38; u += 2) if (R() < .8) person(u, HALLD1 - 2.1, H_, 0, 1);
-  for (const [u, d, f] of P.TAXIS) if (R() < .22) { const n = d === 128 ? d - 2.6 : d + 2.6; person(u + R(), n, K, R() - .5, d === 128 ? 1 : -1); }
+  for (const [u, d] of P.TAXIS) if (R() < .22) person(u + R(), d - 2.7, K, R() - .5, 1);
   for (const [u, d] of [[-13, 33], [-10.6, 64], [-96, 47], [-98.5, 80], [-176, 12], [-178, 52]]) person(u, d, U, u > -50 ? -1 : 1, 0);
   const crowd = figures(ctx, F, base, at, UNDER);
   scene.traverse(o => { if (o.isLight) o.layers.enable(UNDER); });
@@ -120,15 +127,19 @@ export async function add(ctx) {
 
   // ---- walking below
   let u = 0, d = 0, y = 0, inside = false, far = camera.far, layers = camera.layers.mask, background = scene.background, sky = new THREE.Color(), bob = 0;
-  const surface = () => { camera.layers.mask = layers; scene.background = background; if (camera.far !== far) { camera.far = far; camera.updateProjectionMatrix(); } };
+  let below = false;
+  const surface = () => { if (!below) return; below = false; camera.layers.mask = layers; scene.background = background; if (camera.far !== far) { camera.far = far; camera.updateProjectionMatrix(); } };
+  const near = [], body = { x: 0, z: 0, yaw: 0, hw: .28, hl: .28 }, hit = { d: 0, nx: 0, nz: 0, x: 0, z: 0 };
+  const carAt = (a, b) => { [body.x, body.z] = at(a, b); body.yaw = 0; return y > -9 && y < -.6 && ctx.movers?.near(body.x, body.z, 6, near).some(m => m.ref?.deep && boxes(body, m, hit)); };
   const driver = {
-    kind: 'walk', leave, key: () => {},
+    kind: 'walk', leave, key: code => { if (code === 'KeyE') ctx.traffic?.pickDown(); },
     update(dt, input) {
       const pl = ctx.player, c = Math.cos(input.yaw), s = Math.sin(input.yaw), l = Math.max(1, Math.hypot(input.x, input.y)), v = (input.speed ?? 5.2) * dt / l;
       const mx = (input.x * c - input.y * s) * v, mz = (-input.y * c - input.x * s) * v, du = mx * AXIS_U[0] + mz * AXIS_U[1], dd = mx * AXIS_D[0] + mz * AXIS_D[1];
+      [u, d] = P.settle(u, d, y);
       const steps = Math.max(1, Math.ceil(Math.hypot(du, dd) / .12));
       for (let i = 0; i < steps; i++) { const a = du / steps, b = dd / steps;
-        for (const [p, q] of [[a, b], [a, 0], [0, b]]) if ((p || q) && canStand(u + p, d + q, y)) { u += p; d += q; y = floorAt(u, d, y) ?? y; bob += Math.hypot(p, q) * 2.1; break; } }
+        for (const [p, q] of [[a, b], [a, 0], [0, b]]) if ((p || q) && canStand(u + p, d + q, y) && !carAt(u + p, d + q)) { u += p; d += q; y = floorAt(u, d, y) ?? y; bob += Math.hypot(p, q) * 2.1; break; } }
       // back in the open at the head of a stair
       for (const S of mouths) { const along = S.axis === 'u' ? u : d, across = S.axis === 'u' ? d : u; if (across > S.b0 && across < S.b1 && Math.abs(y - S.y1) < .15 && (along - S.a1) * Math.sign(S.a1 - S.a0) > .5 && (along - S.a1) * Math.sign(S.a1 - S.a0) < 2) return leave(); }
       const [x, z] = at(u, d); pl.speed = Math.hypot(x - pl.x, z - pl.z) / (dt || 1); pl.x = x; pl.z = z; pl.yaw = input.yaw; pl.floor = y; pl.lift = 0;
@@ -137,7 +148,7 @@ export async function add(ctx) {
   };
   function enter(a, b, c) {
     if (ctx.driver || ctx.mode !== 'walk') return false;
-    u = a; d = b; y = c; inside = true; far = camera.far; layers = camera.layers.mask; background = scene.background; ctx.driver = driver; return true;
+    [u, d] = P.settle(a, b, c); y = c; inside = true; ctx.driver = driver; return true;
   }
   function leave() {
     if (!inside) return;
@@ -145,7 +156,12 @@ export async function add(ctx) {
     ctx.placePlayer?.(...at(u, d), ctx.player.yaw);
   }
 
-  let lit = -1;
+  // getting out of a vehicle below the street
+  ctx.below = (x, z) => { const [a, b] = local(x, z), q = P.inKiss(a, b) ? null : P.driveAt(a, b, 2); enter(a, b, q ? P.rampY(q) : K); };
+
+  let lit = -1, shown = false;
+  // vehicles and their riders are seen below the street too, and drawn after the hole in the paving is opened
+  const show = () => { const f = ctx.traffic?.fleet; if (shown || !f) return; shown = true; for (const m of [...f.m.flat(), f.sh, f.beam, f.glow]) { m.layers.enable(UNDER); m.renderOrder = Math.max(m.renderOrder, 815); } ctx.riders?.group.traverse(o => { o.layers.enable(UNDER); if (o.isMesh) o.renderOrder = 815; }); };
   ctx.binari = { base, enter, leave, at, local, figures: F, spots, stairs: STAIRS, get state() { return { inside, u, d, y, live }; }, jump: (a, b, c, yaw) => { if (inside) { u = a; d = b; y = c; return true; } const ok = enter(a, b, c); if (ok && yaw !== undefined) ctx.look?.(yaw, 0); return ok; }, yawFace };
   return dt => {
     const walking = ctx.mode === 'walk', pl = ctx.player, c = camera.position;
@@ -156,16 +172,21 @@ export async function add(ctx) {
       for (const S of mouths) { const along = S.axis === 'u' ? a : b, across = S.axis === 'u' ? b : a, up = Math.sign(S.a1 - S.a0), depth = (S.a1 - along) * up, heading = (S.axis === 'u' ? hu : hd) * -up;
         if (across > S.b0 + .15 && across < S.b1 - .15 && depth > .05 && depth < 1.2 && heading > .3) { enter(a, b, stairY(S, along)); break; } }
     }
-    const under = inside && walking, [lu, ld] = local(c.x, c.z);
+    cars.update(); show();
+    const [lu, ld] = local(c.x, c.z), ride = ctx.driver?.kind !== 'walk' && ctx.traffic?.driving.v?.deep, under = inside && walking || !!ride;
+    if (ride) y = geo.vfloor(ctx.traffic.driving.v, pl.x, pl.z) + H(pl.x, pl.z) - base;
     // eye below the street: the city cannot be seen, draw only the station
     const deep = under && c.y < -.15;
+    if (deep && !below) { below = true; layers = camera.layers.mask; background = scene.background; far = camera.far; }
+    // on a ramp, with the eye still above the street, it is seen through the hole in the paving like any stairwell
+    const ramp = !!P.driveAt(lu, ld, 70)?.s[5] || !!P.driveAt(...local(pl.x, pl.z), 3)?.s[5], whole = under && (deep || !ramp);
     if (deep) { camera.layers.set(UNDER); scene.background = y > -6 ? sky.setRGB(.55, .68, .85).multiplyScalar(1 - .9 * ctx.uniforms.uNight.value) : sky.setRGB(.05, .05, .055); if (camera.far !== 420) { camera.far = 420; camera.updateProjectionMatrix(); } }
-    else if (inside) surface();
-    let near = false; if (!under) for (const S of mouths) { const f = S.f; if (lu > f[0] - 45 && lu < f[1] + 45 && ld > f[2] - 45 && ld < f[3] + 45) { near = true; break; } }
-    mask.visible = !under && near; reset.visible = under || near; reset.material.stencilFunc = under ? THREE.AlwaysStencilFunc : THREE.EqualStencilFunc;
-    zones.under.visible = under ? y > -9.5 : near;
-    zones.kiss.visible = under ? y > -16 && y < -.5 || y > -.5 && Math.abs(d - 165) < 20 : near && Math.abs(ld - 165) < 60 && Math.abs(lu + 40) < 60;
-    zones.hall.visible = under && y < -5; zones.av.visible = under && y < -12;
+    else surface();
+    let near = !whole && ramp; if (!whole) for (const S of mouths) { const f = S.f; if (lu > f[0] - 45 && lu < f[1] + 45 && ld > f[2] - 45 && ld < f[3] + 45) { near = true; break; } }
+    mask.visible = !whole && near; reset.visible = whole || near; reset.material.stencilFunc = whole ? THREE.AlwaysStencilFunc : THREE.EqualStencilFunc;
+    zones.under.visible = whole ? y > -9.5 : near;
+    zones.kiss.visible = whole ? y > -16 && y < -.5 || y > -.5 && Math.abs(d - 150) < 20 : ramp || near && Math.abs(ld - 150) < 60 && Math.abs(lu + 40) < 60;
+    zones.hall.visible = whole && y < -5; zones.av.visible = whole && y < -12;
     up.visible = Math.hypot(Math.max(-430 - lu, 0, lu - 450), Math.max(-30 - ld, 0, ld - 100)) < 900;
     const night = ctx.uniforms.uNight.value; if (night !== lit) { lit = night; lamps.get('plain')?.color.setScalar(.6 + .4 * night); lamps.get('speck')?.color.setScalar(1 - .68 * night); }
     const m = Math.floor((((ctx.time % 24) + 24) % 24) * 60); board.paint(m); boardAV.paint(m);

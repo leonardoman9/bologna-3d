@@ -30,7 +30,7 @@ export async function add(ctx) {
   for (let u = 4; u < S; u += 4) { const v = Math.min(S, u+4); q([v,BED,W0-.02], [u,BED,W0-.02], [u,D(u,-.3),W0-.02], [v,D(v,-.3),W0-.02], STONE, '#b0a595'); }
   const g = K.geometry(); g.deleteAttribute('aAnchor'); g.setAttribute('aGround', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count).fill(4096), 1));      // heights are already real ones
   const M = placeMaterial(ctx.uniforms); M.side = THREE.DoubleSide; const body = new THREE.Mesh(g, M); body.name = 'Ponte Matteotti'; body.renderOrder = -13.5; body.castShadow = body.receiveShadow = true; body.frustumCulled = false; scene.add(body);
-  for (const u of PIERS) for (let i = 0; i < 5; i++) geo.addPost(...at(u, W0+1.6+i*(W1-W0-3.2)/4), .6);
+  // no collision posts for the piers: they stand under the deck, and everything that moves at these x,z is on top of it
   // ---- paving, as on the ramps: porphyry roadway with the tram in the middle, cycle path on the station side, pavements
   ctx.after ||= []; const lay = () => { const line = (w, a = from, b = to) => { const p = []; for (let u = a; u <= b; u += 3) p.push(at(u, w)); return p; }, band = (F, w0, w1, k, o = 0) => F.ribbon(line((w0+w1)/2), (w1-w0)/2, (w1-w0)/2, k, 0, 1, 3);
     const F = new Flat(), E = new Flat(); band(F, W0+.3, W1-.3, 14); band(E, -13, -10.9, 13); band(E, -10.7, -10.45, 16); band(E, 7.0, 7.25, 16); band(E, -10.45, 7.0, 2); 

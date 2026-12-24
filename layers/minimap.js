@@ -93,7 +93,9 @@ export async function add(ctx) {
     // selected points of interest (restaurants, churches, stops, stations...) as small coloured dots
     if (ctx.poi?.active?.size) for (const c of ctx.poi.cats) { if (!ctx.poi.active.has(c.id)) continue;
       const r = (c.icon ? 2.5 : 3.5) * DPR / k; g.fillStyle = c.color || '#a8432a'; g.strokeStyle = '#fffaf1'; g.lineWidth = 1.3 * DPR / k;
-      for (const e of poisFor(c)) for (const q of (c.split && e.parts ? e.parts : [e])) { const dx = q.x - px, dz = q.z - pz; if (dx * dx + dz * dz > (range - 4) ** 2) continue; g.beginPath(); g.arc(q.x, q.z, r, 0, Math.PI * 2); g.fill(); g.stroke(); } }
+      for (const e of poisFor(c)) for (const q of (c.split && e.parts ? e.parts : [e])) { const dx = q.x - px, dz = q.z - pz; if (dx * dx + dz * dz > (range - 4) ** 2) continue; g.beginPath();
+        if (c.always) { const R2 = 6.5 * DPR / k; for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5, m = i % 2 ? R2 * .48 : R2, X = q.x + Math.sin(a) * m, Z = q.z - Math.cos(a) * m; i ? g.lineTo(X, Z) : g.moveTo(X, Z); } g.closePath(); } else g.arc(q.x, q.z, r, 0, Math.PI * 2);
+        g.fill(); g.stroke(); } }
     // street names lie along their street but are never upside down: past the vertical they fade, turn round and come back
     S.frame(2); for (const l of names) {
       const ux = l.dx * c - l.dz * s, uy = l.dx * s + l.dz * c; if (l.flip === null) l.flip = ux < 0; const q = l.flip ? -1 : 1, wrong = ux * q < -.3, spr = S.get(STYLE, l.text); if (!spr) continue;

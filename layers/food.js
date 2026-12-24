@@ -3,6 +3,7 @@ import { foodView } from '../lib/food-view.js';
 export const FOOD = {
   birra: { name: 'Birra artigianale', drink: 1, alc: .16 }, birramedia: { name: 'Birra media', drink: 1, alc: .14 }, spritz: { name: 'Spritz', drink: 1, alc: .18 }, vino: { name: 'Vino della casa', drink: 1, alc: .2 },
   gintonic: { name: 'Gin tonic', drink: 1, alc: .28 }, vodkalemon: { name: 'Vodka lemon', drink: 1, alc: .3 }, caffe: { name: 'Caffè', drink: 1, coffee: 1 }, acqua: { name: 'Acqua', drink: 1, water: 1 },
+  cappuccino: { name: 'Cappuccino', drink: 1, coffee: 1 }, bibita: { name: 'Bibita alla spina', drink: 1, water: 1 }, cornetto: { name: 'Cornetto' }, hamburger: { name: 'Hamburger' }, doppio: { name: 'Doppio hamburger con formaggio' }, patatine: { name: 'Patatine fritte' },
   panino: { name: 'Panino con mortadella' }, piadina: { name: 'Piadina squacquerone e crudo' }, tagliere: { name: 'Tagliere' },
 };
 const AFTER = { caffe: 'Un caffè come si deve: ti senti più sveglio.', acqua: 'Acqua fresca: un po’ ti riprendi.', panino: 'Mortadella, ovviamente. Ottimo.', piadina: 'Finita: ne vorresti già un’altra.', tagliere: 'Tagliere spazzolato.', def: 'Finito.' };
@@ -29,5 +30,5 @@ export async function add(ctx) {
     rows() { const have = Object.keys(FOOD).filter(id => box[id] > 0); return `<h2>Cibo e bevande</h2>` + (have.length ? have.map(id => `<div class="tc-row"><span><b>${FOOD[id].name}</b> × ${box[id]}${part[id] ? ' <small>(iniziato)</small>' : ''}</span><button class="tc-btn" data-food="${id}">${verb(id)}</button></div>`).join('') : '<p class="tc-sub">Niente per ora: compra qualcosa in un bar.</p>'); } };
   T.refreshHud();
   addEventListener('keydown', e => { if (e.code === 'KeyB' && held && !e.metaKey && !e.ctrlKey && !e.altKey && e.target.tagName !== 'INPUT') { e.preventDefault(); if (!e.repeat) bite(); } });
-  return dt => { if (!held) return; const ok = ctx.mode === 'walk' && !ctx.driver; if (!ok) return away(); view.animate(Math.min(dt, .05)); };
+  return dt => { if (!held) return; const ok = ctx.mode === 'walk' && (!ctx.driver || ctx.driver.kind === 'walk'); /* on foot indoors too */ if (!ok) return away(); view.animate(Math.min(dt, .05)); };
 }
