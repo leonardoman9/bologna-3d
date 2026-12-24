@@ -49,7 +49,7 @@ export async function add(ctx) {
   // ---- choosing
   const streets = new Map(), pois = new Map(), used = new Map(), cand = [], lists = new Map();
   const inside = m => V.x > -m && V.x < W + m && V.y > -m && V.y < H + m;
-  const zoneScale = (z, h) => z.kind === 'quartiere' ? Math.min(1.35, .78 + h / 1600) : Math.min(1.2, .85 + h / 2200), iconScale = h => Math.max(.62, Math.min(1, 1.12 - h / 3400));
+  const zoneScale = (z, h) => z.kind === 'quartiere' ? Math.min(1.35, .78 + h / 1600) : Math.min(1.2, .85 + h / 2200), iconScale = h => Math.max(.82, Math.min(1.1, 1.22 - h / 3400));
   const listOf = c => { let q = lists.get(c.id); const now = performance.now(); if (!q || now - q.t > 1000) { let l; try { l = (typeof c.list === 'function' ? c.list() : c.list) || []; } catch { l = []; } if (!q) lists.set(c.id, q = {}); q.t = now; q.l = l; } return q.l; };
   function choosePoi(h) {
     const cats = ctx.poi ? ctx.poi.cats : [], on = ctx.poi?.active, seen = ++frame, k = iconScale(h);
@@ -62,7 +62,7 @@ export async function add(ctx) {
         for (const e of listOf(c)) for (const q of split && e.parts ? e.parts : [e]) {
           const key = c.id + '|' + e.name + '|' + Math.round(q.x) + '|' + Math.round(q.z); let p = pois.get(key);
           if (!V.at(q.x, p ? p.y : ground(q.x, q.z), q.z) || !inside(p ? BAND + 60 : BAND)) continue;
-          if (!p) { p = { key, c, text: e.name, x: q.x, y: ground(q.x, q.z), z: q.z, a: 0, na: 0, on: false, was: false, name: false, icon: c.icon, hw: c.icon ? S.iconR(c.icon) : S.width(e.name, 'pill') / 2 + 15, hh: c.icon ? S.iconR(c.icon) : 13 }; pois.set(key, p); }
+          if (!p) { p = { key, c, text: e.name, x: q.x, y: ground(q.x, q.z), z: q.z, a: 0, na: 0, on: false, was: false, name: false, icon: c.icon, hw: c.icon ? S.iconR(c.icon) : S.width(e.name, 'pill') / 2 + 18, hh: c.icon ? S.iconR(c.icon) : 13 }; pois.set(key, p); }
           p.seen = seen; p.sx = V.x; p.sy = V.y; p.on = false;
           if (p.was && !B.hit(p.sx, c.icon ? p.sy : p.sy - 11, p.hw * (c.icon ? k : 1) - 3, p.hh * (c.icon ? k : 1) - 3)) { p.on = true; shown++; put(p, k); } else if (!p.was) { p.k = Math.hypot(V.x - W/2, V.y - H/2); fresh.push(p); }
         }
@@ -140,7 +140,7 @@ export async function add(ctx) {
   function drawPois(dt, h) {
     const k = iconScale(h);
     for (const p of pois.values()) {
-      if (!V.at(p.x, p.y, p.z)) { p.a = p.na = 0; continue; } const spr = S.get(p.icon || 'pill', p.icon ? '' : p.text, p.c.color); if (!spr) continue; p.a = step(p.a, p.on, dt); p.na = step(p.na, p.on && p.name, dt);
+      if (!V.at(p.x, p.y, p.z)) { p.a = p.na = 0; continue; } const spr = S.get(p.icon || 'pill', p.icon ? '' : p.text, p.c.glyph ? p.c.color + '|' + p.c.glyph : p.c.color); if (!spr) continue; p.a = step(p.a, p.on, dt); p.na = step(p.na, p.on && p.name, dt);
       if (p.a <= 0 || !inside(p.hw + 160)) continue; const x = V.x, y = V.y;
       if (p.na > 0) { const n = S.get('name', p.text, p.c.ink || p.c.color); if (n) stamp(n, x + p.hw * k + 5, y, 1, 0, 1, smooth(Math.min(p.a, p.na))); }
       stamp(spr, x, y, 1, 0, p.icon ? k : 1, smooth(p.a));

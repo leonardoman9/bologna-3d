@@ -20,7 +20,8 @@ function atlas() {
 
 export async function add(ctx) {
   const pos = [], nor = [], uv = [], idx = [], CH = Math.max(SIZE, ROWS * H);
-  VENUES.forEach(([, , x, z, ox, oz, w, y], i) => {
+  VENUES.forEach(([name, , x, z, ox, oz, w, y], i) => {
+    if (name === 'Gelateria Giannino') return;      // the real shop front of layers/giannino.js (the row stays: named() keeps generic boards off it)
     const rx = oz, rz = -ox, hw = w / 2, hh = .25, x0 = (i % COLS) * W / SIZE, x1 = x0 + W / SIZE, v1 = 1 - Math.floor(i / COLS) * H / CH, v0 = v1 - H / CH;      // r: to the reader's right
     const P = (u, h, d) => [x + rx * u + ox * d, y + h, z + rz * u + oz * d];
     const face = (q, n, t) => { const k = pos.length / 3; q.forEach((p, m) => { pos.push(...p); nor.push(...n); uv.push(...t[m]); }); idx.push(k, k + 1, k + 2, k, k + 2, k + 3); };
