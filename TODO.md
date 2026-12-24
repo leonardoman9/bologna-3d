@@ -5,9 +5,9 @@ Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/b
 ## Porta Europa, l’edificio-ponte su via Stalingrado (clone r2-portaeuropa, da testare)
 
 - [~] **«In via Stalingrado c’è un ponte di Bologna Fiere, o di CUBO… fallo uguale»**: era Porta Europa (piazza Sergio Vieira de Mello). Via Stalingrado ora passa sotto a livello strada (auto nei due sensi, traffico, pedoni); sopra, la piazza rialzata con i giardini e quattro scale, il portale con ponte degli uffici e passerella vetrata, il padiglione curvo a sud, le ali con la griglia rossa, le torri in pietra, l’insegna storpiata «Unibol GRUBBO» e due sale «CUBBO» visitabili (reception, opere, mediateca con posti a sedere). Sulla mappa è evidenziato.
-  Da controllare a mano: quote e proporzioni (stimate da foto), fps sul posto, pioggia sotto la piazza.
+  Da controllare a mano: quote e proporzioni (stimate da foto), fps sul posto, passaggio dei bus di linea sotto la piazza.
   Dopo una ricostruzione dei dati: `node tools/patch-portaeuropa.mjs data`.
-  File: `layers/portaeuropa.js`, `lib/portaeuropa-plan.js`, `lib/portaeuropa-kit.js`, `tools/patch-portaeuropa.mjs`, `lib/roadgraph.js`, `layers/people.js`, `main.js`, `data/t/1_-2.json`, `data/t/1_-3.json`, `data/props/1_-2.json`, `data/props/1_-3.json`, `data/far.json`, `data/lamps.json`.
+  File: `layers/portaeuropa.js`, `lib/portaeuropa-plan.js`, `lib/portaeuropa-kit.js`, `tools/patch-portaeuropa.mjs`, `lib/roadgraph.js`, `layers/people.js`, `main.js`, `data/t/1_-2.json`, `data/t/1_-3.json`, `data/props/1_-2.json`, `data/props/1_-3.json`, `data/far.json`, `data/lamps.json`, `lib/weather-surface.js` (coperture non-edificio: `ctx.roofs`), `README.md`.
 
 ## Galleria Accursio (clone r2-accursio, da testare)
 
