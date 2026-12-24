@@ -64,6 +64,7 @@ export async function add(ctx) {
         <p><b>Motore</b> Three.js (MIT, © three.js authors) · Rapier 3D (Apache 2.0, © Dimforge) · GLTFLoader, SkeletonUtils e BufferGeometryUtils (Three.js, MIT).</p>
         <p><b>Piccioni 3D</b>: "Pigeon" by <a href="https://vinish.dev/free-3d-models/" target="_blank" rel="noopener">vinish.dev</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> — <a href="https://vinish.dev/free-3d-models/birds#pigeon" target="_blank" rel="noopener">sorgente</a>. Modificato: ridotto/riscalato per il gioco, LOD.</p>
         <p><b>Animazioni per rialzarsi</b>: CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu), conversione BVH di B. Hahne; finanziamento NSF EIA-0196217.</p>
+        <p><b>Bici elettrica</b>: “Cargo bike drive turn clean-constant” di Eelke, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> (tagliata e amplificata), freesound.org/s/523605.</p>
         <p><b>Suoni</b>: campioni da freesound.org (CC0), autori elencati in <a href="sounds/CREDITS.txt" target="_blank" rel="noopener">sounds/CREDITS.txt</a> (pugni e urti: dylanperitz, Kinoton, newagesoup, bellick, itinerantmonk108 e altri, CC0); brani techno/house CC0 per il set di Scaravilli; canto gregoriano di pubblico dominio (Internet Archive).</p>
         <p><b>Altri crediti</b>: <a href="CREDITS.md" target="_blank" rel="noopener">CREDITS.md</a> · <a href="README.md" target="_blank" rel="noopener">README.md</a>.</p>
       </div>
@@ -382,7 +383,7 @@ export async function add(ctx) {
       if (e.code === 'Space' && ctx.mode === 'walk' && (phoneLook || e.target.tagName !== 'BUTTON') && lift === 0 && !ctx.driver?.seated) rise = 4.9 * (ctx.high?.jump ?? 1) * (ctx.carry?.jump ?? 1);
       if (ctx.carry?.key(e.code)) { e.preventDefault(); return; }      // something in one's hands, or looked at to be picked up
       if (!ctx.driver) { const hit = acts.find(a => String(a.key || 'e').toLowerCase() === e.code.replace(/^Key/, '').toLowerCase()); if (hit) { hit.run(); e.preventDefault(); return; } }
-      if (e.code === 'KeyQ' && onFoot()) { punch(); return; }
+      if (e.code === 'KeyQ' && afoot()) { punch(); return; }
       if (ctx.driver) { if (/^(Shift|Space|KeyE|KeyC)/.test(e.code)) ctx.driver.key?.(e.code); return; }
       if (e.code === 'KeyF') { toggleMap(); return; } if (e.code === 'Enter' && pin && e.target.tagName !== 'BUTTON') startAt(pin.x, pin.z); const n = /^Digit([1-4])$/.exec(e.code); if (n) { ctx.goTo(n[1] - 1, 'walk'); lock(); } }
     if (e.code.startsWith('Arrow')) e.preventDefault(); });

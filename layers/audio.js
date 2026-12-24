@@ -4,7 +4,7 @@
 import { engineBank, TWO } from '../lib/engine-two.js';
 import { createPropAudio } from '../lib/prop-audio.js';
 const FILES = {
-  hornCar: 'horn-car.mp3', hornCar2: 'horn-car2.mp3', hornBus: 'horn-bus.mp3', hornTram: 'horn-tram.mp3', bell: 'bell-bike.mp3',
+  hornCar: 'horn-car.mp3', hornCar2: 'horn-car2.mp3', hornBus: 'horn-bus.mp3', hornTram: 'horn-tram.mp3', bell: 'bell-bike.mp3', ebikeMotor: 'ebike-motor.mp3',
   crowd1: 'crowd-1.mp3', crowd2: 'crowd-2.mp3',
   engineCar1: 'engine-car-1.mp3', engineCar2: 'engine-car-2.mp3', engineMoto: 'engine-moto.mp3', scooterIdle: 'scooter-idle.mp3', scooterRide: 'scooter-ride.mp3', motoRide: 'moto-ride.mp3', engineBus: 'engine-bus.mp3', tramRun: 'tram-run.mp3',
   crash1: 'crash-1.mp3', crash2: 'crash-2.mp3', glass: 'glass.mp3', steps: 'steps.mp3', door: 'door.mp3', wood: 'wood.mp3',
@@ -267,17 +267,18 @@ export async function add(ctx) {
     smooth(v.pan.pan, listen(q.m.x, q.m.z).pan, ac, .12);
   }
   function stopTwo(v) { v.two?.stop(); v.two = null; }
-  // The electric bicycle: the thin whine of its hub motor, rising with speed; silent standing still or with a flat battery
+  // The electric bicycle: a recording of one under way (hub motor, chain, tyres), looped; faster and louder with speed,
+  // silent standing still or with a flat battery
   const electric = m => (m.ref === 'player' ? m.veh : m.ref)?.t?.n === 'ebike' && (m.ref === 'player' ? m.veh : m.ref).battery !== 0;
   function motor(v, q) {
     if (!v.motor) {
-      if (!q) return;
-      const gain = ac.createGain(), tone = ac.createBiquadFilter(), oscs = [['triangle', 1, 1], ['sine', 2.01, .45], ['sawtooth', .5, .12]].map(([type, k, level]) => { const o = ac.createOscillator(), g = ac.createGain(); o.type = type; g.gain.value = level; o.connect(g).connect(tone); o.start(); return [o, k]; });
-      gain.gain.value = 0; tone.type = 'lowpass'; tone.frequency.value = 2600; tone.connect(gain).connect(v.pan); v.motor = { gain, oscs };
+      if (!q || !buffers.ebikeMotor) return;
+      const src = ac.createBufferSource(), gain = ac.createGain(); src.buffer = buffers.ebikeMotor; src.loop = true; src.loopStart = .1; src.loopEnd = src.buffer.duration - .1;
+      gain.gain.value = 0; src.connect(gain).connect(v.pan); src.start(0, .1 + Math.random() * 5); v.motor = { src, gain };
     }
     const sp = q ? q.speed : 0;
-    for (const [o, k] of v.motor.oscs) smooth(o.frequency, (190 + sp * 62) * k, ac, .09);
-    smooth(v.motor.gain.gain, q ? .16 * clamp((sp - .4) / 2.5, 0, 1) / (1 + (q.distance / 8) ** 2) : 0, ac, .12);
+    smooth(v.motor.src.playbackRate, clamp(.7 + sp * .07, .7, 1.45), ac, .2);
+    smooth(v.motor.gain.gain, q ? .8 * clamp((sp - .4) / 2.5, 0, 1) / (1 + (q.distance / 8) ** 2) : 0, ac, .12);
   }
   function refresh() {
     if (!init || !ac) return;

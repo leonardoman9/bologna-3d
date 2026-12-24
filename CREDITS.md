@@ -17,3 +17,4 @@
 - **Rapier 3D**: Apache 2.0, © Dimforge.
 - **Suoni e musica**: vedi `sounds/CREDITS.txt`.
 - **Pugni** (`sounds/hit-*.mp3`: aria, corpo, mattoni/intonaco, pietra, legno, metallo, carrozzeria, vetro, plastica, albero, terra): registrazioni CC0 da freesound.org, tagliate e portate allo stesso volume; autori e link in `sounds/CREDITS.txt`.
+- **Bici elettrica** (`sounds/ebike-motor.mp3`): “Cargo bike drive turn clean-constant” di Eelke, CC BY 4.0, https://freesound.org/s/523605/ (tagliata e amplificata). **Piccioni** (`sounds/pigeon-*.mp3`): CC0, freesound.org, autori in `sounds/CREDITS.txt`.
