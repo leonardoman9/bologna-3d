@@ -127,7 +127,7 @@ export async function add(ctx) {
   };
 
   // ---- walking below
-  let u = 0, d = 0, y = 0, inside = false, far = camera.far, layers = camera.layers.mask, background = scene.background, sky = new THREE.Color(), bob = 0;
+  let ey = 0, was = 1, u = 0, d = 0, y = 0, inside = false, far = camera.far, layers = camera.layers.mask, background = scene.background, sky = new THREE.Color(), bob = 0;
   let below = false;
   const surface = () => { if (!below) return; below = false; camera.layers.mask = layers; scene.background = background; if (camera.far !== far) { camera.far = far; camera.updateProjectionMatrix(); } };
   const near = [], body = { x: 0, z: 0, yaw: 0, hw: .28, hl: .28 }, hit = { d: 0, nx: 0, nz: 0, x: 0, z: 0 };
@@ -141,10 +141,13 @@ export async function add(ctx) {
       const steps = Math.max(1, Math.ceil(Math.hypot(du, dd) / .12));
       for (let i = 0; i < steps; i++) { const a = du / steps, b = dd / steps;
         for (const [p, q] of [[a, b], [a, 0], [0, b]]) if ((p || q) && canStand(u + p, d + q, y) && !carAt(u + p, d + q)) { u += p; d += q; y = floorAt(u, d, y) ?? y; bob += Math.hypot(p, q) * 2.1; break; } }
+      // back in the open at the head of a vehicle ramp
+      { const q = P.driveAt(u, d); if (q && q.s[5] && q.t < .006 && q.t < was) return leave(); was = q ? q.t : 1; }
       // back in the open at the head of a stair
       for (const S of mouths) { const along = S.axis === 'u' ? u : d, across = S.axis === 'u' ? d : u; if (across > S.b0 && across < S.b1 && Math.abs(y - S.y1) < .15 && (along - S.a1) * Math.sign(S.a1 - S.a0) > .5 && (along - S.a1) * Math.sign(S.a1 - S.a0) < 2) return leave(); }
       const [x, z] = at(u, d); pl.speed = Math.hypot(x - pl.x, z - pl.z) / (dt || 1); pl.x = x; pl.z = z; pl.yaw = input.yaw; pl.floor = y; pl.lift = 0;
-      camera.position.set(x, base - H(x, z) + y + EYE + Math.sin(bob) * .025, z); camera.rotation.set(input.pitch, input.yaw, 0, 'YXZ');
+      ey = Math.abs(y - ey) > 2 ? y : ey + (y - ey) * Math.min(1, dt * 12);      // the step off a platform is eased
+      camera.position.set(x, base - H(x, z) + ey + EYE + Math.sin(bob) * .025, z); camera.rotation.set(input.pitch, input.yaw, 0, 'YXZ');
     },
   };
   function enter(a, b, c) {
@@ -173,6 +176,12 @@ export async function add(ctx) {
       for (const S of mouths) { const along = S.axis === 'u' ? a : b, across = S.axis === 'u' ? b : a, up = Math.sign(S.a1 - S.a0), depth = (S.a1 - along) * up, heading = (S.axis === 'u' ? hu : hd) * -up;
         if (across > S.b0 + .15 && across < S.b1 - .15 && depth > .05 && depth < 1.2 && heading > .3) { enter(a, b, stairY(S, along)); break; } }
     }
+    // and walking down a ramp's mouth, the way the cars go
+    if (!inside && walking && !ctx.driver && pl.lift < .2 && pl.speed > .3) {
+      const [a, b] = local(pl.x, pl.z), q = P.driveAt(a, b, -.5);
+      if (q && q.s[5] && q.t > .004 && q.t < .09) { const hx = -Math.sin(pl.yaw) * .8, hz = -Math.cos(pl.yaw) * .8, n = P.driveAt(...local(pl.x + hx, pl.z + hz));
+        if (n && n.t > q.t) { was = q.t; enter(a, b, P.rampY(q)); } }
+    }
     cars.update(); show();
     const [lu, ld] = local(c.x, c.z), ride = !['walk', 'seat'].includes(ctx.driver?.kind) && ctx.traffic?.driving.v?.deep, under = inside && walking || !!ride;
     if (ride) y = geo.vfloor(ctx.traffic.driving.v, pl.x, pl.z) + H(pl.x, pl.z) - base;
@@ -186,7 +195,7 @@ export async function add(ctx) {
     let near = !whole && ramp; if (!whole) for (const S of mouths) { const f = S.f; if (lu > f[0] - 45 && lu < f[1] + 45 && ld > f[2] - 45 && ld < f[3] + 45) { near = true; break; } }
     mask.visible = !whole && near; reset.visible = whole || near; reset.material.stencilFunc = whole ? THREE.AlwaysStencilFunc : THREE.EqualStencilFunc;
     zones.under.visible = whole ? y > -9.5 : near;
-    zones.kiss.visible = whole ? y > -16 && y < -.5 || y > -.5 && Math.abs(d - 150) < 20 : ramp || near && Math.abs(ld - 150) < 60 && Math.abs(lu + 40) < 60;
+    zones.kiss.visible = whole ? y > -16 && y < -.5 || y > -.5 && (Math.abs(d - 150) < 20 || !!P.driveAt(lu, ld, 6)) : ramp || near && Math.abs(ld - 150) < 60 && Math.abs(lu + 40) < 60;
     zones.hall.visible = whole && y < -5; zones.av.visible = whole && y < -12;
     up.visible = Math.hypot(Math.max(-430 - lu, 0, lu - 450), Math.max(-30 - ld, 0, ld - 100)) < 900;
     const night = ctx.uniforms.uNight.value; if (night !== lit) { lit = night; lamps.get('plain')?.color.setScalar(.6 + .4 * night); lamps.get('speck')?.color.setScalar(1 - .68 * night); }
