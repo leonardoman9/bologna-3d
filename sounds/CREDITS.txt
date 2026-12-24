@@ -367,11 +367,9 @@ pop-2.mp3: "S012_Engine_Backfire_Mono.wav" by Pól (CC0)  https://freesound.org/
 pop-3.mp3: "BACKFIRE.ogg" by CeebFrack (CC0)  https://freesound.org/s/105351/
 pop-4.mp3: "Sadiquecat MKE600 - exhausted - ahh common" by Sadiquecat (CC0)  https://freesound.org/s/818221/
 pop-5.mp3: "S41-25 Car backfires; reverberant.wav" by craigsmith (CC0)  https://freesound.org/s/675723/
-rain-1.mp3: "Rain City Street Cars Masted 200605_0000_01.wav" by szegvari (CC0)  https://freesound.org/s/521245/
-rain-2.mp3: "Rain City Street Cars Mastered 200605_0001_01.wav" by szegvari (CC0)  https://freesound.org/s/521244/
-rain-3.mp3: "Light rain on street.wav" by BonnyOrbit (CC0)  https://freesound.org/s/380651/
-rain-4.mp3: "LightRain_Urban.mp3" by Andron827 (CC0)  https://freesound.org/s/142936/
-rain-5.mp3: "Street Wind City Cars Peoples Rain Mastered" by szegvari (CC0)  https://freesound.org/s/520541/
+rain-1.mp3: "SuburbRain_OutdoorLoop.wav" by PhilllChabbb (CC0)  https://freesound.org/s/238431/
+rain-2.mp3: "Slowly Raining Loop" by unfa (CC0)  https://freesound.org/s/177479/
+rain-3.mp3: "Soft Rain Loop" by _lynks (CC0)  https://freesound.org/s/595717/
 rain-roof-1.mp3: "Rain on the roof of car inside 5" by Cinetony (CC0)  https://freesound.org/s/672703/
 rain-roof-2.mp3: "Hard Rain on Car Roof.wav" by eRobb4 (CC0)  https://freesound.org/s/344460/
 rain-roof-3.mp3: "Ambiance_Rain_Inside_Car_Close_Roof_Loop_Stereo.wav" by Nox_Sound (CC0)  https://freesound.org/s/535870/
