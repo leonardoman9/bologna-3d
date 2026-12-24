@@ -165,7 +165,7 @@ export async function add(ctx) {
   ctx.binari = { base, enter, leave, at, local, figures: F, spots, stairs: STAIRS, get state() { return { inside, u, d, y, live }; }, jump: (a, b, c, yaw) => { if (inside) { u = a; d = b; y = c; return true; } const ok = enter(a, b, c); if (ok && yaw !== undefined) ctx.look?.(yaw, 0); return ok; }, yawFace };
   return dt => {
     const walking = ctx.mode === 'walk', pl = ctx.player, c = camera.position;
-    if (inside && ctx.driver !== driver) { inside = false; surface(); }
+    if (inside && ctx.driver !== driver && ctx.driver?.kind !== 'seat') { inside = false; surface(); }      // sitting down in a train is still being there
     // walking into the mouth of a stair takes you down
     if (!inside && walking && !ctx.driver && pl.lift < .2 && pl.speed > .3) {
       const [a, b] = local(pl.x, pl.z), hu = -Math.sin(pl.yaw) * AXIS_U[0] - Math.cos(pl.yaw) * AXIS_U[1], hd = -Math.sin(pl.yaw) * AXIS_D[0] - Math.cos(pl.yaw) * AXIS_D[1];
@@ -173,7 +173,7 @@ export async function add(ctx) {
         if (across > S.b0 + .15 && across < S.b1 - .15 && depth > .05 && depth < 1.2 && heading > .3) { enter(a, b, stairY(S, along)); break; } }
     }
     cars.update(); show();
-    const [lu, ld] = local(c.x, c.z), ride = ctx.driver?.kind !== 'walk' && ctx.traffic?.driving.v?.deep, under = inside && walking || !!ride;
+    const [lu, ld] = local(c.x, c.z), ride = !['walk', 'seat'].includes(ctx.driver?.kind) && ctx.traffic?.driving.v?.deep, under = inside && walking || !!ride;
     if (ride) y = geo.vfloor(ctx.traffic.driving.v, pl.x, pl.z) + H(pl.x, pl.z) - base;
     // eye below the street: the city cannot be seen, draw only the station
     const deep = under && c.y < -.15;
