@@ -96,3 +96,5 @@ rave-bouncer.mp3: "Bouncer" by Of Far Different Nature  https://opengameart.org/
 rave-hyperpulse.mp3: "Hyperpulse generator" by oglsdl  https://opengameart.org/content/hyperpulse-generator
 
 Weather (lib/weather-audio.js): rain, wind and thunder are synthesised in the browser from random noise; no recordings are used.
+
+Street musicians of Piazza Maggiore (lib/busker-music.js): a waltz for accordion, a rumba for guitar and cajón and an air for violin, written for this project and synthesised in the browser; no recordings are used.
