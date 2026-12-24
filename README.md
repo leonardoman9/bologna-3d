@@ -164,6 +164,7 @@ Alcuni dati richiedono patch idempotenti dopo la ricostruzione (servono a toglie
 
 ```sh
 node tools/patch-montagnola.mjs data
+node tools/patch-galliera.mjs data
 node tools/patch-scaravilli.mjs
 node tools/patch-cuore.mjs
 node tools/patch-scuderia.mjs   # portico reale delle Scuderie Bentivoglio (La Scuderia)

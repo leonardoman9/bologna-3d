@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { local } from '../lib/bridge-plan.js';
+import { local as span, BRIDGE as SPAN } from '../lib/stalingrado-plan.js';
 import { propData } from '../lib/props-data.js';
 import { Paint, paintMaterial, TYPE } from '../lib/props-paint.js';
 import { SUB } from '../lib/tiles.js';
@@ -14,7 +15,10 @@ const STEP = 12, NEAR_CUT = () => 14, LAND_CUT = z => z > 300 ? 130 : 900;
 const cut = (line, step = STEP) => { const q = [line[0]]; for (let i = 1; i < line.length; i++) { const a = line[i-1], b = line[i], n = Math.ceil(Math.hypot(b[0]-a[0], b[1]-a[1]) / step); for (let j = 1; j < n; j++) q.push([a[0]+(b[0]-a[0])*j/n, a[1]+(b[1]-a[1])*j/n]); q.push(b); } return q; };
 // What lies on the Matteotti bridge is not painted on the tracks below it
 const onBridge = ([x, z]) => { const [u, w] = local(x, z); return u > 52 && u < 166 && Math.abs(w) < 14; };
-function offBridge(p) { if (!p.some((q, i) => i && (onBridge(q) || onBridge(p[i-1]) || onBridge([(q[0]+p[i-1][0])/2, (q[1]+p[i-1][1])/2])))) return [p]; const out = []; let run = []; for (const q of cut(p, 3)) { if (onBridge(q)) { if (run.length > 1) out.push(run); run = []; } else run.push(q); } if (run.length > 1) out.push(run); return out; }
+function offDeck(p) { if (!p.some((q, i) => i && (onBridge(q) || onBridge(p[i-1]) || onBridge([(q[0]+p[i-1][0])/2, (q[1]+p[i-1][1])/2])))) return [p]; const out = []; let run = []; for (const q of cut(p, 3)) { if (onBridge(q)) { if (run.length > 1) out.push(run); run = []; } else run.push(q); } if (run.length > 1) out.push(run); return out; }
+// Nor is the road of the Stalingrado bridge painted under its open span; what crosses it there stays
+const onSpan = (a, b) => { const [u, w] = span((a[0]+b[0])/2, (a[1]+b[1])/2), [u0, w0] = span(...a), [u1, w1] = span(...b); return u > SPAN.open[0] - 1 && u < SPAN.open[1] + 1 && Math.abs(w) < 9 && Math.abs(u1-u0) > 2*Math.abs(w1-w0); };
+function offBridge(p) { return offDeck(p).flatMap(l => { const c = cut(l, 3); if (!c.some((q, i) => i && onSpan(c[i-1], q))) return [l]; const out = []; let run = [c[0]]; for (let i = 1; i < c.length; i++) { if (onSpan(c[i-1], c[i])) { if (run.length > 1) out.push(run); run = [c[i]]; } else run.push(c[i]); } if (run.length > 1) out.push(run); return out; }); }
 export class Flat {                                 // collects flat shapes at y = 0; uv = metres along, across, half width (0: use the map's own axes)
   constructor() { this.pos = []; this.kind = []; this.uv = []; this.idx = []; }
   v(x, z, k, a = 0, b = 0, w = 0) { this.pos.push(x, 0, z); this.kind.push(k); this.uv.push(a, b, w); return this.kind.length - 1; }
