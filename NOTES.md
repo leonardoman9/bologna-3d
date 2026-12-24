@@ -34,8 +34,8 @@ After every city rebuild also run `node --max-old-space-size=6000 tools/build-tr
 - Modelled from published photos and the Cineteca's floor plan; room sizes are estimates, and foyer, bar and stairs are rearranged along a straight route.
 
 ## Facade breaches
-- `layers/breach.js` (events, collision walls, debris), `lib/breach-wall.js` (the deformable panel), `lib/breach-room.js` (room and furniture). Listens to `'crash'` with a `wall`; the first blow of 4000 kg m/s or more cuts that stretch (up to 7.2 m x 4.75 m) out of the merged facade meshes (index triangles made degenerate, the rest of each triangle redrawn) and redraws it as a half-brick lattice carrying the same attributes, so the facade shader paints it as before.
-- Damage accumulates per lattice cell and vertex for the whole session: dents (<= 27 cm), fallen plaster, cracks, scrapes, then bricks come out (painted glass first). Cells that lose their support fall. A run of open columns >= 82 cm from shin to head height splits the collision walls and registers the room in `geo.holes` (so `geo.inBuilding` answers no there).
+- `layers/breach.js` (events, collision walls, debris, dust), `lib/breach-wall.js` (the deformable panel), `lib/breach-room.js` (room and furniture). Listens to `'crash'` with a `wall`; the first blow of 4000 kg m/s or more cuts that stretch (up to 7.2 m x 7 m) out of the merged facade meshes (index triangles made degenerate, the rest of each triangle redrawn) and redraws it as a half-brick lattice carrying the same attributes, so the facade shader paints it as before. The first blow is spread over three frames: swap, room, strike; a redraw over two: panel, then thickness/cracks/heap.
+- Damage accumulates for the whole session: dents and an outward ring, plates displaced between radiating cracks, plaster off with a real edge, single wythes and bricks out (painted glass first). Cells that lose their support fall; over an opening wider than 2 m an arch of masonry comes down up to the floor slab (upper floors never collapse). The slab, broken joists, a piece of the room upstairs, twisted windows and shutters, and the rubble heaps are all in the panel's `core` mesh. A run of open columns >= 82 cm from shin to head height splits the collision walls and registers the room in `geo.holes` (so `geo.inBuilding` answers no there). The heaps (at most 50 cm high) are solid as a mound: `geo.floor` and `geo.vfloor` include them, wheels are dragged and jolted, loose things rest on a convex hull.
 - A tile or portico cell that is rebuilt is cut again (each new facade mesh once); the panel is hidden when its tile is not detailed.
 - Only `house`/`plain` buildings that are not named, palaces, landmarks, porticoes of the Scuderie, walls with graffiti, rooms of other layers or listed places (`KEEP`, station). At most 24 breaches (no recycling) and 170 rubble bodies.
 
@@ -44,3 +44,13 @@ After every city rebuild also run `node --max-old-space-size=6000 tools/build-tr
 - Courtyard 0.75 m above the square (steps outside the gate and into the west arm); the stair is walkable to its top landing; the upper loggia and the halls are not.
 - Also covers the four arms of the Voltone del Podestà (the Podestà's south passage is widened there) and the Torre dei Lambertini.
 - Heights are estimated from photographs; plan positions of stair, well, chapel and gate are placed by eye on the OSM footprint; inscriptions are our own wording.
+
+## Torre degli Asinelli
+- `lib/asinelli-plan.js` is the single source for plan and walking (floors, flights, barriers, headroom), in the tower's own frame; `lib/asinelli-model.js` builds the meshes from the same numbers, then leans and turns them; `layers/asinelli.js` drives the walker (`ctx.driver`), from the arches of the rocchetta's south front to the summit at 89 m.
+- While `ctx.viewHigh` (height above 12 m in the tower) detail, shadows, haze and the listed places reach further.
+- Published: 97.2 m, lean about 1.3° west, 498 steps, spiral then 42 flights, floors at 35, 54.5, 69, 83 m (Bologna Welcome emergency plan). Room sizes, openings and summit details are estimated from photographs. The real tower is closed to visitors since autumn 2023.
+
+## Breakable trees and portico supports
+- Collision circles carry `post.tree` / `post.col` (`lib/geo.js`); driven, loose and bus collisions ask `ctx.breakables.hit()` (`lib/breakable.js`) before bouncing.
+- `layers/felling.js`: thresholds are momentum against trunk radius. A broken tree is zeroed in the three instanced versions (`ctx.trees.hide`) and redrawn from its parts.
+- `layers/colonne.js`: `lib/portico.js` records in `B.parts` the vertex runs of every bay and support of a detailed cell; breaking collapses them in place, so intact porticoes are unchanged. `ctx.onFine` re-applies it when a cell is rebuilt. Only the arch and vault of one bay fall.

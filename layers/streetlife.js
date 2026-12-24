@@ -8,6 +8,7 @@ import { Pieces } from '../lib/debris-pieces.js';
 import { getTracks } from '../lib/tracks.js';
 import { collide, tear, contact, motion, boxInertia } from '../lib/impact.js';
 import { clear } from '../lib/unstick.js';
+import { materialFor } from '../lib/prop-audio.js';
 // Street furniture. Positions come from data/props; only what is near the player exists as instances, one draw call per model.
 // type: [mass kg, momentum in kg m/s that breaks it loose, distance it is drawn from, most at once, posts that stop people [x, z, r]...]
 // Things without posts are light: people push through them and they fall over.
@@ -67,6 +68,7 @@ export async function add(ctx) {
   function write(M, i, o) {
     const e = M.mesh.instanceMatrix.array, j = i*16; if (o.m) e.set(o.m, j); else { const sy = o.type === 'pool' ? 1 : o.s; e[j] = o.cos; e[j+1] = 0; e[j+2] = -o.sin; e[j+3] = 0; e[j+4] = 0; e[j+5] = sy; e[j+6] = 0; e[j+7] = 0; e[j+8] = o.sin; e[j+9] = 0; e[j+10] = o.cos; e[j+11] = 0; e[j+12] = o.x; e[j+13] = 0; e[j+14] = o.z; e[j+15] = 1; }
     const a = M.iv.array, k = i*4, c = o.tint; if (c) { a[k] = c.r; a[k+1] = c.g; a[k+2] = c.b; } else if (M.mass === 0) { a[k] = .85+hash(o.z, o.x)*.4; a[k+1] = o.v; a[k+2] = hash(o.x, o.z); } else a[k] = a[k+1] = a[k+2] = 1; a[k+3] = o.open < 1 ? -o.open : o.v;
+    if (o.burnt) { if (M.mass === 0) { a[k] = .14; for (const q of [0, 1, 2, 4, 5, 6, 8, 9, 10]) e[j+q] *= .68; } else a[k] = -1; }      // charred: a bush shrinks and blackens, anything else is told by a negative red
   }
   function flush(M) { let n = 0; M.slots ||= []; M.slots.length = 0; for (const o of M.list) if (o.state < 3 && o.state !== 1 && n < M.cap) { M.slots[n] = o; write(M, n++, o); } M.n = n; for (const o of M.list) if (o.state === 1 && n < M.cap) { write(M, n, o); M.slots[n] = o; o.slot = n++; } M.mesh.count = n; M.mesh.visible = n > 0; M.full = true; M.mesh.instanceMatrix.clearUpdateRanges(); M.mesh.instanceMatrix.needsUpdate = M.iv.needsUpdate = true; }
   // a bicycle that the data puts into a wall is left out, rather than shown half inside it
@@ -100,8 +102,9 @@ export async function add(ctx) {
     sign: [[0, .6, .03, .07, 1.2, .07, .35, STEEL], [0, 1.66, .03, .07, .88, .07, .25, STEEL], [0, 2.4, 0, .6, .58, .04, .4, BLUE]] };
   function shatter(o, vx, vz) {
     const parts = PARTS[o.type], cos = Math.cos(o.yaw), sin = Math.sin(o.yaw); if (!parts) return;
+    const mat = materialFor(o.type, o.M?.key);
     for (const [x, y, z, w, h, d, m, tint] of parts) { const R = Math.random, X = o.x+x*cos+z*sin, Z = o.z-x*sin+z*cos, k = .85+R()*.3; if (geo.inBuilding(X, Z) || ctx.physics?.crossed(o.x, o.z, X, Z, y)) continue;
-      bits.add(X, y+.01, Z, o.yaw, w, h, d, Math.max(.15, m*o.M.mass), tint || o.tint || WOOD, vx*k+(R()-.5)*1.6, 1+R()*2.2, vz*k+(R()-.5)*1.6); }      // on average the velocity of the whole
+      bits.add(X, y+.01, Z, o.yaw, w, h, d, Math.max(.15, m*o.M.mass), tint || o.tint || WOOD, vx*k+(R()-.5)*1.6, 1+R()*2.2, vz*k+(R()-.5)*1.6, mat); }      // on average the velocity of the whole
   }
   // ---- whatever is in flight (ours, or any body of the shared world) meets the things still standing: they become bodies just before the contact
   function wake(o, incoming) {
@@ -135,7 +138,7 @@ export async function add(ctx) {
   // energy out of the blow. Returns false if it stays where it is.
   function ram(o, v, m) {
     if (o.state >= 3 || o.hold >= INF || o.state === 1 && !o.armed || !o.M.mass) return false;
-    const c = motion(v, m), C = contact(v, o.x, o.z), H = o.M.box.max.y*o.s, r = Math.min(o.M.r*o.s, .5), vn = c.x*C.nx + c.z*C.nz; if (vn <= 0 || v.t.mass*vn < o.hold) return false;
+    const c = motion(v, m), C = contact(v, o.x, o.z), H = o.M.box.max.y*o.s, r = Math.min(o.M.r*o.s, .5), vn = c.x*C.nx + c.z*C.nz; if (vn <= 0 || v.t.mass*vn < o.hold || v.air > 0 && v.air + .12 > H) return false;
     const mass = o.M.mass, B = o.M.box, hx = (B.max.x-B.min.x)/2, hy = (B.max.y-B.min.y)/2, hz = (B.max.z-B.min.z)/2, I = boxInertia(mass, hx, hy, hz);
     if (o.posts || o.hold > 100) tear(v, m, C.nx, C.nz, C.px, C.pz, o.hold*1.5);
     // the contact is on the face of the prop turned towards the vehicle, at bumper height
@@ -146,7 +149,7 @@ export async function add(ctx) {
   }
   const runOver = (o) => {
     if (o.state >= 3 || o.state === 1 && !o.armed || o.state === 2) return;      // lying things: lib/lying.js
-    const lane = veh && !veh.mode; if (lane && (o.hold > 100 || vsp < 2)) return;
+    const lane = veh && !veh.mode; if (lane && (o.hold > 100 || vsp < 2) || V.air > 0 && V.air + .12 > o.M.box.max.y*o.s) return;
     const x = o.x-V.x, z = o.z-V.z, u = x*vfx+z*vfz, w = x*vfz-z*vfx, pad = Math.min(o.M.r*o.s, .4)*.7; if (Math.abs(w) > (V.hw || .8)+pad || u < -(V.hl || 1.5)-pad || u > (V.hl || 1.5)+pad+vsp*vdt) return;
     if (o.M.mass === 0 || !veh) { I = { vx: V.vx, vz: V.vz, mass: V.kind === 'bus' || V.kind === 'tram' ? 9000 : V.kind === 'moto' ? 220 : 1200 }; strike(o, x, z); return; }
     ram(o, veh, V);
@@ -165,7 +168,7 @@ export async function add(ctx) {
       if (o.state === 1) { for (const b of phys.bodies) if (b.on && b.o === o) { const f = phys.onRest; phys.onRest = null; phys.sleep(b); phys.onRest = f; break; } M.live--; o.armed = false; }
       forget(o); o.state = 3; o.t = 0; block(o, false); if (!o.lying) { o.lying = true; down.push(o); } flush(M); shadowT ||= .45;
       shatter(o, vx, vz); chips.burst(o.x, o.z, Math.min(1, M.box.max.y*.5), vx*.7, vz*.7, 8, o.type === 'flowers' ? 2 : o.type === 'crate' || o.type === 'box' ? 1 : 0, o.tint);
-      chips.dust(o.x, o.z, vx, vz, 5); ctx.bus.emit('propbreak', { x: o.x, z: o.z, type: o.type, speed: sp }); return true;
+      chips.dust(o.x, o.z, vx, vz, 5); sound.x = o.x; sound.z = o.z; sound.type = o.type; sound.speed = sp; sound.mass = o.M.mass; ctx.bus.emit('propbreak', { x: o.x, z: o.z, type: o.type, speed: sp, mass: o.M.mass, material: materialFor(o.type, o.M.key), broken: true }); return true;
     }
     const lift = up ?? Math.min(4.5, .6+sp*.16), tall = M.box.max.y, w = Math.min(9, sp/Math.max(.5, tall)*1.1), sx = vz/(sp || 1)*w+(k-.5)*2, sy = (k-.5)*7*Math.min(1, sp/4), sz = -vx/(sp || 1)*w+(hash(o.z, sp)-.5)*2;
     const ax = spin ? spin.x : sx, ay = spin ? spin.y : sy, az = spin ? spin.z : sz;
@@ -174,13 +177,13 @@ export async function add(ctx) {
     else { b = phys.add(o, M.box, M.mass, vx, lift, vz, ax, ay, az, BODY[o.type]); o.state = 1; M.live++; canopy(o, b); }
     o.armed = false; block(o, false); flush(M); shadowT ||= .15;
     const c = o.tint; chips.burst(o.x, o.z, Math.min(1, tall*.5), vx, vz, Math.min(10, 2+sp*.7*(M.mass > 8 ? 1 : .5)), M.type === 'crate' ? 3 : M.type === 'flowers' || M.type === 'planter' ? 2 : M.type === 'box' ? 1 : 0, c); if (power > 200) chips.dust(o.x, o.z, vx, vz, 4);
-    sound.x = o.x; sound.z = o.z; sound.type = M.type; sound.speed = sp; ctx.bus.emit('propbreak', sound); return true;
+    sound.x = o.x; sound.z = o.z; sound.type = M.type; sound.speed = sp; sound.mass = M.mass; sound.broken = false; ctx.bus.emit('propbreak', sound); return true;
   }
   function around(x, z, r, f) { for (let i = Math.floor((x-r)/CELL); i <= Math.floor((x+r)/CELL); i++) for (let j = Math.floor((z-r)/CELL); j <= Math.floor((z+r)/CELL); j++) { const l = cells.get(i*8192+j); if (l) for (const o of l) { const dx = o.x-x, dz = o.z-z, q = r+o.r; if (dx*dx+dz*dz < q*q) f(o, dx, dz); } } }
   let I = null; const strike = (o, dx, dz) => {
     const sp = Math.hypot(I.vx, I.vz); if (o.state >= 3) return; if (o.M.mass === 0) { if ((I.mass || 80)*sp > 1600 && sp > 3) { o.home ||= [o.x, o.z]; o.state = 3; o.t = 0; o.lying = true; down.push(o); flush(o.M); shadowT ||= .5; chips.burst(o.x, o.z, .5, I.vx*.4, I.vz*.4, 16, 2, null); } return; } const p = (I.mass || 80)*sp; if (o.state !== 2 && p < o.hold) return;
     const share = 1.25*(I.mass || 80)/((I.mass || 80)+o.M.mass), d = Math.hypot(dx, dz) || 1, side = .18*sp, a = share*(.75+hash(o.x, sp)*.35); knock(o, I.vx*a+dx/d*side, I.vz*a+dz/d*side, p); };
-  ctx.bus.on('impact', e => { if (e.veh) return; I = e; around(e.x, e.z, e.r || 1, strike); });      // vehicles settle their own, in traffic()
+  ctx.bus.on('impact', e => { if (e.veh || e.by === 'explosion') return; I = e; around(e.x, e.z, e.r || 1, strike); });      // vehicles settle their own, in traffic()
   // ---- shared with the other layers
   const out = []; let oo = null; const collect = o => { if (o.state === 0 && (o.posts || o.M.mass >= 60)) oo.push(o); };
   const seats = []; let so = null; const seat = o => { if (o.state === 0 && (o.type === 'chair' || o.type === 'bench')) so.push(o); };
@@ -188,11 +191,15 @@ export async function add(ctx) {
     solidNear(x, z, r, list = out) { list.length = 0; oo = list; around(x, z, r, collect); return list; },     // each: { x, z, r, mass, hold (kg m/s that breaks it), type, yaw }
     seatsNear(x, z, r, list = seats) { list.length = 0; so = list; around(x, z, r, seat); return list; },      // benches and chairs still standing; people sit facing yaw
     knock,
+    // picked up by hand (layers/carry.js): a standing thing becomes a body; and it is listed by where it is carried
+    grab(o) { if (o.state !== 0 || !o.M.mass) return null; const b = wake(o, 0); b.pool = phys; o.armed = false; shadowT ||= .3; return b; },
+    moved(o, x, z) { rehome(o, x, z); },
     near(x, z, r, list = []) { list.length = 0; around(x, z, r, o => list.push(o)); return list; },     // every record, whatever its state
     hit(o, vx, vz, power, v) { if (!o || o.state !== 0 || o.hold >= INF || power < o.hold) return false; if (v?.t) return ram(o, v, v.m); const k = Math.min(.95, power / (Math.max(1, o.mass) * Math.max(1, Math.hypot(vx, vz)))); return knock(o, vx*k, vz*k, power); },
     // Rack bicycles reserve the existing prop, then hand it to the traffic layer. The reservation survives tile rebakes.
     bikesNear(x, z, r, list = []) { list.length = 0; around(x, z, r, o => { if (o.type === 'bike' && o.state === 0) list.push(o); }); return list; },
     takeBike(o) { if (!o || o.type !== 'bike' || o.state !== 0) return false; o.state = 4; block(o, false); flush(o.M); shadowT ||= .5; return true; },
+    char(o) { if (!o || o.burnt) return; o.burnt = true; flush(o.M); shadowT ||= .5; },      // what a fire leaves (layers/fire.js)
     bits, count: () => ({ moving: phys.count, pieces: bits.live, lying: down.length, records: [...cells.values()].reduce((s, l) => s+l.length, 0) }) };
   // ---- the player pushes light things over
   let landed = 0, pace = 0; const push = (o, dx, dz) => {
@@ -211,7 +218,7 @@ export async function add(ctx) {
     if (walk && !ctx.driver && dt > 0) { const dx = P.x-px, dz = P.z-pz, L = Math.hypot(dx, dz); landed = lift0 > .25 && P.lift === 0 ? 1 : 0; lift0 = P.lift; pace = L/dt; if (pace < 16 && (L > 1e-4 || landed)) { vx1 = L ? dx/L : 0; vz1 = L ? dz/L : 0; around(P.x, P.z, .4, push); } px = P.x; pz = P.z; }
     if (!high) traffic(x, z, dt);
     if (phys.count) { phys.step(dt); for (const b of phys.bodies) { if (!b.on || !b.rb) continue; const o = b.o;
-        if (o.armed && (Math.hypot(b.vx, b.vy, b.vz) > .35 || Math.abs(b.r[4]) < .985 && !o.m)) { o.armed = false; shadowT ||= .3; sound.x = b.px; sound.z = b.pz; sound.type = o.type; sound.speed = Math.hypot(b.vx, b.vz); if (sound.speed > 1) ctx.bus.emit('propbreak', sound); }
+        if (o.armed && (Math.hypot(b.vx, b.vy, b.vz) > .35 || Math.abs(b.r[4]) < .985 && !o.m)) { o.armed = false; shadowT ||= .3; sound.x = b.px; sound.z = b.pz; sound.type = o.type; sound.speed = Math.hypot(b.vx, b.vz); sound.mass = o.M.mass; sound.broken = false; if (sound.speed > 1) ctx.bus.emit('propbreak', { ...sound, mass: o.M.mass, material: materialFor(o.type, o.M.key), broken: false }); }
         if (b.top && b.cr < 1.4) { const gap = ctx.physics.wallGap(b.px + b.r[1]*(2.32-b.oy), b.pz + b.r[7]*(2.32-b.oy), 1.6)-.08; if (gap > b.cr+.04) { b.top.setRadius(b.cr = Math.min(1.4, b.cr+dt*3)); o.open = b.cr/1.4; if (o.M.slots?.[o.slot] === o) { o.M.iv.array[o.slot*4+3] = -o.open; o.M.iv.needsUpdate = true; } } } } }
     // our own bodies, then those of every other layer (vehicle parts, posts, masonry), against standing props
     if (ctx.physics?.active) ctx.physics.moving(scan, .6);

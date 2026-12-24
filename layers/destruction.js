@@ -42,7 +42,7 @@ export async function add(ctx){
     if(v?.hl){const dx=x-v.x,dz=z-v.z,s=Math.sin(v.yaw),c=Math.cos(v.yaw);if(Math.abs(dx*-s+dz*-c)<v.hl+size&&Math.abs(dx*c-dz*s)<v.hw+size){const t=v.t?.kind;y=(t==='bus'?3:v.t?.two?1.1:1.45)+.1+rand()*.4;}}
     if(geo.inBuilding(x,z)||ctx.physics?.crossed(e.x+nx*.09,e.z+nz*.09,x,z,y))return;
     const out=.6+rand()*Math.min(5,e.speed*.3);
-    lumps.add(x,y,z,rand()*6.28,size,sy,size*(.7+rand()*.3),size*sy*size*1800,color.setHex(rand()>.5?0x9a6b45:0xc2a58c),nx*out+(rand()-.5)*2,.6+rand()*Math.min(3.5,e.speed*.22),nz*out+(rand()-.5)*2);
+    lumps.add(x,y,z,rand()*6.28,size,sy,size*(.7+rand()*.3),size*sy*size*1800,color.setHex(rand()>.5?0x9a6b45:0xc2a58c),nx*out+(rand()-.5)*2,.6+rand()*Math.min(3.5,e.speed*.22),nz*out+(rand()-.5)*2,'stone');
   }
   function puff(x,y,z,vx,vz,tint=0x9b8270,size=.55){fx.smoke(x,y,z,vx,.5,vz,size*.62,1.2+rand()*.65,tint,.55,1.6);}
   function burst(e,masonryHit){const quality=[.4,.65,1][ctx.quality]??1, n=Math.ceil(Math.min(30,5+e.speed*1.1)*quality);const nx=e.nx||0,nz=e.nz||0;
@@ -52,20 +52,23 @@ export async function add(ctx){
     for(let i=0;i<Math.ceil((masonryHit?5:3)*quality);i++)puff(e.x+nx*.15,.35+rand()*.45,e.z+nz*.15,nx*(.3+rand()),nz*(.3+rand()),masonryHit?0xba9d85:0x827e77,.3+rand()*.45);
   }
   function scar(e){
-    const w=e.wall;if(!w||!w.building||e.speed<6||e.mass*e.speed<4000||w.kind===2)return false;
+    const w=e.wall;if(!w||!w.building||(!e.light&&(e.speed<6||e.mass*e.speed<4000))||w.kind===2)return false;
     const dx=w.b[0]-w.a[0],dz=w.b[1]-w.a[1],L=Math.hypot(dx,dz);if(L<.4)return false;
-    const ux=dx/L,uz=dz/L,u=limit((e.x-w.a[0])*ux+(e.z-w.a[1])*uz,0,L),wide=Math.min(L*.9,.55+e.speed*.065);
+    const ux=dx/L,uz=dz/L,u=limit((e.x-w.a[0])*ux+(e.z-w.a[1])*uz,0,L),wide=e.light?.5:Math.min(L*.9,.55+e.speed*.065);
     // Keep the entire decal on this solid wall segment instead of projecting over an open arch or across a corner.
     const q=limit(u,wide*.5,L-wide*.5),x=w.a[0]+ux*q,z=w.a[1]+uz*q;
     let isGlass=false;
     if(w.building.k==='house' && w.building.st<3 && w.kind===0 && L>2){const n=Math.max(1,Math.round(L/3.1)),bay=Math.min(n-1,Math.floor(q/(L/n))),bw=L/n,cx=q-(bay+.5)*bw;
       const r=((bay*37+Math.round(w.building.r*1000)*17+(bay*bay%29)*11)%97)/97;isGlass=r>.45&&Math.abs(cx)<Math.min(1.05,bw*.36);
     } else if(w.kind===3 && L>2.3){const segment=w.building.gf?.i.find(a=>a[0]===w.b[0]&&a[1]===w.b[1]&&a[2]===w.a[0]&&a[3]===w.a[1]);if(segment&&segment[4]===0){const n=Math.max(1,Math.round(L/3.65)),bw=L/n,bay=Math.min(n-1,Math.floor(q/bw));const r=Math.abs(Math.round(((w.building.r*97+(bay+1)*.381+w.b[0]*.137+w.b[1]*.211)%1)*1000)/1000);isGlass=bw>=2.3&&r<.5;}}
+    if(e.light&&!isGlass)return false;      // something thrown by hand marks nothing but glass
     if(!isGlass&&ctx.breach?.covers(w))return true;   // ordinary facades are damaged by layers/breach.js instead of a flat mark
     let p=null;for(const a of scars)if(a.on&&Math.hypot(a.x-x,a.z-z)<.55&&a.nx*e.nx+a.nz*e.nz>.8&&a.glass===isGlass){p=a;break;}
     const repeated=!!p; if(!p) p=scars.find(a=>!a.on) || scars.reduce((a,b)=>a.age<b.age?a:b);
-    const height=Math.min(1.05,.42+e.speed*.042,w.building.h*.6);Object.assign(p,{on:true,x:x+e.nx*.024,z:z+e.nz*.024,y:Math.max(height*.5,isGlass?1.12:.62),glass:isGlass,nx:e.nx,nz:e.nz,w:Math.min(L*.9,Math.max(repeated?p.w:0,wide)),h:Math.max(repeated?p.h:0,height),age:++stamp});dirty=true;return !isGlass;
+    const height=e.light?.45:Math.min(1.05,.42+e.speed*.042,w.building.h*.6);Object.assign(p,{on:true,x:x+e.nx*.024,z:z+e.nz*.024,y:e.light?limit(e.y,height*.5,2.4):Math.max(height*.5,isGlass?1.12:.62),glass:isGlass,nx:e.nx,nz:e.nz,w:Math.min(L*.9,Math.max(repeated?p.w:0,wide)),h:Math.max(repeated?p.h:0,height),age:++stamp});dirty=true;return e.light?true:!isGlass;
   }
+  // a thing thrown by hand against a shop window (layers/carry.js): a crack where it struck
+  ctx.destruction.glassHit=e=>{const ok=scar({...e,light:true,speed:Math.min(e.speed,6)});if(ok)ctx.audio?.play?.('glass',.5,{x:e.x,z:e.z});return ok;};
   // Driving sends actual contacts; anticipatory bumper 'impact' events still serve props and pedestrians, but never scar a nearby untouched wall.
   let lastX=Infinity,lastZ=Infinity,lastAt=-1;
   ctx.bus.on('crash',e=>{if(e.speed<3.5)return;const d=Math.hypot(e.x-lastX,e.z-lastZ);if(clock-lastAt<.13&&d<.5)return;lastAt=clock;lastX=e.x;lastZ=e.z;stats.crashes++;const hit=scar(e);burst(e,hit);});

@@ -45,6 +45,7 @@ Il primo caricamento scarica i dati locali (`data/`); non serve alcuna connessio
 | Mappa grande (volo) | `M` (o `F`); in volo un clic mostra “Walk here” |
 | Menu, impostazioni, “Vai a” | `Esc` |
 | Guidare mezzi | `W`/`S` acceleratore e freno, `Space` freno a mano, `A`/`D` sterzo, `V` vista, `R` ripara / rimetti l'asta del filobus, `E` sali / scendi / salta fuori |
+| Acrobazie | bici non elettrica e moto: tieni `Q` per impennare (in moto con `W`), `Space`/`S` rimettono giù la ruota; bici: `C` salta (tienuto un attimo, più in alto) |
 | Bici: sprint | colpi rapidi di `Shift` o `W` mentre si pedala |
 | Chiudere pannelli o menu | `Esc` |
 
@@ -65,7 +66,9 @@ layers/                    funzionalità della città (un modulo per layer)
 lib/                       librerie condivise (geometria, terreno, veicoli, persone, rete, ecc.)
 data/                      dati della città, del terreno, del traffico e dei pedoni
 sounds/                    campioni audio reali + CREDITS.txt
+models/                    modelli 3D locali (pigeon.glb; crediti in CREDITS.md)
 vendor/                    Three.js e controlli (MIT), Rapier (Apache 2.0)
+CREDITS.md                 crediti di modelli e asset (licenze CC BY 4.0 ecc.)
 tools/                     server locale e script di generazione/aggiornamento dei dati
 CONTRACT.md                interfacce condivise tra i layer
 NOTES.md                   note su coordinate, dati, terreno e preferenze del progetto
@@ -166,10 +169,13 @@ Alcuni dati richiedono patch idempotenti dopo la ricostruzione (servono a toglie
 
 ```sh
 node tools/patch-montagnola.mjs data
+node tools/patch-galliera.mjs data
 node tools/patch-scaravilli.mjs
 node tools/patch-cuore.mjs
 node tools/patch-scuderia.mjs   # portico reale delle Scuderie Bentivoglio (La Scuderia)
 node tools/patch-freud.mjs      # il suo tratto davanti al Bar Freud e il dehors
+node tools/patch-portaeuropa.mjs data   # Porta Europa: via Stalingrado sotto l’edificio-ponte
+node tools/patch-vie.mjs data          # Zamboni, Pratello, San Vitale, Petroni: traffico e carreggiate libere (dopo build-props e build-roadgraph)
 ```
 
 Dopo ogni ricostruzione di `build-city`, ripetere `build-props`, `build-transit`, `build-roadgraph` e le patch. Dettagli in `NOTES.md`.
@@ -190,6 +196,7 @@ Dopo ogni ricostruzione di `build-city`, ripetere `build-props`, `build-transit`
 - **Three.js** e controlli: MIT (vedi `vendor/three-LICENSE`).
 - **Rapier 3D** (`vendor/rapier.mjs`, pacchetto compat 0.21.0, WASM incluso): Apache 2.0, © Dimforge (vedi `vendor/rapier-LICENSE`).
 - **Animazioni per rialzarsi**: ricavate dal CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu), conversione BVH di B. Hahne. I dati sono stati ottenuti da mocap.cs.cmu.edu; il database è stato creato con il finanziamento NSF EIA-0196217.
+- **Modello 3D dei piccioni** (`models/pigeon.glb`, usato da `layers/pigeons.js`): **"Pigeon" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0**; sorgente https://vinish.dev/free-3d-models/birds#pigeon, licenza https://creativecommons.org/licenses/by/4.0/. Modificato: ridotto/riscalato per il gioco (LOD riggato + sagome semplificate). Dettagli in `CREDITS.md`.
 - **Suoni e musica**: registrazioni e brani con licenza libera, elencati in `sounds/CREDITS.txt`.
 - **Suoni**: campioni da freesound.org (CC0) musica techno/house CC0 da opengameart.org per il set di Scaravilli e canto gregoriano di pubblico dominio da Internet Archive; elenco completo in `sounds/CREDITS.txt`.
 - Il codice del progetto è dell'autore; le licenze dei dati e degli asset sopra restano valide.

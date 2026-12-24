@@ -10,6 +10,7 @@ A layer is `layers/x.js` exporting `async add(ctx)`, returning an optional `upda
 - `movers` (lib/shared.js): register every moving thing within simulation range: `{x,z,yaw,hw,hl,vx,vz,kind:'car'|'moto'|'bike'|'bus'|'tram'|'ped', ref}`; call `movers.update(o)` after moving it, `remove` when gone; `near(x,z,r,out)` to look for obstacles.
 - `actions`: push a function returning `{label, dist, run}` or null; the nearest is offered on the E key and as a tap button (walk mode only).
 - `driver`: set to `{update(dt,input), leave(), key?(code)}` to take over the player (driving, riding). `input` = {x: right, y: forward, run, brake (Space), yaw, pitch (mouse look)}. In update move `ctx.player.x/z` and place the camera. `leave()` must set `ctx.driver = null` and call `placePlayer` on a free spot. E is not handled while driving: handle it with `ctx.actions`-independent `key('KeyE')`; controls passes only Shift/Space to `key`, and E goes to `ctx.driver.key` too.
+- First person (`layers/firstperson.js`, last in `LAYERS`): the body, the cockpits (`lib/fp-cockpit.js`) and the phone in the hand (`lib/fp-kit.js`). A vehicle type has `t.view` (the player's eyes) next to `t.eye` (the drawn driver's); `ON.COCKPIT` in `v.flags` makes the fleet shader open the car's own rough inside. A new way of moving the player needs nothing to get the phone; give the driver `get sitting()` for a seated body.
 - `bus` events: emit/on. `'impact'` {x, z, r, vx, vz, mass, by}: something heavy hit this spot (props break, people jump or fall). `'eject'` {x, z, yaw, vx, vz}: a driver was thrown out (people layer shows it). `'horn'` {x, z}.
 - Real collisions emit `'crash'` {x, z, nx, nz, speed, kind, wall, post, vehicle, mass}; the destruction and audio layers use this to show local damage and play sound. `ctx.audio?.play(kind, intensity?, {x,z}?)` plays a short effect.
 
@@ -46,6 +47,13 @@ The terrain layer adds real elevation. Everybody else keeps working in flat coor
 
 # Momentum
 lib/impact.js is the one law for a vehicle meeting a loose thing: `collide()` gives an impulse only while the two are closing and takes it off the vehicle, so several systems may look at one contact. A `'crash'` of kind `'post'` carries `need` and the vehicle: whoever drops the post (lib/fallers.js) sets `e.taken`. Heavy things falling or thrown onto a vehicle damage it once per blow (lib/lying.js `falls`).
+
+# Fire and blast
+`ctx.fire` (layers/fire.js): `blast(x, z, {source, own})` = an explosion (lib/vehicle-fx.js calls it); `light({kind: 'fuel', x, z, y, r, fuel})`, `lightTree(post)`, `lightProp(record)`, `fireCar(vehicle, fuse, chain, incident)`; `fires`, `stats`. `ctx.hurt.hit(amount, dx, dz, blow)` hurts the player (never kills). `ctx.props.char(o)` and `ctx.felling.char(post)` leave a thing burnt. `ctx.people.panic(x, z, r, t)` makes people run from a spot. The explosion also emits `'impact'` with `by: 'explosion'`: layers that settle the blast themselves ignore it.
+**Places of remembrance** (`lib/protected.js`, `isProtected(x, z, margin)`): no new fire, blast or breach there; add a zone for any new memorial.
+
+# Carrying by hand
+layers/carry.js (`ctx.carry`: `holding`, `target`, `pace`, `noRun`, `jump`, `key(code)`, `release()`). Nothing to register: whatever is a body of lib/physics.js, a prop of lib/indoor.js, a standing light street prop or a fallen person can be picked up. An action with `alt: 'g'` gives way on E to any other action there and takes that key instead. A thrown body has `body.thrown === body.o` while it flies (people.js leaves its blows to carry.js); a held one `body.carried === body.o` (lib/lying.js leaves it alone).
 
 # Lying things
 `ctx.loose` (lib/lying.js) lists every knocked object, snapped post and sizeable piece at rest. A pool made by `createPhysics` takes part by setting `pool.onWake(body)` (take the thing back among the moving ones); call `ctx.loose?.forget(o)` when it disappears or stands again. layers/loose.js runs it after vehicles and people have moved: vehicles (from `ctx.movers`, `m.veh` = the vehicle) and walkers wake and push them, or are held back by heavy ones.

@@ -10,7 +10,9 @@ import university from '../lib/places-verdi.js';
 import scaravilli from '../lib/places-scaravilli.js';
 import cuore from '../lib/places-cuore.js';
 import montagnola from '../lib/places-montagnola.js';
-const PLACES = [...maggiore, ...ravegnana, ...ordini, ...chiese, ...stefano, ...university, ...scaravilli, ...cuore, ...montagnola];
+import galliera from '../lib/places-galliera.js';
+import vie from '../lib/places-vie.js';
+const PLACES = [...maggiore, ...ravegnana, ...ordini, ...chiese, ...stefano, ...university, ...scaravilli, ...cuore, ...montagnola, ...galliera, ...vie];
 
 const PETRONIO = { 149041143: 44, 149041079: 28, 149041229: 28, 149041238: 19, 149040971: 19, 149040819: 19, 149040735: 25, 149041112: 5, 149041115: 5, 954540942: 60 };
 const C = h => new THREE.Color(h);

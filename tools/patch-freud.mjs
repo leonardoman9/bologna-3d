@@ -43,6 +43,8 @@ const TABLES = [[8.9, 1.25, [1.57, 4.71]], [10.6, -1.5, [0, 1.6, 3.2, 4.7]], [13
 for (let row = 0; row < 4; row++) for (let n = 0; n < 6; n++) TABLES.push([7.2 + n * 2.35 + (row % 2) * 1.1 + ((n * 7 + row * 3) % 5 - 2) * .12, -2.9 - row * 1.55 - ((n * 3 + row) % 4) * .1, [(n + row) % 3 * .5, 2.1 + n % 2 * .4, 4.2 + row % 2 * .5]]);
 // no two on top of each other
 for (let i = TABLES.length - 1; i >= 0; i--) if (TABLES.slice(0, i).some(([s, d]) => Math.hypot(s - TABLES[i][0], d - TABLES[i][1]) < 1.55)) TABLES.splice(i, 1);
+// none out in the roadway at the east end of the dehors
+for (let i = TABLES.length - 1; i >= 0; i--) if (TABLES[i][0] > 17.5 && TABLES[i][1] < -3 || TABLES[i][1] < -7.2) TABLES.splice(i, 1);
 const yaw0 = Math.atan2(-(M[1] - W[1]), M[0] - W[0]);
 for (const [s, d, chairs] of TABLES) { put('table', s, d, yaw0); for (const a of chairs) { const [x, z] = F.at(s, d), A = yaw0 + a, cx = x - Math.sin(A) * .68, cz = z - Math.cos(A) * .68, [cs, cd] = local(cx, cz); put('chair', cs, cd, A + Math.PI); } }
 fs.writeFileSync(pfile, JSON.stringify(P));

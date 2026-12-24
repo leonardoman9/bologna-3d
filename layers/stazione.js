@@ -1,14 +1,18 @@
 // Bologna Centrale, Piazza delle Medaglie d'Oro: the historic building drawn on its real outline in place of the generic
 // blocks of the map, with the entrance hall, the memorial waiting room and platform 1. Plan in lib/station-plan.js.
+import { sitting } from '../lib/sit.js';
 import * as THREE from 'three';
 import { Kit, Ground, placeMaterial, groundMaterial, col } from '../lib/places-kit.js';
-import { at, local, ROT, WIDTH as W, DEPTH, AXES, COLUMNS, PORCH, HALL, BACK_DOORS, WINGS, PAVILIONS, PAV, ROOM, PLATFORM, REPLACED, ROOMS, unbuild, HALL_STAIR, HOUSES, PALACE, rebuilt } from '../lib/station-plan.js';
+import { at, local, ROT, WIDTH as W, DEPTH, AXES, COLUMNS, PORCH, HALL, BACK_DOORS, WINGS, PAVILIONS, PAV, ROOM, PLATFORM, REPLACED, ROOMS, unbuild, HALL_STAIR, HOUSES, PALACE, rebuilt, OVEST, GALLERY, OVEST_EXT } from '../lib/station-plan.js';
 import { face as frame, central, wings, pavilions, house, court, palaceRoof, shelter } from '../lib/station-model.js';
 import { hall, waitingRoom, shops, shopPosts } from '../lib/station-inside.js';
 import { figures } from '../lib/binari-people.js';
 import { stationProps } from '../lib/indoor-places.js';
 import { furnish } from '../lib/station-furnish.js';
 import { registerVisitable } from '../lib/visitabili.js';
+import { ovestOutside, ovestInside, gallery } from '../lib/station-ovest.js';
+import { OVEST_STAIR } from '../lib/binari-plan.js';
+import { EST, TOWER, STEPS, estLevel, estOutside, estInside, waterTower } from '../lib/station-est.js';
 import * as art from '../lib/station-art.js';
 
 // ---- the map's own buildings on this ground: kept for the maps (outline) but sunk out of sight and not solid
@@ -64,7 +68,29 @@ function solids(geo) {
     for (const u of S.back) for (const s of [-1.15, 1.15]) wall(u + s, S.d1 - .5, u + s, S.d1);
     for (const [u, list] of [[S.u0, S.west], [S.u1 - .5, S.east]]) for (const d of list) for (const s of [-1.15, 1.15]) wall(u, d + s, u + .5, d + s);
   }
-  for (const H of HOUSES) if (!H.room) block(H.u0, H.u1, H.d0, H.d1);
+  for (const H of HOUSES) if (!H.room && !H.open) block(H.u0, H.u1, H.d0, H.d1);
+  block(OVEST_EXT.u0, OVEST_EXT.u1, OVEST_EXT.d0, OVEST_EXT.d1);
+  // Piazzale Ovest: the hall's four walls, both faces, open at the doors
+  { const O = OVEST, five = O.doors.map(d => [d, 2.4]), three = [1, 2, 3].map(i => [O.d0 + 3.8 * (i + .5), 2.6]);
+    const run_d = (u, gaps) => { let v = O.d0; for (const [c, w] of gaps) { wall(u, v, u, c - w/2); v = c + w/2; } wall(u, v, u, O.d1); };
+    run_d(O.u1, five); run_d(O.u1 - .45, five); run_d(O.u0, three); run_d(O.u0 + .45, three);
+    for (const [u, list, a, b] of [[null, five, O.u1 - .45, O.u1], [null, three, O.u0, O.u0 + .45]]) for (const [c, w] of list) for (const s of [-w/2, w/2]) wall(a, c + s, b, c + s);
+    const gaps = [[O.side, 2.4], ...O.bar.map(u => [u, 2.3])];
+    run(O.d1, O.u0, -51.6, [gaps[0]]); run(O.d1 - .45, O.u0 + .45, O.u1 - .45, gaps); run(O.d0 + .45, O.u0 + .45, O.u1 - .45, []); wall(O.u0, O.d0, O.u1, O.d0);
+    for (const [c, w] of gaps) for (const s of [-w/2, w/2]) wall(c + s, O.d1 - .45, c + s, c === O.side ? O.d1 : -17);
+    // no solid box over the hall: whatever stands in geo.solid stops the walker as a wall would, and shut all five doors
+  }
+  // the stall and the planters of the forecourt
+  block(-76, -72.6, -28.2, -25.6); for (const u of [-93, -83]) block(u, u + 3.2, -26.2, -25.3);
+  // Piazzale Est: the entrance building with its doorways, the ticket counter, the water tower
+  { const E = EST; run(E.d0, E.u0, E.u1, [E.front]); run(E.d1, E.u0, E.u1, E.back);
+    wall(E.u0, E.d0, E.u0, E.d1); wall(E.u1, E.d0, E.u1, E.d1); block(E.u0 + 2.3, E.u0 + 3.35, E.d0 + 3.4, E.d0 + 12.6);
+    const ring = Array.from({ length: 14 }, (_, i) => { const a = i / 14 * Math.PI * 2; return at(TOWER.u + Math.cos(a) * TOWER.r, TOWER.d + Math.sin(a) * TOWER.r); }); ring.forEach((p, i) => geo.addWall(p, ring[(i + 1) % 14]));
+    for (const u of [STEPS.u0 + .12, STEPS.u1 - .12]) wall(u, STEPS.d0, u, STEPS.d1); }
+  // the railing round the stair down to the western underpass: open only at its head, towards the doors
+  { const S = OVEST_STAIR; wall(S.a0, S.b0, S.a1, S.b0); wall(S.a0, S.b1, S.a1, S.b1); wall(S.a0, S.b0, S.a0, S.b1); }
+  // the columns of the covered forecourt
+  for (let u = GALLERY.u0; u < GALLERY.u1 - .1; u += 6.08) for (const d of GALLERY.lantern) geo.addPost(...at(u + .2, d), .16);
   for (const [u, d, r] of shopPosts()) geo.addPost(...at(u, d), r);
   for (let u = PLATFORM.u0 + 1.2; u < PLATFORM.u1; u += 10) geo.addPost(...at(u, PLATFORM.d0 + 6.1), .15);
 }
@@ -72,6 +98,7 @@ const inHall = (u, d) => u > 0 && u < W && d > .02 && d < DEPTH - .02;
 const inRoom = (u, d) => u > ROOM.u0 && u < ROOM.u1 && d > ROOM.d0 && d < ROOM.d1;
 
 export async function add(ctx) {
+  const O_boards = [];
   const { scene, geo, uniforms } = ctx, H = geo.height ? (x, z) => geo.height(x, z) : () => 0;
   replace(ctx);
   unbuild(geo, (x, z) => rebuilt(x, z) || REPLACED.some(([a, b]) => Math.abs(a - x) < 1.5 && Math.abs(b - z) < 1.5));
@@ -79,12 +106,18 @@ export async function add(ctx) {
   // one level floor for the whole building, just over the highest ground it covers
   let base = -1e9; for (let u = -24; u <= W; u += 4) for (let d = 0; d <= DEPTH; d += 4) base = Math.max(base, H(...at(u, d)));
   for (const R of ROOMS) if (!R.kind) for (let u = R.u0; u <= R.u1; u += 4) for (let d = R.d0; d <= R.d1; d += 3) base = Math.max(base, H(...at(u, d)));
+  for (let u = OVEST.u0; u <= OVEST.u1; u += 3) for (let d = OVEST.d0; d <= OVEST.d1; d += 3) base = Math.max(base, H(...at(u, d)));
   base += .03;
   // the western part and the front pavilions stand on ground of their own, further off: each house has its own floor level
   const level = (u0, u1, d0, d1) => { let y = -1e9; for (let u = u0; u <= u1 + 1e-6; u += (u1 - u0)/6) for (let d = d0; d <= d1 + 1e-6; d += (d1 - d0)/6) y = Math.max(y, H(...at(u, d))); return y + .03; };
   const palace = level(PALACE.u0, PALACE.u1, PALACE.d0, PALACE.d1), far = new Map(HOUSES.filter(h => h.room).map(h => [h.room, level(h.u0, h.u1, h.d0, h.d1)]));
   const baseOf = R => R.kind ? far.get(R.id) ?? palace : base;
-  geo.addSurface?.((x, z) => { const [u, d] = local(x, z); if (inHall(u, d) || inRoom(u, d)) return base - H(x, z); const R = ROOMS.find(R => u > R.u0 && u < R.u1 && d > R.d0 - .1 && d < R.d1 + .1); return R ? baseOf(R) - H(x, z) : 0; });
+  let estY = base;
+  geo.addSurface?.((x, z) => { const [u, d] = local(x, z);
+    if (u > EST.u0 - .1 && u < EST.u1 + .1 && d > EST.d0 - .3 && d <= STEPS.d0) return estY - H(x, z);
+    if (u > STEPS.u0 && u < STEPS.u1 && d > STEPS.d0 && d < STEPS.d1) { const low = H(...at(274, STEPS.d1)), i = Math.ceil((d - STEPS.d0) / (STEPS.d1 - STEPS.d0) * STEPS.n); return Math.max(0, estY + (low - estY) * i / STEPS.n - H(x, z)); }
+    return 0; });
+  geo.addSurface?.((x, z) => { const [u, d] = local(x, z); if (inHall(u, d) || inRoom(u, d) || u > OVEST.u0 - .1 && u < OVEST.u1 + .1 && d > OVEST.d0 && d < OVEST.d1) return base - H(x, z); const R = ROOMS.find(R => u > R.u0 && u < R.u1 && d > R.d0 - .1 && d < R.d1 + .1); return R ? baseOf(R) - H(x, z) : 0; });
   const lift = (mesh, y = base) => { const g = mesh.geometry; g.setAttribute('aGround', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count).fill(4096 + y), 1)); mesh.matrixAutoUpdate = false; mesh.updateMatrix(); return mesh; };
   // ---- masonry
   const outside = placeMaterial(uniforms), inside = placeMaterial(uniforms), compile = inside.onBeforeCompile;
@@ -102,7 +135,12 @@ export async function add(ctx) {
   await make([K => shelter(K, PLATFORM)], outside, group, { fixed: false });
   await make([hall, waitingRoom, K => shops(K, ROOMS.filter(R => !R.kind))], inside, rooms, { shadow: false });
   const west = new THREE.Group(); scene.add(west);
-  for (const h of HOUSES) { const R = ROOMS.find(r => r.id === h.room), y = R ? baseOf(R) : level(h.u0, h.u1, h.d0, h.d1);
+  { const E = EST, y = estLevel(H, at), east = new THREE.Group(); scene.add(east); estY = y;
+    await make([K => estOutside(K, y - H(...at(274, STEPS.d1)))], outside, east, { y }); await make([estInside], inside, east, { shadow: false, y }); await make([waterTower], outside, east, { y: level(TOWER.u - 4, TOWER.u + 4, TOWER.d - 4, TOWER.d + 4) }); }
+  await make([ovestOutside], outside, west); await make([ovestInside], inside, west, { shadow: false });
+  await make([gallery], outside, west, { fixed: false });
+  await make([K => house(K, { ...OVEST_EXT, skip: ['east'] })], outside, west, { y: level(OVEST_EXT.u0, OVEST_EXT.u1, OVEST_EXT.d0, OVEST_EXT.d1) });
+  for (const h of HOUSES) { if (h.open) continue; const R = ROOMS.find(r => r.id === h.room), y = R ? baseOf(R) : level(h.u0, h.u1, h.d0, h.d1);
     await make([K => house(K, { ...h, doors: R || null })], outside, west, { y }); if (R) await make([K => shops(K, [R])], inside, west, { shadow: false, y }); }
   const inner = ROOMS.filter(R => R.kind && !far.has(R.id));
   const doors = { front: inner.find(R => R.id === 'atrio-ovest').front, back: inner.find(R => R.id === 'sala-ovest').back, west: inner.flatMap(R => R.id === 'servizi' ? [] : R.west), east: inner.flatMap(R => R.id === 'polfer' ? [] : R.east) };
@@ -110,7 +148,7 @@ export async function add(ctx) {
   await make([K => shops(K, inner)], inside, west, { shadow: false, y: palace });
   const furniture = furnish(ctx, ROOMS.filter(R => R.id !== 'edicola'), baseOf);
   // the places one can walk into, starred on the maps
-  for (const [name, u, d, sub] of [['Caffè del Piazzale', -41.8, -50, 'Bologna Centrale'], ['Burger King', 80.6, -50, 'Piazza delle Medaglie d\'Oro'], ['Atrio Ovest · biglietteria', -82.5, -12, 'Bologna Centrale'],
+  for (const [name, u, d, sub] of [['Caffè del Piazzale', -41.8, -50, 'Bologna Centrale'], ['Burger King', 80.6, -50, 'Piazza delle Medaglie d\'Oro'], ['Atrio Ovest · biglietteria', -82.5, -12, 'Bologna Centrale'], ['Stazione Ovest · atrio', -40, -26.9, 'Piazzale Ovest'], ['Piazzale Est · biglietteria', 272, -13, 'via Iacopo Barozzi'],
     ['Sala d\'attesa Ovest', -82.5, 15.5, 'Bologna Centrale'], ['Polizia Ferroviaria', -96.4, 1.7, 'Bologna Centrale'], ['Bagni e deposito bagagli', -68.6, 1.7, 'Bologna Centrale']]) { const [x, z] = at(u, d); registerVisitable(ctx, { name, x, z, yaw: -.18, sub }); }
   stationProps(ctx, rooms);      // benches and seats of the hall and the waiting room are loose
   const triangles = [group, rooms].map(g => g.children.reduce((n, m) => n + m.geometry.index.count/3, 0));
@@ -122,6 +160,25 @@ export async function add(ctx) {
     const mesh = new THREE.Mesh(g, material); lift(mesh); parent.add(mesh); return mesh;
   };
   const back = Math.PI;
+  // Piazzale Est: the white board over the door, and inside the names and the trains
+  { const E = EST, y = estY - base, f = E.front[0];
+    panel(7.4, 1.05, f - 4, y + 4.32, E.d0 - .86, art.sign('BOLOGNA C.  PIAZZALE EST', { bg: '#f4f3ee', fg: '#20308c' }), { glow: .4 });
+    panel(3.4, .42, f, y + 3.45, E.d0 + .4, art.sign('Uscita · via Barozzi', { bg: '#1c6b3c' }), { turn: back, glow: .6 });
+    panel(3, .42, 266, y + 3.45, E.d1 - .4, art.sign('Binari 1–4 Est', { bg: '#143c8c' }), { glow: .6 });
+    panel(3, .42, f, y + 3.45, E.d1 - .4, art.sign('Binari 1–4 Est', { bg: '#143c8c' }), { glow: .6 });
+    panel(4, .5, E.u0 + .42, y + 2.9, E.d0 + 8, art.sign('Biglietteria', { bg: '#143c8c' }), { turn: -Math.PI / 2, glow: .5 });
+    const b = art.board('PARTENZE '); O_boards.push(b); panel(4.4, 1.6, 272, y + 2.7, E.d1 - .4, b, { glow: .9 }); }
+  // Piazzale Ovest: departure times in the fanlights of the five doors, the big boards over the way to the platforms
+  { const fan = [0, 1].map(i => art.board(i ? 'ARRIVI  ' : 'PARTENZE'));
+    O_boards.push(...fan);
+    OVEST.doors.forEach((d, i) => panel(1.9, .72, OVEST.u1 + .34, 4.05, d, fan[i % 2], { turn: Math.PI / 2, parent: west, glow: .9 }));
+    for (const [i, t] of ['ARRIVI ', 'PARTENZE '].entries()) { const b = art.board(t); O_boards.push(b); panel(5.2, 1.9, OVEST.u0 + .6, 6.4 , OVEST.d0 + 6.6 + i * 5.8, b, { turn: Math.PI / 2, parent: west, glow: .9 }); }
+    panel(3.2, .42, OVEST.u0 + .55, 5.15, (OVEST.d0 + OVEST.d1) / 2, art.sign('Piazzale Ovest  →', { bg: '#143c8c' }), { turn: Math.PI / 2, parent: west, glow: .6 });
+    panel(2.3, .36, OVEST.u1 + .05, 3.25, OVEST.doors[4], art.sign('Assistenza clienti', { bg: '#1b57b5' }), { turn: Math.PI / 2, parent: west, glow: .5 });
+    panel(2.6, .42, OVEST.u1 - .52, 5.15, (OVEST.d0 + OVEST.d1) / 2, art.sign('←  Piazza · Taxi', { bg: '#143c8c' }), { turn: -Math.PI / 2, parent: west, glow: .6 });
+    OVEST.bar.forEach((u, i) => panel(2.6, .4, u, 4.75, OVEST.d1 - .52, art.sign(i ? 'VYTTA' : 'BAR · CAFFÈ', { bg: '#15120f', fg: '#e8d7a6' }), { parent: west, glow: .5 }));
+    for (const u of [-56.5, -48.9, -41.3]) panel(2.8, .4, u, 3.6, OVEST.d0 + .62, art.sign(u < -50 ? 'Itallo · biglietti' : 'VYTTA', { bg: u < -50 ? '#8a1030' : '#15120f', fg: '#f3e6c4' }), { turn: back, parent: west, glow: .5 });
+    for (const s of [-1, 1]) panel(3.6, .55, GALLERY.u0 + 1.5 + s * .03, 3.9, -26.6, art.sign('Piazzale ovest', { bg: '#143c8c' }), { turn: s * Math.PI / 2, parent: west, glow: .4 }); }
   // the plaque on the facade of the west wing (glass, outside) and the one beside the breach (marble, inside)
   panel(1.9, 2.05, -15.45, 2.55, WINGS.d - .06, art.plaque(true), { glow: .12, rough: .35 });
   panel(2.2, 2.36, ROOM.plaque, 2.38, ROOM.d1 - .42 - .045, art.plaque(false), { parent: rooms });
@@ -155,8 +212,9 @@ export async function add(ctx) {
     if (R.id === 'atrio-ovest') hang(5, .42, mu, 4.45, R.d1 - .53, 0); else if (R.id === 'sala-ovest') hang(5, .42, mu, 4.45, R.d0 + .53, back); else if (R.id === 'polfer') hang(4.4, .42, R.u1 - .53, 4.45, 1.7, -Math.PI / 2); else if (R.id === 'servizi') hang(4.4, .42, R.u0 + .53, 4.45, 1.7, Math.PI / 2); }
   // café tables on platform 1, before the wing's arches
   { const T = new Kit(false); T.at(...at(W/2, DEPTH/2)); frame(T, 0, 0, W, 0);
-    for (let u = 45; u < 58; u += 3.2) { T.rod([u, 0, -20.6], [u, .74, -20.6], .04, .04, 30, '#2c2e31', 6); T.box(u - .4, u + .4, .74, .78, -21, -20.2, 30, '#b98a5a', { back: true, bottom: true });
+    for (let u = 45; u < 58; u += 3.2) { T.sub(0, H(...at(u, 20.6)) + .3 - base, 0, 0, () => { T.rod([u, 0, -20.6], [u, .74, -20.6], .04, .04, 30, '#2c2e31', 6); T.box(u - .4, u + .4, .74, .78, -21, -20.2, 30, '#b98a5a', { back: true, bottom: true });
       for (const s of [-.7, .7]) { T.box(u + s - .2, u + s + .2, .44, .48, -20.8, -20.4, 30, '#1d1b1a', { back: true, bottom: true }); T.box(u + s*1.28 - .03, u + s*1.28 + .03, .48, .95, -20.8, -20.4, 30, '#1d1b1a', { back: true }); for (const x of [-.16, .16]) for (const z of [-.16, .16]) T.rod([u + s + x, 0, -20.6 + z], [u + s + x, .45, -20.6 + z], .018, .018, 30, '#1d1b1a', 4); }
+      });
       geo.addPost(...at(u, 20.6), .5); }
     const g = T.geometry(); g.deleteAttribute('aAnchor'); group.add(lift(new THREE.Mesh(g, outside))); }
   // ---- the clocks: the west one stands at 10:25, the hour of the bomb; the east one keeps the city's time
@@ -173,6 +231,7 @@ export async function add(ctx) {
     const e = Math.min(u + 10, PLATFORM.u1), q = (d0, d1, k, c) => G.poly([[at(u, d0), at(e, d0), at(e, d1), at(u, d1)]], k, c);
     q(u < 90 && e > -52 ? DEPTH : 20, 26.3, 3, '#a7a39a'); q(26.3, 26.55, 3, '#d9b53c'); q(26.55, 27.1, 1, '#8d8980');
   }
+  for (let u = GALLERY.u0; u < GALLERY.u1 - .1; u += 6.08) G.poly([[at(u, GALLERY.d0), at(u + 6.08, GALLERY.d0), at(u + 6.08, GALLERY.d1), at(u, GALLERY.d1)]], 1, '#aaa49a');
   for (let u = 0; u < W - 1; u += 6.4) G.poly([[at(u, -PORCH - .9), at(Math.min(W, u + 6.4), -PORCH - .9), at(Math.min(W, u + 6.4), 0), at(u, 0)]], 1, '#b7aa98');
   const paving = new THREE.Mesh(G.geometry(), groundMaterial(uniforms)); paving.renderOrder = -6.4; paving.receiveShadow = true; scene.add(paving); ctx.terrain?.adopt(paving);
   ctx.shadowsDirty = true;
@@ -184,17 +243,25 @@ export async function add(ctx) {
   for (const R of ROOMS.filter(r => r.id === 'edicola')) { const a = R.u0 + .5, b = R.u1 - .5, c = R.d0 + .5, e = R.d1 - .5, mu = (a + b)/2;
     if (R.id === 'edicola') { put(b - .8, (c + e)/2, -1, 0); put(a + 3, (c + e)/2 - 1.1, 0, 1); put(a + 10.2, (c + e)/2 + 1.1, 0, -1); }
     else { put(mu - 1.5, e - .6, 0, -1); put(mu + 1.6, e - 2.5, 0, 1); put(mu - .4, e - 2.5, .4, 1); put(a + 1.65, c + 2.6, 1, 0, true); put(a + 3.15, c + 2.6, -1, 0, true); put(b - 1.65, c + 6.2, -1, 0, true); } }
+  for (const [u, d, du, dd] of [[-57, -34.6, 0, -1], [-55.6, -34.4, 0, -1], [-44, -32, 1, .3], [-43.1, -32.3, -1, -.2], [-51, -24, -1, 0], [-36, -31, 1, 0], [-60, -30, -1, 0]]) put(u, d, du, dd);
   const crowd = figures(ctx, folk, base, at, 0);
+  // seats for the walker (lib/sit.js): the two long benches of the hall on each side, the red seats of the waiting room
+  { const S = sitting(ctx), venue = S.venue({ name: 'Bologna Centrale' }), all = [];
+    const put = (u, d, du, dd) => { const [x, z] = at(u, d); all.push({ x, z, h: .48, yaw: facing(du, dd), floor: base, venue, taken: () => folk.some(f => f.sit && Math.hypot(f.u - u, f.d - d) < .5) }); };
+    for (const u of [W/2 - 7.9, W/2 + 7.9]) for (const [d, way] of [[10.725, 1], [8.275, -1]]) for (const k of [-.75, 0, .75]) put(u + k, d, 0, way);
+    for (const [u, s] of [[ROOM.u0 + .67, 1], [ROOM.u1 - .67, -1]]) for (let d = ROOM.d0 + .42 + 2; d < ROOM.d1 - .42 - 3.6; d += .68) put(u, d + .29, s, 0);
+    S.add((x, z, feet, push) => { for (const q of all) if (Math.abs(x - q.x) < 4 && Math.abs(z - q.z) < 4) push(q); });
+  }
   ctx.station = { base, at, local, triangles };
   return () => {
     const c = ctx.camera.position, dist = Math.hypot(c.x - cx, c.z - cz);
     rooms.visible = dist < 160; furniture(.016);
     crowd.update(c.x, c.z, .03, dist < 120);
     const m = Math.floor((((ctx.time % 24) + 24) % 24)*60);
-    if (m !== minute && dist < 250) { minute = m; turn(live, m); digital.paint(m); for (const b of boards) b.paint(m); }
+    if (m !== minute && dist < 250) { minute = m; turn(live, m); digital.paint(m); for (const b of boards) b.paint(m); for (const b of O_boards) b.paint(m); }
     if (!lit && ctx.lights) { lit = true;
       for (const u of [AXES[1], AXES[3], AXES[5], AXES[7]]) { const [x, z] = at(u, -2.6); ctx.lights.add({ x, y: 6.2, z, color: '#ffd29a', intensity: 1.1, radius: 11, night: true }); }
-      for (const [u, d] of [[W/2 - 9, 9], [W/2 + 9, 9], [(ROOM.u0 + ROOM.u1)/2, 12], ...ROOMS.map(R => [(R.u0 + R.u1)/2, (R.d0 + R.d1)/2])]) { const [x, z] = at(u, d); ctx.lights.add({ x, y: 4.8, z, color: '#ffe3bc', intensity: .8, radius: 10, night: true }); }
+      for (const [u, d] of [[W/2 - 9, 9], [W/2 + 9, 9], [-40, -27], [-55, -27], [263, -13], [279, -13], [(ROOM.u0 + ROOM.u1)/2, 12], ...ROOMS.map(R => [(R.u0 + R.u1)/2, (R.d0 + R.d1)/2])]) { const [x, z] = at(u, d); ctx.lights.add({ x, y: 4.8, z, color: '#ffe3bc', intensity: .8, radius: 10, night: true }); }
     }
   };
 }

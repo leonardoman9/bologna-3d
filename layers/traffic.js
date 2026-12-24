@@ -52,7 +52,11 @@ export async function add(ctx) {
 
   // ---- E next to a vehicle
   const propBikes = [];
-  const pick = { label: '', dist: 0, run: null, v: null }; pick.run = () => { const v = pick.v; if (!v) return; pick.v = null; if (ctx.driver?.kind === 'walk') ctx.driver.leave(); if (v.M) { // static rack bicycle becomes a normal vehicle exactly once
+  const pick = { label: '', dist: 0, run: null, v: null }; pick.run = () => { const v = pick.v; if (!v) return; pick.v = null; if (ctx.driver?.kind === 'walk') ctx.driver.leave(); if (v.prop === 'bike') {      // out of a walker's hands
+      const hw = TYPES[T.bike].hw; let x = v.x, z = v.z; if (!ctx.geo.free(x, z, hw)) [x, z] = ctx.geo.nearestFree(x, z, hw);
+      if (Math.hypot(x-v.x, z-v.z) > 4) return; v.prop = null; ctx.people.panic?.(v.x, v.z, 2, 5);
+      const bike = traffic.make(T.bike, x, z, v.yaw, 0); bike.mode = 3; bike.driver = false; bike.flags = 0; driving.enter(bike); return;
+    } if (v.M) { // static rack bicycle becomes a normal vehicle exactly once
       const t = TYPES[T.bike], geo = ctx.geo; let x = v.x, z = v.z;
       if (!geo.free(x, z, t.hw)) [x, z] = geo.nearestFree(x, z, t.hw);
       if (Math.hypot(x-v.x, z-v.z) > 4 || !geo.free(x,z,t.hw) || !ctx.props?.takeBike(v)) return;
@@ -61,9 +65,13 @@ export async function add(ctx) {
   const vehicleAction = () => {
     if (ctx.driver && ctx.driver.kind !== 'walk') return null; const P = ctx.player, down = !!ctx.driver; if (down && !(ctx.binari?.state.y > -9)) return null;      // on foot below the street, only what is down there (the Alta Velocità is far below the lane)
     let best = null, bd = 2.4; const at = (o, q) => { const dx = P.x - q.x, dz = P.z - q.z; if (dx*dx + dz*dz > Math.max(60, (q.hl + 3) ** 2)) return; const f = Math.abs(dx*Math.sin(q.yaw) + dz*Math.cos(q.yaw)) - q.hl, r = Math.abs(dx*Math.cos(q.yaw) - dz*Math.sin(q.yaw)) - q.hw, d = Math.hypot(Math.max(f, 0), Math.max(r, 0)); if (d < bd) { bd = d; best = o; } };
-    for (const v of traffic.cars) if (!v.hid && !v.burnt && Math.hypot(v.vx, v.vz) < 4.5) at(v, v.m); for (const v of traffic.dropped) if (!v.burnt && !!v.deep === down && Math.hypot(v.vx, v.vz) < 4.5) at(v, v.m); for (const p of solid) if (!p.gone && !down) at(p, p.m);
+    // a rider can be pulled off on the move
+    for (const v of traffic.cars) if (!v.hid && !v.burnt && Math.hypot(v.vx, v.vz) < (v.t.two ? 9 : 4.5)) at(v, v.m);
+    for (const v of traffic.dropped) if (!v.burnt && !!v.deep === down && Math.hypot(v.vx, v.vz) < 4.5) at(v, v.m); for (const p of solid) if (!p.gone && !down) at(p, p.m);
     for (const p of !down && ctx.props?.bikesNear?.(P.x, P.z, 3, propBikes) || []) { const d = Math.max(0, Math.hypot(p.x-P.x,p.z-P.z)-.45); if (d < bd) { bd = d; best = p; } }
-    if (!best) return null; pick.v = best; pick.dist = bd; if (best.M) { pick.label = 'Prendi la bici'; return pick; } const t = best.t; pick.label = best.taxi ? 'Guida il taxi' : best.fire !== undefined ? 'Sali: attento, brucia!' : NAMES[t.n] || 'Guida'; return pick;
+    // somebody pushing a bicycle: it can be taken from their hands, or from beside them once they are down
+    for (const p of !down && ctx.people?.list || []) { if (p.prop !== 'bike' || !p.on || p.hidden) continue; const d = Math.max(0, Math.hypot(p.x-P.x,p.z-P.z)-.6); if (d < bd) { bd = d; best = p; } }
+    if (!best) return null; pick.v = best; pick.dist = bd; if (best.prop === 'bike') { pick.label = 'Prendi la bici'; return pick; } if (best.M) { pick.label = 'Prendi la bici'; return pick; } const t = best.t; pick.label = best.taxi ? 'Guida il taxi' : best.fire !== undefined ? 'Sali: attento, brucia!' : t.n === 'ebike' && best.battery != null ? `${NAMES[t.n]} · ⚡ ${Math.round(best.battery)}%` : NAMES[t.n] || 'Guida'; return pick;
   };
   vehicleAction.vehicle = true; ctx.actions.push(vehicleAction);
 
@@ -80,7 +88,7 @@ export async function add(ctx) {
     const p = cam.position, dx = x - p.x, dz = z - p.z, d = Math.sqrt(dx*dx + dz*dz + p.y*p.y); if (d > 14 && dx*fwd.x + dz*fwd.z < -(p.y + 9)) return; if (d > 30 && (dx*fwd.x + dz*fwd.z) < d * tight - p.y - 8) return;
     if (v !== driving.v && !(v.flags & ON.DRIVER) && v.flags) v.flags &= ~(ON.LIGHTS | ON.BRAKE);      // nobody at the wheel: lamps off
     const lod = d < near0 * (v.t.two ? .7 : 1) ? 0 : 1; if (!lod) shown++; fleet.put(v, lod, x, (v.y || 0) + ctx.geo.vfloor(v,x,z), z, yaw); if (v.act) v.act(d); else if (v.flags & ON.DRIVER && !v.slot) { riders.put(v, d, clock); if (!v.t.two && d < 34 && v.look % 4 === 1 && v !== driving.v) riders.passenger(v, d); }
-    fleet.quad(fleet.sh, x, .025 + ctx.geo.vfloor(v,x,z), z, yaw, v.t.hw + .32, v.t.hl + .28, shade); if (night > .05 && v.flags) glow(v, x, z, yaw, d);
+    fleet.quad(fleet.sh, x, .025 + ctx.geo.vfloor(v,x,z) + (v.sur || 0), z, yaw, v.t.hw + .32, v.t.hl + .28, shade * (v.air ? Math.max(.35, 1 - v.air) : 1)); if (night > .05 && v.flags) glow(v, x, z, yaw, d);
   };
   const at = [0, 0, 0];
   const glow = (v, x, z, yaw, d) => {        // lamps at night: halos on the lenses, a pool of light on the road ahead of the closer ones
@@ -108,7 +116,7 @@ export async function add(ctx) {
 
   // a walker cannot pass through cars: step aside, along walls if need be
   const body = { x: 0, z: 0, yaw: 0, hw: .3, hl: .3 }, near = [], hitO = { d: 0, nx: 0, nz: 0, x: 0, z: 0 };
-  const pushWalker = () => { if (ctx.mode !== 'walk' || ctx.driver || !ctx.walker) return; const P = ctx.player; if (P.lift > 1.3) return; body.x = P.x; body.z = P.z; let moved = false; for (const m of ctx.movers.near(P.x, P.z, 7, near)) { if (m.kind === 'ped' || m.kind === 'bus' || m.kind === 'tram' || m.ref?.deep) continue; body.yaw = m.yaw; if (!boxes(body, m, hitO)) continue; const [x, z] = ctx.geo.move(body.x, body.z, hitO.nx * Math.min(hitO.d, .4), hitO.nz * Math.min(hitO.d, .4), .4); body.x = x; body.z = z; moved = true; } if (moved) { const w = ctx.walker.get(); ctx.walker.set(body.x, body.z, w.yaw, w.pitch); P.x = body.x; P.z = body.z; } };
+  const pushWalker = () => { if (ctx.mode !== 'walk' || ctx.driver || !ctx.walker) return; const P = ctx.player; if (P.lift > 1.3) return; body.x = P.x; body.z = P.z; let moved = false; for (const m of ctx.movers.near(P.x, P.z, 7, near)) { if (m.kind === 'ped' || m.kind === 'bus' || m.kind === 'tram' || m.ref?.deep || ctx.geo.apart?.(null, m)) continue; body.yaw = m.yaw; if (!boxes(body, m, hitO)) continue; const [x, z] = ctx.geo.move(body.x, body.z, hitO.nx * Math.min(hitO.d, .4), hitO.nz * Math.min(hitO.d, .4), .4); body.x = x; body.z = z; moved = true; } if (moved) { const w = ctx.walker.get(); ctx.walker.set(body.x, body.z, w.yaw, w.pitch); P.x = body.x; P.z = body.z; } };
 
   ctx.traffic = Object.assign(traffic, { graph, signals, fleet, driving, get parkedNear() { return parked; } });
   traffic.simulate = (dt, on = true) => { signals.update(dt); if (on) traffic.step(dt); for (const v of traffic.dropped) if (v.mode === 1) { traffic.slide(v, dt); if (v.rest > .5 && (!v.roll2 || v.down)) v.mode = 3; } for (const v of traffic.dropped) settle(v); for (const v of traffic.cars) if (v.mode) settle(v); };

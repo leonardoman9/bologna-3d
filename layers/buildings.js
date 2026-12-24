@@ -29,7 +29,8 @@ export async function add(ctx) {
   // A building with openings at street level: whole walls above, and below only the closed stretches
   function shell(B, paint, b, wall, kind, seed) {
     const { porch, T } = heights(b); B.center(b.p[0]); paint.center(b.p[0]);
-    b.p.forEach((ring, ri) => ring.forEach((a, i) => { const c = ring[(i+1)%ring.length], w = b.w[ri][i], k = kind ?? (w === '2' ? 3 : (w === '1' ? 2 : porch ? 12 : 1) + (b.pal ? .25 : b.gf.look && w === '1' ? .06 : 0)), L = Math.hypot(c[0]-a[0], c[1]-a[1]), parts = closed(b, ri, i, L);
+    b.p.forEach((ring, ri) => ring.forEach((a, i) => { if (!ri && b.bare?.has(i)) return;      // a hand-made place draws this wall
+      const c = ring[(i+1)%ring.length], w = b.w[ri][i], k = kind ?? (w === '2' ? 3 : (w === '1' ? 2 : porch ? 12 : 1) + (b.pal ? .25 : b.gf.look && w === '1' ? .06 : 0)), L = Math.hypot(c[0]-a[0], c[1]-a[1]), parts = closed(b, ri, i, L);
       if (!parts) return B.wall(a, c, 0, b.h, wall, k, seed);
       const P = u => [a[0]+(c[0]-a[0])*u/L, a[1]+(c[1]-a[1])*u/L]; if (b.h > T + .02) B.wall(a, c, T, b.h, wall, k, seed);
       for (const [u, v] of parts) B.wall(P(u), P(v), 0, T, wall, k < 3 && k >= 2 ? k + 10 : k, seed, b.h);
@@ -58,19 +59,20 @@ export async function add(ctx) {
   // Is this spot in front of a wall really open air, or covered by the house next door?
   const free = (x, z, b) => { for (const o of ctx.geo.solid.near(x, z)) if (o !== b && o.h > 2.5 && inPoly(x, z, o.p)) return false; return true; };
   function* fine(c) {                        // the nearby version of one cell
-    const B = new MeshBuilder(), floor = new MeshBuilder(), shops = [], anchors = [], lamps = []; let n = 0;
+    const B = new MeshBuilder(), floor = new MeshBuilder(), shops = [], anchors = [], lamps = []; let n = 0; B.parts = [];
     for (const b of c.list) { const wall = b.gf?.look ? BENTIVOGLIO : wallOf(b.pal ? 4 : b.st, b.r); B.center(b.p[0]); const [, ax, az] = B.marks.at(-1);
       if (b.gf) { buildPortico(B, floor, b, wall, lamps, shops); yield; } trimBuilding(B, b, wall, shops, free); while (anchors.length < shops.length) anchors.push([ax, az]); if (++n % 3 === 0) yield; }
     if (c.state < 0) return; const G = new THREE.Group(); yield;
     if (B.idx.length) G.add(mesh(B, ctx.facade)); yield;
     if (floor.idx.length) { const m = mesh(floor, paving, false); m.renderOrder = -6; G.add(m); } if (shops.length) { const m = new THREE.Mesh(boards(shops, anchors), boardMat); m.receiveShadow = true; G.add(m); }
     if (c.state < 0) return G.traverse(o => o.geometry?.dispose());
-    c.fine = G; c.g.add(G); c.state = 2; if (c.far) c.far.visible = false; if (c.d < 160) ctx.shadowsDirty = true;
+    c.fine = G; c.g.add(G); c.state = 2; c.parts = B.parts; c.mesh = B.idx.length ? G.children[0] : null; if (c.far) c.far.visible = false; if (c.d < 160) ctx.shadowsDirty = true;
     c.lamps = ctx.lights?.add ? lamps.map(([x, y, z]) => ctx.lights.add({ x, y, z, color: '#ffb765', intensity: 1.3, radius: 6, night: true, glow: 1 })).filter(Boolean) : null;
+    ctx.onFine?.(c);      // columns broken earlier stay broken (layers/colonne.js)
   }
   const NEAR = ctx.touch ? 70 : 150, jobs = []; let tick = 0;
   ctx.porticoCells = cells;
-  const drop = c => { c.g.remove(c.fine); c.fine.traverse(o => o.geometry?.dispose()); c.fine = null; c.state = 0; if (c.far) c.far.visible = true; c.lamps?.forEach(l => l.remove?.()); c.lamps = null; };
+  const drop = c => { c.g.remove(c.fine); c.fine.traverse(o => o.geometry?.dispose()); c.fine = null; c.parts = c.mesh = null; c.state = 0; ctx.onFine?.(c); if (c.far) c.far.visible = true; c.lamps?.forEach(l => l.remove?.()); c.lamps = null; };
   const update = dt => {
     if ((tick += dt) > .2) { tick = 0; const p = ctx.camera.position, R = ctx.quality < 2 ? Math.min(NEAR, 90) : NEAR;
       for (const c of cells) { c.d = Math.hypot(Math.max(c.x0 - p.x, 0, p.x - c.x1), p.y > 60 ? p.y - 60 : 0, Math.max(c.z0 - p.z, 0, p.z - c.z1));
