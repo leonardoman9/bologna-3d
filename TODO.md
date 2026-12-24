@@ -240,6 +240,11 @@ Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/b
 
 - [ ] **Radio di Bologna**: app radio con solo radio bolognesi.
 
+## Crediti e documentazione
+
+- [ ] **Menu Crediti completo**: nel menu dei crediti (footer del menu Esc o schermata dedicata) elencare tutto ciò che è attualmente usato/presente a schermo: OpenStreetMap (ODbL), DTM Regione Emilia-Romagna (CC BY 4.0), Three.js (MIT), Rapier 3D (Apache-2.0), modello piccioni Vinish “Pigeon” (CC BY 4.0, modificato), suoni freesound (CC0), canto gregoriano (pubblico dominio), tracce rave/techno CC0, mocap CMU, ecc., con link a licenze/sorgenti e note modifiche. In futuro ogni nuovo asset/modello/suono/libreria aggiunto va inserito anche lì.
+- [ ] **AGENTS.md fix crediti**: aggiungere in `AGENTS.md` la regola che ogni nuovo asset/modello/suono/libreria (con relativa licenza) va documentato in `CREDITS.md`, nel menu Crediti in gioco e nel `README.md`, con titolo/autore/sorgente/licenza/note modifiche.
+
 ## Altri TODO precedenti (da `scratchpad/TODO.md`)
 
 - [~] B4: San Petronio — organo volante, più realistico, fedeli preti/frati/suore, illuminazione interni in generale; La Scuderia vera con barista e clienti. _(Scuderia pubblicata in prima versione; interno in rifacimento sulle foto dell’utente. File: portico reale con `tools/patch-scuderia.mjs`, `lib/portico.js` (look dedicato), `layers/scuderia.js`, `lib/scuderia-hours.js`; POI “Bar e locali”. Il resto della voce, San Petronio, è a parte.)_
