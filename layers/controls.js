@@ -350,7 +350,7 @@ export async function add(ctx) {
       const list = await (await fetch('https://api.github.com/repos/leonardoman9/bologna-3d/deployments?environment=github-pages&per_page=20')).json();
       const d = list.find(d => Date.parse(d.created_at) <= built + 60000) || list[0];
       el.textContent = `versione ${d.sha.slice(0, 7)} · ${new Date(d.created_at).toLocaleString('it-IT', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}`;
-    } catch { el.textContent = 'versione non disponibile'; versionAsked = false; el.remove(); }
+    } catch { el.textContent = 'versione non disponibile'; versionAsked = false; setTimeout(() => el.remove(), 4000); }
   }
   function openMenu() {
     showVersion();
