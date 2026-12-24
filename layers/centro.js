@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { getTracks } from '../lib/tracks.js';
 const STALL_ANCHORS = [[-26, 8], [26, 6], [-6, 40], [32, 28], [575, -265], [420, 180], [130, -1100], [0, -470], [560, -380], [280, -400], [690, 110], [-600, 320]];
-const CAFE_ANCHORS = [[-36, -16], [44, -8], [-14, 24], [572, -280], [610, -250], [410, 190], [445, 168], [-10, -420], [10, -560], [548, -420], [-160, -10], [-140, 30], [-420, -80], [-380, 60], [520, 390], [450, 420], [-240, 120], [-700, 335], [120, -1080], [590, -300]];
+const CAFE_ANCHORS = [[572, -280], [610, -250], [410, 190], [445, 168], [-10, -420], [10, -560], [548, -420], [-160, -10], [-140, 30], [-420, -80], [-380, 60], [520, 390], [450, 420], [-240, 120], [-700, 335], [120, -1080], [590, -300]];
 const AWN = [['#b5382a', '#efe5d2'], ['#2f6b4a', '#f2ead9'], ['#d99a2b', '#fff4dd'], ['#2d5a86', '#e9f0f6'], ['#8a3d63', '#f5e9ee'], ['#b58a2b', '#f7eedb']];
 const UMB = ['#b5382a', '#efe5d2', '#2f6b4a', '#e6d6b8', '#d99a2b', '#2d5a86', '#f3ede2', '#8a3d63'];
 const PROD = ['#c33b2f', '#e0a12e', '#3d7a4a', '#6a3b7a', '#d86a2a', '#a53a58', '#d9c15a', '#4a7a3a', '#e9dfc8'];
@@ -18,6 +18,8 @@ export async function add(ctx) {
   async function init() {
     await Promise.all([...STALL_ANCHORS, ...CAFE_ANCHORS].map(([x, z]) => ctx.tiles.ensure(x, z, 400).catch(() => {})));
     let extraPeople = 0;
+    // the named bars (layers/caffe.js) and the street musicians keep their ground to themselves
+    placed.push(...ctx.caffe?.zones || [], ...ctx.buskers?.zones || []);
     const findSpot = (ax, az, rad, sep = 8.5) => { for (let r = 0; r <= 90; r += 4) { const steps = r ? 14 : 1; for (let a = 0; a < steps; a++) { const ang = a / steps * Math.PI * 2 + ax * .013 + az * .017, x = ax + Math.cos(ang) * r, z = az + Math.sin(ang) * r; if (!geo.free(x, z, rad) || tracks.blocked(x, z, 1.2)) continue; if (geo.streetDistance(x, z, 60) < 1.8) continue; if (placed.some(q => Math.hypot(q[0] - x, q[1] - z) < sep)) continue; if (ctx.tobacco?.shops?.some(s => Math.hypot(s.x - x, s.z - z) < 8)) continue; return [x, z]; } } return null; };
     const faceRoad = (x, z, ax, az) => { const rds = geo.roads.near(x, z, 25); if (!rds.length) return Math.atan2(ax - x, az - z); let mind = 1e9, tx = ax, tz = az; for (const r of rds) { const dx = r.b[0] - r.a[0], dz = r.b[1] - r.a[1], L2 = dx * dx + dz * dz || 1; let u = ((x - r.a[0]) * dx + (z - r.a[1]) * dz) / L2; u = Math.max(0, Math.min(1, u)); const qx = r.a[0] + dx * u, qz = r.a[1] + dz * u, d = Math.hypot(x - qx, z - qz); if (d < mind) { mind = d; tx = qx; tz = qz; } } return Math.atan2(tx - x, tz - z); };
     const spawnAround = (x, z, n, avoid, seed) => { if (!ctx.people?.spawn) return; let made = 0; for (let k = 0; k < n * 3 && made < n; k++) { const a = (seed + k * 2.4) % 6.283, r = 1.4 + (k % 4) * .55, px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r; if (!geo.free(px, pz, .32) || tracks.blocked(px, pz, .5)) continue; if (avoid.some(q => Math.hypot(q[0] - px, q[1] - pz) < .8)) continue; const h = ctx.people.spawn({ x: px, z: pz, yaw: Math.atan2(x - px, z - pz), seed: seed * .13 + k }); if (h) { avoid.push([px, pz]); made++; extraPeople++; } } };

@@ -29,7 +29,7 @@ console.log('floor m2', Math.round(b.gf.f.reduce((s, p) => s + p.reduce((t, r) =
 // ---- the dehors: under the arches and on the paving in front of them, black plastic chairs round square tables (variant 99)
 const pfile = 'data/props/0_-1.json', P = JSON.parse(fs.readFileSync(pfile)), F = frame(W, M);
 const local = (x, z) => [(x - W[0]) * (M[0] - W[0]) / F.L + (z - W[1]) * (M[1] - W[1]) / F.L, -(x - W[0]) * (M[1] - W[1]) / F.L + (z - W[1]) * (M[0] - W[0]) / F.L];   // [along, into the building]
-const mine = (x, z) => { const [s, d] = local(x, z); return s > -.5 && s < 20.5 && d < DEPTH + .1 && d > -5.5; };
+const mine = (x, z) => { const [s, d] = local(x, z); return s > -.5 && s < 20.5 && d < DEPTH + .1 && d > -8.6; };
 for (const k in P) { const c = P[k]; if (!c?.p) continue; const [ci, cj] = k.split(',').map(Number);
   for (const type of ['table', 'chair', 'parasol', 'planter', 'menu']) { const a = c.p[type]; if (!a) continue; const keep = [];
     for (let n = 0; n < a.length; n += 4) if (!mine(ci * 500 + a[n] / 100, cj * 500 + a[n + 1] / 100)) keep.push(...a.slice(n, n + 4));
@@ -37,6 +37,10 @@ for (const k in P) { const c = P[k]; if (!c?.p) continue; const [ci, cj] = k.spl
 const cell = P['1,-1'].p, put = (type, s, d, yaw) => { const [x, z] = F.at(s, d); (cell[type] ||= []).push(Math.round((x - 500) * 100), Math.round((z + 500) * 100), Math.round(yaw * 57.2958), 99); };
 // [along the front from the west corner, into the building (negative: out on the square), chairs as angles round the table]
 const TABLES = [[8.9, 1.25, [1.57, 4.71]], [10.6, -1.5, [0, 1.6, 3.2, 4.7]], [13.3, -2.3, [.5, 2.1, 3.7]], [14.15, 1.2, [1.57, 4.71]], [15.9, -1.3, [.2, 1.8, 3.3, 4.9]], [18.6, -2.2, [.9, 2.4, 4.2]], [19.3, 1.3, [1.57, 4.71]], [9.0, -3.4, [0, 2.2, 4.2]]];
+// the square in front fills with tables: rows further and further out, each a bit off the one before
+for (let row = 0; row < 4; row++) for (let n = 0; n < 6; n++) TABLES.push([7.2 + n * 2.35 + (row % 2) * 1.1 + ((n * 7 + row * 3) % 5 - 2) * .12, -2.9 - row * 1.55 - ((n * 3 + row) % 4) * .1, [(n + row) % 3 * .5, 2.1 + n % 2 * .4, 4.2 + row % 2 * .5]]);
+// no two on top of each other
+for (let i = TABLES.length - 1; i >= 0; i--) if (TABLES.slice(0, i).some(([s, d]) => Math.hypot(s - TABLES[i][0], d - TABLES[i][1]) < 1.55)) TABLES.splice(i, 1);
 const yaw0 = Math.atan2(-(M[1] - W[1]), M[0] - W[0]);
 for (const [s, d, chairs] of TABLES) { put('table', s, d, yaw0); for (const a of chairs) { const [x, z] = F.at(s, d), A = yaw0 + a, cx = x - Math.sin(A) * .68, cz = z - Math.cos(A) * .68, [cs, cd] = local(cx, cz); put('chair', cs, cd, A + Math.PI); } }
 fs.writeFileSync(pfile, JSON.stringify(P));
