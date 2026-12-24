@@ -105,7 +105,7 @@ Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/b
 
 - [ ] **Stazione Ovest** (piazzale ovest): rifarla fedele, esterno e interni, da Street View di Piazzale Ovest (44.5056, 11.3429).
 - [ ] **Luci degli interni di giorno**: differenza ancora poco visibile; serve una passata più decisa (ombre negli angoli, luce dalle finestre, stacco dentro/fuori).
-- [ ] **Brecce più realistiche**: il prototipo in `layers/breach.js` non è approvato ed è spento nella versione pubblicata (voce `breach` in `main.js`).
+- [~] **Brecce più realistiche** (seconda passata, da far approvare; nella versione pubblicata la voce `breach` in `main.js` resta spenta finché non è approvata): muro che si gonfia e rientra, placche fuori piano, crepe dal punto d'urto, intonaco in lastre, mattoni sfalsati e spezzati, solaio e travetti rotti, stanza al piano di sopra, finestre e persiane storte, cumuli, polvere. **Non fatto** (non approvato): crollo dei piani superiori. File: `layers/breach.js`, `lib/breach-wall.js`, `lib/breach-room.js`.
 - [ ] **Una delle Due Torri scalabile** (almeno una).
 - [ ] **San Luca**: entrabile e il più possibile identica all'originale; sistemare l'ambiente attorno (salita, elevazione, terreno, sentieri) senza problemi.
 - [x] **Cinema Modernissimo** fedele, con ingresso spostato fuori dal percorso degli autobus (approvato e pubblicato).
