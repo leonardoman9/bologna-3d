@@ -62,8 +62,8 @@ export async function add(ctx) {
     if (isProtected(x, z, size / 2) || geo.inBuilding(x, z)) return;
     for (const s of spots) if (Math.hypot(s.x - x, s.z - z) < Math.min(s.size, size) * .3) return;       // already black
     spots.push({ x, z, size }); if (spots.length > 48) spots.shift();
-    // the Crescentone of Piazza Maggiore is a step of paving that the floor does not know about (lib/places-maggiore.js)
-    place(marks, x, Math.max(geo.floor?.(x, z) || 0, floor(x, z)) + (inPoly(x, z, CRESCENTONE) ? .12 : .03), z, R() * 6.28, size, size * (.8 + R() * .3), true);
+    // steps of paving (the Crescentone) are part of the floor
+    place(marks, x, Math.max(geo.floor?.(x, z) || 0, floor(x, z)) + .03, z, R() * 6.28, size, size * (.8 + R() * .3), true);
   }
 
   // ---- the shock seen: a ring of dust that races outwards, and the flash

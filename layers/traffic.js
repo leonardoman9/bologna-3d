@@ -80,7 +80,7 @@ export async function add(ctx) {
     const p = cam.position, dx = x - p.x, dz = z - p.z, d = Math.sqrt(dx*dx + dz*dz + p.y*p.y); if (d > 14 && dx*fwd.x + dz*fwd.z < -(p.y + 9)) return; if (d > 30 && (dx*fwd.x + dz*fwd.z) < d * tight - p.y - 8) return;
     if (v !== driving.v && !(v.flags & ON.DRIVER) && v.flags) v.flags &= ~(ON.LIGHTS | ON.BRAKE);      // nobody at the wheel: lamps off
     const lod = d < near0 * (v.t.two ? .7 : 1) ? 0 : 1; if (!lod) shown++; fleet.put(v, lod, x, (v.y || 0) + ctx.geo.vfloor(v,x,z), z, yaw); if (v.act) v.act(d); else if (v.flags & ON.DRIVER && !v.slot) { riders.put(v, d, clock); if (!v.t.two && d < 34 && v.look % 4 === 1 && v !== driving.v) riders.passenger(v, d); }
-    fleet.quad(fleet.sh, x, .025 + ctx.geo.vfloor(v,x,z), z, yaw, v.t.hw + .32, v.t.hl + .28, shade); if (night > .05 && v.flags) glow(v, x, z, yaw, d);
+    fleet.quad(fleet.sh, x, .025 + ctx.geo.vfloor(v,x,z) + (v.sur || 0), z, yaw, v.t.hw + .32, v.t.hl + .28, shade * (v.air ? Math.max(.35, 1 - v.air) : 1)); if (night > .05 && v.flags) glow(v, x, z, yaw, d);
   };
   const at = [0, 0, 0];
   const glow = (v, x, z, yaw, d) => {        // lamps at night: halos on the lenses, a pool of light on the road ahead of the closer ones
