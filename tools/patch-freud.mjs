@@ -24,6 +24,8 @@ if (b.w[0][i] !== '1') {
   b.gf = borders(b, res, around, lines, DEPTH + .1); b.gf.d = DEPTH; b.gf.look = 'scuderia';
   fs.writeFileSync(file, JSON.stringify(T));
 }
+// the west end of the arcade is closed: the opening there led into an empty corner behind the neighbouring houses
+if (b.gf.o.some(o => o[1] === 25 && o[4] === 2)) { b.gf.o = b.gf.o.filter(o => !(o[1] === 25 && o[4] === 2)); fs.writeFileSync(file, JSON.stringify(T)); }
 console.log('floor m2', Math.round(b.gf.f.reduce((s, p) => s + p.reduce((t, r) => t + area2(r), 0), 0)), 'openings', JSON.stringify(b.gf.o), b.w[0]);
 
 // ---- the dehors: under the arches and on the paving in front of them, black plastic chairs round square tables (variant 99)
