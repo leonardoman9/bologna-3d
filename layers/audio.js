@@ -310,7 +310,7 @@ export async function add(ctx) {
       smooth(crowdA.f.frequency, 1550 + 450 * Math.sin(t * .071), ac, .4); smooth(crowdB.f.frequency, 1700 + 420 * Math.sin(t * .057 + 2), ac, .4);
       smooth(crowdA.s.playbackRate, .96 + .035 * Math.sin(t * .023 + 1), ac, .5); smooth(crowdB.s.playbackRate, .97 + .035 * Math.sin(t * .019 + 3), ac, .5);
     }
-    smooth(wind.gain.gain, clamp((c.y - 8) / 180 + ctx.player.speed / 65, 0, .3) * .12, ac, .4);
+    smooth(wind.gain.gain, ctx.falling ? Math.min(.22, ctx.falling / 160) : clamp((c.y - 8) / 180 + ctx.player.speed / 65, 0, .3) * .12, ac, ctx.falling ? .1 : .4);
   }
   function speakerBeat(sp) { if (!init || muted || document.hidden) return; const loc = listen(sp.x, sp.z); if (loc.distance > 58) return; const loud = Math.max(0, 1 - loc.distance / 58), now = ac.currentTime, pan = ac.createStereoPanner(); pan.pan.value = loc.pan; pan.connect(master);
     const o = ac.createOscillator(), og = ac.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(105, now); o.frequency.exponentialRampToValueAtTime(44, now + .16); og.gain.setValueAtTime(.0001, now); og.gain.exponentialRampToValueAtTime(.32 * loud * loud, now + .012); og.gain.exponentialRampToValueAtTime(.0001, now + .24); o.connect(og).connect(pan); o.start(now); o.stop(now + .26);
