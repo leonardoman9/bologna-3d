@@ -69,6 +69,7 @@ export async function add(ctx) {
     ctx.audio?.play?.('swing');
   }
   function animatePunch(dt) {
+    ctx.punching = arm.visible ? strikeSide : 0;
     if (touch) { const hidden = ctx.mode !== 'walk' || !!ctx.driver || !ctx.people?.punch; if (punchButton.hidden !== hidden) punchButton.hidden = hidden; }
     if (strikeTime < 0 || ctx.mode !== 'walk' || ctx.driver) { arm.visible = false; strikeTime = -1; return; }
     strikeTime += dt;

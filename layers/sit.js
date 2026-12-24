@@ -170,7 +170,8 @@ export async function add(ctx) {
       if (ctx.driver !== cur.driver) return S.stand();
       body.group.visible = ctx.mode === 'walk';
       const held = ctx.food?.held;
-      body.pose(paper.isOpen, !!held);
+      const phoning = !!ctx.phone?.isOpen, full = !!held || !!ctx.tobacco?.smoking;      // the phone goes to the free hand (layers/firstperson.js)
+      body.pose(paper.isOpen, !!held || phoning && !full, phoning && full);
       if (order) {
         if (order.wait !== null) { if ((order.wait -= dt) <= 0) { order.wait = null; arrived(cur); } }
         else {

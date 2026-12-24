@@ -53,6 +53,7 @@ export async function add(ctx) {
     let n = v.r.stops.findIndex(s => s.s > v.s + .5); v.next = n < 0 ? v.r.stops.length - 1 : n;
   };
   const manual = new ManualTransit(ctx, pose, releaseTransit);
+  manual.driverOf = v => M[v.r.type.sec[0].m].driver;
   const doorAt = (v, i, d, out) => { const q = v.r.type.sec[i], e = v.sec[i], f = q.flip ? -1 : 1, c = Math.cos(e.yaw), s = Math.sin(e.yaw), lx = d.side * f * (M[q.m].W / 2 + out), lz = d.z * f; D.x = e.x + c*lx + s*lz; D.z = e.z - s*lx + c*lz; D.yaw = e.yaw; D.side = d.side * f; D.along = (q.a + q.b) / 2 + lz; return D; };
   function spawn(r, k, key, t) {
     r.place(t - (late.get(key) || 0), O); r.point(O.s, A); for (const o of list) if (Math.hypot(o.sec[0].x - A.x, o.sec[0].z - A.z) < 16 && Math.abs(wrap(o.sec[0].yaw - r.yaw(O.s))) < .8) return;
@@ -145,6 +146,7 @@ export async function add(ctx) {
     const p = me ? ctx.riders.who('player', .6137, 'player') : ctx.riders.who(v.key, rnd(v.seed + 5), 'bus'); if (!p) return; if (me && p.hel) { p.hel = false; ctx.riders.wear(p, 'player'); } const s = p.scale, c = Math.cos(e.yaw), n = Math.sin(e.yaw), st = v.manualPose ? v.manualPose.steer : clamp(wrap(v.r.yaw(v.s + 1.5) - e.yaw), -.4, .4);
     at.x = e.x + c*D.x + n*D.z; at.z = e.z - n*D.x + c*D.z; at.yaw = e.yaw; seated(fig, 0, D.y, 0, s, .5); fig[F.pitch] = -.1; fig[F.nod] = .04; fig[F.turn] = clamp(st * 1.2, -.6, .6) + (me ? 0 : .12 * Math.sin(clock * .4 + v.seed)); fig[F.grip] = D.tram ? .5 : 1;
     for (const k of [-1, 1]) { const w = k < 0 ? F.hL : F.hR, a = (k > 0 ? .25 : Math.PI - .25) + clamp(st * 2.6, -.8, .8); if (D.tram) { fig[w] = k * .24; fig[w+1] = D.wy + .02; fig[w+2] = D.wz - D.z; } else { fig[w] = Math.cos(a) * D.r; fig[w+1] = D.wy + Math.sin(a) * D.r * .48 + .02; fig[w+2] = D.wz - D.z - Math.sin(a) * D.r * .88; } const f = k < 0 ? F.fL : F.fR; fig[f] = k * .13; fig[f+1] = FLOOR + .09; fig[f+2] = -.44 * s; }
+    if (me) ctx.riders.phone(p, fig, clock);
     ctx.riders.pose(p, fig, at); ctx.riders.draw(p, d);
   }
   function passengers(v, i, e, m, yaw, mine) {
@@ -166,7 +168,7 @@ export async function add(ctx) {
   function toggleSit() { if (!ride) return; ride.sit = !ride.sit; ride.from = 0; ride.x0 = camera.position.x; ride.z0 = camera.position.z; ride.y0 = camera.position.y; ctx.audio?.play?.('door', .25, { x: ride.v.sec[0].x, z: ride.v.sec[0].z }); }
   function getOn(v) {
     const W = ctx.player, d = nearestDoor(v, W.x, W.z); ride = { v, c: d.along + (v.r.type.tram ? 1.6 : 1), lx: 0, want: false, yaw: v.sec[0].yaw, from: 0, x0: camera.position.x, z0: camera.position.z, y0: camera.position.y, sit: false }; v.wait = Math.max(v.wait, 3);
-    ctx.look?.(v.sec[0].yaw, -.04); ctx.driver = { update: riding, leave: () => getOff(), key: c => { if (c === 'KeyE') ask(); else if (c === 'KeyC') toggleSit(); }, kind: v.r.type.tram ? 'tram' : 'bus', vehicle: v };
+    ctx.look?.(v.sec[0].yaw, -.04); ctx.driver = { update: riding, leave: () => getOff(), key: c => { if (c === 'KeyE') ask(); else if (c === 'KeyC') toggleSit(); }, kind: v.r.type.tram ? 'tram' : 'bus', vehicle: v, get sitting() { return !!ride?.sit; } };
   }
   const doorsOpen = v => v.wait > 0 && v.open > .6;
   function ask() { const v = ride?.v; if (!v) return; if (doorsOpen(v) || (v.v < .1 && v.wait >= 0)) getOff(); else ride.want = !ride.want; }
