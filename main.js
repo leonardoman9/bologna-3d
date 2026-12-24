@@ -40,7 +40,7 @@ async function start() {
     far: [],                                 // layer builders for the simplified version of a tile
     focus: new THREE.Vector3(), mode: 'walk',
     movers: new Movers(), bus: new Bus(), quality: touch ? 0 : 2,       // 0 phone, 1 slow computer, 2 normal
-    density: 1,                              // 0 bassa, 1 media, 2 alta, 3 elevata (Impostazioni)
+    density: 3,                              // 0 bassa, 1 media, 2 alta, 3 elevata (Impostazioni); starts at the highest
     player: { x: 0, z: 0, yaw: 0, lift: 0, speed: 0 }, driver: null, actions: [],
   };
   ctx.geo.add(landmarks);
