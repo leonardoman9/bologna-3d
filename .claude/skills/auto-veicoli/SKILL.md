@@ -11,7 +11,7 @@ portiere, cofano, bagagliaio, tettuccio, specchietti, vetri, fari, paraurti, ruo
 Un pezzo staccato cade, rimbalza e resta a terra per un po'. Riparare l'auto rimette tutto a posto.
 
 ## Sempre funzionante
-- Le auto si ribaltano (`lib/rollover.js`) ma solo in incidenti violenti: mai sterzando. Deve sembrare naturale e raro.
+- La rotazione è un movimento sempre possibile, non un evento deciso da una soglia: l'auto guidata è un corpo rigido (`lib/rollover.js`, cannon-es). Il ribaltamento viene dalla fisica (quantità di moto, baricentro, inerzia), raro e naturale. Usare librerie esistenti, non formule inventate.
 - Un'auto esplosa è tutta rovinata e nera.
 - La ruota di scorta non gira.
 - Portiere che si aprono salendo, scendendo e saltando fuori; sbattono negli urti.
