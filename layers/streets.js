@@ -90,6 +90,10 @@ float crack(vec2 p){ vec2 q=p*.55+vec2(n2(p*1.3)+n2(p*6.)*.25,n2(p*1.3+7.)+n2(p*
   else if(k<17.5) c=mix(vec3(.42,.13,.08),vec3(.10,.22,.33),step(.5,fract(floor(r.x/3.+n2(r*.2)*2.)*.5)))*(.9+.2*sm);
   else if(k<18.5) c=slabs(vec3(.39,.36,.32),q,vec2(.8,.4),.2);
   else if(k<19.5) c=vec3(.20,.195,.185)*(.85+.25*sm+.12*n2(vP*17.));
+  else if(k>23.5) { c=slabs(vec3(.285,.262,.245),q,vec2(.14,.115),.55); }
+  else if(k>22.5) { float x=abs(vU.y), w=fwidth(vU.y), edge=own?vU.z-x:9.;      // Via del Pratello: river cobbles with two granite wheel strips and stone sides
+    c=pebbles(vec3(.335,.300,.262),r,.14); float strip=smoothstep(.30+w,.30-w,abs(x-.78)), side=smoothstep(.85+w,.85-w,edge);
+    c=mix(c,slabs(vec3(.40,.375,.345),q,vec2(.95,.6),.18),own?max(strip,side):0.); c*=1.-.25*smoothstep(.03+w,.0,abs(abs(x-.78)-.30))*(own?1.:0.); }
   else if(k>21.5) c=vec3(.62,.60,.56);
   else if(k>20.5) { float x=abs(vU.y), wx=fwidth(vU.y), wy=fwidth(vU.x); float st=px<.05?h2(floor(vP*19.)):.5, near=clamp(1.3-wy*2.2,0.,1.); c=vec3(.235,.21,.19)*(.62+.55*st*clamp(1.3-px*18.,0.,1.)+.27*(1.-clamp(1.3-px*18.,0.,1.))+.25*sm); c=mix(c,c*vec3(.92,.72,.58),smoothstep(1.1,.6,x)*.6);      // ballast, brown with rust along the rails
     float t=abs(fract(vU.x/.6)-.5)*.6, tie=smoothstep(.13+wy,.13-wy,t)*step(x,1.25)*near; c=mix(c,vec3(.40,.385,.355)*(.8+.3*h2(floor(vec2(vU.x/.6,3.)))),tie); float fast=smoothstep(.16+wx,.16-wx,abs(x-.7525))*tie; c=mix(c,vec3(.12,.10,.09),fast*.8);
@@ -113,6 +117,7 @@ export async function add(ctx) {
   for (const f of [land, roads]) f.uv.fill(0);         // far shapes use the map's axes
   for (const [f, o] of [[base, -14], [land, -12], [roads, -8], [track, -7.95]]) { const q = f.mesh(m, o); q.frustumCulled = false; scene.add(q); }
   data.land = data.roads = null;
+  const OWN = { 'Via del Pratello': 23, 'Via Giuseppe Petroni': 24 };      // streets whose paving is drawn from photographs
   const stone = s => s.k === 'pedestrian' || /sett|paving|cobble|stone/.test(s.s || ''), loose = /gravel|ground|dirt|compacted|unpaved|grass|earth|sand/;
   const wd = s => Math.min(s.w || (s.link ? 6 : WIDTH[s.k]) || 4, 16), foot = s => s.k === 'cycleway' ? 13 : s.k === 'path' || s.k === 'track' || loose.test(s.s || '') ? 11 : s.s === 'asphalt' ? 19 : 5;
   const rel = (a, ox, oz) => { const p = []; for (let i = 1; i < a.length; i += 2) p.push([ox + a[i]/10, oz + a[i+1]/10]); return p; };
@@ -127,10 +132,10 @@ export async function add(ctx) {
     if (P) for (const a of P.g) { const p = rel(a, ox, oz); if (a[0] === 20) { const [A, B, , D] = p, cx = (A[0]+p[2][0])/2, cz = (A[1]+p[2][1])/2, L = Math.hypot(B[0]-A[0], B[1]-A[1]), M = Math.hypot(D[0]-A[0], D[1]-A[1]), u = [(B[0]-A[0])/L, (B[1]-A[1])/L], v = [(D[0]-A[0])/M, (D[1]-A[1])/M]; over.poly([p], 20, q => [(q[0]-cx)*u[0]+(q[1]-cz)*u[1], (q[0]-cx)*v[0]+(q[1]-cz)*v[1], 1]); } else (a[0] === 15 || a[0] === 18 ? over : side).poly([p], a[0]); }
     yield;
     for (const { s, w } of cars) {
-      if (s.k === 'pedestrian' && squares.length) {      // a walking street that crosses a square is already paved
-        let run = []; const flush = () => { if (run.length > 1) top.ribbon(run, w, w, 2); run = []; };
+      if (s.k === 'pedestrian' && squares.length && !OWN[s.n]) {      // a walking street that crosses a square is already paved
+        let run = []; const flush = () => { if (run.length > 1) top.ribbon(run, w, w, OWN[s.n] || 2); run = []; };
         const q = cut(s.p, 3); for (let i = 1; i < q.length; i++) { const x = (q[i][0]+q[i-1][0])/2, z = (q[i][1]+q[i-1][1])/2; if (squares.some(a => inside(x, z, a.p[0]))) { flush(); continue; } if (!run.length) run.push(q[i-1]); run.push(q[i]); } flush();
-      } else top.ribbon(s.p, w, w, stone(s) ? 2 : loose.test(s.s || '') ? 11 : 1);
+      } else top.ribbon(s.p, w, w, OWN[s.n] || (stone(s) ? 2 : loose.test(s.s || '') ? 11 : 1));
       if (++n % 40 === 0) yield;
     }
     yield; for (const { s, w } of cars) wear(s, w, paint); yield;

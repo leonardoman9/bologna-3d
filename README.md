@@ -171,6 +171,7 @@ node tools/patch-cuore.mjs
 node tools/patch-scuderia.mjs   # portico reale delle Scuderie Bentivoglio (La Scuderia)
 node tools/patch-freud.mjs      # il suo tratto davanti al Bar Freud e il dehors
 node tools/patch-portaeuropa.mjs data   # Porta Europa: via Stalingrado sotto l’edificio-ponte
+node tools/patch-vie.mjs data          # Zamboni, Pratello, San Vitale, Petroni: traffico e carreggiate libere (dopo build-props e build-roadgraph)
 ```
 
 Dopo ogni ricostruzione di `build-city`, ripetere `build-props`, `build-transit`, `build-roadgraph` e le patch. Dettagli in `NOTES.md`.

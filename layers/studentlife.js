@@ -127,7 +127,7 @@ export async function add(ctx) {
     const walkLoop = (h, pts) => { if (!h) return; (async () => { let i = Math.floor(Math.random() * pts.length); for (;;) { if (!h.alive) return; i = (i + 1 + Math.floor(Math.random() * 2)) % pts.length; const p = pts[i], f = freeNear(p[0] + (Math.random() - .5) * 3, p[1] + (Math.random() - .5) * 3, .32, 4); if (f) { try { await h.walkTo(f[0], f[1]); } catch {} } await new Promise(r => setTimeout(r, 1500 + Math.random() * 5000)); } })(); };
     for (let i = 0; i < 4; i++) { const pts = i < 2 ? ZAMBONI : PETRONI, s0 = pts[Math.floor(Math.random() * 2)], s1 = pts[pts.length - 1 - Math.floor(Math.random() * 2)], h = person((s0[0] + s1[0]) / 2, (s0[1] + s1[1]) / 2, .4, 20 + i * 1.3); walkLoop(h, pts); }
     // ---- street artists in Piazza Verdi
-    for (const [fn, ax, az] of [[busker, 599, -258], [easel, 588, -253], [bongos, 608, -270], [busker, 620, -266]]) { const f = freeNear(ax, az, .4, 6); if (!f) continue; fn(f[0], f[1], .6 + ax * .03); artists.push([f[0], f[1]]); }
+    for (const [fn, ax, az] of [[busker, 599, -258], [easel, 588, -253], [bongos, 608, -259], [busker, 620, -266]]) { const f = freeNear(ax, az, .4, 6); if (!f) continue; fn(f[0], f[1], .6 + ax * .03); artists.push([f[0], f[1]]); }
     // ---- hippies / fricchettoni hanging around the square
     for (let i = 0; i < 6; i++) { const a = PIAZZA[i % PIAZZA.length], f = freeNear(a[0] + (i % 2 ? 2.2 : -2.2), a[1] + (i % 3 - 1) * 1.8, .34, 4); if (!f) continue; const h = ctx.people.spawn({ x: f[0], z: f[1], yaw: i * 1.3, seed: 40 + i * .9 }); if (h) { h.setPose?.('stand'); spawned.push(f); } }
     ctx.studentlife = { dealers, artists, get spawned() { return spawned.length; }, openDealer };
