@@ -38,6 +38,7 @@ All'inizio di **ogni** sessione, prima di modificare qualsiasi cosa, leggi in qu
 
 ## 4. Regole del progetto
 
+- **Tutto come la strada (principio dell'utente):** in ogni interno, esistente o futuro, si corre e si salta come fuori, e props e arredi sono fisici: se ci vai addosso veloce si muovono. Niente finti oggetti statici intoccabili né muri invisibili. Si usa `lib/indoor.js` (vedi `CONTRACT.md`, “Everything is like the street”).
 - **Nessuna dipendenza esterna**: solo Three.js in `vendor/`, librerie locali e campioni in `sounds/`; niente CDN o asset remoti a runtime.
 - **Grafica procedurale** e di qualità: niente modellini rozzi/sbrigativi; l'utente rifiuta i modelli brutti. I monumenti devono stare sui footprint OSM reali e non duplicare edifici generici.
 - **Layer opzionali:** ogni layer in `layers/` esporta `async add(ctx)` e può restituire `update(dt, now)`; se un layer “vivo” fallisce, la mappa deve continuare a funzionare. Usa `ctx.x?.y`.

@@ -6,6 +6,7 @@ import { at, local, ROT, WIDTH as W, DEPTH, AXES, COLUMNS, PORCH, HALL, BACK_DOO
 import { face as frame, central, wings, pavilions, shelter } from '../lib/station-model.js';
 import { hall, waitingRoom, shops, shopPosts } from '../lib/station-inside.js';
 import { figures } from '../lib/binari-people.js';
+import { stationProps } from '../lib/indoor-places.js';
 import * as art from '../lib/station-art.js';
 
 // ---- the map's own buildings on this ground: kept for the maps (outline) but sunk out of sight and not solid
@@ -93,6 +94,7 @@ export async function add(ctx) {
   await make([central, wings, pavilions], outside, group);
   await make([K => shelter(K, PLATFORM)], outside, group, { fixed: false });
   await make([hall, waitingRoom, shops], inside, rooms, { shadow: false });
+  stationProps(ctx, rooms);      // benches, seats, café tables and chairs are loose
   const triangles = [group, rooms].map(g => g.children.reduce((n, m) => n + m.geometry.index.count/3, 0));
   // ---- painted pieces, in the frame of the facade: x = u, y, z = -d
   const front = new THREE.Vector2(...at(0, 0));
