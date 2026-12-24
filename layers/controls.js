@@ -37,6 +37,7 @@ export async function add(ctx) {
     <div id="menu-main">
       <button id="menu-resume" class="menu-big">Riprendi</button>
       <button id="menu-cmds-btn" class="menu-big" aria-controls="menu-cmds" aria-expanded="false">Comandi</button>
+      <button id="menu-credits-btn" class="menu-big" aria-controls="menu-credits" aria-expanded="false">Crediti</button>
       <h3>Impostazioni</h3>
       <label class="menu-field"><span>Ora del giorno <output id="menu-hour"></output></span><input id="menu-time" type="range" min="5.5" max="23" step="0.05" aria-label="Ora del giorno"></label>
       <div class="menu-field"><span>Suono</span><button id="menu-sound" aria-pressed="true">On</button></div>
@@ -51,10 +52,19 @@ export async function add(ctx) {
       ${COMMANDS}
       <button id="menu-cmds-back" class="menu-big">← Indietro</button>
     </div>
-    <footer id="menu-credit">
-      <span>Piccioni 3D: "Pigeon" by <a href="https://vinish.dev/free-3d-models/" target="_blank" rel="noopener">vinish.dev</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></span>
-      <span><a href="https://vinish.dev/free-3d-models/birds#pigeon" target="_blank" rel="noopener">Sorgente</a> · modificato: ridotto/riscalato per il gioco · <a href="CREDITS.md" target="_blank" rel="noopener">Crediti</a></span>
-    </footer>
+    <div id="menu-credits" hidden>
+      <h3>Crediti</h3>
+      <div class="credit-list">
+        <p><b>Dati della città</b> © collaboratori OpenStreetMap, licenza <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">ODbL</a>.</p>
+        <p><b>Terreno</b> DTM 5×5 LiDAR della Regione Emilia-Romagna, CC BY 4.0.</p>
+        <p><b>Motore</b> Three.js (MIT, © three.js authors) · Rapier 3D (Apache 2.0, © Dimforge) · GLTFLoader, SkeletonUtils e BufferGeometryUtils (Three.js, MIT).</p>
+        <p><b>Piccioni 3D</b>: "Pigeon" by <a href="https://vinish.dev/free-3d-models/" target="_blank" rel="noopener">vinish.dev</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> — <a href="https://vinish.dev/free-3d-models/birds#pigeon" target="_blank" rel="noopener">sorgente</a>. Modificato: ridotto/riscalato per il gioco, LOD.</p>
+        <p><b>Animazioni per rialzarsi</b>: CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu), conversione BVH di B. Hahne; finanziamento NSF EIA-0196217.</p>
+        <p><b>Suoni</b>: campioni da freesound.org (CC0), autori elencati in <a href="sounds/CREDITS.txt" target="_blank" rel="noopener">sounds/CREDITS.txt</a>; brani techno/house CC0 per il set di Scaravilli; canto gregoriano di pubblico dominio (Internet Archive).</p>
+        <p><b>Altri crediti</b>: <a href="CREDITS.md" target="_blank" rel="noopener">CREDITS.md</a> · <a href="README.md" target="_blank" rel="noopener">README.md</a>.</p>
+      </div>
+      <button id="menu-credits-back" class="menu-big">← Indietro</button>
+    </div>
   </section>`;
   document.body.append(menu);
   const $menu = s => menu.querySelector(s);
@@ -309,7 +319,7 @@ export async function add(ctx) {
   function openMenu() {
     if (menuOpen) return;
     menuOpen = true; release(); menu.hidden = false;
-    $menu('#menu-main').hidden = false; $menu('#menu-cmds').hidden = true; $menu('#menu-cmds-btn').setAttribute('aria-expanded', 'false');
+    $menu('#menu-main').hidden = false; $menu('#menu-cmds').hidden = true; $menu('#menu-cmds-btn').setAttribute('aria-expanded', 'false'); $menu('#menu-credits').hidden = true; $menu('#menu-credits-btn').setAttribute('aria-expanded', 'false');
     syncMenu(); hint(); $menu('#menu-resume').focus({ preventScroll: true });
   }
   function closeMenu() {
@@ -318,8 +328,10 @@ export async function add(ctx) {
   menu.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) { if (e.target === menu) { closeMenu(); if (ctx.mode === 'walk') lock(); } return; }
     if (b.id === 'menu-x' || b.id === 'menu-resume') { closeMenu(); if (ctx.mode === 'walk') lock(); }
-    else if (b.id === 'menu-cmds-btn') { $menu('#menu-main').hidden = true; $menu('#menu-cmds').hidden = false; $menu('#menu-cmds-btn').setAttribute('aria-expanded', 'true'); $menu('#menu-cmds-back').focus({ preventScroll: true }); }
+    else if (b.id === 'menu-cmds-btn') { $menu('#menu-main').hidden = true; $menu('#menu-credits').hidden = true; $menu('#menu-credits-btn').setAttribute('aria-expanded', 'false'); $menu('#menu-cmds').hidden = false; $menu('#menu-cmds-btn').setAttribute('aria-expanded', 'true'); $menu('#menu-cmds-back').focus({ preventScroll: true }); }
     else if (b.id === 'menu-cmds-back') { $menu('#menu-cmds').hidden = true; $menu('#menu-main').hidden = false; $menu('#menu-cmds-btn').setAttribute('aria-expanded', 'false'); $menu('#menu-cmds-btn').focus({ preventScroll: true }); }
+    else if (b.id === 'menu-credits-btn') { $menu('#menu-main').hidden = true; $menu('#menu-cmds').hidden = true; $menu('#menu-cmds-btn').setAttribute('aria-expanded', 'false'); $menu('#menu-credits').hidden = false; $menu('#menu-credits-btn').setAttribute('aria-expanded', 'true'); $menu('#menu-credits-back').focus({ preventScroll: true }); }
+    else if (b.id === 'menu-credits-back') { $menu('#menu-credits').hidden = true; $menu('#menu-main').hidden = false; $menu('#menu-credits-btn').setAttribute('aria-expanded', 'false'); $menu('#menu-credits-btn').focus({ preventScroll: true }); }
     else if (b.id === 'menu-sound') { document.getElementById('audio-toggle')?.click(); syncMenu(); }
     else if (b.dataset.q !== undefined) { setQuality(+b.dataset.q); syncMenu(); }
     else if (b.dataset.d !== undefined) { setDensity(+b.dataset.d); syncMenu(); }
