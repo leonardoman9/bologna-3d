@@ -9,6 +9,7 @@ import { textures, Signs, departures, frame, Bake } from '../lib/binari-kit.js';
 import { underpasses, kissAndRide, hall, altaVelocita } from '../lib/binari-under.js';
 import { build, solids, PLATFORMS, BENCHES, BOARDS } from '../lib/binari-surface.js';
 import { figures } from '../lib/binari-people.js';
+import { stationCrowd } from '../lib/station-crowd.js';
 import { portalDepthReset } from '../lib/interior.js';
 import { binariProps } from '../lib/indoor-places.js';
 import * as P from '../lib/binari-plan.js';
@@ -92,6 +93,11 @@ export async function add(ctx) {
   const mask = new THREE.Group(); up.add(mask);
   for (const m of M.meshes(() => maskMat)) { m.renderOrder = 812.4; mask.add(m); }
   { const I = new Bake(T); for (const S of [P.FROM_HALL, P.OVEST_STAIR]) { const f = footprint(S); I.floor('m', f[0], f[1], f[2], f[3], .03, '#000'); } for (const m of I.meshes(() => maskMat)) { fixed(m); m.renderOrder = 812.4; mask.add(m); } }
+  // the hall of Piazzale Ovest as seen from the foot of its stair: only from below (the layer the eye has there), never
+  // in the hall itself, where it would stand as a wall in front of the doors
+  { const I = new Bake(T), S = P.OVEST_STAIR;
+    I.quad('b', [S.a0, 4.2, S.b0 - 1], [S.a1 + 2, 4.2, S.b0 - 1], [S.a1 + 2, 4.2, S.b1 + 1], [S.a0, 4.2, S.b1 + 1], '#e9e0cb'); I.wallD('b', S.a1 + 2, S.b0 - 1, S.b1 + 1, 0, 4.2, '#e6dcc6');
+    for (const m of I.meshes(() => basic({ side: THREE.DoubleSide }))) { fixed(m); m.renderOrder = 814; m.layers.set(UNDER); zones.under.add(m); } }
   const reset = portalDepthReset(scene); reset.material.stencilRef = 5; reset.renderOrder = 813; reset.visible = false;
   ctx.shadowsDirty = true;
   // the benches are loose (lib/indoor.js): they no longer stop the walker as fixed blocks
@@ -124,6 +130,8 @@ export async function add(ctx) {
       if (s.h && (!show || dist > 110)) { s.h.remove(); s.h = null; live--; }
       else if (!s.h && show && dist < 70 && live < cap && ctx.people) { const h = ctx.people.spawn({ x, z, yaw: s.yaw, age: 1 }); if (h) { if (s.sit) h.setPose('sit'); s.h = h; live++; } } }
   };
+
+  const busy = stationCrowd(ctx, base);
 
   // ---- walking below
   let ey = 0, was = 1, u = 0, d = 0, y = 0, inside = false, far = camera.far, layers = camera.layers.mask, background = scene.background, sky = new THREE.Color(), bob = 0;
@@ -165,7 +173,7 @@ export async function add(ctx) {
   let lit = -1, shown = false;
   // vehicles and their riders are seen below the street too, and drawn after the hole in the paving is opened
   const show = () => { const f = ctx.traffic?.fleet; if (shown || !f) return; shown = true; for (const m of [...f.m.flat(), f.sh, f.beam, f.glow]) { m.layers.enable(UNDER); m.renderOrder = Math.max(m.renderOrder, 815); } ctx.riders?.group.traverse(o => { o.layers.enable(UNDER); if (o.isMesh) o.renderOrder = 815; }); };
-  ctx.binari = { base, enter, leave, at, local, figures: F, spots, stairs: STAIRS, get state() { return { inside, u, d, y, live }; }, jump: (a, b, c, yaw) => { if (inside) { u = a; d = b; y = c; return true; } const ok = enter(a, b, c); if (ok && yaw !== undefined) ctx.look?.(yaw, 0); return ok; }, yawFace };
+  ctx.binari = { base, crowd: busy, enter, leave, at, local, figures: F, spots, stairs: STAIRS, get state() { return { inside, u, d, y, live }; }, jump: (a, b, c, yaw) => { if (inside) { u = a; d = b; y = c; return true; } const ok = enter(a, b, c); if (ok && yaw !== undefined) ctx.look?.(yaw, 0); return ok; }, yawFace };
   return dt => {
     const walking = ctx.mode === 'walk', pl = ctx.player, c = camera.position;
     if (inside && ctx.driver !== driver && ctx.driver?.kind !== 'seat') { inside = false; surface(); }      // sitting down in a train is still being there
@@ -201,5 +209,6 @@ export async function add(ctx) {
     const m = Math.floor((((ctx.time % 24) + 24) % 24) * 60); board.paint(m); boardAV.paint(m);
     crowd.update(c.x, c.z, y, under);
     waiting(dt, c.x, c.z, !deep && walking);
+    busy.update(dt, inside ? { u, d, y } : null, under || near);
   };
 }
