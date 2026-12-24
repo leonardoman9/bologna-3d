@@ -389,8 +389,8 @@ export async function add(ctx) {
   // Start on foot: at the last chosen spot, otherwise in Piazza Maggiore
   await ctx.goTo(0, 'walk');
   {
-    // a first visit starts where Via Indipendenza, Via Ugo Bassi and Via Rizzoli meet, looking towards Piazza Maggiore
-    const s = saved() || { x: -30, z: -108, yaw: Math.atan2(-16, -88) };
+    // a first visit starts in front of the door of Sala Borsa, on the road side, looking towards Piazza Maggiore
+    const s = saved() || { x: -37, z: -94, yaw: Math.atan2(-10, -74) };
     await travel(s.x, s.z, () => { if (geo.free(s.x, s.z, R)) ({ x, z, yaw } = s), pitch = 0; });
   }
   const input = { x: 0, y: 0, run: false, brake: false, yaw: 0, pitch: 0 };
