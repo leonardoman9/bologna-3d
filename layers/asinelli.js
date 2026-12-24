@@ -20,19 +20,20 @@ export async function add(ctx) {
     const R = addLightRoom((u, v) => P.world(u, v, (y0 + y1) / 2), u0, u1, v0, v1, y0, y1, 'under', { floor, day: [1.55, 1.38, 1.18], night: [.95, .79, .61], lamp: [1.8, 2.4], gap: 12, lampH: 3.6, glow: .3, street: .1, ...more });
     R.when = ({ position: c }) => Math.abs(c.y + (geo.height?.(c.x, c.z) ?? 0) - H0 - (y0 + y1) / 2) < 22;
   };
-  room(-P.W - .3, P.W + .3, -P.W - .3, P.W + .3, -.3, P.ROC - .1, 0, { lampH: 3.2 });
-  room(P.CORR[0], P.CORR[1], P.W, P.CORR[3], -.3, 3, 0, { lampH: 2.5 });
-  for (let y = P.ROC - .1; y < P.TOP - 1; y += 5.3) room(-P.W - .3, P.W + .3, -P.W - .3, P.W + .3, y, Math.min(y + 5.3, P.TOP - .3), y);
-  room(P.W, P.outer(P.ROC) - .05, -P.EAST_DOOR, P.EAST_DOOR, P.ROC - .1, P.ROC + 2.3, P.ROC, { lampH: 2.1 });
+  const h = P.WS[4] + .3;
+  room(-h, h, -h, h, -.3, P.ROC - .1, 0, { lampH: 3.2 });
+  room(P.CORR[0], P.CORR[1], 1.8, P.CORR[2], -.3, 3, 0, { lampH: 2.5 });
+  for (let y = P.ROC - .1; y < P.TOP - 1; y += 5.3) room(-h, h, -h, h, y, Math.min(y + 5.3, P.TOP - .3), y);
+  room(P.WS[0], P.outer(P.ROC) - .05, -P.EAST_IN, P.EAST_IN, P.ROC - .1, P.ROC + 2.3, P.ROC, { lampH: 2.1 });
 
   // ---- an extinguisher on every floor, as in the real tower: loose like everything else
   const red = new THREE.MeshLambertMaterial({ color: '#b3261e' }), black = new THREE.MeshLambertMaterial({ color: '#1d1c1b' }), loose = new THREE.Group(); scene.add(loose);
-  const spots = [[1.5, -1.9, 0], [-1.9, 1.9, P.ROC], [1.9, 1.9, 35], [-1.9, -1.9, 54.5], [-1.9, 1.9, 69], [-1.9, 1.9, 83]];
+  const spots = [[2.2, -.7, 0], [-1.5, -1.5, P.ROC], [1.6, 1.6, 35], [-1.6, -1.6, 54.5], [-1.7, 1.7, 69], [-1.75, 1.75, 83]];
   const grounded = g => { g.setAttribute('aGround', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count).fill(4096 + H0), 1)); return g; };
   const bodyG = grounded(new THREE.CylinderGeometry(.085, .085, .48, 10).translate(0, .24, 0)), headG = grounded(new THREE.BoxGeometry(.09, .1, .06).translate(.02, .52, 0));
   for (let [u, v, y] of spots) {
     // moved along the floor until it stands on it, clear of walls and stairs
-    for (const [a, b] of [[u, v], [-u, v], [u, -v], [-u, -v], [0, 1.9], [1.9, 0], [-1.9, 0], [0, -1.9]]) if (P.step(a, b, y) !== null) { u = a; v = b; break; }
+    for (const [a, b] of [[u, v], [-u, v], [u, -v], [-u, -v], [0, 1.6], [1.6, 0], [-1.6, 0], [0, -1.6]]) if (P.step(a, b, y) !== null) { u = a; v = b; break; }
     if (P.step(u, v, y) === null) continue;
     const [x, z] = P.world(u, v, y), o = new THREE.Group(); o.add(new THREE.Mesh(bodyG, red), new THREE.Mesh(headG, black)); o.position.set(x, y + .005, z); loose.add(o);
     registerProp(ctx, o, { mass: 9, walls: false, room: (a, b, floor) => { const [i, j] = P.local(a, b, floor - H0); return P.floorAt(i, j, floor - H0) !== null && !P.blocked(i, j, floor - H0); } });
@@ -76,7 +77,7 @@ export async function add(ctx) {
     },
   };
   function enter(a, b) { u = a; v = b; y = 0; tired = 0; climbing = 0; inTower = true; ctx.driver = driver; }
-  ctx.asinelli = { plan: P, door, leave, props: loose.children, get state() { return { inside: inTower, u, v, y, tired }; }, set: (a, b, c) => { if (!inTower) enter(a, b); u = a; v = b; y = c; place(); } };
+  ctx.asinelli = { plan: P, door, leave, props: loose.children, meshes: [outside, inside], get state() { return { inside: inTower, u, v, y, tired }; }, set: (a, b, c) => { if (!inTower) enter(a, b); u = a; v = b; y = c; place(); } };
 
   let tick = 0, high = 0;
   return dt => {
@@ -90,7 +91,8 @@ export async function add(ctx) {
     // high up, the other layers look further: detail, shadows, haze
     ctx.viewHigh = inTower && walking && y > 12 ? y : 0;
     const d = Math.hypot(cam.x - P.CENTRE[0], cam.z - P.CENTRE[1]), near = inTower || d < 140;
-    inside.visible = bulbs.visible = near; plugs.visible = !near; loose.visible = inTower || d < 40;
+    inside.visible = bulbs.visible = near; plugs.visible = !near;
+    loose.visible = inTower || d < 40;
     bulbs.material.color.copy(tint).multiplyScalar(.8 + .2 * ctx.uniforms.uNight.value);
     if ((tick += dt) < .2 || !inTower) return; tick = 0;
     const count = y >= P.TOP - .05 ? 'Terrazza sommitale, 89 m: 498 gradini' : y > .15 ? `Gradino ${P.stepAt(y)} di 498, ${Math.round(y)} m` : '';
