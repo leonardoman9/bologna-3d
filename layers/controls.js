@@ -381,7 +381,7 @@ export async function add(ctx) {
       if (e.code === 'Space' && ctx.mode === 'walk' && (phoneLook || e.target.tagName !== 'BUTTON') && lift === 0 && !ctx.driver?.seated) rise = 4.9 * (ctx.high?.jump ?? 1) * (ctx.carry?.jump ?? 1);
       if (ctx.carry?.key(e.code)) { e.preventDefault(); return; }      // something in one's hands, or looked at to be picked up
       if (!ctx.driver) { const hit = acts.find(a => String(a.key || 'e').toLowerCase() === e.code.replace(/^Key/, '').toLowerCase()); if (hit) { hit.run(); e.preventDefault(); return; } }
-      if (e.code === 'KeyQ' && onFoot()) { punch(); return; }
+      if (e.code === 'KeyQ' && afoot()) { punch(); return; }
       if (ctx.driver) { if (/^(Shift|Space|KeyE|KeyC)/.test(e.code)) ctx.driver.key?.(e.code); return; }
       if (e.code === 'KeyF') { toggleMap(); return; } if (e.code === 'Enter' && pin && e.target.tagName !== 'BUTTON') startAt(pin.x, pin.z); const n = /^Digit([1-4])$/.exec(e.code); if (n) { ctx.goTo(n[1] - 1, 'walk'); lock(); } }
     if (e.code.startsWith('Arrow')) e.preventDefault(); });
