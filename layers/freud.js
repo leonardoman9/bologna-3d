@@ -67,6 +67,7 @@ export async function add(ctx) {
     o.box(DW * 2 + .32, .46, .1, x, DH + .23, FZ + .065, WOOD); o.card(i ? 'signB' : 'signA', DW * 2 + .14, .32, x, DH + .23, FZ + .121);
     o.box(DW * 2 + .42, .07, .14, x, DH + .48, FZ + .08, WOOD); o.box(DW * 2, .04, .34, x, .02, WALL + .1, STONE);
   });
+  o.box(.34, 7, 2.05, 13.99, 2.7, -2.48, ORANGE);      // the west end of the arcade, shut: nothing is behind it
   o.card('numa', .2, .16, DOORS[1] + DW + .34, 2.35, FZ + .04);
   // a small lantern between the doors, the little barred window and its red cloth above, the air vents, the alarm box
   o.box(.05, .05, .28, 0, 3.62, FZ + .16, '#24211d'); o.box(.22, .3, .22, 0, 3.4, FZ + .28, '#2b2722'); o.glow(.14, .2, .14, 0, 3.4, FZ + .29, '#ffd9a0');
