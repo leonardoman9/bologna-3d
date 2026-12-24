@@ -6,7 +6,7 @@ Tutto gira nel browser con **Three.js** (incluso in `vendor/`), senza build step
 
 ---
 
-**Online:** https://bologna.archleo.net (GitHub Pages, dal ramo `main`).
+**Online:** https://www.leonardomannini.com/bologna-3d/ (GitHub Pages, dal ramo `main`).
 
 ## Come lanciare
 
