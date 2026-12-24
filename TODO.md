@@ -110,6 +110,8 @@ Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/b
 - [ ] **Via Zamboni percorribile in auto** (richiesta utente): verificare bene su OpenStreetMap (ed eventualmente altre fonti) quali tratti sono carrabili, in che verso e con quali limiti (ZTL, tratti pedonali, Piazza Verdi), e rendere guidabile la strada di conseguenza, senza ostacoli né muri invisibili.
 - [ ] **Prossime vie da sistemare** (richiesta utente): via del Pratello, via San Vitale, via Petroni, via Zamboni (per la percorribilità in auto di Zamboni vedi la voce sopra).
 - [ ] **Làbas** (richiesta utente): ricreare lo spazio sociale Làbas, fedele ed entrabile (skill `ricreare-interni`), verificandone sede attuale, spazi interni ed esterni su foto e fonti.
+- [ ] **Sistemare la prima persona** (richiesta utente): rivedere la visuale in prima persona (braccia, mani, posa e camera, a piedi e sui veicoli). Chiedere all'utente quali difetti vede.
+- [ ] **Incendi ed esplosioni** (richiesta utente): esplosioni che danneggiano e distruggono ciò che hanno vicino (le auto troppo vicine esplodono a catena, persone, props e muri reagiscono), vegetazione che prende fuoco, incendi che si propagano e si spengono; con prestazioni sotto controllo.
 - [ ] **Stazione Ovest** (piazzale ovest): rifarla fedele, esterno e interni, da Street View di Piazzale Ovest (44.5056, 11.3429).
 - [ ] **Luci degli interni di giorno**: differenza ancora poco visibile; serve una passata più decisa (ombre negli angoli, luce dalle finestre, stacco dentro/fuori).
 - [ ] **Brecce più realistiche**: il prototipo in `layers/breach.js` non è approvato ed è spento nella versione pubblicata (voce `breach` in `main.js`).
