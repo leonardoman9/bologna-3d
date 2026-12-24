@@ -52,6 +52,9 @@ lib/impact.js is the one law for a vehicle meeting a loose thing: `collide()` gi
 `ctx.fire` (layers/fire.js): `blast(x, z, {source, own})` = an explosion (lib/vehicle-fx.js calls it); `light({kind: 'fuel', x, z, y, r, fuel})`, `lightTree(post)`, `lightProp(record)`, `fireCar(vehicle, fuse, chain, incident)`; `fires`, `stats`. `ctx.hurt.hit(amount, dx, dz, blow)` hurts the player (never kills). `ctx.props.char(o)` and `ctx.felling.char(post)` leave a thing burnt. `ctx.people.panic(x, z, r, t)` makes people run from a spot. The explosion also emits `'impact'` with `by: 'explosion'`: layers that settle the blast themselves ignore it.
 **Places of remembrance** (`lib/protected.js`, `isProtected(x, z, margin)`): no new fire, blast or breach there; add a zone for any new memorial.
 
+# Carrying by hand
+layers/carry.js (`ctx.carry`: `holding`, `target`, `pace`, `noRun`, `jump`, `key(code)`, `release()`). Nothing to register: whatever is a body of lib/physics.js, a prop of lib/indoor.js, a standing light street prop or a fallen person can be picked up. An action with `alt: 'g'` gives way on E to any other action there and takes that key instead. A thrown body has `body.thrown === body.o` while it flies (people.js leaves its blows to carry.js); a held one `body.carried === body.o` (lib/lying.js leaves it alone). `lib/quiet-zones.js`: places of remembrance, nothing is thrown there.
+
 # Lying things
 `ctx.loose` (lib/lying.js) lists every knocked object, snapped post and sizeable piece at rest. A pool made by `createPhysics` takes part by setting `pool.onWake(body)` (take the thing back among the moving ones); call `ctx.loose?.forget(o)` when it disappears or stands again. layers/loose.js runs it after vehicles and people have moved: vehicles (from `ctx.movers`, `m.veh` = the vehicle) and walkers wake and push them, or are held back by heavy ones.
 
