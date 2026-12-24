@@ -175,6 +175,7 @@ node tools/patch-cuore.mjs
 node tools/patch-scuderia.mjs   # portico reale delle Scuderie Bentivoglio (La Scuderia)
 node tools/patch-freud.mjs      # il suo tratto davanti al Bar Freud e il dehors
 node tools/patch-portaeuropa.mjs data   # Porta Europa: via Stalingrado sotto l’edificio-ponte
+node tools/patch-portici.mjs          # portici delle quattro vie dalla mappa del Comune (prima di patch-vie)
 node tools/patch-vie.mjs data          # Zamboni, Pratello, San Vitale, Petroni: traffico e carreggiate libere (dopo build-props e build-roadgraph)
 ```
 
@@ -192,6 +193,7 @@ Dopo ogni ricostruzione di `build-city`, ripetere `build-props`, `build-transit`
 ## Crediti e licenze
 
 - **Dati della città**: © collaboratori di OpenStreetMap, licenza [ODbL](https://www.openstreetmap.org/copyright).
+- **Portici di Zamboni, San Vitale, Petroni e Pratello**: Comune di Bologna, Open Data, “Origini di Bologna - portici” (CC BY 4.0).
 - **Terreno**: DTM 5×5 LiDAR della Regione Emilia-Romagna, CC BY 4.0.
 - **Three.js** e controlli: MIT (vedi `vendor/three-LICENSE`).
 - **Rapier 3D** (`vendor/rapier.mjs`, pacchetto compat 0.21.0, WASM incluso): Apache 2.0, © Dimforge (vedi `vendor/rapier-LICENSE`).
@@ -201,4 +203,4 @@ Dopo ogni ricostruzione di `build-city`, ripetere `build-props`, `build-transit`
 - **Suoni**: campioni da freesound.org (CC0; quelli dei pugni, `sounds/hit-*.mp3`, con autori e link in `sounds/CREDITS.txt`) musica techno/house CC0 da opengameart.org per il set di Scaravilli e canto gregoriano di pubblico dominio da Internet Archive; elenco completo in `sounds/CREDITS.txt`.
 - Il codice del progetto è dell'autore; le licenze dei dati e degli asset sopra restano valide.
 
-**Bar di Piazza Maggiore** (`lib/caffe-data.js`): nomi e indirizzi da OpenStreetMap (© contributori OpenStreetMap, ODbL; nodi 3247425712, 2353728893, 3247425709, 4265181386), confrontati con [tripaligner: Vittorio Emanuele](https://tripaligner.com/countries/italy-15/destinations/bologna-3072/places/bar-vittorio-emanuele-dal-1882-4132286), [zero.eu](https://zero.eu/de/luoghi/219744-caffe-vittorio-emanuele,bologna/), [wanderlog: La Torinese](https://app.wanderlog.com/place/details/1700649), [italianliving](https://italianliving.com/restaurants/chinese/lov/la-torinese-1888), [tripaligner: Bidibo](https://tripaligner.com/countries/italy-15/destinations/bologna-3072/places/bidibo-cafe-bistro-2102591), [wanderlog: Bidibo](https://wanderlog.com/place/details/3391005/bidibo), [cylex: Bar Romano](https://www.cylex-italia.it/bologna/bar-romano-s-n-c--7459691.html). Interni, colori, listini e insegne sono di fantasia; nessun logo è copiato. La musica dei musicisti di strada è originale e sintetizzata nel browser.
+**Bar di Piazza Maggiore** (`lib/caffe-data.js`): nomi e indirizzi da OpenStreetMap (© contributori OpenStreetMap, ODbL; nodi 3247425712, 2353728893, 3247425709, 4265181386), confrontati con [tripaligner: Vittorio Emanuele](https://tripaligner.com/countries/italy-15/destinations/bologna-3072/places/bar-vittorio-emanuele-dal-1882-4132286), [zero.eu](https://zero.eu/de/luoghi/219744-caffe-vittorio-emanuele,bologna/), [wanderlog: La Torinese](https://app.wanderlog.com/place/details/1700649), [italianliving](https://italianliving.com/restaurants/chinese/lov/la-torinese-1888), [tripaligner: Bidibo](https://tripaligner.com/countries/italy-15/destinations/bologna-3072/places/bidibo-cafe-bistro-2102591), [wanderlog: Bidibo](https://wanderlog.com/place/details/3391005/bidibo), [cylex: Bar Romano](https://www.cylex-italia.it/bologna/bar-romano-s-n-c--7459691.html). Interni, colori, listini e insegne sono di fantasia; nessun logo è copiato. La musica dei musicisti di strada è registrata (autori in `sounds/CREDITS.txt`).

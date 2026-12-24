@@ -64,7 +64,8 @@ export async function add(ctx) {
         <p><b>Piccioni 3D</b>: "Pigeon" by <a href="https://vinish.dev/free-3d-models/" target="_blank" rel="noopener">vinish.dev</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> — <a href="https://vinish.dev/free-3d-models/birds#pigeon" target="_blank" rel="noopener">sorgente</a>. Modificato: ridotto/riscalato per il gioco, LOD.</p>
         <p><b>Animazioni per rialzarsi e per caricarsi in spalla</b>: CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu), conversione BVH di B. Hahne; finanziamento NSF EIA-0196217.</p>
         <p><b>Bici elettrica</b>: “Cargo bike drive turn clean-constant” di Eelke, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> (tagliata e amplificata), freesound.org/s/523605.</p>
-        <p><b>Suoni</b>: campioni da freesound.org (CC0), autori elencati in <a href="sounds/CREDITS.txt" target="_blank" rel="noopener">sounds/CREDITS.txt</a> (pugni e urti: dylanperitz, Kinoton, newagesoup, bellick, itinerantmonk108 e altri, CC0); brani techno/house CC0 per il set di Scaravilli; canto gregoriano di pubblico dominio (Internet Archive).</p>
+        <p><b>Suoni</b>: registrazioni da freesound.org (CC0 e CC BY), autori elencati in <a href="sounds/CREDITS.txt" target="_blank" rel="noopener">sounds/CREDITS.txt</a>; brani techno/house CC0 per il set di Scaravilli; canto gregoriano di pubblico dominio (Internet Archive).</p>
+        <p><b>Suoni CC BY</b> (tagliati, in mono e livellati): “spring accordion_180312.wav” di miastodzwiekow, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, freesound.org/s/149254 · “accordion street musician 01 121205_00.wav” di klankbeeld, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, freesound.org/s/172314 · “Urban Arrow Ebike drive” di Eelke, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, freesound.org/s/523601 · “Electric bicycle in forest 0108 PM 250304_1053” di klankbeeld, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, freesound.org/s/791973 · “Electric bicycle in forest 0109 PM 250304_1053” di klankbeeld, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, freesound.org/s/791978 · “Motorcycle riding on Plymouth st.” di j.choi03, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, freesound.org/s/868514 · “street violinist Rade Jovanovic Vrcinac.wav” di Tomlija, <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>, freesound.org/s/98263 · “26.07.19- Street Ambiance - Street Violinist, Traffic, Birdsongs, and Pedestrians” di Valerie-Vivegnis, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, freesound.org/s/864399.</p>
         <p><b>Altri crediti</b>: <a href="CREDITS.md" target="_blank" rel="noopener">CREDITS.md</a> · <a href="README.md" target="_blank" rel="noopener">README.md</a>.</p>
       </div>
       <button id="menu-credits-back" class="menu-big">← Indietro</button>
@@ -338,7 +339,22 @@ export async function add(ctx) {
     menu.querySelectorAll('#menu-quality [data-q]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.q === ctx.quality)));
     menu.querySelectorAll('#menu-density [data-d]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.d === ctx.density)));
   }
+  // Which commit is being played, bottom right in the menu. GitHub Pages stamps every file with the time of its deployment:
+  // the deployment of that moment names the commit. Served from this computer there is none.
+  let versionAsked = false;
+  async function showVersion() {
+    if (versionAsked) return; versionAsked = true;
+    const el = document.createElement('p'); el.id = 'menu-version'; el.style.cssText = 'position:fixed;right:10px;bottom:6px;margin:0;font:11px monospace;color:#fff;background:#0008;padding:3px 7px;border-radius:5px;z-index:40'; el.textContent = 'versione …'; menu.append(el);
+    if (/^(localhost|127\.|192\.168\.)/.test(location.hostname)) { el.textContent = 'versione locale'; return; }
+    try {
+      const built = Date.parse((await fetch('main.js', { method: 'HEAD' })).headers.get('last-modified'));
+      const list = await (await fetch('https://api.github.com/repos/leonardoman9/bologna-3d/deployments?environment=github-pages&per_page=20')).json();
+      const d = list.find(d => Date.parse(d.created_at) <= built + 60000) || list[0];
+      el.textContent = `versione ${d.sha.slice(0, 7)} · ${new Date(d.created_at).toLocaleString('it-IT', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}`;
+    } catch { el.textContent = 'versione non disponibile'; versionAsked = false; setTimeout(() => el.remove(), 4000); }
+  }
   function openMenu() {
+    showVersion();
     if (menuOpen) return;
     menuOpen = true; release(); menu.hidden = false;
     $menu('#menu-main').hidden = false; $menu('#menu-cmds').hidden = true; $menu('#menu-cmds-btn').setAttribute('aria-expanded', 'false'); $menu('#menu-credits').hidden = true; $menu('#menu-credits-btn').setAttribute('aria-expanded', 'false');

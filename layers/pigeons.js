@@ -4,6 +4,7 @@
 // Model: "Pigeon" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0, see CREDITS.md.
 // The rigged model (46k triangles) is drawn only for the few birds nearest the camera; everybody else
 // is a low-poly instanced silhouette, so the layer stays inside the draw-call and triangle budgets.
+import { buffers, load, chooser, series } from '../lib/sound-bank.js';
 import * as THREE from 'three';
 import { GLTFLoader } from '../vendor/GLTFLoader.js';
 import { clone as cloneSkeleton } from '../vendor/SkeletonUtils.js';
@@ -372,27 +373,28 @@ export async function add(ctx) {
   }
 
   // ---- sounds: real recordings (sounds/CREDITS.txt), loaded once the audio layer is running
-  let ac = null, lastFlap = 0, lastCoo = 0; const clips = {};
+  let ac = null, lastFlap = 0, lastCoo = 0;
+  const WINGS = ['pigeon-wings', ...series('pigeon-wings', 5, 2)], COOS = series('pigeon-coo', 5), wing = chooser(WINGS), coo = chooser(COOS);
   function initAudio() {
     if (ac) return; const a = ctx.audio;
     if (!a?.context || a.state !== 'running' || !a.enabled || !a.output) return;
     ac = a.context;
-    for (const k of ['wings', 'coo-1', 'coo-2', 'coo-3']) fetch(`sounds/pigeon-${k}.mp3`).then(r => r.ok ? r.arrayBuffer() : Promise.reject(r.status)).then(d => ac.decodeAudioData(d)).then(d => { clips[k] = d; }).catch(e => console.warn('pigeon sound', k, e));
+    for (const k of [...WINGS, ...COOS]) load(ac, k);
   }
   function playClip(k, gain, rate) {
-    const buf = clips[k]; if (!buf) return;
+    const buf = buffers[k]; if (!buf) return;
     const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = buf; s.playbackRate.value = rate; g.gain.value = gain;
     s.connect(g).connect(ctx.audio.output); s.start();
   }
   function flapSfx(x, z, vol) {
     if (!ac || vol <= .02) return;
     const t = ac.currentTime; if (t - lastFlap < .22) return; lastFlap = t;
-    playClip('wings', .55 * vol, .9 + Math.random() * .25);
+    playClip(wing(), .55 * vol, .9 + Math.random() * .25);
   }
   function cooSfx(vol) {
     if (!ac || vol <= .03) return;
     const t = ac.currentTime; if (t - lastCoo < 2.4) return; lastCoo = t;
-    playClip(`coo-${1 + Math.floor(Math.random() * 3)}`, .5 * vol, .94 + Math.random() * .12);
+    playClip(coo(), .5 * vol, .94 + Math.random() * .12);
   }
   const nearVol = (x, z, reach = 28) => { const d = Math.hypot(x - ctx.player.x, z - ctx.player.z); return d < reach ? 1 - d / reach : 0; };
 

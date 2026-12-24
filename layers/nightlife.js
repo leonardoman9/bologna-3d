@@ -24,7 +24,7 @@ export async function add(ctx) {
       for (let k = 0; k < wanted * 16 && made < wanted; k++) {
         const a = (k * 2.399 + ax * .07 + az * .03), r = 1.0 + (k % 7) * .7 + (k % 2) * .5, x = ax + Math.cos(a) * r, z = az + Math.sin(a) * r;
         if (!geo.free(x, z, .35) || tracks.blocked(x, z, .6)) continue; if (members.some(m => m.spot === name && Math.hypot(m.x - x, m.z - z) < .55)) continue;
-        const h = ctx.people?.spawn?.({ x, z, yaw: Math.atan2(ax - x, az - z), seed: k * .31 + ax * .02 }); if (!h) continue;
+        const h = ctx.people?.spawn?.({ x, z, yaw: Math.atan2(ax - x, az - z), seed: k * .31 + ax * .02, why: 2, age: 1, student: true, reactive: true }); if (!h) continue;
         const m = { h, x, z, spot: name, smoke: made % 3 === 1 || (made % 7 === 0), phase: Math.random() * 6 }; members.push(m); grp.members.push(m); made++;
 
       }
