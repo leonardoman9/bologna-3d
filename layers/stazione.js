@@ -2,7 +2,7 @@
 // blocks of the map, with the entrance hall, the memorial waiting room and platform 1. Plan in lib/station-plan.js.
 import * as THREE from 'three';
 import { Kit, Ground, placeMaterial, groundMaterial, col } from '../lib/places-kit.js';
-import { at, local, ROT, WIDTH as W, DEPTH, AXES, COLUMNS, PORCH, HALL, BACK_DOORS, WINGS, PAVILIONS, PAV, ROOM, PLATFORM, REPLACED, ROOMS, unbuild } from '../lib/station-plan.js';
+import { at, local, ROT, WIDTH as W, DEPTH, AXES, COLUMNS, PORCH, HALL, BACK_DOORS, WINGS, PAVILIONS, PAV, ROOM, PLATFORM, REPLACED, ROOMS, unbuild, HALL_STAIR } from '../lib/station-plan.js';
 import { face as frame, central, wings, pavilions, shelter } from '../lib/station-model.js';
 import { hall, waitingRoom, shops, shopPosts } from '../lib/station-inside.js';
 import { figures } from '../lib/binari-people.js';
@@ -31,7 +31,8 @@ function solids(geo) {
   // entrance hall
   const front = AXES.slice(1, 8).map(u => [u, 2.6]), back = BACK_DOORS.map(u => [u, 2.5]);
   run(.05, 0, W, front); run(.6, .6, W - .6, front); run(DEPTH - .6, .6, W - .6, back); run(DEPTH - .05, 0, W, back);
-  for (const [u, d] of [[0, .05], [.6, .6], [W - .6, .6], [W, .05]]) wall(u, d, u, DEPTH - d);
+  for (const [u, d] of [[W - .6, .6], [W, .05]]) wall(u, d, u, DEPTH - d);
+  for (const [u, d] of [[0, .05], [.6, .6]]) { wall(u, d, u, HALL_STAIR.d0); wall(u, HALL_STAIR.d1, u, DEPTH - d); }      // the door to the underpass stair
   for (const u of [...front.map(f => f[0])]) for (const s of [-1.3, 1.3]) wall(u + s, .05, u + s, .6);
   for (const u of BACK_DOORS) for (const s of [-1.25, 1.25]) wall(u + s, DEPTH - .6, u + s, DEPTH - .05);
   for (const u of [W/2 - 7.9, W/2 + 7.9]) { geo.addPost(...at(u, 9.5), .7); for (const d of [8.3, 10.7]) for (const x of [-.8, 0, .8]) geo.addPost(...at(u + x, d), .35); }
@@ -124,6 +125,7 @@ export async function add(ctx) {
     if (pav) panel(5.2, .55, mu, 5.85, R.d0 - .24, art.sign(R.sign, { bg: '#5c1f1a' }), { glow: .5 });
     else { panel(4.8, .5, R.back[0] + 2, 5.75, R.d1 + .22, art.sign(R.sign, { bg: '#5c1f1a' }), { turn: back, glow: .5 }); }
     panel(3.2, .4, pav ? mu : mu - 3, 4.45, R.d1 - .53, art.sign(R.sign, { bg: '#5c1f1a' }), { parent: rooms, glow: .5 }); }
+  panel(3, .42, .7, 3.45, (HALL_STAIR.d0 + HALL_STAIR.d1) / 2, art.sign('Binari · Sottopassaggio  ▼', { bg: '#143c8c' }), { turn: Math.PI / 2, parent: rooms, glow: .5 });
   // café tables on platform 1, before the wing's arches
   { const T = new Kit(false); T.at(...at(W/2, DEPTH/2)); frame(T, 0, 0, W, 0);
     for (let u = 45; u < 58; u += 3.2) { T.rod([u, 0, -20.6], [u, .74, -20.6], .04, .04, 30, '#2c2e31', 6); T.box(u - .4, u + .4, .74, .78, -21, -20.2, 30, '#b98a5a', { back: true, bottom: true });
