@@ -143,14 +143,45 @@ export async function add(ctx) {
     // and two pools of light on the pavement in front of the doors
     doorLamps = ctx.lights ? [front(P.DOOR_U, 1.4), north(P.EXIT_U, 1.4)].map(([a, b]) => ctx.lights.add({ x: a, y: 3.1, z: b, color: '#ffcf8a', intensity: 1.6, radius: 9, night: true })) : [];
     // real holes in the walls of the map: the doorway, and whatever of the city stands inside the volume of the hall
-    const cut = (at, yaw, base, holes, w0, w1, far) => { const r = addRoom({ x: at[0], z: at[1], yaw, base, out: 1, W: 2.8, D: 5, far, w0, w1, holes, set(o) { o ? cuts.add(r) : cuts.delete(r); } }); };
+    const cut = (at, yaw, base, holes, w0, w1, far) => { const r = addRoom({ x: at[0], z: at[1], yaw, base, out: 1, W: 2.8, D: 5, far, w0, w1, holes, set(o) { o ? cuts.add(r) : cuts.delete(r); } }); rooms.push(r); };
     cut(P.DOOR, P.YAW, LEVEL, [[-.99, .99, -.1, 3.5]], -.8, .62, 45);
     cut(P.DOOR, P.YAW, LEVEL, [[-13, 13, -.1, 12]], -26, -.66, 45);
     cut(P.EXIT, P.NYAW, H1, [[-1.29, 1.29, -.1, 3.45]], -.75, .55, 45);
     cut(P.EXIT, P.NYAW, H1, [[-7, 12, -1, 9]], -14, -.56, 45);
+    // what one sees from indoors: the doors and the windows of the front rooms
+    for (const q of [{ x: 0, y: 1.75, z: P.DEPTH - .03, w: 1.96, h: 3.5 }, { x: P.EXIT_X - .03, y: drop + 1.7, z: P.EXIT_Z, w: 1.96, h: 3.4, side: true }, ...made.windows]) opening(q);
     ready = true; fill();
   }
   let doorLamps = [];
+  // Seen from indoors the street is drawn first, whole, and the hall over it: where the hall has an opening, one sees the
+  // real square. A plane in each opening, drawn only in depth, keeps what is outside from being drawn a second time over it.
+  const rooms = [], openings = [], portals = new THREE.Group(); portals.position.copy(hall.position); portals.rotation.y = P.YAW; scene.add(portals);
+  const depthOnly = new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.DoubleSide }), frustum = new THREE.Frustum(), view4 = new THREE.Matrix4();
+  function opening(q) {
+    const m = new THREE.Mesh(fixed(new THREE.PlaneGeometry(q.w, q.h), LEVEL), depthOnly); m.position.set(q.x, q.y, q.z); if (q.side) m.rotation.y = Math.PI / 2; m.renderOrder = -30; m.layers.set(1); portals.add(m);
+    const box = new THREE.Box3(), r = q.w / 2 + .1; for (const [du, dy] of [[-r, -q.h / 2], [r, q.h / 2]]) { const [a, b] = world(q.side ? q.x : q.x + du, q.side ? q.z + du : q.z); box.expandByPoint(new THREE.Vector3(a, LEVEL + q.y + dy, b)); }
+    openings.push({ box, side: !!q.side });
+  }
+  // is any opening in front of the eyes? (the way out on via Ugo Bassi cannot be seen from the hall, nor anything from the excavation)
+  function looksOut() {
+    if (y < -1) return false;
+    camera.updateMatrixWorld(); frustum.setFromProjectionMatrix(view4.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+    return openings.some(o => (!o.side || x > P.GX) && frustum.intersectsBox(o.box));
+  }
+  const renderer = ctx.renderer, draw = renderer.render.bind(renderer);
+  let through = false;
+  renderer.render = (s, c) => {
+    if (s !== scene || c !== camera || !shown) return draw(s, c);
+    through = looksOut(); const sky = scene.children.filter(o => o.renderOrder === -20);
+    // with nothing to look through, the hall alone (and the sky above its skylight)
+    for (const o of sky) through ? o.layers.disable(1) : o.layers.enable(1);
+    if (!through) return draw(s, c);
+    const auto = renderer.autoClear, back = scene.background;
+    // (what hangs on the front of the palace is not drawn: from behind it would only be dark shapes across the windows)
+    const front0 = out.visible; out.visible = false; camera.layers.set(0); draw(s, c); out.visible = front0;
+    renderer.autoClear = false; renderer.clearDepth(); scene.background = null; camera.layers.set(1); draw(s, c);
+    renderer.autoClear = auto; scene.background = back;
+  };
   let hurry = false;
   function work(budget) { if (ready) return; job ||= prepare(); const t = performance.now(); do { const n = job.next(); if (n.done || n.value === 'wait') return; } while (performance.now() - t < budget); }
   // all of it at once (the places menu and the tests: walking up to a door never needs this)
@@ -224,7 +255,7 @@ export async function add(ctx) {
     const [wx, wz] = world(x, z); ctx.placePlayer?.(wx, wz, ctx.player.yaw);
   }
   function show(on) {
-    if (on === shown) return; shown = on; camera.layers.set(on ? 1 : 0); ctx.indoor = on; for (const l of lamps) l.on = on; ctx.shadowsDirty = true;
+    if (on === shown) return; shown = on; camera.layers.set(on ? 1 : 0); through = false; ctx.indoor = on; for (const l of lamps) l.on = on; ctx.shadowsDirty = true;
   }
 
   // ================================================================ people
@@ -306,7 +337,8 @@ export async function add(ctx) {
       const k = isOpen ? 1 : .45; if (k !== dimmed) { dimmed = k; paint(k); }
     }
     if (shown) {                               // the sky, the lights, the people and what is in one's hands stay visible indoors
-      for (const o of scene.children) if (o.isLight || o.renderOrder === -20) o.layers.enable(1);
+      for (const o of scene.children) if (o.isLight) o.layers.enable(1);
+      for (const g of [...leaves, ...leaves2]) g.traverse(o => o.layers.enable(1));
       ctx.people?.view.group.traverse(o => o.layers.enable(1));
       camera.traverse(o => o.layers.enable(1));
     }
@@ -318,7 +350,14 @@ export async function add(ctx) {
       if (ctx.driver || before === null || Math.abs(u) >= door.half || w >= .75 || w < -.3 || !(w < before - .002 || (w < .5 && ctx.player.speed > .3))) return;
       const [a, b] = local(ctx.player.x, ctx.player.z), h = i ? drop : 0, f = floorAt(a, b, h); arrive(a, b, f ?? h);
     });
-    out.visible = !shown && d < 320; out2.visible = !shown && d2 < 320;
+    out.visible = d < 320; out2.visible = d2 < 320;
+    // the walls of the map stay open wherever one stands indoors, and rain and snow keep falling where they can be seen
+    // from indoors the back of the front wall is never a thing to see: all of it opens, so that the windows look out
+    if (rooms.length) rooms[0].holes[0].splice(0, 4, ...(shown ? [-13.3, 13.3, -.1, 16.5] : [-.99, .99, -.1, 3.5]));
+    if (rooms.length) rooms[0].w1 = shown ? 2.2 : .62;      // corbels and battlements stand out further than the wall
+    if (rooms.length) rooms[1].holes[0][3] = shown ? 30 : 12;      // and what of the palace crosses the upper floors
+    for (const r of rooms) { r.W = shown ? 90 : 2.8; r.D = shown ? 60 : 5; r.far = shown ? 90 : 45; }
+    if (shown) ctx.indoor = !through;
     if ((tick += dt) > .5) { tick = 0; if (inside || peek) fill(); else if (people.size) empty(); mourners(!inside && walking && d < 70); }
   };
 }
