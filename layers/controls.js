@@ -386,7 +386,11 @@ export async function add(ctx) {
 
   // Start on foot: at the last chosen spot, otherwise in Piazza Maggiore
   await ctx.goTo(0, 'walk');
-  { const s = saved(); if (s) await travel(s.x, s.z, () => { if (geo.free(s.x, s.z, R)) ({ x, z, yaw } = s), pitch = 0; }); }
+  {
+    // a first visit starts where Via Indipendenza, Via Ugo Bassi and Via Rizzoli meet, looking towards Piazza Maggiore
+    const s = saved() || { x: -30, z: -108, yaw: Math.atan2(-16, -88) };
+    await travel(s.x, s.z, () => { if (geo.free(s.x, s.z, R)) ({ x, z, yaw } = s), pitch = 0; });
+  }
   const input = { x: 0, y: 0, run: false, brake: false, yaw: 0, pitch: 0 };
   // Things you can do here with E: each entry of ctx.actions is a function returning { label, dist, run } or null
   let acts = [], actT = 0; ctx.placePlayer = (a, b, y = yaw) => { x = a; z = b; yaw = y; lift = rise = 0; ctx.focus.set(x, 0, z); }; ctx.look = (y, p) => { yaw = y; if (p !== undefined) pitch = p; };
