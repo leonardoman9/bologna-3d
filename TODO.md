@@ -182,6 +182,8 @@ Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/b
 
 ## Luoghi, edifici e ambiente
 
+- [ ] **Spawn point**: all’avvio (senza salvataggio) il giocatore deve partire nell’incrocio fra Via Indipendenza, Via Ugo Bassi e Via Rizzoli, cioè nella piazza davanti a Sala Borsa (lato Piazza Nettuno / via Ugo Bassi–Rizzoli), con visuale sensata verso il centro.
+
 - [ ] **Bar Maurizio** (l’utente lo chiama “Bar Mauro”; il vero è Bar Maurizio): locale reale da ricreare fedelmente, visitabile e usabile.
 - [ ] **Osteria delle Donzelle** (l’utente la chiama “Osteria Belle Donnine”; la vera è Osteria delle Donzelle): ricreare il locale reale, visitabile, con tavoli/cucina/ordini.
 - [ ] **Via delle Moline fatta bene**: sistemare bene la via (edifici, negozi, arredo urbano, atmosfera) come nella realtà.
