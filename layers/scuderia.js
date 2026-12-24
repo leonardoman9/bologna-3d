@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { material, scaleSurfaceUV, addGround } from '../lib/interior.js';
 import { addRoom, updateRooms, merge, lampLit } from '../lib/openings.js';
 import { OPEN, crowdAt } from '../lib/scuderia-hours.js';
+import { carveProps } from '../lib/indoor.js';
 
 const F = [635.05, -261.6], NX = -0.467, NZ = -0.884, YAW = Math.atan2(NX, NZ), CS = Math.cos(YAW), SN = Math.sin(YAW);
 const wp = (lx, lz) => [F[0] + lx * CS + lz * SN, F[1] - lx * SN + lz * CS];
@@ -244,16 +245,17 @@ export async function add(ctx) {
   const frameG = combine([...legs(.19, .44, .016, .016, 0), rod(.014, .014, .42, -.2, .66, -.2), rod(.014, .014, .42, .2, .66, -.2), bx(.03, .03, .4, -.2, .64, 0), bx(.03, .03, .4, .2, .64, 0), rod(.014, .014, .2, -.2, .55, .18), rod(.014, .014, .2, .2, .55, .18)]);
   const stoolG = combine([bx(.32, .045, .32, 0, .74, 0), ...legs(.13, .73, .022, .016, .06), bx(.27, .025, .025, 0, .3, .15), bx(.27, .025, .025, 0, .3, -.15)]);
   const chairs = { ghost: [], shell: [], pad: [], stool: [] }, seats = [], tableAt = [];
+  const loose = [], prop = (x, z, hx, hz, y1, mass, o) => loose.push({ at: [x, z], half: [hx, hz], y: [0, y1], mass, ...o }), tables = [];      // what can be knocked about (lib/indoor.js)
   const seat = (kind, x, z, tx, tz, tint) => { const a = Math.atan2(tx - x, tz - z); chairs[kind].push([x, z, a, tint]); seats.push({ x, z, a, kind, tx, tz }); };
   // tables: white tops on a metal post, bent square foot; `sides`: 'z' two chairs up and down the hall, 'x' left and right
   const table = (x, z, { kind = 'ghost', sides = 'z', w = .76, d = .76, top = WHITE, four = false } = {}) => {
-    box(w, .055, d, x, .755, z, top); box(.07, .72, .07, x, .37, z, STEEL); box(.46, .025, .46, x, .02, z, STEEL); tableAt.push([x, z, Math.max(w, d) / 2 + .04]);
+    box(w, .055, d, x, .755, z, top); box(.07, .72, .07, x, .37, z, STEEL); box(.46, .025, .46, x, .02, z, STEEL); tableAt.push([x, z, Math.max(w, d) / 2 + .04]); tables.push([x, z]); prop(x, z, w / 2, d / 2, .79, d > 1 ? 30 : 16, { table: [x, z] });
     const off = (sides === 'z' ? d : w) / 2 + .27;
     for (const s of [1, -1]) for (const e of four ? [-.36, .36] : [0]) sides === 'z' ? seat(kind, x + e, z + s * off, x + e, z) : seat(kind, x + s * off, z + e, x, z + e); };
   for (const z of [-10.1, -13.6, -17.8, -21.6]) table(-6.95, z);
   table(-3.4, -9.55); table(-3.4, -11.0, { sides: 'x', w: .7 }); table(-.9, -9.7); table(1.5, -9.7, { sides: 'x', w: .7 });
   // round wooden tables with the white shell chairs, on the right just inside the door
-  for (const [x, z] of [[-3.15, -6.35], [.3, -5.2]]) { cyl(.46, .46, .045, x, .745, z, TIMBER, 24); cyl(.035, .035, .72, x, .37, z, STEEL, 8); cyl(.28, .26, .025, x, .02, z, STEEL, 16); tableAt.push([x, z, .48]);
+  for (const [x, z] of [[-3.15, -6.35], [.3, -5.2]]) { cyl(.46, .46, .045, x, .745, z, TIMBER, 24); cyl(.035, .035, .72, x, .37, z, STEEL, 8); cyl(.28, .26, .025, x, .02, z, STEEL, 16); tableAt.push([x, z, .48]); prop(x, z, .47, .47, .77, 18, { table: [x, z] });
     for (const [dx, dz] of [[-.68, .1], [.68, -.1], [.05, -.7]]) seat('shell', x + dx, z + dz, x, z); }
   // the middle aisle: tables pushed together, four chairs each
   for (const z of [-5.9, -9.6, -13.7, -16.9, -20.3]) table(-9.35, z, { sides: 'x', d: 1.4, four: true });
@@ -265,7 +267,7 @@ export async function add(ctx) {
   box(.5, .06, 8.6, XB - .28, 1.05, -16.4, WHITE); for (const z of [-12.4, -15.2, -17.8, -20.4]) box(.06, 1.02, .06, XB - .45, .51, z, STEEL);
   for (let k = 0; k < 9; k++) chairs.stool.push([XB - .74, -12.6 - k * .95, Math.PI / 2, ['#e8821e', '#efc21c', '#d9cdb4', '#2f3133'][k % 4]]);
   { const d = new THREE.Object3D(), col = new THREE.Color();
-    const inst = (geom, mat, list, y = 0) => { const m = new THREE.InstancedMesh(geom, mat, list.length); list.forEach(([x, z, a, tint], i) => { d.position.set(x, y, z); d.rotation.set(0, a, 0); d.updateMatrix(); m.setMatrixAt(i, d.matrix); if (tint) m.setColorAt(i, col.set(tint)); }); m.computeBoundingSphere(); T(m); roomG.add(m); return m; };
+    const inst = (geom, mat, list, y = 0) => { const m = new THREE.InstancedMesh(geom, mat, list.length); list.forEach(([x, z, a, tint], i) => { (list.meshes ||= new Set()).add(m); d.position.set(x, y, z); d.rotation.set(0, a, 0); d.updateMatrix(); m.setMatrixAt(i, d.matrix); if (tint) m.setColorAt(i, col.set(tint)); }); m.computeBoundingSphere(); T(m); roomG.add(m); return m; };
     const ghost = inst(ghostG, new THREE.MeshStandardMaterial({ color: '#e9f4f8', emissive: '#8aa0a8', emissiveIntensity: .35, transparent: true, opacity: .34, roughness: .04, metalness: .2, depthWrite: false, side: THREE.DoubleSide }), chairs.ghost); ghost.renderOrder = 7;
     inst(shellG, new THREE.MeshStandardMaterial({ color: '#e7e4dc', roughness: .4, side: THREE.DoubleSide }), chairs.shell); inst(shellLegsG, TIMBER, chairs.shell);
     inst(padG, M('#d8d3c8', 'plaster'), chairs.pad); inst(frameG, STEEL, chairs.pad);
@@ -274,6 +276,7 @@ export async function add(ctx) {
   // ---- beside the door, on the left: the standing table, the ordering kiosk, the hanging take-away sign, safety signs
   box(1.05, .1, .6, -6.6, 1.08, -5.9, WHITE); box(.09, 1.02, .09, -6.6, .52, -5.9, STEEL); box(.7, .03, .16, -6.6, .02, -5.9, STEEL); box(.16, .03, .7, -6.6, .02, -5.9, STEEL);
   box(.3, .02, .22, -6.75, 1.15, -5.85, TIMBER, .3); card('notes', .24, .18, -6.75, 1.27, -5.89, .3);
+  prop(-6.6, -5.9, .53, .31, 1.38, 22); prop(-7.35, -7.6, .3, .26, 1.73, 35);
   box(.34, 1.0, .24, -7.35, .5, -7.6, WHITE); box(.42, .03, .34, -7.35, .015, -7.6, BLK); box(.44, .66, .07, -7.35, 1.38, -7.6, BLK, .35); card('tv2', .36, .54, -7.337, 1.38, -7.564, .35, SCREEN);
   pipe([-8.0, 2.95, -6.4], [-6.35, 2.95, -6.4], .035); pipe([-8.0, 2.15, -6.4], [-6.35, 2.15, -6.4], .035); pipe([-6.4, 2.08, -6.4], [-6.4, 3.02, -6.4], .035); pipe([-8.0, 0, -6.4], [-8.0, 3.0, -6.4], .04);
   box(.82, .74, .05, -6.82, 2.55, -6.4, BLK); card('bag', .76, .7, -6.82, 2.55, -6.368);
@@ -308,9 +311,11 @@ export async function add(ctx) {
   // the white wire grid with its notices, and a stanchion
   { const zc = -13.3, x = GX; for (let i = 0; i <= 10; i++) box(.014, 1.95, .014, x, 1.12, zc - .55 + i * .11, WHITE); for (let i = 0; i <= 18; i++) box(.014, .014, 1.12, x, .16 + i * .107, zc, WHITE); for (const s of [-.55, .55]) { box(.05, 2.1, .05, x, 1.05, zc + s, WHITE); box(.4, .04, .06, x, .02, zc + s, WHITE); }
     card('lunch', .42, .56, x + .02, 1.6, zc + .2, Math.PI / 2); card('notes', .4, .3, x + .02, 1.1, zc - .2, Math.PI / 2); card('notes', .34, .26, x + .02, 1.75, zc - .25, Math.PI / 2);
-    for (const z of [-12.1, -14.5]) { cyl(.16, .16, .03, GX + .25, .015, z, STEEL, 14); cyl(.025, .025, .98, GX + .25, .5, z, STEEL, 8); } box(.02, .06, 2.4, GX + .25, .96, -13.3, BLK); }
+    for (const z of [-12.1, -14.5]) { cyl(.16, .16, .03, GX + .25, .015, z, STEEL, 14); cyl(.025, .025, .98, GX + .25, .5, z, STEEL, 8); } box(.02, .06, 2.4, GX + .25, .96, -13.3, BLK);
+    prop(x, zc, .22, .6, 2.12, 14); prop(GX + .25, -13.3, .17, 1.37, 1.0, 9); }
   // a second grid wall with plant pots at the start of the left-hand aisle, seen from the door
-  { const z = -18.6; for (let i = 0; i <= 26; i++) box(.012, 1.9, .012, -14.9 + i * .1, 1.05, z, WHITE); for (let i = 0; i <= 12; i++) box(2.6, .012, .012, -13.6, .2 + i * .155, z, WHITE); for (let i = 0; i < 9; i++) { const x = -14.7 + (i * 7 % 9) * .28, y = .75 + (i % 3) * .46; cyl(.06, .08, .12, x, y, z + .06, TIMBER, 8); add3(new THREE.Mesh(new THREE.IcosahedronGeometry(.11, 0), GREENS), x, y + .13, z + .06); } }
+  { const z = -18.6; for (let i = 0; i <= 26; i++) box(.012, 1.9, .012, -14.9 + i * .1, 1.05, z, WHITE); for (let i = 0; i <= 12; i++) box(2.6, .012, .012, -13.6, .2 + i * .155, z, WHITE); for (let i = 0; i < 9; i++) { const x = -14.7 + (i * 7 % 9) * .28, y = .75 + (i % 3) * .46; cyl(.06, .08, .12, x, y, z + .06, TIMBER, 8); add3(new THREE.Mesh(new THREE.IcosahedronGeometry(.11, 0), GREENS), x, y + .13, z + .06); }
+    prop(-13.6, z + .04, 1.34, .16, 2.12, 30); }
 
   // ---- posters on the right-hand walls, lettering on the left, green exit signs
   card('poster', 1.5, 1.3, XA - .03, 1.75, -7.2, -Math.PI / 2); card('q1', .6, .52, XA - .03, 2.0, -9.6, -Math.PI / 2);
@@ -322,16 +327,20 @@ export async function add(ctx) {
   box(5.0, .42, 1.5, -10.45, .21, Z1 + .75, BLK); box(4.0, 2.2, .04, -10.45, 1.75, Z1 + .03, GREY);
   { const bag = add3(new THREE.Mesh(new THREE.SphereGeometry(.42, 14, 10), WHITE), -11.4, .72, Z1 + .8); bag.scale.set(1.1, .8, 1); }
   for (let i = 0; i < 4; i++) { box(.45, .05, .42, -9.0, .5 + i * .14, Z1 + .65, WHITE); box(.45, .4, .05, -9.0, .72 + i * .14, Z1 + .46, WHITE); }
+  loose.push({ at: [-9.0, Z1 + .65], half: [.25, .24], y: [.45, 1.4], mass: 12, floor: .42 }, { at: [-11.4, Z1 + .8], half: [.47, .43], y: [.38, 1.1], mass: 6, floor: .42 },
+    { at: [-10.45, Z1 + .75], half: [2.5, .75], y: [0, .42], solid: true });      // the stage itself
   box(9.0, .1, .1, -10.5, 3.05, Z1 + 1.6, BLK); box(9.0, .1, .1, -10.5, 2.8, Z1 + 1.6, BLK); for (let x = -14.6; x < -6.4; x += .5) pipe([x, 2.8, Z1 + 1.6], [x + .25, 3.05, Z1 + 1.6], .012, BLK); for (let x = -14; x < -7; x += 1.6) { box(.2, .22, .2, x, 2.63, Z1 + 1.6, BLK); bulbs.push([x, 2.5, Z1 + 1.66]); }
 
   // ---- big leafy plants in dark pots
   { const leafG = new THREE.PlaneGeometry(.34, .8, 4, 8), p = leafG.attributes.position;
     for (let k = 0; k < p.count; k++) { const t = p.getY(k) / .8 + .5, x = p.getX(k) * Math.sin(Math.PI * Math.min(.96, t * .88 + .06)); p.setXYZ(k, x, t * .8, Math.abs(x) * .45 + t * t * .26); } leafG.computeVertexNormals();
     const pots = [[-13.8, -19.6, 1.1], [-17.3, -18.9, 1], [-17.3, -21.8, 1.15], [-16.6, -24.3, .95], [-13.6, -24.2, 1.05], [-8.45, -23.6, .9], [2.25, -10.9, .85], [-17.4, -3.95, .8]];
+    const stems = [];
     const per = 16, leaves = new THREE.InstancedMesh(leafG, new THREE.MeshStandardMaterial({ color: '#fff', roughness: .65, side: THREE.DoubleSide, emissive: '#0d1c08' }), pots.length * per), d = new THREE.Object3D(), col = new THREE.Color(); const r = rnd(5); let n = 0;
     for (const [x, z, s] of pots) { cyl(.22, .3, .55, x, .28, z, POT, 14);
-      for (let i = 0; i < per; i++) { const a = i * 2.4 + r(), tilt = .2 + r() * .75, y = .55 + (i / per) * .9 * s; d.position.set(x + Math.sin(a) * tilt * .2, y + .25, z + Math.cos(a) * tilt * .2); d.rotation.set(tilt, a, 0, 'YXZ'); d.scale.setScalar(s * (.75 + r() * .45)); d.updateMatrix(); leaves.setMatrixAt(n, d.matrix); leaves.setColorAt(n++, col.setHSL(.27 + r() * .06, .48, .17 + r() * .14)); pipe([x, .5, z], [d.position.x, d.position.y, d.position.z], .012, GREENS); } }
-    leaves.computeBoundingSphere(); T(leaves); roomG.add(leaves); }
+      for (let i = 0; i < per; i++) { const a = i * 2.4 + r(), tilt = .2 + r() * .75, y = .55 + (i / per) * .9 * s; d.position.set(x + Math.sin(a) * tilt * .2, y + .25, z + Math.cos(a) * tilt * .2); d.rotation.set(tilt, a, 0, 'YXZ'); d.scale.setScalar(s * (.75 + r() * .45)); d.updateMatrix(); stems.push(n); leaves.setMatrixAt(n, d.matrix); leaves.setColorAt(n++, col.setHSL(.27 + r() * .06, .48, .17 + r() * .14)); pipe([x, .5, z], [d.position.x, d.position.y, d.position.z], .012, GREENS); } }
+    leaves.computeBoundingSphere(); T(leaves); roomG.add(leaves);
+    pots.forEach(([x, z, s], k) => loose.push({ at: [x, z], half: [.42, .42], y: [0, .55 + 1.3 * s], mass: 25, core: [.3, .55 + .8 * s], instances: Array.from({ length: per }, (_, i) => [leaves, k * per + i]) })); }
 
   // ---- instanced small things: bottles, lamps, and the students' laptops
   let laptops, glows;
@@ -386,6 +395,11 @@ export async function add(ctx) {
   const lamped = []; roomG.traverse(m => { const a = m.material; if (a?.isMeshStandardMaterial && a.emissiveMap === a.map && !lamped.includes(a) && a.map) lamped.push(a); });
   for (const d of doors) merge(d);
   merge(roomG); merge(panes); merge(g); roomG.visible = false;
+  // ---- chairs, tables, plants and the rest become loose: a chair that is knocked away loses its student, a table its laptops
+  const gone = new Set(), lost = new Set();
+  const ids = list => list.map((q, i) => ({ instances: [...(list.meshes || [])].map(m => [m, i]), mass: list === chairs.stool ? 6 : 5, seat: seats.find(s => s.x === q[0] && s.z === q[1]), q }));
+  carveProps(ctx, roomG, [...loose.map(p => p.table ? { ...p, onMove: () => lost.add(p.table.join()), onReset: () => lost.delete(p.table.join()) } : p),
+    ...Object.values(chairs).flatMap(ids).map(p => p.seat ? { ...p, onMove: () => gone.add(p.seat), onReset: () => gone.delete(p.seat) } : p)]);
   let drawn = false, open = true;
   const cx = (X0 + XA) / 2, origin = wp(cx, Z0), ox = q => q - cx, frame = { x: origin[0], z: origin[1], yaw: YAW, out: 1, W: XA - X0, D: Z0 - Z1, far: 75 };
   addRoom({ ...frame, base: ext, w0: -.2, w1: .6, holes: [[ox(DOOR - DW), ox(DOOR + DW), -.4, DH + .14], ...WINS.map(q => [ox(q[0]), ox(q[1]), q[2], q[3]])], set(o) { drawn = o; roomG.visible = o; panes.visible = !o; setDoors(); } });
@@ -401,7 +415,7 @@ export async function add(ctx) {
   const spot = (lx, lz, a, extra) => ({ x: lx, z: lz, a, ...extra });
   const toward = (lx, lz, tx, tz) => Math.atan2(tx - lx, tz - lz);
   const staff = [...STALLS.map(([za, zb]) => spot(SF - .75, (za + zb) / 2, Math.PI / 2, { role: 'barista' })), spot(-8.25, -11, 0, { role: 'waiter' })];
-  const sitters = seats.map((s, i) => spot(s.x, s.z, s.a, { sit: 1, order: (i * 37) % seats.length, table: [s.tx, s.tz], kind: s.kind })).sort((a, b) => a.order - b.order);
+  const sitters = seats.map((s, i) => spot(s.x, s.z, s.a, { seat: s, sit: 1, order: (i * 37) % seats.length, table: [s.tx, s.tz], kind: s.kind })).sort((a, b) => a.order - b.order);
   const standing = [[-12.3, -5.2], [-12.3, -9.4], [-12.3, -15.2], [-12.35, -7.0], [-6.6, -5.2], [-7.4, -6.9], [-12.3, -10.8], [-12.2, -23.4], [-11.2, -23.2], [-6.3, -23.4], [-17.0, -17.2], [-13.6, -23.6]].map(([x, z], i) => spot(x, z, toward(x, z, i < 7 && x < -12 ? -18 : -8, i > 6 ? -25 : z)));
   const outside = [[-7.3, -1.9, -6.6, -1.3], [-6.6, -1.2, -7.3, -1.9], [-2.0, -1.7, -1.3, -2.2], [-1.3, -2.3, -2.0, -1.7], [-.3, -1.1, -1.3, -2.0], [2.3, -.3, 3.0, .6], [3.1, .7, 2.3, -.3]].map(([x, z, tx, tz]) => spot(x, z, toward(x, z, tx, tz), { out: 1 }));
   const people = new Map();                                    // spot -> handle
@@ -409,14 +423,14 @@ export async function add(ctx) {
   function fill(near) {
     const want = near ? crowdAt(ctx.time ?? 12) : [0, 0, 0, 0], k = (ctx.quality ?? 2) < 2 ? .45 : 1;
     const seated = sitters.slice(0, Math.round(want[1] * k));
-    const wanted = new Set([...staff.slice(0, want[0]), ...seated, ...standing.slice(0, Math.round(want[2] * k)), ...outside.slice(0, Math.round(want[3] * k))]);
+    const wanted = new Set([...staff.slice(0, want[0]), ...seated.filter(s => !gone.has(s.seat)), ...standing.slice(0, Math.round(want[2] * k)), ...outside.slice(0, Math.round(want[3] * k))]);
     for (const [s, h] of people) if (!wanted.has(s) || !h.alive) { if (h.alive) h.remove(); people.delete(s); }
     let made = 0;
     for (const s of wanted) { if (people.has(s) || made >= 6) continue; const [x, z] = wp(s.x, s.z);
       const h = ctx.people?.spawn?.({ x, z, yaw: turn(s.a), seed: .21 + Math.abs(s.x * 3.7 + s.z * 1.3) % 7, age: 1 }); if (!h) break; made++;
       h.set(x, z, turn(s.a), s.out ? 0 : base + .05 - (geo.height?.(x, z) ?? 0)); h.setPose(s.sit ? 'sit' : 'stand'); people.set(s, h); }
     // a laptop in front of every other seated student, not in front of the diners on the shell chairs
-    let n = 0; if (near) seated.forEach((s, i) => { if (i % 3 === 2 || s.kind === 'shell' || !people.has(s) || n >= 48) return; const [tx, tz] = s.table; dummy.position.set(s.x + (tx - s.x) * .62, .795, s.z + (tz - s.z) * .62); dummy.rotation.set(0, s.a, 0); dummy.updateMatrix(); laptops.setMatrixAt(n, dummy.matrix); glows.setMatrixAt(n, dummy.matrix); n++; });
+    let n = 0; if (near) seated.forEach((s, i) => { if (i % 3 === 2 || s.kind === 'shell' || !people.has(s) || lost.has(s.table.join()) || n >= 48) return; const [tx, tz] = s.table; dummy.position.set(s.x + (tx - s.x) * .62, .795, s.z + (tz - s.z) * .62); dummy.rotation.set(0, s.a, 0); dummy.updateMatrix(); laptops.setMatrixAt(n, dummy.matrix); glows.setMatrixAt(n, dummy.matrix); n++; });
     laptops.count = glows.count = n; laptops.instanceMatrix.needsUpdate = glows.instanceMatrix.needsUpdate = true;
   }
   // the staff work along their counters, the waiter goes round the tables

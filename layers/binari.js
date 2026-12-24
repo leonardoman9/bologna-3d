@@ -10,6 +10,7 @@ import { underpasses, kissAndRide, hall, altaVelocita } from '../lib/binari-unde
 import { build, solids, PLATFORMS, BENCHES, BOARDS } from '../lib/binari-surface.js';
 import { figures } from '../lib/binari-people.js';
 import { portalDepthReset } from '../lib/interior.js';
+import { binariProps } from '../lib/indoor-places.js';
 import * as P from '../lib/binari-plan.js';
 
 const { at, local, STAIRS, CARRACCI, FIRST, footprint, stairY, canStand, floorAt, LEVEL } = P;
@@ -86,6 +87,9 @@ export async function add(ctx) {
   { const I = new Bake(T), f = footprint(P.FROM_HALL); I.floor('m', f[0], f[1], f[2], f[3], .03, '#000'); for (const m of I.meshes(() => maskMat)) { fixed(m); m.renderOrder = 812.4; mask.add(m); } }
   const reset = portalDepthReset(scene); reset.material.stencilRef = 5; reset.renderOrder = 813; reset.visible = false;
   ctx.shadowsDirty = true;
+  // the benches are loose (lib/indoor.js): they no longer stop the walker as fixed blocks
+  for (const [u, d] of [...P.HALL_BENCHES, ...P.AV_BENCHES]) { const i = P.BLOCKS.findIndex(b => Math.abs((b[0] + b[1]) / 2 - u) < .01 && Math.abs((b[2] + b[3]) / 2 - d) < .01); if (i >= 0) P.BLOCKS.splice(i, 1); }
+  binariProps(ctx, zones, up, P, BENCHES, (x, z, f) => canStand(...local(x, z), f - base, .3));
 
   // ---- people waiting down below
   const F = [];
@@ -120,7 +124,7 @@ export async function add(ctx) {
   const driver = {
     kind: 'walk', leave, key: () => {},
     update(dt, input) {
-      const pl = ctx.player, c = Math.cos(input.yaw), s = Math.sin(input.yaw), l = Math.max(1, Math.hypot(input.x, input.y)), v = (input.run ? 6 : 3) * dt / l;
+      const pl = ctx.player, c = Math.cos(input.yaw), s = Math.sin(input.yaw), l = Math.max(1, Math.hypot(input.x, input.y)), v = (input.speed ?? 5.2) * dt / l;
       const mx = (input.x * c - input.y * s) * v, mz = (-input.y * c - input.x * s) * v, du = mx * AXIS_U[0] + mz * AXIS_U[1], dd = mx * AXIS_D[0] + mz * AXIS_D[1];
       const steps = Math.max(1, Math.ceil(Math.hypot(du, dd) / .12));
       for (let i = 0; i < steps; i++) { const a = du / steps, b = dd / steps;

@@ -253,7 +253,7 @@ export async function add(ctx) {
     // the phone keeps the game running: its keys still walk, run and drive, but never type into focused phone buttons
     if (ctx.mode === 'walk' && (playing() || phoneLook) && /^(Key[WASDFMEQT]|Shift|Digit|Space|Quote|Slash)/.test(e.code)) e.preventDefault();   // no browser shortcuts while playing
     if (!e.repeat) { if (e.code === 'KeyM') { toggleMap(); return; }
-      if (e.code === 'Space' && ctx.mode === 'walk' && (phoneLook || e.target.tagName !== 'BUTTON') && lift === 0) rise = 4.9 * (ctx.high?.jump ?? 1);
+      if (e.code === 'Space' && ctx.mode === 'walk' && (phoneLook || e.target.tagName !== 'BUTTON') && lift === 0 && !ctx.driver?.seated) rise = 4.9 * (ctx.high?.jump ?? 1);
       if (!ctx.driver) { const hit = acts.find(a => String(a.key || 'e').toLowerCase() === e.code.replace(/^Key/, '').toLowerCase()); if (hit) { hit.run(); e.preventDefault(); return; } }
       if (ctx.driver) { if (/^(Shift|Space|KeyE|KeyC)/.test(e.code)) ctx.driver.key?.(e.code); return; }
       if (e.code === 'KeyQ' && ctx.mode === 'walk') { punch(); return; }
@@ -294,7 +294,13 @@ export async function add(ctx) {
     findAction(dt); animatePunch(dt);
     if (ctx.mode !== 'fly' && ctx.driver) {  // someone else moves the player (car, bus, tram) and may place the camera
       if (soft && mouse) turn(edge(mouse[0], innerWidth) * 2.2 * dt, edge(mouse[1], innerHeight) * 1.1 * dt, 1);
-      ctx.driver.update(dt, input); x = P.x; z = P.z; ctx.focus.set(x, 0, z); nearPlane(.2); return;
+      // rooms that walk you on their own floors (driver.kind 'walk') run and jump exactly as the street does
+      const indoors = ctx.driver.kind === 'walk';
+      if (indoors) { const running = !!run || keys.has('ShiftLeft') || keys.has('ShiftRight'); input.run = running; input.speed = (slowKey ? 1.8 : running ? 9.5 : 5.2) * (ctx.high?.pace ?? 1);
+        if (rise || lift) { lift += rise * dt; rise -= 12.5 * dt; if (lift <= 0 || ctx.driver.seated) lift = rise = 0; } }
+      else lift = rise = 0;
+      ctx.driver.update(dt, input); if (indoors && lift && ctx.driver) { camera.position.y += lift; P.lift = lift; }
+      x = P.x; z = P.z; ctx.focus.set(x, 0, z); nearPlane(.2); return;
     }
     if (ctx.mode === 'walk') {
       const x0 = x, z0 = z;

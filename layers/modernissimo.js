@@ -11,6 +11,7 @@ import { Bake, seatGeometry } from '../lib/modernissimo-kit.js';
 import { makeFilm } from '../lib/modernissimo-film.js';
 import { addGround, portalDepthReset } from '../lib/interior.js';
 import { closed } from '../lib/places-common.js';
+import { cinemaProps, CINEMA_TABLES } from '../lib/indoor-places.js';
 
 export const PLACE = [63, -63];                       // canopy centre, in the middle of Piazza Re Enzo
 const PHI = .19, CP = Math.cos(PHI), SP = Math.sin(PHI);   // the street grid of Palazzo Ronzani
@@ -32,11 +33,10 @@ const AREAS = [
 // ---- furniture in the way: [u0, u1, w0, w1, level]
 const BLOCKS = [
   [39.7, 54, -3.1, 7.1, LOW], [37.5, 41, -3.2, 7.2, MID], [42.6, 54.6, -5.5, -4.6, MID], [42.6, 54.6, 8.6, 9.5, MID],
-  [54.3, 56, -5.9, -3.9, LOW], [15, 25, -8.5, -7.3, MID], [30.6, 33.4, -5.2, -1.8, MID], [34.6, 35.6, -3.6, 1.6, MID],
+  [54.3, 56, -5.9, -3.9, LOW], [15, 25, -8.5, -7.3, MID], [34.6, 35.6, -3.6, 1.6, MID],
   ...[41.9, 49, 56].flatMap(u => [-4.6, 8.6].map(w => [u - .3, u + .3, w - .3, w + .3, LOW])),
 ];
-const TABLES = [[18, -4.7], [21.5, -4.7], [25, -4.7]];
-for (const [u, w] of TABLES) BLOCKS.push([u - .35, u + .35, w - .35, w + .35, MID]);
+const TABLES = CINEMA_TABLES;      // loose, like the chairs and stools: lib/indoor.js
 const yOf = (a, u, w) => typeof a[4] === 'function' ? a[4](u, w) : a[4];
 function floorAt(u, w, near) {
   let best = null;
@@ -358,6 +358,7 @@ export async function add(ctx) {
   }
   ctx.shadowsDirty = true;
 
+  cinemaProps(ctx, barG, foyerG, MID, (x, z, f) => floorAt(...local(x, z), f - H0) !== null);
   // street level: the opening and the canopy are obstacles for everybody else
   const wall = (a, b) => geo.addWall(world(...a), world(...b));
   wall([-3, -4.6], [-3, 5.4]); wall([-.2, -4.6], [-.2, 5.4]); wall([-3, -4.6], [.4, -4.6]); wall([-3, 5.4], [-.2, 5.4]); wall([.36, -4.5], [.36, 5.5]); wall([-.2, 5.5], [.36, 5.5]);
@@ -401,11 +402,11 @@ export async function add(ctx) {
   }
   button.addEventListener('click', e => { e.stopPropagation(); if (inside) toggleSeat(); else enter(); });
   const driver = {
-    kind: 'walk', leave, key: code => { if (code === 'KeyE') toggleSeat(); else if (code === 'Space' && seat) toggleSeat(); },
+    kind: 'walk', get seated() { return !!seat; }, leave, key: code => { if (code === 'KeyE') toggleSeat(); else if (code === 'Space' && seat) toggleSeat(); },
     update(dt, input) {
       const P = ctx.player;
       if (!seat) {
-        const c = Math.cos(input.yaw), s = Math.sin(input.yaw), l = Math.max(1, Math.hypot(input.x, input.y)), v = (input.run ? 4.6 : 2.7) * dt / l;
+        const c = Math.cos(input.yaw), s = Math.sin(input.yaw), l = Math.max(1, Math.hypot(input.x, input.y)), v = (input.speed ?? 5.2) * dt / l;
         const mx = (input.x * c - input.y * s) * v, mz = (-input.y * c - input.x * s) * v, du = mx * CP + mz * SP, dw = -mx * SP + mz * CP;
         const steps = Math.max(1, Math.ceil(Math.hypot(du, dw) / .12));
         for (let i = 0; i < steps; i++) { const a = du / steps, b = dw / steps;

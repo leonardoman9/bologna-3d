@@ -1,6 +1,7 @@
 // Biblioteca Salaborsa, Piazza del Nettuno 3: the door on the square with the Sacrario of the partisans and the plaques beside
 // it, and the library behind. Indoors the player walks on the hall's own floors (ctx.driver) and only the hall, the sky and
 // the people are drawn: the city stays on the camera's layer 0, the inside lives on layer 1. Built at the first visit.
+import { salaborsaProps } from '../lib/indoor-places.js';
 import * as THREE from 'three';
 import * as P from '../lib/salaborsa-plan.js';
 import * as art from '../lib/salaborsa-art.js';
@@ -90,6 +91,7 @@ export async function add(ctx) {
     if (model) return;
     const B = new Bake(light); model = build(B); mats = materials(uniforms); B.meshes(mats, LEVEL, hall);
     hall.traverse(o => o.layers.set(1)); hall.updateMatrixWorld(true); for (const m of hall.children) m.updateMatrix();
+    salaborsaProps(ctx, hall, model, LEVEL, (x, z, f) => canStand(...local(x, z), f - LEVEL) !== null);
     // lamps for the people, who are lit like the rest of the city
     lamps = ctx.lights ? [[0, 6, -10], [0, 6, 0], [0, 6, 10], [-10.8, 8.5, 0], [10.8, 8.5, 0], [0, 13, 0], [0, 4, -17]].map(([x, y, z]) => { const [a, b] = world(x, z), l = ctx.lights.add({ x: a, y, z: b, color: '#ffd9a6', intensity: 1.2, radius: 14, night: true }); l.on = false; return l; }) : [];
   }
@@ -112,7 +114,7 @@ export async function add(ctx) {
     for (const q of model.posts) if (q.y0 < f + 1.5 && q.y1 > f + .25 && (a - q.x) ** 2 + (b - q.z) ** 2 < (q.r + R) ** 2) return null;
     return f;
   }
-  const nearSeat = () => { let best = null, bd = 1.3; for (const s of model.seats) { if (Math.abs(s.y - y) > .5 || taken.has(s)) continue; const d = Math.hypot(s.x - x, s.z - z); if (d < bd) { bd = d; best = s; } } return best; };
+  const nearSeat = () => { let best = null, bd = 1.3; for (const s of model.seats) { if (Math.abs(s.y - y) > .5 || taken.has(s) || s.gone) continue; const d = Math.hypot(s.x - x, s.z - z); if (d < bd) { bd = d; best = s; } } return best; };
   const atDoor = () => y > -.3 && y < .5 && z > P.GZ - 1;
   function act() {
     if (seat) { [x, z] = seat.back; seat = null; return; }
@@ -121,11 +123,11 @@ export async function add(ctx) {
   }
   button.addEventListener('click', e => { e.stopPropagation(); if (inside) act(); });
   const driver = {
-    kind: 'walk', leave: () => leave(true), key: code => { if (code === 'KeyE') act(); else if (code === 'Space' && seat) act(); },
+    kind: 'walk', get seated() { return !!seat; }, leave: () => leave(true), key: code => { if (code === 'KeyE') act(); else if (code === 'Space' && seat) act(); },
     update(dt, input) {
       const Q = ctx.player;
       if (!seat) {
-        const c = Math.cos(input.yaw), s = Math.sin(input.yaw), l = Math.max(1, Math.hypot(input.x, input.y)), v = (input.run ? 5 : 2.9) * dt / l;
+        const c = Math.cos(input.yaw), s = Math.sin(input.yaw), l = Math.max(1, Math.hypot(input.x, input.y)), v = (input.speed ?? 5.2) * dt / l;
         const mx = (input.x * c - input.y * s) * v, mz = (-input.y * c - input.x * s) * v, dx = mx * C - mz * S, dz = mx * S + mz * C;
         const n = Math.max(1, Math.ceil(Math.hypot(dx, dz) / .1));
         for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) { const a = k === 2 ? 0 : dx / n, b = k === 1 ? 0 : dz / n; if (!a && !b) continue; const f = canStand(x + a, z + b, y); if (f !== null) { x += a; z += b; y = f; bob += Math.hypot(a, b) * 2.1; break; } }
@@ -179,7 +181,7 @@ export async function add(ctx) {
     const want = inside ? Math.round(crowd(ctx.time ?? 12) * ((ctx.quality ?? 2) < 2 ? .5 : 1)) : 0;
     let n = 0, made = 0;
     for (const s of spots) {
-      const has = people.get(s), need = n < want && !(seat && seat.x === s.x && seat.z === s.z && Math.abs(seat.y - s.y) < 1);
+      const has = people.get(s), need = n < want && !s.seat?.gone && !(seat && seat.x === s.x && seat.z === s.z && Math.abs(seat.y - s.y) < 1);
       if (need) n++;
       if (has && (!need || !has.alive)) { if (has.alive) has.remove(); people.delete(s); if (s.seat) taken.delete(s.seat); }
       else if (!has && need && made < 60) { const [wx, wz] = world(s.x, s.z); const h = ctx.people.spawn({ x: wx, z: wz, yaw: P.YAW + s.yaw, seed: .2 + pseudo(Math.round(s.x * 13 + s.z * 7 + 900)) * 9 }); if (!h) break; made++; put(s, h); h.setPose(s.sit ? 'sit' : s.path ? 'walk' : s.staff ? 'stand' : 'crossed'); people.set(s, h); if (s.seat) taken.add(s.seat); }
