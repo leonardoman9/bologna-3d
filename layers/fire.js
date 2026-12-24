@@ -158,7 +158,7 @@ export async function add(ctx) {
     const folk = ctx.people?.list;
     if (folk) for (const p of folk) { const dx = p.x - x, dz = p.z - z; if (Math.abs(dx) > RADIUS || Math.abs(dz) > RADIUS) continue; const d = Math.hypot(dx, dz) || 1, kk = clamp(1 - (d - 2) / (RADIUS - 2), 0, 1); if (kk < .12 || p.hidden || isProtected(p.x, p.z) || blocked(x, z, p.x, p.z)) continue;
       const s = 3 + 8 * kk; ctx.people.knock(p, dx / d * s, dz / d * s, kk > .6 ? 1 : 0, { h: 1.1, spread: 1.4, base: .7, up: .8 + 2.4 * kk, max: 12 }); ctx.people.hurt?.(p, 170 * kk - 10, dx / d, dz / d, 1); stats.people++; }
-    ctx.people?.panic?.(x, z, 34, 5);
+    ctx.people?.panic?.(x, z, 16, 4);
     // the player on foot
     if (ctx.mode === 'walk' && !indoors()) { const p = ctx.player, dx = p.x - x, dz = p.z - z, d = Math.hypot(dx, dz) || 1, kk = k(d);
       if (kk > .02 && !isProtected(p.x, p.z) && !blocked(x, z, p.x, p.z)) body.hit(kk * (own ? .3 : .75) /* thrown clear of one's own car: nothing worse */, dx / d, dz / d, kk);
@@ -286,7 +286,7 @@ export async function add(ctx) {
     }
     for (const g of rings) if (g.t < 1) { g.t += dt / .42; const s = .5 + g.t * RADIUS; g.m.scale.set(s, 1, s); g.m.material.opacity = .5 * Math.max(0, 1 - g.t) ** 2; g.m.visible = g.t < 1; }
     // people keep away; the player who stands in it gets burnt and pushed out
-    if ((panicT += dt) > .7) { panicT = 0; for (const f of fires) if (f.I > .3) ctx.people?.panic?.(f.x, f.z, f.r + 6, 3); for (const v of fx.burning) ctx.people?.panic?.(v.x, v.z, 13, 3); }
+    if ((panicT += dt) > .7) { panicT = 0; for (const f of fires) if (f.I > .3) ctx.people?.panic?.(f.x, f.z, f.r + 6, 3); for (const v of fx.burning) ctx.people?.panic?.(v.x, v.z, 8, 3); }
     if (walk && !indoors()) {
       const p = ctx.player, burn = (x, z, r, I) => { const dx = p.x - x, dz = p.z - z, d = Math.hypot(dx, dz); if (d >= r || I < .25) return; body.hit(.28 * I * dt, 0, 0, 0); body.shake = Math.max(body.shake, .12); if (!ctx.driver && d > .01) { body.vx += dx / d * 14 * dt; body.vz += dz / d * 14 * dt; } };
       for (const f of fires) burn(f.x, f.z, (f.kind === 'tree' ? .5 : f.r) + .55, f.I);

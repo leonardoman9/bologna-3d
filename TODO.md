@@ -340,6 +340,10 @@ Quando farlo: a nessun agente al lavoro sugli stessi file; un passo alla volta, 
 
 - [x] Spawner veicoli col tasto Z (`layers/spawner.js`, `main.js`, `layers/controls.js`).
 ### Stanotte (24→25/12)
+- [~] NPC meno paurosi: solo se li si picchia/investe o succede qualcosa di grave a pochi metri (`layers/people.js`, `lib/people-health.js`, `layers/fire.js`).
+- [~] Scegliere il gelato (o usare un altro pannello) non apre più il menu Esc (`layers/controls.js`).
+- [~] «Metti via» sul tasto X (`layers/food.js`).
+- [ ] Aula studio Bigiavi (insieme a Unione e Paleotti).
 - [ ] Bar Maurizio e 2-3 ristoranti in via San Vitale (Potatato, Pizza Mafia…): interni veri e interattivi, sulla mappa.
 - [ ] Musica in giro (Scaravilli ecc.): vera techno / hard techno da brani liberi scaricati (CC0 o CC BY, con crediti), al posto di quella sintetizzata.
 - [ ] Aule studio Unione e Paleotti (luoghi veri con interni, sulla mappa; skill `.claude/skills/ricreare-interni`).

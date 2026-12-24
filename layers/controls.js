@@ -144,6 +144,9 @@ export async function add(ctx) {
   let pin = null, picking = false, soft = false, gotAt = -1e9, mouse = null, menuOpen = false, wasLocked = false, unlockAt = -1e9; const locked = () => document.pointerLockElement === cv, playing = () => locked() || soft;
   let mine = false; const unlock = () => { unlockAt = performance.now(); if (document.pointerLockElement) { mine = true; document.exitPointerLock(); } };
   // Firefox-based browsers (Zen included) can leave the whole computer's mouse stuck after a real capture, so they never get one.
+  // Any panel of any layer that frees the mouse does it on purpose: that is not an Esc, and must not bring up the menu.
+  const exit = document.exitPointerLock?.bind(document);
+  if (exit) document.exitPointerLock = () => { if (document.pointerLockElement) { mine = true; unlockAt = performance.now(); } exit(); };
   const CAPTURE = !/Firefox\//.test(navigator.userAgent);
   let want = false;                              // false after Esc: nothing may grab the mouse again until the next click
   // The phone is a side panel: the game and the keyboard keep running, only the mouse is freed so its buttons can be clicked.
