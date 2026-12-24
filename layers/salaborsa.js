@@ -225,8 +225,8 @@ export async function add(ctx) {
     if (atBar()) order();
   }
   // ---- seats for the walker (lib/sit.js): every chair and armchair of the building, and the stools at the bar
-  const seatsOf = new Map(), S = sitting(ctx);
-  const READ = S.venue({ name: 'Biblioteca Salaborsa', paper: true }), CAFE = S.venue({ name: 'Bar di Salaborsa', paper: true, menu: BAR }), COUNTER = { ...CAFE, service: 'banco' };
+  const seatsOf = new Map(), sit = sitting(ctx);   // (not S: that is the sine of the hall's turn, used to walk)
+  const READ = sit.venue({ name: 'Biblioteca Salaborsa', paper: true }), CAFE = sit.venue({ name: 'Bar di Salaborsa', paper: true, menu: BAR }), COUNTER = { ...CAFE, service: 'banco' };
   function seatFor(s, venue, h, table, gone) {
     let q = seatsOf.get(s); if (q) return q;
     const [wx, wz] = world(s.x, s.z); q = { x: wx, z: wz, h, yaw: P.YAW + s.yaw, floor: LEVEL + s.y, venue, gone };
@@ -234,7 +234,7 @@ export async function add(ctx) {
     seatsOf.set(s, q); return q;
   }
   const stools = [-24.4, -22.6, -20.8].map(z => ({ x: 26.35, z, y: 0, yaw: -Math.PI / 2 }));
-  S.add((px, pz, feet, push) => {
+  sit.add((px, pz, feet, push) => {
     if (!inside || !model) return;
     for (const s of model.seats) if (Math.abs(s.y - y) < .5 && Math.abs(s.x - x) < 3 && Math.abs(s.z - z) < 3 && s.kind !== 'staffseat')
       push(seatFor(s, s.kind === 'cafe' ? CAFE : READ, .47, s.kind === 'cafe' ? [.68, .76] : s.kind === 'read' ? [.66, .76] : null, () => !!s.item.gone));
@@ -257,7 +257,8 @@ export async function add(ctx) {
       if (!panel.hidden && !atBar()) panel.hidden = true;
       // through either door and you are in the street again, on the very same spot
       if (((z > P.DEPTH + .85 && y > -.6 && y < 1) || (x > P.EXIT_X + .85 && Math.abs(z - P.EXIT_Z) < 1.6))) return leave();
-      setLabel(!panel.hidden ? '' : atBar() ? 'Ordina al bar' : '');
+      // looking at a free stool E sits down (lib/sit.js takes the key first), so the counter offers itself only otherwise
+      setLabel(!panel.hidden ? '' : atBar() && !ctx.sit?.gaze()?.free ? 'Ordina al bar' : '');
     },
   };
   function arrive(a, b, h) {
