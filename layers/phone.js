@@ -66,7 +66,7 @@ body.phone-open #quickhelp { opacity: 0; pointer-events: none; }
   document.body.append(el);
   const app = el.querySelector('#phone-app'), clockEl = el.querySelector('#phone-clock');
   el.querySelector('#phone-close').addEventListener('click', () => closePhone());
-  let open = false, view = 'home', mvTab = 'stops', mvStop = null, mvLine = null, mvRoute = null, rbSel = null, routeStop = null;
+  let open = false, view = 'home', mvTab = 'stops', mvStop = null, mvLine = null, mvRoute = null, rbSel = null, rbFreeSel = null, routeStop = null;
   let bikeView = {}, routeView = {}, stopView = {}, routeMapId = null, stopMapId = null, mapHandle = null;
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const etaText = t => t < 45 ? 'ora' : `${Math.max(1, Math.round(t / 60))} min`;
@@ -169,20 +169,29 @@ body.phone-open #quickhelp { opacity: 0; pointer-events: none; }
       bind(); setTimeout(() => { if (open && view === 'ridebolo' && bs && bs.ready) { const sc = app.scrollTop; render(); app.scrollTop = sc; } }, 600); return;
     }
     const px = ctx.player.x, pz = ctx.player.z, stations = bs.stations.map(st => ({ st, d: Math.hypot(st.x - px, st.z - pz) })).sort((a, b) => a.d - b.d);
-    const total = stations.reduce((n, q) => n + q.st.bikes, 0), withBikes = stations.filter(q => q.st.bikes > 0), nearest = withBikes[0] || null;
+    const free = (bs.free ? bs.free() : []).map(f => ({ ...f, d: Math.hypot(f.x - px, f.z - pz) })).sort((a, b) => a.d - b.d);
+    const total = stations.reduce((n, q) => n + q.st.bikes, 0) + free.length, withBikes = stations.filter(q => q.st.bikes > 0), nearest = withBikes[0] || null;
     if (rbSel != null && !bs.stations[rbSel]) rbSel = null;
-    const sel = rbSel != null ? bs.stations[rbSel] : nearest?.st || null;
-    app.innerHTML = `<div class="p-head"><button class="p-back" data-act="home">‹</button><div><h2>RideBolo</h2><small>${total} bici disponibili in ${stations.length} stazioni</small></div></div>
+    if (rbFreeSel != null && !free.some(f => f.id === rbFreeSel)) rbFreeSel = null;
+    const sel = rbFreeSel == null ? (rbSel != null ? bs.stations[rbSel] : nearest?.st || null) : null;
+    const selFree = rbFreeSel != null ? free.find(f => f.id === rbFreeSel) || null : null;
+    const low = b => b <= 15;
+    app.innerHTML = `<div class="p-head"><button class="p-back" data-act="home">‹</button><div><h2>RideBolo</h2><small>${total} bici disponibili · ${stations.length} stazioni · ${free.length} in giro</small></div></div>
       ${mapHtml('p-rb-map')}
-      ${sel ? `<div class="p-card"><h3>${esc(sel.name)}</h3><p><b style="color:${sel.bikes ? '#b7132b' : '#7d6654'}">${sel.bikes} bici</b> · ${sel.cap - sel.bikes} stalli liberi · ${km(Math.hypot(sel.x - px, sel.z - pz))} da te</p>${sel.bikes > 0 ? `<button class="p-big blue" data-nav="${sel.id}">Portami qui · indica sulla mappa</button>` : `<p>Nessuna bici qui: scegli una stazione vicina con bici disponibili.</p>`}</div>` : ''}
+      ${selFree ? `<div class="p-card"><h3>${esc(selFree.name)}</h3><p><b style="color:${low(selFree.battery) ? '#a8432a' : '#b7132b'}">⚡ ${selFree.battery}% di batteria</b> · ${km(selFree.d)} da te · fuori stazione${low(selFree.battery) ? ' · assistenza ridotta' : ''}</p><button class="p-big blue" data-free-nav="${selFree.id}">Portami qui · indica sulla mappa</button></div>`
+        : sel ? `<div class="p-card"><h3>${esc(sel.name)}</h3><p><b style="color:${sel.bikes ? '#b7132b' : '#7d6654'}">${sel.bikes} bici</b> · ${sel.cap - sel.bikes} stalli liberi · ${km(Math.hypot(sel.x - px, sel.z - pz))} da te</p>${sel.bikes > 0 ? `<button class="p-big blue" data-nav="${sel.id}">Portami qui · indica sulla mappa</button>` : `<p>Nessuna bici qui: scegli una stazione vicina con bici disponibili.</p>`}</div>` : ''}
       <div class="p-sec">Stazioni vicine</div>
       <div class="p-list">${stations.map(({ st, d }) => `<button class="p-row ${st === sel ? 'sel' : ''}" data-station="${st.id}"><span class="p-col"><b>${esc(st.name)}</b><small>${km(d)} · ${st.cap} stalli</small></span><span class="p-end"><em style="color:${st.bikes ? '#b7132b' : '#9a9187'}">${st.bikes} bici</em><small>${st.cap - st.bikes} liberi</small></span></button>`).join('')}</div>
-      <div class="p-note"><b>Come funziona.</b> Vai a una stazione RideBolo e premi <b>E</b> per prendere una <b>e-bike</b> a pedalata assistita (più veloce delle bici normali). Pedala con <b>W</b>, sterza con <b>A</b>/<b>D</b>, frena con <b>S</b>. Premi <b>E</b> vicino a una stazione per restituirla: la corsa è gratuita.</div>`;
+      ${free.length ? `<div class="p-sec">In giro · e-bike fuori stazione</div>
+      <div class="p-list">${free.slice(0, 16).map(f => `<button class="p-row ${f.id === rbFreeSel ? 'sel' : ''}" data-free="${f.id}"><span class="p-col"><b>${esc(f.name)}</b><small>${km(f.d)} · batteria ${f.battery}%${low(f.battery) ? ' · quasi scarica' : ''}</small></span><span class="p-end"><em style="color:${low(f.battery) ? '#a8432a' : '#b7132b'}">⚡ ${f.battery}%</em><small style="display:block">${esc(f.zone || 'in giro')}</small></span></button>`).join('')}</div>
+      ${free.length > 16 ? `<div class="p-note" style="margin:6px 14px 0">Mostro le 16 e-bike in giro più vicine su ${free.length}: sposta la mappa per vederle tutte.</div>` : ''}` : ''}
+      <div class="p-note"><b>Come funziona.</b> Vai a una stazione RideBolo o a una e-bike parcheggiata in giro e premi <b>E</b> per prenderla: la pedalata assistita è più veloce delle bici normali. Pedala con <b>W</b>, sterza con <b>A</b>/<b>D</b>, frena con <b>S</b>. Le e-bike sparse in città hanno batteria più scarica (10–45%): sotto il 15% l'assistenza cala fino a spegnersi. Premi <b>E</b> vicino a una stazione per restituirla e ricaricarla; altrove resta dove l'hai lasciata, con la sua carica.</div>`;
     bind();
     mapHandle = mountPhoneMap(ctx, app.querySelector('#p-rb-map'), bikeView, {
       initial: { x: px, z: pz, scale: .48 }, kind: 'bike', color: '#d81f3a',
-      markers: () => bs.stations.map(st => ({ id: st.id, x: st.x, z: st.z, name: st.name, selected: st === sel, count: st.bikes, color: st.bikes > 0 ? '#d81f3a' : '#9a9187' })),
-      onSelect: marker => { rbSel = marker.id; preserveScroll(); },
+      markers: () => bs.stations.map(st => ({ id: st.id, x: st.x, z: st.z, name: st.name, selected: st === sel, count: st.bikes, color: st.bikes > 0 ? '#d81f3a' : '#9a9187' }))
+        .concat(free.map(f => ({ id: f.id, x: f.x, z: f.z, name: f.name, selected: f.id === rbFreeSel, free: true, count: f.battery, color: low(f.battery) ? '#b06a1f' : '#d81f3a' }))),
+      onSelect: marker => { if (marker.free) { rbFreeSel = marker.id; rbSel = null; } else { rbSel = marker.id; rbFreeSel = null; } preserveScroll(); },
     });
   }
 
@@ -200,9 +209,18 @@ body.phone-open #quickhelp { opacity: 0; pointer-events: none; }
     app.querySelectorAll('[data-line]').forEach(b => b.onclick = () => { mvLine = +b.dataset.line; mvStop = null; mvRoute = null; app.scrollTop = 0; render(); });
     app.querySelectorAll('[data-route]').forEach(b => b.onclick = () => { mvRoute = +b.dataset.route; app.scrollTop = 0; render(); });
     app.querySelectorAll('[data-station]').forEach(b => b.onclick = () => {
-      rbSel = +b.dataset.station; const st = ctx.bikeshare?.stations?.find(s => s.id === rbSel);
+      rbSel = +b.dataset.station; rbFreeSel = null; const st = ctx.bikeshare?.stations?.find(s => s.id === rbSel);
       if (st) { bikeView.x = st.x; bikeView.z = st.z; bikeView.scale = Math.max(.48, bikeView.scale || .48); }
       preserveScroll();
+    });
+    app.querySelectorAll('[data-free]').forEach(b => b.onclick = () => {
+      rbFreeSel = +b.dataset.free; rbSel = null; const f = ctx.bikeshare?.free?.().find(q => q.id === rbFreeSel);
+      if (f) { bikeView.x = f.x; bikeView.z = f.z; bikeView.scale = Math.max(.48, bikeView.scale || .48); }
+      preserveScroll();
+    });
+    app.querySelectorAll('[data-free-nav]').forEach(b => b.onclick = () => {
+      const f = ctx.bikeshare?.free?.().find(q => q.id === +b.dataset.freeNav);
+      if (f && ctx.nav?.setWaypoint) { ctx.nav.setWaypoint(f.x, f.z); closePhone(); }
     });
     app.querySelectorAll('[data-route-stop]').forEach(b => b.onclick = () => {
       routeStop = +b.dataset.routeStop;
@@ -243,7 +261,7 @@ body.phone-open #quickhelp { opacity: 0; pointer-events: none; }
   }
   function openPhone() {
     if (open) return;
-    open = true; view = 'home'; mvStop = mvLine = mvRoute = null; rbSel = routeStop = null; bikeView = {}; routeView = {}; stopView = {}; routeMapId = stopMapId = null; galleryList = null; gallerySel = null; el.hidden = false; document.body.classList.add('phone-open'); setClock(); app.scrollTop = 0; render();
+    open = true; view = 'home'; mvStop = mvLine = mvRoute = null; rbSel = rbFreeSel = routeStop = null; bikeView = {}; routeView = {}; stopView = {}; routeMapId = stopMapId = null; galleryList = null; gallerySel = null; el.hidden = false; document.body.classList.add('phone-open'); setClock(); app.scrollTop = 0; render();
     ctx.setPhoneLook?.(true);   // free the mouse for the buttons without pausing the game or leaving the vehicle
   }
   function closePhone() {

@@ -47,7 +47,7 @@ export async function add(ctx) {
   camera.add(phone.group); if (!camera.parent) scene.add(camera);
   const prepare = o => { o.traverse(q => q.layers.enableAll()); scene.add(o); return o; };
   body.group.traverse(o => o.layers.enableAll());
-  const cockpit = (key, make) => { let c = cockpits.get(key); if (!c) { c = make(); c.root.visible = false; prepare(c.root); cockpits.set(key, c); } return c; };
+  const cockpit = (key, make) => { let c = cockpits.get(key); if (!c) { c = make(); c.root.visible = false; c.root.userData.cockpit = true; prepare(c.root); cockpits.set(key, c); } return c; };
   const eyeAt = new THREE.Vector3(), E = new THREE.Euler(), written = new THREE.Quaternion();
   let k = 0, side = 1, shown = null, seatedOn = false, clock = 0;
 

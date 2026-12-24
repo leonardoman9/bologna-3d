@@ -1,4 +1,4 @@
-// Picking things and fallen people up with one's hands (E), putting them down (E) and throwing them (click or Q).
+// Picking things and fallen people up with one's hands (G), putting them down (G) and throwing them (E or click).
 // Nothing is copied: a held thing stays the body its owner already draws (lib/physics.js, lib/indoor.js, the ragdoll of
 // layers/people.js), moved by hand while it is held and let go with a velocity that depends on its mass. So whatever it
 // does afterwards (bounce, lie, be run over) is what loose things already do; here only the blows of what was thrown are
@@ -8,6 +8,7 @@ import { engine } from '../lib/physics.js';
 import { makeArm } from '../lib/fp-kit.js';
 import { damageVehicle, hooks } from '../lib/vehicle-damage.js';
 import { K } from '../lib/people-pose.js';
+import { materialFor, materialForHint, bodyMaterial } from '../lib/prop-audio.js';
 
 const EYE = 1.7, THROW = 1800;          // joules an arm puts into a throw
 const TOO_HEAVY = 140, DRAG = 45;      // kg
@@ -155,6 +156,8 @@ export async function add(ctx) {
     else if (t.kind === 'prop') { const b = ctx.props.grab(t.o); if (b) h = bodyHold(b, t.name); }
     else h = indoorHold(t.p, t.name);
     if (!h) return;
+    // what it is made of: the prop's material follows it into the hands (lib/prop-audio.js)
+    h.mat = t.kind === 'prop' ? materialFor(t.o.type, t.o.M?.key) : t.kind === 'indoor' ? (t.p.mat || materialForHint(t.p.opt)) : t.kind === 'body' ? bodyMaterial(t.s?.o) : null;
     // how it is carried
     const m = h.mass, long = Math.max(...h.half) > .85;
     h.way = h.kind === 'person' ? 'cradle' : m > DRAG ? 'drag' : m <= 5 && h.size < .36 ? 'hand' : 'two';
@@ -169,6 +172,7 @@ export async function add(ctx) {
     }
     held = h; target = null; lastX = ctx.player.x; lastZ = ctx.player.z;
     ctx.audio?.play?.(h.kind === 'person' ? 'swing' : 'knock', .25);
+    ctx.propAudio?.carry?.('grab', h, ctx.player.x, ctx.player.z);
   }
 
   // half extents of the held box along world axes when turned by q
@@ -209,6 +213,7 @@ export async function add(ctx) {
     h.free(fwd.x * cp * speed, up, fwd.z * cp * speed, h.kind === 'person' ? 0 : Math.min(6, speed * .45));
     h.thrown(true); flights.push({ h, t: 0, hit: new Set(), v: V(), at: V() });
     ctx.audio?.play?.('swing', .6);
+    ctx.propAudio?.carry?.('throw', h, ctx.player.x, ctx.player.z);
   }
 
   // ---- what was thrown meets people, vehicles, shop windows and trees
@@ -283,21 +288,19 @@ export async function add(ctx) {
     // keys are taken here first, so that rooms that walk the player themselves get them too
     key(code) {
       if (!walking()) return false;
-      if (held) { if (code === 'KeyE' || code === 'KeyG') { put(); return true; } if (code === 'KeyQ') { toss(); return true; } return false; }
-      if (target && (code === 'KeyG' || code === 'KeyE' && !target.soft)) { pick(); return true; }
+      if (held) { if (code === 'KeyG') { put(); return true; } if (code === 'KeyE') { toss(); return true; } return false; }
+      if (target && code === 'KeyG') { pick(); return true; }
       return false;
     },
   };
   ctx.actions.push(() => {
     if (!walking()) return null;
-    if (held) return held.down ? null : { label: 'Lascia', dist: -10, run: put };
+    if (held) return held.down ? null : { key: 'g', label: 'Lascia', dist: -9, run: put };
     if (!target || target.mass > TOO_HEAVY) return null;
-    const t = target, label = 'Prendi';
-    // something standing may also be a seat or be next to a door: there E keeps its usual use and G picks it up
-    if (t.soft && ctx.sit?.gaze?.()?.free) return { key: 'g', label, dist: 0, run: pick };      // E sits down on it
-    return { label, dist: t.soft ? 50 : -1, alt: t.soft ? 'g' : undefined, run: pick };
+    // taking is always on G, so that E keeps its usual use (sit, open, talk) even on an item
+    return { key: 'g', label: 'Prendi', dist: 0, run: pick };
   });
-  ctx.actions.push(() => held && !held.down && walking() ? { key: 'q', label: 'Lancia', dist: -10, run: toss } : null);
+  ctx.actions.push(() => held && !held.down && walking() ? { key: 'e', label: 'Lancia', dist: -10, run: toss } : null);
 
   return dt => {
     look();
@@ -319,7 +322,7 @@ export async function add(ctx) {
       else { extent(h, q1, ext); c1.y = feet.y + ext.y + .015; h.set(c0.copy(d.from).lerp(c1, k), q0.copy(d.q).slerp(q1, k)); }
       if (h.low) camera.position.y -= .28 * Math.sin(Math.PI * k);
       reach(h, h.kind === 'person' ? h.at(c0) : c0, q1);
-      if (d.t >= h.liftTime) { h.free(0, 0, 0, 0); held = null; rig.visible = false; }
+      if (d.t >= h.liftTime) { ctx.propAudio?.carry?.('put', h, c1.x, c1.z); h.free(0, 0, 0, 0); held = null; rig.visible = false; }
       return;
     }
     h.lift = Math.min(1, h.lift + dt / h.liftTime); const k = ease(h.lift);

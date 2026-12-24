@@ -2,6 +2,7 @@
 // Car and bus engines loop a real idle recording and change pitch through simulated gearboxes; scooters and motorbikes
 // have their own layered synth (lib/engine-two.js). The crowd mixes two long recordings.
 import { engineBank, TWO } from '../lib/engine-two.js';
+import { createPropAudio } from '../lib/prop-audio.js';
 const FILES = {
   hornCar: 'horn-car.mp3', hornCar2: 'horn-car2.mp3', hornBus: 'horn-bus.mp3', hornTram: 'horn-tram.mp3', bell: 'bell-bike.mp3',
   crowd1: 'crowd-1.mp3', crowd2: 'crowd-2.mp3',
@@ -15,7 +16,18 @@ const GROUPS = {
   screamF: series('scream-f', 6), screamM: series('scream-m', 6), painF: series('pain-f', 6), painM: series('pain-m', 7),
   knock: series('knock', 3), crunch: ['crash1', ...series('crunch', 4)], smash: ['crash2', ...series('smash', 2)], pole: series('pole', 4),
   plastic: series('plastic', 3), wood: ['wood', 'wood-2'], glass: ['glass', ...series('glass', 5, 2)],
+  // Loose props and furniture, by material and event (lib/prop-audio.js)
+  woodHit: series('wood-hit', 4), woodSlide: series('wood-slide', 1), woodRoll: series('wood-roll', 1), woodBreak: series('wood-break', 2),
+  metalHit: series('metal-hit', 4), metalSlide: series('metal-slide', 2), metalRoll: series('metal-roll', 2),
+  plasticHit: series('plastic-hit', 2), plasticDrop: series('plastic-drop', 2), plasticSlide: series('plastic-slide', 1), plasticRoll: series('plastic-roll', 1),
+  ceramicHit: series('ceramic-hit', 2), ceramicBreak: series('ceramic-break', 2), ceramicRoll: series('ceramic-roll', 1),
+  cardHit: series('card-hit', 3), cardSlide: series('card-slide', 2), paper: series('paper-rustle', 1),
+  stoneHit: [...series('stone-hit', 3), 'concreteHit'], stoneRubble: series('stone-rubble', 2), stoneSlide: series('stone-slide', 2),
+  rubberHit: series('rubber-hit', 2), rubberBounce: series('rubber-bounce', 2),
+  clothHit: series('cloth-hit', 1), clothRustle: series('cloth-rustle', 1), clothFlap: series('cloth-flap', 1),
 };
+const PROP_FILE = { concreteHit: 'concrete-hit-1' };
+for (const [k, f] of Object.entries(PROP_FILE)) FILES[k] = `${f}.mp3`;
 for (const list of Object.values(GROUPS)) for (const k of list) FILES[k] ||= `${k}.mp3`;
 // What a knocked over prop is made of, by its type
 const MATERIAL = [[/lamp|pole|post|sign|bollard|signal|umbrella|rack|poster/, 'pole'], [/box|cone|bin/, 'plastic'], [/kiosk|shelter|phone/, 'glass'], [/planter|flower|fountain/, 'knock']];
@@ -126,6 +138,14 @@ export async function add(ctx) {
     const key = pick(group); if (!key) return false;
     stats.played[group] = (stats.played[group] || 0) + 1; stats.last = key;
     return oneShot(key, { ...o, gain: gain * (.85 + Math.random() * .3), rate: rate * (1 + (Math.random() * 2 - 1) * jitter) });
+  }
+  // A prop recording, placed at (x, z) and attenuated by distance. Used by lib/prop-audio.js; silent when muted or not started.
+  function propSound(group, x, z, { gain = .5, rate = 1, jitter = .08, filter = null, offset = 0, dur = null } = {}) {
+    if (!init || muted || document.hidden || !GROUPS[group]) return false;
+    const loc = listen(x, z); if (loc.distance > 60) return false;
+    const loud = clamp(gain, 0, 1.5) / (1 + (loc.distance / 10) ** 2);
+    if (loud < .012) return false;
+    return sample(group, { gain: loud, rate, jitter, pan: loc.pan, filter, offset, dur });
   }
   // A crash: what is heard depends on how hard, against what, and how heavy
   function crash(speed, loud, pan, info) {
@@ -322,7 +342,7 @@ export async function add(ctx) {
   }
   ctx.bus.on('horn', e => { const k = hornKind(e); pulse(k === 'bike' ? 'bell' : k === 'tram' ? 'hornTram' : k === 'bus' ? 'hornBus' : k === 'van' ? 'hornCar2' : 'hornCar', .85, e); });
   let lastProp = -1;
-  ctx.bus.on('propbreak', e => { if (!ac || ac.currentTime - lastProp < .07) return; lastProp = ac.currentTime; pulse('prop', Math.min(1, e.speed / 8), e, e); });
+  ctx.bus.on('propbreak', e => { if (!ac || muted || document.hidden) return; if (ctx.propAudio) { ctx.propAudio.knock(e); return; } if (ac.currentTime - lastProp < .07) return; lastProp = ac.currentTime; pulse('prop', Math.min(1, e.speed / 8), e, e); });
   ctx.bus.on('crash', e => { if (!ac || ac.currentTime - lastCrash < .12) return; lastCrash = ac.currentTime; pulse('crash', Math.min(1, (e.speed || e.v || 5) / 10), e, e); });
   // Somebody knocked down: the blow (unless a punch or a bumper has just sounded it) and then the cry. The event is read
   // now, the sound made just after, once whoever caused it has had its say.
@@ -366,7 +386,8 @@ export async function add(ctx) {
     m.tick = () => { if (!m.on) return 0; if (!el) begin(); if (!el || !ac) return 0; const L = listen(x, z), d = L.distance, near = Math.max(0, 1 - d/reach), k = ac.currentTime; if (!el.paused && el.currentTime > 0) since = now() - el.currentTime; else if (el.src && el.paused && !el.ended && !el.error && !document.hidden) el.play().catch(() => {}); gain.gain.setTargetAtTime(near*near*.95/(1 + (d/38)**2), k, .15); lp.frequency.setTargetAtTime(d < 18 ? 18000 : Math.max(170, 18000*Math.exp(-(d-18)/14)), k, .15); pan.pan.setTargetAtTime(L.pan*Math.min(1, d/12), k, .1); an.getByteFrequencyData(bins); return (bins[1]+bins[2])/510; };
     return m;
   }
-  ctx.audio = { sip, music, play: pulse, get engines() { return voices.filter(v => v.two).map(v => ({ kind: v.two.kind, player: v.mover?.ref === 'player', ...v.two.state, doppler: v.doppler, pops: v.two.pops, gain: v.gain.gain.value, levels: v.two.levels })); }, get context() { return ac; }, get output() { return master; }, get enabled() { return !muted; }, get state() { return ac?.state || 'waiting'; }, get loaded() { return Object.keys(buffers).length; }, files: FILES, stats };
+  ctx.audio = { sip, music, play: pulse, prop: propSound, get engines() { return voices.filter(v => v.two).map(v => ({ kind: v.two.kind, player: v.mover?.ref === 'player', ...v.two.state, doppler: v.doppler, pops: v.two.pops, gain: v.gain.gain.value, levels: v.two.levels })); }, get context() { return ac; }, get output() { return master; }, get enabled() { return !muted; }, get state() { return ac?.state || 'waiting'; }, get loaded() { return Object.keys(buffers).length; }, files: FILES, stats };
+  ctx.propAudio ||= createPropAudio(ctx);
   let beatT = 0, noteI = 0; const NOTES = [196, 220, 247, 294, 262, 220, 175, 196];
   return dt => {
     if (!init || muted || document.hidden || ac.state !== 'running') return;
