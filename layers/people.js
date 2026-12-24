@@ -154,7 +154,7 @@ export async function add(ctx) {
   function walled(x, z) {
     const ax = ctx.player.x, az = ctx.player.z, ex = x - ax, ez = z - az, m = geo.walls.m;
     for (let i = Math.floor(Math.min(ax, x) / 16); i <= Math.floor(Math.max(ax, x) / 16); i++) for (let j = Math.floor(Math.min(az, z) / 16); j <= Math.floor(Math.max(az, z) / 16); j++) for (const w of m.get(i*4096+j) || []) {
-      if (w.off || !w.building) continue; const bx = w.b[0] - w.a[0], bz = w.b[1] - w.a[1], d = ex*bz - ez*bx; if (!d) continue;
+      if (w.off || w.meshed || !w.building) continue; const bx = w.b[0] - w.a[0], bz = w.b[1] - w.a[1], d = ex*bz - ez*bx; if (!d) continue;
       const t = ((w.a[0] - ax)*bz - (w.a[1] - az)*bx) / d, u = ((w.a[0] - ax)*ez - (w.a[1] - az)*ex) / d; if (t > 0 && t < 1 && u >= 0 && u <= 1) return true; }
     return false;
   }

@@ -99,7 +99,7 @@ export async function add(ctx) {
   const arm = makePunchArm(); camera.add(arm); if (!camera.parent) ctx.scene.add(camera);
   let strikeTime = -1, strikeSide = 1, struck = false, strikeLow = false;
   // rooms that walk the player themselves (ctx.driver.kind 'walk') punch like the street, unless one is sitting
-  const afoot = () => ctx.mode === 'walk' && (!ctx.driver || ctx.driver.kind === 'walk' && !ctx.driver.seated);
+  const afoot = () => ctx.mode === 'walk' && !ctx.falling && (!ctx.driver || ctx.driver.kind === 'walk' && !ctx.driver.seated);
   const rightBusy = () => !!ctx.food?.held || !!ctx.tobacco?.smoking;   // cigarette, joint, food or drink in the right hand
   function punch() {
     if (ctx.carry?.holding) return;                                      // while carrying, E throws and G puts down (Q does not punch)
@@ -112,7 +112,7 @@ export async function add(ctx) {
     ctx.punching = arm.visible ? strikeSide : 0;
     if (touch) { const hidden = !afoot() || !ctx.people?.punch || !!ctx.carry?.holding; if (punchButton.hidden !== hidden) punchButton.hidden = hidden; if (punchButton.textContent !== 'Punch') punchButton.textContent = 'Punch'; }
     if (strikeTime < 0 || !afoot()) { arm.visible = false; strikeTime = -1; return; }
-    strikeTime += dt * (window.__slow || 1);
+    strikeTime += dt;
     if (!struck && strikeTime >= .11) { struck = true; if (ctx.people?.punch(yaw, pitch)) ctx.audio?.play?.('punch'); }
     if (strikeTime >= .42) { arm.visible = false; strikeTime = -1; return; }
     const reach = Math.sin(Math.PI * Math.min(1, strikeTime / .42));
