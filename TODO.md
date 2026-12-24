@@ -2,6 +2,12 @@
 
 Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/bologna-3d`), quelle `[~]` sono in stage e vanno testate/pubblicate.
 
+## Persona presa in spalla (clone r2-spalla)
+
+- [x] **«Le persone che prendo con G devono essere prese IN SPALLA»**: presa da pompiere (ci si china, si solleva, si carica sulla spalla destra; gambe davanti tenute dal braccio, busto e testa dietro), si cammina senza correre, `G` posa accucciandosi, `E` lancia dalla spalla; in modalità foto il personaggio regge il corpo. Il corpo è posato, non simulato, finché lo si tiene. Portatore da mocap CMU (115_07, 69_75, 113_26); in CMU non c’è una clip di persona trasportata, il corpo è animato a mano. I bambini non si prendono.
+  Limiti: nei sottopassi della stazione la persona non si vede (i livelli sotterranei non disegnano le persone) e non si può posare; Salaborsa non provata.
+  File: `lib/shoulder.js`, `lib/carry-data.js`, `tools/bake-carry.mjs`, `tools/mocap.mjs` (nuovi), `tools/bake-getup.mjs`, `layers/carry.js`, `layers/people.js`, `lib/ragdoll.js`, `layers/firstperson.js`, `layers/controls.js`, `README.md`, `CONTRACT.md`.
+
 ## Pugni: suoni realistici per materiale e danni ai veicoli (clone r2-pugni, da testare)
 
 - [~] **«I suoni dei pugni più realistici, e diversi a seconda di cosa colpisco»**: registrazioni CC0 da freesound (aria, corpo, muro, pietra, legno, metallo, carrozzeria, vetro, plastica, albero, terra, più quelle dei props per cartone, stoffa, gomma, ceramica); il materiale è quello di ciò che il pugno colpisce davvero (veicoli, arredi, muri e vetrine dal modello disegnato, anche negli interni, dove ora si può tirare pugni). **«I pugni dovrebbero danneggiare i veicoli»**: segno nel punto colpito, pannello che cede poco (mai fuoco), vetri e fari che si crepano e al terzo/secondo colpo si rompono, moto e bici a terra, allarme delle auto vuote, clacson e frenata del conducente che al quarto colpo scende.

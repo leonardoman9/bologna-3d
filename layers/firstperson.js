@@ -59,7 +59,8 @@ export async function add(ctx) {
     if (k < .02) side = right ? -1 : 1;                                  // which hand takes it out; it keeps it until it is put away
         // which of one's arms are busy elsewhere: -1 left, 1 right, 2 both
     let busy = k > .12 ? side : 0; if (right) busy = busy === -1 ? 2 : 1; if (ctx.punching) busy = busy && busy !== ctx.punching ? 2 : ctx.punching;
-    if (ctx.carry?.holding) busy = 2;                                      // both arms are drawn by layers/carry.js
+    const taken = ctx.carry?.arms;                                          // arms drawn by layers/carry.js
+    if (taken === 2) busy = 2; else if (taken === 1) busy = busy && busy !== 1 ? 2 : 1;
 
     const D = ctx.traffic?.driving, M = ctx.transit?.manual, driver = ctx.driver;
     // from outside (chase camera, getting in or out, thrown off) there is no hand in front of the lens: the figure has the phone
@@ -91,7 +92,7 @@ export async function add(ctx) {
 
     const cam = camera.position;
     if (standing) E.setFromQuaternion(camera.quaternion, 'YXZ');
-    body.group.visible = standing && E.x < -.45;          // higher than that nothing of oneself is in view
+    body.group.visible = standing && E.x < -.45 && !(ctx.carry?.dip > .12) && !(ctx.photo?.state?.mode === 'ext');          // higher than that nothing of oneself is in view
     if (standing) body.update(dt, cam.x, cam.y + H(cam.x, cam.z) - EYE, cam.z, E.y, ctx.player.lift || 0, busy);
     // a seat on a bus or tram: the same seated body as at a café table, turned the way the vehicle goes
     if (seated) {

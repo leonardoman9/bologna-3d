@@ -62,7 +62,7 @@ export async function add(ctx) {
         <p><b>Terreno</b> DTM 5×5 LiDAR della Regione Emilia-Romagna, CC BY 4.0.</p>
         <p><b>Motore</b> Three.js (MIT, © three.js authors) · Rapier 3D (Apache 2.0, © Dimforge) · GLTFLoader, SkeletonUtils e BufferGeometryUtils (Three.js, MIT).</p>
         <p><b>Piccioni 3D</b>: "Pigeon" by <a href="https://vinish.dev/free-3d-models/" target="_blank" rel="noopener">vinish.dev</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> — <a href="https://vinish.dev/free-3d-models/birds#pigeon" target="_blank" rel="noopener">sorgente</a>. Modificato: ridotto/riscalato per il gioco, LOD.</p>
-        <p><b>Animazioni per rialzarsi</b>: CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu), conversione BVH di B. Hahne; finanziamento NSF EIA-0196217.</p>
+        <p><b>Animazioni per rialzarsi e per caricarsi in spalla</b>: CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu), conversione BVH di B. Hahne; finanziamento NSF EIA-0196217.</p>
         <p><b>Bici elettrica</b>: “Cargo bike drive turn clean-constant” di Eelke, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> (tagliata e amplificata), freesound.org/s/523605.</p>
         <p><b>Suoni</b>: campioni da freesound.org (CC0), autori elencati in <a href="sounds/CREDITS.txt" target="_blank" rel="noopener">sounds/CREDITS.txt</a> (pugni e urti: dylanperitz, Kinoton, newagesoup, bellick, itinerantmonk108 e altri, CC0); brani techno/house CC0 per il set di Scaravilli; canto gregoriano di pubblico dominio (Internet Archive).</p>
         <p><b>Altri crediti</b>: <a href="CREDITS.md" target="_blank" rel="noopener">CREDITS.md</a> · <a href="README.md" target="_blank" rel="noopener">README.md</a>.</p>
@@ -206,7 +206,7 @@ export async function add(ctx) {
   function ensureStandIn() {
     if (!photo) return; if (standIn) { standIn.show(true); return; }
     if (!ctx.people?.spawn) return;
-    const faceYaw = photo.yaw + Math.PI;
+    const faceYaw = ctx.carry?.holding ? photo.yaw : photo.yaw + Math.PI;       // somebody carried is seen from behind first
     standIn = ctx.people.spawn({ x: photo.px, z: photo.pz, yaw: faceYaw, seed: .42 });
     if (standIn) { standIn.setPose?.('stand'); try { standIn.face?.(faceYaw); } catch {} }
   }
@@ -252,7 +252,7 @@ export async function add(ctx) {
     if (url) { const msg = photoUI.querySelector('#photo-msg'); storePhoto(url, { filter: photoFilter, time: ctx.time }).then(() => { if (msg) { msg.textContent = 'Salvata nella galleria del telefono'; setTimeout(() => { if (msg.textContent.startsWith('Salvata')) msg.textContent = ''; }, 2600); } }).catch(() => { if (msg) msg.textContent = 'Impossibile salvare la foto'; }); }
     return url;
   }
-  ctx.photo = { get open() { return !!photo; }, open() { if (!photo) togglePhoto(); }, close() { if (photo) leavePhoto(); }, toggle: togglePhoto, save: savePhoto, get filter() { return photoFilter; }, setFilter: setPhotoFilter, setMode: setPhotoMode, get hasStandIn() { return !!standIn; }, setOrbit(yy, el, dist) { if (!photo) return; if (yy !== undefined) photo.yaw = yy; if (el !== undefined) photo.el = Math.max(-.12, Math.min(1.35, el)); if (dist !== undefined) photo.dist = Math.max(1.8, Math.min(60, dist)); }, get state() { return photo ? { mode: photo.mode, yaw: photo.yaw, el: photo.el, dist: photo.dist, fov: photo.fov, lookYaw: photo.lookYaw, lookPitch: photo.lookPitch } : null; } };
+  ctx.photo = { get open() { return !!photo; }, open() { if (!photo) togglePhoto(); }, close() { if (photo) leavePhoto(); }, toggle: togglePhoto, save: savePhoto, get filter() { return photoFilter; }, setFilter: setPhotoFilter, setMode: setPhotoMode, get hasStandIn() { return !!standIn; }, get figure() { return standIn?.person; }, setOrbit(yy, el, dist) { if (!photo) return; if (yy !== undefined) photo.yaw = yy; if (el !== undefined) photo.el = Math.max(-.12, Math.min(1.35, el)); if (dist !== undefined) photo.dist = Math.max(1.8, Math.min(60, dist)); }, get state() { return photo ? { mode: photo.mode, yaw: photo.yaw, el: photo.el, dist: photo.dist, fov: photo.fov, lookYaw: photo.lookYaw, lookPitch: photo.lookPitch } : null; } };
   const ray = new THREE.Raycaster(), ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
   const solids = () => { const l = []; ctx.scene.traverseVisible(o => { if (o.isMesh && !o.isInstancedMesh && o.castShadow) l.push(o); }); return l; };
   function pickAt(px, py) {

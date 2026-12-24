@@ -9,6 +9,7 @@ import { makeArm } from '../lib/fp-kit.js';
 import { Shape, bodyShape, indoorShape } from '../lib/hold-shape.js';
 import { damageVehicle, hooks } from '../lib/vehicle-damage.js';
 import { K } from '../lib/people-pose.js';
+import { Shoulder } from '../lib/shoulder.js';
 import { materialFor, materialForHint, bodyMaterial } from '../lib/prop-audio.js';
 
 const EYE = 1.7, THROW = 1800;          // joules an arm puts into a throw
@@ -128,23 +129,17 @@ export async function add(ctx) {
       thrown() {}, size: Math.max(p.rx, p.rz, p.height / 2),
     };
   }
-  // the carried body lies across one's arms, face up: [point, along the body to the right, towards oneself, up]
-  const CRADLE = [[2, -.34, -.17, .03], [3, -.34, .17, .03], [0, .16, -.09, -.07], [1, .16, .09, -.07], [9, .56, -.07, .03], [10, .56, .07, .03]];
+  // a person goes over the shoulder: lib/shoulder.js poses them and the carrier's arms
   function personHold(p, mass) {
-    const P = ctx.people; if (!P.hold(p)) return null; const x = p.rag.x, rag = p.rag, s = p.scale;
-    const from = CRADLE.map(([i]) => [x[i*3], x[i*3+1] + (p.fl || 0), x[i*3+2]]), pins = CRADLE.map(([i]) => [i, 0, 0, 0]);
+    const P = ctx.people; if (!P.hold(p)) return null; const rag = p.rag, s = new Shoulder(ctx, p); s.begin();
+    const x = rag.x;
     return {
-      kind: 'person', name: 'la persona', mass, half: [.55, .2, .25], q: Q(), p, at: out => out.set((x[0] + x[3]) / 2, x[1] + (p.fl || 0), (x[2] + x[5]) / 2),
+      kind: 'person', way: 'shoulder', name: 'la persona', mass, p, shoulder: s,
       ok: () => p.on && p.held && p.rag === rag,
-      // c = the middle of the cradle; k = how far the lift (or the setting down) has gone
-      set(c, q, k = 1) {
-        CRADLE.forEach(([, u, w, y], n) => { const a = from[n], pin = pins[n]; pin[1] = a[0] + (c.x + right.x * u * s - fwd.x * w * s - a[0]) * k; pin[2] = a[1] + (c.y + y - a[1]) * k - (p.fl || 0); pin[3] = a[2] + (c.z + right.z * u * s - fwd.z * w * s - a[2]) * k; });
-        P.carryTo(p, pins);
-      },
-      rebase() { CRADLE.forEach(([i], n) => { from[n][0] = x[i*3]; from[n][1] = x[i*3+1] + (p.fl || 0); from[n][2] = x[i*3+2]; }); },
       free(vx, vy, vz) { P.letGo(p, vx, vy, vz); },
-      motion(pos, vel) { if (!p.on || !p.rag) return false; pos.set((p.rag.x[0] + p.rag.x[6]) / 2, (p.rag.x[1] + p.rag.x[7]) / 2 + (p.fl || 0), (p.rag.x[2] + p.rag.x[8]) / 2); P.motion(p, vel); return true; },
+      motion(pos, vel) { if (!p.on || !p.rag) return false; pos.set((x[0] + x[6]) / 2, (x[1] + x[7]) / 2 + (p.fl || 0), (x[2] + x[8]) / 2); P.motion(p, vel); return true; },
       damp(k) { P.slow(p, k); }, thrown() {}, size: .5,
+      get pace() { return s.phase === 'carry' ? mass > 40 ? .5 : .65 : 0; }, noRun: true,
     };
   }
 
@@ -160,15 +155,16 @@ export async function add(ctx) {
     if (!h) return;
     // what it is made of: the prop's material follows it into the hands (lib/prop-audio.js)
     h.mat = t.kind === 'prop' ? materialFor(t.o.type, t.o.M?.key) : t.kind === 'indoor' ? (t.p.mat || materialForHint(t.p.opt)) : t.kind === 'body' ? bodyMaterial(t.s?.o) : null;
+    if (h.kind === 'person') { held = h; target = null; lastX = ctx.player.x; lastZ = ctx.player.z; carrier(); ctx.audio?.play?.('swing', .25); return; }
     // how it is carried
     const m = h.mass, long = Math.max(...h.half) > .85;
-    h.way = h.kind === 'person' ? 'cradle' : m > DRAG ? 'drag' : m <= 5 && h.size < .24 ? 'hand' : 'two';
-    h.pace = h.way === 'cradle' ? (m > 40 ? .5 : .65) : h.way === 'drag' ? .4 : m <= 5 ? 1 : m <= 25 ? .85 : .6;
+    h.way = m > DRAG ? 'drag' : m <= 5 && h.size < .24 ? 'hand' : 'two';
+    h.pace = h.way === 'drag' ? .4 : m <= 5 ? 1 : m <= 25 ? .85 : .6;
     h.noRun = h.pace < .8; h.lift = 0; h.liftTime = .28 + Math.min(.55, m / 110); h.down = null;
     h.from = h.at(V()); h.low = h.from.y - feet.y < .9;
     // how it is turned in one's hands: stood upright and square to the body, or a long thing across it
     qy.setFromAxisAngle(UP, yaw); h.q0 = h.q.clone(); h.rel = qy.clone().invert().multiply(h.q);
-    if (h.kind !== 'person') {
+    {
       const quarter = a => Math.round(a / (Math.PI / 2)) * (Math.PI / 2);
       if (long && h.way !== 'drag') { const i = h.half.indexOf(Math.max(...h.half)); h.rel.setFromAxisAngle(i === 1 ? tmp.set(0, 0, 1) : UP, Math.PI / 2 * (i === 1 || i === 2 ? 1 : 0)); }
       else if (h.kind === 'body' || h.way !== 'drag') { e.setFromQuaternion(h.rel, 'YXZ'); h.rel.setFromEuler(e.set(0, quarter(e.y), 0, 'YXZ')); }
@@ -206,8 +202,7 @@ export async function add(ctx) {
     qy.setFromAxisAngle(UP, yaw); q.copy(qy).multiply(h.rel);
     let d, side = 0, y, min;
     const tip = Math.tan(clamp(pitch, -.65, .5));
-    if (h.kind === 'person') { d = .66; min = .5; y = eye.y - .25 + tip * d; }
-    else {
+    {
       const S = h.shape, above = clamp(S.max.y - h.seat - .2, 0, 1);
       let n = .46 + above * .6;                                       // distance of its nearest point
       let drop = Math.min(.25 + above * .45, (n + .2) * .5);           // how far below the eyes the tops of the arms are
@@ -222,20 +217,27 @@ export async function add(ctx) {
   // Loose things are lifted by the ground under them, the arms by the ground under the eyes: on a slope the difference
   // is taken out, so that the two stay together.
   const lifted = V();
-  function hold(h, c, q, k, level = 1) { lifted.copy(c); if (h.kind !== 'indoor') lifted.y += (H(eye.x, eye.z) - H(c.x, c.z)) * level; h.set(lifted, q, k); }
+  function hold(h, c, q, level = 1) { lifted.copy(c); if (h.kind !== 'indoor') lifted.y += (H(eye.x, eye.z) - H(c.x, c.z)) * level; h.set(lifted, q); }
 
   // ---- letting go
-  function release() { if (!held) return; if (held.ok()) held.free(0, 0, 0, 0); held = null; rig.visible = false; }
+  function release() { if (!held) return; if (held.ok()) held.free(0, 0, 0, 0); drop(); }
+  function drop() { held = null; rig.visible = false; dip = 0; for (const a of arms) a.group.visible = true; unpose(); }
   function put() {
     const h = held; if (!h || h.down || !h.ok()) return;
+    if (h.kind === 'person') { if (buried()) return; look(); carrier(); h.shoulder.put(); return; }
     h.down = { t: 0, from: V(), q: Q() }; h.lift = 1; place(h, h.down.from, h.down.q); h.rebase?.();
   }
   function toss() {
-    const h = held; if (!h || h.down || h.lift < .7 || !walking() || !h.ok()) return;
+    const h = held; if (!h || h.down || !walking() || !h.ok()) return;
+    if (h.kind === 'person') { if (buried()) return; look(); carrier(); if (h.shoulder.toss()) ctx.audio?.play?.('swing', .4); return; }
+    if (h.lift < .7) return;
     look();
+    fling(h);
+  }
+  function fling(h) {
     let speed = throwSpeed(h.mass); if (h.way === 'drag') speed = 6;
-    const cp = Math.cos(pitch), up = h.way === 'drag' ? 2 : Math.max(.5, Math.sin(pitch) * speed + 1 + speed * .12);
-    held = null; rig.visible = false;
+    const cp = Math.cos(pitch), up = h.way === 'drag' ? 2 : Math.max(.5, Math.sin(clamp(pitch, -.5, .8)) * speed + 1 + speed * .12);
+    drop();
     h.free(fwd.x * cp * speed, up, fwd.z * cp * speed, h.kind === 'person' ? 0 : Math.min(6, speed * .45));
     h.thrown(true); flights.push({ h, t: 0, hit: new Set(), v: V(), at: V() });
     ctx.audio?.play?.('swing', .6);
@@ -290,13 +292,9 @@ export async function add(ctx) {
     fdir.copy(fwd).applyQuaternion(inv); back.set(0, -1, 0).applyQuaternion(inv);
     for (let i = 0; i < 2; i++) {
       const s = i ? 1 : -1; let x, y, ze, zw;      // across, height of the forearm's axis, how far ahead of the middle of the thing elbow and wrist are
-      if (h.kind === 'person') {      // under the upper back and under the thighs
-        const k = h.p.scale; x = (i ? .42 : -.27) * k; y = c.y - (i ? .08 : .098) * k - ARM; ze = -.25; zw = .03;
-      } else {
-        const a = h.arms[i]; arms[i].group.visible = !!a; if (!a) continue;
-        const near = h.shape.max.z;      // towards oneself
-        x = a.x; y = c.y + a.y - ARM; ze = -(near + (h.way === 'drag' ? .24 : .05)); zw = ze + FOREARM;
-      }
+      const a = h.arms[i]; arms[i].group.visible = !!a; if (!a) continue;
+      const near = h.shape.max.z;      // towards oneself
+      x = a.x; y = c.y + a.y - ARM; ze = -(near + (h.way === 'drag' ? .24 : .05)); zw = ze + FOREARM;
       wrist.set(c.x + right.x * x + fwd.x * zw, y, c.z + right.z * x + fwd.z * zw);
       bend.set(c.x + right.x * x + fwd.x * ze, y, c.z + right.z * x + fwd.z * ze);
       camera.worldToLocal(wrist); camera.worldToLocal(bend);
@@ -305,10 +303,68 @@ export async function add(ctx) {
     }
   }
 
+  // ---- over the shoulder
+  // in the station's underpasses people have no floor of their own: set down there they would surface in the street
+  const buried = () => !!ctx.binari?.state?.inside && ctx.binari.state.y < -.5;
+  const frame = { x: 0, z: 0, floor: 0, yaw: 0, scale: 1, fp: true, indoors: false };
+  let dip = 0, posedFigure = null;
+  const outside = () => ctx.photo?.state?.mode === 'ext';
+  const unpose = () => { if (posedFigure) { posedFigure.posed = false; posedFigure = null; } };
+  // where the carrier stands and how they are seen; the camera's pitch has nothing to do with a body on the shoulder
+  function carrier() {
+    const P = ctx.player, fig = outside() ? ctx.photo.figure : null;
+    frame.x = P.x; frame.z = P.z; frame.floor = feet.y; frame.yaw = yaw; frame.fp = !outside(); frame.scale = fig?.scale || 1; frame.indoors = !!ctx.driver || ctx.geo.inBuilding(P.x, P.z) && !ctx.geo.free(P.x, P.z, .05, true);
+    held?.shoulder?.place(frame);
+    return fig;
+  }
+  const sr = V(), el = V(), wr = V(), side = V(), up3 = V(), hands = [V(), V()];
+  const toView = v => { v.y += H(ctx.player.x, ctx.player.z); return camera.worldToLocal(v); };
+  // one's own arms: round the legs while carrying; both on the body while lifting and laying down
+  function arm(S) {
+    const k = S.reaching, both = k > .02;
+    rig.visible = !outside(); if (!rig.visible) return;
+    camera.position.y += H(ctx.player.x, ctx.player.z); camera.updateMatrixWorld(true); camera.position.y -= H(ctx.player.x, ctx.player.z);
+    const grips = both ? S.grips() : null;
+    for (let i = 0; i < 2; i++) {
+      const s = i ? 1 : -1; arms[i].group.visible = i === 1 || both; if (!arms[i].group.visible) continue;
+      S.world(side.set(s * .24, 1.4 - S.dip + (S.phase === 'carry' ? 0 : -.04), .04), sr);
+      if (i) S.hug(sr, el, wr); else { S.world(side.set(-.3, 1.1 - S.dip, -.1), el); el.sub(sr).setLength(.29).add(sr); S.world(side.set(-.26, .86 - S.dip, -.2), wr); wr.sub(el).setLength(.27).add(el); }
+      if (both) {
+        const g = hands[i].copy(grips[i]), d = Math.min(.55, g.distanceTo(sr)); g.sub(sr).setLength(d).add(sr);
+        S.world(side.set(s * .5, -.3, .1), up3).sub(S.world(side.set(0, 0, 0), v)).normalize();
+        v.copy(sr).add(g).multiplyScalar(.5).addScaledVector(up3, Math.sqrt(Math.max(0, .29 * .29 - d * d / 4))); el.lerp(v.sub(sr).setLength(.29).add(sr), k);
+        wr.lerp(g, k); wr.sub(el).setLength(.27).add(el);
+      }
+      toView(v.copy(sr)); const E = toView(el.clone()), W = toView(wr.clone());
+      inv.copy(camera.quaternion).invert(); fdir.copy(W).sub(E).normalize(); back.set(s * .3, .6, -.7).applyAxisAngle(UP, yaw).applyQuaternion(inv);
+      arms[i].lay(v, E, W, fdir, back);
+    }
+  }
+  function onShoulder(h, dt) {
+    const S = h.shoulder, fig = carrier(), was = S.phase, t = S.t;
+    // bend down to it: step up to the body and turn to it before it is lifted
+    if (was === 'load' && t < .45) {
+      const x = h.p.rag.x, bx = (x[0] + x[6]) / 2, bz = (x[2] + x[8]) / 2, P = ctx.player, dx = bx - P.x, dz = bz - P.z, d = Math.hypot(dx, dz);
+      const k = Math.min(1, dt * 5);
+      if (!ctx.driver && d > .75) { const [nx, nz] = ctx.geo.move(P.x, P.z, dx / d * (d - .7) * k, dz / d * (d - .7) * k, .3); ctx.placePlayer?.(nx, nz); P.x = nx; P.z = nz; lastX = nx; lastZ = nz; frame.x = nx; frame.z = nz; }
+      let turn = d > .3 ? Math.atan2(-dx, -dz) - yaw : 0; turn -= Math.PI * 2 * Math.round(turn / (Math.PI * 2)); ctx.look?.(yaw + turn * k, pitch + (clamp(pitch, -.75, -.45) - pitch) * k);
+    } else if (was === 'load' && pitch < -.2) ctx.look?.(yaw, pitch + (-.12 - pitch) * Math.min(1, dt * 3));
+    else if (was === 'put' && pitch > -.6) ctx.look?.(yaw, pitch + (-.65 - pitch) * Math.min(1, dt * 3));
+    const done = S.update(dt, frame);
+    dip = outside() ? 0 : S.dip; if (!ctx.photo?.state) camera.position.y -= dip;
+    if (fig) { fig.x = ctx.player.x; S.pose(fig); posedFigure = fig; } else unpose();
+    arm(S);
+    if (!done) return;
+    if (was === 'put') { ctx.audio?.play?.('thud', .15, h.p); drop(); h.free(0, 0, 0); h.p.lie = 2 + Math.random() * 2; }
+    else fling(h);
+  }
+
   // ---- for the controls and the other layers
   ctx.carry = {
     get holding() { return !!held; }, get held() { return held; }, get target() { return target; }, flights,
     get pace() { return held ? held.pace : 1; }, get noRun() { return !!held?.noRun; }, get jump() { return held?.noRun ? 0 : 1; },
+    // for one's own body (layers/firstperson.js): how far the knees are bent, and how many arms are busy with what is held
+    get dip() { return dip; }, get arms() { return !held ? 0 : held.kind === 'person' && held.shoulder.reaching < .05 ? 1 : 2; },
     pick, put, toss, release,
     // keys are taken here first, so that rooms that walk the player themselves get them too
     key(code) {
@@ -320,15 +376,15 @@ export async function add(ctx) {
   };
   ctx.actions.push(() => {
     if (!walking()) return null;
-    if (held) return held.down ? null : { key: 'g', label: 'Lascia', dist: -9, run: put };
+    if (held) return held.down || held.shoulder && (held.shoulder.phase !== 'carry' || buried()) ? null : { key: 'g', label: held.kind === 'person' ? 'Posa' : 'Lascia', dist: -9, run: put };
     if (!target || target.mass > TOO_HEAVY) return null;
     // taking is always on G, so that E keeps its usual use (sit, open, talk) even on an item
     return { key: 'g', label: 'Prendi', dist: 0, run: pick };
   });
-  ctx.actions.push(() => held && !held.down && walking() ? { key: 'e', label: 'Lancia', dist: -10, run: toss } : null);
+  ctx.actions.push(() => held && !held.down && (!held.shoulder || held.shoulder.phase === 'carry' && !buried()) && walking() ? { key: 'e', label: 'Lancia', dist: -10, run: toss } : null);
 
   return dt => {
-    look();
+    if (!ctx.photo?.state) look();      // the free camera of the photo mode is not the carrier's eyes
     for (let i = flights.length - 1; i >= 0; i--) { const f = flights[i]; f.dt = dt; if (!hits(f)) { f.h.thrown(false); flights.splice(i, 1); } }
     if (!held) {
       rig.visible = false;
@@ -339,20 +395,19 @@ export async function add(ctx) {
     // getting into anything, sitting down, the phone, a jump across the city: it is let go of
     if (!walking() || Math.hypot(P.x - lastX, P.z - lastZ) > 3 || ctx.phone?.isOpen) return release();
     lastX = P.x; lastZ = P.z;
-    if (!h.ok()) { held = null; rig.visible = false; return; }      // taken away by something else
+    if (!h.ok()) { drop(); return; }      // taken away by something else
+    if (h.kind === 'person') return onShoulder(h, dt);
     place(h, c1, q1);
     if (h.down) {      // set down on the ground just ahead
       const d = h.down; d.t += dt; const k = ease(Math.min(1, d.t / h.liftTime));
-      if (h.kind === 'person') { c1.y = feet.y + .24; hold(h, c1, q1, k, 1 - k); c0.copy(d.from).lerp(c1, k); }
-      else { c1.y = feet.y - h.shape.min.y + .015; c0.copy(d.from).lerp(c1, k); q0.copy(d.q).slerp(q1, k); hold(h, c0, q0, k, 1 - k); }
+      { c1.y = feet.y - h.shape.min.y + .015; c0.copy(d.from).lerp(c1, k); q0.copy(d.q).slerp(q1, k); hold(h, c0, q0, 1 - k); }
       if (h.low) camera.position.y -= .28 * Math.sin(Math.PI * k);
       reach(h, c0);
       if (d.t >= h.liftTime) { ctx.propAudio?.carry?.('put', h, c1.x, c1.z); h.free(0, 0, 0, 0); held = null; rig.visible = false; }
       return;
     }
     h.lift = Math.min(1, h.lift + dt / h.liftTime); const k = ease(h.lift);
-    if (h.kind === 'person') { hold(h, c1, q1, k); c0.copy(h.from).lerp(c1, k); }
-    else { c0.copy(h.from).lerp(c1, k); hold(h, c0, q0.copy(h.q0).slerp(q1, k), k, k); }
+    { c0.copy(h.from).lerp(c1, k); hold(h, c0, q0.copy(h.q0).slerp(q1, k), k); }
     if (h.low && h.lift < 1) camera.position.y -= .28 * Math.sin(Math.PI * h.lift);      // the knees bend to take it
     reach(h, c0);
   };

@@ -195,7 +195,7 @@ Dopo ogni ricostruzione di `build-city`, ripetere `build-props`, `build-transit`
 - **Terreno**: DTM 5×5 LiDAR della Regione Emilia-Romagna, CC BY 4.0.
 - **Three.js** e controlli: MIT (vedi `vendor/three-LICENSE`).
 - **Rapier 3D** (`vendor/rapier.mjs`, pacchetto compat 0.21.0, WASM incluso): Apache 2.0, © Dimforge (vedi `vendor/rapier-LICENSE`).
-- **Animazioni per rialzarsi**: ricavate dal CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu), conversione BVH di B. Hahne. I dati sono stati ottenuti da mocap.cs.cmu.edu; il database è stato creato con il finanziamento NSF EIA-0196217.
+- **Animazioni per rialzarsi e per caricarsi in spalla**: ricavate dal CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu), conversione BVH di B. Hahne. I dati sono stati ottenuti da mocap.cs.cmu.edu; il database è stato creato con il finanziamento NSF EIA-0196217.
 - **Modello 3D dei piccioni** (`models/pigeon.glb`, usato da `layers/pigeons.js`): **"Pigeon" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0**; sorgente https://vinish.dev/free-3d-models/birds#pigeon, licenza https://creativecommons.org/licenses/by/4.0/. Modificato: ridotto/riscalato per il gioco (LOD riggato + sagome semplificate). Dettagli in `CREDITS.md`.
 - **Suoni e musica**: registrazioni e brani con licenza libera, elencati in `sounds/CREDITS.txt`.
 - **Suoni**: campioni da freesound.org (CC0; quelli dei pugni, `sounds/hit-*.mp3`, con autori e link in `sounds/CREDITS.txt`) musica techno/house CC0 da opengameart.org per il set di Scaravilli e canto gregoriano di pubblico dominio da Internet Archive; elenco completo in `sounds/CREDITS.txt`.
