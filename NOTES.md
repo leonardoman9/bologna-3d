@@ -44,3 +44,8 @@ After every city rebuild also run `node --max-old-space-size=6000 tools/build-tr
 - Courtyard 0.75 m above the square (steps outside the gate and into the west arm); the stair is walkable to its top landing; the upper loggia and the halls are not.
 - Also covers the four arms of the Voltone del Podestà (the Podestà's south passage is widened there) and the Torre dei Lambertini.
 - Heights are estimated from photographs; plan positions of stair, well, chapel and gate are placed by eye on the OSM footprint; inscriptions are our own wording.
+
+## Torre degli Asinelli
+- `lib/asinelli-plan.js` is the single source for plan and walking (floors, flights, barriers, headroom), in the tower's own frame; `lib/asinelli-model.js` builds the meshes from the same numbers, then leans and turns them; `layers/asinelli.js` drives the walker (`ctx.driver`), from the arches of the rocchetta's south front to the summit at 89 m.
+- While `ctx.viewHigh` (height above 12 m in the tower) detail, shadows, haze and the listed places reach further.
+- Published: 97.2 m, lean about 1.3° west, 498 steps, spiral then 42 flights, floors at 35, 54.5, 69, 83 m (Bologna Welcome emergency plan). Room sizes, openings and summit details are estimated from photographs. The real tower is closed to visitors since autumn 2023.
