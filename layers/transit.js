@@ -6,6 +6,7 @@ import { DOORH, Pool, bar, bellows, doorLeaf, flat, glassMaterial, pantograph, s
 import { People, rnd } from '../lib/transit-people.js';
 import { Stops, WIRE, Wires, platforms, rails } from '../lib/transit-fixed.js';
 import { ManualTransit } from '../lib/transit-driving.js';
+import { crackMaterial, dentMaterial, dentTransit, fill, fine, slots } from '../lib/bus-damage.js';
 import { F, figure, seated, standing } from '../lib/riders.js';
 const NAMES = ['mini', 'bus', 'artF', 'artR', 'cab', 'cabR', 'mid', 'pan'], FLOOR = .36, EYE = 1.62;
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -24,7 +25,8 @@ export async function add(ctx) {
   rails(ctx, data); platforms(ctx, net, mat); const wires = new Wires(ctx, data, mat), stops = new Stops(ctx, net, mat, glass), people = new People(ctx, net);
   // ---- moving things: one instanced mesh per kind of part
   const M = {}, MAX = { mini: 14, bus: 30, artF: 40, artR: 40, cab: 14, cabR: 14, mid: 28, pan: 14 };
-  for (const n of NAMES) { const near = section(n), far = section(n, true); M[n] = { ...near, body: new Pool(scene, near.body, mat, MAX[n]), glass: new Pool(scene, near.glass, glass, MAX[n], 3), far: new Pool(scene, far.body, mat, MAX[n]) }; M[n].body.m.receiveShadow = M[n].far.m.receiveShadow = true; }
+  const dented = dentMaterial(mat), cracked = crackMaterial(glass);
+  for (const n of NAMES) { const near = section(n), far = section(n, true); near.body = fine(near.body); near.glass = fine(near.glass); const hurt = slots(near.body, near.glass, MAX[n]); M[n] = { ...near, hurt, body: new Pool(scene, near.body, dented, MAX[n]), glass: new Pool(scene, near.glass, cracked, MAX[n], 3), far: new Pool(scene, far.body, mat, MAX[n]) }; M[n].body.m.receiveShadow = M[n].far.m.receiveShadow = true; }
   const [leafF, leafG] = doorLeaf(), leaf = new Pool(scene, leafF, mat, 420), leafGl = new Pool(scene, leafG, glass, 420, 3), joint = new Pool(scene, bellows(), mat, 110), wh = new Pool(scene, wheel(), mat, 260), panto = new Pool(scene, pantograph(), mat, 14), rod = new Pool(scene, bar(), mat, 60);
   const soft = softTexture(), shade = new Pool(scene, flat(), new THREE.MeshBasicMaterial({ color: '#000000', alphaMap: null, map: soft, transparent: true, opacity: .5, depthWrite: false }), 520, -3), beam = new Pool(scene, flat(), new THREE.MeshBasicMaterial({ color: '#ffe2ae', map: soft, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }), 160, -2);
   const atlas = signAtlas(R), rows = Math.ceil(R.length / 2), sg = new THREE.PlaneGeometry(1, 1), signUv = new THREE.InstancedBufferAttribute(new Float32Array(200 * 4), 4); sg.rotateY(Math.PI); sg.setAttribute('iUv', signUv); signUv.setUsage(THREE.DynamicDrawUsage);
@@ -121,7 +123,7 @@ export async function add(ctx) {
     const r = v.r, T = r.type, e0 = v.sec[0], cam = camera.position, mine = ride && ride.v === v, i0 = v.sec.length >> 1; v.d = Math.hypot(v.sec[i0].x - cam.x, v.sec[i0].z - cam.z); const D3 = Math.hypot(v.d, cam.y); v.near = D3 < Q.near[ctx.quality]; const inside = mine || v === manual.v && manual.first; if (!mine && v !== manual.v && !inView(v.sec[i0].x, v.sec[i0].z, T.len * .6 + 1)) return; if (D3 > 1500) return;
     const side = T.tram ? net.stops[r.stops[v.next].id].side : 1, close = D3 < Q.doors[ctx.quality], night = ctx.uniforms.uNight.value;
     for (let i = 0; i < v.sec.length; i++) { const e = v.sec[i], q = T.sec[i], m = M[q.m], yaw = q.flip ? e.yaw + Math.PI : e.yaw, len = q.b - q.a; if (D3 < 420) shade.put(e.x, .015, e.z, e.yaw, T.w * 1.55, 1, len * 1.16);
-      if (!v.near) { m.far.put(e.x, 0, e.z, yaw); continue; } m.body.put(e.x, 0, e.z, yaw); m.glass.put(e.x, 0, e.z, yaw); if (inside) line(i, m.body.m.geometry, e.x, 0, e.z, yaw, 1, 1, 1); if (q.m === 'pan') { let on = false; for (const w of r.wire) if (w < v.s - 17) on = !on; const y = on && !v.dead ? 1 : .32; panto.put(e.x, 3.35 * (1 - y), e.z, yaw, 1, y, 1); }
+      if (!v.near) { m.far.put(e.x, 0, e.z, yaw); continue; } fill(m.hurt, m.body.put(e.x, 0, e.z, yaw), e); m.glass.put(e.x, 0, e.z, yaw); if (inside) line(i, m.body.m.geometry, e.x, 0, e.z, yaw, 1, 1, 1); if (q.m === 'pan') { let on = false; for (const w of r.wire) if (w < v.s - 17) on = !on; const y = on && !v.dead ? 1 : .32; panto.put(e.x, 3.35 * (1 - y), e.z, yaw, 1, y, 1); }
       for (const d of m.doors) { const f = q.flip ? -1 : 1, ws = d.side * f, o = ws === side ? v.open : 0; if (!close && !o) { doorLeafs(v, i, d, 0, ws); continue; } doorLeafs(v, i, d, o, ws); }
       if (close) passengers(v, i, e, m, yaw, mine); }
     if (v.near) drive1(v, v.d);
@@ -233,7 +235,7 @@ export async function add(ctx) {
   // For the other layers: is this spot on the path of a bus or tram? (parked cars, props and bins should stay clear)
   const lane = new Set(), LC = 1.5, lk = (x, z) => Math.floor(x / LC) * 20000 + Math.floor(z / LC); for (const r of R) for (let s = 0; s < r.len; s += LC) { r.point(s, A, A.i); lane.add(lk(A.x, A.z)); } A.i = 0;
   const onRoute = (x, z, r = 2) => { for (let a = -r; a <= r + .01; a += LC) for (let b = -r; b <= r + .01; b += LC) if (a*a + b*b <= r*r + 1 && lane.has(lk(x + a, z + b))) return true; return false; };
-  ctx.transit = { onRoute, meshes, net, list, wires, arrivals, manual, get riding() { return ride?.v || null; }, get driving() { return manual.v; }, get clock() { return clock; }, set clock(t) { clock = t; }, getOn, ask };
+  ctx.transit = { onRoute, meshes, net, list, wires, arrivals, manual, get riding() { return ride?.v || null; }, get driving() { return manual.v; }, get clock() { return clock; }, set clock(t) { clock = t; }, getOn, ask, body: v => manual.body(v), dent: dentTransit };
   function text() {
     if (ride) { const v = ride.v, r = v.r, st = r.stops[v.next], n = net.stops[st.id], stopped = v.wait >= 0, t = stopped ? 0 : r.time(st.s) - r.time(v.s + 2); return setHud(`${chip(r.line)} <b>${r.to}</b><br>${stopped ? 'This stop' : 'Next stop'}: <b>${n.name}</b>${stopped ? '' : ` (${t < 50 ? Math.max(5, Math.round(t / 5) * 5) + ' s' : mins(t)})`}<br>${ride.want ? 'You will get off at the next stop' : stopped ? '<b>E</b> get off' : '<b>E</b> request the stop'} · <b>C</b> ${ride.sit ? 'stand up' : 'sit down'}${v.dead ? '<br><b>Linea aerea interrotta:</b> il mezzo è fermo, scendi' : ''}${r.type.tram ? '<br><small>Real service is due in spring 2027</small>' : ''}`); }
     if (manual.v) { const v = manual.v, r = v.r, kmh = Math.round(Math.abs(manual.speed) * 3.6); return setHud(`${chip(r.line)} <b>${r.to}</b><br>${kmh} km/h${v.dewired ? '<br><b>Aste staccate:</b> vai piano, a batteria. <b>R</b> le rimette sul filo' : ''}<br><b>W</b> vai · <b>S</b> frena · <b>Spazio</b> freno a mano<br><b>V</b> visuale · <b>H</b> clacson${r.type.tram ? '' : ' · <b>R</b> torna sulla linea'} · <b>E</b> scendi`); }
@@ -250,7 +252,7 @@ export async function add(ctx) {
     camera.updateMatrixWorld(); frustum.setFromProjectionMatrix(pm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
     for (let i = queue.length - 1; i >= 0; i--) if ((queue[i][0] -= dt) <= 0) { const q = queue[i][1]; queue[i] = queue[queue.length-1]; queue.pop(); q(); }
     const jump = Math.hypot(f.x - tick.x, f.z - tick.z) > 60 || !tick; if (jump) for (const r of R) scan(r, range); else for (let i = 0; i < 2; i++) scan(R[scanAt = (scanAt + 1) % R.length], range); tick = tick || { x: 0, z: 0 }; tick.x = f.x; tick.z = f.z;
-    for (let i = list.length - 1; i >= 0; i--) { const v = list[i]; if (Math.hypot(v.sec[0].x - f.x, v.sec[0].z - f.z) > range + 80 && ride?.v !== v && manual.v !== v) remove(v); else { v.wheel = ((v.wheel || 0) + v.v * dt / .48) % 6.28318; if (v === manual.v || v.abandoned) { if (v.abandoned && v.poles) manual.poles(v, dt); continue; } drive(v, dt); if (v.dead && v.poles) manual.poles(v, dt); } }
+    for (let i = list.length - 1; i >= 0; i--) { const v = list[i]; if (Math.hypot(v.sec[0].x - f.x, v.sec[0].z - f.z) > range + 80 && ride?.v !== v && manual.v !== v) remove(v); else { v.wheel = ((v.wheel || 0) + v.v * dt / .48) % 6.28318; if (v === manual.v || v.abandoned) { if (v.slid && v !== manual.v) manual.coast(v, dt); if (v.abandoned && v.poles) manual.poles(v, dt); continue; } drive(v, dt); if (v.dead && v.poles) manual.poles(v, dt); } }
     wires.tick(dt); stops.tick(dt);
     push(); for (const p of all) p.begin(); for (const l of linings) l.userData.used = l.visible = false; people.stand.begin(); people.sit.begin(); aboard = 0; for (const v of list) draw(v); ctx.riders?.end();
     if (!high) { people.update(dt, camera.position, seen, ctx.quality); for (const p of people.list) if (!p.h && Math.hypot(p.x - camera.position.x, p.z - camera.position.z) < 60) shade.put(p.x, p.y + .016, p.z, 0, .75, 1, .75); }

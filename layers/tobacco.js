@@ -119,7 +119,7 @@ export async function add(ctx) {
   let smokingT = 0, smokeEmit = 0, smokeElapsed = 0; const emberPos = new THREE.Vector3();
   function smoke() {
     if (state.rolled < 1) { msg = 'Non hai sigarette rollate.'; drawInv(); return; }
-    state.rolled--; save(); msg = 'Ti accendi una sigaretta…'; drawInv(); ctx.food?.away(); smokingT = 14; smokeElapsed = 0; smokeEmit = 0; smoking.show('cig'); smokeGroup.visible = true; ctx.audio?.play?.('door', .25);
+    state.rolled--; save(); msg = 'Ti accendi una sigaretta…'; drawInv(); ctx.food?.away(); smokingT = 14; smokeElapsed = 0; smokeEmit = 0; smoking.show('cig'); smokeGroup.visible = true; ctx.audio?.play?.('lighter', .8);
   }
   function smokeFx(seconds = 18, kind = 'cig') { ctx.food?.away(); smoking.show(kind); smokingT = seconds; smokeElapsed = 0; smokeEmit = 0; smokeGroup.visible = true; }
   function refreshHud() { drawInv(); hudText(); }

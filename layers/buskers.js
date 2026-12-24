@@ -100,13 +100,13 @@ export async function add(ctx) {
   // ---- sound: one looping buffer for each spot, rendered when first needed
   function sound(s, on, level) {
     const A = ctx.audio, ac = A?.context; if (!ac || ac.state !== 'running') return;
-    if (on && !s.buffer && !s.rendering) { s.rendering = true; render(ac, s.tune).then(b => { s.buffer = b; }); }
+    if (on && !s.buffer && !s.rendering) { s.rendering = true; render(ac, s.tune).then(b => { s.buffer = b; s.rendering = false; }); }
     if (on && s.buffer && !s.src) {
-      s.src = ac.createBufferSource(); s.src.buffer = s.buffer; s.src.loop = true; s.gain = ac.createGain(); s.gain.gain.value = 0; s.pan = ac.createStereoPanner();
-      s.src.connect(s.gain).connect(s.pan).connect(A.output); s.from = ac.currentTime - (performance.now() / 1000) % s.buffer.duration; s.src.start(0, (performance.now() / 1000) % s.buffer.duration);
+      s.src = ac.createBufferSource(); s.src.buffer = s.buffer; s.gain = ac.createGain(); s.gain.gain.value = 0; s.pan = ac.createStereoPanner();
+      s.src.connect(s.gain).connect(s.pan).connect(A.output); s.from = ac.currentTime; s.src.onended = () => { s.src = s.buffer = null; s.gain.disconnect(); }; s.src.start();      // at the end of a piece, another
     }
     if (!s.src) return;
-    if (!on) { const { src, gain } = s; s.src = null; gain.gain.setTargetAtTime(0, ac.currentTime, .2); src.stop(ac.currentTime + 1); src.onended = () => gain.disconnect(); return; }
+    if (!on) { const { src, gain } = s; s.src = s.buffer = null; gain.gain.setTargetAtTime(0, ac.currentTime, .2); src.stop(ac.currentTime + 1); src.onended = () => gain.disconnect(); return; }
     s.gain.gain.setTargetAtTime(level, ac.currentTime, .35);
     const P = ctx.player, dx = s.x - camera.position.x, dz = s.z - camera.position.z, d = Math.hypot(dx, dz) || 1;
     s.pan.pan.setTargetAtTime(Math.max(-1, Math.min(1, (dx * Math.cos(P.yaw) - dz * Math.sin(P.yaw)) / d)) * .8, ac.currentTime, .1);
@@ -117,7 +117,7 @@ export async function add(ctx) {
   ctx.actions.push(() => {
     if (ctx.mode !== 'walk' || ctx.driver) return null;
     for (const s of spots) { if (!s.players?.length) continue; const [x, z] = s.at(1.15, -.1), d = Math.hypot(ctx.player.x - x, ctx.player.z - z); if (d > 1.7) continue;
-      act.label = `Lascia una moneta · ${s.name}`; act.dist = d; act.run = () => { s.coins++; s.clap = 3; ctx.tobacco?.say?.('«Grazie!» Il pubblico applaude.'); ctx.audio?.play?.('door', .1); }; return act; }
+      act.label = `Lascia una moneta · ${s.name}`; act.dist = d; act.run = () => { s.coins++; s.clap = 3; ctx.tobacco?.say?.('«Grazie!» Il pubblico applaude.'); ctx.audio?.play?.('coin', .8); }; return act; }
     return null;
   });
 
