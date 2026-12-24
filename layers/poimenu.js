@@ -70,14 +70,14 @@ const makeCats = (ctx, stops = makeStops(ctx)) => [
   { id: 'luoghi', glyph: '🏛️', name: 'Monumenti e luoghi', color: '#a8432a', maxH: 9000, list: pts(LUOGHI) },
   { id: 'chiese', glyph: '⛪', name: 'Chiese', color: '#6b4fa8', maxH: 780, list: pts(CHIESE) },
   { id: 'biblioteche', glyph: '📚', name: 'Biblioteche', color: '#2f6b8a', maxH: 9000, list: () => (ctx.salaborsa ? [ctx.salaborsa.poi] : []) },
-  { id: 'tabacchi', glyph: '🚬', name: 'Tabaccherie', color: '#a8791c', maxH: 480, list: () => (ctx.tobacco?.shops || []).map(s => ({ name: s.name, x: s.x, z: s.z })) },
-  { id: 'locali', glyph: '🍷', name: 'Bar e locali', color: '#1d7f86', maxH: 2500, list: () => (ctx.scuderia ? [{ name: 'La Scuderia', x: ctx.scuderia.door[0], z: ctx.scuderia.door[1], sub: 'Piazza Verdi 2' }] : []).concat(ctx.freud ? [{ name: 'Bar Freud', x: ctx.freud.door[0], z: ctx.freud.door[1], sub: 'Piazza Verdi 4/a' }] : [], STATION_BARS, ctx.salaborsa ? [ctx.salaborsa.bar] : [], ctx.caffe?.spots() || []) },
-  { id: 'negozi', glyph: '🛍️', name: 'Negozi', color: '#9c2a22', maxH: 1600, list: () => (ctx.unibostore ? [{ name: 'UniBo Store', x: ctx.unibostore.door[0], z: ctx.unibostore.door[1], sub: 'Piazza Verdi 2/a' }] : []) },
-  { id: 'bici', glyph: '🚲', name: 'Bici RideBolo', color: '#d81f3a', maxH: 640, list: () => (ctx.bikeshare?.stations || []).map(s => ({ name: s.name, x: s.x, z: s.z, sub: `${s.bikes} bici` })).concat((ctx.bikeshare?.free?.() || []).map(f => ({ name: f.name, x: f.x, z: f.z, sub: `⚡ ${f.battery}% · in giro` }))) },
-  { id: 'bus', name: 'Fermate bus', color: '#1f6f54', ink: '#1a4d3c', icon: 'bus', names: 430, split: 190, level: 2, maxH: 9000, list: () => stops('bus') },
-  { id: 'tram', name: 'Fermate tram', color: '#c8202a', ink: '#8c1a20', icon: 'tram', names: 900, split: 190, level: 1, maxH: 9000, list: () => stops('tram') },
+  { id: 'tabacchi', glyph: '🚬', icon: 'sign:T', names: 0, name: 'Tabaccherie', color: '#a8791c', maxH: 480, list: () => (ctx.tobacco?.shops || []).map(s => ({ name: s.name, x: s.x, z: s.z })) },
+  { id: 'locali', glyph: '🍷', icon: 'sign:🍷', names: 0, name: 'Bar e locali', color: '#1d7f86', maxH: 2500, list: () => (ctx.scuderia ? [{ name: 'La Scuderia', x: ctx.scuderia.door[0], z: ctx.scuderia.door[1], sub: 'Piazza Verdi 2' }] : []).concat(ctx.freud ? [{ name: 'Bar Freud', x: ctx.freud.door[0], z: ctx.freud.door[1], sub: 'Piazza Verdi 4/a' }] : [], STATION_BARS, ctx.salaborsa ? [ctx.salaborsa.bar] : [], ctx.caffe?.spots() || []) },
+  { id: 'negozi', glyph: '🛍️', icon: 'sign:🛍️', names: 0, name: 'Negozi', color: '#9c2a22', maxH: 1600, list: () => (ctx.unibostore ? [{ name: 'UniBo Store', x: ctx.unibostore.door[0], z: ctx.unibostore.door[1], sub: 'Piazza Verdi 2/a' }] : []) },
+  { id: 'bici', glyph: '🚲', icon: 'sign:🚲', names: 0, name: 'Bici RideBolo', color: '#d81f3a', maxH: 640, list: () => (ctx.bikeshare?.stations || []).map(s => ({ name: s.name, x: s.x, z: s.z, sub: `${s.bikes} bici` })).concat((ctx.bikeshare?.free?.() || []).map(f => ({ name: f.name, x: f.x, z: f.z, sub: `⚡ ${f.battery}% · in giro` }))) },
+  { id: 'bus', name: 'Fermate bus', color: '#1f6f54', ink: '#1a4d3c', icon: 'bus', names: 0, split: 190, level: 2, maxH: 9000, list: () => stops('bus') },
+  { id: 'tram', name: 'Fermate tram', color: '#c8202a', ink: '#8c1a20', icon: 'tram', names: 0, split: 190, level: 1, maxH: 9000, list: () => stops('tram') },
   { id: 'stazioni', name: 'Stazioni', color: '#28527a', ink: '#1e3d5b', icon: 'train', names: 3200, maxH: 9000, list: STAZIONI },
-  { id: 'spacciatori', glyph: '🌿', name: 'Spacciatori', color: '#4f7a28', maxH: 9000, list: () => (ctx.studentlife?.dealers || []).map(d => ({ name: d.name, x: d.x, z: d.z, sub: d.place })) },
+  { id: 'spacciatori', glyph: '🌿', icon: 'sign:🌿', names: 0, name: 'Spacciatori', color: '#4f7a28', maxH: 9000, list: () => (ctx.studentlife?.dealers || []).map(d => ({ name: d.name, x: d.x, z: d.z, sub: d.place })) },
 ];
 const LIST_MAX = 40, plain = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''), esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 export async function add(ctx) {
