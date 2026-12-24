@@ -265,7 +265,7 @@ export async function add(ctx) {
   // still on the ground, then up again (lib/getup.js); a vehicle over them or coming into them is dealt with first
   function rising(p, dt) {
     const u = p.up, low = p.pose[K.drop] > .5; p.sp = 0; p.walkA = 0; p.vx = p.vz = 0;
-    for (const m of movers.near(p.x, p.z, 7, near)) if (isVehicle(m) && onBox(m, p.x, p.z, low ? .75 : .3)) {
+    for (const m of movers.near(p.x, p.z, 7, near)) if (isVehicle(m) && !geo.apart?.(p, m) && onBox(m, p.x, p.z, low ? .75 : .3)) {
       const sp = Math.hypot(m.vx || 0, m.vz || 0);
       if (!low) { if (sp > 1.5 && m !== p.over) { p.over = m; knock(p, m.vx * .6, m.vz * .6, 0, { h: .5, spread: .5, base: .2, up: .6 }); return; } continue; }
       if (sp > .3 && dolls.start(p, 0, 0, { h: .2, spread: .6, base: 0 })) { p.up = null; p.rag.lying = true; }     // limp again, and the vehicle does the rest
@@ -367,7 +367,7 @@ export async function add(ctx) {
     head.fill(-1); for (let i = 0; i < act.length; i++) link(act[i]);
     // fast vehicles: jump out of the way, or be bowled over
     for (let i = 0; i < veh.length; i++) { const v = veh[i], s2 = v.vx*v.vx + v.vz*v.vz; if (s2 < 5) continue; const s = Math.sqrt(s2), hx = v.vx/s, hz = v.vz/s, R0 = v.hl + s*.85, ci = Math.floor((v.x - R0)/HC), ce = Math.floor((v.x + R0)/HC), cj = Math.floor((v.z - R0)/HC), cf = Math.floor((v.z + R0)/HC);
-      for (let a = ci; a <= ce; a++) for (let b = cj; b <= cf; b++) for (let q = head[((a * 73856093) ^ (b * 19349663)) & (HG - 1)]; q >= 0; q = nextP[q]) { const p = pool[q]; if (p.state === 'fall' || p.y > .6 || v === p.ghost) continue; const dx = p.x - v.x, dz = p.z - v.z, al = dx*hx + dz*hz, ac = Math.abs(dx*hz - dz*hx); if (al < -v.hl || al > R0) continue; if (ac < v.hw + .22 && al < v.hl + .25) { if (playerVehicle(v)) scare(9); hitByVehicle(p, v.vx, v.vz); } else if (ac < v.hw + .45 && p.state !== 'dodge' && al < v.hl + s*.7) dodge(p, v.vx, v.vz, v.x, v.z); } }
+      for (let a = ci; a <= ce; a++) for (let b = cj; b <= cf; b++) for (let q = head[((a * 73856093) ^ (b * 19349663)) & (HG - 1)]; q >= 0; q = nextP[q]) { const p = pool[q]; if (p.state === 'fall' || p.y > .6 || v === p.ghost || geo.apart?.(p, v)) continue; const dx = p.x - v.x, dz = p.z - v.z, al = dx*hx + dz*hz, ac = Math.abs(dx*hz - dz*hx); if (al < -v.hl || al > R0) continue; if (ac < v.hw + .22 && al < v.hl + .25) { if (playerVehicle(v)) scare(9); hitByVehicle(p, v.vx, v.vz); } else if (ac < v.hw + .45 && p.state !== 'dodge' && al < v.hl + s*.7) dodge(p, v.vx, v.vz, v.x, v.z); } }
     ctx.physics?.moving?.(flying, 2.5);
     // A player who has just hurt someone, crashed or smashed things is feared for a few seconds; ordinary driving is not.
     if (dangerT > 0) { dangerT -= dt; if ((frame & 3) === 0) { const P = ctx.player; for (let k = act.length - 1; k >= 0; k--) { const p = act[k]; if (p.fleeT > 0 || p.state === 'fall' || p.state === 'dodge' || p.script || p.y > .6) continue; const d = Math.hypot(p.x - P.x, p.z - P.z); if (d < 26) watch(p, P.x, P.z, 2); if (d < 21 && R() < .24) flee(p, P.x, P.z, 2.5 + R() * 3.5, 3.6); } } }

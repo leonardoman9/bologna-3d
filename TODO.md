@@ -2,6 +2,13 @@
 
 Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/bologna-3d`), quelle `[~]` sono in stage e vanno testate/pubblicate.
 
+## Porta Europa, l’edificio-ponte su via Stalingrado (clone r2-portaeuropa, da testare)
+
+- [~] **«In via Stalingrado c’è un ponte di Bologna Fiere, o di CUBO… fallo uguale»**: era Porta Europa (piazza Sergio Vieira de Mello). Via Stalingrado ora passa sotto a livello strada (auto nei due sensi, traffico, pedoni); sopra, la piazza rialzata con i giardini e quattro scale, il portale con ponte degli uffici e passerella vetrata, il padiglione curvo a sud, le ali con la griglia rossa, le torri in pietra, l’insegna storpiata «Unibol GRUBBO» e due sale «CUBBO» visitabili (reception, opere, mediateca con posti a sedere). Sulla mappa è evidenziato.
+  Da controllare a mano: quote e proporzioni (stimate da foto), fps sul posto, passaggio dei bus di linea sotto la piazza.
+  Dopo una ricostruzione dei dati: `node tools/patch-portaeuropa.mjs data`.
+  File: `layers/portaeuropa.js`, `lib/portaeuropa-plan.js`, `lib/portaeuropa-kit.js`, `tools/patch-portaeuropa.mjs`, `lib/roadgraph.js`, `layers/people.js`, `main.js`, `data/t/1_-2.json`, `data/t/1_-3.json`, `data/props/1_-2.json`, `data/props/1_-3.json`, `data/far.json`, `data/lamps.json`, `lib/weather-surface.js` (coperture non-edificio: `ctx.roofs`), `README.md`.
+
 ## Galleria Accursio (clone r2-accursio, da testare)
 
 - [~] **«Fai anche realistici gli interni di Galleria Accursio»**: rifatti i passaggi di Palazzo d’Accursio chiamati così da OpenStreetMap: Cortile d’Onore con portici su tre lati, fronte rinascimentale con orologio, ingressi da Piazza Maggiore (portale e porta nord), dal portico della Farmacia Comunale, da ovest; Farmacia Comunale e URP entrabili; arredi mobili, persone, luci, edificio evidenziato in mappa. Misure stimate. Il sottopassaggio di via Rizzoli (l’odonimo ufficiale «Galleria Accursio») NON è stato toccato.
@@ -121,6 +128,7 @@ Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/b
 ## Luoghi, edifici e ambiente
 
 - [~] **Stazione Ovest** (piazzale ovest): rifatti da foto il corpo basso con le cinque porte, l’atrio (soffitto a cassettoni, tabelloni, lanterne, negozi) e il piazzale coperto con lucernario (`lib/station-ovest.js`, `lib/station-plan.js`, `layers/stazione.js`, `lib/station-furnish.js`). Resta: la scala del sottopassaggio Ovest dentro l’atrio; il passaggio a nord fra padiglione e palazzo (nella realtà è costruito).
+- [x] **Approvati dall'utente il 24/12** (non ancora pubblicati): Re Enzo (scala e loggia), sedersi e consumare, luci degli interni (per ora), Galleria Accursio, auto danneggiate, Bar Freud, Kiss&Ride (salvo muri trapassabili), brecce (per ora, da migliorare). Aperti: Porta Galliera (pavimento), ponte di Stalingrado (auto che si inclina su un lato), muri invisibili in stazione AV.
 - [ ] **Prossimi (scelti dall'utente, dopo i lavori in corso)**: Torre degli Asinelli scalabile (interno e vista dalla cima); alberi, colonne e portici distruttibili. San Luca non adesso.
 - [ ] **Prendere, lasciare e lanciare con E** (richiesta utente): prendere da terra oggetti o persone (cadute, vive o morte), poi posarli o lanciarli con abbastanza forza; fisica credibile per chi e cosa viene colpito.
 - [ ] **Animazione e posa col cellulare** (richiesta utente): quando il personaggio usa il telefono deve avere una posa e un'animazione proprie (mani, braccia, sguardo) in ogni situazione: a piedi, in auto, in bici, scooter/moto, sui mezzi, seduto e in qualsiasi altro caso.
