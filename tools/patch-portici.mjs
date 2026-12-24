@@ -19,19 +19,19 @@ const porticoAt = (x, z) => P.some(p => inside(x, z, p));
 // ---- which fronts: walls along the street with a portico of the city map behind them
 const changed = new Set();
 for (const { b } of all) {
-  if (!/^(house|plain|church)$/.test(b.k) || custom(b) || Math.abs(area2(b.p[0])) < 50 || !b.p[0].some(p => near(...p).d < 18)) continue;
+  if (!/^(house|plain|church)$/.test(b.k) || custom(b) || Math.abs(area2(b.p[0])) < 15 || !b.p[0].some(p => near(...p).d < 18)) continue;
   b.p.forEach((ring, ri) => {
     const pts = [], codes = []; let touched = false;
     ring.forEach((a, i) => {
       const c = ring[(i + 1) % ring.length], L = Math.hypot(c[0] - a[0], c[1] - a[1]), u = [(c[0] - a[0]) / (L || 1), (c[1] - a[1]) / (L || 1)], v = [-u[1], u[0]], w = b.w[ri][i];
       pts.push(a);
-      if (w !== '0' || L < 3.4) { codes.push(w); return; }
+      if (w !== '0' || L < 3) { codes.push(w); return; }
       const n = Math.round(L), on = Array.from({ length: n }, (_, k) => { const s = (k + .5) / n * L, x = a[0] + u[0] * s, z = a[1] + u[1] * s, st = near(x, z);
         if (st.d > 13 || st.d < 2.4 || Math.abs(u[0] * st.u[0] + u[1] * st.u[1]) < .85 || v[0] * (st.q[0] - x) + v[1] * (st.q[1] - z) > 0) return false;   // along the street, facing it, clear of the cars
         for (let d = -2.5; d <= 4; d += .5) if (porticoAt(x + v[0] * d, z + v[1] * d)) return true; return false; });
       for (let k = 1; k + 1 < n; k++) if (!on[k] && on[k - 1] && (on[k + 1] || on[k + 2])) on[k] = true;      // small holes in the tracing
       const runs = []; on.forEach(o => runs.length && runs.at(-1).o === o ? runs.at(-1).n++ : runs.push({ o, n: 1 }));
-      for (const r of runs) if (r.o && r.n < 4) r.o = false;
+      for (const r of runs) if (r.o && r.n < 3) r.o = false;
       const m = []; for (const r of runs) m.length && m.at(-1).o === r.o ? m.at(-1).n += r.n : m.push({ ...r });
       let s = 0; m.forEach((r, k) => { if (k) pts.push([a[0] + u[0] * s, a[1] + u[1] * s].map(q => Math.round(q * 100) / 100)); s += r.n / n * L; codes.push(r.o ? '1' : '0'); if (r.o) touched = true; });
     });

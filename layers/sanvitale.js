@@ -84,7 +84,7 @@ export async function add(ctx) {
     p.folk = []; p.open = open; if (!open) return;
     const spawn = (u, d, at, pose, seed) => { const [x, z] = p.wp(u, d); if (ctx.sit?.mine(x, z)) return; const a = ctx.people?.spawn?.({ x, z, yaw: yawTo(x, z, ...p.wp(...at)), seed, age: 1 }); if (a) { a.setPose(pose); p.folk.push(a); } return a; };
     spawn(.15, .34, [.15, 3], 'stand', .37 + i*.21);
-    const queue = [[-.35, 1.34], [.5, 1.42], [1.33, 1.38], [2.1, 1.3]];
+    const queue = [[-.35, 1.22], [.45, 1.24], [1.25, 1.2], [2.05, 1.18]];
     queue.slice(0, Math.max(2, Math.round(queue.length*q) - i)).forEach(([u, d], n) => spawn(u, d, n ? queue[n - 1] : [u, 0], n === 2 ? 'phone' : 'stand', 1.9 + i*1.3 + n*.57));
     const [seat] = p.seats; if (seat && !seat.prop?.moved && !ctx.sit?.mine(seat.x, seat.z)) { const a = ctx.people?.spawn?.({ x: seat.x, z: seat.z, yaw: seat.yaw, seed: 4.2 + i, age: 1 }); if (a) { a.setPose('sit'); p.folk.push(a); } }
   }
