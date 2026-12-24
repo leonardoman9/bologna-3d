@@ -21,7 +21,13 @@ export async function add(ctx) {
     let v = 0, i = 0;
     for (const g of list) { for (const n in A) A[n].array.set(g.attributes[n].array, v * A[n].itemSize); const x = g.index.array; for (let k = 0; k < x.length; k++) I[i + k] = x[k] + v; i += x.length; v += g.attributes.position.count; g.dispose(); }
     const c = A.color.array, part = A.aPart.array; for (let k = 0; k < nv; k++) if (part[k] !== 1) { c[k*3] *= info.color.r; c[k*3+1] *= info.color.g; c[k*3+2] *= info.color.b; }
-    for (const n in A) out.setAttribute(n, A[n]); out.setIndex(new THREE.BufferAttribute(I, 1)); out.scale(info.k, info.ky, info.k); if (dy) out.translate(0, dy, 0); out.computeBoundingSphere(); return out;
+    for (const n in A) out.setAttribute(n, A[n]);
+    let used = I;
+    if (info.burnt) {          // after a fire the foliage is gone and the wood is black
+      for (let k = 0; k < nv; k++) { c[k*3] *= .16; c[k*3+1] *= .14; c[k*3+2] *= .13; }
+      used = []; for (let k = 0; k < ni; k += 3) if (part[I[k]] === 1) used.push(I[k], I[k+1], I[k+2]); used = Uint32Array.from(used);
+    }
+    out.setIndex(new THREE.BufferAttribute(used, 1)); out.scale(info.k, info.ky, info.k); if (dy) out.translate(0, dy, 0); out.computeBoundingSphere(); return out;
   }
   const meshOf = geometry => { const m = new THREE.Mesh(geometry, T.material); m.castShadow = m.receiveShadow = true; return m; };
   const fixed = (info, geometry, y = 0) => { const m = meshOf(geometry); m.position.set(info.x, y, info.z); m.rotation.y = info.yaw; m.updateMatrix(); m.matrixAutoUpdate = false; ctx.scene.add(m); ctx.shadowsDirty = true; return m; };
@@ -133,6 +139,15 @@ export async function add(ctx) {
   }
   const woodColor = new THREE.Color(); let bits = null;
   function splinter(x, y, z, vx, vy, vz) { const s = bits?.add(x, y, z, rand()*6.28, .02 + rand()*.04, .02 + rand()*.03, .1 + rand()*.3, .15, woodColor.setRGB(.5, .34, .17).multiplyScalar(.7 + rand()*.6), vx, vy, vz); if (s) s.life = 60 + rand()*60; }
+
+  // what a fire leaves of a tree that was still standing: the same tree, black and bare
+  ctx.felling.char = post => {
+    let st = state.get(post); if (st?.level === 3) return false;
+    const info = st?.info || T.at(post.x, post.z); if (!info || info.lift) return false;
+    if (!st) state.set(post, st = { post, info, dmg: 0, level: 0, lost: new Set(), t: 0, last: 0 });
+    st.info = { ...st.info, color: new THREE.Color(.1, .08, .06), burnt: true }; st.level = Math.max(st.level, 1); standing(st);
+    for (const s of st.scars || []) { ctx.scene.remove(s); s.geometry.dispose(); } st.scars = null; return true;
+  };
 
   B.tree = (post, car, speed, nx, nz, x, z, mass) => {
     let st = state.get(post);
