@@ -170,6 +170,7 @@ export async function add(ctx) {
     driving.enter(bike);
     ctx.audio?.play?.('door', .5, { x, z }); say(`<b>RideBolo</b> · e-bike presa a ${st.name}. Pedalata assistita: più veloce delle bici normali! <b>W</b> accelera, <b>S</b> frena · <b>E</b> per lasciarla.`);
   }
+  let flatSaid = null;      // the flat e-bike already announced
   // Getting back on foot: if a station is close the bike is docked, otherwise it waits where it was left
   const current = () => ctx.traffic?.driving?.v;      // the vehicle the driving layer is controlling right now
   function settle() {
@@ -200,10 +201,10 @@ export async function add(ctx) {
     if (!ready) return;
     if ((toastT -= dt) <= 0 && !toast.hidden) toast.hidden = true;
     const dv = current();
-    if (rented && rented !== dv) settle();
+    if (rented && rented !== dv) { settle(); flatSaid = null; }
     if (isSharedBike(dv)) { rented = dv; dv.keepParkedBike = true; }
     // status chip while cycling a RideBolo e-bike (docked or left around town)
-    let show = false; if (rented && current() === rented) { const n = nearest(rented.x, rented.z), near = n && n.d <= 5 && n.st.bikes < n.st.cap; status.innerHTML = `<b>RideBolo</b> · e-bike ⚡ ${Math.round(rented.battery ?? 100)}%<br>${near ? `<b>E</b> lascia qui: torna in stazione (${n.st.name})` : `Pedalata assistita · <b>W</b> accelera · <b>E</b> lascia (resta qui)`}`; show = true; }
+    let show = false; if (rented && current() === rented) { const n = nearest(rented.x, rented.z), near = n && n.d <= 5 && n.st.bikes < n.st.cap; const dead = (rented.battery ?? 100) < .5; status.innerHTML = `<b>RideBolo</b> · ${dead ? '🪫 batteria scarica 0%<br><b>Motore spento:</b> pedali solo tu, la bici è pesante' : `e-bike ⚡ ${Math.round(rented.battery ?? 100)}%`}<br>${near ? `<b>E</b> lascia qui: torna in stazione (${n.st.name})` : dead ? `<b>W</b> pedala · <b>Shift</b> a colpetti: scatto · <b>E</b> lascia` : `Pedalata assistita · <b>W</b> accelera · <b>E</b> lascia (resta qui)`}`; show = true; if (dead && flatSaid !== rented) { flatSaid = rented; say('<b>RideBolo</b> · batteria scarica: l’assistenza si è spenta. Ora va solo a pedali.'); } }
     if (status.hidden === show) status.hidden = !show;
     if (rented && current() === rented) { const v = rented; const used = Math.hypot(v.vx, v.vz) * dt * .02; v.battery = Math.max(0, (v.battery ?? 100) - used); }   // battery lasts a long ride, then pedal assist fades
     // station models only near the camera
