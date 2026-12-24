@@ -29,6 +29,6 @@
   - `sounds/busk-violin-2.mp3`: “street violinist Rade Jovanovic Vrcinac.wav” di Tomlija, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), https://freesound.org/s/98263/
   - `sounds/busk-violin-4.mp3`: “26.07.19- Street Ambiance - Street Violinist, Traffic, Birdsongs, and Pedestrians” di Valerie-Vivegnis, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), https://freesound.org/s/864399/
 
-## Car models (models/)
+## Car models (models/cars/)
 
-CC BY 4.0, via Objaverse: "Fiat Panda 1984" by Bratva02 and "Dacia Duster Low Poly" by solidmodelsproject (Sketchfab). Links and changes in models/CREDITS.txt.
+Twelve cars by [Vinish.Dev](https://vinish.dev/free-3d-models/realistic-cars), CC BY 4.0. Changes listed in models/CREDITS.txt.

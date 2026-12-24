@@ -241,6 +241,9 @@ Quando farlo: a nessun agente al lavoro sugli stessi file; un passo alla volta, 
 - [ ] **Osteria delle Donzelle** (l’utente la chiama “Osteria Belle Donnine”; la vera è Osteria delle Donzelle): ricreare il locale reale, visitabile, con tavoli/cucina/ordini.
 - [ ] **Via delle Moline fatta bene**: sistemare bene la via (edifici, negozi, arredo urbano, atmosfera) come nella realtà.
 - [ ] **Pizzeria Sorbillo** (l’utente la chiama “Pizzeria Sorbitto”; la vera è Sorbillo): ricreare la pizzeria reale, visitabile e con ordini/pizze.
+- [ ] **Bar all’incrocio fra Via Francesco Acri e Via dei Bibiena**: ricreare il bar reale all’angolo tra via Francesco Acri e via dei Bibiena (zona Aldrovandi / Santo Stefano; verificare nome e indirizzo attuali, probabilmente Kaffeina Kaffè in via dei Bibiena 3a): locale visitabile e usabile, con banco, ordini, dehors, insegna, arredi, barista e clienti.
+- [ ] **Bar di Via Petroni**: ricreare i bar reali della via della zona universitaria (oltre al già fatto Bar Freud in via Petroni 4/a / Piazza Verdi) — es. Caffè Petroni (via Petroni 27), Jimmy Cocktail Lab & Food (via Petroni 32/c), Birroteca Lupulus, La Cambusa e gli altri locali della via — verificare nomi/indirizzi attuali; ciascuno visitabile con interno, banco/ordini, dehors, insegna e clienti.
+- [ ] **Navigli di Bologna fatti bene**: ricostruire fedelmente il sistema dei canali e dei “navigli” di Bologna (Canale di Reno, Canale delle Moline, Canale Navile, Porto, Sostegno della Bova, ponti, chiuse, mulini, lavatoi e tratti a cielo aperto o tombati, es. via delle Moline / via Capo di Lucca), con acqua credibile (corrente, riflessi, sponde, scalinate), percorsi pedonali e barche/navigazione dove storicamente possibile; verificare tracciati e stato attuale su OpenStreetMap e foto storiche, integrare con Via delle Moline e il resto della mappa senza rompere edifici e dati esistenti.
 
 - [~] **Stazione Ovest** (piazzale ovest): rifatti da foto il corpo basso con le cinque porte, l’atrio (soffitto a cassettoni, tabelloni, lanterne, negozi) e il piazzale coperto con lucernario (`lib/station-ovest.js`, `lib/station-plan.js`, `layers/stazione.js`, `lib/station-furnish.js`). La scala dall’atrio scende al sottopassaggio Ovest; le cinque porte si attraversano (`lib/binari-plan.js`, `lib/binari-under.js`). Resta: il passaggio a nord fra padiglione e palazzo (nella realtà è costruito).
 - [x] **Stazione Piazzale Est**: ingresso in mattoni di via Iacopo Barozzi con biglietteria, panche, scalinata ai binari Est, torre dell’acqua (`lib/station-est.js`, `lib/station-plan.js`, `layers/stazione.js`, `lib/station-furnish.js`, `lib/station-crowd.js`, `lib/binari-surface.js`).
@@ -336,5 +339,17 @@ Quando farlo: a nessun agente al lavoro sugli stessi file; un passo alla volta, 
 - Oggetti lanciati: danno anche quelli leggeri; fanno cadere chi è in bici o in moto (`layers/carry.js`).
 
 - [x] Spawner veicoli col tasto Z (`layers/spawner.js`, `main.js`, `layers/controls.js`).
-- [~] Panda e Duster da modelli scaricati, nel menu Z (`lib/model-cars.js`, `models/`, `lib/vehicles.js`, `layers/spawner.js`). Da rifinire: chiazze scure nelle botte forti, striature e vetri della Panda, loghi, portiere/vetri/ruote.
+### Stanotte (24→25/12)
+- [ ] Bar Maurizio e 2-3 ristoranti in via San Vitale (Potatato, Pizza Mafia…): interni veri e interattivi, sulla mappa.
+- [ ] Musica in giro (Scaravilli ecc.): vera techno / hard techno da brani liberi scaricati (CC0 o CC BY, con crediti), al posto di quella sintetizzata.
+- [ ] Aule studio Unione e Paleotti (luoghi veri con interni, sulla mappa; skill `.claude/skills/ricreare-interni`).
+- [ ] Personaggi rifatti con Microsoft Rocketbox (MIT, licenza da ricontrollare), adattati al gioco (pose, ragdoll, vestiti vari, prestazioni).
+- [ ] Almeno 30 veicoli belli, tutti diversi, in più colori, da trovare in giro (parcheggiati e nel traffico: versione leggera + instancing). Con portiere fisiche che si rompono.
+
+- [~] Stessa auto, stesso clacson (`layers/audio.js`, `lib/vehicle-punch.js`).
+- [~] Le auto a modello esistono in vari colori (`lib/model-cars.js`).
+- [~] Scendendo o venendo sbalzati dentro un edificio si resta dentro (`lib/geo.js keepFree`, `lib/driving.js`, `layers/people.js`, `layers/traffic.js`).
+- [ ] Portiere delle auto più fisiche: si aprono, sbattono, si rompono e si staccano urtando oggetti.
+- [ ] Piazza Verdi: la maggior parte delle colonne non si rompe ancora.
 - [~] **Salaborsa, soglia e arco del bar**: sugli scalini e nel primo mezzo metro dentro la porta non si vede più la sala «da fuori» con la città tagliata (si passa alla sola sala quando gli occhi superano il muro, anche uscendo); l’arco fra l’uscita di via Ugo Bassi e il bar ha pavimento e spallette (prima: buco e non si passava); Z non crea veicoli invisibili dentro. File: `layers/salaborsa.js`, `lib/salaborsa-model.js`, `layers/spawner.js`.
+- [~] Dodici auto da modelli scaricati (Vinish, CC BY) nel menu Z, con ruote, luci, ammaccature (`lib/model-cars.js`, `models/cars/`). Mancano: portiere, vetri che si rompono, pezzi che si staccano, versione leggera per metterle nel traffico.

@@ -1,5 +1,16 @@
-Car models, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), downloaded from the Objaverse copy of Sketchfab.
-Changed: rescaled and turned to the game's axes, materials made matte, helper objects left out, dented in play.
+Car models, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), by Vinish.Dev.
+Source: https://vinish.dev/free-3d-models/realistic-cars
+Changed: fewer triangles, textures replaced by flat colours (all but the number plate), materials made matte, dented in play.
 
-panda.glb: "Fiat Panda 1984" by Bratva02  https://sketchfab.com/3d-models/72669ecac7564a389f2c7714a16f71fb
-duster.glb: "Dacia Duster Low Poly" by solidmodelsproject  https://sketchfab.com/3d-models/ea275644cd634593b6a97eacf0ede405
+cars/boxy-off-roader.glb: https://models.vinish.dev/realistic-cars/boxy-off-roader.glb
+cars/electric-fastback.glb: https://models.vinish.dev/realistic-cars/electric-fastback.glb
+cars/executive-sedan.glb: https://models.vinish.dev/realistic-cars/executive-sedan.glb
+cars/grand-tourer.glb: https://models.vinish.dev/realistic-cars/grand-tourer.glb
+cars/hot-hatchback.glb: https://models.vinish.dev/realistic-cars/hot-hatchback.glb
+cars/luxury-limousine.glb: https://models.vinish.dev/realistic-cars/luxury-limousine.glb
+cars/luxury-suv.glb: https://models.vinish.dev/realistic-cars/luxury-suv.glb
+cars/mid-engine-supercar.glb: https://models.vinish.dev/realistic-cars/mid-engine-supercar.glb
+cars/muscle-coupe.glb: https://models.vinish.dev/realistic-cars/muscle-coupe.glb
+cars/rear-engine-sports-coupe.glb: https://models.vinish.dev/realistic-cars/rear-engine-sports-coupe.glb
+cars/retro-city-car.glb: https://models.vinish.dev/realistic-cars/retro-city-car.glb
+cars/sport-sedan.glb: https://models.vinish.dev/realistic-cars/sport-sedan.glb

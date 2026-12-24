@@ -16,12 +16,12 @@ export async function add(ctx) {
 
   function spawn(type, model) {
     const traffic = ctx.traffic, geo = ctx.geo; if (!traffic || ctx.mode !== 'walk' || ctx.driver?.kind === 'walk') return false;      // not in rooms that walk you on their own floors: the city is not drawn there
-    const M = MODELS[model], t = M ? { ...TYPES[type], hl: M.length / 2 } : TYPES[type], P = ctx.player, yaw = ctx.camera.rotation.y, fx = -Math.sin(yaw), fz = -Math.cos(yaw);
+    const M = MODELS[model], t = M ? { ...TYPES[type], hl: M.length / 2, hw: M.width / 2 } : TYPES[type], P = ctx.player, yaw = ctx.camera.rotation.y, fx = -Math.sin(yaw), fz = -Math.cos(yaw);
     // ahead of the player, side on so that the whole of it is seen; further out if a wall is in the way
     for (const d of [t.hl + 2, t.hl + 4, t.hl + 1, t.hl + 7]) for (const turn of [Math.PI / 2, 0]) {
       const x = P.x + fx * d, z = P.z + fz * d, a = yaw + turn, ax = -Math.sin(a), az = -Math.cos(a);
       if (![-1, 0, 1].every(k => geo.free(x + ax * k * t.hl * .85, z + az * k * t.hl * .85, t.hw))) continue;
-      const v = traffic.make(type, x, z, a); v.mode = 3; v.driver = false; v.flags = 0; if (M) { v.model = model; v.hl = v.m.hl = M.length / 2; } traffic.reg(v, true); traffic.drop(v, true);
+      const v = traffic.make(type, x, z, a); v.mode = 3; v.driver = false; v.flags = 0; if (M) { v.model = model; v.hl = v.m.hl = M.length / 2; v.hw = v.m.hw = M.width / 2; } traffic.reg(v, true); traffic.drop(v, true);
       made.push(v); while (made.length > EXTRA) { const old = made.shift(); if (old === traffic.driving?.v) { made.push(old); continue; } const i = traffic.dropped.indexOf(old); if (i >= 0) { traffic.dropped.splice(i, 1); traffic.reg(old, false); } }
       return true;
     }

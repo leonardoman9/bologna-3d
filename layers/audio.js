@@ -136,6 +136,14 @@ export async function add(ctx) {
     if (list.length < GROUPS[group].length) for (const k of GROUPS[group]) load(ac, k, true);
     return list.length ? choose(group, list) : null;
   }
+  // Every vehicle has one horn of its own, always the same recording; `by` is the vehicle, its mover, or 'player'
+  function hornTake(group, by) {
+    const who = by === 'player' ? ctx.traffic?.driving?.v || ctx.transit?.driving : by?.ref || by;
+    if (!who) return pick(group);
+    const all = GROUPS[group], key = all[Math.floor((who.hornSeed ??= Math.random()) * all.length)];
+    if (buffers[key]) return key;
+    pick(group); return null;                  // still loading: nothing, rather than another car's horn
+  }
   // A take from a family, with a little jitter of pitch and level
   function sample(group, { gain = .3, rate = 1, jitter = .07, ...o } = {}) {
     const key = pick(group); if (!key) return false;
@@ -196,7 +204,7 @@ export async function add(ctx) {
     if (loc.distance > 90) return;
     const loud = clamp(intensity, .12, 1) / (1 + (loc.distance / 10) ** 2), pan = loc.pan, lr = .96 + Math.random() * .08;
     const horn = HORNS[kind];
-    if (horn) { sample(horn[0], { gain: horn[1] * loud, rate: lr, jitter: .02, pan }); return; }
+    if (horn) { const key = hornTake(horn[0], info?.by); if (key) { stats.played[horn[0]] = (stats.played[horn[0]] || 0) + 1; stats.last = key; oneShot(key, { gain: horn[1] * loud, rate: 1, pan }); } return; }
     if (kind === 'crash') { crash(info?.speed ?? intensity * 10, loud, pan, info); return; }
     if (kind === 'thud') {                     // a body against bodywork: deep, short, with the sheet metal giving way
       sample('thud', { gain: .8 * loud, rate: .8, pan }); sample('body', { gain: .9 * loud, rate: .85, pan }); sample('knock', { gain: .5 * loud, rate: .8, pan }); return;
@@ -351,7 +359,7 @@ export async function add(ctx) {
   }
   // The player's horn: a loop for as long as it is held. The player's own 'horn' events are only for those who hear it.
   const HELD = { bike: 'bell', tram: 'hornTram', bus: 'hornBus', van: 'hornCar2', car: 'hornCar' };
-  const loops = {}; let held = null, pressed = false;
+  const loops = {}; let held = null;
   // The steady middle of a horn take, its end crossfaded into what precedes its start: no click and no gap at the seam. A bell just rings again.
   function sustain(key) {
     if (key.startsWith('bell')) return buffers[key]; if (loops[key]) return loops[key];
@@ -368,16 +376,15 @@ export async function add(ctx) {
     return loops[key] = out;
   }
   ctx.bus.on('hornhold', e => {
-    if (!e.on) { pressed = false; if (!held) return; const { s, g } = held, t = ac.currentTime; held = null; g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t); g.gain.linearRampToValueAtTime(0, t + .05); s.stop(t + .06); return; }
+    if (!e.on) { if (!held) return; const { s, g } = held, t = ac.currentTime; held = null; g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t); g.gain.linearRampToValueAtTime(0, t + .05); s.stop(t + .06); return; }
     if (!init || muted || document.hidden) return;
     const loc = listen(e.x, e.z), [group, level] = HORNS[HELD[hornKind({ by: 'player' })]], peak = level * .85 / (1 + (loc.distance / 10) ** 2);
     if (held) { smooth(held.g.gain, peak, ac, .08); smooth(held.p.pan, loc.pan, ac, .08); return; }
-    if (!pressed) { pressed = group; pressed = pick(group) || group; }     // a new press, a new horn
-    const key = buffers[pressed] ? pressed : pick(group); if (!key) return;
+    const key = hornTake(group, 'player'); if (!key) return;
     stats.played[group] = (stats.played[group] || 0) + 1;
     const s = ac.createBufferSource(), g = ac.createGain(), p = ac.createStereoPanner(), t = ac.currentTime; s.buffer = sustain(key); s.loop = true; p.pan.value = loc.pan; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(peak, t + .015); s.connect(g).connect(p).connect(master); s.start(t); held = { s, g, p };
   });
-  ctx.bus.on('horn', e => { if (e.by === 'player') return; const k = hornKind(e); pulse(k === 'bike' ? 'bell' : k === 'tram' ? 'hornTram' : k === 'bus' ? 'hornBus' : k === 'van' ? 'hornCar2' : 'hornCar', .85, e); });
+  ctx.bus.on('horn', e => { if (e.by === 'player') return; const k = hornKind(e); pulse(k === 'bike' ? 'bell' : k === 'tram' ? 'hornTram' : k === 'bus' ? 'hornBus' : k === 'van' ? 'hornCar2' : 'hornCar', .85, e, e); });
   let lastProp = -1;
   ctx.bus.on('propbreak', e => { if (!ac || muted || document.hidden) return; if (ctx.propAudio) { ctx.propAudio.knock(e); return; } if (ac.currentTime - lastProp < .07) return; lastProp = ac.currentTime; pulse('prop', Math.min(1, e.speed / 8), e, e); });
   ctx.bus.on('crash', e => { if (!ac || ac.currentTime - lastCrash < .12) return; lastCrash = ac.currentTime; pulse('crash', Math.min(1, (e.speed || e.v || 5) / 10), e, e); });
