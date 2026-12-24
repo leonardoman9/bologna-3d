@@ -63,7 +63,7 @@ layers/                    funzionalità della città (un modulo per layer)
 lib/                       librerie condivise (geometria, terreno, veicoli, persone, rete, ecc.)
 data/                      dati della città, del terreno, del traffico e dei pedoni
 sounds/                    campioni audio reali + CREDITS.txt
-vendor/                    Three.js e controlli (MIT)
+vendor/                    Three.js e controlli (MIT), Rapier (Apache 2.0)
 tools/                     server locale e script di generazione/aggiornamento dei dati
 CONTRACT.md                interfacce condivise tra i layer
 NOTES.md                   note su coordinate, dati, terreno e preferenze del progetto
@@ -173,7 +173,7 @@ Dopo ogni ricostruzione di `build-city`, ripetere `build-props`, `build-transit`
 
 ### 5. Convenzioni
 
-- Nessuna dipendenza esterna oltre a Three.js in `vendor/`; nessuna risorsa remota a runtime.
+- Nessuna dipendenza esterna oltre a Three.js e Rapier in `vendor/`; nessuna risorsa remota a runtime.
 - Nomi e commenti del codice in inglese; stile leggero, orientato al frame rate (instancing, geometrie unite, niente allocazioni per frame).
 - Non usare il pointer lock su browser Firefox-based (Zen incluso): il mouse può bloccarsi a livello di sistema. `Esc` deve sempre liberare il mouse.
 - Le modifiche ai dati OSM devono restare compatibili con i test di caricamento: nessun errore in console, layer opzionali che degradano senza bloccare la mappa.
@@ -185,5 +185,8 @@ Dopo ogni ricostruzione di `build-city`, ripetere `build-props`, `build-transit`
 - **Dati della città**: © collaboratori di OpenStreetMap, licenza [ODbL](https://www.openstreetmap.org/copyright).
 - **Terreno**: DTM 5×5 LiDAR della Regione Emilia-Romagna, CC BY 4.0.
 - **Three.js** e controlli: MIT (vedi `vendor/three-LICENSE`).
+- **Rapier 3D** (`vendor/rapier.mjs`, pacchetto compat 0.21.0, WASM incluso): Apache 2.0, © Dimforge (vedi `vendor/rapier-LICENSE`).
+- **Animazioni per rialzarsi**: ricavate dal CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu), conversione BVH di B. Hahne. I dati sono stati ottenuti da mocap.cs.cmu.edu; il database è stato creato con il finanziamento NSF EIA-0196217.
+- **Suoni e musica**: registrazioni e brani con licenza libera, elencati in `sounds/CREDITS.txt`.
 - **Suoni**: campioni da freesound.org (CC0) musica techno/house CC0 da opengameart.org per il set di Scaravilli e canto gregoriano di pubblico dominio da Internet Archive; elenco completo in `sounds/CREDITS.txt`.
 - Il codice del progetto è dell'autore; le licenze dei dati e degli asset sopra restano valide.

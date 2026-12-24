@@ -5,7 +5,7 @@ Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/b
 ## Da fare per PRIMA da Claude (sessione principale, al riavvio 18:10)
 
 - [x] **Scaravilli di notte** (23:00–05:00, angolo nord-ovest del cortile): DJ e console, 5 casse, LED wall e fasci di luce, traccia techno CC0 “Going Deep” posizionale, folla che balla, banchetto drink (E) che mette le bevande nello zaino. File: `layers/rave.js`, `lib/merge.js`, `main.js`, `sounds/rave-going-deep.ogg`; corretto `ctx.audio.music` (`layers/audio.js`) e aggiunto `age` a `ctx.people.spawn`.
-- [~] **Più canzoni al set di Scaravilli**: 13 tracce CC0 in ordine casuale, una dopo l’altra, in streaming; il set prosegue anche quando ci si allontana. Da ascoltare. File: `layers/rave.js`, `layers/audio.js`, `sounds/rave-*`, `sounds/CREDITS.txt`.
+- [x] **Più canzoni al set di Scaravilli**: 13 tracce CC0 in ordine casuale, una dopo l’altra, in streaming; il set prosegue anche quando ci si allontana. Da ascoltare. File: `layers/rave.js`, `layers/audio.js`, `sounds/rave-*`, `sounds/CREDITS.txt`.
 
 ## In corso / richieste già fatte in precedenza
 
@@ -13,12 +13,12 @@ Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/b
 - [x] **Minimi garantiti**: sempre pedoni e auto nelle strade dove si trova il giocatore, anche di notte, in zone tranquille e con densità Bassa (`PEOPLE_MIN`, `CARS_MIN`, `LOCAL_CARS` in `lib/density.js`; spawn locale in `lib/vehicles-ai.js`).
 - [x] **Ciclo giorno/notte da 10 minuti a testa**: `DAY_SECONDS = 600`, `NIGHT_SECONDS = 600` in `layers/sky.js` (10 min di giorno + 10 min di notte).
 - [x] **Fermate bus e lampioni rompibili**: paline, totem, pensiline (bus e tram), pali filobus e lampioni solidi che si piegano/cadono come i semafori (`lib/transit-fixed.js`, `lib/transit-models.js`, `layers/effects.js`, `lib/driving.js`).
-- [~] **Rumore scooter/moto**: rifatto (`lib/engine-two.js`, `layers/audio.js`): variatore per gli scooter, marce con frizzione per le moto, strati da registrazioni CC0 a grani + sintesi, scoppiettii in rilascio, Doppler. Da ascoltare e tarare prima di pubblicare.
+- [x] **Rumore scooter/moto**: rifatto (`lib/engine-two.js`, `layers/audio.js`): variatore per gli scooter, marce con frizzione per le moto, strati da registrazioni CC0 a grani + sintesi, scoppiettii in rilascio, Doppler. Pubblicato; da tarare ascoltando.
 - [x] **Auto e persone che compaiono/scompaiono**: niente pop visibile di veicoli o pedoni mentre si cammina/guida, a qualsiasi densità (spawn/despawn fuori vista o con occlusione, niente comparsa a vista).
 
 ## Fix e miglioramenti gameplay
 
-- [~] **Meteo / condizioni atmosferiche**: sereno, nuvoloso, pioggia, nebbia, ecc. (selezionabili o ciclo), integrati con cielo, luci, suolo bagnato e suoni. Fatto (menu Esc → Meteo, ciclo automatico, neve, temporale con lampi e tuoni, portici asciutti, ombrelli, aderenza ridotta): `layers/weather.js`, `lib/weather-*.js`; da pubblicare.
+- [x] **Meteo / condizioni atmosferiche**: sereno, nuvoloso, pioggia, nebbia, ecc. (selezionabili o ciclo), integrati con cielo, luci, suolo bagnato e suoni. Fatto (menu Esc → Meteo, ciclo automatico, neve, temporale con lampi e tuoni, portici asciutti, ombrelli, aderenza ridotta): `layers/weather.js`, `lib/weather-*.js`; pubblicato.
 - [ ] **Tutti i personaggi investibili e uccidibili**: anche quelli scriptati (studenti, artisti, spacciatori, gente in Piazza Verdi, gruppi notturni, ecc.) devono reagire a veicoli e pugni.
 - [ ] **A volte non si riesce a picchiare nessuno**: sistemare la selezione/raycast del pugno.
 - [x] **Braccia in prima persona**: nuovo braccio con manica per il pugno (pugno chiuso, dal basso dello schermo) e mano del fumo con manica che esce dallo schermo; con mano destra occupata (sigaretta/joint/cibo/bevanda) il pugno usa solo il braccio sinistro.
@@ -27,13 +27,13 @@ Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/b
 - [x] **Droghe cumulative, mix e guida alterata**: fumare la stessa sostanza più volte aumenta gli effetti; erba+hashish+alcol si sommano; guidare sotto sostanze altera sterzo, accelerazione, frenata, deriva e rollio in proporzione, e torna normale da sobri (`lib/high.js`, `lib/driving.js`, `layers/tobacco.js`).
 - [x] **Effetto visivo dell'alcol**: visione doppia/soft-focus, tinta calda, zoom/ondeggiamento che si somma ai visuali di erba e hashish (`lib/high.js`).
 - [ ] **Prima persona dentro i veicoli**: sistemare e renderla bella (mani/volante, cruscotto, visuale).
-- [~] **Bici incastrate nei muri** a caso: posa di bici e auto controllata quando compaiono, quando vengono lasciate o si fermano dopo un urto e quando si riprendono (`lib/unstick.js`, `layers/traffic.js`, `layers/streetlife.js`, `lib/driving.js`). Le bici di arredo che i dati mettono dentro un muro non vengono mostrate.
-- [ ] **Fisica ragionevole** per umani, veicoli e props.
-- [ ] **Distruzione degli edifici (più avanti)**: sbattendo con l'auto/mezzi non deve uscire solo una texture diversa, ma deve modificarsi il modello 3D dell'edificio nel mondo (brecce/buchi, mattoni e calcinacci che cadono, parti mancanti, polvere e detriti, danno persistente).
+- [x] **Bici incastrate nei muri** a caso: posa di bici e auto controllata quando compaiono, quando vengono lasciate o si fermano dopo un urto e quando si riprendono (`lib/unstick.js`, `layers/traffic.js`, `layers/streetlife.js`, `lib/driving.js`). Le bici di arredo che i dati mettono dentro un muro non vengono mostrate.
+- [x] **Fisica ragionevole** per umani, veicoli e props: Rapier 3D (`vendor/`, `lib/physics.js`; di riserva `lib/props-physics.js`) per oggetti, pali e detriti, scambio di quantità di moto (`lib/impact.js`), ragdoll per le persone (`lib/ragdoll.js`, `lib/people-shader.js`), rialzata da motion capture (`lib/getup*.js`, `tools/bake-getup.mjs`), corpi a terra trascinati, oggetti a terra sempre solidi (`lib/lying.js`, `layers/loose.js`), pugni a chi è in bici/moto (`lib/rider-punch.js`), salto dal mezzo con inerzia. Restano fuori: persone e veicoli non si impigliano nei cavi a terra; bus e tram non si danneggiano per oggetti che cadono.
+- [ ] **Distruzione degli edifici** (in lavorazione: prototipo di brecce): sbattendo con l'auto/mezzi non deve uscire solo una texture diversa, ma deve modificarsi il modello 3D dell'edificio nel mondo (brecce/buchi, mattoni e calcinacci che cadono, parti mancanti, polvere e detriti, danno persistente).
 - [ ] **Colonne dei portici distruttibili**: sbattendoci con l'auto si possono abbattere/scheggiare, ma sono più dure del resto (soglia di rottura più alta, più danno all'auto); poi cadono/restano a terra.
 - [ ] **Alberi distruttibili**: anche gli alberi devono poter essere distrutti/abbattuti, con diversi gradi di distruzione (rami/chioma che cadono, tronco spezzato, ceppo, ecc.); stesso blocco/task delle colonne dei portici distruttibili.
 - [x] **Cartelli con i nomi di vie e piazze distruggibili**: come semafori, lampioni e fermate; se investiti si piegano/cadono e non ostacolano più.
-- [~] **Pali del filobus e fili**: un palo rotto lascia cedere la campata; con due pali consecutivi rotti (o niente a cui restare appesi) i fili si spezzano e cadono a terra/sui mezzi e restano lì; i filobus (e i tram) che arrivano sul tratto caduto perdono la linea, scarrellano e si fermano; guidati a mano vanno a batteria (`lib/wires-fall.js`, `lib/transit-fixed.js`, `layers/transit.js`, `lib/terrain.js`). Dopo il feedback: cavi a tratti di 80 cm con lasco, frustata e spire, due fili indipendenti; fili integri agganciati a pali, mensole, tiranti, morsetti e facciate (corretto il sollevamento sul terreno delle barre inclinate).. Restano fuori: persone e veicoli non urtano/impigliano i fili a terra; il tram guidato a mano continua a muoversi.
+- [x] **Pali del filobus e fili**: un palo rotto lascia cedere la campata; con due pali consecutivi rotti (o niente a cui restare appesi) i fili si spezzano e cadono a terra/sui mezzi e restano lì; i filobus (e i tram) che arrivano sul tratto caduto perdono la linea, scarrellano e si fermano; guidati a mano vanno a batteria (`lib/wires-fall.js`, `lib/transit-fixed.js`, `layers/transit.js`, `lib/terrain.js`). Dopo il feedback: cavi a tratti di 80 cm con lasco, frustata e spire, due fili indipendenti; fili integri agganciati a pali, mensole, tiranti, morsetti e facciate (corretto il sollevamento sul terreno delle barre inclinate). Restano fuori: persone e veicoli non urtano/impigliano i fili a terra; il tram guidato a mano continua a muoversi.
 - [ ] **Ragionare su quali altre app aggiungere** al telefono.
 - [ ] **Volantinaggi di Lotta Comunista**: banchetti/volantinaggio in centro e zone universitarie con militanti, giornali e volantini (scena riconoscibile, senza loghi protetti oltre il consentito).
 - [ ] **Musicisti di strada**: più artisti/musicisti in giro per la città (chitarra, fisarmonica, violino, bongos, sax, ecc.) con musica vera posizionale, mance e pubblico; ampliare/migliorare i 4 artisti già presenti in `layers/studentlife.js`.
@@ -45,7 +45,7 @@ Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/b
 
 - [ ] **Aumentare il parco auto e moto** e renderle più belle e dettagliate, ispirandosi a modelli reali (più varietà di auto, scooter, moto; forme, fari, dettagli interni/esterni curati).
 - [ ] **Auto parcheggiate**: spawnarle bene negli stalli lungo la strada, senza compenetrazioni tra auto né con edifici, marciapiedi, pali, fermate, props o altre vetture; rispettare i parcheggi reali e la larghezza della carreggiata.
-- [ ] **Auto più resistenti e danno realistico**: ora si rompono subito; aumentare la resistenza e far sì che i danni dipendano dal tipo di impatto subito (velocità, angolo, ostacolo urtato, zona colpita).
+- [x] **Auto più resistenti e danno realistico**: danno in base a velocità, massa e zona colpita (`lib/vehicle-damage.js`).
 - [~] **Ferraresi da sistemare**: pubblicati su main prompt generico come le altre auto, ingresso/uscita dal lato guida e sedili dentro la carrozzeria (`layers/traffic.js`, `lib/vehicles.js`, `lib/boarding.js`). **Ancora un po' buggata dopo il primo fix: da rifinire/verificare** (modello, interni, camera/guida, ecc.).
 - [ ] **RideBolo e-bike sparse per la città**: trovare e-bike in giro anche fuori dalle stazioni, in punti casuali (marciapiedi, angoli, vicino ai portici), ma con batteria più scarica (es. 10–45%); prelevabili e restituibili come le altre.
 
@@ -59,6 +59,8 @@ Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/b
 
 ## Alberi e vento
 
+- [ ] **Vegetazione ed erba, miglioramenti grafici**: erba vera in prati, giardini e parchi (non una tinta piatta), cespugli, siepi, fiori, aiuole, rampicanti; texture del terreno, ombre e movimento col vento, con LOD per le prestazioni.
+
 - [ ] **Sistemare il render degli alberi e renderli più belli** (forme/chiome più naturali, varietà, materiali e texture, LOD, ombre).
 - [ ] **Vento** (da aggiungere in seguito): oscillazione di chiome, erba, oggetti leggeri, effetti atmosferici. In parte: le chiome oscillano secondo il meteo, pioggia e neve sono inclinate, c’è il suono del vento; restano erba e oggetti leggeri.
 
@@ -66,32 +68,33 @@ Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/b
 
 - [ ] **Una delle Due Torri scalabile** (almeno una).
 - [ ] **San Luca**: entrabile e il più possibile identica all'originale; sistemare l'ambiente attorno (salita, elevazione, terreno, sentieri) senza problemi.
-- [~] **Cinema Modernissimo** uguale all'originale (sotterraneo, pensilina Mario Nanni, sala Basili). Fatto in `layers/modernissimo.js`, `lib/modernissimo-{art,kit,film}.js` (+ voce in `layers/poimenu.js`, categoria “Monumenti e luoghi”): pensilina in Piazza Re Enzo, scala con parete rossa, galleria, bar, foyer, sala con platea e galleria; ci si siede e parte un corto originale.
-- [ ] **Sale studio e biblioteche usabili e fedeli**: Aula Studio Unione, Paleotti, **Salaborsa tutta**, **Palazzo Hercolani tutto**, **Biblioteca dell'Archiginnasio**, **Biblioteca Walter Bigiavi** (Giurisprudenza). Servono per la meccanica "studio" che verrà aggiunta più avanti (posti a sedere, scrivanie/lampade, silenzio, tempo di studio, ecc.).
+- [~] **Cinema Modernissimo** (pubblicato; in corso correzione di difetti grafici) uguale all'originale (sotterraneo, pensilina Mario Nanni, sala Basili). Fatto in `layers/modernissimo.js`, `lib/modernissimo-{art,kit,film}.js` (+ voce in `layers/poimenu.js`, categoria “Monumenti e luoghi”): pensilina in Piazza Re Enzo, scala con parete rossa, galleria, bar, foyer, sala con platea e galleria; ci si siede e parte un corto originale.
+- [ ] **Palazzo Re Enzo** (in lavorazione): togliere i difetti grafici e rifarlo fedele.
+- [ ] **Sale studio e biblioteche usabili e fedeli** (Salaborsa in lavorazione): Aula Studio Unione, Paleotti, **Salaborsa tutta**, **Palazzo Hercolani tutto**, **Biblioteca dell'Archiginnasio**, **Biblioteca Walter Bigiavi** (Giurisprudenza). Servono per la meccanica "studio" che verrà aggiunta più avanti (posti a sedere, scrivanie/lampade, silenzio, tempo di studio, ecc.).
 - [ ] **Via del Pratello**: divertente, interessante e molto simile all'originale.
 - [ ] **Canali di Via Reno**: acqua fatta bene.
 - [ ] **Cassero**: utilizzabile, identico all'originale, con eventi la sera.
 - [ ] **Labas**: esplorabile come l'originale, mercatini dentro, eventi anche di giorno.
 - [ ] **Dumbo**: esplorabile come l'originale, eventi anche di giorno.
-- [~] **Stazione Centrale** uguale all'originale. Fatto in stage: facciata, pensilina a colonne, orologio fermo alle 10:25, atrio e sala d'attesa (squarcio, lapidi) visitabili, ali, padiglioni, binario 1, POI (`layers/stazione.js`, `lib/station-*.js`). Manca: monumento «La vita che continua» nel piazzale.
+- [~] **Stazione Centrale** uguale all'originale. Fatto in stage: facciata, pensilina a colonne, orologio fermo alle 10:25, atrio e sala d'attesa (squarcio, lapidi) visitabili, ali, padiglioni, binario 1, POI (`layers/stazione.js`, `lib/station-*.js`). Pubblicata la prima versione. In lavorazione: ali ovest ed est, sottopassaggi, banchine, piani taxi/Kiss&Ride, Alta Velocità. Manca anche il monumento «La vita che continua». I nomi sulle lapidi sono trascritti da una foto, non confrontati con un elenco ufficiale.
 - [ ] **Binari dei treni** sistemati e **linee dei treni** attive.
 - [ ] **Ponti**: sistemare tutti i ponti almeno nel centro città; **Ponte di Stalingrado** e la banca col ponte su Stalingrado; valutare tangenziale e autostrada.
 
 ## Audio / telefono
 
-- [~] **Suoni veri e vari per pugni, urla e urti**: registrazioni CC0 (freesound) per pugni, colpi sul corpo, urla di paura e di dolore (uomo/donna), urti (leggeri, medi, forti, pali, plastica, legno, vetro), scelte a caso senza ripetizioni. Da ascoltare e tarare. File: `layers/audio.js`, `layers/people.js` (solo eventi `fear`/`pedhit`), `sounds/`, `sounds/CREDITS.txt`.
+- [x] **Suoni veri e vari per pugni, urla e urti**: registrazioni CC0 (freesound) per pugni, colpi sul corpo, urla di paura e di dolore (uomo/donna), urti (leggeri, medi, forti, pali, plastica, legno, vetro), scelte a caso senza ripetizioni. Da ascoltare e tarare. File: `layers/audio.js`, `layers/people.js` (solo eventi `fear`/`pedhit`), `sounds/`, `sounds/CREDITS.txt`.
 
 - [ ] **Radio di Bologna**: app radio con solo radio bolognesi.
 
 ## Altri TODO precedenti (da `scratchpad/TODO.md`)
 
-- [ ] B4: San Petronio — organo volante, più realistico, fedeli preti/frati/suore, illuminazione interni in generale; La Scuderia vera con barista e clienti. _(Scuderia fatta, non pubblicata: portico reale con `tools/patch-scuderia.mjs`, `lib/portico.js` (look dedicato), `layers/scuderia.js`, `lib/scuderia-hours.js`; POI “Bar e locali”. Il resto della voce, San Petronio, è a parte.)_
+- [ ] B4: San Petronio — organo volante, più realistico, fedeli preti/frati/suore, illuminazione interni in generale; La Scuderia vera con barista e clienti. _(Scuderia pubblicata in prima versione; interno in rifacimento sulle foto dell’utente. File: portico reale con `tools/patch-scuderia.mjs`, `lib/portico.js` (look dedicato), `layers/scuderia.js`, `lib/scuderia-hours.js`; POI “Bar e locali”. Il resto della voce, San Petronio, è a parte.)_
 - [ ] B6: tossicodipendenti nei vicoli, senzatetto con coperte sotto i portici, materassi (non splatter).
 - [ ] B7: Fiera di Santa Lucia ai Servi uguale al vero; dislivello portico Servi invertito (verificare foto).
-- [~] **Colonne di Via dei Servi** (portico/Fiera): appoggiate a terra; il luogo dichiara la quota del proprio piano (`level`, `lib/places.js`, `lib/places-chiese.js`). (Albero di Natale non più volante: ok. Base Due Torri e persona in strada a Piazza Verdi: risolti.)
+- [x] **Colonne di Via dei Servi** (portico/Fiera): appoggiate a terra; il luogo dichiara la quota del proprio piano (`level`, `lib/places.js`, `lib/places-chiese.js`). (Albero di Natale non più volante: ok. Base Due Torri e persona in strada a Piazza Verdi: risolti.)
 - [ ] B9: altezze LiDAR; Mazzini (elevazione); Autostazione interni.
 - [ ] Locali vegani: iniziare da Zen Vegan, Via Mascarella 76a, poi altri.
-- [~] Graffiti Piazza Verdi: scritte a spruzzo, falce e martello, tag, volantini/adesivi (anche sulle colonne della Scuderia) e lenzuoli “Free Palestine” sotto gli archi e dalle finestre, a Piazza Verdi, portico di Via Zamboni e Via Petroni (`layers/graffiti.js`, `lib/graffiti-art.js`, `main.js`). Testi originali, nessuna persona reale; niente su memoriali, lapidi, chiese, Teatro Comunale o ingresso della Scuderia.
+- [x] Graffiti Piazza Verdi: scritte a spruzzo, falce e martello, tag, volantini/adesivi (anche sulle colonne della Scuderia) e lenzuoli “Free Palestine” sotto gli archi e dalle finestre, a Piazza Verdi, portico di Via Zamboni e Via Petroni (`layers/graffiti.js`, `lib/graffiti-art.js`, `main.js`). Testi originali, nessuna persona reale; scritte anche sotto il portico del Teatro Comunale; niente su memoriali, lapidi, chiese o ingresso della Scuderia.
 - [ ] Prova guida manuale sul ponte Matteotti dopo il merge guida.
 - [ ] Memoriale Shoah: rifiniture se necessarie (già pubblicato).
 
