@@ -71,7 +71,7 @@ const makeCats = (ctx, stops = makeStops(ctx)) => [
   { id: 'chiese', name: 'Chiese', color: '#6b4fa8', maxH: 780, list: pts(CHIESE) },
   { id: 'biblioteche', name: 'Biblioteche', color: '#2f6b8a', maxH: 9000, list: () => (ctx.salaborsa ? [ctx.salaborsa.poi] : []) },
   { id: 'tabacchi', name: 'Tabaccherie', color: '#a8791c', maxH: 480, list: () => (ctx.tobacco?.shops || []).map(s => ({ name: s.name, x: s.x, z: s.z })) },
-  { id: 'locali', name: 'Bar e locali', color: '#1d7f86', maxH: 2500, list: () => (ctx.scuderia ? [{ name: 'La Scuderia', x: ctx.scuderia.door[0], z: ctx.scuderia.door[1], sub: 'Piazza Verdi 2' }] : []).concat(ctx.freud ? [{ name: 'Bar Freud', x: ctx.freud.door[0], z: ctx.freud.door[1], sub: 'Piazza Verdi 4/a' }] : [], STATION_BARS, ctx.salaborsa ? [ctx.salaborsa.bar] : []) },
+  { id: 'locali', name: 'Bar e locali', color: '#1d7f86', maxH: 2500, list: () => (ctx.scuderia ? [{ name: 'La Scuderia', x: ctx.scuderia.door[0], z: ctx.scuderia.door[1], sub: 'Piazza Verdi 2' }] : []).concat(ctx.freud ? [{ name: 'Bar Freud', x: ctx.freud.door[0], z: ctx.freud.door[1], sub: 'Piazza Verdi 4/a' }] : [], STATION_BARS, ctx.salaborsa ? [ctx.salaborsa.bar] : [], ctx.caffe?.spots() || []) },
   { id: 'negozi', name: 'Negozi', color: '#9c2a22', maxH: 1600, list: () => (ctx.unibostore ? [{ name: 'UniBo Store', x: ctx.unibostore.door[0], z: ctx.unibostore.door[1], sub: 'Piazza Verdi 2/a' }] : []) },
   { id: 'bici', name: 'Bici RideBolo', color: '#d81f3a', maxH: 640, list: () => (ctx.bikeshare?.stations || []).map(s => ({ name: s.name, x: s.x, z: s.z, sub: `${s.bikes} bici` })) },
   { id: 'bus', name: 'Fermate bus', color: '#1f6f54', ink: '#1a4d3c', icon: 'bus', names: 430, split: 190, level: 2, maxH: 9000, list: () => stops('bus') },
