@@ -188,6 +188,9 @@ export async function add(ctx) {
     solidNear(x, z, r, list = out) { list.length = 0; oo = list; around(x, z, r, collect); return list; },     // each: { x, z, r, mass, hold (kg m/s that breaks it), type, yaw }
     seatsNear(x, z, r, list = seats) { list.length = 0; so = list; around(x, z, r, seat); return list; },      // benches and chairs still standing; people sit facing yaw
     knock,
+    // picked up by hand (layers/carry.js): a standing thing becomes a body; and it is listed by where it is carried
+    grab(o) { if (o.state !== 0 || !o.M.mass) return null; const b = wake(o, 0); b.pool = phys; o.armed = false; shadowT ||= .3; return b; },
+    moved(o, x, z) { rehome(o, x, z); },
     near(x, z, r, list = []) { list.length = 0; around(x, z, r, o => list.push(o)); return list; },     // every record, whatever its state
     hit(o, vx, vz, power, v) { if (!o || o.state !== 0 || o.hold >= INF || power < o.hold) return false; if (v?.t) return ram(o, v, v.m); const k = Math.min(.95, power / (Math.max(1, o.mass) * Math.max(1, Math.hypot(vx, vz)))); return knock(o, vx*k, vz*k, power); },
     // Rack bicycles reserve the existing prop, then hand it to the traffic layer. The reservation survives tile rebakes.

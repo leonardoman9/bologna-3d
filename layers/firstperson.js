@@ -59,6 +59,7 @@ export async function add(ctx) {
     if (k < .02) side = right ? -1 : 1;                                  // which hand takes it out; it keeps it until it is put away
         // which of one's arms are busy elsewhere: -1 left, 1 right, 2 both
     let busy = k > .12 ? side : 0; if (right) busy = busy === -1 ? 2 : 1; if (ctx.punching) busy = busy && busy !== ctx.punching ? 2 : ctx.punching;
+    if (ctx.carry?.holding) busy = 2;                                      // both arms are drawn by layers/carry.js
 
     const D = ctx.traffic?.driving, M = ctx.transit?.manual, driver = ctx.driver;
     // from outside (chase camera, getting in or out, thrown off) there is no hand in front of the lens: the figure has the phone

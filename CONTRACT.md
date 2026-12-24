@@ -48,6 +48,9 @@ The terrain layer adds real elevation. Everybody else keeps working in flat coor
 # Momentum
 lib/impact.js is the one law for a vehicle meeting a loose thing: `collide()` gives an impulse only while the two are closing and takes it off the vehicle, so several systems may look at one contact. A `'crash'` of kind `'post'` carries `need` and the vehicle: whoever drops the post (lib/fallers.js) sets `e.taken`. Heavy things falling or thrown onto a vehicle damage it once per blow (lib/lying.js `falls`).
 
+# Carrying by hand
+layers/carry.js (`ctx.carry`: `holding`, `target`, `pace`, `noRun`, `jump`, `key(code)`, `release()`). Nothing to register: whatever is a body of lib/physics.js, a prop of lib/indoor.js, a standing light street prop or a fallen person can be picked up. An action with `alt: 'g'` gives way on E to any other action there and takes that key instead. A thrown body has `body.thrown === body.o` while it flies (people.js leaves its blows to carry.js); a held one `body.carried === body.o` (lib/lying.js leaves it alone). `lib/quiet-zones.js`: places of remembrance, nothing is thrown there.
+
 # Lying things
 `ctx.loose` (lib/lying.js) lists every knocked object, snapped post and sizeable piece at rest. A pool made by `createPhysics` takes part by setting `pool.onWake(body)` (take the thing back among the moving ones); call `ctx.loose?.forget(o)` when it disappears or stands again. layers/loose.js runs it after vehicles and people have moved: vehicles (from `ctx.movers`, `m.veh` = the vehicle) and walkers wake and push them, or are held back by heavy ones.
 

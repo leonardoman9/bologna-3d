@@ -143,11 +143,13 @@ export async function add(ctx) {
   const blocked = () => document.getElementById('menu')?.hidden === false || document.getElementById('phone')?.hidden === false;
   function typing(t) { return t?.tagName === 'INPUT' || t?.tagName === 'TEXTAREA' || t?.tagName === 'SELECT'; }
   let target = null;
+  // something in one's hands, or looked at lying on the ground, comes before sitting down (layers/carry.js)
+  const carrying = () => !!ctx.carry && (ctx.carry.holding || !!ctx.carry.target && !ctx.carry.target.soft);
   addEventListener('keydown', e => {
     if (e.metaKey || e.ctrlKey || e.altKey || typing(e.target) || ctx.mode !== 'walk') return;
     const eat = () => { e.preventDefault(); e.stopImmediatePropagation(); };
     if (!S.current) {
-      if (e.code !== 'KeyE' || e.repeat || blocked()) return;
+      if (e.code !== 'KeyE' || e.repeat || blocked() || carrying()) return;
       target = S.gaze(); if (target?.free) { eat(); S.sit(target.seat); }
       return;
     }
@@ -187,7 +189,7 @@ export async function add(ctx) {
       return;
     }
     if ((tick += dt) < .12) return; tick = 0;
-    const on = ctx.mode === 'walk' && (!ctx.driver || ctx.driver.kind === 'walk') && !blocked();
+    const on = ctx.mode === 'walk' && (!ctx.driver || ctx.driver.kind === 'walk') && !blocked() && !carrying();
     target = on ? S.gaze() : null;
     look.hidden = !target;
     if (target) { const text = !target.free ? 'Posto occupato' : ctx.touch ? 'Siediti' : 'E · Siediti'; if (look.textContent !== text) look.textContent = text; look.disabled = !target.free; }

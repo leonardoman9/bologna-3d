@@ -2,6 +2,11 @@
 
 Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/bologna-3d`), quelle `[~]` sono in stage e vanno testate/pubblicate.
 
+## Prendere, posare e lanciare oggetti e persone (clone r2-prendere, da testare)
+
+- [~] **«Prendere con E oggetti o persone da terra, per poi lasciarle o lanciarle con abbastanza forza»**: si guarda una persona caduta o un oggetto e si preme E (G per sedie e arredi in piedi quando E serve a sedersi o ad altro); braccia in prima persona; E posa, clic o Q lancia. Fino a 5 kg con una mano, fino a 45 kg con due, persone in braccio (si cammina piano), 45–140 kg si trascinano, oltre non si alza. Ciò che è lanciato colpisce persone, veicoli e vetrine secondo la quantità di moto. Nelle zone dei memoriali (`lib/quiet-zones.js`) si può solo posare. Nel gioco non esistono persone morte: si prendono quelle cadute.
+  File: `layers/carry.js`, `lib/quiet-zones.js`, `main.js`, `layers/controls.js`, `layers/people.js`, `lib/ragdoll.js`, `lib/lying.js`, `lib/indoor.js`, `layers/streetlife.js`, `layers/destruction.js`, `layers/sit.js`, `layers/firstperson.js`, `CONTRACT.md`.
+
 ## Làbas, vicolo Bolognetti 2 (clone r2-labas, da testare)
 
 - [~] **«Fare il Làbas»**: lo spazio sociale nell’ex convento dei Santi Leonardo e Orsola. Cortile con archi su colonne sui quattro lati, finestre con tende rosse, striscione, bandierine, tavoli da birreria, tavolini pieghevoli, banchi del mercato contadino con gazebo, gallerie voltate, ciclofficina Labike, ingresso dal vicolo con scritta a spruzzo, bar. Si siede, si ordina al banco, al mercato o dal posto, si consuma; arredi, casse e gazebo spostabili; persone secondo l’ora; luce, pioggia fuori dai portici, edificio evidenziato in mappa.
