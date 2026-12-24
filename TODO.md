@@ -2,6 +2,14 @@
 
 Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/bologna-3d`), quelle `[~]` sono in stage e vanno testate/pubblicate.
 
+## Piazza Verdi: Bar Freud e UniBo Store (clone r2-freud, da testare)
+
+- [~] **Bar Freud**: portico delle Scuderie aperto davanti al bar (nei dati mancava), due porte, sala percorribile con banco (E per ordinare), barista, clienti, dehors con sedie nere, arredi mobili. Insegne «Bar Freud» e «Bar Freud & Cantoncino»: nelle foto trovate l’insegna è ancora «Bar Piccolo&Sublime», da confermare sul posto.
+- [~] **UniBo Store**: dietro la serranda dipinta «Cooperativa Libraria» nel murale (si apre 10–19, chiusa il murale è identico a prima), commesso, clienti, si compra al banco e il capo finisce nello zaino.
+  I graffiti del muro d’angolo sono arretrati di 3,2 m sul nuovo fondo del portico; tolti i tre dove ora ci sono le porte del bar.
+  Dopo una ricostruzione dei dati: `node tools/patch-freud.mjs` (dopo `patch-scuderia` e `build-props`).
+  File: `layers/freud.js`, `layers/unibostore.js`, `lib/verdi-kit.js`, `tools/patch-freud.mjs`, `data/t/0_-1.json`, `data/props/0_-1.json`, `layers/graffiti.js`, `layers/streetlife.js`, `layers/tobacco.js`, `layers/poimenu.js`, `layers/controls.js`, `lib/openings.js` (8→16 aperture), `main.js`.
+
 ## Stazione, secondo giro (clone r2-stazione, da testare)
 
 - [~] **Sottopassaggio**: chi entrava dal fianco di una scala restava bloccato. Sistemato.

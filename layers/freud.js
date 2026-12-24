@@ -160,7 +160,8 @@ export async function add(ctx) {
   for (const x of DOORS) for (const e of [-DW, DW]) wall(x + e, Z0, x + e, WALL);
   const shutWalls = DOORS.map(x => wall(x - DW, WALL + .02, x + DW, WALL + .02));
   const inRoom = (x, z) => Math.abs(x) < X + .1 && z < Z0 + .1 && z > ZB - .1;
-  geo.walkIn.push((x, z) => { const [lx, lz] = F.to(x, z); return inRoom(lx, lz); });
+  // the doorsteps too, up to the face of the wall: a gap between street and room would snag whoever walks through
+  geo.walkIn.push((x, z) => { const [lx, lz] = F.to(x, z); return inRoom(lx, lz) || lz >= Z0 && lz < WALL + .1 && DOORS.some(d => Math.abs(lx - d) < DW); });
   let carved = false;
 
   // ================================================================ people

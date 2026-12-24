@@ -167,6 +167,7 @@ node tools/patch-montagnola.mjs data
 node tools/patch-scaravilli.mjs
 node tools/patch-cuore.mjs
 node tools/patch-scuderia.mjs   # portico reale delle Scuderie Bentivoglio (La Scuderia)
+node tools/patch-freud.mjs      # il suo tratto davanti al Bar Freud e il dehors
 ```
 
 Dopo ogni ricostruzione di `build-city`, ripetere `build-props`, `build-transit`, `build-roadgraph` e le patch. Dettagli in `NOTES.md`.
