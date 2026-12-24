@@ -91,7 +91,7 @@ export async function add(ctx) {
   cars.mask(M);
   const mask = new THREE.Group(); up.add(mask);
   for (const m of M.meshes(() => maskMat)) { m.renderOrder = 812.4; mask.add(m); }
-  { const I = new Bake(T), f = footprint(P.FROM_HALL); I.floor('m', f[0], f[1], f[2], f[3], .03, '#000'); for (const m of I.meshes(() => maskMat)) { fixed(m); m.renderOrder = 812.4; mask.add(m); } }
+  { const I = new Bake(T); for (const S of [P.FROM_HALL, P.OVEST_STAIR]) { const f = footprint(S); I.floor('m', f[0], f[1], f[2], f[3], .03, '#000'); } for (const m of I.meshes(() => maskMat)) { fixed(m); m.renderOrder = 812.4; mask.add(m); } }
   const reset = portalDepthReset(scene); reset.material.stencilRef = 5; reset.renderOrder = 813; reset.visible = false;
   ctx.shadowsDirty = true;
   // the benches are loose (lib/indoor.js): they no longer stop the walker as fixed blocks

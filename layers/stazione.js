@@ -10,6 +10,7 @@ import { stationProps } from '../lib/indoor-places.js';
 import { furnish } from '../lib/station-furnish.js';
 import { registerVisitable } from '../lib/visitabili.js';
 import { ovestOutside, ovestInside, gallery } from '../lib/station-ovest.js';
+import { OVEST_STAIR } from '../lib/binari-plan.js';
 import * as art from '../lib/station-art.js';
 
 // ---- the map's own buildings on this ground: kept for the maps (outline) but sunk out of sight and not solid
@@ -75,9 +76,12 @@ function solids(geo) {
     const gaps = [[O.side, 2.4], ...O.bar.map(u => [u, 2.3])];
     run(O.d1, O.u0, -51.6, [gaps[0]]); run(O.d1 - .45, O.u0 + .45, O.u1 - .45, gaps); run(O.d0 + .45, O.u0 + .45, O.u1 - .45, []); wall(O.u0, O.d0, O.u1, O.d0);
     for (const [c, w] of gaps) for (const s of [-w/2, w/2]) wall(c + s, O.d1 - .45, c + s, c === O.side ? O.d1 : -17);
-    geo.solid.add(...(() => { const ring = [at(O.u0, O.d0), at(O.u1, O.d0), at(O.u1, O.d1), at(O.u0, O.d1)], xs = ring.map(p => p[0]), zs = ring.map(p => p[1]); return [Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs), { p: [ring] }]; })()); }
+    // no solid box over the hall: whatever stands in geo.solid stops the walker as a wall would, and shut all five doors
+  }
   // the stall and the planters of the forecourt
   block(-76, -72.6, -28.2, -25.6); for (const u of [-93, -83]) block(u, u + 3.2, -26.2, -25.3);
+  // the railing round the stair down to the western underpass: open only at its head, towards the doors
+  { const S = OVEST_STAIR; wall(S.a0, S.b0, S.a1, S.b0); wall(S.a0, S.b1, S.a1, S.b1); wall(S.a0, S.b0, S.a0, S.b1); }
   // the columns of the covered forecourt
   for (let u = GALLERY.u0; u < GALLERY.u1 - .1; u += 6.08) for (const d of GALLERY.lantern) geo.addPost(...at(u + .2, d), .16);
   for (const [u, d, r] of shopPosts()) geo.addPost(...at(u, d), r);
@@ -216,7 +220,7 @@ export async function add(ctx) {
   for (const R of ROOMS.filter(r => r.id === 'edicola')) { const a = R.u0 + .5, b = R.u1 - .5, c = R.d0 + .5, e = R.d1 - .5, mu = (a + b)/2;
     if (R.id === 'edicola') { put(b - .8, (c + e)/2, -1, 0); put(a + 3, (c + e)/2 - 1.1, 0, 1); put(a + 10.2, (c + e)/2 + 1.1, 0, -1); }
     else { put(mu - 1.5, e - .6, 0, -1); put(mu + 1.6, e - 2.5, 0, 1); put(mu - .4, e - 2.5, .4, 1); put(a + 1.65, c + 2.6, 1, 0, true); put(a + 3.15, c + 2.6, -1, 0, true); put(b - 1.65, c + 6.2, -1, 0, true); } }
-  for (const [u, d, du, dd] of [[-57, -34.6, 0, -1], [-55.6, -34.4, 0, -1], [-44, -28, 1, .3], [-43.1, -28.3, -1, -.2], [-51, -24, -1, 0], [-36, -31, 1, 0], [-60, -30, -1, 0]]) put(u, d, du, dd);
+  for (const [u, d, du, dd] of [[-57, -34.6, 0, -1], [-55.6, -34.4, 0, -1], [-44, -32, 1, .3], [-43.1, -32.3, -1, -.2], [-51, -24, -1, 0], [-36, -31, 1, 0], [-60, -30, -1, 0]]) put(u, d, du, dd);
   const crowd = figures(ctx, folk, base, at, 0);
   ctx.station = { base, at, local, triangles };
   return () => {
