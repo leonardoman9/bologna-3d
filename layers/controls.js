@@ -297,10 +297,10 @@ export async function add(ctx) {
       // rooms that walk you on their own floors (driver.kind 'walk') run and jump exactly as the street does
       const indoors = ctx.driver.kind === 'walk';
       if (indoors) { const running = !!run || keys.has('ShiftLeft') || keys.has('ShiftRight'); input.run = running; input.speed = (slowKey ? 1.8 : running ? 9.5 : 5.2) * (ctx.high?.pace ?? 1);
-        if (rise || lift) { lift += rise * dt; rise -= 12.5 * dt; if (lift <= 0 || ctx.driver.seated) lift = rise = 0; } }
+        if (rise || lift) { lift += rise * dt; rise -= 12.5 * dt; if (lift <= 0 || ctx.driver.seated) lift = rise = 0; if (lift > (ctx.driver.ceil ?? Infinity)) { lift = ctx.driver.ceil; rise = Math.min(rise, 0); } } }
       else lift = rise = 0;
       ctx.driver.update(dt, input); if (indoors && lift && ctx.driver) { camera.position.y += lift; P.lift = lift; }
-      x = P.x; z = P.z; ctx.focus.set(x, 0, z); nearPlane(.2); return;
+      x = P.x; z = P.z; ctx.focus.set(x, 0, z); nearPlane(ctx.driver?.near ?? .2); return;
     }
     if (ctx.mode === 'walk') {
       const x0 = x, z0 = z;
