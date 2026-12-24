@@ -2,6 +2,25 @@
 
 Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/bologna-3d`), quelle `[~]` sono in stage e vanno testate/pubblicate.
 
+## Refactoring del motore (scritto il 24/12 — NON iniziare finché non lo chiede Leonardo)
+
+Obiettivo: modifiche più rapide e meno bug, senza cambiare motore (restano Three.js, Rapier, moduli ES) e **senza cambiare niente di ciò che si vede o si fa giocando**. Ogni passo si pubblica da solo e lascia il gioco funzionante.
+Regole che restano valide: quelle di AGENTS.md/CONTRACT.md (densità e minimi, niente pop, giorno/notte, rompibili, POI/minimappa/telefono, sostanze, braccia, niente pointer lock su Firefox/Zen, Esc, console pulita), risorse locali senza CDN.
+Quando farlo: a nessun agente al lavoro sugli stessi file; un passo alla volta, mai in parallelo sugli stessi moduli.
+
+- [ ] **0. Prove automatiche** (per prime, proteggono tutto il resto). Una cartella `test/` nel repo con un solo comando che lancia: caricamento pulito (console e layer), guida auto/pullman/bus/bici, urto contro muro, palo e veicolo, lasciare e riprendere un mezzo, pugni fino alla morte e rialzata, prendi/lascia/lancia, lancio su pedone e ciclista, entrata a piedi e in veicolo in ogni edificio entrabile, mappa e tempo fermo. Partire dagli script oggi fuori repo (`/private/tmp/bologna-work/phys/`, cartella temporanea: copiarli presto).
+  Fatto quando: il comando dice passa/non passa senza guardare screenshot.
+- [ ] **1. Un solo sistema per ogni cosa** (uno alla volta, ciascuno con la sua prova):
+  - [ ] veicoli: una sola fisica d'urto per auto del giocatore, traffico sbalzato, pullman, bus, moto e bici (oggi `lib/driving.js`, `slide` in `lib/vehicles-ai.js`, `lib/transit-driving.js`, `lib/vehicle-hit.js`);
+  - [ ] colpi e danni: un unico punto «qualcuno/qualcosa è colpito» (chi, forza, direzione, causa) usato da pugni, lanci, veicoli, esplosioni e detriti, per persone, ciclisti, oggetti e vetrine;
+  - [ ] oggetti solidi e rompibili: un'unica registrazione (muri, pali, arredi, colonne) valida per piedi, veicoli e lanci;
+  - [ ] ingressi e scalini: un unico modo di dichiarare una porta/soglia, valido per tutti gli edifici presenti e futuri.
+  Fatto quando: per cambiare un comportamento si tocca un solo file.
+- [ ] **2. Codice leggibile**: spezzare le righe lunghissime e i file troppo grandi (`layers/people.js`, `lib/driving.js`, `layers/transit.js`, `layers/controls.js`), niente commenti a metà riga (ne è già nato un bug), formattazione automatica come solo strumento di sviluppo, commit separati «solo forma».
+  Fatto quando: prove identiche prima e dopo.
+- [ ] **3. Librerie pronte, solo dove conviene** (incluse in `vendor/` con licenza e crediti; prima una prova misurata, poi si decide): `recast-navigation` per far camminare le persone, `three-mesh-bvh` per collisioni e mira precise, modelli e animazioni glTF al posto di quelli costruiti nel codice (legato al lavoro sulla grafica).
+  Fatto quando: per ciascuna c'è un sì/no motivato con fps, memoria e tempo di caricamento.
+
 ## Suoni: tante registrazioni vere per tutto ciò che suona (clone r2-suoni)
 
 - [x] **«Scarica tanti suoni con lo stesso criterio, per cose che ci sono già»** (licenze usabili, 4–5 varianti per tipo, niente suoni sintetizzati): 285 nuove registrazioni (CC0, 8 CC BY) per clacson, campanelli, motori, strada, gomme, pioggia, vento, tuoni, fuoco, esplosioni, crolli, passi, porte, monete, accendino, cibo, oggetti, piccioni, folla, casse, musicisti, carillon, coro. Caricamento pigro (`lib/sound-bank.js`). **Da ascoltare a orecchio**: nessuna è stata ascoltata.
