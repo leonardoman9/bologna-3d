@@ -6,7 +6,7 @@ import { visitable } from '../lib/visitabili.js';
 const LUOGHI = [
   ['Piazza Maggiore', 13, 11], ['Due Torri', 300, -45], ['Fontana del Nettuno', -27, -52], ['Palazzo Re Enzo', -13, -61.2, -Math.PI / 2], ['Voltone del Podestà', 19.6, -41, 0],
   ['Fontana Vecchia (via Ugo Bassi)', -83.2, -139, 2.9],
-  ['Cinema Modernissimo', 60.2, -58],                     // the stair under Mario Nanni's canopy (layers/modernissimo.js)
+  ['Cinema Modernissimo', 48.7, -66.5],                     // the stair under Mario Nanni's canopy (layers/modernissimo.js)
   ['Teatro Comunale', 599, -299], ['Montagnola', 235, -927], ['Giardini Margherita', 780, 1220], ['San Luca', -3572, 1632],
   ['Memoriale della Shoah', 205, -1434], ['Torre Prendiparte', 138, -244], ['Torre Galluzzi', -65, 218], ['Torre dell\'Orologio', -64, 19],
   // Bologna Centrale (lib/station-plan.js): the clock stopped at 10:25 seen from the square, and the memorial waiting room

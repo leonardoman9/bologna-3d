@@ -15,7 +15,9 @@ import { closed } from '../lib/places-common.js';
 import { cinemaPeople } from '../lib/modernissimo-people.js';
 import { registerProp } from '../lib/indoor.js';
 
-export const PLACE = [63, -63];                       // canopy centre, in the middle of Piazza Re Enzo
+// canopy centre: on the palace side of Piazza Re Enzo, where OpenStreetMap has the customers' stair (way 572205224, from
+// 49.4,-69.7 to 50.9,-76.6), clear of the carriageway the buses of line A take down the other side of the square
+export const PLACE = [51.6, -73.3];
 const PHI = .19, CP = Math.cos(PHI), SP = Math.sin(PHI);   // the street grid of Palazzo Ronzani
 const world = (u, w) => [PLACE[0] + u * CP - w * SP, PLACE[1] + u * SP + w * CP];
 const local = (x, z) => { const dx = x - PLACE[0], dz = z - PLACE[1]; return [dx * CP + dz * SP, -dx * SP + dz * CP]; };
