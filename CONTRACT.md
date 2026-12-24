@@ -52,3 +52,5 @@ lib/impact.js is the one law for a vehicle meeting a loose thing: `collide()` gi
 
 ## Mappa
 La mappa e la minimappa mostrano sempre tutti i posti visitabili o entrabili (stella dorata). Ogni nuovo luogo va registrato in `lib/visitabili.js` o con `registerVisitable`.
+
+Chi è seduto su un arredo che si muove si alza (lib/indoor.js): nessuna persona deve sparire o restare a mezz'aria.

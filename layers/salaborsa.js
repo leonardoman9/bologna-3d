@@ -252,7 +252,7 @@ export async function add(ctx) {
     const want = inside || peek ? Math.round(crowd(ctx.time ?? 12) * ((ctx.quality ?? 2) < 2 ? .5 : 1)) : 0;
     let n = 0, made = 0;
     for (const s of spots) {
-      const has = people.get(s), need = n < want && !s.seat?.item.gone && !(seat && seat.x === s.x && seat.z === s.z && Math.abs(seat.y - s.y) < 1);
+      const has = people.get(s), need = n < want && !(s.seat?.item.gone && !has) && !(seat && seat.x === s.x && seat.z === s.z && Math.abs(seat.y - s.y) < 1);
       if (need) n++;
       if (has && (!need || !has.alive)) { if (has.alive) has.remove(); people.delete(s); if (s.seat) taken.delete(s.seat); }
       else if (!has && need && made < 60) { const [wx, wz] = world(s.x, s.z); const h = ctx.people.spawn({ x: wx, z: wz, yaw: P.YAW + s.yaw, seed: .2 + pseudo(Math.round(s.x * 13 + s.z * 7 + 900)) * 9 }); if (!h) break; made++; put(s, h); h.setPose(s.sit ? 'sit' : s.path ? 'walk' : s.staff ? 'stand' : 'crossed'); people.set(s, h); if (s.seat) taken.add(s.seat); }

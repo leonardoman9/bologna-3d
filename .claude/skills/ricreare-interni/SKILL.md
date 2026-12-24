@@ -28,6 +28,7 @@ Leggere anche AGENTS.md e CONTRACT.md.
 ## 4. Persone
 - Sedute nel verso giusto (yaw 0 guarda -z; `yawTo = atan2(-dx, -dz)`).
 - Nessuno compenetrato in banchi o sedie; qualcuno si muove.
+- Se si sposta il sedile la persona si alza (lo fa `lib/indoor.js`, purché sia una persona di `ctx.people` con posa `sit`): mai farla sparire o restare a mezz'aria.
 
 ## 5. Esterno e città
 - Curare tutti i lati e tutte le uscite, collegati a strade e marciapiedi veri, senza sbordare sulla carreggiata.
