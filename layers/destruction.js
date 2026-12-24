@@ -42,7 +42,7 @@ export async function add(ctx){
     if(v?.hl){const dx=x-v.x,dz=z-v.z,s=Math.sin(v.yaw),c=Math.cos(v.yaw);if(Math.abs(dx*-s+dz*-c)<v.hl+size&&Math.abs(dx*c-dz*s)<v.hw+size){const t=v.t?.kind;y=(t==='bus'?3:v.t?.two?1.1:1.45)+.1+rand()*.4;}}
     if(geo.inBuilding(x,z)||ctx.physics?.crossed(e.x+nx*.09,e.z+nz*.09,x,z,y))return;
     const out=.6+rand()*Math.min(5,e.speed*.3);
-    lumps.add(x,y,z,rand()*6.28,size,sy,size*(.7+rand()*.3),size*sy*size*1800,color.setHex(rand()>.5?0x9a6b45:0xc2a58c),nx*out+(rand()-.5)*2,.6+rand()*Math.min(3.5,e.speed*.22),nz*out+(rand()-.5)*2);
+    lumps.add(x,y,z,rand()*6.28,size,sy,size*(.7+rand()*.3),size*sy*size*1800,color.setHex(rand()>.5?0x9a6b45:0xc2a58c),nx*out+(rand()-.5)*2,.6+rand()*Math.min(3.5,e.speed*.22),nz*out+(rand()-.5)*2,'stone');
   }
   function puff(x,y,z,vx,vz,tint=0x9b8270,size=.55){fx.smoke(x,y,z,vx,.5,vz,size*.62,1.2+rand()*.65,tint,.55,1.6);}
   function burst(e,masonryHit){const quality=[.4,.65,1][ctx.quality]??1, n=Math.ceil(Math.min(30,5+e.speed*1.1)*quality);const nx=e.nx||0,nz=e.nz||0;

@@ -65,7 +65,7 @@ export async function add(ctx) {
     const lx = (p.from[0] - p.x)*info.k*.6, ly = (p.from[1] - p.y)*info.ky*.6, lz = (p.from[2] - p.z)*info.k*.6;
     const parts = [[0, 0, 0, rx*.55, ry*.4, rx*.55, 0, 1], [lx/2, ly/2, lz/2, Math.abs(lx)/2 + .07, Math.abs(ly)/2 + .07, Math.abs(lz)/2 + .07, 0, .6]];
     const side = Math.hypot(x - info.x, z - info.z) || 1, out = .6 + rand();
-    chunks.add(meshOf(g), { x, y: y - ry*.4, z, yaw: info.yaw }, parts, clamp(rx*rx*ry*45, 14, 160), { vx: (x - info.x)/side*out - dx*speed*.04, vy: -.5, vz: (z - info.z)/side*out - dz*speed*.04, wx: (rand() - .5)*1.5, wz: (rand() - .5)*1.5 });
+    chunks.add(meshOf(g), { x, y: y - ry*.4, z, yaw: info.yaw }, parts, clamp(rx*rx*ry*45, 14, 160), { vx: (x - info.x)/side*out - dx*speed*.04, vy: -.5, vz: (z - info.z)/side*out - dz*speed*.04, wx: (rand() - .5)*1.5, wz: (rand() - .5)*1.5 }, { mat: 'wood' });
   }
   function tear(st, n, dx, dz, speed) {
     const info = st.info, parts = T.boughs(info.name), torn = T.boughs(info.name, true);
@@ -129,7 +129,7 @@ export async function add(ctx) {
     const foot = up ? R*2.4 : R, R2 = hc*hc + foot*foot, need = 1.7*2*Math.sqrt(1.5*9.81*(Math.sqrt(R2) - hc)/R2), spin = Math.hypot(v.wx, v.wz), want = clamp(spin, Math.max(.6, need), Math.max(1.6, need));
     if (up || spin < 1e-3) { const way = up ? 1 : -1; v.wx = way*dz*want; v.wz = -way*dx*want; if (up) { v.vx = dx*want*hc*.8; v.vz = dz*want*hc*.8; } } else { v.wx *= want/spin; v.wz *= want/spin; }
     if (!car) { v.vx = dx*Math.min(speed*.3, 4); v.vz = dz*Math.min(speed*.3, 4); }
-    st.top = chunks.add(meshOf(assemble(info, list, -h0)), { x: info.x, y: h0 + (up ? .22 : .04), z: info.z, yaw: info.yaw }, col, M, v, { damping: .2 });
+    st.top = chunks.add(meshOf(assemble(info, list, -h0)), { x: info.x, y: h0 + (up ? .22 : .04), z: info.z, yaw: info.yaw }, col, M, v, { damping: .2, mat: 'wood' });
     if (!up) { const low = h0 < .3; st.stump = fixed(info, assemble(info, [T.stem(info.name, 0, m0, 1)])); shorten(ctx, st.post, low ? 0 : h0); stats.snapped++; }
     else { st.stump = hole(info, R); shorten(ctx, st.post, 0); stats.uprooted++; }
     st.level = 3;
@@ -138,7 +138,7 @@ export async function add(ctx) {
     shower(info, 80); ctx.shadowsDirty = true;
   }
   const woodColor = new THREE.Color(); let bits = null;
-  function splinter(x, y, z, vx, vy, vz) { const s = bits?.add(x, y, z, rand()*6.28, .02 + rand()*.04, .02 + rand()*.03, .1 + rand()*.3, .15, woodColor.setRGB(.5, .34, .17).multiplyScalar(.7 + rand()*.6), vx, vy, vz); if (s) s.life = 60 + rand()*60; }
+  function splinter(x, y, z, vx, vy, vz) { const s = bits?.add(x, y, z, rand()*6.28, .02 + rand()*.04, .02 + rand()*.03, .1 + rand()*.3, .15, woodColor.setRGB(.5, .34, .17).multiplyScalar(.7 + rand()*.6), vx, vy, vz, 'wood'); if (s) s.life = 60 + rand()*60; }
 
   // what a fire leaves of a tree that was still standing: the same tree, black and bare
   ctx.felling.char = post => {

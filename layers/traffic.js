@@ -63,7 +63,7 @@ export async function add(ctx) {
     let best = null, bd = 2.4; const at = (o, q) => { const dx = P.x - q.x, dz = P.z - q.z; if (dx*dx + dz*dz > Math.max(60, (q.hl + 3) ** 2)) return; const f = Math.abs(dx*Math.sin(q.yaw) + dz*Math.cos(q.yaw)) - q.hl, r = Math.abs(dx*Math.cos(q.yaw) - dz*Math.sin(q.yaw)) - q.hw, d = Math.hypot(Math.max(f, 0), Math.max(r, 0)); if (d < bd) { bd = d; best = o; } };
     for (const v of traffic.cars) if (!v.hid && !v.burnt && Math.hypot(v.vx, v.vz) < 4.5) at(v, v.m); for (const v of traffic.dropped) if (!v.burnt && !!v.deep === down && Math.hypot(v.vx, v.vz) < 4.5) at(v, v.m); for (const p of solid) if (!p.gone && !down) at(p, p.m);
     for (const p of !down && ctx.props?.bikesNear?.(P.x, P.z, 3, propBikes) || []) { const d = Math.max(0, Math.hypot(p.x-P.x,p.z-P.z)-.45); if (d < bd) { bd = d; best = p; } }
-    if (!best) return null; pick.v = best; pick.dist = bd; if (best.M) { pick.label = 'Prendi la bici'; return pick; } const t = best.t; pick.label = best.taxi ? 'Guida il taxi' : best.fire !== undefined ? 'Sali: attento, brucia!' : NAMES[t.n] || 'Guida'; return pick;
+    if (!best) return null; pick.v = best; pick.dist = bd; if (best.M) { pick.label = 'Prendi la bici'; return pick; } const t = best.t; pick.label = best.taxi ? 'Guida il taxi' : best.fire !== undefined ? 'Sali: attento, brucia!' : t.n === 'ebike' && best.battery != null ? `${NAMES[t.n]} · ⚡ ${Math.round(best.battery)}%` : NAMES[t.n] || 'Guida'; return pick;
   };
   vehicleAction.vehicle = true; ctx.actions.push(vehicleAction);
 
