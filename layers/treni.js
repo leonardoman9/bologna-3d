@@ -52,8 +52,11 @@ export async function add(ctx) {
       cars.push(c); if (c.open) opens.push(c); u += L;
     }
     // what stops a walker (the underground walker has floors instead: only the hollow coach is given to him, below)
-    // underground the train takes its whole trench away from the walker, but for the coach that is open
-    if (t.av) { const p = AV.pits.find(([a, b]) => t.d > a && t.d < b); PIT_HOLES.push([t.u - .3, t.u + len + .3, p[0] - .01, p[1] + .01]); }
+    // underground the train takes from the trench only what it fills: taking the whole trench, with the second track and
+    // the metres of ballast beside it, left walls nobody could see
+    if (t.av) { const w = LIVERY[t.cars[0][0]].w / 2, n0 = Math.abs(t.cars[0][3] || 0), n1 = Math.abs(t.cars.at(-1)[3] || 0);
+      const hole = (a, b, k) => PIT_HOLES.push([a, b, t.d - w * k - .02, t.d + w * k + .02]);
+      hole(t.u + n0 * .7, t.u + len - n1 * .7, 1); if (n0) hole(t.u, t.u + n0 * .7, .6); if (n1) hole(t.u + len - n1 * .7, t.u + len, .6); }      // the noses taper
     if (!t.av) { const c = opens[opens.length - 1], w = LIVERY[c.liv].w / 2; shut(t.u, c.u - c.L / 2, t.d, w); shut(c.u + c.L / 2, t.u + len, t.d, w); }
   }
 
