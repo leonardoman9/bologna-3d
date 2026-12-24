@@ -269,7 +269,16 @@ export async function add(ctx) {
     switch (p.state) {
       case 'walk': walk(p, dt); if (!p.on) return; if (p.next?.x && !p.go && p.sp < .2 && p.link) wantYaw = yawTo(p.next.dx, p.next.dz); break;
       case 'follow': follow(p, dt); break;
-      case 'idle': steer(p, p.avx * .25, p.avz * .25, dt, 4); if ((p.lead || p).link && !p.script) hold(p); else { p.x = px; p.z = pz; p.vx = p.vz = 0; } if (p.face) wantYaw = yawTo(p.face[0] - p.x, p.face[1] - p.z); if ((p.t -= dt) <= 0) { flag(p, PART.phone, 0); p.face = null; p.mode = null; if (p.lead) { p.state = 'follow'; p.base = walkPose(p); p.gest = 0; } else if (p.link && !p.link.b.dead) { p.state = 'walk'; p.base = walkPose(p); p.gest = 0; } else rejoin(p); } break;
+      case 'idle': {
+        if (p.fleeT > 0) {                            // off the walking network (indoors, courtyards): run clear of the danger and then go back
+          p.fleeT -= dt; const tx = p.fx * p.fv, tz = p.fz * p.fv; p.vx += (tx - p.vx) * Math.min(1, dt * 8); p.vz += (tz - p.vz) * Math.min(1, dt * 8);
+          const moved = roam(p, p.vx * dt, p.vz * dt);
+          if (moved < Math.hypot(p.vx, p.vz) * dt * .3) { const sg = (p.id & 1) ? 1 : -1, sx = -p.fz * sg, sz = p.fx * sg; p.vx = p.vx * .4 + sx * p.fv * .7; p.vz = p.vz * .4 + sz * p.fv * .7; roam(p, p.vx * dt, p.vz * dt); }
+          p.avx = p.avz = 0; p.gest = 0;
+          if (p.fleeT <= 0) { p.vx = p.vz = 0; p.t = 0; if (p.home) { goHome(p); break; } }
+          break;
+        }
+        steer(p, p.avx * .25, p.avz * .25, dt, 4); if ((p.lead || p).link && !p.script) hold(p); else { p.x = px; p.z = pz; p.vx = p.vz = 0; } if (p.face) wantYaw = yawTo(p.face[0] - p.x, p.face[1] - p.z); if ((p.t -= dt) <= 0) { flag(p, PART.phone, 0); p.face = null; p.mode = null; if (p.lead) { p.state = 'follow'; p.base = walkPose(p); p.gest = 0; } else if (p.link && !p.link.b.dead) { p.state = 'walk'; p.base = walkPose(p); p.gest = 0; } else rejoin(p); } break; }
       case 'chat': { const g = p.group; p.vx = p.vz = 0; if (!g) { rejoin(p); break; } wantYaw = yawTo(g.x - p.x, g.z - p.z); p.gest = g.talker === p ? 1 : 2; p.sipT = (p.sipT ?? R() * 9) - dt; if (p.base === POSE.drink && p.sipT < 0) { p.base = POSE.sip; p.sipT = 1.6; } else if (p.base === POSE.sip && p.sipT < 0) { p.base = POSE.drink; p.sipT = 5 + R() * 12; } break; }
       case 'sit': p.vx = p.vz = 0; if (p.seat && p.seat.state) { p.t = 0; flee(p, p.x - Math.sin(p.yaw), p.z - Math.cos(p.yaw), 3, 3); } if (p.state === 'sit' && (p.t -= dt) <= 0) { p.off = !!p.seat; leaveSeat(p); p.group = null; p.base = POSE.stand; p.state = 'rise'; p.t = 1.3; } break;
       case 'rise': p.vx = p.vz = 0; if (p.off && p.t < .8) { p.x -= Math.sin(p.yaw) * dt * .75; p.z -= Math.cos(p.yaw) * dt * .75; } if ((p.t -= dt) <= 0) rejoin(p); break;
@@ -493,13 +502,13 @@ export async function add(ctx) {
       face(yaw) { if (p.home) p.home.wantYaw = yaw; else p.wantYaw = yaw; }, show(v) { if (!v && p.dead && health.near(p)) return; p.hidden = !v; p.fadeTo = v ? 1 : 0; p.fadeV = 4; }, remove() { if (!p.on) return; if (p.dead && health.near(p)) { p.orphan = true; return; } p.hidden = false; if (p.fade > .05 && !hiddenAt(p.x, p.z)) { p.fadeTo = 0; p.fadeV = 2.5; } else drop(p); },
       release() { if (!p.on) return; p.script = false; p.home = null; if (p.dead) return; p.crowd = true; crowd++; p.wantYaw = null; if (p.state !== 'fall' && p.state !== 'dodge') rejoin(p); } };                       // done with this person: they walk away and join the crowd
   }
-  function spawn({ x, z, yaw = 0, seed, age, why = 3, reactive = false, student = false, crowd = false }) {
+  function spawn({ x, z, yaw = 0, seed, age, why = 3, reactive = true, student = false, crowd = false }) {
     if (free.length < 12) return null;
     if (crowd) {                                    // an ordinary member of the crowd: walks, chats, fears and flees like everyone else
       const p = take(why, { plain: 1, age, student }); if (!p) return null;
       p.prop = null; place(p, x, z, yaw); p.yaw = yaw; p.wantYaw = yaw; reveal(p, x, z); p.fadeV = hiddenAt(x, z) ? 5 : 1.5; rejoin(p); return handle(p);
     }
-    const p = take(why, { script: 1, plain: 1, age: age ?? (seed !== undefined && seed % 1 < .12 ? 2 : undefined), student }); if (!p) return null; p.script = true; p.reactive = !!reactive; p.prop = null; p.state = 'script'; const r = R(); p.idle = r < .3 ? POSE.hipL : r < .55 ? POSE.hipR : r < .7 ? POSE.pockets : r < .8 ? POSE.crossed : POSE.phone; if (p.idle === POSE.phone) flag(p, PART.phone, 1); p.base = p.idle; p.pose.set(p.base); place(p, x, z, yaw); p.wantYaw = yaw; p.fadeV = hiddenAt(x, z) ? 5 : 1.5; return handle(p);
+    const p = take(why, { script: 1, plain: 1, age: age ?? (seed !== undefined && seed % 1 < .12 ? 2 : undefined), student }); if (!p) return null; p.script = true; p.reactive = reactive !== false; p.prop = null; p.state = 'script'; const r = R(); p.idle = r < .3 ? POSE.hipL : r < .55 ? POSE.hipR : r < .7 ? POSE.pockets : r < .8 ? POSE.crossed : POSE.phone; if (p.idle === POSE.phone) flag(p, PART.phone, 1); p.base = p.idle; p.pose.set(p.base); place(p, x, z, yaw); p.wantYaw = yaw; p.fadeV = hiddenAt(x, z) ? 5 : 1.5; return handle(p);
   }
   // A little circle of people standing and talking around (x, z): same chat state, gestures, turn-taking and panic as the crowd's own groups.
   function spawnGroup({ x, z, yaw = 0, seed, size = 3, why = 2, age = 1, student = true, radius } = {}) {
