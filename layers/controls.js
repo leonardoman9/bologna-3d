@@ -21,6 +21,7 @@ export async function add(ctx) {
     <button type="button" data-help="menu"><kbd>Esc</kbd><span>Menu e impostazioni</span></button>
     <button type="button" data-help="bag"><kbd>I</kbd><span>Inventario</span></button>
     <button type="button" data-help="phone"><kbd>P</kbd><span>Telefono</span></button>
+    <button type="button" data-help="photo"><kbd>K</kbd><span>Modalità foto</span></button>
   </aside>
   <div id="stick" hidden><i></i></div><div id="dot" hidden></div><p id="hint" role="status" hidden></p><p id="act" hidden></p><button id="punch" hidden>Punch</button>
   <div id="pin" hidden><button id="here">Walk here</button><i></i></div>`;
@@ -53,6 +54,24 @@ export async function add(ctx) {
   document.body.append(menu);
   const $menu = s => menu.querySelector(s);
   { const st = document.createElement('style'); st.textContent = 'body.map-open #drive, body.map-open #drivekeys, body.map-open #drivepad, body.map-open #transit-hud, body.map-open #rb-status, body.map-open #tobacco-hud { display: none !important; }'; document.head.append(st); }
+  // ---- photo mode: free camera around the player, filters, time of day and a clean PNG
+  const photoUI = document.createElement('div'); photoUI.id = 'photo-ui'; photoUI.hidden = true;
+  photoUI.innerHTML = `<div class="ph-row"><b>Modalità foto</b><button id="photo-exit" type="button">Esci (K)</button></div>
+    <div class="ph-row"><label>FOV <input id="photo-fov" type="range" min="25" max="95" step="1" value="62"><output id="photo-fovv">62</output></label><label>Ora <input id="photo-time" type="range" min="0" max="24" step="0.05"><output id="photo-timev"></output></label></div>
+    <div class="ph-filters" id="photo-filters" role="group" aria-label="Filtro"></div>
+    <div class="ph-row"><span class="ph-help">Trascina per ruotare · rotella per zoomare · K/Esc per uscire</span><button id="photo-save" type="button">Salva foto</button></div>`;
+  document.body.append(photoUI);
+  { const st = document.createElement('style'); st.textContent = `body.photo-mode #quickhelp, body.photo-mode #street-now, body.photo-mode #tobacco-hud, body.photo-mode #poi-menu, body.photo-mode #minimap, body.photo-mode #minimap-info, body.photo-mode #credit, body.photo-mode #credit2, body.photo-mode #act, body.photo-mode #punch, body.photo-mode #hint, body.photo-mode #dot, body.photo-mode #pin, body.photo-mode #transit-hud, body.photo-mode #rb-status, body.photo-mode #menu, body.photo-mode #phone, body.photo-mode #eat-bar, body.photo-mode #verdi-hud { display: none !important; }
+    #photo-ui { position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 8; display: flex; flex-direction: column; gap: 8px; width: min(540px, calc(100vw - 24px)); padding: 10px 12px; background: #1c1714e6; color: #fff8ee; border-radius: 12px; box-shadow: 0 8px 34px #0008; font-size: 13px; }
+    #photo-ui[hidden] { display: none; } #photo-ui .ph-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    #photo-ui .ph-row b { margin-right: auto; font-size: 14px; letter-spacing: .02em; } #photo-ui label { display: flex; align-items: center; gap: 6px; flex: 1 1 150px; min-width: 0; color: #f1e6d8; }
+    #photo-ui input[type=range] { flex: 1 1 auto; min-width: 0; accent-color: #e07b4f; height: 24px; } #photo-ui output { width: 2.8em; text-align: right; font-variant-numeric: tabular-nums; color: #ffd9b8; }
+    #photo-ui .ph-filters { display: flex; flex-wrap: wrap; gap: 6px; } #photo-ui .ph-filters button, #photo-ui #photo-exit, #photo-ui #photo-save { min-height: 32px; padding: 0 10px; border-radius: 7px; background: #3a2f28; color: #fff8ee; font-size: 12.5px; font-weight: 600; }
+    #photo-ui .ph-filters button[aria-pressed=true] { background: #b5532e; } #photo-ui .ph-filters button:hover, #photo-ui #photo-exit:hover, #photo-ui #photo-save:hover { background: #5a463a; }
+    #photo-ui #photo-save { background: #a8432a; margin-left: auto; } #photo-ui .ph-help { color: #cdbfb0; font-size: 11.5px; flex: 1 1 200px; }
+    #photo-flash { position: fixed; inset: 0; background: #fff; opacity: 0; pointer-events: none; z-index: 9; transition: opacity .25s; }
+    @media (max-width: 640px) { #photo-ui { bottom: calc(8px + env(safe-area-inset-bottom)); padding: 8px; gap: 6px; } #photo-ui .ph-help { display: none; } }`; document.head.append(st); }
+  const flash = document.createElement('div'); flash.id = 'photo-flash'; document.body.append(flash);
   const $ = s => ui.querySelector(s);
   const punchButton = $('#punch');
   const map = new MapCamera(camera, cv, { bounds: ctx.city.bounds, lift: () => T?.lift ?? 0, pick: (o, d) => T ? T.hit(o, d) : null, floor: (a, b) => Math.max(3, H(a, b) - (T?.lift || 0) + 3) }); map.zoomToCursor = !touch; ctx.mapCamera = map;
@@ -88,9 +107,9 @@ export async function add(ctx) {
   let want = false;                              // false after Esc: nothing may grab the mouse again until the next click
   // The phone is a side panel: the game and the keyboard keep running, only the mouse is freed so its buttons can be clicked.
   let phoneLook = false, phoneResume = false;
-  const goSoft = () => { if (!want || phoneLook || touch || ctx.mode !== 'walk' || locked()) return; soft = true; hint(); };
+  const goSoft = () => { if (!want || phoneLook || photo || touch || ctx.mode !== 'walk' || locked()) return; soft = true; hint(); };
   function lock() {
-    if (phoneLook || touch || ctx.mode !== 'walk' || locked()) return;
+    if (phoneLook || photo || touch || ctx.mode !== 'walk' || locked()) return;
     want = true; if (!CAPTURE) return goSoft();
     try { cv.requestPointerLock()?.catch?.(goSoft); setTimeout(goSoft, 400); } catch { goSoft(); }
   }
@@ -133,6 +152,49 @@ export async function add(ctx) {
   // The old Fly view is now simply the map: M (or the Map button) opens and closes it
   const toggleMap = () => { if (ctx.mode === 'fly' || picking) { apply('walk'); lock(); } else openMap(); };
   ctx.toggleMap = toggleMap;
+  // ---- photo mode state and controls
+  const PHOTO_FILTERS = [['Nessuno', 'none'], ['Caldo', 'saturate(1.12) contrast(1.04) sepia(.16)'], ['B/n', 'grayscale(1) contrast(1.12)'], ['Vintage', 'sepia(.55) contrast(1.05) saturate(.85) brightness(1.03)'], ['Vivido', 'saturate(1.42) contrast(1.08)'], ['Blu notte', 'contrast(1.08) saturate(1.1) hue-rotate(-8deg) brightness(1.03)']];
+  let photo = null, photoFilter = 'none';
+  const pdrag = new Map(), pFov = photoUI.querySelector('#photo-fov'), pFovV = photoUI.querySelector('#photo-fovv'), pTime = photoUI.querySelector('#photo-time'), pTimeV = photoUI.querySelector('#photo-timev'), pFilterBox = photoUI.querySelector('#photo-filters');
+  for (const [name, css] of PHOTO_FILTERS) { const b = document.createElement('button'); b.type = 'button'; b.textContent = name; b.dataset.f = css; b.setAttribute('aria-pressed', String(css === 'none')); b.addEventListener('click', () => setPhotoFilter(css)); pFilterBox.append(b); }
+  const syncPhotoTime = () => { const t = ((ctx.time % 24) + 24) % 24; pTime.value = t; const h = Math.floor(t + 1e-6), m = Math.floor((t - h) * 60 / 5 + 1e-6) * 5; pTimeV.textContent = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`; };
+  function setPhotoFilter(css) { photoFilter = css; cv.style.filter = css === 'none' ? '' : css; pFilterBox.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.f === css))); }
+  pFov.addEventListener('input', () => { pFovV.textContent = pFov.value; if (photo) { photo.fov = +pFov.value; } });
+  pTime.addEventListener('input', () => { ctx.setTime(+pTime.value); syncPhotoTime(); });
+  photoUI.querySelector('#photo-exit').addEventListener('click', () => leavePhoto());
+  photoUI.querySelector('#photo-save').addEventListener('click', () => savePhoto());
+  function togglePhoto() {
+    if (photo) { leavePhoto(); return; }
+    if (ctx.mode !== 'walk' || menuOpen || !document.getElementById('phone')?.hidden) return;
+    photo = { yaw, el: .2, dist: 7, fov: camera.fov, anchorY: camera.position.y - .15, px: x, pz: z, savedFov: camera.fov };
+    want = soft = false; unlock(); keys.clear(); mouse = null; joy.x = joy.y = 0; arm.visible = false;
+    ctx.tobacco?.stopSmoking?.(); ctx.food?.away?.();
+    document.body.classList.add('photo-mode'); photoUI.hidden = false; cv.style.cursor = 'grab';
+    pFov.value = Math.round(camera.fov); pFovV.textContent = pFov.value; syncPhotoTime();
+  }
+  function leavePhoto() {
+    if (!photo) return; photo = null; pdrag.clear();
+    document.body.classList.remove('photo-mode'); photoUI.hidden = true; cv.style.filter = ''; photoFilter = 'none'; pFilterBox.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.f === 'none')));
+    cv.style.cursor = ''; camera.fov = camera.aspect < .8 ? 75 : 62; camera.updateProjectionMatrix(); camera.rotation.set(pitch, yaw, 0, 'YXZ'); hint();
+  }
+  function stepPhoto() {
+    const p = photo, ce = Math.cos(p.el), se = Math.sin(p.el), sy = Math.sin(p.yaw), cy = Math.cos(p.yaw);
+    camera.position.set(p.px + sy * ce * p.dist, p.anchorY + se * p.dist + .15, p.pz + cy * ce * p.dist);
+    camera.rotation.order = 'YXZ'; camera.lookAt(p.px, p.anchorY + .15, p.pz);
+    if (Math.abs(camera.fov - p.fov) > .01) { camera.fov = p.fov; camera.updateProjectionMatrix(); }
+  }
+  function savePhoto() {
+    if (!photo) return '';
+    const gl = renderer.domElement, w = gl.width, h = gl.height, out = document.createElement('canvas'); out.width = w; out.height = h; const g = out.getContext('2d');
+    ctx.terrain?.before(ctx);
+    try { ctx.render ? ctx.render() : renderer.render(ctx.scene, camera); } finally { ctx.terrain?.after(ctx); }
+    if (photoFilter !== 'none') { try { g.filter = photoFilter; } catch {} } g.drawImage(gl, 0, 0, w, h);
+    let url = ''; try { url = out.toDataURL('image/png'); } catch {}
+    flash.style.opacity = '.7'; requestAnimationFrame(() => { flash.style.opacity = '0'; });
+    if (url) { const a = document.createElement('a'); a.download = `bologna-in-3d-${new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19)}.png`; a.href = url; document.body.append(a); a.click(); a.remove(); }
+    ctx.photo.last = url; return url;
+  }
+  ctx.photo = { get open() { return !!photo; }, toggle: togglePhoto, save: savePhoto, get filter() { return photoFilter; }, setFilter: setPhotoFilter, setOrbit(yy, el, dist) { if (!photo) return; if (yy !== undefined) photo.yaw = yy; if (el !== undefined) photo.el = Math.max(-.12, Math.min(1.35, el)); if (dist !== undefined) photo.dist = Math.max(1.8, Math.min(60, dist)); }, get state() { return photo ? { yaw: photo.yaw, el: photo.el, dist: photo.dist, fov: photo.fov } : null; } };
   const ray = new THREE.Raycaster(), ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
   const solids = () => { const l = []; ctx.scene.traverseVisible(o => { if (o.isMesh && !o.isInstancedMesh && o.castShadow) l.push(o); }); return l; };
   function pickAt(px, py) {
@@ -189,6 +251,7 @@ export async function add(ctx) {
     if (b.id === 'menubtn' || b.dataset.help === 'menu') { openMenu(); return; }
     if (b.dataset.help === 'bag') { ctx.tobacco?.openInv?.(); return; }
     if (b.dataset.help === 'phone') { ctx.phone?.open?.(); return; }
+    if (b.dataset.help === 'photo') { togglePhoto(); return; }
     else if (e.detail) cv.focus({ preventScroll: true }); });
   // ---- menu behaviour: live time slider, sound, graphics quality, modes and places
   function syncTime() {
@@ -244,15 +307,17 @@ export async function add(ctx) {
   addEventListener('keyup', e => { if (SLOW.has(e.code)) slowKey = false; }); addEventListener('blur', () => { slowKey = false; });
   addEventListener('keydown', e => {
     if (e.code !== 'Escape') return;
+    if (photo) { e.preventDefault(); e.stopPropagation(); leavePhoto(); return; }
     const panel = !document.getElementById('tobacco-panel')?.hidden || document.getElementById('verdi-panel')?.hidden === false || !document.getElementById('shop-panel')?.hidden || !document.getElementById('phone')?.hidden || !document.getElementById('dealer-panel')?.hidden || !document.getElementById('bar-panel')?.hidden || document.getElementById('rave-bar')?.hidden === false || document.getElementById('caffe-panel')?.hidden === false || document.getElementById('cinema-bar')?.hidden === false;
     if (panel) return;                                   // the bag, shop or phone closes itself on Esc
     e.preventDefault(); if (menuOpen) closeMenu(); else openMenu();
   }, true);
   const isTyping = t => !!t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable);
-  addEventListener('keydown', e => { if (menuOpen || isTyping(e.target) || e.metaKey || e.ctrlKey || e.altKey) return; if (e.code.startsWith('Arrow') && e.target === $menu('#menu-time')) return; keys.add(e.code);
+  addEventListener('keydown', e => { if (photo) { if (e.code === 'KeyK' && !e.repeat) { e.preventDefault(); leavePhoto(); } return; }
+    if (menuOpen || isTyping(e.target) || e.metaKey || e.ctrlKey || e.altKey) return; if (e.code.startsWith('Arrow') && e.target === $menu('#menu-time')) return; keys.add(e.code);
     // the phone keeps the game running: its keys still walk, run and drive, but never type into focused phone buttons
     if (ctx.mode === 'walk' && (playing() || phoneLook) && /^(Key[WASDFMEQT]|Shift|Digit|Space|Quote|Slash)/.test(e.code)) e.preventDefault();   // no browser shortcuts while playing
-    if (!e.repeat) { if (e.code === 'KeyM') { toggleMap(); return; }
+    if (!e.repeat) { if (e.code === 'KeyK') { togglePhoto(); return; } if (e.code === 'KeyM') { toggleMap(); return; }
       if (e.code === 'Space' && ctx.mode === 'walk' && (phoneLook || e.target.tagName !== 'BUTTON') && lift === 0 && !ctx.driver?.seated) rise = 4.9 * (ctx.high?.jump ?? 1);
       if (!ctx.driver) { const hit = acts.find(a => String(a.key || 'e').toLowerCase() === e.code.replace(/^Key/, '').toLowerCase()); if (hit) { hit.run(); e.preventDefault(); return; } }
       if (ctx.driver) { if (/^(Shift|Space|KeyE|KeyC)/.test(e.code)) ctx.driver.key?.(e.code); return; }
@@ -264,15 +329,16 @@ export async function add(ctx) {
   const turn = (dx, dy, k) => { yaw -= dx * k; pitch = Math.max(-1.45, Math.min(1.45, pitch - dy * k)); };
   const ptr = new Map();                         // walk-mode pointers: thumbstick or look
   let down = null;
-  cv.addEventListener('pointerdown', e => { down = e.isPrimary && e.button === 0 ? [e.clientX, e.clientY] : null; if (ctx.mode !== 'walk') return; if (e.pointerType === 'mouse') { if (playing() && e.button === 0) punch(); lock(); } const stick = e.pointerType !== 'mouse' && e.clientX < innerWidth * .45 && ![...ptr.values()].some(p => p.stick); ptr.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, stick }); if (e.pointerType !== 'mouse') try { cv.setPointerCapture(e.pointerId); } catch {}
+  cv.addEventListener('pointerdown', e => { if (photo) { if (e.button !== 0 && e.pointerType === 'mouse') return; try { cv.setPointerCapture(e.pointerId); } catch {} pdrag.set(e.pointerId, { x: e.clientX, y: e.clientY }); cv.style.cursor = 'grabbing'; e.preventDefault(); return; } down = e.isPrimary && e.button === 0 ? [e.clientX, e.clientY] : null; if (ctx.mode !== 'walk') return; if (e.pointerType === 'mouse') { if (playing() && e.button === 0) punch(); lock(); } const stick = e.pointerType !== 'mouse' && e.clientX < innerWidth * .45 && ![...ptr.values()].some(p => p.stick); ptr.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, stick }); if (e.pointerType !== 'mouse') try { cv.setPointerCapture(e.pointerId); } catch {}
     if (stick) { const s = $('#stick'); s.style.left = e.clientX + 'px'; s.style.top = e.clientY + 'px'; s.classList.add('on'); } });
-  cv.addEventListener('pointermove', e => { if (ctx.mode !== 'walk') return; if (locked()) { if (Math.abs(e.movementX) + Math.abs(e.movementY) < 400) turn(e.movementX, e.movementY, .0022); return; }
+  cv.addEventListener('pointermove', e => { if (photo) { const p = pdrag.get(e.pointerId); if (!p) return; const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY; photo.yaw -= dx * .006; photo.el = Math.max(-.12, Math.min(1.35, photo.el + dy * .004)); return; } if (ctx.mode !== 'walk') return; if (locked()) { if (Math.abs(e.movementX) + Math.abs(e.movementY) < 400) turn(e.movementX, e.movementY, .0022); return; }
     if (soft && e.pointerType === 'mouse') { if (mouse) turn(e.clientX - mouse[0], e.clientY - mouse[1], .0032); mouse = [e.clientX, e.clientY]; return; } const p = ptr.get(e.pointerId); if (!p) return;
     if (p.stick) { let a = (e.clientX - p.x0) / 48, b = (e.clientY - p.y0) / 48; const l = Math.max(1, Math.hypot(a, b)); joy.x = a / l; joy.y = b / l; $('#stick i').style.transform = `translate(${joy.x * 34}px,${joy.y * 34}px)`; }
     else turn(e.clientX - p.x, e.clientY - p.y, e.pointerType === 'mouse' ? .0035 : .0055); p.x = e.clientX; p.y = e.clientY; });
   cv.addEventListener('pointerleave', () => { mouse = null; });
+  cv.addEventListener('wheel', e => { if (!photo) return; e.preventDefault(); photo.dist = Math.max(1.8, Math.min(60, photo.dist * Math.exp(e.deltaY * .0012))); }, { passive: false });
   const edge = (p, size) => { const f = p / size * 2 - 1, a = Math.abs(f); return a > .7 ? Math.sign(f) * (a - .7) / .3 : 0; };
-  const up = e => { if (ctx.mode === 'fly' && e.type === 'pointerup' && down && Math.hypot(e.clientX - down[0], e.clientY - down[1]) < 6) return pickAt(e.clientX, e.clientY);
+  const up = e => { if (photo) { if (pdrag.delete(e.pointerId) && !pdrag.size) cv.style.cursor = 'grab'; return; } if (ctx.mode === 'fly' && e.type === 'pointerup' && down && Math.hypot(e.clientX - down[0], e.clientY - down[1]) < 6) return pickAt(e.clientX, e.clientY);
     const p = ptr.get(e.pointerId); if (!p) return; ptr.delete(e.pointerId);
     if (p.stick) { joy.x = joy.y = 0; $('#stick').classList.remove('on'); $('#stick i').style.transform = ''; $('#stick').style.left = $('#stick').style.top = ''; }
   };
@@ -288,6 +354,7 @@ export async function add(ctx) {
   const nearPlane = n => { if (Math.abs(camera.near - n) > camera.near * .2) { camera.near = n; camera.updateProjectionMatrix(); } };
   const on = (...c) => c.some(k => keys.has(k)) ? 1 : 0; let bob = 0;
   return dt => {
+    if (photo) { stepPhoto(); return; }
     if (menuOpen) { input.x = input.y = 0; input.run = input.brake = false; if (ctx.mode === 'fly') { map.push(0, 0); map.update(dt); } return; }   // the phone never pauses the game
     const sx = on('KeyD', 'ArrowRight') - on('KeyA', 'ArrowLeft') + joy.x, sz = on('KeyS', 'ArrowDown') - on('KeyW', 'ArrowUp') + joy.y;
     const P = ctx.player; input.x = Math.max(-1, Math.min(1, sx)); input.y = Math.max(-1, Math.min(1, -sz)); input.run = !!run; input.brake = !!on('Space'); input.yaw = yaw; input.pitch = pitch;
