@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.0.23",
+    "date": "2026-12-25",
+    "changes": [
+      "Scroll: i video partono da soli quando li scorri.",
+      "Scroll: i meme si possono salvare e ritrovare in «Salvati»."
+    ]
+  },
+  {
     "version": "0.0.22",
     "date": "2026-12-25",
     "changes": [
