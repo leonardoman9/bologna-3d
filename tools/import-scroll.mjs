@@ -1,14 +1,14 @@
-// Brings the posts of an Instagram export into the game's «Scroll» app: data/scroll/feed.json and the media beside it.
+// Brings the posts of an Instagram export to the game's «Scroll» app: feed.json and media/ in the repository of the memes.
 // The export is the one of "Esporta le tue informazioni": only Media, format JSON. Takes the ZIP or the folder it was
-// unpacked into. Replaces what is in data/scroll. Uses sips (macOS) to bring pictures down to 1080 px.
-// Usage: node tools/import-scroll.mjs <export.zip | folder> [how many posts, newest first: all] [data dir]
+// unpacked into. Replaces feed.json and media/ of the target folder (data/scroll here = a local trial). Uses sips (macOS) to bring pictures down to 1080 px.
+// Usage: node tools/import-scroll.mjs <export.zip | folder> [how many posts, newest first: all] [target: ../italypilled-memes]
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 
-const [, , src, many = 'all', data = 'data'] = process.argv, VIDEO_MAX = 12e6;
-if (!src) { console.error('uso: node tools/import-scroll.mjs <export.zip | cartella> [quanti] [data]'); process.exit(1); }
+const [, , src, many = 'all', out = '../italypilled-memes'] = process.argv, VIDEO_MAX = 12e6;
+if (!src) { console.error('uso: node tools/import-scroll.mjs <export.zip | cartella> [quanti] [cartella di destinazione]'); process.exit(1); }
 let root = path.resolve(src), tmp = null;
 if (fs.statSync(root).isFile()) { tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'scroll-')); execFileSync('unzip', ['-q', root, '-d', tmp]); root = tmp; }
 root = fs.realpathSync(root);
@@ -26,7 +26,7 @@ const found = [];
 })(lists.map(f => JSON.parse(fs.readFileSync(f, 'utf8'))));
 const posts = found.map(p => ({ date: p.creation_timestamp || p.media[0]?.creation_timestamp || 0, text: text(p.title || p.media[0]?.title), media: p.media })).sort((a, b) => b.date - a.date);
 
-const out = path.join(data, 'scroll'); fs.rmSync(out, { recursive: true, force: true }); fs.mkdirSync(out, { recursive: true });
+const dir = path.join(out, 'media'); fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir, { recursive: true });
 const feed = [], skipped = [], seen = new Set();
 for (const p of posts) {
   if (feed.length >= +many) break;
@@ -40,15 +40,15 @@ for (const p of posts) {
     const name = `${id}-${media.length}`;
     if (/^\.(jpe?g|png|webp|heic)$/.test(ext)) {
       const dims = execFileSync('sips', ['-g', 'pixelWidth', '-g', 'pixelHeight', file]).toString().match(/\d+(?=\s*$)/gm).map(Number);
-      execFileSync('sips', ['-s', 'format', 'jpeg', '-s', 'formatOptions', '80', ...(Math.max(...dims) > 1080 ? ['-Z', '1080'] : []), file, '--out', path.join(out, name + '.jpg')], { stdio: 'ignore' });
-      media.push({ src: name + '.jpg', type: 'image' });
+      execFileSync('sips', ['-s', 'format', 'jpeg', '-s', 'formatOptions', '80', ...(Math.max(...dims) > 1080 ? ['-Z', '1080'] : []), file, '--out', path.join(dir, name + '.jpg')], { stdio: 'ignore' });
+      media.push({ src: 'media/' + name + '.jpg', type: 'image' });
     } else if (/^\.(mp4|webm|mov)$/.test(ext) && fs.statSync(file).size <= VIDEO_MAX) {
-      fs.copyFileSync(file, path.join(out, name + ext)); media.push({ src: name + ext, type: 'video' });
+      fs.copyFileSync(file, path.join(dir, name + ext)); media.push({ src: 'media/' + name + ext, type: 'video' });
     } else skipped.push(m.uri);
   }
   if (media.length) feed.push({ id, date: p.date, text: p.text, media });
 }
 fs.writeFileSync(path.join(out, 'feed.json'), JSON.stringify({ account: 'italypilled', posts: feed }));
 if (tmp) fs.rmSync(tmp, { recursive: true, force: true });
-const bytes = fs.readdirSync(out).reduce((n, f) => n + fs.statSync(path.join(out, f)).size, 0);
+const bytes = fs.readdirSync(dir).reduce((n, f) => n + fs.statSync(path.join(dir, f)).size, 0);
 console.log({ post: feed.length, saltati: skipped.length, MB: +(bytes / 1e6).toFixed(1) });
