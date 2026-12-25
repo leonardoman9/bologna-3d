@@ -11,6 +11,9 @@ Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/b
 - [~] **Sangue più abbondante e fluido**: fiotti a fili con velocità ereditata, gravità e attrito, schizzi orientati su terra e muri (con colature), pozze che crescono e si fondono, gocciolio dai feriti. Viste in headless due scene prima dell'ultimo ritocco allo spessore delle gocce; mai viste le macchie sui muri. Poi rifatto come liquido (capsule fuse e a filamenti, bordi a menisco, riflessi del cielo, quantità molto maggiore): mai provato, solo sintassi. Da provare a mano: che gli shader compilino, aspetto, quantità, muri e portici, pendenze, notte, prestazioni nelle mischie.
   File: `lib/blood.js`, `lib/people-health.js`.
 
+- [~] **Dropkick** (tasto destro in aria): volo da mocap CMU 90_07 adattato a due piedi, caduta di schiena e rialzata; non provato, solo sintassi. Da provare: forma del corpo in prima persona e in foto, telecamera, colpo su persone, auto e muri, al chiuso. Su touch manca il salto, quindi non si può fare.
+  File: `lib/dropkick.js`, `lib/dropkick-data.js`, `tools/bake-dropkick.mjs`, `layers/{controls,people}.js`.
+
 ## Armi e bazooka (branch bazooka)
 
 - [~] **«Il bazooka, prima arma»**: nell'inventario di tutti fin dall'inizio, munizioni infinite, rotellina fra le armi (0 mani/pugni, 1 bazooka); distrugge persone, pavimento (cratere), palazzi, veicoli, arredi. Modello preso in rete con licenza libera. Sistema fatto per aggiungere altre armi (`layers/weapons.js`).
