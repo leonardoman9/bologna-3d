@@ -10,6 +10,8 @@ import { sitting } from '../lib/sit.js';
 import * as THREE from 'three';
 import { addLightRoom, bakedRoom } from '../lib/rooms.js';
 import { art } from '../lib/modernissimo-art.js';
+import { addPit } from '../lib/pits.js';
+import { Geo } from '../lib/geo.js';
 import { Bake, seatGeometry } from '../lib/modernissimo-kit.js';
 import { makeFilm } from '../lib/modernissimo-film.js';
 import { addGround, portalDepthReset } from '../lib/interior.js';
@@ -469,6 +471,7 @@ export async function add(ctx) {
   broken.wall('redwall', [.36, -4.5], [.36, 5.5], NEED.redwall); broken.wall('redwall', [-.2, 5.5], [.36, 5.5], NEED.redwall);
   broken.post('lift', 1.75, 3.9, 1.15, NEED.lift); broken.post('column', 1.3, 2.2, .5, NEED.column);
   closed(geo, [[-2.9, -4.6], [.3, -4.6], [.3, 5.35], [-2.9, 5.35]].map(q => world(...q)));      // passers-by are never put down over the stair
+  addPit(geo, [[-2.9, -4.6], [-.2, -4.6], [-.2, 5.4], [-2.9, 5.4]].map(q => world(...q)));
   // warm light on the square at night
   const lamps = () => { if (!ctx.lights) return; for (const [u, w] of [[-1.4, -2], [-1.4, 3.5], [1.8, -3]]) { const [x, z] = world(u, w); ctx.lights.add({ x, y: 2.8, z, color: '#ffd9a0', intensity: 1.1, radius: 9, night: true }); } };
 
@@ -547,6 +550,22 @@ export async function add(ctx) {
     camera.far = far; camera.updateProjectionMatrix();
     ctx.placePlayer?.(...world(-1.6, 7.1), ctx.player.yaw);
   }
+  // whatever the player drives goes down the stair too, and on below stays where a person could stand
+  { const flights = new Geo(); flights.inBuilding = (x, z) => { const v = ctx.traffic?.driving.v; if (!v?.cinema) return false; const [a, b] = local(x, z); if (b > 5.6 && v.cy > -.1) return false; return !canStand(a, b, v.cy, Math.min(.4, v.hw * .6)); };   // (still on the square)
+    const under0 = geo.under, vfloor0 = geo.vfloor.bind(geo), below0 = ctx.below;
+    geo.under = v => {
+      if (v && v.x !== undefined && (v.cinema || v === ctx.traffic?.driving.v && !v.deep)) {
+        const [a, b] = local(v.x, v.z), hw = v.hw || .4;
+        if (!v.cinema && hw < 1.2 && a > -2.75 && a < -.45 && b > 5 && b < 5.6 + (v.hl || 1) + .5 && -(v.vx || 0) * SP + (v.vz || 0) * CP < -.3) { v.cinema = true; v.deep = true; v.cy = 0; const D = ctx.traffic.driving; v.seen = !!D.first; D.first = true; }   // too tight for a camera behind: from the saddle
+        if (v.cinema) { const y = floorAt(a, b, v.cy); if (y !== null) v.cy = y; if (v.wheelie < -.15) v.wheelie = -.15;   // no standing on the front wheel under a ceiling
+          if (b > 5.8 + (v.hl || 1) + .5 && v.cy > -.1) { v.cinema = v.deep = false; if (v === ctx.traffic?.driving.v) ctx.traffic.driving.first = v.seen; return null; } return flights; }
+      }
+      return under0?.(v) ?? null;
+    };
+    // (a point beyond a wall takes the level the vehicle is on: no cliff there)
+    geo.vfloor = (v, x, z) => { if (!v?.cinema) return vfloor0(v, x, z); let y = floorAt(...local(x, z), v.cy); if (y === null || y === undefined || Math.abs(y - v.cy) > 1.7) y = v.cy; return y + H0 - (geo.height?.(x, z) ?? 0); };
+    ctx.below = (x, z, yaw, v) => { if (!v?.cinema) return below0?.(x, z, yaw, v); if (ctx.driver || ctx.mode !== 'walk') return; [u, w] = local(x, z); y = v.cy; if (!canStand(u, w, y)) [u, w] = local(v.x, v.z); inside = true; far = camera.far; ctx.driver = driver; document.body.classList.add('in-cinema'); setLabel(''); if (w < -4) { const [x0, z0] = world(0, 0), [x1, z1] = world(1, 0); ctx.look?.(Math.atan2(-(x1 - x0), -(z1 - z0)), 0); } };
+  }
   ctx.modernissimo = { world, local, enter, leave, get state() { return { inside, u, w, y, seated: !!ctx.sit?.current, dark, open, audio: film.audio }; }, set: (a, b, c) => { u = a; w = b; y = c; }, canStand, floorAt };
 
   // Rain and snow (the weather layer comes after this one): the glazed canopy is a roof in the weather's roof map, so
@@ -578,12 +597,16 @@ export async function add(ctx) {
     }
     if (inside && ctx.driver !== driver && ctx.driver?.kind !== 'seat') { inside = false; closeBar(); document.body.classList.remove('in-cinema'); setLabel(''); camera.far = far; camera.updateProjectionMatrix(); }
     // (the map can be opened from inside: then the view is above the city again, and the walker waits below)
-    const under = inside && walking, d = Math.hypot(camera.position.x - PLACE[0], camera.position.z - PLACE[1]), near = under || d < 120;
+    // at the wheel: inside once the eye is below the paving
+    const ride = !!ctx.traffic?.driving.v?.cinema;
+    const under = inside && walking || ride && camera.position.y < H0 - (geo.height?.(camera.position.x, camera.position.z) ?? 0) - .15, d = Math.hypot(camera.position.x - PLACE[0], camera.position.z - PLACE[1]), near = under || d < 120;
     if (!under && camera.far !== far && inside) { camera.far = far; camera.updateProjectionMatrix(); }
+    // the handlebars and dashboard of whoever rides down are drawn with the rooms, after the city has been forgotten
+    if (ride) for (const c of scene.children) if (c.userData.cockpit && c.visible) c.traverse(o => { if (o.isMesh) o.renderOrder = 815; });
     canopy.visible = under || d < 450; mask.visible = !under && d < 120; reset.visible = near;
     reset.material.stencilFunc = under ? THREE.AlwaysStencilFunc : THREE.EqualStencilFunc;
-    stairG.visible = near; barG.visible = foyerG.visible = hallG.visible = loose.visible = under;
-    people.update(dt, under);
+    stairG.visible = near; barG.visible = foyerG.visible = hallG.visible = loose.visible = under || ride;
+    people.update(dt, under || ride);
     for (const m of bulbs) m.color.setScalar(.75 + .25 * ctx.uniforms.uNight.value);
     // the show: lights down, curtain aside, picture on
     if (ctx.driver?.kind === 'seat') setLabel('');

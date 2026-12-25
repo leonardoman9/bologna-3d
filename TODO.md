@@ -357,7 +357,7 @@ Quando farlo: a nessun agente al lavoro sugli stessi file; un passo alla volta, 
 - [~] Furgoni: il portellone posteriore gira come una ruota.
 - [~] Ruote perse: moto e auto continuano come se niente fosse (devono tirare e andare male); le ruote per terra continuano a girare.
 - [ ] Paleotti: muro lato Piazza Verdi che sfarfalla; manca il pavimento del piano di sopra; da rifare da foto (ingresso con casotto di guardia, corte tipo chiostro, scala, aule studio al primo piano).
-- [~] Braccia in prima persona diventate minuscole e in basso dopo un po' di gioco.
+- [ ] Braccia in prima persona: per i pugni diventano piccole / non si vedono dopo moto o mappa (utente su Chrome; non riprodotto in Chrome/Firefox di test: serve una schermata).
 - [ ] Persone picchiate: cadono gli oggetti che hanno addosso o in mano e poi cercano di raccoglierli.
 - [ ] Audio scooter: si taglia dopo un po'; motore al minimo diverso da quello in accelerazione.
 - [~] Bici: nel suono si sente una persona che canta.
@@ -366,9 +366,9 @@ Quando farlo: a nessun agente al lavoro sugli stessi file; un passo alla volta, 
 - [ ] La Torinese (Piazza Maggiore): sta in mezzo al passaggio dei mezzi pubblici.
 - [~] Minimappa: mostrare le icone dei luoghi (senza scritte).
 - [~] Sottopassi della stazione: con qualsiasi mezzo abbastanza stretto si scende e si risale (lib/binari-drive.js, layers/binari.js, lib/driving.js).
-- [ ] Modernissimo: la scala è come due piani sovrapposti (i pedoni ci "volano" sopra, i mezzi non scendono); dentro la gente è immobile e immortale. Vale per ogni luogo: niente persone smorte e immortali.
+- [~] Modernissimo: nessuno cammina più sul vuoto della scala (lib/pits.js, anche in stazione), i mezzi scendono, la gente dentro si muove ed è colpibile.
 - [ ] Torre degli Asinelli: glitch grafici all’ingresso e, salendo, tutto trasparente.
-- [ ] Persona presa con G: si vedono due corpi, uno vicino e uno lontano (25/12: non riprodotto, serve una schermata).
+- [x] Persona presa con G: due corpi (25/12: per l'utente è risolto, col corpo unico).
 - [~] Il corpo del personaggio è diverso da quello che tira pugni e calci.
 - [~] Entrando in auto compare una figura al posto di guida, brutta da vedere.
 - [x] Auto che esplodendo diventa «infinita» (`lib/vehicle-fx.js`).
