@@ -540,11 +540,12 @@ export async function add(ctx) {
           else { tgt[K.pitch] += .6 * k; tgt[K.nod] += .35 * k; tgt[K.twist] += .3 * side * k; tgt[K.aRp] += .5 * k; tgt[K.aLp] += .5 * k; tgt[K.aRe] += .9 * k; tgt[K.aLe] += .9 * k; }      // doubled over, arms to the body
           if (f > .5) { const x = p.x + p.kx * dt * 1.5, z = p.z + p.kz * dt * 1.5; if (!geo.free || geo.free(x, z, .22)) { p.x = x; p.z = z; } } }
         if (p.roll) tgt[K.side] = 0; const k = Math.min(1, dt * p.blend * (d > 45 ? 4 : 1)), q = p.pose; for (let j = 0; j < 30; j++) q[j] += (tgt[j] - q[j]) * k; if (p.roll) q[K.side] = p.roll; else if (q[K.side] > 3) q[K.side] = 0; }
+      if (p.prop === 'dog' && d < 90) props.release(p, dt);
       if (p.prop === 'dog' && d < 90) { p.dogDistance = d; p.dogVisible = see; dogOwners.push(p); }
       if (!see || d > FAR + 25) continue; drawn++;
       if (geo.floor && !p.held && (d < 40 || p.fl === undefined || ((frame + p.id) & 7) === 0)) rise(p, d < 40 ? dt : dt * 8); r[ROW.floor] = p.fl || 0; r[0] = p.x - ox; r[1] = p.y + (p.fl || 0); r[2] = p.z - oz; r[3] = p.yaw; r[4] = p.phase; r[5] = p.walkA; r[6] = p.C || .6; r[10] = p.run || 0; r[11] = Math.min(p.fade, high ? 1 : smooth(FAR + 6, FAR - 14, d)); if (geo.height && (p.held || ((frame + p.id) & 7) === 0)) ground(p);
       const lod = d < n0 && near < 14 ? (near++, 0) : d < n1 && mid < 48 ? (mid++, 1) : 2; view.draw(p.id, p.outfit, lod, sun && d < 55); if (p.prop && p.prop !== 'dog') props.put(p, d, dt); }
-    dogOwners.sort(nearestDog); for (const p of dogOwners) props.put(p, p.dogDistance, dt, p.dogVisible);
+    props.flee(dt); dogOwners.sort(nearestDog); for (const p of dogOwners) props.put(p, p.dogDistance, dt, p.dogVisible);
     spill.update(dt); for (const it of spill.items) if (it.age > 90) { spill.remove(it); break; }
     view.end(true); props.end();
   }

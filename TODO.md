@@ -8,6 +8,8 @@ Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/b
 
 - [~] Corretto lo spawn naturale dei cani (`lib/people-look.js`): la probabilità diurna era quasi interamente occupata dai passeggini. Test in Chrome senza spawn forzati: da 0 a 9 cani all’avvio, 10 a Piazza Maggiore (8 entro 90 m), nessun errore nuovo.
 
+- [~] Se il padrone muore o rimane a terra per 0,4 s, lascia la presa; il cane fugge trascinando il guinzaglio, evita gli ostacoli e viene riciclato lontano. Test Chrome in Piazza Maggiore: padrone morto e padrone abbattuto, cani liberi in corsa a 25,6 m e 18 m dalla partenza, nessun errore nuovo; prova isolata del rilascio, animazione Run e riciclo superata. File: `layers/people.js`, `lib/{people-props,people-dogs,leash}.js`.
+
 ## Correzioni del 25/12 (pomeriggio)
 - [x] **Muri trasparenti dopo un razzo** (via San Vitale): una tenda o un tubo colpito faceva cadere l'intero blocco di portici (`lib/falling.js`, `layers/signs.js`).
 - [x] **Arco del torresotto bazookato**: compare un muro bianco che si attraversa (`lib/breach-wall.js`).
