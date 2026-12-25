@@ -89,3 +89,6 @@ cars/tipper-dump-truck.glb: https://vinish-characters.pages.dev/premium-work-veh
 people/Male_Adult_04-fists.glb: the arms of the same Microsoft Rocketbox avatar Male_Adult_04 (MIT) with the fingers closed by its finger bones (tools/bake-people.py --fists); the player's hands in a fight.
 
 weapons/bazooka.glb: "Bazooka" by CreativeTrio, CC0 1.0 (public domain), from https://poly.pizza/m/eJNzLpBsEt. File unchanged; in the game it is scaled, turned and its warhead split off to be the rocket.
+
+Slide animation (lib/slide-data.js): Slide_Start, Slide_Loop, Slide_Exit from Quaternius, "Universal Animation Library 2" [Standard], CC0 1.0 (public domain), https://quaternius.itch.io/universal-animation-library-2
+Changed: reduced to the thirteen body points of the game with its own bone lengths (tools/bake-slide.mjs). The source GLB is not in the repository.

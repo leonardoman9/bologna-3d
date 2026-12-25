@@ -1,5 +1,6 @@
 import { walkStep } from '../lib/treads.js';
 import { planClimb, stepClimb, surface } from '../lib/parkour.js';
+import * as Slide from '../lib/slide.js';
 import * as THREE from 'three';
 import { MapCamera } from '../lib/map-camera.js';
 import { createFpFight } from '../lib/fp-fight.js';
@@ -36,7 +37,7 @@ export async function add(ctx) {
   const menu = document.createElement('div'); menu.id = 'menu'; menu.hidden = true;
   const COMMANDS = touch
     ? `<p><b>Cammina</b> Il pollice sinistro ti muove, il destro gira lo sguardo.</p><p><b>Mappa</b> Apri la mappa con il tasto Mappa: un dito la muove, due dita zoom e rotazione. Tocca un punto e scegli Walk here.</p><p><b>Armi</b> Il pulsante in basso cambia fra le mani e il bazooka; con il bazooka tocca Fuoco.</p><p><b>Lotta</b> Tocca Punch; toccalo di seguito per la combinazione (diretto, diretto, gancio, montante, calcio).</p><p><b>Prendere e lanciare</b> Guarda una persona caduta o un oggetto e tocca Prendi; tocca Lascia per posarlo o Lancia per scagliarlo.</p>`
-    : `<p><b>Cammina</b> <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> per camminare; tieni <kbd>Shift</kbd> (o attiva <kbd>Caps Lock</kbd>) per correre, <kbd>Ctrl</kbd> o <kbd>⌘</kbd> per andare piano, <kbd>Space</kbd> per saltare (davanti a un’auto, un muro o un ostacolo alto ci si aggrappa e ci si sale sopra), <kbd>C</kbd> per accovacciarsi. Clicca la vista e il mouse gira lo sguardo; <kbd>Esc</kbd> apre questo menu.</p><p><b>Armi</b> La <kbd>rotellina</kbd> cambia fra le mani e il bazooka (munizioni infinite); con il bazooka in spalla clic o <kbd>Q</kbd> spara. Si sceglie anche dallo zaino (<kbd>I</kbd>).</p><p><b>Veicoli</b> <kbd>Z</kbd> apre l'elenco dei veicoli da far comparire davanti a te.</p><p><b>Mappa</b> <kbd>M</kbd> apre la mappa dall'alto: trascina per muoverti, tasto destro per ruotare, rotella per lo zoom (anche <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd>). Clicca un punto e scegli <b>Walk here</b> (o <kbd>Enter</kbd>) per andare lì a piedi; <kbd>M</kbd> di nuovo per chiuderla.</p><p><b>Guida</b> <kbd>E</kbd> accanto a un veicolo lento o parcheggiato per salire, <kbd>E</kbd> per scendere. <kbd>Space</kbd> è il freno a mano, <kbd>V</kbd> cambia visuale, <kbd>H</kbd> è il clacson, <kbd>R</kbd> ti rimette in strada.</p><p><b>Acrobazie</b> In bici (non elettrica) o in moto tieni <kbd>Q</kbd> per impennare (in moto con <kbd>W</kbd>): dosa il tasto per restare in equilibrio, <kbd>Space</kbd> o <kbd>S</kbd> rimettono giù la ruota; se esageri ti ribalti. In bici <kbd>C</kbd> fa il salto (tienilo un attimo per saltare più in alto): atterra con il manubrio dritto.</p><p><b>Bus e tram</b> A una fermata <kbd>E</kbd> sale come passeggero e <kbd>E</kbd> scende. Vicino a un bus o tram <kbd>T</kbd> prende il volante e <kbd>E</kbd> scende: <kbd>W</kbd>/<kbd>S</kbd> guida, <kbd>Space</kbd> freno a mano, <kbd>V</kbd> visuale, <kbd>H</kbd> clacson, <kbd>R</kbd> torna in linea.</p><p><b>Lotta</b> <kbd>Q</kbd> o clic: pugno. Premi di seguito per la combinazione: diretto sinistro, diretto destro, gancio, montante, calcio. Guarda in basso per colpire chi è a terra.</p><p><b>Prendere e lanciare</b> Guarda una persona caduta o un oggetto a terra e premi <kbd>E</kbd> per sollevarlo (<kbd>G</kbd> per sedie, tavolini e altro ancora in piedi, se <kbd>E</kbd> serve ad altro). <kbd>E</kbd> lo posa, un clic o <kbd>Q</kbd> lo lancia. Le cose pesanti rallentano o si trascinano.</p><p><b>Zaino e tabaccherie</b> <kbd>I</kbd> apre lo zaino; vicino a una tabaccheria <kbd>E</kbd> entra e compra.</p><p><b>Telefono</b> <kbd>P</kbd> apre il telefono: <b>Moviti</b> per fermate, orari e percorsi di bus e tram, <b>RideBolo</b> per le bici condivise.</p><p><b>Bici RideBolo</b> Vicino a una stazione o a una e-bike parcheggiata in giro <kbd>E</kbd> prende una bici; pedala con <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> e lasciala con <kbd>E</kbd> vicino a una stazione per restituirla e ricaricarla (altrove resta dove l'hai lasciata, con la batteria che le rimane).</p><p><b>Mappa grande</b> Tasto destro sulla mappa per fissare una destinazione.</p>`;
+    : `<p><b>Cammina</b> <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> per camminare; tieni <kbd>Shift</kbd> (o attiva <kbd>Caps Lock</kbd>) per correre, <kbd>Ctrl</kbd> o <kbd>⌘</kbd> per andare piano, <kbd>Space</kbd> per saltare (davanti a un’auto, un muro o un ostacolo alto ci si aggrappa e ci si sale sopra), <kbd>C</kbd> per accovacciarsi (mentre corri fa una scivolata, in volo raccoglie le gambe senza perdere lo slancio). Clicca la vista e il mouse gira lo sguardo; <kbd>Esc</kbd> apre questo menu.</p><p><b>Armi</b> La <kbd>rotellina</kbd> cambia fra le mani e il bazooka (munizioni infinite); con il bazooka in spalla clic o <kbd>Q</kbd> spara. Si sceglie anche dallo zaino (<kbd>I</kbd>).</p><p><b>Veicoli</b> <kbd>Z</kbd> apre l'elenco dei veicoli da far comparire davanti a te.</p><p><b>Mappa</b> <kbd>M</kbd> apre la mappa dall'alto: trascina per muoverti, tasto destro per ruotare, rotella per lo zoom (anche <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd>). Clicca un punto e scegli <b>Walk here</b> (o <kbd>Enter</kbd>) per andare lì a piedi; <kbd>M</kbd> di nuovo per chiuderla.</p><p><b>Guida</b> <kbd>E</kbd> accanto a un veicolo lento o parcheggiato per salire, <kbd>E</kbd> per scendere. <kbd>Space</kbd> è il freno a mano, <kbd>V</kbd> cambia visuale, <kbd>H</kbd> è il clacson, <kbd>R</kbd> ti rimette in strada.</p><p><b>Acrobazie</b> In bici (non elettrica) o in moto tieni <kbd>Q</kbd> per impennare (in moto con <kbd>W</kbd>): dosa il tasto per restare in equilibrio, <kbd>Space</kbd> o <kbd>S</kbd> rimettono giù la ruota; se esageri ti ribalti. In bici <kbd>C</kbd> fa il salto (tienilo un attimo per saltare più in alto): atterra con il manubrio dritto.</p><p><b>Bus e tram</b> A una fermata <kbd>E</kbd> sale come passeggero e <kbd>E</kbd> scende. Vicino a un bus o tram <kbd>T</kbd> prende il volante e <kbd>E</kbd> scende: <kbd>W</kbd>/<kbd>S</kbd> guida, <kbd>Space</kbd> freno a mano, <kbd>V</kbd> visuale, <kbd>H</kbd> clacson, <kbd>R</kbd> torna in linea.</p><p><b>Lotta</b> <kbd>Q</kbd> o clic: pugno. Premi di seguito per la combinazione: diretto sinistro, diretto destro, gancio, montante, calcio. Guarda in basso per colpire chi è a terra.</p><p><b>Prendere e lanciare</b> Guarda una persona caduta o un oggetto a terra e premi <kbd>E</kbd> per sollevarlo (<kbd>G</kbd> per sedie, tavolini e altro ancora in piedi, se <kbd>E</kbd> serve ad altro). <kbd>E</kbd> lo posa, un clic o <kbd>Q</kbd> lo lancia. Le cose pesanti rallentano o si trascinano.</p><p><b>Zaino e tabaccherie</b> <kbd>I</kbd> apre lo zaino; vicino a una tabaccheria <kbd>E</kbd> entra e compra.</p><p><b>Telefono</b> <kbd>P</kbd> apre il telefono: <b>Moviti</b> per fermate, orari e percorsi di bus e tram, <b>RideBolo</b> per le bici condivise.</p><p><b>Bici RideBolo</b> Vicino a una stazione o a una e-bike parcheggiata in giro <kbd>E</kbd> prende una bici; pedala con <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> e lasciala con <kbd>E</kbd> vicino a una stazione per restituirla e ricaricarla (altrove resta dove l'hai lasciata, con la batteria che le rimane).</p><p><b>Mappa grande</b> Tasto destro sulla mappa per fissare una destinazione.</p>`;
   menu.innerHTML = `
   <section id="menu-panel" role="dialog" aria-modal="true" aria-labelledby="menu-title">
     <header><h2 id="menu-title">Bologna in 3D</h2><button id="menu-x" aria-label="Chiudi">×</button></header>
@@ -234,7 +235,7 @@ export async function add(ctx) {
     if (!ctx.people?.spawn) return;
     const faceYaw = photo.aim;                                                  // towards what one was looking at: that is what is being photographed
     standIn = ctx.people.spawn({ x: photo.px, z: photo.pz, yaw: faceYaw, seed: .42, me: true });
-    if (standIn) { standIn.setPose?.(ctx.player.duck > .3 ? 'crouch' : ctx.carry?.holding ? 'stand' : 'shoot'); try { standIn.face?.(faceYaw); } catch {} }
+    if (standIn) { standIn.setPose?.(ctx.player.duck > .3 ? 'crouch' : ctx.carry?.holding ? 'stand' : 'shoot'); try { standIn.face?.(faceYaw); } catch {} if (ctx.player.duck > .3 && ctx.player.lift > 0) standIn.set?.(photo.px, photo.pz, faceYaw, ctx.player.lift); }
   }
   function setPhotoMode(m) {
     if (!photo) return; const mode = m === 'ext' ? 'ext' : 'fp'; if (photo.mode === mode) return; photo.mode = mode;
@@ -269,7 +270,9 @@ export async function add(ctx) {
     const p = photo;
     if (p.mode === 'fp') { camera.position.copy(p.fpPos); camera.quaternion.copy(p.fpQuat); if (p.lookYaw || p.lookPitch) { pq1.setFromEuler(peul.set(p.lookPitch, p.lookYaw, 0, 'YXZ')); camera.quaternion.multiply(pq1); } }
     else { const ce = Math.cos(p.el), se = Math.sin(p.el), sy = Math.sin(p.yaw), cy = Math.cos(p.yaw); camera.position.set(p.px + sy * ce * p.dist, p.anchorY + se * p.dist + .15, p.pz + cy * ce * p.dist); camera.rotation.order = 'YXZ'; camera.lookAt(p.px, p.anchorY + .15, p.pz); }
-    if (p.mode === 'ext' && !ctx.carry?.holding) inHand.follow(ctx, standIn?.person); else inHand.hide();
+    const sliding = slide && slide.k > .5 && standIn?.person;      // caught mid-slide: the figure is in the pose of the clip
+    if (p.mode === 'ext' && sliding) ctx.people.figure?.(standIn.person, Slide.worldPoints(slide, p.px, p.pz, figurePts));
+    if (p.mode === 'ext' && !ctx.carry?.holding && !sliding) inHand.follow(ctx, standIn?.person); else inHand.hide();
     if (Math.abs(camera.fov - p.fov) > .01) { camera.fov = p.fov; camera.updateProjectionMatrix(); }
   }
   function savePhoto() {
@@ -451,10 +454,10 @@ export async function add(ctx) {
     if (ctx.mode === 'walk' && (playing() || phoneLook) && /^(Key[WASDFMEQT]|Shift|Digit|Space|Quote|Slash)/.test(e.code)) e.preventDefault();   // no browser shortcuts while playing
     if (!e.repeat) { if (e.code === 'KeyK') { togglePhoto(); return; } if (e.code === 'KeyM') { toggleMap(); return; }
       if (e.code === 'Space' && ctx.mode === 'walk' && (phoneLook || e.target.tagName !== 'BUTTON') && (lift === 0 || perched && !rise) && !ctx.driver?.seated && !vault) {
-        if (crouched) crouched = false;                        // first stand up
+        if (crouched) standUp();                               // first stand up
         else { if (!ctx.driver && !ctx.carry?.noRun) vault = planClimb(ctx, x, z, yaw, lift); if (!vault) takeoff = lift, rise = 4.9 * (ctx.high?.jump ?? 1) * (ctx.carry?.jump ?? 1); } }
-      if (e.code === 'KeyC' && afoot() && !acts.some(a => a.key === 'c')) { crouched = !crouched; return; }
-      if (e.code.startsWith('Shift') && crouched && afoot()) crouched = false;      // break into a run straight from a crouch
+      if (e.code === 'KeyC' && afoot() && !acts.some(a => a.key === 'c')) { crouchKey(); return; }
+      if (e.code.startsWith('Shift') && crouched && afoot()) standUp();      // break into a run straight from a crouch
       if (ctx.carry?.key(e.code)) { e.preventDefault(); return; }      // something in one's hands, or looked at to be picked up
       if (!ctx.driver) { const hit = acts.find(a => String(a.key || 'e').toLowerCase() === e.code.replace(/^Key/, '').toLowerCase()); if (hit) { hit.run(); e.preventDefault(); return; } }
       if (e.code === 'KeyQ' && afoot()) { punch(); return; }
@@ -490,7 +493,7 @@ export async function add(ctx) {
   }
   const input = { x: 0, y: 0, run: false, brake: false, yaw: 0, pitch: 0 };
   // Things you can do here with E: each entry of ctx.actions is a function returning { label, dist, run } or null
-  let acts = [], actT = 0; ctx.placePlayer = (a, b, y = yaw) => { x = a; z = b; yaw = y; lift = rise = 0; perched = false; vault = null; ctx.focus.set(x, 0, z); }; ctx.look = (y, p) => { yaw = y; if (p !== undefined) pitch = p; };
+  let acts = [], actT = 0; ctx.placePlayer = (a, b, y = yaw) => { x = a; z = b; yaw = y; lift = rise = 0; perched = false; vault = null; slide = momentum = null; ctx.player.slide = null; ctx.focus.set(x, 0, z); }; ctx.look = (y, p) => { yaw = y; if (p !== undefined) pitch = p; };
   const findAction = dt => { if ((actT += dt) < .12) return; actT = 0; const by = {}, later = []; if (ctx.mode === 'walk') for (const f of ctx.actions) { const a = f(); if (!a) continue; if (a.alt) { later.push(a); continue; } const k = String(a.key || 'e').toLowerCase(); if (!by[k] || a.dist < by[k].dist) by[k] = a; }
     for (const a of later) { if (!by.e && !ctx.driver) by.e = a; else by[a.alt] = { ...a, key: a.alt }; }      // `alt`: gives way on E to anything else there, and takes another key
     acts = Object.values(by).sort((a, b) => a.dist - b.dist); const el = $('#act'); el.hidden = !acts.length; if (acts.length) el.innerHTML = acts.map((a, i) => `<button data-i="${i}"><b>${String(a.key || 'E').toUpperCase()}</b> ${a.label}</button>`).join(''); };
@@ -498,6 +501,24 @@ export async function add(ctx) {
   const on = (...c) => c.some(k => keys.has(k)) ? 1 : 0; let bob = 0;
   const dot = $('#dot');
   let crouched = false, duck = 0, vault = null, perched = false, takeoff = 0;      // takeoff: the height the jump left from      // perched: standing on top of something
+  // C: in the air the legs are drawn up and one flies on as one was going; at a run it is a slide; otherwise a crouch.
+  // vel: the way one moved in the last frame (m/s), pace: the speed asked for by the keys, before slopes
+  let slide = null, momentum = null, pace = 0; const vel = { x: 0, z: 0 }, figurePts = new Float32Array(39);
+  const airborne = () => !vault && (rise !== 0 || !perched && lift > 0);
+  function standUp() { crouched = false; slide = momentum = null; ctx.player.slide = null; }
+  function crouchKey() {
+    if (crouched) return standUp();
+    crouched = true;
+    const v = Math.hypot(vel.x, vel.z), going = ctx.player.speed || 0;
+    if (airborne()) { if (v > 1 && going > 1) momentum = { x: vel.x, z: vel.z }; }
+    else if (!vault && pace >= Slide.RUNNING && going > 5 && v > 1 && !ctx.carry?.noRun && !ctx.driver?.deck) slide = Slide.startSlide(vel.x / v, vel.z / v, Math.max(v, Math.min(going, pace)));
+  }
+  // moves the slide's pose on, for the body and the eyes (lib/slide.js)
+  function animateSlide(dt) {
+    if (slide && !Slide.animate(slide, dt)) slide = null;
+    ctx.player.slide = slide;
+  }
+  const tilt = () => { if (slide) { camera.rotation.x -= .09 * slide.k; camera.rotation.z += .075 * slide.k; } };
   return dt => {
     // no aiming dot aboard anything, driven or ridden
     const noDot = !(ctx.mode === 'walk' && playing() && (!ctx.driver || ctx.driver.kind === 'walk' && !ctx.driver.seated)); if (dot.hidden !== noDot) dot.hidden = noDot;
@@ -506,33 +527,55 @@ export async function add(ctx) {
     const sx = on('KeyD', 'ArrowRight') - on('KeyA', 'ArrowLeft') + joy.x, sz = on('KeyS', 'ArrowDown') - on('KeyW', 'ArrowUp') + joy.y;
     const P = ctx.player; input.x = Math.max(-1, Math.min(1, sx)); input.y = Math.max(-1, Math.min(1, -sz)); input.run = !!run; input.brake = !!on('Space'); input.yaw = yaw; input.pitch = pitch;
     findAction(dt); animatePunch(dt);
-    if (!afoot()) { crouched = false; vault = null; if (perched) { perched = false; lift = 0; } }
-    duck += ((crouched ? .68 : 0) - duck) * Math.min(1, dt * 10); if (duck < .002) duck = 0; ctx.player.duck = duck;
+    if (!afoot()) { standUp(); vault = null; if (perched) { perched = false; lift = 0; } }
+    duck += ((Slide.moving(slide) ? .98 : crouched ? .68 : 0) - duck) * Math.min(1, dt * 10); if (duck < .002) duck = 0; ctx.player.duck = duck;
     if (ctx.mode !== 'fly' && ctx.driver) {  // someone else moves the player (car, bus, tram) and may place the camera
       if (soft && mouse) turn(edge(mouse[0], innerWidth) * 2.2 * dt, edge(mouse[1], innerHeight) * 1.1 * dt, 1);
       // rooms that walk you on their own floors (driver.kind 'walk') run and jump exactly as the street does
       const indoors = ctx.driver.kind === 'walk';
-      if (indoors) { const running = (!!run || keys.has('ShiftLeft') || keys.has('ShiftRight')) && !ctx.carry?.noRun; input.run = running; input.speed = (crouched ? 2.2 : slowKey ? 1.8 : running ? 9.5 : 5.2) * (ctx.high?.pace ?? 1) * (ctx.carry?.pace ?? 1);
+      if (indoors) { const running = (!!run || keys.has('ShiftLeft') || keys.has('ShiftRight')) && !ctx.carry?.noRun, air = rise !== 0 || lift > 0; input.run = running; input.speed = (crouched && !air ? 2.2 : slowKey ? 1.8 : running ? 9.5 : 5.2) * (ctx.high?.pace ?? 1) * (ctx.carry?.pace ?? 1);
+        pace = sx || sz ? input.speed : 0;
+        if (!air) momentum = null;
+        // sliding, or flying on tucked: the room's own driver is told to go that way, at that speed
+        const on = Slide.moving(slide) ? { x: slide.ux * slide.v, z: slide.uz * slide.v } : momentum;
+        if (on) { const s = Math.sin(yaw), c = Math.cos(yaw), v = Math.hypot(on.x, on.z) || 1; input.x = (on.x * c - on.z * s) / v; input.y = -(on.x * s + on.z * c) / v; input.speed = v; }
+        { const l = Math.max(1, Math.hypot(input.x, input.y)), s = Math.sin(input.yaw), c = Math.cos(input.yaw), v = input.speed / l; vel.x = (input.x * c - input.y * s) * v; vel.z = (-input.y * c - input.x * s) * v; }
         if (rise || lift) { lift += rise * dt; rise -= 12.5 * dt; if (lift <= 0 || ctx.driver.seated) lift = rise = 0; if (lift > (ctx.driver.ceil ?? Infinity)) { lift = ctx.driver.ceil; rise = Math.min(rise, 0); } } }
       else lift = rise = 0;
-      ctx.driver.update(dt, input); if (indoors) fight.sway(camera); if (indoors && (lift || duck) && ctx.driver) { camera.position.y += lift - duck; P.lift = lift; }
+      ctx.driver.update(dt, input);
+      if (indoors && Slide.moving(slide)) { Slide.blocked(slide, (P.speed || 0) * dt, slide.v * dt, dt); Slide.slow(slide, dt); }
+      if (indoors) { animateSlide(dt); tilt(); fight.sway(camera); } else standUp();
+      if (indoors && (lift || duck) && ctx.driver) { camera.position.y += lift - duck; P.lift = lift; }
       x = P.x; z = P.z; ctx.focus.set(x, 0, z); nearPlane(ctx.driver?.near ?? .2); return;
     }
     if (ctx.mode === 'walk') {
       const x0 = x, z0 = z;
       if (soft && mouse) turn(edge(mouse[0], innerWidth) * 2.2 * dt, edge(mouse[1], innerHeight) * 1.1 * dt, 1);
-      const l = Math.max(1, Math.hypot(sx, sz)), s = Math.sin(yaw), c = Math.cos(yaw); const running = (!!run || keys.has('ShiftLeft') || keys.has('ShiftRight')) && !ctx.carry?.noRun; let sp = (crouched ? 2.2 : slowKey ? 1.8 : running ? 9.5 : 5.2) * (ctx.high?.pace ?? 1) * (ctx.carry?.pace ?? 1) * dt / l;
-      if (T && (sx || sz)) { const ux = (sx * c + sz * s) / l, uz = (sz * c - sx * s) / l, up = ((H(x + ux * 2, z + uz * 2) + (geo.floor?.(x + ux * 2, z + uz * 2) || 0)) - (H(x, z) + (geo.floor?.(x,z) || 0))) / 2; sp /= 1 + (up > 0 ? 1.8 * up : -.35 * Math.max(-.4, up) * .5); }      // climbing is slower
-      if (!vault && (sx || sz)) { const mx = (sx * c + sz * s) * sp, mz = (sz * c - sx * s) * sp, go = ctx.tiles.ready(x + mx * 20, z + mz * 20), open = (a, b) => surface(ctx, a, b, lift, [], .55) <= lift + .55, [mx1, mz1] = !go ? [x, z] : !perched ? geo.move(x, z, mx, mz, R) : open(x + mx, z + mz) ? [x + mx, z + mz] : open(x + mx, z) ? [x + mx, z] : open(x, z + mz) ? [x, z + mz] : [x, z], [nx, nz] = perched ? [mx1, mz1] : walkStep(geo, P, x, z, mx1, mz1, lift); bob += Math.hypot(nx - x, nz - z) * 2.1; x = clampX(nx); z = clampZ(nz); }
+      const l = Math.max(1, Math.hypot(sx, sz)), s = Math.sin(yaw), c = Math.cos(yaw), air = airborne(); const running = (!!run || keys.has('ShiftLeft') || keys.has('ShiftRight')) && !ctx.carry?.noRun; const want = (crouched && !air ? 2.2 : slowKey ? 1.8 : running ? 9.5 : 5.2) * (ctx.high?.pace ?? 1) * (ctx.carry?.pace ?? 1); let sp = want * dt / l;
+      pace = sx || sz ? want : 0;
+      const up = (ux, uz) => T ? ((H(x + ux * 2, z + uz * 2) + (geo.floor?.(x + ux * 2, z + uz * 2) || 0)) - (H(x, z) + (geo.floor?.(x,z) || 0))) / 2 : 0;
+      if (sx || sz) { const u = up((sx * c + sz * s) / l, (sz * c - sx * s) / l); sp /= 1 + (u > 0 ? 1.8 * u : -.35 * Math.max(-.4, u) * .5); }      // climbing is slower
+      let mx = 0, mz = 0;
+      if (!vault) {
+        if (Slide.moving(slide)) { mx = slide.ux * slide.v * dt; mz = slide.uz * slide.v * dt; }
+        else if (momentum) { mx = momentum.x * dt; mz = momentum.z * dt; }      // tucked in the air: on as one was going
+        else if (sx || sz) { mx = (sx * c + sz * s) * sp; mz = (sz * c - sx * s) * sp; }
+        if (dt) { vel.x = mx / dt; vel.z = mz / dt; }
+      }
+      if (mx || mz) { const go = ctx.tiles.ready(x + mx * 20, z + mz * 20), open = (a, b) => surface(ctx, a, b, lift, [], .55) <= lift + .55, [mx1, mz1] = !go ? [x, z] : !perched ? geo.move(x, z, mx, mz, R) : open(x + mx, z + mz) ? [x + mx, z + mz] : open(x + mx, z) ? [x + mx, z] : open(x, z + mz) ? [x, z + mz] : [x, z], [nx, nz] = perched ? [mx1, mz1] : walkStep(geo, P, x, z, mx1, mz1, lift); if (!slide) bob += Math.hypot(nx - x, nz - z) * 2.1; x = clampX(nx); z = clampZ(nz); }
+      if (Slide.moving(slide)) { Slide.blocked(slide, Math.hypot(x - x0, z - z0), Math.hypot(mx, mz), dt); Slide.slow(slide, dt, up(slide.ux, slide.uz)); }
       if (vault) { const at = stepClimb(vault, dt); x = clampX(at.x); z = clampZ(at.z); lift = at.lift; rise = 0; if (at.done) { lift = vault.top; vault = null; perched = true; } }
       else if (perched) {                                    // on top of something: stand on it, fall when past its edge
         const under = surface(ctx, x, z, lift, [], .55), floor_ = under <= lift + .55 ? under : 0;
         lift += rise * dt; rise -= 12.5 * dt; if (lift <= floor_) { lift = floor_; rise = 0; } if (lift <= 0) { lift = rise = 0; perched = false; } }
       else if (rise || lift) { lift += rise * dt; rise -= 12.5 * dt; if (lift <= 0) lift = rise = 0; }
       // jumped from further off: whatever one reaches while still in the air is caught hold of, within the same 3 m
-      if (!vault && rise && lift > 0 && !ctx.driver && !ctx.carry?.noRun) { const p = planClimb(ctx, x, z, yaw, lift); if (p && p.top - takeoff <= 3) { vault = p; rise = 0; } }
+      if (!vault && rise && lift > 0 && !ctx.driver && !ctx.carry?.noRun) { const p = planClimb(ctx, x, z, yaw, lift); if (p && p.top - takeoff <= 3) { vault = p; rise = 0; momentum = null; } }
+      if (!airborne()) momentum = null;
+      else if (Slide.moving(slide)) { momentum = { x: slide.ux * slide.v, z: slide.uz * slide.v }; slide = null; }      // slid off an edge
+      animateSlide(dt);
       const floor = geo.floor?.(x,z) ?? 0; P.x = x; P.z = z; P.yaw = yaw; P.floor = floor; P.lift = lift; P.perched = perched || !!vault; P.speed = dt ? Math.hypot(x - x0, z - z0) / dt : 0;
-      camera.position.set(x, floor + EYE - duck + lift + (lift ? 0 : Math.sin(bob) * .025), z); camera.rotation.set(pitch - (vault ? Math.sin(Math.PI * vault.t) * .28 : 0), yaw, vault ? Math.sin(Math.PI * vault.t) * .06 : 0, 'YXZ'); fight.sway(camera); ctx.focus.set(x, 0, z); nearPlane(.2);
+      camera.position.set(x, floor + EYE - duck + lift + (lift || slide ? 0 : Math.sin(bob) * .025), z); camera.rotation.set(pitch - (vault ? Math.sin(Math.PI * vault.t) * .28 : 0), yaw, vault ? Math.sin(Math.PI * vault.t) * .06 : 0, 'YXZ'); tilt(); fight.sway(camera); ctx.focus.set(x, 0, z); nearPlane(.2);
     } else {
       // lib/map-camera.js eases everything over time; the ground level under the view must change before it, never after
       { const sp = Math.max(25, camera.position.y) * ((run || keys.has('ShiftLeft') || keys.has('ShiftRight')) ? 2 : .9), c = Math.cos(map.th), s = Math.sin(map.th); map.push((sx * c + sz * s) * sp, (sz * c - sx * s) * sp); }
