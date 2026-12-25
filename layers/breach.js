@@ -11,7 +11,7 @@ import { Pieces } from '../lib/debris-pieces.js';
 import { facadeMaterial } from '../lib/facade.js';
 import { inPoly } from '../lib/geo.js';
 import { Wall, damagedMaterial, brickColour, THICK } from '../lib/breach-wall.js';
-import { insideMaterial, buildRoom, furnish, furniture, depthAt } from '../lib/breach-room.js';
+import { insideMaterial, buildRoom, furnish, furniture, depthAt, roomKind } from '../lib/breach-room.js';
 import { nearRoom } from '../lib/openings.js';
 import { damageVehicle } from '../lib/vehicle-damage.js';
 import { WALLS as PAINTED } from './graffiti.js';
@@ -92,7 +92,10 @@ export async function add(ctx) {
     const gaps = r.gaps, m = r.room; r.walls.forEach(remove); r.walls = [];
     for (const w of r.covered) { originals.get(w).gaps.set(r, gaps); split(w); }
     if (!m) return; const add = (u0, w0, u1, w1) => r.walls.push(segment([r.px(u0, w0), r.pz(u0, w0)], [r.px(u1, w1), r.pz(u1, w1)], 0, null));
-    add(m.u0, THICK, m.u0, m.D); add(m.u1, THICK, m.u1, m.D); add(m.u0, m.D, m.u1, m.D);
+    add(m.u0, THICK, m.u0, m.D); add(m.u1, THICK, m.u1, m.D);
+    // the rooms beyond (deeper): each far wall is whole until a rocket opens it
+    const back = (D, door) => { if (!door) return add(m.u0, D, m.u1, D); add(m.u0, D, door[0] + .1, D); add(door[1] - .1, D, m.u1, D); };
+    back(m.D, m.door); let near_ = m.D; for (const s of r.segs || []) { add(m.u0, near_, m.u0, s.D); add(m.u1, near_, m.u1, s.D); back(s.D, s.door); near_ = s.D; }
     let at = m.u0; for (const [a, b] of gaps) { if (a - at > .05) add(at, THICK, a, THICK); at = b; add(a, 0, a, THICK); add(b, 0, b, THICK); } if (m.u1 - at > .05) add(at, THICK, m.u1, THICK);
   }
 
@@ -103,14 +106,61 @@ export async function add(ctx) {
     for (const need of [1.6, .8]) { let best = null, from = -1;
       for (let i = 0; i <= samples.length; i++) { const ok = i < samples.length && samples[i][1] >= need; if (ok && from < 0) from = i; if (!ok && from >= 0) { const u0 = samples[from][0] - .05, u1 = samples[i - 1][0] + .05; if (u1 - u0 > .8 && u > u0 - .6 && u < u1 + .6 && (!best || u1 - u0 > best.u1 - best.u0)) best = { u0, u1, D: Math.min(...samples.slice(from, i).map(s => s[1])) }; from = -1; } }
       if (best) { best.D = Math.min(3.4, best.D); best.u0 = Math.max(best.u0, r.lo + .05); best.u1 = Math.min(best.u1, r.hi - .05); const g = r.ground((best.u0 + best.u1) / 2, height); best.H = Math.min(3.15, r.top - g - .02);
-        best.has = (x, z) => { const a = r.u(x, z), w = r.w(x, z); return a > best.u0 - .05 && a < best.u1 + .05 && w > -.05 && w < best.D + .05; }; return best; } }
+        best.has = (x, z) => { const a = r.u(x, z), w = r.w(x, z); return a > best.u0 - .05 && a < best.u1 + .05 && w > -.05 && w < (best.deep ?? best.D) + .05; }; return best; } }
     return null;
   }
+  // the way out of a tunnel needs no room behind it: only the opening
+  function thin(r, u) {
+    const u0 = Math.max(r.lo + .05, u - 1.1), u1 = Math.min(r.hi - .05, u + 1.1), D = THICK + .1;
+    return { u0, u1, D, H: Math.min(3.15, r.top - r.ground(u, height) - .02), thin: true, mesh: true, has: (x, z) => { const a = r.u(x, z), w = r.w(x, z); return a > u0 && a < u1 && w > -.05 && w < D; } };
+  }
   function open(r) {
-    const m = r.room, shop = r.glass.some((g, k) => g && r.cy(Math.floor(k / r.nc)) < 3), opt = { u0: m.u0, u1: m.u1, D: m.D, H: m.H, shop, seed: r.seed * 7 + .31 };
+    const m = r.room, shop = r.glass.some((g, k) => g && r.cy(Math.floor(k / r.nc)) < 3), opt = m.opt = { u0: m.u0, u1: m.u1, D: m.D, H: m.H, shop, seed: r.seed * 7 + .31, type: shop ? null : m.type = roomKind() };
     r.group.add(m.mesh = buildRoom(ctx, r, materials.inside, opt));
     r.stuff = new THREE.Group(); r.group.add(r.stuff); r.things = furnish(ctx, r, materials.inside, r.stuff, opt);
     solids.push((x, z) => r.gaps.length > 0 && m.has(x, z));
+  }
+
+  // ---- going on: a rocket on the far wall knocks it through into another room, and at the other side of the house out
+  // into the open. Ground floor only.
+  function redraw(r, s) {      // the room `s` again, now with its opening
+    const m = r.room, holder = s === m ? m : s; r.group.remove(holder.mesh); holder.mesh.geometry.dispose();
+    r.group.add(holder.mesh = buildRoom(ctx, r, materials.inside, { ...holder.opt, door: holder.door }));
+  }
+  function deeper(x, z) {
+    for (const r of list) {
+      const m = r.room; if (!m?.mesh || m.thin || !r.holes) continue;
+      const u = r.u(x, z), w = r.w(x, z), last = r.segs?.length ? r.segs[r.segs.length - 1] : m;
+      if (u < m.u0 - .5 || u > m.u1 + .5 || Math.abs(w - last.D) > 1.1 || last.door) continue;
+      const half = Math.min(.85, (m.u1 - m.u0) / 2 - .15), c = clamp(u, m.u0 + half + .08, m.u1 - half - .08), from = last.D;
+      const inside = (a, d) => { const b = r.building, X = r.px(a, d), Z = r.pz(a, d); return b.gf ? b.gf.g.some(p => inPoly(X, Z, p)) : inPoly(X, Z, b.p); };
+      let far = from; while (far < from + 3.6 && [m.u0 + .1, c, m.u1 - .1].every(a => inside(a, far + .2))) far += .2;
+      if (far - from < 1.4) { if (!out(r, c, from)) continue; last.door = [c - half, c + half]; }
+      else {
+        last.door = [c - half, c + half];
+        const type = roomKind(last.type), s = { D: far, type }, opt = s.opt = { u0: m.u0, u1: m.u1, D: far, H: m.H, shop: false, seed: Math.random() * 100, type, w0: from };
+        r.group.add(s.mesh = buildRoom(ctx, r, materials.inside, opt)); (r.segs ||= []).push(s); m.deep = far;
+        for (const t of furnish(ctx, r, materials.inside, r.stuff, opt)) r.things.push(t);
+      }
+      redraw(r, last); collide(r); dust(r, c, 1.2, .9, 14); ctx.audio?.play?.('rubble', 1, { x, z });
+      fall(r, 'brick', Array.from({ length: 24 }, () => [c + (rand() - .5) * half * 2, r.ground(c, height) + .2 + rand() * 1.8]), 24, 2.5, { w: from - .1 });
+      return true;
+    }
+    return false;
+  }
+  // the far side of the house: the facade there is struck from outside, straight across from the tunnel
+  function out(r, c, from) {
+    for (let d = from; d < from + 2.2; d += .1) {
+      const x = r.px(c, d), z = r.pz(c, d);
+      for (const w of geo.walls.near(x, z, .3)) {
+        if (w.building !== r.building || w.off || !covers(w, true)) continue;
+        const ex = w.b[0] - w.a[0], ez = w.b[1] - w.a[1], L = Math.hypot(ex, ez); if (L < 1.1 || Math.abs((ex * r.nx + ez * r.nz) / L) > .6) continue;      // not facing the other way
+        const k = clamp(((x - w.a[0]) * ex + (z - w.a[1]) * ez) / (L * L), 0, 1), X = w.a[0] + ex * k, Z = w.a[1] + ez * k; if (Math.hypot(X - x, Z - z) > .2) continue;
+        for (let n = 0; n < 3; n++) pending.push(() => hit({ wall: w, x: X, z: Z, nx: -r.nx, nz: -r.nz, speed: 40, mass: 6000, vehicle: null, up: 1.1, blast: true, through: true }));
+        r.room.deep = d; return true;
+      }
+    }
+    return false;
   }
 
   // ---- what falls
@@ -170,7 +220,7 @@ export async function add(ctx) {
       collect(r); scene.add(r.group); list.push(r); r.build(true);
       const u0 = clamp(r.u(e.x, e.z), r.lo + .25, r.hi - .25);
       // the first blow is split in two frames: now the stretch is swapped (it looks just the same), next frame it is struck
-      const b = r.fresh = { x: e.x, z: e.z, up: e.up, speed: e.speed, mass: e.mass, vehicle: e.vehicle, blast: e.blast, p }; pending.push(() => { r.room = plan(r, u0) || false; if (r.room) { r.ceil = r.ground(u0, height) + r.room.H; open(r); } }, () => { r.fresh = null; strike(r, b, b.p); }); return;
+      const b = r.fresh = { x: e.x, z: e.z, up: e.up, speed: e.speed, mass: e.mass, vehicle: e.vehicle, blast: e.blast, p }; pending.push(() => { r.room = e.through ? thin(r, u0) : plan(r, u0) || false; if (r.room) { r.ceil = r.ground(u0, height) + r.room.H; if (!r.room.thin) open(r); } }, () => { r.fresh = null; strike(r, b, b.p); }); return;
     }
     if (r.fresh) { r.fresh.p = Math.max(r.fresh.p, p); return; }
     strike(r, e, p);
@@ -213,7 +263,7 @@ export async function add(ctx) {
   // the colour of the plaster that was hit, for the lumps that fall off it
   function sampleColour(r) { const T = r.src[0]; return T ? new THREE.Color(T.a[0][3], T.a[0][4], T.a[0][5]).lerp(new THREE.Color(0xc9b094), .3) : new THREE.Color(0xc9b094); }
   ctx.bus.on('crash', hit);
-  ctx.breach = { covers, list, stats, rubble, hit, materials };
+  ctx.breach = { covers, list, stats, rubble, hit, deeper, materials };
 
   // Shaders are made ready while nothing happens yet, so that the first blow does not stall a frame
   function warm() {
