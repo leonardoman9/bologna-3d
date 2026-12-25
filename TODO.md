@@ -2,6 +2,27 @@
 
 Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/bologna-3d`), quelle `[~]` sono in stage e vanno testate/pubblicate.
 
+## Calci e combinazioni (branch calci)
+
+- [~] **Calci contestuali e combo** (tasto destro, touch: Punch tenuto premuto): basso / spinta / corpo / alto secondo la mira; jab-cross-calcio, spinta-diretto, jab-low-cross, gancio-low, question mark (spinta poi di nuovo calcio). Scritto ma non provato: solo controllo di sintassi.
+  Da provare a mano/orecchio: forma della gamba nei quattro calci (è il calcio frontale CMU piegato a mano), soglie della mira testa/busto/gambe, finestra delle combo, suoni, inciampo da low kick, spinta su auto e moto, muri, touch (pressione lunga su iOS/Android), tasto destro su trackpad.
+  File: `lib/fp-fight.js`, `layers/{controls,people,audio}.js`, `lib/{hit-react,vehicle-punch,station-crowd}.js`.
+
+- [~] **Sangue più abbondante e fluido**: fiotti a fili con velocità ereditata, gravità e attrito, schizzi orientati su terra e muri (con colature), pozze che crescono e si fondono, gocciolio dai feriti. Viste in headless due scene prima dell'ultimo ritocco allo spessore delle gocce; mai viste le macchie sui muri. Poi rifatto come liquido (capsule fuse e a filamenti, bordi a menisco, riflessi del cielo, quantità molto maggiore): mai provato, solo sintassi. Da provare a mano: che gli shader compilino, aspetto, quantità, muri e portici, pendenze, notte, prestazioni nelle mischie.
+  File: `lib/blood.js`, `lib/people-health.js`.
+
+- [~] **Dropkick** (tasto destro in aria): volo da mocap CMU 90_07 adattato a due piedi, caduta di schiena e rialzata; non provato, solo sintassi. Da provare: forma del corpo in prima persona e in foto, telecamera, colpo su persone, auto e muri, al chiuso. Su touch manca il salto, quindi non si può fare.
+  File: `lib/dropkick.js`, `lib/dropkick-data.js`, `tools/bake-dropkick.mjs`, `layers/{controls,people}.js`.
+
+## Armi e bazooka (branch bazooka)
+
+- [~] **«Il bazooka, prima arma»**: nell'inventario di tutti fin dall'inizio, munizioni infinite, rotellina fra le armi (0 mani/pugni, 1 bazooka); distrugge persone, pavimento (cratere), palazzi, veicoli, arredi. Modello preso in rete con licenza libera. Sistema fatto per aggiungere altre armi (`layers/weapons.js`).
+  Limiti: monumenti, palazzi storici e muri alti non si aprono (bruciatura e macerie); bus e tram si ammaccano ma non esplodono; niente cratere su ponti, pavimentazioni rialzate e interni; da provare a mano con mouse e trackpad, i suoni a orecchio, e il touch.
+  File: `layers/weapons.js`, `lib/weapon-bazooka.js`, `lib/craters.js`, `models/weapons/`, `sounds/rocket-*.mp3`, `layers/{controls,fire,breach,audio,tobacco,firstperson,streets,terrain}.js`, `main.js`.
+
+- [~] **Torri abbattibili col lanciarazzi** (richiesta del proprietario, branch `torri`): tutte le torri e i campanili isolati della mappa (`k === 'tower'`) contano i razzi per altezza e lato, si crepano e si spezzano dove sono più colpite, cadendo da quella parte (un solo corpo sul cardine fino all’urto, poi tronconi e macerie che restano; le case sotto sfondate con lib/towers-crush.js). Nessuna notifica. Fatto, da provare a mano. Limiti: la torre resta abbattuta fino al ricaricamento; le macerie sui tetti e i tronconi a riposo sono solo in parte calpestabili; si sfonda dal tetto, non fino al piano terra; massimo 64 varchi insieme (poi il più vecchio si richiude); gli Asinelli abbattuti non si scalano più.
+  File: `layers/towers.js`, `lib/towers-{list,cut,fall,fx}.js` (nuovi), `layers/{asinelli,fire}.js`, `lib/{indoor,weapon-bazooka}.js`, `main.js`.
+
 ## Lotta realistica (clone lotta)
 
 - [~] **«Creare animazioni di lotta realistiche… ora sono troppo molli, gommose, finte, e meccaniche»**: in prima persona braccia e gamba vere (dal personaggio Rocketbox, pugni chiusi) mosse da mocap CMU di boxe e calcio frontale; combinazione diretto, diretto, gancio, montante, calcio; arresto all'impatto e contraccolpo della visuale. Chi è colpito reagisce per zona (testa, busto, gambe) e direzione: testa e busto scattano (molle smorzate), arretra con passi veri (piedi fermi a terra, gambe risolte dai piedi), si copre con le braccia (non alza più il pugno), cade dopo più colpi. Panico solo per chi è vicino. Suoni registrati per tipo di colpo, voce e respiro, caduta. Osso in più non aggiunto: nel vertex shader la schiena ora si piega e torce per gradi e le spalle si alzano.
@@ -96,6 +117,10 @@ Quando farlo: a nessun agente al lavoro sugli stessi file; un passo alla volta, 
 - [~] **«Fai anche realistici gli interni di Galleria Accursio»**: rifatti i passaggi di Palazzo d’Accursio chiamati così da OpenStreetMap: Cortile d’Onore con portici su tre lati, fronte rinascimentale con orologio, ingressi da Piazza Maggiore (portale e porta nord), dal portico della Farmacia Comunale, da ovest; Farmacia Comunale e URP entrabili; arredi mobili, persone, luci, edificio evidenziato in mappa. Misure stimate. Il sottopassaggio di via Rizzoli (l’odonimo ufficiale «Galleria Accursio») NON è stato toccato.
   File: `layers/galleria.js`, `lib/galleria-plan.js`, `lib/galleria-arch.js`, `lib/galleria-shops.js`, `lib/places-maggiore.js`, `layers/buildings.js`, `lib/portico-trim.js`, `main.js`, `.claude/skills/ricreare-interni/SKILL.md`.
 
+## Consumabili sui veicoli
+
+- [~] **Consumare mentre si guida o si viaggia** (auto, moto, scooter, bici, bus, tram; conducente e passeggero): cibo, bevande, sigarette e canne restano in mano (B/X/I, nessun conflitto coi tasti di guida), in prima persona con la mano destra e l’altra sul volante; nella vista esterna li tiene il personaggio; stessi effetti che a piedi (lo sterzo alterato resta di auto/moto/bici, non di bus e tram). File: `lib/held-consumable.js`, `layers/food.js`, `layers/tobacco.js`, `layers/firstperson.js`, `layers/controls.js`, `layers/traffic.js`, `layers/transit.js`, `lib/riders.js`, `lib/food-view.js`.
+
 ## Sedersi nei bar, consumare, leggere il giornale (clone r2-sedersi, da testare)
 
 - [~] **Un solo sistema per sedersi** (`lib/sit.js`): si guarda una sedia, uno sgabello o una panca libera, E per sedersi (prima persona, braccia e gambe visibili), E / Spazio / movimento per alzarsi; posto occupato rifiutato; se la sedia viene urtata ci si alza. Si ordina al tavolo o al banco (O), l'oggetto compare sul tavolo, B per consumare; giornale di fantasia «La Gazzetta del Portico» (G, 4 pagine), telefono (P), chiacchiera (C). Vale per i quattro bar di Piazza Maggiore, Bar Freud, Scuderia, Stazione (Caffetteria, Caffè del Piazzale, Burger King, atrio, attesa, panche dei binari), treni, Autostazione, Salaborsa, Modernissimo, sedie e panchine di strada.
@@ -122,6 +147,16 @@ Quando farlo: a nessun agente al lavoro sugli stessi file; un passo alla volta, 
 - [~] **App Musica**: brani importati e conservati sul dispositivo, riproduzione casuale, banner e scorciatoie 1–5 e 0 per fermare e chiudere. Tolti i vecchi spostamenti con 1–4. Verificata in Chromium e confermata dall’utente in locale (`lib/phone-music.js`, `lib/phone-music-ui.js`, `layers/phone.js`, `layers/audio.js`).
 
 - [ ] **Radio nei veicoli e app Radio**: stazioni web in auto e sul telefono, auto parcheggiate inizialmente spente e auto del traffico eventualmente accese, audio esterno ovattato con passabasso dinamico; da realizzare in seguito.
+
+## Infrastruttura
+
+- [ ] **Ambiente develop pubblicato** (da fare più avanti): mantenere GitHub Pages per la produzione su `main` e valutare Cloudflare Pages per pubblicare automaticamente un ramo `develop` su un sito separato, dove testare le nuove funzionalità prima del merge su `main`. Verificare prima i limiti del piano gratuito, in particolare numero e dimensione dei file, e provare caricamento, audio e prestazioni sul sito pubblicato. Valutare anche le anteprime per singoli rami o pull request.
+
+## Benzinai e carburante
+
+- [ ] **Benzinai fedeli agli originali, senza marchi**: ricostruire distributori realmente presenti a Bologna, rispettando posizione, struttura, accessi e disposizione delle pompe, ma senza loghi né marchi; usare arredi fisici e mantenere percorribili le aree di servizio.
+- [ ] **Carburante**: aggiungere serbatoio, indicatore e consumo ai veicoli, con comportamento chiaro quando il carburante finisce; permettere il rifornimento alle pompe.
+- [ ] **Servizi a pagamento**: pagare il carburante e riparare a pagamento i veicoli danneggiati presso i benzinai, integrando saldo, costo e ripristino con i sistemi esistenti. Definire prezzi e interazione prima dell'implementazione.
 
 ## Missioni: infrastruttura di gioco (da progettare e creare)
 
@@ -325,6 +360,14 @@ Quando farlo: a nessun agente al lavoro sugli stessi file; un passo alla volta, 
 
 ## Audio / telefono
 
+- [~] **Danni da oggetti caduti sui veicoli**: deformazione localizzata di tetto e superfici superiori in proporzione all'urto, sui modelli dettagliati e semplificati; ammaccatura e accumulo attenuati dopo il riscontro dell’utente; riparazione verificata, da riprovare nel gioco. File: `lib/lying.js`, `lib/vehicle-damage.js`, `lib/roof-dent.js`, `lib/model-cars.js`, `lib/vehicles.js`.
+
+- [~] **Musica da cartella**: lettura ricorsiva dei file originali senza copiarli; nei browser compatibili si conserva il collegamento alla cartella, negli altri la scelta vale per la sessione. I vecchi brani importati restano disponibili. Da verificare nel gioco. File: `lib/phone-music.js`, `lib/phone-music-ui.js`.
+
+- [~] **Auricolari durante la musica**: auricolari con fili dalle orecchie alla tasca quando un brano è selezionato, anche in pausa; visibili anche al volante e sul conducente in visuale esterna, oltre che a piedi e in modalità foto. Verificata la comparsa in test isolato, da controllare visivamente nel gioco. File: `lib/earphones.js`, `layers/firstperson.js`, `lib/riders.js`.
+
+- [~] **Ritmi quotidiani della città**: traffico intenso 8–10 e 16–18, più furgoni al mattino, bambini e accompagnatori vicino alle scuole fra le 9 e le 14, giovani vicino ai locali di notte; luoghi OSM e categoria della mappa, senza coordinate fisse. Serrande generiche animate mattina/sera. Provato in Chromium; da provare nel gioco. Restano da realizzare vere consegne a piedi. File: `lib/daily-rhythm.js`, `lib/crowd-density.js`, `layers/people.js`, `lib/vehicles-ai.js`, `lib/facade.js`, `layers/sky.js`, `data/daily-places.json`, `tools/build-daily-places.mjs`.
+
 - [x] **Anteprima del link di produzione**: titolo Grand Theft Bolo, versione aggiornata a ogni release e screenshot della galleria per Telegram e altre app. File: `index.html`, `social-preview.jpg`, `tools/changelog.mjs`.
 
 - [x] **Campane delle chiese a ogni ora di gioco**: registrazioni reali CC0, udibili entro 300 metri dalle chiese con volume e direzione spaziali; da ascoltare e provare in locale. File: `layers/church-bells.js`, `main.js`, `sounds/church-bells-*.mp3`, crediti in `sounds/CREDITS.txt` e `CREDITS.md`.
@@ -336,6 +379,8 @@ Quando farlo: a nessun agente al lavoro sugli stessi file; un passo alla volta, 
 - [ ] **Radio di Bologna**: app radio con solo radio bolognesi.
 
 ## Pubblicazione online
+
+- [ ] **Versione per smartphone, sempre da browser**: rendere il gioco pienamente giocabile da smartphone/tablet direttamente dal browser, senza app né installazione (WebGL mobile): controlli touch completi (joystick sinistro, trascinamento per guardare, pulsanti azione/salto/corsa/E/G/Q, guida e freno), menu, telefono, mappa, inventario e foto adattivi e leggibili su schermi piccoli, orientamento portrait/landscape e schermo intero, niente effetti hover/pointer lock, audio sbloccato al primo tocco, qualità grafica/densità automatiche e modalità prestazioni per non scaldare troppo o consumare batteria, caricamento più leggero e progressivo dei dati/modelli/suoni, test reali su iOS Safari e Android Chrome (touch, FPS, memoria, rotazione, ritorno dalla sospensione), crediti e link condivisibili.
 
 - [~] **Sito online**: `grandtheftbolo.archleo.net` (GitHub Pages da `main`, `CNAME`, `.nojekyll`); in attesa del certificato HTTPS, poi “Enforce HTTPS”.
 
@@ -442,7 +487,21 @@ Quando farlo: a nessun agente al lavoro sugli stessi file; un passo alla volta, 
 - [x] **App del telefono «Scroll»**, una lista di meme presi dalla pagina Instagram «italypilled» (è la pagina dell'utente). Deciso: niente API Meta; l'utente fornisce lo ZIP dell'esportazione di Instagram (contenuti/post, JSON) e i post vanno nel repo separato `italypilled-memes`; a ogni avvio il gioco ne pesca 100 diversi. Fatto e caricati 3.666 post; pubblicato. Like (salvati sul dispositivo) e tasto «manda» aggiunti.
 - [x] **Auto meno fragili contro pali e arredi** — tre volte più resistenti agli urti con pali, alberi, arredi e oggetti caduti (muri e altri veicoli come prima). File: `lib/vehicle-damage.js`, `lib/driving.js`, `lib/lying.js`. Con la scritta «Nessun post salvato» in Scroll.
 - [x] **Mirino e changelog** — niente mirino sui veicoli; se la versione è cambiata dall'ultima partita, il changelog si apre dopo il caricamento. File: `layers/controls.js`, `main.js`.
-- [ ] **Accovacciarsi e aggrapparsi** — `C` per accovacciarsi; saltando verso un ostacolo alto ci si aggrappa e lo si scavalca, con animazioni prese in rete (licenza libera).
-- [ ] **Ombrelli** — non devono sparire quando si colpisce chi li tiene: cadono e restano oggetti fisici; cercare un modello 3D più bello.
+- [~] **Accovacciarsi e aggrapparsi** — `C` per accovacciarsi; saltando verso un ostacolo alto ci si aggrappa e lo si scavalca, con animazioni prese in rete (licenza libera). Fatto, da provare: `C` con il corpo che si piega, e arrampicata sopra veicoli, arredi e ostacoli fino a 3 m (`lib/parkour.js`), con movimento calcolato; mancano le animazioni motion capture e le mani che si aggrappano.
+- [~] **Scivolata e slancio in volo** (richiesta: «se premo C dopo aver saltato dopo una corsa, si accovaccia in volo ma continua col momento di prima… se premo C mentre sto correndo, fa una scivolata… finita la quale rimane in crouch»). Fatto, da provare (branch `scivolata`): animazione Quaternius UAL2 (CC0); `lib/slide.js`, `lib/slide-data.js`, `tools/bake-slide.mjs`, `layers/{controls,firstperson,audio}.js`. Manca un suono di strisciata; niente tasto su telefono.
+- [ ] **Copisterie-armeria** (richiesta del proprietario): «In copisteria puoi acquistare di tutto! Appunti, videolezioni, bombolette spray, armi…». Le copisterie diventano le “armerie” di roba illegale del gioco: si entra, si vede il banco con la merce e si compra (appunti, videolezioni, bombolette spray, armi).
+- [~] **Balconi, tende, grondaie, insegne che cadono** con le esplosioni (`lib/portico-trim.js`, `layers/buildings.js`): da provare.
+- [~] **Tram che deragliano** per esplosioni e urti (`layers/transit.js`; non il tram guidato dal giocatore): da provare.
+- [ ] **Torri che crollano**: oltre una soglia di danni si ribaltano in tronconi fisici, rompendo ciò che colpiscono.
+- [~] **Palazzo degli Strazzaroli** (i “muri senza facciata” di Piazza della Mercanzia): facciata disegnata a mano senza portico (`lib/places-ravegnana.js`, `lib/places-ids.js`, `tools/patch-strazzaroli.mjs`, `data/`), tabaccheria nella sua bottega (`layers/tobacco.js`). Da provare.
+- [~] **Tram deragliato fisico**: urta pali, alberi, veicoli, persone e muri, e si danneggia (`layers/transit.js`). Da provare.
+- [~] **Campane** ogni 3 ore di gioco (`layers/church-bells.js`).
+- [~] **Streaming dei danni**: allontanandosi (e senza guardare) torri, muri, macerie e oggetti rotti tornano com'erano e liberano memoria; le macerie lontane non si disegnano. (`layers/mend.js`, `layers/breach.js`, `lib/breach-wall.js`, `layers/towers.js`, `lib/towers-*.js`, `lib/shatter.js`, `lib/holes.js`). Da provare.
+- [ ] **Cicalino della retromarcia**: furgoni e simili (camion, mezzi grossi) fanno il tipico bip-bip quando vanno in retromarcia.
+- [ ] **Veicolo trivella** (richiesta del proprietario): parcheggiata in qualche cantiere; si guida e si usa per trivellare nelle case e scavare un tunnel.
+- [~] **Accovacciarsi e aggrapparsi** — `C` per accovacciarsi; saltando verso un ostacolo alto ci si aggrappa e lo si scavalca, con animazioni prese in rete (licenza libera). Fatto, da provare: `C` con il corpo che si piega, e arrampicata fin sopra veicoli, arredi ed edifici fino a 32 m (`lib/parkour.js`), con movimento calcolato; mancano le animazioni motion capture e le mani che si aggrappano.
+- [~] **Tunnel nei palazzi** (fatto al piano terra, da provare: `layers/breach.js`, `lib/breach-room.js`; l’uscita sul retro non si apre sempre) (richiesta del proprietario): i razzi devono distruggere anche le pareti interne delle stanze aperte, stanza dopo stanza, fino a uscire dalla facciata opposta. Ogni stanza generata proceduralmente e diversa: cucine, camere, bagni, salotti, sgabuzzini e altro, con mobili fisici.
+- [~] **Ombrelli** — non devono sparire quando si colpisce chi li tiene: cadono e restano oggetti fisici; cercare un modello 3D più bello. Fatto, da provare: cadono con chi li tiene, restano a terra e il proprietario li riprende; modello nuovo disegnato (`lib/umbrella-geo.js`), nessuno scaricabile con licenza adatta.
+- [~] **Fluidità e figure sui mezzi appena caricato il gioco** — lavoro recuperato da una copia locale: meno invii ripetuti alla scheda grafica (`lib/gl-cache.js`), detriti, alberi e fiamme preparati in anticipo (`lib/prewarm.js`), figure sedute disponibili dal primo fotogramma (`lib/riders.js`). In `develop`, da provare.
 - [x] **«Scroll»: video automatici e meme salvati** — i video partono quando sono sullo schermo e si fermano quando li si scorre via (tolta la scritta sotto); tasto «Salva» sotto ogni meme e raccolta «Salvati» in alto a destra. File: `lib/phone-scroll.js`.
 - [ ] **FUTURO (con il multiplayer): «Scroll» tra amici** — mandare un meme agli amici dal tasto «manda»; like per ogni meme condivisi tra i giocatori, con il conteggio sotto ciascuno. Ora i like restano solo sul proprio dispositivo.

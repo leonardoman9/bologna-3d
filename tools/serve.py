@@ -1,5 +1,5 @@
 """Serve the map on this computer only. Usage: python3 tools/serve.py [--open]"""
-import functools, http.server, os, socketserver, sys, webbrowser
+import functools, http.server, json, os, socketserver, sys, webbrowser
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PORT = int(os.environ.get("PORT", 8017))
 
@@ -13,6 +13,25 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         self.send_header("Cache-Control", "no-cache")
         super().end_headers()
     def log_message(self, *a): pass
+    def do_GET(self):
+        if self.path != "/__dev": return super().do_GET()
+        body = json.dumps(state()).encode()      # for lib/dev-tag.js: which copy this is and when it last changed
+        self.send_response(200); self.send_header("Content-Type", "application/json"); self.send_header("Content-Length", str(len(body))); self.end_headers()
+        self.wfile.write(body)
+
+def state():
+    stamp = 0
+    for top in ("index.html", "main.js", "style.css", "layers", "lib", "data", "models", "sounds"):
+        path = os.path.join(ROOT, top)
+        if os.path.isfile(path): stamp = max(stamp, os.path.getmtime(path))
+        for folder, _, files in os.walk(path):
+            for name in files:
+                try: stamp = max(stamp, os.path.getmtime(os.path.join(folder, name)))
+                except OSError: pass
+    try:
+        with open(os.path.join(ROOT, ".git", "HEAD")) as f: branch = f.read().strip().split("refs/heads/")[-1][:40]
+    except OSError: branch = "?"
+    return {"stamp": int(stamp), "branch": branch}
 
 url = f"http://127.0.0.1:{PORT}/"
 try:

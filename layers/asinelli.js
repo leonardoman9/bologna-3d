@@ -18,20 +18,31 @@ export async function add(ctx) {
   scene.add(outside, inside, plugs, bulbs); ctx.shadowsDirty = true;
 
   // ---- what is thrown, dropped or falls here meets exactly what is drawn, down to the real ground
-  { const inZone = (x, z, grow = 0) => { const a = P.local(x, z); return Math.abs(a[0]) < P.RH + .6 + grow && Math.abs(a[1]) < P.RH + 2 + grow; };
+  // (limit: how high one can still climb, once it has been brought down)
+  let unbuild = null, ruined = false, limit = Infinity;
+  const inZone = (x, z, grow = 0) => { const a = P.local(x, z); return Math.abs(a[0]) < P.RH + .6 + grow && Math.abs(a[1]) < P.RH + 2 + grow; };
+  // the map's own outline walls of the two buildings would be walls in the air
+  const outline = [];
+  for (const l of geo.walls.m.values()) for (const w of l) if ([w.a, w.b].every(q => { const a = P.local(q[0], q[1]); return Math.abs(a[0]) < P.RH + .4 && Math.abs(a[1]) < P.RH + .4; })) outline.push(w);
+  // the shell of whatever is drawn now: the whole tower, or the stump of it
+  function build() {
     const shell = shellOf([outside, inside]); shell.has = (x, z) => inZone(x, z);
     (ctx.shells ||= []).push(shell);
     const up = shell.vertices.slice(); for (let i = 1; i < up.length; i += 3) up[i] += H0;      // rooms' things live at absolute heights
-    indoorProps(ctx).shell({ has: inZone, vertices: up, indices: shell.indices });
-    ctx.physics?.mesh(shell.vertices, shell.indices);
-    // the map's own outline walls of the two buildings would be walls in the air
-    for (const l of geo.walls.m.values()) for (const w of l) if ([w.a, w.b].every(q => { const a = P.local(q[0], q[1]); return Math.abs(a[0]) < P.RH + .4 && Math.abs(a[1]) < P.RH + .4; })) w.meshed = true;
+    const indoor = { has: inZone, vertices: up, indices: shell.indices };
+    indoorProps(ctx).shell(indoor);
+    const solid = ctx.physics?.mesh(shell.vertices, shell.indices);
+    for (const w of outline) w.meshed = true;
+    unbuild = () => { unbuild = null; indoorProps(ctx).unshell(indoor); if (solid) ctx.physics.world.removeCollider(solid, false); ctx.shells = ctx.shells.filter(s => s !== shell); for (const w of outline) w.meshed = false; };
   }
+  build();
 
   // ---- light: the shaft is lit by its own lamps, floor after floor
+  const lightRooms = [];
   const room = (u0, u1, v0, v1, y0, y1, floor, more = {}) => {
     const R = addLightRoom((u, v) => P.world(u, v, (y0 + y1) / 2), u0, u1, v0, v1, y0, y1, 'under', { floor, day: [1.55, 1.38, 1.18], night: [.95, .79, .61], lamp: [1.8, 2.4], gap: 12, lampH: 3.6, glow: .3, street: .1, ...more });
-    R.when = ({ position: c }) => Math.abs(c.y + (geo.height?.(c.x, c.z) ?? 0) - H0 - (y0 + y1) / 2) < 22;
+    lightRooms.push(R);
+    R.when = ({ position: c }) => !(ruined && y1 > Math.max(6, limit + 6)) && Math.abs(c.y + (geo.height?.(c.x, c.z) ?? 0) - H0 - (y0 + y1) / 2) < 22;
   };
   const h = P.WS[4] + .3;
   room(-h, h, -h, h, -.3, P.ROC - .1, 0, { lampH: 3.2 });
@@ -130,7 +141,7 @@ export async function add(ctx) {
       const run = speed * pace * dt / l, mx = (input.x * c - input.y * s) * run, mz = (-input.y * c - input.x * s) * run;
       const du = mx * P.EX[0] + mz * P.EX[1], dv = mx * P.EZ[0] + mz * P.EZ[1], n = Math.max(1, Math.ceil(Math.hypot(du, dv) / .08)), y0 = y;
       let moved = 0;
-      for (let i = 0; i < n; i++) for (const [a, b] of [[du / n, dv / n], [du / n, 0], [0, dv / n]]) { if (!a && !b) continue; const h = P.step(u + a, v + b, y); if (h !== null) { u += a; v += b; y = h; moved += Math.hypot(a, b); break; } }
+      for (let i = 0; i < n; i++) for (const [a, b] of [[du / n, dv / n], [du / n, 0], [0, dv / n]]) { if (!a && !b) continue; const h = P.step(u + a, v + b, y); if (h !== null && h <= Math.max(limit, y)) { u += a; v += b; y = h; moved += Math.hypot(a, b); break; } }
       const rise = dt ? (y - y0) / dt : 0;
       climbing = rise > .25 ? 1 : rise < -.25 ? -1 : 0;
       tired = climbing > 0 ? Math.min(1, tired + dt / (speed > 6 ? 22 : 55)) : Math.max(0, tired - dt / (!moved ? 8 : climbing ? 40 : 110));
@@ -144,8 +155,18 @@ export async function add(ctx) {
       else if (y > P.TOP + 2 && v < P.RAMP.v2 + .16 && P.onRamp(u, v) && dv < 0) launch(du, dv, jumped);
     },
   };
-  function enter(a, b) { u = a; v = b; y = 0; tired = 0; climbing = 0; inTower = true; ctx.driver = driver; }
-  ctx.asinelli = { plan: P, door, leave, props: loose.children, meshes: [outside, inside], get state() { return { inside: inTower, u, v, y, tired, fall: fall && { ...fall } }; }, set: (a, b, c) => { if (!inTower) enter(a, b); u = a; v = b; y = c; place(); } };
+  function ruin() {
+    if (ruined) return; ruined = true; limit = -1; calm(); fall = null;
+    if (inTower) leave(); if (ctx.driver === flight) ctx.driver = null;
+    unbuild?.(); ctx.shells ||= []; bulbs.visible = false; hud.hidden = true; ctx.viewHigh = 0;
+    for (const o of loose.children) if (o.position.y > 6) o.visible = false;
+  }
+  // standing again (layers/towers.js, far behind one's back)
+  function mend() { if (!ruined) return; if (inTower) leave(); ruined = false; limit = Infinity; unbuild?.(); build(); bulbs.visible = true; for (const o of loose.children) o.visible = true; }
+  // the dust has settled: one gets in again, and climbs as far as what is left goes (up to the rubble that fills its top)
+  function stand(top) { if (!ruined) return; unbuild?.(); build(); limit = Math.max(.5, top - 3.8); }
+  function enter(a, b) { if (limit < 0) return; u = a; v = b; y = 0; tired = 0; climbing = 0; inTower = true; ctx.driver = driver; }
+  ctx.asinelli = { plan: P, door, leave, ruin, stand, mend, get ruined() { return ruined; }, props: loose.children, meshes: [outside, inside], get state() { return { inside: inTower, u, v, y, tired, fall: fall && { ...fall } }; }, set: (a, b, c) => { if (!inTower) enter(a, b); u = a; v = b; y = c; place(); } };
 
   let tick = 0, high = 0;
   return dt => {
@@ -160,7 +181,7 @@ export async function add(ctx) {
     if (fall && ctx.driver !== flight) { fall = null; calm(); }      // gone elsewhere in mid-air
     if (!fall) ctx.viewHigh = inTower && walking && y > 12 ? y : (after = Math.max(0, after - dt)) ? 13 : 0;
     const d = Math.hypot(cam.x - P.CENTRE[0], cam.z - P.CENTRE[1]), near = inTower || d < 140;
-    inside.visible = bulbs.visible = near; plugs.visible = !near;
+    inside.visible = near; bulbs.visible = near && !ruined; plugs.visible = !near;
     // someone let go of up there stays where they came to rest, instead of standing up in the air
     for (const q of ctx.people?.list || []) if (q.up && (.95 - q.pose[DROP]) * q.scale > 1.2 && ctx.shells?.[0]?.has(q.x, q.z)) ctx.people.stay(q);
     bulbs.material.color.copy(tint).multiplyScalar(.8 + .2 * ctx.uniforms.uNight.value);

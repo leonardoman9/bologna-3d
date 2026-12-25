@@ -35,12 +35,14 @@ All'inizio di **ogni** sessione, prima di modificare qualsiasi cosa, leggi in qu
 
 `main` è il gioco pubblicato; `develop` raccoglie le novità. **Niente push diretti su `main`.**
 
+**Novità e correzioni sono sempre separate (obbligatorio).** Ogni riga va sotto `--feature` (cosa che prima non c’era) oppure `--fix` (cosa che c’era già e non andava). Vale per `CHANGELOG-next.json` (`{"features": [], "fixes": []}`), per `CHANGELOG.json` dalla 0.1.0 in poi, per il menu del gioco e per le release; lo strumento e il controllo rifiutano una lista unica.
+
 **1. Ogni lavoro → PR verso `develop`.** Si parte da `develop` in un branch proprio e si aggiungono le righe del changelog (in italiano, per chi gioca):
 
 ```sh
 git fetch && git switch -c nome-lavoro origin/develop
 # ... modifiche e test ...
-node tools/changelog.mjs --next "cosa è cambiato" "altra cosa"    # va in CHANGELOG-next.json
+node tools/changelog.mjs --next --feature "cosa c’è di nuovo" --fix "cosa è stato corretto"    # va in CHANGELOG-next.json
 git add -A && git commit -m "..." && git push -u origin nome-lavoro
 gh pr create --base develop
 ```
@@ -50,7 +52,7 @@ gh pr create --base develop
 ```sh
 git switch develop && git pull
 node tools/changelog.mjs --release                 # nuova versione con tutte le righe di CHANGELOG-next.json, che si svuota
-#  oppure, per riscriverle o aggiungere ciò che manca:  node tools/changelog.mjs --release "riga 1" "riga 2" ...
+#  oppure, per riscriverle o aggiungere ciò che manca:  node tools/changelog.mjs --release --feature "riga" ... --fix "riga" ...
 git add -A && git commit -m "Versione X.Y.Z" && git push
 gh pr create --base main --head develop
 ```

@@ -7,6 +7,7 @@ import { Fleet, TYPES, T, ON, paintFor } from '../lib/vehicles.js';
 import { Traffic } from '../lib/vehicles-ai.js';
 import { Driving, boxes } from '../lib/driving.js';
 import { Riders } from '../lib/riders.js';
+import { heldConsumable } from '../lib/held-consumable.js';
 import { RoadPaint } from '../lib/roadgraph-paint.js';
 import { frontLights, rearLights } from '../lib/vehicle-damage.js';
 import { getTracks } from '../lib/tracks.js';
@@ -17,7 +18,7 @@ const hash = (x, z, k) => { const v = Math.abs(Math.sin(x * 12.9898 + z * 78.233
 
 export async function add(ctx) {
   const graph = new Graph(ctx); await graph.init(); await graph.ensure(ctx.focus.x, ctx.focus.z); const tracks = await getTracks(ctx);
-  const signals = new Signals(ctx, graph), traffic = new Traffic(ctx, graph, signals), fleet = new Fleet(ctx), paint = new RoadPaint(ctx, graph), driving = new Driving(ctx, traffic, graph), cam = ctx.camera; await traffic.loadRing(); const riders = ctx.riders = new Riders(ctx);
+  const signals = new Signals(ctx, graph), traffic = new Traffic(ctx, graph, signals), fleet = new Fleet(ctx), paint = new RoadPaint(ctx, graph), driving = new Driving(ctx, traffic, graph), cam = ctx.camera; await traffic.loadRing(); const riders = ctx.riders = new Riders(ctx); riders.thing = heldConsumable(ctx);
 
   // ---- parked vehicles: a list of the ones around the viewer, refreshed when the viewer has moved on
   let parked = [], solid = [], pxz = [1e9, 0], pver = -1, pR = 0;
@@ -131,7 +132,7 @@ export async function add(ctx) {
 
   // a walker cannot pass through cars: step aside, along walls if need be
   const body = { x: 0, z: 0, yaw: 0, hw: .3, hl: .3 }, near = [], hitO = { d: 0, nx: 0, nz: 0, x: 0, z: 0 };
-  const pushWalker = () => { if (ctx.mode !== 'walk' || ctx.driver || !ctx.walker) return; const P = ctx.player; if (P.lift > 1.3) return; body.x = P.x; body.z = P.z; let moved = false; for (const m of ctx.movers.near(P.x, P.z, 7, near)) { if (m.kind === 'ped' || m.kind === 'bus' || m.kind === 'tram' || m.ref?.deep || ctx.geo.apart?.(null, m)) continue; body.yaw = m.yaw; if (!boxes(body, m, hitO)) continue; const [x, z] = ctx.geo.move(body.x, body.z, hitO.nx * Math.min(hitO.d, .4), hitO.nz * Math.min(hitO.d, .4), .4); body.x = x; body.z = z; moved = true; } if (moved) { const w = ctx.walker.get(); ctx.walker.set(body.x, body.z, w.yaw, w.pitch); P.x = body.x; P.z = body.z; } };
+  const pushWalker = () => { if (ctx.mode !== 'walk' || ctx.driver || !ctx.walker) return; const P = ctx.player; if (P.lift > 1.3 || P.perched) return; body.x = P.x; body.z = P.z; let moved = false; for (const m of ctx.movers.near(P.x, P.z, 7, near)) { if (m.kind === 'ped' || m.kind === 'bus' || m.kind === 'tram' || m.ref?.deep || ctx.geo.apart?.(null, m)) continue; body.yaw = m.yaw; if (!boxes(body, m, hitO)) continue; const [x, z] = ctx.geo.move(body.x, body.z, hitO.nx * Math.min(hitO.d, .4), hitO.nz * Math.min(hitO.d, .4), .4); body.x = x; body.z = z; moved = true; } if (moved) { const w = ctx.walker.get(); ctx.walker.set(body.x, body.z, w.yaw, w.pitch); P.x = body.x; P.z = body.z; } };
 
   ctx.traffic = Object.assign(traffic, { graph, signals, fleet, driving, get parkedNear() { return parked; } });
   traffic.simulate = (dt, on = true) => { signals.update(dt); if (on) traffic.step(dt); for (const v of traffic.dropped) if (v.mode === 1) { traffic.slide(v, dt); if (v.rest > .5 && (!v.roll2 || v.down)) v.mode = 3; } for (const v of traffic.dropped) settle(v); for (const v of traffic.cars) if (v.mode) settle(v); };

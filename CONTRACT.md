@@ -24,6 +24,8 @@ A layer is `layers/x.js` exporting `async add(ctx)`, returning an optional `upda
 
 **Budgets** at quality 2 on a MacBook (60 fps at 2880x1800 must hold; today the city alone uses about half the frame): each layer at most 1.5 ms CPU per frame, 60 draw calls (instancing, merged geometry), 250k triangles, no allocation per frame, no per-frame shadow redraws of the whole city (`renderer.shadowMap.autoUpdate` is false; moving things use blob shadows). Hitches over 25 ms are bugs. Quality 0 and 1 must scale counts down.
 
+**First use:** a mesh that only appears on an event (debris, flames, a broken thing) is made ready with `prewarm(ctx, object)` (lib/prewarm.js) a few seconds after loading: `renderer.compileAsync` alone does not build the GPU pipelines, so the first real draw would still stall. Shader errors are read only with `?debug` in the address.
+
 **Look:** warm, stylised, consistent with the existing shaders; no external assets, no libraries, no copyrighted logos; everything procedural. Plain ES modules, no bundling. Comments explain why, in English.
 
 # Everything is like the street (owner's rule)
@@ -77,6 +79,11 @@ layers/carry.js (`ctx.carry`: `holding`, `target`, `pace`, `noRun`, `jump`, `key
 
 ## People (the realistic avatars)
 A person is still drawn as `OUTFITS[p.outfit]` moved by the 15 bones of `lib/people-shader.js`, from the same row of numbers. Avatars are extra `OUTFITS` entries with `av`, `J` (their own shoulder and hip half-widths), `tex` and `geo` (`lib/people-avatars.js`): use `o.J || JOINTS[o.sex]`. New animations are written as poses or joint points, as before, never for a particular model. To add or re-bake avatars: `tools/bake-people.py` (Blender), then `cwebp -q 80 -alpha_q 90 -exact` on each atlas.
+
+## Weapons and craters
+- A weapon is one module plus one entry in `ARMOURY` (`layers/weapons.js`): `{ id, name, ammo, owned(), create(ctx) → { ready, fire(), update(dt, up) } }` (see `lib/weapon-bazooka.js`). `ctx.weapons`: `current`, `armed`, `drawn`, `fire()`, `select(id)`, `cycle(step)`.
+- `ctx.craters.make(x, z, radius)` digs the street (`lib/craters.js`); it refuses protected places, buildings, interiors, bridges and raised paving. A material that draws ground must go through `ctx.craters.holes(material)` or it covers the holes.
+- `ctx.fire.blast(x, z, { own, source, power, height })` and `ctx.fire.scar(...)` for the soot on a wall that does not open.
 
 ## Mappa
 La mappa e la minimappa mostrano sempre tutti i posti visitabili o entrabili con l'edificio evidenziato (tinta ambra, bordo arancio). Una sola convenzione: niente stelle o altri segni. Ogni nuovo luogo va registrato in `lib/visitabili.js` o con `registerVisitable`.

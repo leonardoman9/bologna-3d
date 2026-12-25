@@ -9,6 +9,8 @@
   - Modifiche: modello caricato in locale e ridotto/riscalato per il gioco (istanze con LOD: modello riggato originale per i piccioni vicini, sagome semplificate istanziate per quelli lontani); il file `models/pigeon.glb` non è stato alterato.
   - Usato da `layers/pigeons.js`.
 
+- **Bazooka** — `models/weapons/bazooka.glb`: “Bazooka” di CreativeTrio, **CC0 1.0** (pubblico dominio), da https://poly.pizza/m/eJNzLpBsEt. File invariato; nel gioco è riscalato, ruotato e la testata è separata per farne il razzo. Usato da `lib/weapon-bazooka.js`. Lancio del razzo (`sounds/rocket-1.mp3`, `rocket-2.mp3`): registrazioni CC0 di Jarusca e gracenew da freesound.org (vedi `sounds/CREDITS.txt`).
+
 ## Dati, terreno, librerie, suoni
 
 - **Dati della città**: © collaboratori di OpenStreetMap, licenza ODbL — https://www.openstreetmap.org/copyright
@@ -20,6 +22,8 @@
 - **Campane delle chiese** (`sounds/church-bells-1.mp3`, `sounds/church-bells-2.mp3`): registrazioni CC0 1.0 di AGC66 ([mourezebellsHPF1.wav](https://freesound.org/s/394657/)) e JarredGibb ([Church Clock Strikes 12.wav](https://freesound.org/s/219044/)); anteprime HQ tagliate a 14 secondi, convertite in mono, livellate e sfumate in uscita.
 - **Pugni** (`sounds/hit-*.mp3`: aria, corpo, mattoni/intonaco, pietra, legno, metallo, carrozzeria, vetro, plastica, albero, terra): registrazioni CC0 da freesound.org, tagliate e portate allo stesso volume; autori e link in `sounds/CREDITS.txt`.
 - **Lotta** (`sounds/hit-heavy-*`, `hit-kick-*`, `effort-m-*`, `breath-m-*`, `fall-*`): registrazioni CC0 da freesound.org; autori e link in `sounds/CREDITS.txt`.
+- **Scivolata** (`lib/slide-data.js`): clip `Slide_Start`, `Slide_Loop`, `Slide_Exit` della [Universal Animation Library 2](https://quaternius.com/packs/universalanimationlibrary2.html) [Standard] di Quaternius, CC0 1.0. Ridotte ai tredici punti del corpo del gioco, con le sue lunghezze delle ossa, girate e campionate a 30 fotogrammi al secondo con `tools/bake-slide.mjs`; il file originale non è nel repo.
+- **Calcio volante** (`lib/dropkick-data.js`): CMU Graphics Lab Motion Capture Database, soggetto 90, prova 07 (calcio in salto), conversione BVH di B. Hahne; uso libero; finanziamento NSF EIA-0196217. Ridotto ai tredici punti del corpo, a 30 fotogrammi al secondo; per farne un dropkick l'altra gamba si unisce a quella che calcia, entrambe in avanti, col busto all'indietro (`tools/bake-dropkick.mjs`).
 - **Movimenti di pugni e calcio** (`lib/fight-data.js`): CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu), soggetti 14 (boxe) e 135 (calcio frontale), conversione BVH di B. Hahne; uso libero; finanziamento NSF EIA-0196217. Ritagliati, resi relativi a collo/anca e ridotti a spalla, gomito, polso (anca, ginocchio, caviglia) con `tools/bake-fight.mjs`.
 - **Braccia e gamba in prima persona** nei colpi: tagliate dal personaggio Microsoft Rocketbox `Male_Adult_04` (MIT); i pugni sono chiusi con le ossa delle dita dell’avatar originale (`tools/bake-people.py --fists` → `models/people/Male_Adult_04-fists.glb`).
 - **Bici elettrica** (`sounds/ebike-motor.mp3`): “Cargo bike drive turn clean-constant” di Eelke, CC BY 4.0, https://freesound.org/s/523605/ (tagliata e amplificata). **Piccioni** (`sounds/pigeon-*.mp3`): CC0, freesound.org, autori in `sounds/CREDITS.txt`.
