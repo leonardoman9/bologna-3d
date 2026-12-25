@@ -17,7 +17,11 @@ Un pezzo staccato cade, rimbalza e resta a terra per un po'. Riparare l'auto rim
 - Portiere che si aprono salendo, scendendo e saltando fuori; sbattono negli urti.
 - Ruote che girano e sterzano; fari, stop e frecce che si accendono.
 - Visuale interna: occhi abbastanza alti da vedere cruscotto e strada, non solo il volante, sotto il tetto.
-  Controllarla per ogni modello nuovo.
+  Controllarla per ogni modello nuovo, con uno screenshot da fermo, in curva e di notte: parabrezza ampio, strada ben
+  visibile, cruscotto e volante in basso, niente schienali, tetto o figura del guidatore davanti agli occhi, interno
+  leggibile. I modelli scaricati usano il PROPRIO interno (mai sovrapporre l'abitacolo procedurale delle carrozzerie
+  vecchie): `prepare()` in `lib/model-cars.js` calcola gli occhi da volante e vetri (`spec.eye = [su, indietro]` li
+  corregge), alza il tetto disegnato solo per chi guida, schiarisce le finiture; `modelCockpit` aggiunge mani e strumenti.
 - Ogni modello esiste in più colori.
 - La stessa auto ha sempre lo stesso clacson.
 - Scendendo o venendo sbalzati dentro un edificio si resta dentro.
