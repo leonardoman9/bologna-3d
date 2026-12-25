@@ -2,6 +2,12 @@
 
 Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/bologna-3d`), quelle `[~]` sono in stage e vanno testate/pubblicate.
 
+## Personaggi realistici (clone personaggi)
+
+- [~] **«I personaggi sono veramente brutti»**: passanti, gente seduta, piloti e folle ora sono 32 persone della libreria Microsoft Rocketbox (MIT), adattate alle 15 ossa del gioco (camminata, seduta, veicoli, ragdoll, rialzarsi, spalla invariati).
+  Da fare: preti/frati/suora restano le figure di prima; braccia e corpo in prima persona restano quelli di prima (da allineare al realismo); stazione e altri interni visti solo in parte; prova su telefono (texture a metà risoluzione).
+  File: `lib/people-avatars.js`, `tools/bake-people.py` (nuovi), `models/people/`, `lib/people-body.js`, `lib/people-shader.js`, `lib/people-view.js`, `lib/people-look.js`, `lib/riders.js`.
+
 ## Scalini, ingressi per i veicoli, Modernissimo e Piazza Verdi rompibili (clone r2-ingressi)
 
 - [x] **Scalini**: una sola legge per tutti i veicoli (`lib/treads.js`); auto salgono fino a ~25 cm, bus 12 cm. Regola in CONTRACT.md, controllo in `tools/check-steps.js`.

@@ -35,6 +35,10 @@ Thirty-seven cars by [Vinish.Dev](https://vinish.dev/free-3d-models/realistic-ca
 
 Twenty-one two-wheelers (scooters, mopeds, motorcycles, bicycles, cargo bikes, kick scooters) by [Vinish.Dev](https://vinish.dev/free-3d-models), CC BY 4.0. Files and changes listed in models/CREDITS.txt.
 
+## People (models/people/)
+
+[Microsoft Rocketbox Avatar Library](https://github.com/microsoft/Microsoft-Rocketbox), MIT License, © 2020 Microsoft (models/people/LICENSE.txt). 32 avatars, converted by tools/bake-people.py; details in models/CREDITS.txt.
+
 Five vans and three trucks by [Vinish.Dev](https://vinish.dev/free-3d-models/vans), CC BY 4.0. Files and changes listed in models/CREDITS.txt.
 
 ## meshoptimizer (vendor/meshopt_simplifier.js)
