@@ -93,7 +93,7 @@ export async function add(ctx) {
     <div class="ph-filters" id="photo-filters" role="group" aria-label="Filtro"></div>
     <div class="ph-row"><span class="ph-help" id="photo-help">Trascina per guardare · rotella per FOV · K/Esc per uscire</span><span id="photo-msg" class="ph-msg" aria-live="polite"></span><button id="photo-save" type="button">Salva sul telefono</button></div>`;
   document.body.append(photoUI);
-  { const st = document.createElement('style'); st.textContent = `body.photo-mode #quickhelp, body.photo-mode #street-now, body.photo-mode #tobacco-hud, body.photo-mode #poi-menu, body.photo-mode #minimap, body.photo-mode #minimap-info, body.photo-mode #act, body.photo-mode #punch, body.photo-mode #kick-name, body.photo-mode #hint, body.photo-mode #dot, body.photo-mode #pin, body.photo-mode #transit-hud, body.photo-mode #rb-status, body.photo-mode #menu, body.photo-mode #phone, body.photo-mode #eat-bar, body.photo-mode #verdi-hud { display: none !important; }
+  { const st = document.createElement('style'); st.textContent = `body.photo-mode #quickhelp, body.photo-mode #street-now, body.photo-mode #tobacco-hud, body.photo-mode #poi-menu, body.photo-mode #minimap, body.photo-mode #minimap-info, body.photo-mode #act, body.photo-mode #punch, body.photo-mode #hint, body.photo-mode #dot, body.photo-mode #pin, body.photo-mode #transit-hud, body.photo-mode #rb-status, body.photo-mode #menu, body.photo-mode #phone, body.photo-mode #eat-bar, body.photo-mode #verdi-hud { display: none !important; }
     #photo-ui { position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 8; display: flex; flex-direction: column; gap: 8px; width: min(540px, calc(100vw - 24px)); padding: 10px 12px; background: #1c1714e6; color: #fff8ee; border-radius: 12px; box-shadow: 0 8px 34px #0008; font-size: 13px; }
     #photo-ui[hidden] { display: none; } #photo-ui .ph-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
     #photo-ui .ph-row b { margin-right: auto; font-size: 14px; letter-spacing: .02em; } #photo-ui label { display: flex; align-items: center; gap: 6px; flex: 1 1 150px; min-width: 0; color: #f1e6d8; }
@@ -117,7 +117,6 @@ export async function add(ctx) {
   const fight = createFpFight(ctx, camera, {
     onStart: name => {
       const heavy = !!MOVES[name].leg || name === 'uppercut';
-      if (fight.state.label) say(fight.state.label);
       ctx.audio?.play?.(heavy ? 'swingHeavy' : 'swing');
       if (heavy || Math.random() < (name === 'jab' ? .2 : .55)) ctx.audio?.play?.('effort', heavy ? 1 : .6);      // the grunt of the effort
       winded++;
@@ -125,11 +124,6 @@ export async function add(ctx) {
     onHit: (name, mv) => strike(name, mv),
     aim: () => kickAim(),
   });
-  // the name of the kick or combination going out, for a moment under the aiming dot
-  const kickName = document.createElement('div'); kickName.id = 'kick-name'; kickName.setAttribute('aria-hidden', 'true'); document.body.append(kickName);
-  kickName.style.cssText = 'position:fixed;left:50%;top:58%;transform:translateX(-50%);z-index:4;pointer-events:none;color:#fff8ee;font:600 12.5px system-ui,sans-serif;text-shadow:0 1px 3px #000;white-space:nowrap;opacity:0;transition:opacity .2s';
-  let said = 0;
-  const say = text => { kickName.textContent = text; kickName.style.opacity = '.92'; clearTimeout(said); said = setTimeout(() => { kickName.style.opacity = '0'; }, 800); };
   // where the kick goes: by what part of somebody the aiming dot is on, else just by how high one looks
   function kickAim() {
     const z = ctx.people?.aimZone?.(yaw, pitch);
