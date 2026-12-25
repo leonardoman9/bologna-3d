@@ -29,7 +29,9 @@ Un pezzo staccato cade, rimbalza e resta a terra per un po'. Riparare l'auto rim
 ## Modelli
 - Auto belle e divise in parti, senza marchi; solo licenze libere (CC0 / CC BY), crediti in `models/CREDITS.txt` e `CREDITS.md`.
 - Niente modelli costruiti a mano: Leonardo li rifiuta.
-- Alleggerire prima di aggiungerle; per il traffico servono versione leggera e instancing.
+- Alleggerire prima di aggiungerle con `tools/build-vehicles.mjs` (circa 0,5-1 MB a modello); per il traffico c'è la
+  copia leggera disegnata tutta insieme (BatchedMesh). Nodi riconosciuti: `Wheel_*`, `Steering_Wheel`, `Door_FL/FR/RL/RR`
+  o `Door_L/R`, `Bonnet`, `Boot`; dove mancano, portiere e cofani vengono ritagliati. Poi una riga in `MODELS`.
 - Il traffico non deve aspettare i caricamenti (precaricare).
 
 ## Dove

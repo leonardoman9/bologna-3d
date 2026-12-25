@@ -342,6 +342,7 @@ Quando farlo: a nessun agente al lavoro sugli stessi file; un passo alla volta, 
 ### Stanotte (24→25/12)
 - [~] Auto a modello: portiere che si aprono, visuale interna più alta, la ruota di scorta non gira (`lib/model-cars.js`, `lib/driving.js`). Regole delle auto in `.claude/skills/auto-veicoli`.
 - [~] Visuale in prima persona delle auto a modello rifatta (utente: «non vedo nulla»): interno del modello, occhi sopra il volante, tetto alzato per chi guida, volante che gira, mani e strumenti (`lib/model-cars.js`, `lib/fp-cockpit.js` `modelCockpit`, `layers/firstperson.js`, `lib/driving.js`). Vale per ogni veicolo nuovo.
+- [~] 37 auto a modello (25 nuove dalle collezioni «premium» di Vinish.Dev, CC BY 4.0), file compressi con `tools/build-vehicles.mjs` (le 12 di prima da 19 a 5 MB), copie lontane in un solo BatchedMesh per materiale, caricamento a pezzi (`lib/model-cars.js`, `lib/vehicles-ai.js`, `layers/traffic.js`, `models/cars/`).
 - [~] Auto a modello: si rompono e si staccano portiere, cofano, bagagliaio, tettuccio, specchietti; bruciate diventano nere (`lib/model-cars.js`). Mancano: paraurti, ruote, vetri; le auto disegnate dalla città.
 - [~] Auto a modello: si staccano anche paraurti e ruote, si rompono i vetri; girano nel traffico (fino a 16, con qualcuno al volante).
 - [ ] Ribaltamento naturale: usare una fisica già fatta invece di quella scritta a mano.
