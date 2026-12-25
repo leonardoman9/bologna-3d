@@ -82,6 +82,7 @@ export async function add(ctx) {
     const eyes = !(D?.board.active || D?.v && driver === D.api && !D.first || M?.v && driver === M.api && !M.first);
     phone.update(dt, clock, eyes ? k : 0, side, camera.aspect);
     ctx.phoneHand = eyes && k > .01 ? side : 0;                       // the fists leave that hand to the phone
+    ctx.outside = !eyes || ctx.photo?.state?.mode === 'ext';          // food and cigarettes follow the same rule (layers/food.js, tobacco.js)
     let now = null, standing = false, seated = false;
     if (walk && D?.v && driver === D.api) {
       const v = D.v;

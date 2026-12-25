@@ -280,7 +280,7 @@ export async function add(ctx) {
     if (ctx.mode !== 'walk' || menuOpen || !document.getElementById('phone')?.hidden) return;
     photo = { mode: 'fp', yaw, aim0: yaw, aim: yaw, el: .2, dist: 7, fov: camera.fov, anchorY: camera.position.y - .15, px: x, pz: z, savedFov: camera.fov, fpPos: camera.position.clone(), fpQuat: camera.quaternion.clone(), lookYaw: 0, lookPitch: 0 };
     want = soft = false; unlock(); keys.clear(); mouse = null; joy.x = joy.y = 0; fight.cancel();
-    ctx.tobacco?.stopSmoking?.(); ctx.food?.away?.();
+    if (!ctx.driver || ctx.driver.kind === 'walk') { ctx.tobacco?.stopSmoking?.(); ctx.food?.away?.(); }      // in a vehicle the figure goes on holding it
     document.body.classList.add('photo-mode'); photoUI.hidden = false; cv.style.cursor = 'grab';
     photoUI.querySelectorAll('.ph-modes [data-pmode]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.pmode === 'fp')));
     const help = photoUI.querySelector('#photo-help'); if (help) help.textContent = 'Trascina per guardare · rotella per FOV · K/Esc per uscire';
