@@ -353,7 +353,7 @@ Quando farlo: a nessun agente al lavoro sugli stessi file; un passo alla volta, 
 
 - [x] Spawner veicoli col tasto Z (`layers/spawner.js`, `main.js`, `layers/controls.js`).
 ### Difetti segnalati dall'utente il 25/12
-- [ ] Potatato: entrando non si vede un bancone, non si capisce il locale.
+- [~] Potatato: bancone di fronte all'ingresso con cassa, vetrina e scritta (layers/potatato.js).
 - [~] Furgoni: il portellone posteriore gira come una ruota.
 - [~] Ruote perse: moto e auto continuano come se niente fosse (devono tirare e andare male); le ruote per terra continuano a girare.
 - [ ] Paleotti: muro lato Piazza Verdi che sfarfalla; manca il pavimento del piano di sopra; da rifare da foto (ingresso con casotto di guardia, corte tipo chiostro, scala, aule studio al primo piano).
