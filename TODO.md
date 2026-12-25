@@ -205,7 +205,7 @@ Quando farlo: a nessun agente al lavoro sugli stessi file; un passo alla volta, 
 - [ ] **Musicisti di strada**: più artisti/musicisti in giro per la città (chitarra, fisarmonica, violino, bongos, sax, ecc.) con musica vera posizionale, mance e pubblico; ampliare/migliorare i 4 artisti già presenti in `layers/studentlife.js`.
 - [ ] **Offrire canne e bevande alla gente**: poter offrire ai personaggi/NPC una canna (erba/hashish) o qualcosa da bere preso dall'inventario, con reazioni sensate (accettano/rifiutano, si siedono/chiacchierano, effetti su di loro, ecc.).
 
-- [ ] **Semafori e simili in mezzo alla strada**: ce ne sono un po' ovunque; spostarli fuori dalla carreggiata (sul bordo/pavimento corretto) e controllare pali, cartelli, fermate e lampioni che finiscono in strada.
+- [ ] **Semafori e simili in mezzo alla strada**: ce ne sono un po' ovunque; spostarli fuori dalla carreggiata (sul bordo/pavimento corretto) e controllare pali, cartelli, fermate e lampioni che finiscono in strada. — Misurato il 25/12 (area intorno al centro): 0 semafori, 7 lampioni su 7989, 12 pensiline/paline su 1963 oltre il bordo carreggiata. Non prioritario: correggere solo se se ne vede uno.
 
 ## Veicoli
 
@@ -273,7 +273,6 @@ Quando farlo: a nessun agente al lavoro sugli stessi file; un passo alla volta, 
 - [~] **Cinema Modernissimo** uguale all'originale (sotterraneo, pensilina Mario Nanni, sala Basili). Fatto in `layers/modernissimo.js`, `lib/modernissimo-{art,kit,film}.js` (+ voce in `layers/poimenu.js`, categoria “Monumenti e luoghi”): pensilina in Piazza Re Enzo, scala con parete rossa, galleria, bar, foyer, sala con platea e galleria; ci si siede e parte un corto originale.
 - [~] **Re Enzo e Modernissimo, secondo giro** (da unire). `lib/places-enzo.js`: chiuse le botteghe del Podestà (via il muro "sospeso" visto da Piazza Maggiore e due muri invisibili lunghi), imbocco della scala del cortile allargato, mensole sotto le volte della loggia, travi sotto il tetto della scala, timpano sopra l'arco sud. `layers/modernissimo.js`, `lib/modernissimo-{art,people}.js`: niente richiesta di scendere (si entra camminando), corsa, mobili sciolti (`registerProp`), barista, clienti e gente che gira, bar del Caffè Pathé (E), interni rivisti sulle foto. `layers/{food,controls}.js`: cibo in mano anche dentro, Esc col banco aperto. `lib/indoor.js` è un segnaposto: in unione vale quello del lavoro sugli interni, togliendo il suo `cinemaProps` da `layers/modernissimo.js`. Da pubblicare.
 - [~] **Re Enzo e Modernissimo, terzo giro** (da unire). `lib/places-enzo.js`: in cima alla scala del cortile mancava la muratura fra blocco alto, loggia e ala est, e il tetto sopra il braccio ovest (si vedeva attraverso il palazzo). `layers/modernissimo.js`, `layers/poimenu.js`, `lib/visitabili.js`: pensilina e scala spostate dal percorso degli autobus della linea A al lato del palazzo, dove OpenStreetMap ha la scala (PLACE 51.6, -73.3). Da pubblicare.
-- [ ] **Sale studio e biblioteche usabili e fedeli**: Aula Studio Unione, Paleotti, **Salaborsa tutta**, **Palazzo Hercolani tutto**, **Biblioteca dell'Archiginnasio**, **Biblioteca Walter Bigiavi** (Giurisprudenza). Servono per la meccanica "studio" che verrà aggiunta più avanti (posti a sedere, scrivanie/lampade, silenzio, tempo di studio, ecc.).
 - [~] **Via del Pratello**: divertente, interessante e molto simile all'originale (primo giro in `r2-vie`: pavimento, insegne, traffico; restano eventi e interni).
 - [ ] **Canali di Via Reno**: acqua fatta bene.
 - [ ] **Cassero**: utilizzabile, identico all'originale, con eventi la sera.
@@ -308,7 +307,7 @@ Quando farlo: a nessun agente al lavoro sugli stessi file; un passo alla volta, 
 ## Crediti e documentazione
 
 - [x] **Menu Crediti completo** (pulsante **Crediti** nel menu Esc → schermata dedicata, fuori dal menu principale): OSM ODbL, DTM CC BY 4.0, Three.js MIT, Rapier Apache-2.0, GLTFLoader/SkeletonUtils, Vinish Pigeon CC BY 4.0 (modificato), mocap CMU, suoni freesound CC0/Internet Archive, link a CREDITS.md/README. **Menu Crediti completo**: nel menu dei crediti (footer del menu Esc o schermata dedicata) elencare tutto ciò che è attualmente usato/presente a schermo: OpenStreetMap (ODbL), DTM Regione Emilia-Romagna (CC BY 4.0), Three.js (MIT), Rapier 3D (Apache-2.0), modello piccioni Vinish “Pigeon” (CC BY 4.0, modificato), suoni freesound (CC0), canto gregoriano (pubblico dominio), tracce rave/techno CC0, mocap CMU, ecc., con link a licenze/sorgenti e note modifiche. In futuro ogni nuovo asset/modello/suono/libreria aggiunto va inserito anche lì.
-- [ ] **AGENTS.md fix crediti**: aggiungere in `AGENTS.md` la regola che ogni nuovo asset/modello/suono/libreria (con relativa licenza) va documentato in `CREDITS.md`, nel menu Crediti in gioco e nel `README.md`, con titolo/autore/sorgente/licenza/note modifiche.
+- [x] **AGENTS.md fix crediti**: aggiungere in `AGENTS.md` la regola che ogni nuovo asset/modello/suono/libreria (con relativa licenza) va documentato in `CREDITS.md`, nel menu Crediti in gioco e nel `README.md`, con titolo/autore/sorgente/licenza/note modifiche.
 
 ## Altri TODO precedenti (da `scratchpad/TODO.md`)
 
@@ -339,35 +338,30 @@ Quando farlo: a nessun agente al lavoro sugli stessi file; un passo alla volta, 
 - Oggetti lanciati: danno anche quelli leggeri; fanno cadere chi è in bici o in moto (`layers/carry.js`).
 
 - [x] Spawner veicoli col tasto Z (`layers/spawner.js`, `main.js`, `layers/controls.js`).
-### Stanotte (24→25/12)
-- [~] Auto a modello: portiere che si aprono, visuale interna più alta, la ruota di scorta non gira (`lib/model-cars.js`, `lib/driving.js`). Regole delle auto in `.claude/skills/auto-veicoli`.
-- [~] Visuale in prima persona delle auto a modello rifatta (utente: «non vedo nulla»): interno del modello, occhi sopra il volante, tetto alzato per chi guida, volante che gira, mani e strumenti (`lib/model-cars.js`, `lib/fp-cockpit.js` `modelCockpit`, `layers/firstperson.js`, `lib/driving.js`). Vale per ogni veicolo nuovo.
-- [~] Auto a modello: si rompono e si staccano portiere, cofano, bagagliaio, tettuccio, specchietti; bruciate diventano nere (`lib/model-cars.js`). Mancano: paraurti, ruote, vetri; le auto disegnate dalla città.
-- [~] Auto a modello: si staccano anche paraurti e ruote, si rompono i vetri; girano nel traffico (fino a 16, con qualcuno al volante).
-- [ ] Ribaltamento naturale: usare una fisica già fatta invece di quella scritta a mano.
-- [ ] Pezzi che si staccano sulle auto disegnate dalla città (cofano, bagagliaio, specchietti); ribaltamento dei bus di linea.
-- [~] Le auto si ribaltano (colpo di fianco, curva troppo veloce, frontale forte) e restano su fianco o tetto finché non si riparano con R (`lib/rollover.js`).
-- [~] NPC meno paurosi: solo se li si picchia/investe o succede qualcosa di grave a pochi metri (`layers/people.js`, `lib/people-health.js`, `layers/fire.js`).
-- [~] Scegliere il gelato (o usare un altro pannello) non apre più il menu Esc (`layers/controls.js`).
-- [~] «Metti via» sul tasto X (`layers/food.js`).
-- [ ] Aula studio Bigiavi (insieme a Unione e Paleotti).
-- [ ] Bar Maurizio e 2-3 ristoranti in via San Vitale (Potatato, Pizza Mafia…): interni veri e interattivi, sulla mappa.
-- [ ] Musica in giro (Scaravilli ecc.): vera techno / hard techno da brani liberi scaricati (CC0 o CC BY, con crediti), al posto di quella sintetizzata.
-- [ ] Aule studio Unione e Paleotti (luoghi veri con interni, sulla mappa; skill `.claude/skills/ricreare-interni`).
-- [ ] Personaggi rifatti con Microsoft Rocketbox (MIT, licenza da ricontrollare), adattati al gioco (pose, ragdoll, vestiti vari, prestazioni).
-- [ ] Almeno 30 veicoli belli, tutti diversi, in più colori, da trovare in giro (parcheggiati e nel traffico: versione leggera + instancing). Con portiere fisiche che si rompono.
+### Stanotte (24→25/12): stato
 
-- [~] Stessa auto, stesso clacson (`layers/audio.js`, `lib/vehicle-punch.js`).
-- [~] Le auto a modello esistono in vari colori (`lib/model-cars.js`).
-- [~] Scendendo o venendo sbalzati dentro un edificio si resta dentro (`lib/geo.js keepFree`, `lib/driving.js`, `layers/people.js`, `layers/traffic.js`).
-- [ ] Portiere delle auto più fisiche: si aprono, sbattono, si rompono e si staccano urtando oggetti.
-- [ ] Piazza Verdi: la maggior parte delle colonne non si rompe ancora.
+**Online, da provare (Leonardo)**
+- [~] Guida in tre dimensioni: l'auto guidata è sempre un corpo rigido cannon-es (rollio, beccheggio, salti, ribaltamento; `lib/rollover.js`). Rollback: `git revert 1eb6381`.
+- [~] Uscita animata da un'auto sul fianco o sul tetto; risalendo si raddrizza (`lib/boarding.js`, `lib/driving.js`).
+- [~] Pezzi che si staccano su tutte le auto (portiere, cofano, bagagliaio, specchietti, tetto, paraurti, ruote, vetri); bruciate annerite; bus di linea che si inclinano (`lib/model-cars.js`, `vehicles.js`, `vehicle-damage.js`, `vehicle-fx.js`).
+- [~] Dodici auto nuove in più colori nel traffico (taxi compresi), in sosta e nel menu Z (`lib/model-cars.js`, `models/cars/`). Restano vecchi furgoni e camion.
+- [~] Più traffico ovunque (`lib/density.js`, `lib/vehicles-ai.js`).
+- [~] Stessa auto, stesso clacson (`layers/audio.js`). Dentro un edificio si resta dentro (`lib/geo.js`, `lib/driving.js`).
+- [~] NPC meno paurosi; il gelato non apre più il menu Esc; «Metti via» sul tasto X.
+- [~] Changelog nel menu, PR verso `develop` e release GitHub (`CHANGELOG.json`, `tools/changelog.mjs`, `.github/`). Sito in HTTPS obbligatorio.
+
 - [~] **Salaborsa, soglia e arco del bar**: sugli scalini e nel primo mezzo metro dentro la porta non si vede più la sala «da fuori» con la città tagliata (si passa alla sola sala quando gli occhi superano il muro, anche uscendo); l’arco fra l’uscita di via Ugo Bassi e il bar ha pavimento e spallette (prima: buco e non si passava); Z non crea veicoli invisibili dentro. File: `layers/salaborsa.js`, `lib/salaborsa-model.js`, `layers/spawner.js`.
-- [~] Auto disegnate dalla città: si staccano anche cofano, bagagliaio, specchietti, tetto e ruote; bus di linea che si inclinano/ribaltano (`lib/vehicles.js`, `vehicle-damage.js`, `vehicle-fx.js`, `rollover.js`, `transit-driving.js`, `layers/transit.js`). Più traffico (`lib/density.js`, `vehicles-ai.js`).
-- [~] Uscita animata da un'auto sul fianco (su dalla portiera) o sul tetto (carponi); risalendo si raddrizza (`lib/boarding.js`, `lib/driving.js`).
-- [~] Nel traffico quasi solo le auto nuove (anche taxi): intatte e lontane sono disegnate a gruppi, semplificate con meshoptimizer (`lib/model-cars.js`, `vehicles-ai.js`, `vendor/meshopt_simplifier.js`). Restano vecchi furgoni, camion, consegne e le auto parcheggiate.
-- [~] Auto in sosta e create con Z: solo modelli nuovi (restano furgoni).
-- [ ] Veicoli (agente «veicoli»): 30 auto, 5-6 scooter, 4-5 moto, 5 bici diverse, 3 furgoni, 2 camion, cargo e monopattini; prima persona che si veda bene in ogni veicolo.
-- [ ] Animazioni di lotta realistiche, con combo e suoni (agente «lotta»).
-- [~] Guida in tre dimensioni: l'auto guidata è sempre un corpo rigido cannon-es con quattro sospensioni (rollio, beccheggio, salti, ribaltamento; `lib/rollover.js`, `lib/driving.js`, `vendor/cannon-es.js`). Se non piace: `git revert 1eb6381`.
-- [~] Dodici auto da modelli scaricati (Vinish, CC BY) nel menu Z, con ruote, luci, ammaccature (`lib/model-cars.js`, `models/cars/`). Mancano: portiere, vetri che si rompono, pezzi che si staccano, versione leggera per metterle nel traffico.
+
+**In corso (agenti)**
+- [ ] Veicoli: prima persona che si veda bene in ogni veicolo; 30 auto, 5-6 scooter, 4-5 moto, 5 bici, 3 furgoni, 2 camion, cargo e monopattini.
+  - [~] Visuale in prima persona delle auto a modello rifatta (utente: «non vedo nulla»): interno del modello, occhi sopra il volante, tetto alzato per chi guida, volante che gira, mani e strumenti (`lib/model-cars.js`, `lib/fp-cockpit.js` `modelCockpit`, `layers/firstperson.js`, `lib/driving.js`). Vale per ogni veicolo nuovo.
+- [ ] Piazza Verdi: la maggior parte delle colonne non si rompe ancora.
+- [ ] Musica in giro (Scaravilli ecc.): vera techno / hard techno libera (CC0 o CC BY, con crediti), non sintetizzata.
+
+**In coda, uno alla volta**
+- [ ] Personaggi rifatti con Microsoft Rocketbox (MIT, licenza da ricontrollare), adattati al gioco.
+- [ ] Animazioni di lotta realistiche, con combo e suoni.
+- [ ] Aule studio Unione, Paleotti e Bigiavi (skill `ricreare-interni`), sulla mappa.
+- [ ] Bar Maurizio e 2-3 ristoranti in via San Vitale (Potatato, Pizza Mafia…): interni veri, sulla mappa.
+- [ ] Portiere delle auto più fisiche: si aprono, sbattono e si staccano urtando oggetti.
+- [ ] Oggetti rotti che tornano sani (voce «Reset degli oggetti rotti»): dopo l'agente delle colonne, perché tocca gli stessi file.
