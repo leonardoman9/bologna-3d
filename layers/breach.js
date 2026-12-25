@@ -31,9 +31,10 @@ export async function add(ctx) {
   const landmarks = new Set(ctx.data?.buildings || []), height = (x, z) => geo.height?.(x, z) ?? 0;
 
   // Only the walls of plain houses and sheds. Churches, towers, gates, city walls, palaces, hand-made places and painted walls are left alone.
-  function covers(w) {
+  // A warhead (blast) opens taller houses and the fronts above porticoes too, which no vehicle can reach
+  function covers(w, blast = false) {
     const b = w?.building; if (!b || w.kind === 2 || w.off) return false;
-    if ((b.k !== 'house' && b.k !== 'plain') || b.st > 3 || b.pal || b.mer || b.sl || b.lm || b.por || b.gf?.look || landmarks.has(b) || b.h < 2.6) return false;
+    if ((b.k !== 'house' && b.k !== 'plain') || !blast && (b.st > 3 || b.por) || b.pal || b.mer || b.sl || b.lm || b.gf?.look || landmarks.has(b) || b.h < 2.6) return false;
     const x = (w.a[0] + w.b[0]) / 2, z = (w.a[1] + w.b[1]) / 2;
     if (isProtected(x, z, 4) || isProtected(w.a[0], w.a[1], 2) || isProtected(w.b[0], w.b[1], 2)) return false;
     for (const [cx, cz, r] of KEEP) if (Math.hypot(x - cx, z - cz) < r) return false;
@@ -147,14 +148,14 @@ export async function add(ctx) {
   let clock = 0; const pending = [], puffs = [];
   function hit(e) {
     const w = e.wall; if (!w || !w.building || e.speed < 3.2) return;
-    const f = ctx.focus; if (Math.hypot(e.x - f.x, e.z - f.z) > 140) return;
+    const f = ctx.focus; if (Math.hypot(e.x - f.x, e.z - f.z) > (e.blast ? 320 : 140)) return;
     const p = (e.mass || 1000) * e.speed; if (!(p > 1500)) return;
     let ux = w.b[0] - w.a[0], uz = w.b[1] - w.a[1]; const len = Math.hypot(ux, uz); if (len < .02) return; ux /= len; uz /= len;
     let nx = uz, nz = -ux; if (nx * e.nx + nz * e.nz < 0) { nx = -nx; nz = -nz; }
     if (nx * e.nx + nz * e.nz < .5) return;                                          // a corner or an end of a wall, not its face
     let r = list.find(o => o.building === w.building && o.nx * nx + o.nz * nz > .97 && Math.abs(o.w(e.x, e.z)) < .6 && o.u(e.x, e.z) > o.lo - .25 && o.u(e.x, e.z) < o.hi + .25);
     if (!r) {
-      if (p < SERIOUS || list.length >= MAX || !covers(w)) return;
+      if (p < SERIOUS || list.length >= (e.blast ? MAX * 2 : MAX) || !covers(w, e.blast)) return;
       const k = (e.x - w.a[0]) * ux + (e.z - w.a[1]) * uz, q = [w.a[0] + ux * k, w.a[1] + uz * k];
       let [lo, hi] = stretch(w, ux, uz, q); if (hi - lo < 1.1 || taken(q[0], q[1], nx, nz)) return;                 // a pier or a sliver
       // along the facade as seen from the street: u grows with (nz, -nx)
@@ -169,7 +170,7 @@ export async function add(ctx) {
       collect(r); scene.add(r.group); list.push(r); r.build(true);
       const u0 = clamp(r.u(e.x, e.z), r.lo + .25, r.hi - .25);
       // the first blow is split in two frames: now the stretch is swapped (it looks just the same), next frame it is struck
-      const b = r.fresh = { x: e.x, z: e.z, speed: e.speed, mass: e.mass, vehicle: e.vehicle, p }; pending.push(() => { r.room = plan(r, u0) || false; if (r.room) { r.ceil = r.ground(u0, height) + r.room.H; open(r); } }, () => { r.fresh = null; strike(r, b, b.p); }); return;
+      const b = r.fresh = { x: e.x, z: e.z, up: e.up, speed: e.speed, mass: e.mass, vehicle: e.vehicle, p }; pending.push(() => { r.room = plan(r, u0) || false; if (r.room) { r.ceil = r.ground(u0, height) + r.room.H; open(r); } }, () => { r.fresh = null; strike(r, b, b.p); }); return;
     }
     if (r.fresh) { r.fresh.p = Math.max(r.fresh.p, p); return; }
     strike(r, e, p);
@@ -182,7 +183,7 @@ export async function add(ctx) {
     const veh = e.vehicle, two = e.mass < 600, big = e.mass > 5000, hw = veh?.hw ?? (big ? 1.25 : two ? .35 : .85);
     const size = .75 + Math.min(.75, Math.sqrt(add / 60000)) + Math.min(.35, r.total / 250000);
     const rx = clamp(hw * size, .4, 2.6), ry = (two ? .7 : big ? 1.35 : 1) * clamp(.55 + size * .45, .7, 1.35);
-    const u = clamp(r.u(e.x, e.z), r.lo + .25, r.hi - .25), y = r.ground(u, height) + (big ? 1.25 : two ? .7 : .85);
+    const u = clamp(r.u(e.x, e.z), r.lo + .25, r.hi - .25), y = r.ground(u, height) + (e.up !== undefined ? clamp(e.up, .7, Math.max(.7, r.top - .6)) : big ? 1.25 : two ? .7 : .85);
     if (!r.room) { r.room = plan(r, u) || false; if (r.room) r.ceil = r.ground(u, height) + r.room.H; }
     const m = r.room, had = r.holes, gapsBefore = JSON.stringify(r.gaps);
     const range = m ? [m.u0 + .2, m.u1 - .2] : [0, -1], ceiling = m ? r.ground(u, height) + m.H + .8 : 0;

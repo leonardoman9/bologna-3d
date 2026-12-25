@@ -62,6 +62,7 @@ export async function add(ctx) {
     const taken = ctx.carry?.arms;                                          // arms drawn by layers/carry.js
     if (taken === 2) busy = 2; else if (taken === 1) busy = busy && busy !== 1 ? 2 : 1;
 
+    if (ctx.weapons?.drawn) busy = 2;                                     // both arms on the weapon (lib/weapon-*.js)
     const D = ctx.traffic?.driving, M = ctx.transit?.manual, driver = ctx.driver;
     // from outside (chase camera, getting in or out, thrown off) there is no hand in front of the lens: the figure has the phone
     const eyes = !(D?.board.active || D?.v && driver === D.api && !D.first || M?.v && driver === M.api && !M.first);

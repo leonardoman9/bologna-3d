@@ -38,6 +38,7 @@ export async function add(ctx) {
     float bend = abs(terrainHeight(p+vec2(e,0.)) + terrainHeight(p-vec2(e,0.)) - 2.*h) + abs(terrainHeight(p+vec2(0.,e)) + terrainHeight(p-vec2(0.,e)) - 2.*h);
     float near = projectionMatrix[3][2] / (projectionMatrix[2][2] - 1.), d = distance(p, cameraPosition.xz);
     vec4 mvPosition = viewMatrix * vec4(p.x, h - ((terrainDetail(p) && e > 5.1) ? 18. : .07) - (e < 26. ? .05 : .32)*bend - min(30., d*d/(near*5.6e6)) - clamp((length(vec2(d, cameraPosition.y - h)) - 1500.)*.01, 0., 2.8), p.y, 1.); gl_Position = projectionMatrix * mvPosition;`); };
+  ctx.terrainDepth = deep;      // craters leave holes in it too (lib/craters.js)
   const sunk = new THREE.Mesh(g, deep); sunk.renderOrder = KEEP - 1; sunk.frustumCulled = false; scene.add(sunk);
   if (plane) { plane.geometry.dispose(); plane.geometry = g; plane.frustumCulled = false; } T.ground = g;
   if (T.L && plane) {

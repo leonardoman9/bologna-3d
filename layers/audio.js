@@ -30,7 +30,7 @@ const GROUPS = {
   clothHit: series('cloth-hit', 5), clothRustle: series('cloth-rustle', 5), clothFlap: series('cloth-flap', 5),
   // the hands: shopping, smoking, eating and drinking; blasts, collapses, the arcing wire, exhaust pops, ringing ears
   coin: series('coin', 5), lighter: series('lighter', 5), gulp: series('gulp', 5), bite: series('bite', 5),
-  boom: series('boom', 5), collapse: series('collapse', 5), arc: series('arc', 5), ring: series('ring', 4), pop: series('pop', 5),
+  rocket: series('rocket', 2), boom: series('boom', 5), collapse: series('collapse', 5), arc: series('arc', 5), ring: series('ring', 4), pop: series('pop', 5),
 };
 // Long loops, fetched when first needed
 const LOOPS = {
@@ -220,6 +220,7 @@ export async function add(ctx) {
     }
     if (kind === 'curb') { sample('knock', { gain: .2 * loud, rate: .55, pan, dur: .16, filter: { freq: 340 } }); return; }      // a tyre bumping over the kerb: only the dull part of a knock
     if (kind === 'snap') { sample('arc', { gain: .6 * loud, pan }); return; }      // trolley pole jumping off the wire: the crack of the arc
+    if (kind === 'rocket') { sample('rocket', { gain: 1.1 * loud, jitter: .04, pan }); return; }      // the launch of a bazooka
     if (kind === 'boom') { sample('boom', { gain: 1.5 * loud, jitter: .05, pan }); sample('glass', { gain: .4 * loud, pan }); sample('smash', { gain: .5 * loud, rate: .7, pan }); return; }
     if (kind === 'prop') {
       const group = MATERIAL.find(m => m[0].test(info?.type || ''))?.[1] || 'wood';
