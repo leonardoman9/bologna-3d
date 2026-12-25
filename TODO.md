@@ -358,7 +358,7 @@ Quando farlo: a nessun agente al lavoro sugli stessi file; un passo alla volta, 
 - [~] Ruote perse: moto e auto continuano come se niente fosse (devono tirare e andare male); le ruote per terra continuano a girare.
 - [ ] Paleotti: muro lato Piazza Verdi che sfarfalla; manca il pavimento del piano di sopra; da rifare da foto (ingresso con casotto di guardia, corte tipo chiostro, scala, aule studio al primo piano).
 - [ ] Braccia in prima persona: per i pugni diventano piccole / non si vedono dopo moto o mappa (utente su Chrome; non riprodotto in Chrome/Firefox di test: serve una schermata).
-- [ ] Persone picchiate: cadono gli oggetti che hanno addosso o in mano e poi cercano di raccoglierli.
+- [~] Persone colpite: cadono borse, telefono, cappello, bicchiere, trolley; poi li raccolgono (lib/dropped.js, layers/people.js).
 - [~] Audio scooter: minimo e accelerazione ora diversi (lib/engine-two.js); il "taglio" non riprodotto, aggiunte protezioni.
 - [~] Bici: nel suono si sente una persona che canta.
 - [~] Oggetti degli artisti in Piazza Verdi: ora fisici, si prendono e volano (layers/studentlife.js).
