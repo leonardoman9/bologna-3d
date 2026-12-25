@@ -367,7 +367,7 @@ Quando farlo: a nessun agente al lavoro sugli stessi file; un passo alla volta, 
 - [~] Minimappa: mostrare le icone dei luoghi (senza scritte).
 - [~] Sottopassi della stazione: con qualsiasi mezzo abbastanza stretto si scende e si risale (lib/binari-drive.js, layers/binari.js, lib/driving.js).
 - [~] Modernissimo: nessuno cammina più sul vuoto della scala (lib/pits.js, anche in stazione), i mezzi scendono, la gente dentro si muove ed è colpibile.
-- [ ] Torre degli Asinelli: glitch grafici all’ingresso e, salendo, tutto trasparente.
+- [~] Torre degli Asinelli: strombature delle finestre montate al rovescio, si vedeva attraverso il muro (lib/asinelli-model.js).
 - [x] Persona presa con G: due corpi (25/12: per l'utente è risolto, col corpo unico).
 - [~] Il corpo del personaggio è diverso da quello che tira pugni e calci.
 - [~] Entrando in auto compare una figura al posto di guida, brutta da vedere.
