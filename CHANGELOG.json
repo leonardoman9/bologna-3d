@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.0.16",
+    "date": "2026-12-25",
+    "changes": [
+      "Scooter e moto: il motore al minimo suona diverso da quando dai gas.",
+      "Piazza Verdi: chitarra, custodia, cassa, cavalletto e bonghi degli artisti si prendono, si calciano e si investono."
+    ]
+  },
+  {
     "version": "0.0.15",
     "date": "2026-12-25",
     "changes": [

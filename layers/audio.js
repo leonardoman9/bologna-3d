@@ -258,7 +258,7 @@ export async function add(ctx) {
   function twoWheeler(v, q, kind, t) {
     if (v.two && (v.two.kind !== kind || v.two.mover !== q.m)) stopTwo(v);
     if (!v.two) { const spec = TWO[kind], keys = v.keys[kind] ||= { idle: chooseLoop(spec.idle), ride: chooseLoop(spec.ride) }; v.two = engines?.start(kind, v.tone, keys.idle, keys.ride); if (!v.two) return; for (const k of v.two.takes) stats.takes[k] = (stats.takes[k] || 0) + 1; v.two.mover = q.m; v.at = t; v.prevSpeed = q.speed; v.accel = 0; v.range = null; setEngineBuffer(v, null); }
-    const dt = clamp(t - v.at, .02, .25); v.at = t; v.accel += (clamp((q.speed - v.prevSpeed) / dt, -8, 8) - v.accel) * .4; v.prevSpeed = q.speed;
+    const dt = clamp(t - v.at, .02, .25); v.at = t; if (!Number.isFinite(v.accel)) v.accel = 0; if (!Number.isFinite(v.vr)) v.vr = 0; v.accel += (clamp((q.speed - v.prevSpeed) / dt, -8, 8) - v.accel) * .4; v.prevSpeed = q.speed;
     const D = ctx.traffic?.driving, mine = q.m.ref === 'player' && D?.v ? D : null, riding = mine && ctx.driver === mine.api;
     let throttle = q.speed < .4 && v.accel < .3 || v.accel < -.7 ? 0 : clamp(.3 + v.accel * .28, 0, 1), gear, cut, doppler = 1;
     if (mine) throttle = riding ? mine.gas : 0;

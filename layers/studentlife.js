@@ -1,5 +1,6 @@
 // Student life around Piazza Verdi, Via Zamboni and Via Petroni: crowds of students, street artists, hippies and
 // a few dealers with their own little market (weed, hashish) and a hold-to-roll mechanic.
+import { registerProp } from '../lib/indoor.js';
 import * as THREE from 'three';
 import { getTracks } from '../lib/tracks.js';
 // Sixteen in all: three in the university quarter, the others spread over the old town. People stand there only while the player is near.
@@ -40,6 +41,8 @@ export async function add(ctx) {
   const lam = c => new THREE.MeshLambertMaterial({ color: c });
   const box = (w, h, d, x, y, z, c, ry = 0) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), lam(c)); m.position.set(x, y, z); m.rotation.y = ry; return prop(m); };
   const cyl = (r0, r1, h, x, y, z, c, rx = 0, rz = 0) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r0, r1, h, 9), lam(c)); m.position.set(x, y, z); m.rotation.set(rx, 0, rz); return prop(m); };
+  // the artists' things are loose like everything in a room: kicked, run over and thrown about (lib/indoor.js)
+  const loose = (meshes, x, z, yaw, mass) => { const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = yaw; scene.add(g); g.updateMatrixWorld(true); for (const m of meshes) g.attach(m); registerProp(ctx, g, { mass }); return g; };
   // little canvas posters for the easel and a simple painted canvas
   function paintingTexture() {
     const cv = document.createElement('canvas'); cv.width = 256; cv.height = 320; const g = cv.getContext('2d'); g.fillStyle = '#f1e8d6'; g.fillRect(0, 0, 256, 320);
@@ -60,25 +63,25 @@ export async function add(ctx) {
     guitarPart(new THREE.BoxGeometry(.116,.018,.025),'#4a2d1f',0,.114,.065);
     for (let string=0;string<6;string++) guitarPart(new THREE.BoxGeometry(.0015,.0015,.59),'#d0c8b7',(string-2.5)*.008,.124,-.23);
     let p;
-    // open case on the ground with a few coins and a small amp
-    p = W(.75, .35); box(.55, .08, 1.15, p[0], .05, p[1], '#2b2b2e', yaw); geo.addPost(p[0],p[1],.32); box(.55, .3, .05, p[0] - s * .56, .17, p[1] - c * .56, '#3a3a3f', yaw);
-    for (let k = 0; k < 5; k++) { const q = W(.6 + (k % 3) * .14, .3 + (k % 2) * .1); cyl(.035, .035, .012, q[0], .1, q[1], '#d9b54a'); }
-    p = W(-.6, .2); box(.36, .42, .28, p[0], .21, p[1], '#1f2022', yaw); box(.28, .05, .2, p[0], .45, p[1], '#c9a45c', yaw); geo.addPost(p[0], p[1], .3);
+    // open case on the ground with a few coins and a small amp; the guitar lies in it
+    p = W(.75, .35); const open = [box(.55, .08, 1.15, p[0], .05, p[1], '#2b2b2e', yaw), box(.55, .3, .05, p[0] - s * .56, .17, p[1] - c * .56, '#3a3a3f', yaw)];
+    for (let k = 0; k < 5; k++) { const q = W(.6 + (k % 3) * .14, .3 + (k % 2) * .1); open.push(cyl(.035, .035, .012, q[0], .1, q[1], '#d9b54a')); }
+    loose(open, p[0], p[1], yaw, 2.5); loose([guitar], guitar.position.x, guitar.position.z, yaw, 2);
+    p = W(-.6, .2); loose([box(.36, .42, .28, p[0], .21, p[1], '#1f2022', yaw), box(.28, .05, .2, p[0], .45, p[1], '#c9a45c', yaw)], p[0], p[1], yaw, 9);
     const q = freeNear(...W(0, .55), .32, 2); return q && person(q[0], q[1], yaw + Math.PI, .41, 'stand');
   }
   function easel(x, z, yaw) {
     const c = Math.cos(yaw), s = Math.sin(yaw), W = (lx, lz) => [x + lx * c + lz * s, z - lx * s + lz * c];
-    for (const [lx, tilt] of [[0, 0], [-.3, .18], [.3, -.18]]) { const p = W(lx, 0); const leg = box(.045, 1.65, .045, p[0], .8, p[1], '#7a5a3b', yaw); leg.rotation.z = tilt; }
+    const stand = []; for (const [lx, tilt] of [[0, 0], [-.3, .18], [.3, -.18]]) { const p = W(lx, 0); const leg = box(.045, 1.65, .045, p[0], .8, p[1], '#7a5a3b', yaw); leg.rotation.z = tilt; stand.push(leg); }
     let p = W(0, -.08); const canvas = new THREE.Mesh(new THREE.PlaneGeometry(.62, .8), new THREE.MeshLambertMaterial({ map: paintingTexture(), side: THREE.DoubleSide })); canvas.position.set(p[0], 1.22, p[1]); canvas.rotation.y = yaw; prop(canvas);
-    p = W(.15, .18); box(.36, .025, .05, p[0], 1.0, p[1], '#2b1d16', yaw);
-    geo.addPost(x, z, .4);
+    p = W(.15, .18); stand.push(canvas, box(.36, .025, .05, p[0], 1.0, p[1], '#2b1d16', yaw));
+    loose(stand, x, z, yaw, 5);
     const q = freeNear(...W(.9, .3), .32, 2.5); return q && person(q[0], q[1], yaw - Math.PI / 2, .43, 'stand');
   }
   function bongos(x, z, yaw) {
     const c = Math.cos(yaw), s = Math.sin(yaw), W = (lx, lz) => [x + lx * c + lz * s, z - lx * s + lz * c];
-    for (const [lx, h] of [[-.11, .34], [.12, .28]]) { const p = W(lx, 0), m = cyl(.13, .11, h, p[0], h / 2, p[1], '#6b4327'); }
-    const p = W(0, -.1); box(.5, .05, .36, p[0], .42, p[1], '#3a3a3f', yaw);   // crate seat
-    geo.addPost(x, z, .35);
+    for (const [lx, h] of [[-.11, .34], [.12, .28]]) { const p = W(lx, 0); loose([cyl(.13, .11, h, p[0], h / 2, p[1], '#6b4327')], p[0], p[1], yaw, 3); }
+    const p = W(0, -.1); loose([box(.5, .05, .36, p[0], .42, p[1], '#3a3a3f', yaw)], p[0], p[1], yaw, 1.5);   // crate seat
     const q = freeNear(...W(0, .42), .32, 2); const h = q && person(q[0], q[1], yaw + Math.PI, .47, 'stand'); return h;
   }
   // ---- dealer panel with buying, hold-to-roll and smoking
