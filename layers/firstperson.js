@@ -11,24 +11,28 @@ const EYE = 1.7;
 // Standing and walking: the feet where one stands, a chest set well back from the eyes, arms hanging by the sides
 function walker(scene, ctxKick) {
   const root = new THREE.Group(); root.visible = false; scene.add(root);
-  makeTrunk(root).position.z = .27;      // set well back from the eyes
+  const trunk = makeTrunk(root); trunk.position.z = .27;      // set well back from the eyes
   const legs = [makeLeg(root, -1), makeLeg(root, 1)], arms = [makeArm(root, -1, 'open'), makeArm(root, 1, 'open')];
   const hip = V(), foot = V(), sh = V(), wrist = V(), dir = V(), back = V(), elbow = V();
   let phase = 0, gait = 0, px = null, pz = null;
   return {
     group: root,
-    update(dt, x, y, z, yaw, lift, busy) {
+    update(dt, x, y, z, yaw, lift, busy, crouch = 0) {      // crouch: how far down one is, 0..1
       let step = px === null ? 0 : Math.hypot(x - px, z - pz); px = x; pz = z; if (step > 2) step = 0;     // a jump across the city is not a stride
       const v = dt > 0 ? step / dt : 0; gait += (Math.min(1, v / 4) - gait) * Math.min(1, dt * 8); phase += step / (v > 7 ? 2.6 : 1.7) * Math.PI * 2;
       root.position.set(x, y, z); root.rotation.y = yaw;
       const run = v > 7 ? 1 : 0, air = Math.min(.4, lift), tuck = air * .5;
+      // crouching: the hips go down and back, the trunk leans forward about them, the knees fold
+      const lean = -.35 * crouch, hy = .91 - .38 * crouch, hz = .23 + .19 * crouch, cl = Math.cos(lean), sl = Math.sin(lean);
+      // the trunk turns about the hips (at 0, .91, .23 standing), not about the feet
+      trunk.rotation.x = lean; trunk.position.set(0, hy - (.91 * cl + .04 * sl), hz - (.91 * sl - .04 * cl));
       for (const k of [-1, 1]) {
-        const i = k < 0 ? 0 : 1, w = phase + (k > 0 ? Math.PI : 0), s = Math.sin(w), c = Math.cos(w);
-        hip.set(k * .095, .91, .23); foot.set(k * .12, .085 + Math.max(0, c) * (.09 + .14 * run) * gait + tuck, .05 - s * (.3 + .16 * run) * gait - tuck * .3);
-        legs[i].to(hip, foot, Math.max(0, c) * s * .35 * gait);
+        const i = k < 0 ? 0 : 1, w = phase + (k > 0 ? Math.PI : 0), s = Math.sin(w), co = Math.cos(w);
+        hip.set(k * .095, hy, hz); foot.set(k * (.12 + .05 * crouch), .085 + Math.max(0, co) * (.09 + .14 * run) * gait + tuck, .05 - s * (.3 + .16 * run) * gait - tuck * .3 + (k < 0 ? -.1 : .28) * crouch);
+        legs[i].to(hip, foot, Math.max(0, co) * s * .35 * gait);
         legs[i].group.visible = !(k > 0 && ctxKick());      // the kicking leg is drawn by lib/fp-fight.js
         const swing = s * gait * (run ? .34 : .2);
-        sh.set(k * .22, 1.40, .28); wrist.set(k * .285, .87 + Math.abs(swing) * .25 + run * .18, .18 + swing);
+        sh.set(k * .22, 1.40 - .45 * crouch, .28 + .03 * crouch); wrist.set(k * (.285 - .05 * crouch), .87 - .3 * crouch + Math.abs(swing) * .25 + run * .18, .18 - .2 * crouch + swing);
         dir.set(-k * .03, -1, -.12 - swing * .4); back.set(k, 0, 0);
         arms[i].rest(sh, wrist, dir, back, elbow.set(k * .5, 0, 1));
         arms[i].group.visible = !(busy === k || busy === 2);
@@ -91,7 +95,7 @@ export async function add(ctx) {
     const cam = camera.position;
     if (standing) E.setFromQuaternion(camera.quaternion, 'YXZ');
     body.group.visible = standing && E.x < -.45 && !(ctx.carry?.dip > .12) && !(ctx.photo?.state?.mode === 'ext');          // higher than that nothing of oneself is in view
-    if (standing) body.update(dt, cam.x, cam.y + H(cam.x, cam.z) - EYE, cam.z, E.y, ctx.player.lift || 0, busy);
+    if (standing) body.update(dt, cam.x, cam.y + H(cam.x, cam.z) - EYE + (ctx.player.duck || 0), cam.z, E.y, ctx.player.perched ? 0 : ctx.player.lift || 0, busy, Math.min(1, (ctx.player.duck || 0) / .68));   // the feet stay on the ground: the body folds
     // a seat on a bus or tram: the same seated body as at a café table, turned the way the vehicle goes
     if (seated) {
       const v = driver.vehicle, yaw = v.sec[v.r.type.sec.length >> 1].yaw, floor = cam.y + H(cam.x, cam.z) - 1.16;

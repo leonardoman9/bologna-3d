@@ -1,5 +1,5 @@
 import { walkStep } from '../lib/treads.js';
-import { planVault, stepVault } from '../lib/parkour.js';
+import { planClimb, stepClimb, surface } from '../lib/parkour.js';
 import * as THREE from 'three';
 import { MapCamera } from '../lib/map-camera.js';
 import { createFpFight } from '../lib/fp-fight.js';
@@ -36,7 +36,7 @@ export async function add(ctx) {
   const menu = document.createElement('div'); menu.id = 'menu'; menu.hidden = true;
   const COMMANDS = touch
     ? `<p><b>Cammina</b> Il pollice sinistro ti muove, il destro gira lo sguardo.</p><p><b>Mappa</b> Apri la mappa con il tasto Mappa: un dito la muove, due dita zoom e rotazione. Tocca un punto e scegli Walk here.</p><p><b>Lotta</b> Tocca Punch; toccalo di seguito per la combinazione (diretto, diretto, gancio, montante, calcio).</p><p><b>Prendere e lanciare</b> Guarda una persona caduta o un oggetto e tocca Prendi; tocca Lascia per posarlo o Lancia per scagliarlo.</p>`
-    : `<p><b>Cammina</b> <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> per camminare; tieni <kbd>Shift</kbd> (o attiva <kbd>Caps Lock</kbd>) per correre, <kbd>Ctrl</kbd> o <kbd>⌘</kbd> per andare piano, <kbd>Space</kbd> per saltare (davanti a un’auto o a un ostacolo alto ci si aggrappa e lo si scavalca), <kbd>C</kbd> per accovacciarsi. Clicca la vista e il mouse gira lo sguardo; <kbd>Esc</kbd> apre questo menu.</p><p><b>Veicoli</b> <kbd>Z</kbd> apre l'elenco dei veicoli da far comparire davanti a te.</p><p><b>Mappa</b> <kbd>M</kbd> apre la mappa dall'alto: trascina per muoverti, tasto destro per ruotare, rotella per lo zoom (anche <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd>). Clicca un punto e scegli <b>Walk here</b> (o <kbd>Enter</kbd>) per andare lì a piedi; <kbd>M</kbd> di nuovo per chiuderla.</p><p><b>Guida</b> <kbd>E</kbd> accanto a un veicolo lento o parcheggiato per salire, <kbd>E</kbd> per scendere. <kbd>Space</kbd> è il freno a mano, <kbd>V</kbd> cambia visuale, <kbd>H</kbd> è il clacson, <kbd>R</kbd> ti rimette in strada.</p><p><b>Acrobazie</b> In bici (non elettrica) o in moto tieni <kbd>Q</kbd> per impennare (in moto con <kbd>W</kbd>): dosa il tasto per restare in equilibrio, <kbd>Space</kbd> o <kbd>S</kbd> rimettono giù la ruota; se esageri ti ribalti. In bici <kbd>C</kbd> fa il salto (tienilo un attimo per saltare più in alto): atterra con il manubrio dritto.</p><p><b>Bus e tram</b> A una fermata <kbd>E</kbd> sale come passeggero e <kbd>E</kbd> scende. Vicino a un bus o tram <kbd>T</kbd> prende il volante e <kbd>E</kbd> scende: <kbd>W</kbd>/<kbd>S</kbd> guida, <kbd>Space</kbd> freno a mano, <kbd>V</kbd> visuale, <kbd>H</kbd> clacson, <kbd>R</kbd> torna in linea.</p><p><b>Lotta</b> <kbd>Q</kbd> o clic: pugno. Premi di seguito per la combinazione: diretto sinistro, diretto destro, gancio, montante, calcio. Guarda in basso per colpire chi è a terra.</p><p><b>Prendere e lanciare</b> Guarda una persona caduta o un oggetto a terra e premi <kbd>E</kbd> per sollevarlo (<kbd>G</kbd> per sedie, tavolini e altro ancora in piedi, se <kbd>E</kbd> serve ad altro). <kbd>E</kbd> lo posa, un clic o <kbd>Q</kbd> lo lancia. Le cose pesanti rallentano o si trascinano.</p><p><b>Zaino e tabaccherie</b> <kbd>I</kbd> apre lo zaino; vicino a una tabaccheria <kbd>E</kbd> entra e compra.</p><p><b>Telefono</b> <kbd>P</kbd> apre il telefono: <b>Moviti</b> per fermate, orari e percorsi di bus e tram, <b>RideBolo</b> per le bici condivise.</p><p><b>Bici RideBolo</b> Vicino a una stazione o a una e-bike parcheggiata in giro <kbd>E</kbd> prende una bici; pedala con <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> e lasciala con <kbd>E</kbd> vicino a una stazione per restituirla e ricaricarla (altrove resta dove l'hai lasciata, con la batteria che le rimane).</p><p><b>Mappa grande</b> Tasto destro sulla mappa per fissare una destinazione.</p>`;
+    : `<p><b>Cammina</b> <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> per camminare; tieni <kbd>Shift</kbd> (o attiva <kbd>Caps Lock</kbd>) per correre, <kbd>Ctrl</kbd> o <kbd>⌘</kbd> per andare piano, <kbd>Space</kbd> per saltare (davanti a un’auto, un muro o un ostacolo alto ci si aggrappa e ci si sale sopra), <kbd>C</kbd> per accovacciarsi. Clicca la vista e il mouse gira lo sguardo; <kbd>Esc</kbd> apre questo menu.</p><p><b>Veicoli</b> <kbd>Z</kbd> apre l'elenco dei veicoli da far comparire davanti a te.</p><p><b>Mappa</b> <kbd>M</kbd> apre la mappa dall'alto: trascina per muoverti, tasto destro per ruotare, rotella per lo zoom (anche <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd>). Clicca un punto e scegli <b>Walk here</b> (o <kbd>Enter</kbd>) per andare lì a piedi; <kbd>M</kbd> di nuovo per chiuderla.</p><p><b>Guida</b> <kbd>E</kbd> accanto a un veicolo lento o parcheggiato per salire, <kbd>E</kbd> per scendere. <kbd>Space</kbd> è il freno a mano, <kbd>V</kbd> cambia visuale, <kbd>H</kbd> è il clacson, <kbd>R</kbd> ti rimette in strada.</p><p><b>Acrobazie</b> In bici (non elettrica) o in moto tieni <kbd>Q</kbd> per impennare (in moto con <kbd>W</kbd>): dosa il tasto per restare in equilibrio, <kbd>Space</kbd> o <kbd>S</kbd> rimettono giù la ruota; se esageri ti ribalti. In bici <kbd>C</kbd> fa il salto (tienilo un attimo per saltare più in alto): atterra con il manubrio dritto.</p><p><b>Bus e tram</b> A una fermata <kbd>E</kbd> sale come passeggero e <kbd>E</kbd> scende. Vicino a un bus o tram <kbd>T</kbd> prende il volante e <kbd>E</kbd> scende: <kbd>W</kbd>/<kbd>S</kbd> guida, <kbd>Space</kbd> freno a mano, <kbd>V</kbd> visuale, <kbd>H</kbd> clacson, <kbd>R</kbd> torna in linea.</p><p><b>Lotta</b> <kbd>Q</kbd> o clic: pugno. Premi di seguito per la combinazione: diretto sinistro, diretto destro, gancio, montante, calcio. Guarda in basso per colpire chi è a terra.</p><p><b>Prendere e lanciare</b> Guarda una persona caduta o un oggetto a terra e premi <kbd>E</kbd> per sollevarlo (<kbd>G</kbd> per sedie, tavolini e altro ancora in piedi, se <kbd>E</kbd> serve ad altro). <kbd>E</kbd> lo posa, un clic o <kbd>Q</kbd> lo lancia. Le cose pesanti rallentano o si trascinano.</p><p><b>Zaino e tabaccherie</b> <kbd>I</kbd> apre lo zaino; vicino a una tabaccheria <kbd>E</kbd> entra e compra.</p><p><b>Telefono</b> <kbd>P</kbd> apre il telefono: <b>Moviti</b> per fermate, orari e percorsi di bus e tram, <b>RideBolo</b> per le bici condivise.</p><p><b>Bici RideBolo</b> Vicino a una stazione o a una e-bike parcheggiata in giro <kbd>E</kbd> prende una bici; pedala con <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> e lasciala con <kbd>E</kbd> vicino a una stazione per restituirla e ricaricarla (altrove resta dove l'hai lasciata, con la batteria che le rimane).</p><p><b>Mappa grande</b> Tasto destro sulla mappa per fissare una destinazione.</p>`;
   menu.innerHTML = `
   <section id="menu-panel" role="dialog" aria-modal="true" aria-labelledby="menu-title">
     <header><h2 id="menu-title">Bologna in 3D</h2><button id="menu-x" aria-label="Chiudi">×</button></header>
@@ -233,7 +233,7 @@ export async function add(ctx) {
     if (!ctx.people?.spawn) return;
     const faceYaw = photo.aim;                                                  // towards what one was looking at: that is what is being photographed
     standIn = ctx.people.spawn({ x: photo.px, z: photo.pz, yaw: faceYaw, seed: .42, me: true });
-    if (standIn) { standIn.setPose?.(ctx.carry?.holding ? 'stand' : 'shoot'); try { standIn.face?.(faceYaw); } catch {} }
+    if (standIn) { standIn.setPose?.(ctx.player.duck > .3 ? 'crouch' : ctx.carry?.holding ? 'stand' : 'shoot'); try { standIn.face?.(faceYaw); } catch {} }
   }
   function setPhotoMode(m) {
     if (!photo) return; const mode = m === 'ext' ? 'ext' : 'fp'; if (photo.mode === mode) return; photo.mode = mode;
@@ -449,9 +449,9 @@ export async function add(ctx) {
     // the phone keeps the game running: its keys still walk, run and drive, but never type into focused phone buttons
     if (ctx.mode === 'walk' && (playing() || phoneLook) && /^(Key[WASDFMEQT]|Shift|Digit|Space|Quote|Slash)/.test(e.code)) e.preventDefault();   // no browser shortcuts while playing
     if (!e.repeat) { if (e.code === 'KeyK') { togglePhoto(); return; } if (e.code === 'KeyM') { toggleMap(); return; }
-      if (e.code === 'Space' && ctx.mode === 'walk' && (phoneLook || e.target.tagName !== 'BUTTON') && lift === 0 && !ctx.driver?.seated && !vault) {
+      if (e.code === 'Space' && ctx.mode === 'walk' && (phoneLook || e.target.tagName !== 'BUTTON') && (lift === 0 || perched && !rise) && !ctx.driver?.seated && !vault) {
         if (crouched) crouched = false;                        // first stand up
-        else { if (!ctx.driver && !ctx.carry?.noRun) vault = planVault(ctx, x, z, yaw, R); if (!vault) rise = 4.9 * (ctx.high?.jump ?? 1) * (ctx.carry?.jump ?? 1); } }
+        else { if (!ctx.driver && !ctx.carry?.noRun) vault = planClimb(ctx, x, z, yaw, lift); if (!vault) rise = 4.9 * (ctx.high?.jump ?? 1) * (ctx.carry?.jump ?? 1); } }
       if (e.code === 'KeyC' && afoot() && !acts.some(a => a.key === 'c')) { crouched = !crouched; return; }
       if (ctx.carry?.key(e.code)) { e.preventDefault(); return; }      // something in one's hands, or looked at to be picked up
       if (!ctx.driver) { const hit = acts.find(a => String(a.key || 'e').toLowerCase() === e.code.replace(/^Key/, '').toLowerCase()); if (hit) { hit.run(); e.preventDefault(); return; } }
@@ -488,14 +488,14 @@ export async function add(ctx) {
   }
   const input = { x: 0, y: 0, run: false, brake: false, yaw: 0, pitch: 0 };
   // Things you can do here with E: each entry of ctx.actions is a function returning { label, dist, run } or null
-  let acts = [], actT = 0; ctx.placePlayer = (a, b, y = yaw) => { x = a; z = b; yaw = y; lift = rise = 0; ctx.focus.set(x, 0, z); }; ctx.look = (y, p) => { yaw = y; if (p !== undefined) pitch = p; };
+  let acts = [], actT = 0; ctx.placePlayer = (a, b, y = yaw) => { x = a; z = b; yaw = y; lift = rise = 0; perched = false; vault = null; ctx.focus.set(x, 0, z); }; ctx.look = (y, p) => { yaw = y; if (p !== undefined) pitch = p; };
   const findAction = dt => { if ((actT += dt) < .12) return; actT = 0; const by = {}, later = []; if (ctx.mode === 'walk') for (const f of ctx.actions) { const a = f(); if (!a) continue; if (a.alt) { later.push(a); continue; } const k = String(a.key || 'e').toLowerCase(); if (!by[k] || a.dist < by[k].dist) by[k] = a; }
     for (const a of later) { if (!by.e && !ctx.driver) by.e = a; else by[a.alt] = { ...a, key: a.alt }; }      // `alt`: gives way on E to anything else there, and takes another key
     acts = Object.values(by).sort((a, b) => a.dist - b.dist); const el = $('#act'); el.hidden = !acts.length; if (acts.length) el.innerHTML = acts.map((a, i) => `<button data-i="${i}"><b>${String(a.key || 'E').toUpperCase()}</b> ${a.label}</button>`).join(''); };
   const nearPlane = n => { if (Math.abs(camera.near - n) > camera.near * .2) { camera.near = n; camera.updateProjectionMatrix(); } };
   const on = (...c) => c.some(k => keys.has(k)) ? 1 : 0; let bob = 0;
   const dot = $('#dot');
-  let crouched = false, duck = 0, vault = null;
+  let crouched = false, duck = 0, vault = null, perched = false;      // perched: standing on top of something
   return dt => {
     // no aiming dot aboard anything, driven or ridden
     const noDot = !(ctx.mode === 'walk' && playing() && (!ctx.driver || ctx.driver.kind === 'walk' && !ctx.driver.seated)); if (dot.hidden !== noDot) dot.hidden = noDot;
@@ -504,7 +504,7 @@ export async function add(ctx) {
     const sx = on('KeyD', 'ArrowRight') - on('KeyA', 'ArrowLeft') + joy.x, sz = on('KeyS', 'ArrowDown') - on('KeyW', 'ArrowUp') + joy.y;
     const P = ctx.player; input.x = Math.max(-1, Math.min(1, sx)); input.y = Math.max(-1, Math.min(1, -sz)); input.run = !!run; input.brake = !!on('Space'); input.yaw = yaw; input.pitch = pitch;
     findAction(dt); animatePunch(dt);
-    if (!afoot()) { crouched = false; vault = null; }
+    if (!afoot()) { crouched = false; vault = null; if (perched) { perched = false; lift = 0; } }
     duck += ((crouched ? .68 : 0) - duck) * Math.min(1, dt * 10); if (duck < .002) duck = 0; ctx.player.duck = duck;
     if (ctx.mode !== 'fly' && ctx.driver) {  // someone else moves the player (car, bus, tram) and may place the camera
       if (soft && mouse) turn(edge(mouse[0], innerWidth) * 2.2 * dt, edge(mouse[1], innerHeight) * 1.1 * dt, 1);
@@ -521,10 +521,13 @@ export async function add(ctx) {
       if (soft && mouse) turn(edge(mouse[0], innerWidth) * 2.2 * dt, edge(mouse[1], innerHeight) * 1.1 * dt, 1);
       const l = Math.max(1, Math.hypot(sx, sz)), s = Math.sin(yaw), c = Math.cos(yaw); const running = (!!run || keys.has('ShiftLeft') || keys.has('ShiftRight')) && !ctx.carry?.noRun; let sp = (crouched ? 2.2 : slowKey ? 1.8 : running ? 9.5 : 5.2) * (ctx.high?.pace ?? 1) * (ctx.carry?.pace ?? 1) * dt / l;
       if (T && (sx || sz)) { const ux = (sx * c + sz * s) / l, uz = (sz * c - sx * s) / l, up = ((H(x + ux * 2, z + uz * 2) + (geo.floor?.(x + ux * 2, z + uz * 2) || 0)) - (H(x, z) + (geo.floor?.(x,z) || 0))) / 2; sp /= 1 + (up > 0 ? 1.8 * up : -.35 * Math.max(-.4, up) * .5); }      // climbing is slower
-      if (!vault && (sx || sz)) { const mx = (sx * c + sz * s) * sp, mz = (sz * c - sx * s) * sp, go = ctx.tiles.ready(x + mx * 20, z + mz * 20), [mx1, mz1] = go ? geo.move(x, z, mx, mz, R) : [x, z], [nx, nz] = walkStep(geo, P, x, z, mx1, mz1, lift); bob += Math.hypot(nx - x, nz - z) * 2.1; x = clampX(nx); z = clampZ(nz); }
-      if (vault) { const at = stepVault(vault, dt); x = clampX(at.x); z = clampZ(at.z); lift = at.lift; rise = 0; if (at.done) { vault = null; lift = 0; } }
+      if (!vault && (sx || sz)) { const mx = (sx * c + sz * s) * sp, mz = (sz * c - sx * s) * sp, go = ctx.tiles.ready(x + mx * 20, z + mz * 20), open = (a, b) => surface(ctx, a, b, lift) <= lift + .55, [mx1, mz1] = !go ? [x, z] : !perched ? geo.move(x, z, mx, mz, R) : open(x + mx, z + mz) ? [x + mx, z + mz] : open(x + mx, z) ? [x + mx, z] : open(x, z + mz) ? [x, z + mz] : [x, z], [nx, nz] = perched ? [mx1, mz1] : walkStep(geo, P, x, z, mx1, mz1, lift); bob += Math.hypot(nx - x, nz - z) * 2.1; x = clampX(nx); z = clampZ(nz); }
+      if (vault) { const at = stepClimb(vault, dt); x = clampX(at.x); z = clampZ(at.z); lift = at.lift; rise = 0; if (at.done) { lift = vault.top; vault = null; perched = true; } }
+      else if (perched) {                                    // on top of something: stand on it, fall when past its edge
+        const under = surface(ctx, x, z, lift), floor_ = under <= lift + .55 ? under : 0;
+        lift += rise * dt; rise -= 12.5 * dt; if (lift <= floor_) { lift = floor_; rise = 0; } if (lift <= 0) { lift = rise = 0; perched = false; } }
       else if (rise || lift) { lift += rise * dt; rise -= 12.5 * dt; if (lift <= 0) lift = rise = 0; }
-      const floor = geo.floor?.(x,z) ?? 0; P.x = x; P.z = z; P.yaw = yaw; P.floor = floor; P.lift = lift; P.speed = dt ? Math.hypot(x - x0, z - z0) / dt : 0;
+      const floor = geo.floor?.(x,z) ?? 0; P.x = x; P.z = z; P.yaw = yaw; P.floor = floor; P.lift = lift; P.perched = perched || !!vault; P.speed = dt ? Math.hypot(x - x0, z - z0) / dt : 0;
       camera.position.set(x, floor + EYE - duck + lift + (lift ? 0 : Math.sin(bob) * .025), z); camera.rotation.set(pitch - (vault ? Math.sin(Math.PI * vault.t) * .28 : 0), yaw, vault ? Math.sin(Math.PI * vault.t) * .06 : 0, 'YXZ'); fight.sway(camera); ctx.focus.set(x, 0, z); nearPlane(.2);
     } else {
       // lib/map-camera.js eases everything over time; the ground level under the view must change before it, never after
