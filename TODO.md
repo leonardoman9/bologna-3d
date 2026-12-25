@@ -2,6 +2,16 @@
 
 Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/bologna-3d`), quelle `[~]` sono in stage e vanno testate/pubblicate.
 
+## Correzioni del 25/12 (pomeriggio)
+- [x] **Muri trasparenti dopo un razzo** (via San Vitale): una tenda o un tubo colpito faceva cadere l'intero blocco di portici (`lib/falling.js`, `layers/signs.js`).
+- [x] **Arco del torresotto bazookato**: compare un muro bianco che si attraversa (`lib/breach-wall.js`).
+- [x] **Corsa con l'arma**: correndo col bazooka, posa classica con l'arma di traverso (`lib/weapon-bazooka.js`).
+- [x] **Vetrine rompibili a pugni** (`lib/panes.js`): nei negozi e locali con vetro, anche da chiusi; dentro non c'è nessuno che serve.
+- [x] **Scavalcare muretti e recinzioni** (`lib/parkour.js`): la scavalcata vale anche per muretti e recinzioni (es. in autostazione).
+- [x] **Navigatore** (`lib/navigation-data.js`, `layers/navigation.js`, `layers/minimap.js`): a piedi la rotta migliore, a piedi o con i mezzi; in auto, se il punto non si raggiunge, auto fin vicino e poi a piedi (tempo totale minimo); in bici breve e sulle ciclabili.
+- [x] **Locali chiusi**: non ci si siede e non si prende niente attraverso porte e muri (`lib/reach.js`, `lib/sit.js`, `layers/carry.js`).
+- [x] **Musica sul telefono, tasti**: `4` precedente, `5` play/pausa, `6` successivo, `-` e `+` volume (`lib/phone-music-ui.js`).
+
 ## Calci e combinazioni (branch calci)
 
 - [~] **Calci contestuali e combo** (tasto destro, touch: Punch tenuto premuto): basso / spinta / corpo / alto secondo la mira; jab-cross-calcio, spinta-diretto, jab-low-cross, gancio-low, question mark (spinta poi di nuovo calcio). Scritto ma non provato: solo controllo di sintassi.
@@ -506,3 +516,8 @@ Quando farlo: a nessun agente al lavoro sugli stessi file; un passo alla volta, 
 - [~] **Fluidità e figure sui mezzi appena caricato il gioco** — lavoro recuperato da una copia locale: meno invii ripetuti alla scheda grafica (`lib/gl-cache.js`), detriti, alberi e fiamme preparati in anticipo (`lib/prewarm.js`), figure sedute disponibili dal primo fotogramma (`lib/riders.js`). In `develop`, da provare.
 - [x] **«Scroll»: video automatici e meme salvati** — i video partono quando sono sullo schermo e si fermano quando li si scorre via (tolta la scritta sotto); tasto «Salva» sotto ogni meme e raccolta «Salvati» in alto a destra. File: `lib/phone-scroll.js`.
 - [ ] **FUTURO (con il multiplayer): «Scroll» tra amici** — mandare un meme agli amici dal tasto «manda»; like per ogni meme condivisi tra i giocatori, con il conteggio sotto ciascuno. Ora i like restano solo sul proprio dispositivo.
+
+## Richieste del 25/12 (sera)
+- [x] Semaforo rotto spento anche con due pali sovrapposti (`lib/signals.js`).
+- [x] Bici parcheggiate coi modelli realistici, tutte prendibili (`layers/streetlife.js`, `layers/traffic.js`, `lib/model-cars.js`).
+- [x] Navigatore: blu e arancione affiancati, a piedi tratteggiato, tempi a 5 km/h anche sulla mappa grande (`lib/navigation-data.js`, `layers/navigation.js`, `layers/minimap.js`).

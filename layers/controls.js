@@ -8,6 +8,7 @@ import { createFpFight, MOVES } from '../lib/fp-fight.js';
 import { makeHeldPhone } from '../lib/held-phone.js';
 import { punchSurface, punchSound, loadGround } from '../lib/punch-hit.js';
 import { createVehiclePunch } from '../lib/vehicle-punch.js';
+import { panes } from '../lib/panes.js';
 import { savePhoto as storePhoto } from '../lib/photo-store.js';
 const EYE = 1.7, R = .4;
 // walk: stand at [x, z] looking at [x, y, z]; fly: camera and target
@@ -143,7 +144,7 @@ export async function add(ctx) {
     return pitch > .15 ? 'high' : pitch < -.5 ? 'low' : 'mid';
   }
   loadGround(ctx);
-  const fists = createVehiclePunch(ctx);
+  const fists = createVehiclePunch(ctx), glazing = panes(ctx);
   // indoors one may be walked by a room's own driver (stairs, cinema, station): fists work there as in the street
   const afoot = () => ctx.mode === 'walk' && !ctx.falling && (!ctx.driver || ctx.driver.kind === 'walk' && !ctx.driver.seated);
   // the blow has arrived: somebody (or a pigeon), else whatever solid thing is there, else only air
@@ -159,6 +160,7 @@ export async function add(ctx) {
     punchSound(ctx, hit);
     if (mv.leg) ctx.audio?.play?.(mv.sound, .5, { x: hit.x, z: hit.z });
     ctx.colonne?.punch?.(hit);                                        // masonry gives way to enough blows
+    glazing.punch(hit);                                               // and glass to one
     if (hit.vehicle) fists.punch({ ...hit.vehicle, x: hit.x, y: hit.y, z: hit.z, shove: name === 'teep' });
     if (hit.bike && hit.bike.state === 0) ctx.props?.knock?.(hit.bike, -Math.sin(yaw) * 1.3, -Math.cos(yaw) * 1.3, 0, .6);      // over it goes
   }
@@ -202,6 +204,7 @@ export async function add(ctx) {
     else if ((hit = punchSurface(ctx, drop.yaw, -.35)) && hit.t < 1.45) {
       drop.hit = true; ctx.punched = hit; punchSound(ctx, hit); ctx.audio?.play?.('hitKick', 1, { x: hit.x, z: hit.z });
       for (let i = 0; i < 3; i++) ctx.colonne?.punch?.(hit);
+      glazing.punch(hit);
       if (hit.vehicle) for (let i = 0; i < 2; i++) fists.punch({ ...hit.vehicle, x: hit.x, y: hit.y, z: hit.z, shove: true });
       if (hit.bike && hit.bike.state === 0) ctx.props?.knock?.(hit.bike, drop.ux * 4, drop.uz * 4, 0, .6);
     }
@@ -221,6 +224,7 @@ export async function add(ctx) {
   for (const n of ['pointerup', 'pointercancel', 'pointerleave']) punchButton.addEventListener(n, () => clearTimeout(holdT));
   punchButton.addEventListener('contextmenu', e => e.preventDefault());
   function animatePunch(dt) {
+    glazing.update(dt);
     // one's own arms go only when the fists are there instead
     ctx.punching = fight.active && fight.drawn ? 2 : 0;
     ctx.kicking = fight.drawn && !!MOVES[fight.state.move]?.leg;
@@ -643,7 +647,7 @@ export async function add(ctx) {
       }
       if (mx || mz) { const go = ctx.tiles.ready(x + mx * 20, z + mz * 20), open = (a, b) => surface(ctx, a, b, lift, [], .55) <= lift + .55, [mx1, mz1] = !go ? [x, z] : !perched ? geo.move(x, z, mx, mz, R) : open(x + mx, z + mz) ? [x + mx, z + mz] : open(x + mx, z) ? [x + mx, z] : open(x, z + mz) ? [x, z + mz] : [x, z], [nx, nz] = perched ? [mx1, mz1] : walkStep(geo, P, x, z, mx1, mz1, lift); if (!slide) bob += Math.hypot(nx - x, nz - z) * 2.1; x = clampX(nx); z = clampZ(nz); }
       if (Slide.moving(slide)) { Slide.blocked(slide, Math.hypot(x - x0, z - z0), Math.hypot(mx, mz), dt); Slide.slow(slide, dt, up(slide.ux, slide.uz)); }
-      if (vault) { const at = stepClimb(vault, dt); x = clampX(at.x); z = clampZ(at.z); lift = at.lift; rise = 0; if (at.done) { lift = vault.top; vault = null; perched = true; } }
+      if (vault) { const at = stepClimb(vault, dt); x = clampX(at.x); z = clampZ(at.z); lift = at.lift; rise = 0; if (at.done) { lift = vault.top; perched = !vault.hop; vault = null; } }
       else if (perched) {                                    // on top of something: stand on it, fall when past its edge
         const under = surface(ctx, x, z, lift, [], .55), floor_ = under <= lift + .55 ? under : 0;
         lift += rise * dt; rise -= 12.5 * dt; if (lift <= floor_) { lift = floor_; rise = 0; } if (lift <= 0) { lift = rise = 0; perched = false; } }

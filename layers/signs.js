@@ -88,7 +88,7 @@ export async function add(ctx) {
     if (!ctx.fittings) return; const { t, w } = texture(s.n), width = w * .56;
     const face = new THREE.MeshLambertMaterial({ map: t }), mesh = new THREE.Mesh(new THREE.BoxGeometry(width, .56, .06), [edge, edge, edge, edge, face, face]);
     s.dead = true; s.state = null; broken.set(s.key, true); stale = true;
-    ctx.fittings.drop({ mesh, x: s.x, y: s.y, z: s.z, w: width, h: .56, d: .06, yaw: s.r, nx: Math.sin(s.r), nz: Math.cos(s.r), mass: 14 }, 2);
+    ctx.fittings.drop({ piece: mesh, x: s.x, y: s.y, z: s.z, w: width, h: .56, d: .06, yaw: s.r, nx: Math.sin(s.r), nz: Math.cos(s.r), mass: 14 }, 2);
   }
   // an explosion near a street name brings it down, on a wall or on its posts
   ctx.signBlast = (x, y, z, r = 6) => { for (const s of signs) { if (s.dead || !s.key || Math.hypot(s.x - x, s.y - y, s.z - z) > r) continue;
