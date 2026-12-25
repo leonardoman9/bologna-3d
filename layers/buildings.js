@@ -64,7 +64,9 @@ export async function add(ctx) {
       if (b.gf) { buildPortico(B, floor, b, wall, lamps, shops); yield; } trimBuilding(B, b, wall, shops, free); while (anchors.length < shops.length) anchors.push([ax, az]); if (++n % 3 === 0) yield; }
     if (c.state < 0) return; const G = new THREE.Group(); yield;
     if (B.idx.length) G.add(mesh(B, ctx.facade)); yield;
-    if (floor.idx.length) { const m = mesh(floor, paving, false); m.renderOrder = -6; G.add(m); } if (shops.length) { const m = new THREE.Mesh(boards(shops, anchors), boardMat); m.receiveShadow = true; G.add(m); }
+    if (floor.idx.length) { const m = mesh(floor, paving, false); m.renderOrder = -6; G.add(m); } const hang = (B.hang || []).map(q => Object.assign(q, { mesh: G.children[0] })); if (shops.length) { const m = new THREE.Mesh(boards(shops, anchors), boardMat); m.receiveShadow = true; G.add(m);
+      for (const s of shops) if (s.to > s.from) hang.push({ mesh: m, from: s.from, to: s.to, x: s.F.x(s.u, -.1), z: s.F.z(s.u, -.1), y: s.y, w: s.w, h: .42, d: .08, color: new THREE.Color(0x3a2a20), yaw: Math.atan2(-s.F.u[1], s.F.u[0]), nx: -s.F.v[0], nz: -s.F.v[1] }); }
+    c.hang = hang;
     if (c.state < 0) return G.traverse(o => o.geometry?.dispose());
     c.fine = G; c.g.add(G); c.state = 2; c.parts = B.parts; c.mesh = B.idx.length ? G.children[0] : null; if (c.far) c.far.visible = false; if (c.d < 160) ctx.shadowsDirty = true;
     c.lamps = ctx.lights?.add ? lamps.map(([x, y, z]) => ctx.lights.add({ x, y, z, color: '#ffb765', intensity: 1.3, radius: 6, night: true, glow: 1 })).filter(Boolean) : null;
@@ -72,7 +74,20 @@ export async function add(ctx) {
   }
   const NEAR = ctx.touch ? 70 : 150, jobs = []; let tick = 0;
   ctx.porticoCells = cells;
-  const drop = c => { c.g.remove(c.fine); c.fine.traverse(o => o.geometry?.dispose()); c.fine = null; c.parts = c.mesh = null; c.state = 0; ctx.onFine?.(c); if (c.far) c.far.visible = true; c.lamps?.forEach(l => l.remove?.()); c.lamps = null; };
+  // balconies, awnings, pipes and boards near a blast come off the wall and fall into the street
+  ctx.balconies = { hit(x, y, z, r = 4) {
+    let n = 0;
+    for (const c of cells) for (const q of c.hang || []) {
+      if (q.gone || Math.hypot(q.x - x, q.z - z, (q.y - y) * .6) > r) continue; q.gone = true; n++;
+      const a = q.mesh?.geometry.attributes.position; if (!a) continue;
+      for (let i = q.from + 1; i < q.to; i++) a.array.copyWithin(i * 3, q.from * 3, q.from * 3 + 3); a.needsUpdate = true;
+      const parts = Math.max(1, Math.min(3, Math.round(Math.max(q.w, q.h) / .8))), tall = q.h > q.w;
+      for (let k = 0; k < parts; k++) { const t = (k + .5) / parts - .5, ox = tall ? 0 : Math.cos(q.yaw) * q.w * t, oz = tall ? 0 : -Math.sin(q.yaw) * q.w * t;
+        ctx.breach?.rubble?.add(q.x + ox, q.y + (tall ? q.h * t : 0), q.z + oz, q.yaw, tall ? q.w : q.w / parts, tall ? q.h / parts : q.h, q.d, 40, q.color, q.nx * (1 + Math.random() * 2), Math.random(), q.nz * (1 + Math.random() * 2), 'stone'); }
+    }
+    return n;
+  } };
+  const drop = c => { c.g.remove(c.fine); c.fine.traverse(o => o.geometry?.dispose()); c.fine = null; c.parts = c.mesh = c.hang = null; c.state = 0; ctx.onFine?.(c); if (c.far) c.far.visible = true; c.lamps?.forEach(l => l.remove?.()); c.lamps = null; };
   const update = dt => {
     if ((tick += dt) > .2) { tick = 0; const p = ctx.camera.position, R = ctx.quality < 2 ? Math.min(NEAR, 90) : NEAR;
       for (const c of cells) { c.d = Math.hypot(Math.max(c.x0 - p.x, 0, p.x - c.x1), p.y > 60 ? p.y - 60 : 0, Math.max(c.z0 - p.z, 0, p.z - c.z1));
