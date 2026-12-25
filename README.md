@@ -84,7 +84,7 @@ NOTES.md                   note su coordinate, dati, terreno e preferenze del pr
 - **Tile e streaming**: `layers/stream.js` costruisce i dettagli dei tile da 500 m attorno a `ctx.focus` in piccoli _time slice_ e mostra la versione semplificata altrove (`data/t/` per il dettaglio, `data/far.json` per la città lontana).
 - **Terreno**: tutti i layer lavorano in coordinate piatte (`y` = altezza dal suolo locale); `lib/terrain.js` alza vertex shader e camera tramite gli shader chunk di Three.js. I materiali che non devono muoversi (celle, camera, particelle) impostano `material.userData.noTerrain = true`.
 - **Coordinate**: metri da Piazza Maggiore (44.4938, 11.3430); `x` = est, `z` = sud, `y` = su. `yaw 0` guarda a nord (`-z`). Dettagli in `NOTES.md`.
-- **Suoni**: registrazioni reali in `sounds/` (CC0 / pubblico dominio; vedi `sounds/CREDITS.txt`), riprodotte con Web Audio in `layers/audio.js`.
+- **Suoni**: registrazioni reali in `sounds/` (CC0 / pubblico dominio; vedi `sounds/CREDITS.txt`), riprodotte con Web Audio. Allo scoccare di ogni ora di gioco le campane si sentono entro 300 metri dalle chiese, con volume e direzione legati alla posizione.
 - **Dati**: OpenStreetMap (ODbL) per edifici, strade, portici, alberi, fermate e rete; DTM 5×5 LiDAR della Regione Emilia-Romagna (CC BY 4.0) per le altezze. I crediti (`© OpenStreetMap contributors` e DTM) stanno nel menu, alla voce Crediti, e vanno mantenuti.
 
 ---

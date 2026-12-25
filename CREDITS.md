@@ -17,6 +17,7 @@
 - **Three.js** e esempi (`vendor/GLTFLoader.js`, `vendor/BufferGeometryUtils.js`, `vendor/SkeletonUtils.js`, `vendor/three.module.js`): MIT.
 - **Rapier 3D**: Apache 2.0, © Dimforge.
 - **Suoni e musica**: tutte registrazioni vere (CC0 o CC BY), elenco completo in `sounds/CREDITS.txt`.
+- **Campane delle chiese** (`sounds/church-bells-1.mp3`, `sounds/church-bells-2.mp3`): registrazioni CC0 1.0 di AGC66 ([mourezebellsHPF1.wav](https://freesound.org/s/394657/)) e JarredGibb ([Church Clock Strikes 12.wav](https://freesound.org/s/219044/)); anteprime HQ tagliate a 14 secondi, convertite in mono, livellate e sfumate in uscita.
 - **Pugni** (`sounds/hit-*.mp3`: aria, corpo, mattoni/intonaco, pietra, legno, metallo, carrozzeria, vetro, plastica, albero, terra): registrazioni CC0 da freesound.org, tagliate e portate allo stesso volume; autori e link in `sounds/CREDITS.txt`.
 - **Lotta** (`sounds/hit-heavy-*`, `hit-kick-*`, `effort-m-*`, `breath-m-*`, `fall-*`): registrazioni CC0 da freesound.org; autori e link in `sounds/CREDITS.txt`.
 - **Movimenti di pugni e calcio** (`lib/fight-data.js`): CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu), soggetti 14 (boxe) e 135 (calcio frontale), conversione BVH di B. Hahne; uso libero; finanziamento NSF EIA-0196217. Ritagliati, resi relativi a collo/anca e ridotti a spalla, gomito, polso (anca, ginocchio, caviglia) con `tools/bake-fight.mjs`.
