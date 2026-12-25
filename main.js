@@ -3,6 +3,7 @@ import { Geo } from './lib/geo.js';
 import { Tiles } from './lib/tiles.js';
 import { loadTerrain } from './lib/terrain.js';
 import { Movers, Bus } from './lib/shared.js';
+import { cacheUniforms } from './lib/gl-cache.js';
 
 const $ = id => document.getElementById(id);
 const progress = (f, msg) => { $('bar').style.width = `${f * 100}%`; $('loadmsg').textContent = msg; };
@@ -21,6 +22,9 @@ async function start() {
   const renderer = new THREE.WebGLRenderer({ canvas: $('view'), antialias: true, stencil: true, powerPreference: 'high-performance' });
   const touch = matchMedia('(pointer: coarse)').matches;
   renderer.setPixelRatio(Math.min(devicePixelRatio, touch ? 1.5 : 2));
+  cacheUniforms(renderer.getContext());
+  // asking the driver for each new program's log stalls the frame that first draws it: only when looking for a fault
+  renderer.debug.checkShaderErrors = location.search.includes('debug');
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.toneMapping = THREE.NeutralToneMapping;

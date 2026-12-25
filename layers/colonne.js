@@ -4,6 +4,7 @@
 // which vertices are what), drums, capital and voussoirs become rigid bodies, the stump stays. Nothing changes while intact.
 // Kept for the session: a portico that is drawn again is broken again (layers/buildings.js calls ctx.onFine).
 import * as THREE from 'three';
+import { prewarm } from '../lib/prewarm.js';
 import { MeshBuilder } from '../lib/meshbuilder.js';
 import { SETBACK } from '../lib/portico.js';
 import { Pieces } from '../lib/debris-pieces.js';
@@ -277,8 +278,8 @@ export async function add(ctx) {
 
   // shaders and code are made ready while nothing happens
   function warm() {
-    bits = new Pieces(ctx, [30, 60, 90]); ctx.renderer.compileAsync?.(bits.mesh, ctx.camera, ctx.scene);
-    const M = new MeshBuilder(); drum(M, .26, 1, 12, 0, [STONE, 11], 1); cube(M, 0, 1, 0, 1, 0, 1, [STONE, 11]); mesh(M, 0).geometry.dispose();
+    bits = new Pieces(ctx, [30, 60, 90]); prewarm(ctx, bits.mesh);
+    const M = new MeshBuilder(); drum(M, .26, 1, 12, 0, [STONE, 11], 1); cube(M, 0, 1, 0, 1, 0, 1, [STONE, 11]); const m = mesh(M, 0); prewarm(ctx, m).finally(() => m.geometry.dispose());
   }
   let frames = 0, tidy = 0;
   return dt => {

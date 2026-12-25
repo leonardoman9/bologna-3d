@@ -3,6 +3,7 @@
 //   uprooted. What falls is a heavy rigid body (lib/breakable.js): it blocks, can be shoved, and damages what it lands on.
 // The broken tree is taken out of the instanced versions (layers/trees.js) and drawn from its own parts. Kept for the session.
 import * as THREE from 'three';
+import { prewarm } from '../lib/prewarm.js';
 import { breakables, shorten, launch, Chunks } from '../lib/breakable.js';
 
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, rand = Math.random, DENSITY = 850, LEAVES = 140;
@@ -180,8 +181,7 @@ export async function add(ctx) {
     const { Pieces } = await import('../lib/debris-pieces.js'); bits = new Pieces(ctx, [20, 40, 60]);
     const info = { name: 'broad', k: 1, ky: 1, color: new THREE.Color(1, 1, 1), x: 0, z: 0 }, parts = T.boughs('broad'), g = new THREE.Group();
     g.add(meshOf(assemble(info, [T.stem('broad', 0, 4, 1), ...parts.map(p => p.g), rootPlate(.2), ...roots(.2)])));
-    const compile = o => ctx.renderer.compileAsync?.(o, ctx.camera, ctx.scene) ?? Promise.resolve();
-    leafMesh.visible = true; compile(leafMesh).finally(() => { if (flying <= 0) leafMesh.visible = false; }); compile(bits.mesh); ctx.scene.add(g); compile(g).finally(() => { ctx.scene.remove(g); g.traverse(o => o.geometry?.dispose()); });
+    prewarm(ctx, leafMesh); await prewarm(ctx, bits.mesh); await prewarm(ctx, g); g.traverse(o => o.geometry?.dispose());
   }
   // the boughs of every shape, one a frame, then each fed once through the code that joins them
   const todo = T.species.flatMap(n => [[n, false], [n, true]]);
