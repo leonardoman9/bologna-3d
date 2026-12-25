@@ -1,7 +1,8 @@
 {
   "features": [
     "Otto razze di cani animate, con passeggiata, corsa, seduta e abbaio, e guinzagli fisici con gravità e tensione.",
-    "Se il padrone muore o rimane a terra, il cane scappa trascinandosi dietro il guinzaglio libero."
+    "Se il padrone muore o rimane a terra, il cane scappa trascinandosi dietro il guinzaglio libero.",
+    "I cani si possono colpire, investire e far saltare: volano, cadono, si rialzano e scappano"
   ],
   "fixes": [
     "I guinzagli seguono il collo e la mano del padrone anche durante le cadute; i cani rispettano la distanza del guinzaglio.",
