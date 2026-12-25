@@ -195,6 +195,8 @@ export async function add(ctx) {
       fall(r, 'glass', [[w.uc, w.y0 + .2], [w.uc - .3, w.y0], [w.uc + .3, w.y0]], 8, 1, { w: -.2 }); fall(r, 'plaster', [[w.uc - .4, w.y0 - .1], [w.uc + .4, w.y1 + .1]], 6, 1, { colour: w.trim });
       if (w.hasShutters) fall(r, 'cloth', [[w.uc + w.side, w.y0 + .3]], 1, 1.5, { colour: w.shutter, size: .46, w: -.3 }); ctx.audio?.play?.('glass', .5, { x: e.x, z: e.z }); }
     if (JSON.stringify(r.gaps) !== gapsBefore || (r.holes && !had)) collide(r);
+    // nothing painted or hung stays in the air where the masonry has gone
+    if (r.holes) ctx.graffiti?.strip((x, y, z) => { const a = r.u(x, z), w = r.w(x, z); return w > -.6 && w < .4 && a > r.lo && a < r.hi && r.broken(a, y + r.ground(a, height)); });
     const force = Math.min(4, e.speed * .22), peeled = r.loss.reduce((a, b) => a + Math.min(1, b), 0) - lossBefore;
     const colour = sampleColour(r);
     if (out.bricks.length) fall(r, 'brick', out.bricks, big ? 46 : 30, force);

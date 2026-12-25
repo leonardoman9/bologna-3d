@@ -96,17 +96,18 @@ export async function add(ctx) {
   function build() {
     const keys = {}; for (const [name, w] of Object.entries(WALLS)) if (!(keys[name] = keyOf(w.of))) return null;
     const frontKey = keyOf(FRONT.a); if (!frontKey) return null;
-    const buffer = () => ({ pos: [], nor: [], uv: [], glow: [], ground: [], idx: [] });
+    const buffer = () => ({ pos: [], nor: [], uv: [], glow: [], ground: [], idx: [], parts: [] });
     const paint = buffer(), cloth = buffer();
     // A grid of nx x ny cells; f(s, t) -> [x, y, z, normal x, normal z] with s, t in 0..1
     const patch = (B, c, f, nx, ny, glow, key) => {
-      const base = B.pos.length / 3, fl = ctx.terrain?.floors.get(key);
+      const base = B.pos.length / 3, fl = ctx.terrain?.floors.get(key), from = B.idx.length;
       for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) {
         const s = i / nx, t = j / ny, [x, y, z, ax, az] = f(s, t);
         B.pos.push(x, y, z); B.nor.push(ax, 0, az); B.uv.push(c.u0 + (c.u1 - c.u0) * s, c.v0 + (c.v1 - c.v0) * t); B.glow.push(glow);
         B.ground.push(fl && !fl.bend ? 4096 + fl.l + fl.gx * (x - fl.x) + fl.gz * (z - fl.z) : 0);
       }
       for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const k = base + j * (nx + 1) + i; B.idx.push(k, k + 1, k + nx + 2, k, k + nx + 2, k + nx + 1); }
+      B.parts.push([from, B.idx.length]);      // one writing, sheet or cord: it comes down whole
     };
     // ---- paint and paper flat on the walls; later entries lie a hair further out, so that overlaps never fight
     let layer = 0;
@@ -166,7 +167,7 @@ export async function add(ctx) {
       for (const [n, a, k] of [['position', B.pos, 3], ['normal', B.nor, 3], ['uv', B.uv, 2], ['aGlow', B.glow, 1]]) g.setAttribute(n, new THREE.Float32BufferAttribute(a, k));
       if (ctx.terrain) g.setAttribute('aGround', new THREE.Float32BufferAttribute(B.ground, 1));
       g.setIndex(B.idx); g.computeBoundingSphere();
-      const m = new THREE.Mesh(g, mat); m.receiveShadow = true; m.matrixAutoUpdate = false; scene.add(m); return m;
+      const m = new THREE.Mesh(g, mat); m.userData.parts = B.parts; m.receiveShadow = true; m.matrixAutoUpdate = false; scene.add(m); return m;
     };
     // ---- the mural, one panel per wall, and its two banners (their own texture)
     const art = muralAtlas(), tex = new THREE.CanvasTexture(art.canvas); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = map.anisotropy;
@@ -184,22 +185,28 @@ export async function add(ctx) {
   }
 
   let meshes = null, wait = 0;
-  // an explosion at (x, y above the ground, z) takes off whatever is painted or hung within r of it
-  function scrape(x, y, z, r) {
+  // takes down whatever writing, poster or sheet has any point for which `gone(x, y above the ground, z)` is true
+  function strip(gone) {
     for (const m of meshes || []) {
       const g = m.geometry, P = g.attributes.position, I = g.index.array; let cut = false;
-      for (let t = 0; t < I.length; t += 3) {
-        const a = I[t], b = I[t + 1], c = I[t + 2]; if (a === b && b === c) continue;
-        const cx = (P.getX(a) + P.getX(b) + P.getX(c)) / 3, cy = (P.getY(a) + P.getY(b) + P.getY(c)) / 3, cz = (P.getZ(a) + P.getZ(b) + P.getZ(c)) / 3;
-        if (Math.hypot(cx - x, cy - y, cz - z) < r) { I[t + 1] = I[t + 2] = a; cut = true; }
+      for (const [from, to] of m.userData.parts) {
+        let hit = false;
+        for (let t = from; t < to && !hit; t += 3) {
+          const a = I[t], b = I[t + 1], c = I[t + 2]; if (a === b && b === c) continue;
+          for (let i = 0; i <= 6 && !hit; i++) for (let j = 0; j <= 6 - i && !hit; j++) { const u = i / 6, v = j / 6, w = 1 - u - v;
+            hit = gone(P.getX(a) * w + P.getX(b) * u + P.getX(c) * v, P.getY(a) * w + P.getY(b) * u + P.getY(c) * v, P.getZ(a) * w + P.getZ(b) * u + P.getZ(c) * v); }
+        }
+        if (hit) { for (let t = from; t < to; t += 3) I[t + 1] = I[t + 2] = I[t]; cut = true; }
       }
       if (cut) g.index.needsUpdate = true;
     }
   }
+  // an explosion at (x, y, z) takes off what is within r of it, wall or no wall
+  const scrape = (x, y, z, r) => strip((a, b, c) => Math.hypot(a - x, b - y, c - z) < r);
   return dt => {
     const p = ctx.camera.position, d = Math.hypot(p.x - 595, p.z + 260);
     // built once the buildings round the square are standing, so that nothing ever hangs in empty air
-    if (!meshes) { if (d < 500 && (wait -= dt) <= 0) { wait = .25; meshes = build(); if (meshes) ctx.graffiti = { scrape, triangles: meshes.reduce((t, m) => t + m.geometry.index.count / 3, 0) }; } return; }
+    if (!meshes) { if (d < 500 && (wait -= dt) <= 0) { wait = .25; meshes = build(); if (meshes) ctx.graffiti = { scrape, strip, triangles: meshes.reduce((t, m) => t + m.geometry.index.count / 3, 0) }; } return; }
     // beyond this the pieces are only a few pixels, lost in the haze
     const see = d < 450 && p.y < 250;
     for (const m of meshes) m.visible = see;
