@@ -2,6 +2,7 @@
 // the same directed path, with travel times for the player's current mode.
 import { loadNavigation } from '../lib/navigation-data.js';
 import { MapView } from '../lib/map-view.js';
+import { legStyle, beside } from '../lib/navigation-data.js';
 
 export async function add(ctx) {
   const style = document.createElement('style'); style.textContent = '#nav-map { position: fixed; inset: 0; z-index: 1; pointer-events: none; }';
@@ -23,13 +24,13 @@ export async function add(ctx) {
   }
   let version = 0, last = null, routing = false, now = 0, lastRecalc = -Infinity, projectedPoints = [];
   const nav = ctx.nav = {
-    waypoint: null, route: null, status: '',
+    waypoint: null, route: null, transit: null, status: '',      // transit: the other choice, by bus or tram
     setWaypoint(x, z) {
       if (!Number.isFinite(x) || !Number.isFinite(z)) return;
-      nav.waypoint = { x, z }; nav.route = null; projectedPoints = [];
+      nav.waypoint = { x, z }; nav.route = nav.transit = null; projectedPoints = [];
       return compute();
     },
-    clear() { version++; nav.waypoint = nav.route = last = null; nav.status = ''; projectedPoints = []; routing = false; },
+    clear() { version++; nav.waypoint = nav.route = nav.transit = last = null; nav.status = ''; projectedPoints = []; routing = false; },
     recalc() { if (nav.waypoint) return compute(); },
   };
   async function compute() {
@@ -39,23 +40,27 @@ export async function add(ctx) {
       const network = await loadNavigation(ctx);
       if (run !== version) return;
       nav.route = network.route(from.x, from.z, target.x, target.z, from.mode);
+      // on foot, the same trip by bus or tram as well, when there is a ride worth the name in it
+      const other = from.mode === 'walk' && ctx.transit ? network.route(from.x, from.z, target.x, target.z, 'walk', ctx.transit) : null;
+      nav.transit = other?.legs.some(l => l.line && l.distance > 400) ? other : null;
       nav.status = nav.route ? '' : 'Percorso non disponibile';
-      projectedPoints = [];
-      for (const p of nav.route?.points || []) {
-        const a = projectedPoints.at(-1);
-        if (a) {
-          const count = Math.ceil(Math.hypot(p[0] - a[0], p[1] - a[1]) / 12);
-          for (let i = 1; i < count; i++) projectedPoints.push([a[0] + (p[0] - a[0]) * i / count, a[1] + (p[1] - a[1]) * i / count]);
+      // one list of closely spaced points per leg, each with its way of going; the ride first, so that the walk lies on top
+      projectedPoints = [[nav.transit, true], [nav.route, false]].flatMap(([route, ride]) => (route?.legs || []).map(leg => {
+        const out = [];
+        for (const p of leg.points) {
+          const a = out.at(-1);
+          if (a) { const count = Math.ceil(Math.hypot(p[0] - a[0], p[1] - a[1]) / 12); for (let i = 1; i < count; i++) out.push([a[0] + (p[0] - a[0]) * i / count, a[1] + (p[1] - a[1]) * i / count]); }
+          out.push(p);
         }
-        projectedPoints.push(p);
-      }
+        out.look = legStyle(leg.mode, route.legs.length, ride); out.side = nav.transit ? ride ? 1 : -1 : 0; return out;
+      }));
     } catch (error) {
       if (run !== version) return;
       console.warn('navigation:', error.message); nav.route = null; nav.status = 'Mappa stradale non disponibile'; projectedPoints = [];
     } finally { if (run === version) routing = false; }
     return nav.route;
   }
-  // Right-click without dragging sets a waypoint in the large map.
+  // Right-click without dragging sets a waypoint in the large map; with one already there it takes it away.
   const canvas = ctx.renderer.domElement; canvas.addEventListener('contextmenu', e => e.preventDefault());
   let down = null;
   canvas.addEventListener('pointerdown', e => { if (e.button === 2) down = [e.clientX, e.clientY]; }, true);
@@ -63,30 +68,32 @@ export async function add(ctx) {
     if (e.button !== 2 || !down) return;
     const moved = Math.hypot(e.clientX - down[0], e.clientY - down[1]); down = null;
     if (moved > 6 || ctx.mode !== 'fly' || !ctx.screenToGround) return;
+    if (nav.waypoint) return nav.clear();
     const p = ctx.screenToGround(e.clientX, e.clientY);
     if (p) nav.setWaypoint(p[0], p[1]);
   }, true);
   // The line is projected on every frame with the camera of that frame (lib/map-view.js), so it stays on the road while the map moves.
   // Heights along it are looked up only when the route changes, and refreshed now and then because floors can load late.
-  const V = new MapView(ctx); let tick = 0, shown = null, high = new Float32Array(0), of = null, age = 0;
+  const V = new MapView(ctx); let tick = 0, shown = null, high = [], of = null, age = 0;
   const level = (x, z) => (ctx.geo.height?.(x, z) ?? 0) + (nav.route?.mode === 'car' ? (ctx.geo.roadFloor?.(x, z) ?? 0) : (ctx.geo.floor?.(x, z) ?? 0)) + 1.5;
   return dt => {
     tick += dt; now += dt; age += dt;
     // Re-route on movement or a change between walking, cycling and driving.
-    if (tick >= .05) { tick = 0; if (nav.waypoint && !routing && now - lastRecalc > .6 && (!last || last.mode !== mode() || Math.hypot(ctx.player.x - last.x, ctx.player.z - last.z) > 10)) compute(); }
+    if (tick >= .05) { tick = 0; if (nav.waypoint && !routing && !ctx.transit?.riding && now - lastRecalc > .6 && (!last || last.mode !== mode() || Math.hypot(ctx.player.x - last.x, ctx.player.z - last.z) > 10)) compute(); }
     const on = ctx.mode === 'fly' && !!nav.waypoint; if (on !== shown) { shown = on; overlay.style.display = on ? '' : 'none'; }
     if (!on) return;
     if (overlay.width !== Math.round(innerWidth * Math.min(2, devicePixelRatio || 1)) || overlay.height !== Math.round(innerHeight * Math.min(2, devicePixelRatio || 1))) resize();
     g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, innerWidth, innerHeight);
-    const pts = projectedPoints; if (of !== pts || age > 1.5 || high.length < pts.length) { of = pts; age = 0; if (high.length < pts.length) high = new Float32Array(pts.length); for (let i = 0; i < pts.length; i++) high[i] = level(pts[i][0], pts[i][1]); }
-    V.update(); g.beginPath(); let pen = false;
-    for (let i = 0; i < pts.length; i++) {
-      if (!V.at(pts[i][0], high[i], pts[i][1])) { pen = false; continue; }
-      if (pen) g.lineTo(V.x, V.y); else g.moveTo(V.x, V.y);
-      pen = true;
-    }
-    g.lineJoin = g.lineCap = 'round'; g.strokeStyle = '#fff8ee'; g.lineWidth = 7; g.stroke();
-    g.strokeStyle = '#1f7dff'; g.lineWidth = 3.6; g.stroke();
+    if (of !== projectedPoints || age > 1.5) { of = projectedPoints; age = 0; high = of.map(pts => pts.map(q => level(q[0], q[1]))); }
+    V.update(); g.lineJoin = g.lineCap = 'round';
+    // on the screen, in pieces where it goes out of sight; all the white edges first, then the colours
+    const drawn = of.map((pts, n) => { const runs = []; let run = null;
+      for (let i = 0; i < pts.length; i++) { if (!V.at(pts[i][0], high[n][i], pts[i][1])) { run = null; continue; } if (!run) runs.push(run = []); run.push([V.x, V.y]); }
+      return { runs: pts.side ? runs.map(r => beside(r, pts.side * 2.7)) : runs, look: pts.look }; });
+    const draw = runs => { g.beginPath(); for (const r of runs) r.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke(); };
+    g.setLineDash([]); g.strokeStyle = '#fff8ee'; g.lineWidth = 7.4; for (const s of drawn) draw(s.runs);
+    for (const s of drawn) { g.setLineDash(s.look.dash); g.strokeStyle = s.look.colour; g.lineWidth = 4.2; draw(s.runs); }
+    g.setLineDash([]);
     const w = nav.waypoint; if (V.at(w.x, level(w.x, w.z), w.z)) { g.beginPath(); g.arc(V.x, V.y, 6, 0, Math.PI * 2); g.fillStyle = '#e03a2f'; g.fill(); g.lineWidth = 2.5; g.strokeStyle = '#fff8ee'; g.stroke(); }
   };
 }

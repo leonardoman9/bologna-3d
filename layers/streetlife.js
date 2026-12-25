@@ -45,6 +45,26 @@ export async function add(ctx) {
   for (const key in GEO) { const m = /^([a-z]+)(\d?)$/.exec(key); add1(m[1], m[2] || 'x', GEO[key]()); }
   add1('shrub', 'x', bush(false), leafM); add1('hedge', 'x', bush(true), leafM);
   const modelOf = (t, v) => { const b = byType[t]; return b && (b[v] || b.x || (t === 'statue' ? b[7] : b[0])); };
+  // ---- parked bicycles: the realistic models one rides (lib/model-cars.js), one picked for each place. They come a little
+  // after the start; until a model is here its bicycles keep the plain shape
+  const BIKES = ['porteur-front-rack-bike', 'city-bike', 'mountain-bike', 'road-bike', 'cruiser-bike', 'fixie-bike'], bikeModels = new Map();
+  async function realBikes() {
+    const cars = ctx.carModels; if (!cars) return;
+    for (const name of BIKES) {
+      for (const [i, colour] of BIKE.entries()) if (i % 4 === BIKES.indexOf(name) % 4) {      // two colours of each model: few draw calls
+        const g = await cars.still(name, colour).catch(() => null); if (!g) continue;
+        const key = name + i; add1('bike', key, g, new THREE.MeshLambertMaterial({ vertexColors: true }));
+        const M = byType.bike[key]; M.model = name; M.paint = colour; (bikeModels.get(name) || bikeModels.set(name, []).get(name)).push(M);
+      }
+      for (const l of cells.values()) for (const o of l) if (o.type === 'bike') dress(o);
+      dirty = true;
+    }
+  }
+  // the model of one place: always the same one for it
+  function dress(o) {
+    const all = [...bikeModels.values()].flat(); if (!all.length || o.state === 1 || o.state >= 3 || o.state === 2) return;
+    o.M = all[Math.floor(hash(o.x, o.z) * all.length) % all.length]; o.tint = null;
+  }
   // ---- records: one light object per prop, made in small slices when the player comes within 300 m of a tile
   function* read(k) {
     let P; while ((P = pd.get(k)) === undefined) yield 1; if (!P) return; const [ti, tj] = k.split(',').map(Number), ox = ti*SUB, oz = tj*SUB; let n = 0;
@@ -57,17 +77,20 @@ export async function add(ctx) {
     const M = modelOf(type, v), tint = TINT[type], s = type === 'shrub' ? .7+hash(x, z)*.75 : type === 'pool' ? v/10 : 1, c = type === 'statue' && v === 6 ? 1 : 1;
     const o = { x, z, r: M.r*s*c, mass: M.mass, hold: M.hold, type, M, yaw, v, s, cos: Math.cos(yaw)*s, sin: Math.sin(yaw)*s, tint: tint ? v === 99 && (type === 'chair' || type === 'table') ? CHARCOAL : tint[v % tint.length] : null, state: 0, m: null, q: null, t: 0, posts: null };   // state 0 standing, 1 moving, 2 lying, 3 shattered, 4 taken by player
     if (type === 'pool') solidPost(o, 0, 0, s*1.04); else for (const [px, pz, r] of M.posts) solidPost(o, px, pz, r); if (type === 'hedge') o.r = .5;
-    const key = cellKey(x, z), l = cells.get(key); l ? l.push(o) : cells.set(key, [o]); dirty = true; return o;
+    const key = cellKey(x, z), l = cells.get(key); l ? l.push(o) : cells.set(key, [o]); if (type === 'bike') dress(o); dirty = true; return o;
   }
   function solidPost(o, px, pz, r) { const c = Math.cos(o.yaw), s = Math.sin(o.yaw), p = { x: o.x+px*c+pz*s, z: o.z-px*s+pz*c, r, r0: r, owner: o, h: Math.max(.3, o.M.box.max.y*o.s) }; (o.posts ||= []).push(p); geo.posts.add(p.x-r, p.z-r, p.x+r, p.z+r, p); }
   const block = (o, on) => { if (o.posts) for (const p of o.posts) p.r = on ? p.r0 : -99; };    // a post of negative size can never touch anyone
+  const SOOT = new THREE.Color(.16, .15, .14), CLEAN = new THREE.Color(1, 1, 1);
   // ---- instances: refilled when the player has moved a few metres
   let dirty = true, fx = 1e9, fz = 1e9;
   // furniture placed by the layers of particular places (before this one): it is the street's own from here on
+  setTimeout(realBikes, 1500);
   for (const q of ctx.propSeeds || []) { const o = record(q.type, q.x, q.z, q.yaw, q.v || 0); q.placed?.(o); }
   function write(M, i, o) {
     const e = M.mesh.instanceMatrix.array, j = i*16; if (o.m) e.set(o.m, j); else { const sy = o.type === 'pool' ? 1 : o.s; e[j] = o.cos; e[j+1] = 0; e[j+2] = -o.sin; e[j+3] = 0; e[j+4] = 0; e[j+5] = sy; e[j+6] = 0; e[j+7] = 0; e[j+8] = o.sin; e[j+9] = 0; e[j+10] = o.cos; e[j+11] = 0; e[j+12] = o.x; e[j+13] = 0; e[j+14] = o.z; e[j+15] = 1; }
     const a = M.iv.array, k = i*4, c = o.tint; if (c) { a[k] = c.r; a[k+1] = c.g; a[k+2] = c.b; } else if (M.mass === 0) { a[k] = .85+hash(o.z, o.x)*.4; a[k+1] = o.v; a[k+2] = hash(o.x, o.z); } else a[k] = a[k+1] = a[k+2] = 1; a[k+3] = o.open < 1 ? -o.open : o.v;
+    if (M.model) M.mesh.setColorAt(i, o.burnt ? SOOT : CLEAN);      // these have their colours on them: a burnt one is only darkened
     if (o.burnt) { if (M.mass === 0) { a[k] = .14; for (const q of [0, 1, 2, 4, 5, 6, 8, 9, 10]) e[j+q] *= .68; } else a[k] = -1; }      // charred: a bush shrinks and blackens, anything else is told by a negative red
   }
   function flush(M) { let n = 0; M.slots ||= []; M.slots.length = 0; for (const o of M.list) if (o.state < 3 && o.state !== 1 && n < M.cap) { M.slots[n] = o; write(M, n++, o); } M.n = n; for (const o of M.list) if (o.state === 1 && n < M.cap) { write(M, n, o); M.slots[n] = o; o.slot = n++; } M.mesh.count = n; M.mesh.visible = n > 0; M.full = true; M.mesh.instanceMatrix.clearUpdateRanges(); M.mesh.instanceMatrix.needsUpdate = M.iv.needsUpdate = true; }
@@ -197,8 +220,8 @@ export async function add(ctx) {
     near(x, z, r, list = []) { list.length = 0; around(x, z, r, o => list.push(o)); return list; },     // every record, whatever its state
     hit(o, vx, vz, power, v) { if (!o || o.state !== 0 || o.hold >= INF || power < o.hold) return false; if (v?.t) return ram(o, v, v.m); const k = Math.min(.95, power / (Math.max(1, o.mass) * Math.max(1, Math.hypot(vx, vz)))); return knock(o, vx*k, vz*k, power); },
     // Rack bicycles reserve the existing prop, then hand it to the traffic layer. The reservation survives tile rebakes.
-    bikesNear(x, z, r, list = []) { list.length = 0; around(x, z, r, o => { if (o.type === 'bike' && o.state === 0) list.push(o); }); return list; },
-    takeBike(o) { if (!o || o.type !== 'bike' || o.state !== 0) return false; o.state = 4; block(o, false); flush(o.M); shadowT ||= .5; return true; },
+    bikesNear(x, z, r, list = []) { list.length = 0; around(x, z, r, o => { if (o.type === 'bike' && (o.state === 0 || o.state === 2) && !o.burnt) list.push(o); }); return list; },      // fallen ones too
+    takeBike(o) { if (!o || o.type !== 'bike' || o.state !== 0 && o.state !== 2) return false; if (o.state === 2) forget(o); o.state = 4; block(o, false); flush(o.M); shadowT ||= .5; return true; },
     char(o) { if (!o || o.burnt) return; o.burnt = true; flush(o.M); shadowT ||= .5; },      // what a fire leaves (layers/fire.js)
     bits, count: () => ({ moving: phys.count, pieces: bits.live, lying: down.length, records: [...cells.values()].reduce((s, l) => s+l.length, 0) }) };
   // ---- the player pushes light things over

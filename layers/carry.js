@@ -4,6 +4,7 @@
 // does afterwards (bounce, lie, be run over) is what loose things already do; here only the blows of what was thrown are
 // added. This layer runs before the physics ones, so that they draw the held thing where it is this frame.
 import { unhorse } from '../lib/rider-punch.js';
+import { behindWall } from '../lib/reach.js';
 import { ON } from '../lib/vehicles.js';
 import * as THREE from 'three';
 import { engine } from '../lib/physics.js';
@@ -51,6 +52,7 @@ export async function add(ctx) {
     return miss < clamp(size * .75 + .16, .24, 1.05) ? miss + t * .04 : -1;
   }
   const blocked = (x, z, y) => !!ctx.physics?.crossed(eye.x, eye.z, x, z, y)
+    || behindWall(ctx, eye.x, eye.z, x, z, feet.y)      // not through a wall or a shut door
     // where a building is solid as drawn (the Asinelli tower), by its own walls
     || !!ctx.shells?.some(s => s.has(eye.x, eye.z) && s.segment(eye.x, eye.y, eye.z, x - eye.x, y - eye.y, z - eye.z));
   function offer(score, make) { if (score >= 0 && score < bestScore) { const t = make(); if (t) { best = t; bestScore = score; } } }
@@ -87,7 +89,7 @@ export async function add(ctx) {
     const h = H(x, z);
     for (const p of ctx.indoorProps?.live || []) {
       if (!p.rb || p.opt.fixed) continue; const v = p.rb.linvel(); if (Math.hypot(v.x, v.y, v.z) > 1.5) continue;
-      offer(aim(p.at.x, p.at.y - h, p.at.z, Math.max(p.rx, p.rz, p.height / 2)), () => ({ kind: 'indoor', p, mass: p.mass, name: 'l’oggetto', soft: !p.moved }));
+      offer(aim(p.at.x, p.at.y - h, p.at.z, Math.max(p.rx, p.rz, p.height / 2)), () => blocked(p.at.x, p.at.z, p.at.y - h) ? null : ({ kind: 'indoor', p, mass: p.mass, name: 'l’oggetto', soft: !p.moved }));
     }
     target = best;
     if (best?.kind === 'person') ctx.people.stay(best.p);      // whoever is being reached for does not jump up meanwhile

@@ -71,8 +71,10 @@ export async function add(ctx) {
     } if (v.M) { // static rack bicycle becomes a normal vehicle exactly once
       const t = TYPES[T.bike], geo = ctx.geo; let x = v.x, z = v.z;
       if (!geo.free(x, z, t.hw)) [x, z] = geo.nearestFree(x, z, t.hw);
-      if (Math.hypot(x-v.x, z-v.z) > 4 || !geo.free(x,z,t.hw) || !ctx.props?.takeBike(v)) return;
-      const bike = traffic.make(T.bike, x, z, v.yaw, 0); bike.col = v.tint || bike.col; bike.mode = 3; bike.driver = false; bike.flags = 0; driving.enter(bike); return;
+      if (Math.hypot(x-v.x, z-v.z) > 4 || !geo.free(x,z,t.hw)) { x = ctx.player.x; z = ctx.player.z; }      // no room where it stands: where one is
+      if (!ctx.props?.takeBike(v)) return;
+      const bike = traffic.make(T.bike, x, z, v.yaw, 0); bike.col = v.tint || bike.col; if (v.M.model) { bike.model = v.M.model; bike.paint = v.M.paint.clone(); } bike.mode = 3;      // the very bicycle one saw
+      bike.driver = false; bike.flags = 0; driving.enter(bike); return;
     } driving.enter(v.slot ? traffic.wake(v) : v); };
   const vehicleAction = () => {
     if (ctx.driver && ctx.driver.kind !== 'walk') return null; const P = ctx.player, down = !!ctx.driver; if (down && !(ctx.binari?.state.y > -9)) return null;      // on foot below the street, only what is down there (the Alta Velocità is far below the lane)
