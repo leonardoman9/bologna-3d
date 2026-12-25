@@ -32,3 +32,7 @@
 ## Car models (models/cars/)
 
 Twelve cars by [Vinish.Dev](https://vinish.dev/free-3d-models/realistic-cars), CC BY 4.0. Changes listed in models/CREDITS.txt.
+
+## meshoptimizer (vendor/meshopt_simplifier.js)
+
+[meshoptimizer](https://github.com/zeux/meshoptimizer) 0.22.0, MIT (vendor/meshoptimizer-LICENSE): simplifies the car models seen from afar.
