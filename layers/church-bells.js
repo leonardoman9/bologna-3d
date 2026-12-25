@@ -1,4 +1,4 @@
-// Hourly church bells: real CC0 recordings are played at nearby mapped churches.
+// Church bells every other hour (a game hour is under a minute: every hour was too much): real CC0 recordings are played at nearby mapped churches.
 import * as THREE from 'three';
 import { buffers, load } from '../lib/sound-bank.js';
 
@@ -64,7 +64,7 @@ export async function add(ctx) {
     const audio = ctx.audio, ac = audio?.context;
     if (ac && !loading) { loading = true; for (const name of SOUNDS) load(ac, name); }
     const time = ctx.time;
-    if (crossedHour(previous, time, dt, ctx.clock) && ac && audio.enabled && !document.hidden) pendingUntil = now + 5;
+    if (crossedHour(previous, time, dt, ctx.clock) && Math.floor(time) % 2 === 0 && ac && audio.enabled && !document.hidden) pendingUntil = now + 5;
     previous = time;
     if (pendingUntil) {
       if (now > pendingUntil || !ac || !audio.enabled || document.hidden) pendingUntil = 0;
