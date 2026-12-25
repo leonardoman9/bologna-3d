@@ -59,15 +59,22 @@ gh pr create --base main --head develop
 
 Quando la versione arriva in `main`, la GitHub Action `release` crea da sola il tag `vX.Y.Z` e la release con lo stesso testo: non si fanno a mano.
 
-La versione è di patch; `--minor` per una funzione grossa, `--major` per una svolta. Il menu del gioco mostra `CHANGELOG.json`.
+**Numerazione (obbligatoria): [Semantic Versioning](https://semver.org/lang/it/), `MAJOR.MINOR.PATCH`.** Si sceglie guardando tutto ciò che la versione porta in `main`:
+
+- **PATCH** (`0.1.1` → `0.1.2`): correzioni e piccole aggiunte. È il default di `--release`.
+- **MINOR** (`0.1.2` → `0.2.0`): un blocco grosso di novità (`--release --minor`).
+- **MAJOR** (`0.x` → `1.0.0`): il lancio vero o una svolta incompatibile (`--release --major`); lo decide solo il proprietario.
+
+Il menu del gioco mostra `CHANGELOG.json`.
 
 **Controlli.** In un clone nuovo: `git config core.hooksPath .githooks`. L'hook e la GitHub Action `changelog` bloccano o segnalano: verso `develop` senza righe nuove; verso `main` senza una versione nuova o con righe ancora in `CHANGELOG-next.json`.
 
 ## 4. Regole del progetto
 
+- **Ricreare una via:** si segue la skill `.claude/skills/decora-via/SKILL.md`: prima il piano in `piani/`, approvato dall'utente, poi il codice.
 - **Tutto come la strada (principio dell'utente):** in ogni interno, esistente o futuro, si corre e si salta come fuori, e props e arredi sono fisici: se ci vai addosso veloce si muovono. Niente finti oggetti statici intoccabili né muri invisibili. Si usa `lib/indoor.js` (vedi `CONTRACT.md`, “Everything is like the street”).
 - **Crediti obbligatori:** ogni modello, suono, texture, animazione o libreria che entra nel repo va documentato nello stesso commit, con autore, fonte (URL), licenza e modifiche fatte: in `CREDITS.md` (suoni anche in `sounds/CREDITS.txt`, modelli in `models/CREDITS.txt`), nel pannello Crediti del gioco (`layers/controls.js`) se la licenza chiede l'attribuzione, e il file di licenza in `vendor/` per le librerie. Solo licenze che permettono la redistribuzione (CC0, CC BY, MIT, Apache, pubblico dominio); se la licenza non è chiara, non si usa.
-- **Nessuna dipendenza esterna**: solo Three.js in `vendor/`, librerie locali e campioni in `sounds/`; niente CDN o asset remoti a runtime. Unica eccezione, voluta dal proprietario: i meme dell'app «Scroll», che stanno nel suo repo `italypilled-memes` (GitHub Pages) e si caricano solo aprendo l'app.
+- **Nessuna dipendenza esterna**: solo Three.js in `vendor/`, librerie locali e campioni in `sounds/`; niente CDN o asset remoti a runtime. Unica eccezione, voluta dal proprietario: i meme dell'app «Scroll», che stanno nel suo repo `italypilled-memes` (GitHub Pages) e si caricano solo aprendo l'app; e le radio di Bologna di `lib/radio-stations.js` (app «Radio» e autoradio), ascoltate dai loro server solo mentre suonano.
 - **Grafica procedurale** e di qualità: niente modellini rozzi/sbrigativi; l'utente rifiuta i modelli brutti. I monumenti devono stare sui footprint OSM reali e non duplicare edifici generici.
 - **Layer opzionali:** ogni layer in `layers/` esporta `async add(ctx)` e può restituire `update(dt, now)`; se un layer “vivo” fallisce, la mappa deve continuare a funzionare. Usa `ctx.x?.y`.
 - **Terreno:** i layer lavorano in coordinate piatte (`y` = altezza dal suolo locale); `lib/terrain.js` alza gli shader. Materiali camera-attached/particelle: `material.userData.noTerrain = true`.

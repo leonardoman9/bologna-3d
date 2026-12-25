@@ -1,5 +1,6 @@
 // The towers of the city can be brought down with the bazooka (fiction, of course). Every rocket that strikes one is counted:
 // it cracks and sheds dust, and past its measure it breaks where it is weakest and falls (lib/towers-fall.js). Places of remembrance are never touched.
+import * as THREE from 'three';
 import { towerList, edge } from '../lib/towers-list.js';
 import { towerFall } from '../lib/towers-fall.js';
 import { crack, BRICKS } from '../lib/towers-fx.js';
@@ -18,6 +19,12 @@ export async function add(ctx) {
     if (y < 7.5) return undefined;
     for (const t of towers) {
       if (!inBox(t, x, z)) continue; const d = t.def, top = stumpOf(t) ?? d.H;
+      // the summit of the Asinelli is open air within its parapet: only that and the little cabin in the middle stand there
+      if (d.id === 46965352 && !stumpOf(t) && ctx.asinelli && y > ctx.asinelli.plan.TOP) {
+        const A = ctx.asinelli.plan, [lx, lz] = A.lean(y), [u, v] = A.local(x - lx, z - lz), r = Math.max(Math.abs(u), Math.abs(v)), C = A.CELLA;
+        const parapet = r >= A.TPARA && r <= A.TOUT && y < A.TOP + 1.02, cabin = u > C[0] && u < C[1] && v > C[2] && v < C[3] && y < A.TOP + 4.6;
+        return parapet || cabin ? { kind: 'building', building: d.parts.at(-1), x, z } : null;
+      }
       if (y < top) { const e = edge(d.ring(y), x, z); if (e.d < .15) return { kind: 'building', building: d.parts.at(-1), x, z, nx: e.nx, nz: e.nz }; }
       if (d.parts.some(q => inPoly(x, z, q.p))) return null;
     }
@@ -60,6 +67,28 @@ export async function add(ctx) {
     return true;
   }
 
+  // one falling onto another: the second breaks where it is met and goes the same way; standing it is solid, so the first comes off it
+  const at = new THREE.Vector3();
+  function meet(a) {
+    const f = a.fall;
+    for (const s of f.segments) {
+      if (s.gone || !s.group.parent) continue;
+      for (const dy of [-1, -.5, 0, .5, 1]) for (const dx of [-1, 0, 1]) for (const dz of [-1, 0, 1]) {
+        if (s.pose) { const q = s.pose, r = q.r, x = dx * s.hx, y = dy * s.hy, z = dz * s.hz; at.set(q.px + r[0] * x + r[1] * y + r[2] * z, q.py + r[3] * x + r[4] * y + r[5] * z, q.pz + r[6] * x + r[7] * y + r[8] * z); }
+        else at.set(dx * s.hx, dy * s.hy, dz * s.hz).applyQuaternion(s.group.quaternion).add(s.group.position);
+        for (const t of towers) {
+          if (t === a || f.met?.has(t) || !(t.state === 'standing' || t.state === 'falling' && t.fall.phase === 'warn') || !inBox(t, at.x, at.z) || at.y > t.def.H || at.y < 2) continue;
+          if (edge(t.def.ring(at.y), at.x, at.z).d > .5) continue;
+          (f.met ||= new Set()).add(t);
+          if (t.state === 'standing') { t.hits.length = 0; t.hits.push({ x: at.x, y: at.y, z: at.z, nx: f.dir[0], nz: f.dir[1], w: 1 }); t.damage = t.def.need; if (collapse(t)) t.fall.warn = .25; }
+          if (t.fall) fall.solid(t.fall, t.def);
+          fall.bounce(f, at);
+          return;
+        }
+      }
+    }
+  }
+
   // all of them together (a fallen one and its rubble reach across the others), once every damaged one is far behind
   (ctx.menders ||= []).push(far => {
     const hurt = towers.filter(t => t.damage > 0 || t.state !== 'standing');
@@ -71,6 +100,7 @@ export async function add(ctx) {
   const update = dt => {
     if (ctx.mode === 'fly') return;
     fall.update(dt);
+    for (const t of towers) if (t.state === 'falling' && (t.fall.phase === 'free' || t.fall.phase === 'hinge' && t.fall.theta > .05)) meet(t);
     for (const t of towers) {
       if (t.state === 'falling' && t.fall.phase !== 'warn') { if (t.cracks.length) { for (const m of t.cracks) { ctx.scene.remove(m); m.geometry.dispose(); } t.cracks.length = 0; } if (t.fall.phase === 'done') { t.state = 'down'; if (t.def.id === 46965352) ctx.asinelli?.stand?.(t.fall.plan.stump); } }
       // a badly damaged one keeps trickling dust and bricks

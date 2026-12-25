@@ -44,7 +44,7 @@ export async function add(ctx) {
   const [S, D] = touch ? ['tocco', 'premi'] : ['S', 'D'];
   const COMBOS = [['Jab, cross, calcio al corpo', 'S S D', 'busto'], ['Jab, cross, calcio basso', 'S S D', 'gambe'], ['Jab, cross, calcio alto', 'S S D', 'testa'], ['Jab, cross, gancio, calcio', 'S S S D', 'busto o gambe'],
     ['Spinta, cross (anche su auto e oggetti)', 'D S', 'busto'], ['Jab, calcio basso, cross', 'S D S', 'gambe sul calcio'], ['Calcio basso, cross, calcio al corpo', 'D S D', 'gambe, poi busto'], ['Calcio al corpo, calcio alto', 'D D', 'busto'], ...(touch ? [] : [['Dropkick (calcio volante, meglio in corsa)', 'Spazio D', 'davanti a te']])];
-  const GUIDE = `<p>${touch ? '<b>tocco</b> = Punch, <b>premi</b> = Punch tenuto premuto' : '<b>S</b> = clic sinistro o <kbd>Q</kbd> (pugno), <b>D</b> = clic destro (calcio)'}. Ogni colpo entro circa un secondo dal precedente.</p>
+  const GUIDE = `<p>${touch ? '<b>tocco</b> = Punch, <b>premi</b> = Punch tenuto premuto' : '<b>S</b> = clic sinistro o <kbd>Q</kbd> (pugno), <b>D</b> = clic destro (calcio); tieni premuto per caricare il colpo e rilascia'}. Ogni colpo entro circa un secondo dal precedente.</p>
     <table>${COMBOS.map(([name, keys, aim]) => `<tr><th>${name}<small>mira: ${aim}</small></th><td>${keys.split(' ').map(k => `<kbd>${k === 'S' ? S : k === 'D' ? D : k}</kbd>`).join(' ')}</td></tr>`).join('')}</table>
     <p><b>Calci singoli</b> La mira sceglie: gambe basso, busto spinta, testa alto.</p>`;
   menu.innerHTML = `
@@ -89,8 +89,10 @@ export async function add(ctx) {
         <p><b>Animazioni per pugni, calci e calcio volante, per rialzarsi e per caricarsi in spalla</b>: CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu), conversione BVH di B. Hahne; finanziamento NSF EIA-0196217.</p>
         <p><b>Bici elettrica</b>: “Cargo bike drive turn clean-constant” di Eelke, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> (tagliata e amplificata), freesound.org/s/523605.</p>
         <p><b>Suoni</b>: registrazioni da freesound.org (CC0 e CC BY), autori elencati in <a href="sounds/CREDITS.txt" target="_blank" rel="noopener">sounds/CREDITS.txt</a>; canto gregoriano di pubblico dominio (Internet Archive).</p>
+        <p><b>Radio</b> (telefono e veicoli), in diretta dai loro server: <a href="https://www.radiocittafujiko.it/" target="_blank" rel="noopener">Radio Città Fujiko</a>, <a href="https://www.radiosanluchino.it/" target="_blank" rel="noopener">Radio San Luchino</a>, <a href="https://neuradio.it/" target="_blank" rel="noopener">Neu Radio</a>.</p>
         <p><b>Musica techno</b> (Piazza Scaravilli e casse in strada; estratti tagliati e livellati): “Terror and torture”, “What went wrong in Roswell”, “Fireeee” di Volvo Motorboys (<a href="https://archive.org/details/onmp120" target="_blank" rel="noopener">ON-Mix</a>, <a href="https://creativecommons.org/licenses/by/3.0/nl/" target="_blank" rel="noopener">CC BY 3.0 NL</a>) · “Tetotas” di F5 (<a href="https://archive.org/details/onmp194" target="_blank" rel="noopener">ON-Mix</a>), “OUT” di Woopekken on Babbochjas (<a href="https://archive.org/details/onmp171" target="_blank" rel="noopener">ON-Mix</a>), “Sklave” di Spoiled Egg (<a href="https://archive.org/details/onmp179" target="_blank" rel="noopener">ON-Mix</a>), <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a> · “Abducted 1” di Raszia (<a href="https://archive.org/details/ZIMMER080" target="_blank" rel="noopener">Zimmer</a>, <a href="https://creativecommons.org/licenses/by/3.0/de/" target="_blank" rel="noopener">CC BY 3.0 DE</a>).</p>
         <p><b>Suoni CC BY</b> (tagliati, in mono e livellati): “spring accordion_180312.wav” di miastodzwiekow, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, freesound.org/s/149254 · “accordion street musician 01 121205_00.wav” di klankbeeld, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, freesound.org/s/172314 · “Urban Arrow Ebike drive” di Eelke, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, freesound.org/s/523601 · “Electric bicycle in forest 0108 PM 250304_1053” di klankbeeld, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, freesound.org/s/791973 · “Electric bicycle in forest 0109 PM 250304_1053” di klankbeeld, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, freesound.org/s/791978 · “Motorcycle riding on Plymouth st.” di j.choi03, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, freesound.org/s/868514 · “street violinist Rade Jovanovic Vrcinac.wav” di Tomlija, <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>, freesound.org/s/98263 · “26.07.19- Street Ambiance - Street Violinist, Traffic, Birdsongs, and Pedestrians” di Valerie-Vivegnis, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, freesound.org/s/864399.</p>
+        <p><b>Graffiti</b> ritagliati da fotografie di Wikimedia Commons (prospettiva, muro tolto, luce): “<a href="https://commons.wikimedia.org/wiki/File:Graffiti_BZ_NORD.jpg" target="_blank" rel="noopener">Graffiti BZ NORD</a>” di Bartleby08, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> · “Bombs” di Vitoria F Silva (CC0) e “Garage door graffiti-vandalism” di Francki (pubblico dominio).</p>
         <p><b>Altri crediti</b>: <a href="CREDITS.md" target="_blank" rel="noopener">CREDITS.md</a> · <a href="README.md" target="_blank" rel="noopener">README.md</a>.</p>
       </div>
       <button id="menu-credits-back" class="menu-big">← Indietro</button>
@@ -129,7 +131,7 @@ export async function add(ctx) {
   let winded = 0, calm = 0;                                  // blows thrown in a row: after a flurry one is out of breath
   const fight = createFpFight(ctx, camera, {
     onStart: name => {
-      const heavy = !!MOVES[name].leg || name === 'uppercut';
+      const heavy = !!MOVES[name].leg || name === 'uppercut' || fight.state.power > 1.6;
       ctx.audio?.play?.(heavy ? 'swingHeavy' : 'swing');
       if (heavy || Math.random() < (name === 'jab' ? .2 : .55)) ctx.audio?.play?.('effort', heavy ? 1 : .6);      // the grunt of the effort
       winded++;
@@ -147,41 +149,68 @@ export async function add(ctx) {
   const fists = createVehiclePunch(ctx), glazing = panes(ctx);
   // indoors one may be walked by a room's own driver (stairs, cinema, station): fists work there as in the street
   const afoot = () => ctx.mode === 'walk' && !ctx.falling && (!ctx.driver || ctx.driver.kind === 'walk' && !ctx.driver.seated);
+  // what a wound-up blow gives back: one is pushed off what one has hit, more off a wall or a car than off a body
+  const recoil = { x: 0, z: 0 };
+  const rebound = v => { recoil.x = Math.sin(yaw) * v; recoil.z = Math.cos(yaw) * v; };
   // the blow has arrived: somebody (or a pigeon), else whatever solid thing is there, else only air
   function strike(name, mv) {
     const side = name === 'cross' || name === 'uppercut' ? 1 : -1;
     const at = !mv.leg || name === 'highkick' ? pitch : Math.min(pitch, name === 'lowkick' ? -.6 : -.3);
-    ctx.blowBonus = fight.state.bonus;
-    const person = ctx.people.punch(yaw, pitch, name); ctx.blowBonus = 1; fight.state.struck = person;
-    if (person) return fight.connect(mv.daze, side);
+    const power = fight.state.power, times = 1 + Math.round((power - 1) * 1.5);      // a wound-up blow counts for several
+    ctx.blowBonus = fight.state.bonus * power; ctx.blowPower = power;
+    const person = ctx.people.punch(yaw, pitch, name); ctx.blowBonus = ctx.blowPower = 1; fight.state.struck = person;
+    if (person) { rebound((power - 1) * 1.2); return fight.connect(mv.daze * power, side); }
     let hit = punchSurface(ctx, yaw, at); if (!hit && name === 'lowkick') hit = punchSurface(ctx, yaw, Math.min(pitch, -.3));
     ctx.punched = hit; if (!hit) return;
-    fight.connect(mv.daze, side);
+    fight.connect(mv.daze * power, side); rebound((power - 1) * 2.8);
     punchSound(ctx, hit);
     if (mv.leg) ctx.audio?.play?.(mv.sound, .5, { x: hit.x, z: hit.z });
-    ctx.colonne?.punch?.(hit);                                        // masonry gives way to enough blows
+    for (let i = 0; i < times; i++) ctx.colonne?.punch?.(hit);        // masonry gives way to enough blows
     glazing.punch(hit);                                               // and glass to one
-    if (hit.vehicle) fists.punch({ ...hit.vehicle, x: hit.x, y: hit.y, z: hit.z, shove: name === 'teep' });
-    if (hit.bike && hit.bike.state === 0) ctx.props?.knock?.(hit.bike, -Math.sin(yaw) * 1.3, -Math.cos(yaw) * 1.3, 0, .6);      // over it goes
+    if (hit.vehicle) for (let i = 0; i < times; i++) fists.punch({ ...hit.vehicle, x: hit.x, y: hit.y, z: hit.z, shove: name === 'teep' || power > 2 });
+    if (hit.bike && hit.bike.state === 0) ctx.props?.knock?.(hit.bike, -Math.sin(yaw) * 1.3 * power, -Math.cos(yaw) * 1.3 * power, 0, .6);      // over it goes
   }
   // which hands are taken: cigarette, joint, food or drink in the right one, the phone in the one that took it out
   function takenHands() {
     fight.state.rightBusy = !!ctx.food?.held || !!ctx.tobacco?.smoking || ctx.phoneHand === 1;
     fight.state.leftBusy = ctx.phoneHand === -1;
   }
-  function punch() {
+  function punch(power = 1) {
     if (drop) return;
     if (ctx.carry?.holding) return;                                      // while carrying, E throws and G puts down (Q does not punch)
     if (ctx.weapons?.armed) { ctx.weapons.fire(); return; }              // a weapon in hand: the same click and Q fire it
     if (!afoot() || !ctx.people?.punch) return;
-    takenHands(); fight.press({ low: pitch < -.5 });   // looking well down: at somebody on the ground
+    takenHands(); fight.press({ low: pitch < -.5, power });   // looking well down: at somebody on the ground
   }
   // the right button (or Punch held down, on a touch screen)
-  function kick() {
+  function kick(power = 1) {
     if (ctx.carry?.holding || ctx.weapons?.armed || !afoot() || !ctx.people?.punch) return;
     if (drop) return;
     if (airborne() && !vault && lift > .12) return dropkick();      // in the air: both feet
-    takenHands(); fight.press({ kick: true });
+    takenHands(); fight.press({ kick: true, power });
+  }
+  // ---- blows are wound up while the button is held and given when it is let go: a quick click is the ordinary blow
+  const TAP = .18, FULL = 1.1; let charge = null;
+  const meter = document.createElement('i'); meter.style.cssText = 'position:fixed;left:50%;top:calc(50% + 26px);width:60px;height:5px;margin-left:-30px;border-radius:3px;background:#0007;pointer-events:none;z-index:4;overflow:hidden'; meter.hidden = true;
+  meter.append(document.createElement('b')); meter.firstChild.style.cssText = 'display:block;height:100%;background:#ffb02e'; document.body.append(meter);
+  const power = () => Math.max(0, Math.min(1, ((performance.now() - charge.at) / 1000 - TAP) / (FULL - TAP)));
+  const drawBack = () => { charge = null; meter.hidden = true; fight.windup(0); };
+  function begin(kind) {
+    // a weapon, or both feet in the air: there is nothing to wind up
+    if (ctx.weapons?.armed || ctx.carry?.holding || drop || !afoot() || !ctx.people?.punch || (kind === 'kick' && airborne() && !vault && lift > .12)) return kind === 'kick' ? kick() : punch();
+    charge ||= { kind, at: performance.now() };
+  }
+  function letGo(kind) {
+    if (charge?.kind !== kind) return; const c = power(); drawBack(); if (ctx.mode !== 'walk') return;
+    (kind === 'kick' ? kick : punch)(1 + 1.6 * c);
+  }
+  addEventListener('mouseup', e => { if (e.button === 0) letGo('punch'); else if (e.button === 2) letGo('kick'); });
+  addEventListener('keyup', e => { if (e.code === 'KeyQ') letGo('punch'); });
+  addEventListener('blur', drawBack);
+  function winding() {
+    if (!charge) return;
+    if (!afoot() || ctx.carry?.holding || ctx.weapons?.armed) return drawBack();
+    const c = power(); takenHands(); fight.windup(c); meter.hidden = !c; meter.firstChild.style.width = c * 100 + '%'; meter.firstChild.style.background = c >= 1 ? '#ff4a2e' : '#ffb02e';
   }
   // ---- the dropkick: the jump carries on along the way one looks, at the speed one had (lib/dropkick.js)
   let drop = null;
@@ -224,7 +253,7 @@ export async function add(ctx) {
   for (const n of ['pointerup', 'pointercancel', 'pointerleave']) punchButton.addEventListener(n, () => clearTimeout(holdT));
   punchButton.addEventListener('contextmenu', e => e.preventDefault());
   function animatePunch(dt) {
-    glazing.update(dt);
+    glazing.update(dt); winding();
     // one's own arms go only when the fists are there instead
     ctx.punching = fight.active && fight.drawn ? 2 : 0;
     ctx.kicking = fight.drawn && !!MOVES[fight.state.move]?.leg;
@@ -488,12 +517,19 @@ export async function add(ctx) {
   function openMenu() {
     showVersion();
     if (menuOpen) return;
-    menuOpen = true; release(); menu.hidden = false;
+    menuOpen = true; pause(true); release(); menu.hidden = false;
     $menu('#menu-log').hidden = true; $menu('#menu-main').hidden = false; $menu('#menu-cmds').hidden = true; $menu('#menu-cmds-btn').setAttribute('aria-expanded', 'false'); $menu('#menu-credits').hidden = true; $menu('#menu-credits-btn').setAttribute('aria-expanded', 'false');
     syncMenu(); hint(); $menu('#menu-resume').focus({ preventScroll: true });
   }
+  // the menu is the pause: the city, its sounds and what one was listening to all stand still until it is closed
+  let playingThen = false;
+  function pause(on) {
+    ctx.paused = on; ctx.carRadio?.closeWheel?.(); ctx.audio?.pause?.(on);
+    const music = ctx.phoneMusic?.audio; if (!music) return;
+    if (on) { playingThen = !music.paused; music.pause(); } else if (playingThen) music.play().catch(() => {});
+  }
   function closeMenu() {
-    if (!menuOpen) return; menuOpen = false; menu.hidden = true; hint();
+    if (!menuOpen) return; menuOpen = false; pause(false); menu.hidden = true; hint();
   }
   menu.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) { if (e.target === menu) { closeMenu(); if (ctx.mode === 'walk') lock(); } return; }
@@ -537,7 +573,7 @@ export async function add(ctx) {
       if (e.code.startsWith('Shift') && crouched && afoot()) standUp();      // break into a run straight from a crouch
       if (ctx.carry?.key(e.code)) { e.preventDefault(); return; }      // something in one's hands, or looked at to be picked up
       if (!ctx.driver) { const hit = acts.find(a => String(a.key || 'e').toLowerCase() === e.code.replace(/^Key/, '').toLowerCase()); if (hit) { hit.run(); e.preventDefault(); return; } }
-      if (e.code === 'KeyQ' && afoot()) { punch(); return; }
+      if (e.code === 'KeyQ' && afoot()) { if (!e.repeat) begin('punch'); return; }
       if (ctx.driver) { if (/^(Shift|Space|KeyE|KeyC)/.test(e.code)) ctx.driver.key?.(e.code); return; }
       if (e.code === 'KeyF') { toggleMap(); return; } if (e.code === 'Enter' && pin && e.target.tagName !== 'BUTTON') startAt(pin.x, pin.z); }
     if (e.code.startsWith('Arrow')) e.preventDefault(); });
@@ -546,11 +582,11 @@ export async function add(ctx) {
   const turn = (dx, dy, k) => { yaw -= dx * k; pitch = Math.max(-1.45, Math.min(1.45, pitch - dy * k)); };
   const ptr = new Map();                         // walk-mode pointers: thumbstick or look
   let down = null;
-  cv.addEventListener('pointerdown', e => { if (photo) { if (e.button !== 0 && e.pointerType === 'mouse') return; try { cv.setPointerCapture(e.pointerId); } catch {} pdrag.set(e.pointerId, { x: e.clientX, y: e.clientY }); cv.style.cursor = 'grabbing'; e.preventDefault(); return; } down = e.isPrimary && e.button === 0 ? [e.clientX, e.clientY] : null; if (ctx.mode !== 'walk') return; if (e.pointerType === 'mouse') { if (playing() && e.button === 0) punch(); lock(); } const stick = e.pointerType !== 'mouse' && e.clientX < innerWidth * .45 && ![...ptr.values()].some(p => p.stick); ptr.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, stick }); if (e.pointerType !== 'mouse') try { cv.setPointerCapture(e.pointerId); } catch {}
+  cv.addEventListener('pointerdown', e => { if (photo) { if (e.button !== 0 && e.pointerType === 'mouse') return; try { cv.setPointerCapture(e.pointerId); } catch {} pdrag.set(e.pointerId, { x: e.clientX, y: e.clientY }); cv.style.cursor = 'grabbing'; e.preventDefault(); return; } down = e.isPrimary && e.button === 0 ? [e.clientX, e.clientY] : null; if (ctx.mode !== 'walk') return; if (e.pointerType === 'mouse') { if (playing() && e.button === 0) begin('punch'); lock(); } const stick = e.pointerType !== 'mouse' && e.clientX < innerWidth * .45 && ![...ptr.values()].some(p => p.stick); ptr.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, stick }); if (e.pointerType !== 'mouse') try { cv.setPointerCapture(e.pointerId); } catch {}
     if (stick) { const s = $('#stick'); s.style.left = e.clientX + 'px'; s.style.top = e.clientY + 'px'; s.classList.add('on'); } });
   // kicks: the right button. mousedown, not pointerdown, so it is heard while the left one is held too
   cv.addEventListener('contextmenu', e => e.preventDefault());
-  cv.addEventListener('mousedown', e => { if (e.button === 2 && !photo && ctx.mode === 'walk' && playing()) { e.preventDefault(); kick(); } });
+  cv.addEventListener('mousedown', e => { if (e.button === 2 && !photo && ctx.mode === 'walk' && playing()) { e.preventDefault(); begin('kick'); } });
   cv.addEventListener('pointermove', e => { if (photo) { const p = pdrag.get(e.pointerId); if (!p) return; const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY; if (photo.mode === 'fp') { photo.lookYaw -= dx * .003; photo.lookPitch = Math.max(-1.2, Math.min(1.2, photo.lookPitch - dy * .003)); } else { photo.yaw -= dx * .006; photo.el = Math.max(-.12, Math.min(1.35, photo.el + dy * .004)); } return; } if (ctx.mode !== 'walk') return; if (locked()) { if (Math.abs(e.movementX) + Math.abs(e.movementY) < 400) turn(e.movementX, e.movementY, .0022); return; }
     if (soft && e.pointerType === 'mouse') { if (mouse) turn(e.clientX - mouse[0], e.clientY - mouse[1], .0032); mouse = [e.clientX, e.clientY]; return; } const p = ptr.get(e.pointerId); if (!p) return;
     if (p.stick) { let a = (e.clientX - p.x0) / 48, b = (e.clientY - p.y0) / 48; const l = Math.max(1, Math.hypot(a, b)); joy.x = a / l; joy.y = b / l; $('#stick i').style.transform = `translate(${joy.x * 34}px,${joy.y * 34}px)`; }
@@ -644,6 +680,7 @@ export async function add(ctx) {
         else if (momentum) { mx = momentum.x * dt; mz = momentum.z * dt; }      // tucked in the air: on as one was going
         else if (sx || sz) { mx = (sx * c + sz * s) * sp; mz = (sz * c - sx * s) * sp; }
         if (dt) { vel.x = mx / dt; vel.z = mz / dt; }
+        if (recoil.x || recoil.z) { mx += recoil.x * dt; mz += recoil.z * dt; const k = Math.exp(-9 * dt); recoil.x *= k; recoil.z *= k; if (Math.hypot(recoil.x, recoil.z) < .05) recoil.x = recoil.z = 0; }
       }
       if (mx || mz) { const go = ctx.tiles.ready(x + mx * 20, z + mz * 20), open = (a, b) => surface(ctx, a, b, lift, [], .55) <= lift + .55, [mx1, mz1] = !go ? [x, z] : !perched ? geo.move(x, z, mx, mz, R) : open(x + mx, z + mz) ? [x + mx, z + mz] : open(x + mx, z) ? [x + mx, z] : open(x, z + mz) ? [x, z + mz] : [x, z], [nx, nz] = perched ? [mx1, mz1] : walkStep(geo, P, x, z, mx1, mz1, lift); if (!slide) bob += Math.hypot(nx - x, nz - z) * 2.1; x = clampX(nx); z = clampZ(nz); }
       if (Slide.moving(slide)) { Slide.blocked(slide, Math.hypot(x - x0, z - z0), Math.hypot(mx, mz), dt); Slide.slow(slide, dt, up(slide.ux, slide.uz)); }

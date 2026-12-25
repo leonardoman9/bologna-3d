@@ -2,6 +2,7 @@ import { MODELS, parkedModel, paintOf } from '../lib/model-cars.js';
 import { pose as treads } from '../lib/treads.js';
 import * as THREE from 'three';
 import { Graph, HIDDEN, CAR } from '../lib/roadgraph.js';
+import { carRadio } from '../lib/car-radio.js';
 import { Signals } from '../lib/signals.js';
 import { Fleet, TYPES, T, ON, paintFor } from '../lib/vehicles.js';
 import { Traffic } from '../lib/vehicles-ai.js';
@@ -140,7 +141,9 @@ export async function add(ctx) {
   traffic.simulate = (dt, on = true) => { signals.update(dt); if (on) traffic.step(dt); for (const v of traffic.dropped) if (v.mode === 1) { traffic.slide(v, dt); if (v.rest > .5 && (!v.roll2 || v.down)) v.mode = 3; } for (const v of traffic.dropped) settle(v); for (const v of traffic.cars) if (v.mode) settle(v); };
   traffic.paused = false;
   let frame = .016;
+  const radios = carRadio(ctx); ctx.carRadio = radios;
   return (dt, now) => {
+    radios.update(dt);
     frame = dt;
     if ((graphT -= dt) < 0) { graphT = .4; const v = driving.v; graph.ensure(ctx.focus.x + (v ? v.vx * 5 : 0), ctx.focus.z + (v ? v.vz * 5 : 0)); if (v) ctx.tiles.ensure(v.x + v.vx * 7, v.z + v.vz * 7); }
     if (Math.hypot(ctx.focus.x - pxz[0], ctx.focus.z - pxz[1]) > 22 || pver !== graph.version || (ctx.mode === 'fly') !== (pR > 240 || pR === 0)) listParked(); if ((solidT -= dt) < 0) { solidT = .3; listSolid(); }

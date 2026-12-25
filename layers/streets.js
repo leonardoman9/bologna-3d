@@ -90,6 +90,10 @@ float crack(vec2 p){ vec2 q=p*.55+vec2(n2(p*1.3)+n2(p*6.)*.25,n2(p*1.3+7.)+n2(p*
   else if(k<17.5) c=mix(vec3(.42,.13,.08),vec3(.10,.22,.33),step(.5,fract(floor(r.x/3.+n2(r*.2)*2.)*.5)))*(.9+.2*sm);
   else if(k<18.5) c=slabs(vec3(.39,.36,.32),q,vec2(.8,.4),.2);
   else if(k<19.5) c=vec3(.20,.195,.185)*(.85+.25*sm+.12*n2(vP*17.));
+  else if(k>25.5) { float y=-vU.y, w=fwidth(vU.y)+.004; vec3 red=slabs(vec3(.33,.16,.115),q,vec2(.55,.34),.3); c=slabs(vec3(.285,.27,.25),q,vec2(.8,.42),.22);      // Via delle Moline, past Capo di Lucca: grey slabs, a gutter, red porphyry with the bike dashes
+    if(own){ float side=smoothstep(.35-w,.35+w,y); c=mix(c,red,side); float g=smoothstep(.07+w,.07,abs(y-.35)); c=mix(c,vec3(.075,.07,.065)*(.7+.6*step(.5,fract(vU.x*9.))),g); float dash=smoothstep(.06+w,.06,abs(y-1.15))*step(fract(vU.x/1.6),.45); c=mix(c,vec3(.62,.6,.55),dash*.85); } }
+  else if(k>24.5) { float e=own?vU.z-abs(vU.y):9., w=fwidth(vU.y)+.004; c=slabs(vec3(.155,.145,.14),q,vec2(.13,.11),.6);      // and its first stretch: dark setts between bands of red porphyry
+    if(own) c=mix(c,slabs(vec3(.34,.17,.12),q,vec2(.34,.22),.35),smoothstep(1.0+w,1.0-w,e)); }
   else if(k>23.5) { c=slabs(vec3(.285,.262,.245),q,vec2(.14,.115),.55); }
   else if(k>22.5) { float x=abs(vU.y), w=fwidth(vU.y), edge=own?vU.z-x:9.;      // Via del Pratello: river cobbles with two granite wheel strips and stone sides
     c=pebbles(vec3(.335,.300,.262),r,.14); float strip=smoothstep(.30+w,.30-w,abs(x-.78)), side=smoothstep(.85+w,.85-w,edge);
@@ -117,7 +121,7 @@ export async function add(ctx) {
   for (const f of [land, roads]) f.uv.fill(0);         // far shapes use the map's axes
   for (const [f, o] of [[base, -14], [land, -12], [roads, -8], [track, -7.95]]) { const q = f.mesh(m, o); q.frustumCulled = false; scene.add(q); }
   data.land = data.roads = null;
-  const OWN = { 'Via del Pratello': 23, 'Via Giuseppe Petroni': 24 };      // streets whose paving is drawn from photographs
+  const OWN = { 'Via del Pratello': 23, 'Via Giuseppe Petroni': 24, 'Via delle Moline': 25 };      // streets whose paving is drawn from photographs
   const stone = s => s.k === 'pedestrian' || /sett|paving|cobble|stone/.test(s.s || ''), loose = /gravel|ground|dirt|compacted|unpaved|grass|earth|sand/;
   const wd = s => Math.min(s.w || (s.link ? 6 : WIDTH[s.k]) || 4, 16), foot = s => s.k === 'cycleway' ? 13 : s.k === 'path' || s.k === 'track' || loose.test(s.s || '') ? 11 : s.s === 'asphalt' ? 19 : 5;
   const rel = (a, ox, oz) => { const p = []; for (let i = 1; i < a.length; i += 2) p.push([ox + a[i]/10, oz + a[i+1]/10]); return p; };
@@ -135,7 +139,7 @@ export async function add(ctx) {
       if (s.k === 'pedestrian' && squares.length && !OWN[s.n]) {      // a walking street that crosses a square is already paved
         let run = []; const flush = () => { if (run.length > 1) top.ribbon(run, w, w, OWN[s.n] || 2); run = []; };
         const q = cut(s.p, 3); for (let i = 1; i < q.length; i++) { const x = (q[i][0]+q[i-1][0])/2, z = (q[i][1]+q[i-1][1])/2; if (squares.some(a => inside(x, z, a.p[0]))) { flush(); continue; } if (!run.length) run.push(q[i-1]); run.push(q[i]); } flush();
-      } else top.ribbon(s.p, w, w, OWN[s.n] || (stone(s) ? 2 : loose.test(s.s || '') ? 11 : 1));
+      } else top.ribbon(s.p, w, w, (s.n === 'Via delle Moline' && s.k === 'pedestrian' ? 26 : OWN[s.n]) || (stone(s) ? 2 : loose.test(s.s || '') ? 11 : 1));
       if (++n % 40 === 0) yield;
     }
     yield; for (const { s, w } of cars) wear(s, w, paint); yield;
