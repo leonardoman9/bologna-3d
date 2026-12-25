@@ -135,7 +135,7 @@ export async function add(ctx) {
   const around = [], things = [], posts = [];
   const later = (delay, f, heavy = false) => tasks.push({ at: clock + delay, f, heavy });
   // power: a warhead brings down more than a car going up; height: a blast high on a wall reaches less far down the street
-  function blast(x, z, { source = null, own = false, power = 1, height = 0 } = {}) {
+  function blast(x, z, { source = null, own = false, power = 1, height = 0, quiet = false } = {}) {
     if (isProtected(x, z, 1)) return false;
     const t0 = performance.now(), inc = source?.incident || incident(), chain = (source?.chain || 0) + 1, f = ctx.focus, near = Math.hypot(x - f.x, z - f.z) < 260; stats.blasts++;
     const high = Math.max(0, height - 2), k = d => clamp(1 - ((high ? Math.hypot(d, high) : d) - 1.6) / (RADIUS - 1.6), 0, 1), wave = d => d / 55;
@@ -161,7 +161,7 @@ export async function add(ctx) {
       if (was === undefined && o.fire !== undefined) { fx.quench(o); o.dmg = .92; if (fireCar(o, 3 + R() * 3, chain, inc)) continue; }
       if (o.t.two) { if (kk > .5) later(.4, () => light({ kind: 'fuel', x: o.x, z: o.z, y: .2, r: .6, fuel: 14 }, 1, inc)); continue; }
       // the driver of a car that is about to burn gets out; the player has time to do the same
-      if (kk > .42) fireCar(o, (player ? 4 : 1.2) + R() * 2 + d * .2, chain, inc);
+      if (kk > .42 && !quiet) fireCar(o, (player ? 4 : 1.2) + R() * 2 + d * .2, chain, inc);
       else if (o.fire !== undefined && o.incident === undefined) { o.chain = chain; o.incident = inc; }
     }
     // whatever lies about (rubble, broken bits, knocked over things) jumps and tumbles
@@ -227,6 +227,7 @@ export async function add(ctx) {
       else if (black < 3 && s.w.building.k !== 'roof') { const wide = Math.min(s.L, 1.8 + 3.4 * kk), tall = 1.4 + 2.8 * kk, a = clamp(s.u * s.L, wide / 2, s.L - wide / 2) / s.L;
         place(smudges, lerp(s.w.a[0], s.w.b[0], a) + s.nx * .05, tall * .4, lerp(s.w.a[1], s.w.b[1], a) + s.nz * .05, Math.atan2(s.nx, s.nz), wide, tall, false); black++; }
     }
+    if (quiet) { stats.ms = performance.now() - t0; return true; }      // a blow without an explosion (falling masonry): no fire, no flash
     // burning fuel thrown about, the mark on the road, the ring and the flash
     if (height < 3) scorch(x, z, 6.5);
     for (let i = 0, n = 1 + (R() < .5 ? 1 : 0); i < n; i++) { const a = R() * 6.28, r = .8 + R() * 2.4, fx_ = x + Math.cos(a) * r, fz = z + Math.sin(a) * r; if (!geo.inBuilding(fx_, fz) && !blocked(x, z, fx_, fz)) later(.2 + i * .3, () => light({ kind: 'fuel', x: fx_, z: fz, y: .1, r: .5 + R() * .45, fuel: 14 + R() * 12 }, 1, inc)); }
@@ -239,7 +240,9 @@ export async function add(ctx) {
   // a black wound on a wall that does not open: (x, y, z) its middle, yaw the way it faces
   const scar = (x, y, z, yaw, w, h) => { if (!isProtected(x, z, 2)) place(smudges, x, y, z, yaw, w, h, false); };
 
-  ctx.fire = { scar, blast, light, lightTree, lightProp, fireCar, scorch, fires, stats, particles: P, get burning() { return fires.length; } };
+  // marks on a wall that is no longer there
+  const unscar = gone => { const m = new THREE.Matrix4(), none = new THREE.Matrix4().makeScale(0, 0, 0); for (let i = 0; i < smudges.count; i++) { smudges.getMatrixAt(i, m); if (gone(m.elements[12], m.elements[13], m.elements[14])) smudges.setMatrixAt(i, none); } smudges.instanceMatrix.needsUpdate = true; };
+  ctx.fire = { unscar, scar, blast, light, lightTree, lightProp, fireCar, scorch, fires, stats, particles: P, get burning() { return fires.length; } };
 
   // ---- heat: what stands near a fire warms up, and catches when warm enough
   const trees = new Set(), props = [];
