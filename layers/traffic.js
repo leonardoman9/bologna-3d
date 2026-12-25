@@ -1,3 +1,4 @@
+import { MODELS, parkedModel, paintOf } from '../lib/model-cars.js';
 import { pose as treads } from '../lib/treads.js';
 import * as THREE from 'three';
 import { Graph, HIDDEN, CAR } from '../lib/roadgraph.js';
@@ -23,7 +24,9 @@ export async function add(ctx) {
   const setup = p => {                       // looks of a parked vehicle depend only on its place
     const h = hash(p.x, p.z, 1), g = hash(p.x, p.z, 2); p.type = p.cat === 1 ? (g < .72 ? T.scooter : g < .9 ? T.moto : T.bike) : h < .19 ? T.mini : h < .55 ? T.hatch : h < .66 ? T.saloon : h < .79 ? T.estate : h < .93 ? T.suv : h < .985 || p.cat === 2 ? T.van : T.hatch;
     if (p.type === T.van && p.cat === 2) p.type = T.suv; p.t = TYPES[p.type]; p.col = paintFor(p.type, g); p.look = Math.floor(h * 90); p.slot = true; p.steer = g > .8 ? (h - .5) * .7 : 0; const s = hash(p.x, p.z, 3) - .5; if (p.cat !== 1) { p.x += -Math.sin(p.yaw) * s * .5; p.z += -Math.cos(p.yaw) * s * .5; p.yaw += s * .06; } p.roll = p.cat === 1 ? .12 : 0;
-    p.m = { x: p.x, z: p.z, yaw: p.yaw, hw: p.t.hw, hl: p.t.hl, vx: 0, vz: 0, kind: p.t.kind, ref: p }; };
+    p.m = { x: p.x, z: p.z, yaw: p.yaw, hw: p.t.hw, hl: p.t.hl, vx: 0, vz: 0, kind: p.t.kind, ref: p }; p.driver = false;
+    // a parked car is one of the new models (vans keep the city's body until there are models of them)
+    if (p.cat !== 1 && p.type !== T.van && (ctx.quality ?? 2) > 0) { p.model = parkedModel(p.t.hl * 2, hash(p.x, p.z, 4), hash(p.x, p.z, 5)); p.paint = paintOf(hash(p.x, p.z, 6)); p.hw = p.m.hw = MODELS[p.model].width / 2; p.hl = p.m.hl = MODELS[p.model].length / 2; } };
   // a parked vehicle must fit where the data put it, or close by; where it does not, the place stays empty
   const stand = p => {
     p.checked = true; const x = p.x, z = p.z, yaw = p.yaw;
@@ -47,7 +50,7 @@ export async function add(ctx) {
   const listSolid = () => { const f = ctx.focus, was = solid; solid = []; const r = ctx.mode === 'walk' ? 75 : 0; for (const p of parked) { const on = !p.gone && Math.abs(p.x-f.x) < r && Math.abs(p.z-f.z) < r; if (on) { solid.push(p); if (!p.on) { p.on = true; ctx.movers.add(p.m); } } } for (const p of was) if (p.on && (p.gone || Math.abs(p.x-f.x) >= r || Math.abs(p.z-f.z) >= r)) { p.on = false; ctx.movers.remove(p.m); } };
   // a parked vehicle that is touched or taken becomes a real one
   traffic.dropped = [];
-  traffic.wake = p => { p.gone = true; if (p.on) { p.on = false; ctx.movers.remove(p.m); } const v = traffic.make(p.type, p.x, p.z, p.yaw, 0); v.col = p.col; v.look = p.look; v.mode = 3; v.driver = false; v.flags = 0; v.steer = p.steer; v.roll = p.roll; traffic.reg(v, true); traffic.drop(v, true); if (p.punch) ctx.vehiclePunch?.rekey(p, v); return v; };
+  traffic.wake = p => { p.gone = true; if (p.on) { p.on = false; ctx.movers.remove(p.m); } const v = traffic.make(p.type, p.x, p.z, p.yaw, 0); v.col = p.col; v.look = p.look; v.mode = 3; v.driver = false; v.flags = 0; v.steer = p.steer; v.roll = p.roll; if (p.model) { v.model = p.model; v.paint = p.paint; v.hw = v.m.hw = p.hw; v.hl = v.m.hl = p.hl; } traffic.reg(v, true); traffic.drop(v, true); if (p.punch) ctx.vehiclePunch?.rekey(p, v); return v; };
   traffic.drop = (v, on) => { const l = traffic.dropped, i = l.indexOf(v); if (on && i < 0) { l.push(v); if (l.length > 40) { let k = -1, d = 90; l.forEach((q, n) => { const e = Math.hypot(q.x - ctx.focus.x, q.z - ctx.focus.z); if (!q.keepParkedBike && e > d && !traffic.seen(q.x, q.z)) { d = e; k = n; } }); if (k >= 0) { traffic.reg(l[k], false); l.splice(k, 1); } } } else if (!on && i >= 0) l.splice(i, 1); };
   traffic.clear = v => { for (const o of [...traffic.cars]) if (Math.hypot(o.x - v.x, o.z - v.z) < o.hl + v.hl + 1) traffic.kill(o); for (const o of [...traffic.dropped]) if (o !== v && Math.hypot(o.x - v.x, o.z - v.z) < o.hl + v.hl + 1) { traffic.reg(o, false); traffic.drop(o, false); } for (const p of parked) if (!p.gone && Math.hypot(p.x - v.x, p.z - v.z) < p.t.hl + v.hl) { p.gone = true; if (p.on) { p.on = false; ctx.movers.remove(p.m); } } };
 
