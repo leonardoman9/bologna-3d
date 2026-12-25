@@ -243,7 +243,7 @@ Quando farlo: a nessun agente al lavoro sugli stessi file; un passo alla volta, 
 
 - [~] **Spawn point**: all’avvio (senza salvataggio) il giocatore deve partire nell’incrocio fra Via Indipendenza, Via Ugo Bassi e Via Rizzoli, cioè nella piazza davanti a Sala Borsa (lato Piazza Nettuno / via Ugo Bassi–Rizzoli), con visuale sensata verso il centro. **Già fatto** (commit `6ee9c87`, poi `0aee705`; `layers/controls.js`: default `{ x: -37, z: -94, yaw: Math.atan2(-10, -74) }`): verificato su :8160 con stato pulito, parte a (-37, -94) davanti a Sala Borsa con HUD “Via Francesco Rizzoli” e vista su Piazza Maggiore; da pubblicare in main.
 
-- [ ] **Bar Maurizio** (l’utente lo chiama “Bar Mauro”; il vero è Bar Maurizio): locale reale da ricreare fedelmente, visitabile e usabile.
+- [~] **Bar Maurizio** (rifatto da foto in via Guerrazzi 22, sotto il portico: insegne al neon, saletta con bancone, bottiglie, tavoli, dehors, si ordina; `layers/maurizio.js`, `lib/luoghi-kit.js`, `layers/food.js`, `lib/food-view.js`; l’utente lo chiama “Bar Mauro”; il vero è Bar Maurizio): locale reale da ricreare fedelmente, visitabile e usabile.
 - [ ] **Osteria delle Donzelle** (l’utente la chiama “Osteria Belle Donnine”; la vera è Osteria delle Donzelle): ricreare il locale reale, visitabile, con tavoli/cucina/ordini.
 - [ ] **Via delle Moline fatta bene**: sistemare bene la via (edifici, negozi, arredo urbano, atmosfera) come nella realtà.
 - [ ] **Pizzeria Sorbillo** (l’utente la chiama “Pizzeria Sorbitto”; la vera è Sorbillo): ricreare la pizzeria reale, visitabile e con ordini/pizze.
