@@ -3,6 +3,7 @@
 //
 // As at the Cinema Modernissimo, below ground this layer drives the walker itself (ctx.driver) on its own floors, one
 // above the other, and only those levels are drawn. From the platforms the stairs show through holes cut in the paving.
+import { addPit } from '../lib/pits.js';
 import { sitting } from '../lib/sit.js';
 import { unbuild } from '../lib/station-plan.js';
 import * as THREE from 'three';
@@ -29,6 +30,7 @@ export async function add(ctx) {
   const { scene, geo, camera, renderer } = ctx, H = geo.height ? (x, z) => geo.height(x, z) : () => 0;
   const base = ctx.station?.base ?? H(...at(19, 9)) + .03, mouths = STAIRS.filter(S => S.surf);
   for (const S of mouths) S.f = footprint(S);          // kept: looked at every frame
+  for (const S of mouths) { const [u0, u1, d0, d1] = S.f; addPit(geo, [at(u0, d0), at(u1, d0), at(u1, d1), at(u0, d1)]); }
   for (const S of mouths) if (!S.indoor) S.y1 = H(...at(...(S.axis === 'u' ? [S.a1, (S.b0 + S.b1) / 2] : [(S.b0 + S.b1) / 2, S.a1]))) + (S.street || S.platform === FIRST ? 0 : .3) - base;
 
   // the block of the map on via de' Carracci gives way to the glazed entrance, seen and walked
@@ -205,7 +207,7 @@ export async function add(ctx) {
         if (n && n.t > q.t) { was = q.t; enter(a, b, P.rampY(q)); } }
     }
     cars.update(); show(); showModels();
-    const [lu, ld] = local(c.x, c.z), ride = !['walk', 'seat'].includes(ctx.driver?.kind) && ctx.traffic?.driving.v?.deep, under = inside && walking || !!ride;
+    const [lu, ld] = local(c.x, c.z), ride = !['walk', 'seat'].includes(ctx.driver?.kind) && ctx.traffic?.driving.v?.deep && !ctx.traffic.driving.v.cinema, under = inside && walking || !!ride;
     if (ride) y = geo.vfloor(ctx.traffic.driving.v, pl.x, pl.z) + H(pl.x, pl.z) - base;
     // eye below the street: the city cannot be seen, draw only the station
     const deep = under && c.y < -.15;
