@@ -364,6 +364,7 @@ Quando farlo: a nessun agente al lavoro sugli stessi file; un passo alla volta, 
 - [ ] Oggetti di musicisti e simili in Piazza Verdi indistruttibili.
 - [ ] Stazione: persone immobili e immortali.
 - [ ] La Torinese (Piazza Maggiore): sta in mezzo al passaggio dei mezzi pubblici.
+- [ ] Sottopassi della stazione e Modernissimo: sembrano due piani sovrapposti; con un veicolo non si riesce a scendere nei sottopassi.
 - [ ] Torre degli Asinelli: glitch grafici all’ingresso e, salendo, tutto trasparente.
 - [ ] Persona presa con G: si vedono due corpi, uno vicino e uno lontano (25/12: non riprodotto, serve una schermata).
 - [~] Il corpo del personaggio è diverso da quello che tira pugni e calci.
