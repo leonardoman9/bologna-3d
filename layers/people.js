@@ -261,11 +261,11 @@ export async function add(ctx) {
     for (const p of act) {
       if (hit >= 2 || p.hidden || p.held || p.fade < .3 || p.age === 0 || p.state === 'fall' || Math.abs(p.x - P.x) > 2 || Math.abs(p.z - P.z) > 2) continue;
       const ax = p.x - P.x, az = p.z - P.z, d = Math.hypot(ax, az) || .01, high = (p.fl || 0) + p.y - (P.floor || 0) - (P.lift || 0);
-      if (d > 1.5 || (ax * ux + az * uz) / d < (d < .6 ? .3 : .72) || high > .9 || high < -2.2 || walled(p.x, p.z)) continue;
+      if (d > 2 || (ax * ux + az * uz) / d < (d < .7 ? .15 : .6) || high > .9 || high < -2.2 || walled(p.x, p.z)) continue;
       hit++; stats.punched++; const damage = 34 * (.85 + R() * .3);
       dropBrolly(p, ux * 3, uz * 3); p.struck = true; p.daze = 0;
       knock(p, ux * 6, uz * 6, 0, { h: 1.15, spread: .4, base: .4, up: 1.2, max: 7 });
-      health.hurt(p, damage, ux, uz, 1.25, 'fist'); p.lie = 1.8 + R() + (100 - p.hp) / 35;
+      health.hurt(p, damage, ux, uz, 1.25, 'fist'); p.lie = 35 + R() * 25;      // one is enough: out cold
       ctx.audio?.play?.('highKick', 1, p); ctx.audio?.play?.('hitKick', 1, p);
       bus.emit('pedhit', { x: p.x, z: p.z, vx: ux, vz: uz, woman: p.woman, age: p.age, fist: true });
       for (const q of act) { if (q === p || q.react || q.state === 'fall' || Math.hypot(q.x - p.x, q.z - p.z) > 8) continue; watch(q, P.x, P.z, 2 + R() * 2); if (R() < .5) flee(q, P.x, P.z, 2 + R() * 2, 2.6); }
