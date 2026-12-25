@@ -8,6 +8,9 @@ Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/b
   Da provare a mano/orecchio: forma della gamba nei quattro calci (è il calcio frontale CMU piegato a mano), soglie della mira testa/busto/gambe, finestra delle combo, suoni, inciampo da low kick, spinta su auto e moto, muri, touch (pressione lunga su iOS/Android), tasto destro su trackpad.
   File: `lib/fp-fight.js`, `layers/{controls,people,audio}.js`, `lib/{hit-react,vehicle-punch,station-crowd}.js`.
 
+- [~] **Sangue più abbondante e fluido**: fiotti a fili con velocità ereditata, gravità e attrito, schizzi orientati su terra e muri (con colature), pozze che crescono e si fondono, gocciolio dai feriti. Viste in headless due scene prima dell'ultimo ritocco allo spessore delle gocce; mai viste le macchie sui muri. Da provare a mano: quantità, fluidità, muri e portici, pendenze, prestazioni nelle mischie.
+  File: `lib/blood.js`, `lib/people-health.js`.
+
 ## Armi e bazooka (branch bazooka)
 
 - [~] **«Il bazooka, prima arma»**: nell'inventario di tutti fin dall'inizio, munizioni infinite, rotellina fra le armi (0 mani/pugni, 1 bazooka); distrugge persone, pavimento (cratere), palazzi, veicoli, arredi. Modello preso in rete con licenza libera. Sistema fatto per aggiungere altre armi (`layers/weapons.js`).
