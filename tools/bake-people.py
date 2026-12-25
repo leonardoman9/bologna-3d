@@ -8,11 +8,15 @@ A-pose into the game's rest pose (arms straight down, joints at the heights the 
 into those 15, at most two per vertex. Per avatar: <name>.glb with three levels of detail (_AB = bone, second bone,
 weight of the second, tint region) and <name>.png, one atlas (body, head, hair cards), to be turned into WebP.
 """
-import bpy, sys, os, json, struct, glob  # Blender's own Python
+import bpy, sys, os, json, struct, glob, math  # Blender's own Python
 import numpy as np
-from mathutils import Vector
+from mathutils import Vector, Matrix
 
 argv = sys.argv[sys.argv.index('--') + 1:]
+# --fists: the same figure with the fingers closed by its own finger bones; only the arms are written, as <name>-fists.glb
+# (the player's hands in a fight, lib/fp-fight.js):  ... -- <rocketbox> <out> --fists Male_Adult_04
+FISTS = '--fists' in argv
+argv = [a for a in argv if a != '--fists']
 ROOT, OUT, NAMES = argv[0], argv[1], argv[2:]
 # name -> folder under Assets/Avatars
 def folder(n):
@@ -46,6 +50,44 @@ def bone_of(name):
     if n == 'Calf': return leg + 1
     if n == 'Foot' or n.startswith('Toe'): return leg + 2
     return 2                                          # head, face, jaw, eyes
+
+def make_fists(arm, mesh):
+    bpy.context.view_layer.objects.active = arm
+    def bone(n):
+        return next((b for b in arm.pose.bones if b.name.endswith(n) and b.name.startswith('Bip')), None)
+    def turn(pb, axis, angle):                        # about the bone's own head, in armature space
+        h = pb.head.copy()
+        pb.matrix = Matrix.Translation(h) @ Matrix.Rotation(angle, 4, axis) @ Matrix.Translation(-h) @ pb.matrix
+        bpy.context.view_layer.update()
+    for side in ('L', 'R'):
+        hand = bone(side + ' Hand'); thumb = bone(side + ' Finger0')
+        k1, k2, k4 = bone(side + ' Finger1'), bone(side + ' Finger2'), bone(side + ' Finger4')
+        along = (k2.head - hand.head).normalized()
+        across = (k4.head - k1.head).normalized()
+        palm = along.cross(across).normalized()
+        if palm.dot(thumb.head + (thumb.tail - thumb.head) - hand.head) < 0: palm = -palm       # the thumb lies on the palm's side
+        hinge = along.cross(palm).normalized()        # turning about it brings the fingers towards the palm
+        for f, extra in ((1, 0), (2, 3), (3, 5), (4, 7)):
+            for name, a in (('%d' % f, 78 + extra), ('%d1' % f, 98), ('%d2' % f, 62)):
+                pb = bone(side + ' Finger' + name)
+                if pb: turn(pb, hinge, math.radians(a))
+        # the thumb closes over the middle of the first two fingers
+        t1, t2 = bone(side + ' Finger01'), bone(side + ' Finger02')
+        i1, m1 = bone(side + ' Finger11'), bone(side + ' Finger21')
+        width = (k4.head - k1.head).length
+        goal = i1.head.lerp(i1.tail, .2) + palm * width * .1
+        over = i1.head.lerp(m1.head, .8) + palm * width * .14
+        for pb, to, share in ((thumb, goal, .95), (t1, over, 1), (t2, over + across * width * .5, 1)):
+            if not pb: continue
+            now = (pb.tail - pb.head) if pb is t2 else (pb.children[0].head - pb.head)
+            q = now.rotation_difference(to - pb.head)
+            axis, angle = q.to_axis_angle()
+            turn(pb, axis, angle * share)
+    ev = mesh.evaluated_get(bpy.context.evaluated_depsgraph_get())
+    me = bpy.data.meshes.new_from_object(ev)
+    if 'custom_normal' in me.attributes: me.attributes.remove(me.attributes['custom_normal'])
+    me.shade_smooth()
+    mesh.modifiers.clear(); mesh.data = me
 
 def pixels(path, w, h):                               # RGBA float, row 0 = top
     img = bpy.data.images.load(path)
@@ -129,13 +171,14 @@ def bake(name):
         return q, nrm
 
     groups = [g.name for g in mesh.vertex_groups]
+    if FISTS: make_fists(arm, mesh)
     mats = [m.name.lower() for m in mesh.data.materials]
     kinds = ['opacity' if 'opacity' in m else 'head' if 'head' in m else 'body' for m in mats]
 
     skin_ref = None
     lods = []
     eye = None
-    for li, ratio in enumerate(LODS):
+    for li, ratio in enumerate(LODS[:1] if FISTS else LODS):
         o = mesh.copy(); o.data = mesh.data.copy(); bpy.context.collection.objects.link(o)
         o.modifiers.clear()
         if ratio < 1:
@@ -247,6 +290,14 @@ def bake(name):
         m = AB0[:, 3] == r
         lum.append(float(max(.015, (lin(img0[m]) @ [.2126, .7152, .0722]).mean())) if m.any() else .2)
     skin = lin(hand_ref); skin = skin / (skin.sum() + 1e-4)
+    if FISTS:
+        P, N, UV, AB, I = lods[0]
+        tri = I.reshape(-1, 3)
+        tri = tri[((AB[tri, 0] >= 3) & (AB[tri, 0] <= 8)).all(1)]
+        used, inv = np.unique(tri, return_inverse=True)
+        write_glb(os.path.join(OUT, name + '-fists.glb'), [(P[used], N[used], UV[used], AB[used], inv.astype(np.uint16).ravel())], {'sh': round(sh_x, 4)})
+        print('FISTS', name, len(used), len(tri), flush=True)
+        return
     write_glb(os.path.join(OUT, name + '.glb'), lods, {'lum': lum, 'chroma': [float(skin[0]), float(skin[1])], 'sh': round(sh_x, 4), 'hip': round(hip_x, 4), 'eye': eye})
     img = bpy.data.images.new('atlas', AW, AH, alpha=True)
     img.pixels.foreach_set(atlas[::-1].astype(np.float32).ravel())
@@ -274,8 +325,8 @@ def write_glb(path, lods, extras):
         meshes.append({'primitives': [{'attributes': attrs, 'indices': acc(I, 5123, 'SCALAR', target=34963)}]})
     while len(bin_) % 4: bin_.append(0)
     j = {'asset': {'version': '2.0', 'generator': 'bake-people.py', 'copyright': 'Microsoft Rocketbox Avatar Library, MIT License, (c) 2020 Microsoft', 'extras': extras},
-         'extensionsUsed': ['KHR_mesh_quantization'], 'extensionsRequired': ['KHR_mesh_quantization'], 'scene': 0, 'scenes': [{'nodes': [0, 1, 2]}],
-         'nodes': [{'mesh': i, 'name': 'lod%d' % i} for i in range(3)], 'meshes': meshes, 'accessors': accs, 'bufferViews': views, 'buffers': [{'byteLength': len(bin_)}]}
+         'extensionsUsed': ['KHR_mesh_quantization'], 'extensionsRequired': ['KHR_mesh_quantization'], 'scene': 0, 'scenes': [{'nodes': list(range(len(meshes)))}],
+         'nodes': [{'mesh': i, 'name': 'lod%d' % i} for i in range(len(meshes))], 'meshes': meshes, 'accessors': accs, 'bufferViews': views, 'buffers': [{'byteLength': len(bin_)}]}
     s = json.dumps(j, separators=(',', ':')).encode()
     s += b' ' * (-len(s) % 4)
     with open(path, 'wb') as f:
