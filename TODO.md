@@ -365,6 +365,9 @@ Quando farlo: a nessun agente al lavoro sugli stessi file; un passo alla volta, 
 - [ ] Stazione: persone immobili e immortali.
 - [ ] La Torinese (Piazza Maggiore): sta in mezzo al passaggio dei mezzi pubblici.
 - [ ] Torre degli Asinelli: glitch grafici all’ingresso e, salendo, tutto trasparente.
+- [ ] Persona presa con G: si vedono due corpi, uno vicino e uno lontano.
+- [ ] Il corpo del personaggio è diverso da quello che tira pugni e calci.
+- [ ] Entrando in auto compare una figura al posto di guida, brutta da vedere.
 - [x] Auto che esplodendo diventa «infinita» (`lib/vehicle-fx.js`).
 
 ### Stanotte (24→25/12): stato
