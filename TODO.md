@@ -355,7 +355,7 @@ Quando farlo: a nessun agente al lavoro sugli stessi file; un passo alla volta, 
 **In corso (agenti)**
 - [ ] Veicoli: prima persona che si veda bene in ogni veicolo; 30 auto, 5-6 scooter, 4-5 moto, 5 bici, 3 furgoni, 2 camion, cargo e monopattini.
 - [~] Piazza Verdi: la maggior parte delle colonne non si rompe ancora. Fatto: tutte le 293 colonne e pilastri tra San Giacomo Maggiore, Piazza Verdi, le vie attorno e Piazza Scaravilli si rompono (in auto e a pugni, ~10 colpi): rompibili ora anche Scuderie Bentivoglio, portico di San Giacomo Maggiore e Scaravilli; soglie abbassate (un'auto a ~45 km/h basta); tolte le 11 colonne invisibili di Scaravilli. Resta fisso il chiostro interno del Conservatorio. **Da vedere dall'utente.** File: `layers/colonne.js`, `layers/controls.js`, `lib/places-chiese.js`, `lib/places-scaravilli.js`.
-- [ ] Musica in giro (Scaravilli ecc.): vera techno / hard techno libera (CC0 o CC BY, con crediti), non sintetizzata.
+- [~] Musica in giro (Scaravilli ecc.): vera techno / hard techno da brani liberi scaricati (CC0 o CC BY, con crediti), al posto di quella sintetizzata. Fatto: 7 brani CC BY (netlabel ON-Mix e Zimmer, 130–140 BPM) per il set, 5 loop di 8 battute per le casse in strada. **Da ascoltare a orecchio.** File: `layers/rave.js`, `layers/audio.js`, `layers/nightlife.js`, `layers/controls.js`, `sounds/rave-*`, `sounds/beat-*`, `sounds/CREDITS.txt`.
 
 **In coda, uno alla volta**
 - [ ] Personaggi rifatti con Microsoft Rocketbox (MIT, licenza da ricontrollare), adattati al gioco.

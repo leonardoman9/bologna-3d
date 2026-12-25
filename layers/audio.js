@@ -339,7 +339,7 @@ export async function add(ctx) {
     }
     windBed.set(ctx.falling ? Math.min(.9, ctx.falling / 40) : clamp((c.y - 8) / 180 + ctx.player.speed / 65 - .05, 0, .3) * .5, 1, ctx.falling ? .1 : .4);
   }
-  // The speakers young people bring out at night: each plays a recorded beat of its own, the two nearest are heard
+  // The speakers young people bring out at night: each plays a techno loop of its own, the two nearest are heard
   const boxes = [null, null];
   function speakers() {
     const c = ctx.camera.position, near = (ctx.nightlife?.speakers || []).map(sp => [Math.hypot(sp.x - c.x, sp.z - c.z), sp]).filter(q => q[0] < 58).sort((a, b) => a[0] - b[0]).slice(0, 2).map(q => q[1]);
