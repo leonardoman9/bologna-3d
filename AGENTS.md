@@ -55,6 +55,8 @@ git add -A && git commit -m "Versione X.Y.Z" && git push
 gh pr create --base main --head develop
 ```
 
+Quando la versione arriva in `main`, la GitHub Action `release` crea da sola il tag `vX.Y.Z` e la release con lo stesso testo: non si fanno a mano.
+
 La versione è di patch; `--minor` per una funzione grossa, `--major` per una svolta. Il menu del gioco mostra `CHANGELOG.json`.
 
 **Controlli.** In un clone nuovo: `git config core.hooksPath .githooks`. L'hook e la GitHub Action `changelog` bloccano o segnalano: verso `develop` senza righe nuove; verso `main` senza una versione nuova o con righe ancora in `CHANGELOG-next.json`.

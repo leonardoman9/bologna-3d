@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.0.3",
+    "date": "2026-12-25",
+    "changes": [
+      "Ogni versione ha anche la sua release su GitHub."
+    ]
+  },
+  {
     "version": "0.0.2",
     "date": "2026-12-25",
     "changes": [
