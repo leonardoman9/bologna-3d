@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.0.2",
+    "date": "2026-12-25",
+    "changes": [
+      "Le novità ora passano da una fase di prova (develop) prima di arrivare nel gioco."
+    ]
+  },
+  {
     "version": "0.0.1",
     "date": "2026-12-25",
     "changes": [
