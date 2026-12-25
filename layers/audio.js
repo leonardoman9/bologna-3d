@@ -120,18 +120,24 @@ export async function add(ctx) {
     return { distance, pan };
   }
   // One real sample, enveloped at both ends so repeated shots never click.
-  function oneShot(key, { gain = .3, rate = 1, offset = 0, dur = null, pan = 0, filter = null, delay = 0 } = {}) {
+  function oneShot(key, { gain = .3, rate = 1, offset = 0, dur = null, pan = 0, filter = null, delay = 0, out = null } = {}) {
     const buf = buffers[key]; if (!buf) return false;
     const now = ac.currentTime + delay, length = Math.max(.05, Math.min(dur ?? buf.duration / rate, (buf.duration - offset - .01) / rate));
     const s = ac.createBufferSource(); s.buffer = buf; s.playbackRate.value = rate;
     let node = s, f = null;
     if (filter) { f = ac.createBiquadFilter(); f.type = filter.type || 'lowpass'; f.frequency.value = filter.freq || 1500; f.Q.value = filter.q ?? .7; s.connect(f); node = f; }
-    const g = ac.createGain(), p = ac.createStereoPanner(); p.pan.value = pan; node.connect(g).connect(p).connect(master);
+    const g = ac.createGain(), p = ac.createStereoPanner(); p.pan.value = pan; node.connect(g).connect(p).connect(out || master);
     const peak = Math.max(.0003, gain), release = Math.min(.09, length * .3);
     g.gain.setValueAtTime(.0001, now); g.gain.exponentialRampToValueAtTime(peak, now + Math.min(.02, length * .2));
     g.gain.setValueAtTime(peak, now + Math.max(.02, length - release)); g.gain.exponentialRampToValueAtTime(.0001, now + length);
     s.start(now, Math.max(0, Math.min(offset, buf.duration - .02))); s.stop(now + length + .04);
     return true;
+  }
+  // explosions have a way out of their own: the limiter on everything else would flatten them to the level of a footstep
+  let blasts = null;
+  function blastOut() {
+    if (!blasts) { blasts = ac.createGain(); blasts.gain.value = 1; const c = ac.createDynamicsCompressor(); c.threshold.value = -5; c.knee.value = 4; c.ratio.value = 8; c.attack.value = .002; c.release.value = .25; blasts.connect(c).connect(ac.destination); }
+    return blasts;
   }
   function pick(group) {
     let list = GROUPS[group].filter(k => buffers[k]);
@@ -203,7 +209,7 @@ export async function add(ctx) {
     if (init && (kind === 'punch' || kind === 'hitHeavy' || kind === 'hitBody' || kind === 'hitKick')) punchAt = ac.currentTime; else if (init && kind === 'thud') thudAt = ac.currentTime;
     if (!init || muted || document.hidden) return;
     const now = ac.currentTime, loc = position ? listen(position.x, position.z) : { distance: 0, pan: 0 };
-    if (loc.distance > 90) return;
+    if (loc.distance > (kind === 'boom' ? 260 : 90)) return;
     const loud = clamp(intensity, .12, 1) / (1 + (loc.distance / 10) ** 2), pan = loc.pan, lr = .96 + Math.random() * .08;
     const horn = HORNS[kind];
     if (horn) { const key = hornTake(horn[0], info?.by); if (key) { stats.played[horn[0]] = (stats.played[horn[0]] || 0) + 1; stats.last = key; oneShot(key, { gain: horn[1] * loud, rate: 1, pan }); } return; }
@@ -221,7 +227,9 @@ export async function add(ctx) {
     if (kind === 'curb') { sample('knock', { gain: .2 * loud, rate: .55, pan, dur: .16, filter: { freq: 340 } }); return; }      // a tyre bumping over the kerb: only the dull part of a knock
     if (kind === 'snap') { sample('arc', { gain: .6 * loud, pan }); return; }      // trolley pole jumping off the wire: the crack of the arc
     if (kind === 'rocket') { sample('rocket', { gain: 1.1 * loud, jitter: .04, pan }); return; }      // the launch of a bazooka
-    if (kind === 'boom') { sample('boom', { gain: 1.5 * loud, jitter: .05, pan }); sample('glass', { gain: .4 * loud, pan }); sample('smash', { gain: .5 * loud, rate: .7, pan }); return; }
+    if (kind === 'boom') {      // carries much further than a knock: half as loud at 35 m
+      const far = clamp(intensity, .12, 1) / (1 + (loc.distance / 35) ** 2), out = blastOut();
+      sample('boom', { gain: 2.6 * far, jitter: .05, pan, out }); sample('boom', { gain: 2 * far, rate: .6, delay: .015, pan, out, filter: { type: 'lowpass', freq: 500 } }); sample('glass', { gain: .6 * far, pan, out }); sample('smash', { gain: .8 * far, rate: .7, pan, out }); return; }
     if (kind === 'prop') {
       const group = MATERIAL.find(m => m[0].test(info?.type || ''))?.[1] || 'wood';
       sample(group, { gain: .5 * loud, jitter: .13, pan }); if (group === 'glass') sample('knock', { gain: .35 * loud, pan }); return;
