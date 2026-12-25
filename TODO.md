@@ -351,7 +351,7 @@ Quando farlo: a nessun agente al lavoro sugli stessi file; un passo alla volta, 
 - [~] «Metti via» sul tasto X (`layers/food.js`).
 - [ ] Aula studio Bigiavi (insieme a Unione e Paleotti).
 - [ ] Bar Maurizio e 2-3 ristoranti in via San Vitale (Potatato, Pizza Mafia…): interni veri e interattivi, sulla mappa.
-- [ ] Musica in giro (Scaravilli ecc.): vera techno / hard techno da brani liberi scaricati (CC0 o CC BY, con crediti), al posto di quella sintetizzata.
+- [~] Musica in giro (Scaravilli ecc.): vera techno / hard techno da brani liberi scaricati (CC0 o CC BY, con crediti), al posto di quella sintetizzata. Fatto: 7 brani CC BY (netlabel ON-Mix e Zimmer, 130–140 BPM) per il set, 5 loop di 8 battute per le casse in strada. **Da ascoltare a orecchio.** File: `layers/rave.js`, `layers/audio.js`, `layers/nightlife.js`, `layers/controls.js`, `sounds/rave-*`, `sounds/beat-*`, `sounds/CREDITS.txt`.
 - [ ] Aule studio Unione e Paleotti (luoghi veri con interni, sulla mappa; skill `.claude/skills/ricreare-interni`).
 - [ ] Personaggi rifatti con Microsoft Rocketbox (MIT, licenza da ricontrollare), adattati al gioco (pose, ragdoll, vestiti vari, prestazioni).
 - [ ] Almeno 30 veicoli belli, tutti diversi, in più colori, da trovare in giro (parcheggiati e nel traffico: versione leggera + instancing). Con portiere fisiche che si rompono.

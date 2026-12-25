@@ -27,9 +27,6 @@ wood.mp3          "crate_break3"                 by K-Forces                http
 choir.ogg         "chantsloop1mp3"  (Gregorian chant loop)  Internet Archive, public domain mark 1.0   https://archive.org/details/chantsloop1mp3
 Used by layers/sanpetronio.js as the ambient choir inside the basilica.
 
-rave-going-deep.ogg "Going Deep" by section31, CC0, https://opengameart.org/content/going-deep
-Used by layers/rave.js as the techno set in Piazza Scaravilli at night.
-
 Impacts, punches and voices (all freesound.org, CC0; taken from the public hq MP3 previews, cut, levelled and soft-limited):
 body-2.mp3: "Face Punch, Body Impact, 4x" by Kinoton  https://freesound.org/s/503277/
 body-1.mp3: "body_hit.wav" by insanity54  https://freesound.org/s/276600/
@@ -76,20 +73,6 @@ glass-2.mp3: "glass shatter" by ccen18  https://freesound.org/s/686849/
 glass-3.mp3: "Glass Break" by unfa  https://freesound.org/s/221528/
 glass-4.mp3: "glass break 3.wav" by mccormick_iain  https://freesound.org/s/371092/
 glass-5.mp3: "Picture frame dropped on wood floor, shatters.wav" by SpliceSound  https://freesound.org/s/156578/
-
-More tracks for the Piazza Scaravilli set (layers/rave.js), all CC0 1.0 on opengameart.org; re-encoded to 96 kbps MP3 and loudness-normalised:
-rave-sewer-nightclub.mp3: "Sewer Nightclub" by section31  https://opengameart.org/content/sewer-nightclub
-rave-night-prowler.mp3: "Night Prowler" by section31  https://opengameart.org/content/night-prowler
-rave-high-alert.mp3: "High Alert" by section31  https://opengameart.org/content/high-alert
-rave-tech-rave.mp3: "Tech rave" by Frenchyboy  https://opengameart.org/content/tech-rave
-rave-trance-city.mp3: "Trance City" by MintoDog  https://opengameart.org/content/trance-city
-rave-ocean-trance.mp3: "Ocean Trance" by MintoDog  https://opengameart.org/content/ocean-trance
-rave-slampe.mp3: "Slampe - Synthwave House" by Fupi  https://opengameart.org/content/slampe-synthwave-house
-rave-espelhar.mp3: "Espelhar - LOUD Melodic EDM" by Fupi  https://opengameart.org/content/espelhar-loud-melodic-edm
-rave-technomania101.mp3: "Technomania101 (no tempo change version)" by Fupi  https://opengameart.org/content/technomania101-2000s-europop-electronic-dance-music
-rave-funky-house.mp3: "Funky House" by Of Far Different Nature  https://opengameart.org/content/funky-house
-rave-bouncer.mp3: "Bouncer" by Of Far Different Nature  https://opengameart.org/content/bouncer-0
-rave-hyperpulse.mp3: "Hyperpulse generator" by oglsdl  https://opengameart.org/content/hyperpulse-generator
 
 Prop impacts, bounces, rolls and scrapes (lib/prop-audio.js; all freesound.org, CC0 / public domain dedication;
 taken from the public hq MP3 previews, cut, mono, loudness-normalised and faded at the ends):
@@ -198,11 +181,6 @@ arc-2.mp3: "Electricity 4" by PureAudioNinja (CC0)  https://freesound.org/s/3416
 arc-3.mp3: "Taser/High Voltage discharge" by The_Chemical_Workshop (CC0)  https://freesound.org/s/403252/
 arc-4.mp3: "Welding_Electric Sparks.wav" by weaveofkev (CC0)  https://freesound.org/s/396240/
 arc-5.mp3: "highvoltagearc.wav" by Sclolex (CC0)  https://freesound.org/s/210878/
-beat-1.mp3: "Hip Hop Drum Loop 18" by LoopDilla (CC0)  https://freesound.org/s/195179/
-beat-2.mp3: "Hip Hop Drum Loop 16" by LoopDilla (CC0)  https://freesound.org/s/195176/
-beat-3.mp3: "Boom Bap Hiphop Kick Snare Loop 95 BPM.wav" by holizna (CC0)  https://freesound.org/s/629142/
-beat-4.mp3: "little_boom_bap_01" by jnealy (CC0)  https://freesound.org/s/744968/
-beat-5.mp3: "Boombap drum loop" by Jav1v1 (CC0)  https://freesound.org/s/610542/
 bell-bike-2.mp3: "bicycle-bell_19.wav" by newagesoup (CC0)  https://freesound.org/s/383631/
 bell-bike-3.mp3: "Rotating Bicycle Bell" by AntumDeluge (CC0)  https://freesound.org/s/188032/
 bell-bike-4.mp3: "Bicycle Bell Ringing" by Kinoton (CC0)  https://freesound.org/s/431320/
@@ -472,3 +450,22 @@ knock-4.mp3: "aluminum11.wav" by Necrosensual (CC0)  https://freesound.org/s/339
 knock-5.mp3: "Steel_Sheet_Hitting.wav" by mickyman5000 (CC0)  https://freesound.org/s/340494/
 plastic-slide-4.mp3: "Plastic chair dragged on stone outside.wav" by lolamadeus (CC0)  https://freesound.org/s/161225/
 plastic-slide-5.mp3: "Garbage Can Dragged on Tile" by BennettFilmTeacher (CC0)  https://freesound.org/s/473796/
+
+Techno and hard techno for Piazza Scaravilli at night (layers/rave.js) and for the speakers young people bring out
+(beat-*.mp3, layers/audio.js). Netlabel releases published on the Internet Archive by the labels themselves, under
+Creative Commons Attribution; licence read on each release page (25/12/2026). Changes: an excerpt of each cut on bar
+lines, faded at the ends, loudness-normalised and re-encoded to MP3; the loops are 8 bars, mono, joined end to start.
+rave-terror.mp3, beat-1.mp3: "Terror and torture" by Volvo Motorboys (ON-Mix, onmp120), CC BY 3.0 NL
+  https://archive.org/details/onmp120  https://creativecommons.org/licenses/by/3.0/nl/
+rave-roswell.mp3, beat-2.mp3: "What went wrong in Roswell" by Volvo Motorboys (ON-Mix, onmp120), CC BY 3.0 NL
+  https://archive.org/details/onmp120
+rave-fireeee.mp3, beat-5.mp3: "Fireeee" by Volvo Motorboys (ON-Mix, onmp120), CC BY 3.0 NL
+  https://archive.org/details/onmp120
+rave-tetotas.mp3, beat-3.mp3: "Tetotas" by F5 (ON-Mix, onmp194), CC BY 3.0
+  https://archive.org/details/onmp194  https://creativecommons.org/licenses/by/3.0/
+rave-out.mp3, beat-4.mp3: "OUT" by Woopekken on Babbochjas (ON-Mix, onmp171), CC BY 3.0
+  https://archive.org/details/onmp171
+rave-sklave.mp3: "Sklave" by Spoiled Egg (ON-Mix, onmp179), CC BY 3.0
+  https://archive.org/details/onmp179
+rave-abducted.mp3: "Abducted 1" by Raszia (Zimmer, ZIMMER080 "Abductions"), CC BY 3.0 DE
+  https://archive.org/details/ZIMMER080  https://creativecommons.org/licenses/by/3.0/de/
