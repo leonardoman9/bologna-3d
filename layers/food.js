@@ -3,7 +3,7 @@ import { foodView } from '../lib/food-view.js';
 import { gelato } from '../lib/gelato.js';
 export const FOOD = {
   birra: { name: 'Birra artigianale', drink: 1, alc: .16 }, birramedia: { name: 'Birra media', drink: 1, alc: .14 }, spritz: { name: 'Spritz', drink: 1, alc: .18 }, vino: { name: 'Vino della casa', drink: 1, alc: .2 },
-  gintonic: { name: 'Gin tonic', drink: 1, alc: .28 }, vodkalemon: { name: 'Vodka lemon', drink: 1, alc: .3 }, caffe: { name: 'Caffè', drink: 1, coffee: 1 }, acqua: { name: 'Acqua', drink: 1, water: 1 },
+  negroni: { name: 'Negroni', drink: 1, alc: .27 }, gintonic: { name: 'Gin tonic', drink: 1, alc: .28 }, vodkalemon: { name: 'Vodka lemon', drink: 1, alc: .3 }, caffe: { name: 'Caffè', drink: 1, coffee: 1 }, acqua: { name: 'Acqua', drink: 1, water: 1 },
   cappuccino: { name: 'Cappuccino', drink: 1, coffee: 1 }, cioccolata: { name: 'Cioccolata calda', drink: 1 }, bibita: { name: 'Bibita alla spina', drink: 1, water: 1 }, cornetto: { name: 'Cornetto' }, hamburger: { name: 'Hamburger' }, doppio: { name: 'Doppio hamburger con formaggio' }, patatine: { name: 'Patatine fritte' }, patatone: { name: 'Cartoccio grande di patatine' }, pizza: { name: 'Trancio di margherita' }, pizzaintera: { name: 'Pizza margherita' },
   panino: { name: 'Panino con mortadella' }, piadina: { name: 'Piadina squacquerone e crudo' }, tagliere: { name: 'Tagliere' },
 };
