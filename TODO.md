@@ -406,3 +406,8 @@ Quando farlo: a nessun agente al lavoro sugli stessi file; un passo alla volta, 
 - [~] Bar Maurizio e 2-3 ristoranti in via San Vitale (Potatato, Pizza Mafia…): interni veri, sulla mappa.
 - [ ] Portiere delle auto più fisiche: si aprono, sbattono e si staccano urtando oggetti.
 - [ ] Oggetti rotti che tornano sani (voce «Reset degli oggetti rotti»): dopo l'agente delle colonne, perché tocca gli stessi file.
+- [~] Paleotti: il pavimento del piano di sopra non era disegnato (ora ogni piano rialzato di `lib/luoghi-kit.js` si disegna da sé).
+- [~] Corpo in prima persona: buco fra bacino e cosce (trasparenza della texture e stoffa a una faccia; `lib/fp-kit.js`, `lib/fp-fight.js`).
+- [~] Braccia che spariscono: chiusi quattro casi trovati nel codice (pugni sotto la stazione e in Salaborsa, braccia nascoste senza sostituto, oggetto in braccio non lasciato, strati spenti per errori sparsi o rimasti visibili dopo la mappa). Causa del caso segnalato (braccia che si spostano o spariscono lontano da Piazza Maggiore): il materiale dei pugni in `lib/fp-fight.js` perdeva `NO_TERRAIN` e veniva alzato una seconda volta della quota del suolo. Corretto e provato a quota 0, -11 e -15 m; riprodotto e confermato dall'utente.
+- [~] Lanterne da parete sospese in Piazza Verdi: riappoggiate alla facciata (`tools/patch-lanterns.mjs`, `data/lamps.json`).
+- [~] Telefono mentre si picchia: tre mani. La mano del telefono (o del cibo/sigaretta) non sferra pugni; con tutte e due occupate resta il calcio (`lib/fp-fight.js`, `layers/controls.js`, `layers/firstperson.js`).

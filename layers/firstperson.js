@@ -61,6 +61,7 @@ export async function add(ctx) {
     // from outside (chase camera, getting in or out, thrown off) there is no hand in front of the lens: the figure has the phone
     const eyes = !(D?.board.active || D?.v && driver === D.api && !D.first || M?.v && driver === M.api && !M.first);
     phone.update(dt, clock, eyes ? k : 0, side, camera.aspect);
+    ctx.phoneHand = eyes && k > .01 ? side : 0;                       // the fists leave that hand to the phone
     let now = null, standing = false, seated = false;
     if (walk && D?.v && driver === D.api) {
       const v = D.v;

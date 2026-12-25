@@ -135,17 +135,22 @@ export async function add(ctx) {
     if (hit.vehicle) fists.punch({ ...hit.vehicle, x: hit.x, y: hit.y, z: hit.z });
     if (hit.bike && hit.bike.state === 0) ctx.props?.knock?.(hit.bike, -Math.sin(yaw) * 1.3, -Math.cos(yaw) * 1.3, 0, .6);      // over it goes
   }
-  const rightBusy = () => !!ctx.food?.held || !!ctx.tobacco?.smoking;   // cigarette, joint, food or drink in the right hand
+  // which hands are taken: cigarette, joint, food or drink in the right one, the phone in the one that took it out
+  function takenHands() {
+    fight.state.rightBusy = !!ctx.food?.held || !!ctx.tobacco?.smoking || ctx.phoneHand === 1;
+    fight.state.leftBusy = ctx.phoneHand === -1;
+  }
   function punch() {
     if (ctx.carry?.holding) return;                                      // while carrying, E throws and G puts down (Q does not punch)
     if (!afoot() || !ctx.people?.punch) return;
-    fight.press({ rightBusy: rightBusy(), low: pitch < -.5 });   // looking well down: at somebody on the ground
+    takenHands(); fight.press({ low: pitch < -.5 });   // looking well down: at somebody on the ground
   }
   function animatePunch(dt) {
-    ctx.punching = fight.active ? 2 : 0;
+    // one's own arms go only when the fists are there instead
+    ctx.punching = fight.active && fight.drawn ? 2 : 0;
     if (touch) { const hidden = !afoot() || !ctx.people?.punch || !!ctx.carry?.holding; if (punchButton.hidden !== hidden) punchButton.hidden = hidden; if (punchButton.textContent !== 'Punch') punchButton.textContent = 'Punch'; }
     if (!afoot() || ctx.carry?.holding) { if (fight.active) fight.cancel(); return; }
-    fight.update(dt);
+    takenHands(); fight.update(dt);
     if (fight.state.move) calm = 0; else if (winded && (calm += dt) > .7) { if (winded > 3) ctx.audio?.play?.('breath'); winded = 0; }
   }
 
