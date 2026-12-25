@@ -3,6 +3,7 @@
 // To turn on every frame at almost no cost, the city is painted once, north up, into a picture larger than the circle; each frame
 // only turns and slides that picture, and draws names, route, vehicles and N on top. It is painted again after some 45 m.
 // Everything is drawn from the city tiles that are already loaded for collisions, so it costs no extra data.
+import { legStyle, beside } from '../lib/navigation-data.js';
 import { Sprites, STREET } from '../lib/map-sprites.js';
 import { enterable } from '../lib/visitabili.js';
 export async function add(ctx) {
@@ -12,6 +13,7 @@ export async function add(ctx) {
   #minimap-info { position: fixed; left: 16px; bottom: calc(240px + env(safe-area-inset-bottom)); z-index: 2; padding: 3px 8px; border-radius: 6px; background: #2b1d16b3; color: #fff8ee; font-size: 12px; line-height: 1.3; pointer-events: none; white-space: nowrap; }
   #minimap-info[hidden] { display: none; }
   @media (max-width: 640px) { #minimap { width: 132px; height: 132px; left: 10px; bottom: calc(158px + env(safe-area-inset-bottom)); } #minimap-info { left: 10px; bottom: calc(296px + env(safe-area-inset-bottom)); } }
+  #minimap-info.on-map { bottom: calc(16px + env(safe-area-inset-bottom)); font-size: 15px; padding: 7px 12px; line-height: 1.5; }
   @media (max-height: 560px) and (min-width: 641px) { #minimap { width: 138px; height: 138px; left: 16px; bottom: 40px; } }`;
   document.head.append(css);
   const box = document.createElement('div'); box.id = 'minimap'; box.setAttribute('aria-hidden', 'true');
@@ -54,7 +56,7 @@ export async function add(ctx) {
   }
   // Street names: chosen four times a second, those already there first. Distances from the centre do not change when the map turns,
   // so turning on the spot never makes a name appear or vanish.
-  const STYLE = 'street4', FS = STREET[4]; let names = [], routePath = null, routeOf = null;
+  const STYLE = 'street4', FS = STREET[4]; let names = [], routePath = null, scaleOf = 0, otherOf = null, routeOf = null;
   function choose(tiles, px, pz, k, R) {
     const taken = [], room = (l, m) => { const x = (l.x - px) * k, y = (l.z - pz) * k, d = Math.hypot(x, y); if ((Math.abs(x * l.dz - y * l.dx) < 15 * DPR - m && Math.abs(x * l.dx + y * l.dz) < l.r + 8 * DPR - m) || d + l.r > R - 3 * DPR + m || taken.some(q => Math.hypot(q.sx - x, q.sy - y) < (q.r + l.r) * .78 - m)) return false; l.sx = x; l.sy = y; taken.push(l); return true; };
     for (const l of names) l.on = l.on && room(l, 5 * DPR);
@@ -68,9 +70,14 @@ export async function add(ctx) {
   let poiLists = new Map(), poiAt = 0;
   function poisFor(c) { const now = performance.now(); if (now - poiAt > 1000) { poiLists = new Map(); poiAt = now; } let l = poiLists.get(c.id); if (!l) { try { l = (typeof c.list === 'function' ? c.list() : c.list) || []; } catch { l = []; } poiLists.set(c.id, l); } return l; }
   return dt => {
-    const walk = ctx.mode === 'walk'; if (walk !== shown) { shown = walk; box.style.display = walk ? '' : 'none'; info.hidden = true; slow = 1; if (walk) { resize(); if (S.ss < DPR * 1.5) S.reset(DPR); } } if (!walk) return;
+    const walk = ctx.mode === 'walk'; if (walk !== shown) { shown = walk; box.style.display = walk ? '' : 'none'; info.hidden = true; slow = 1; if (walk) { resize(); if (S.ss < DPR * 1.5) S.reset(DPR); } } info.classList.toggle('on-map', !walk);
     slow += dt; const often = slow > .25; if (often) slow = 0;
-    if (often) { const nav = ctx.nav, rt = nav?.route; let text = ''; if (nav?.waypoint && nav.status) text = nav.status; else if (rt?.points?.length && nav.waypoint) { const km = (rt.distance / 1000).toFixed(2).replace('.', ','), mins = Math.max(1, Math.round(rt.time / 60)), mode = { walk: 'A piedi', bike: 'Bici', car: 'Auto' }[rt.mode]; text = `${mode ? mode + ' · ' : ''}${km} km · ~${mins} min`; } if (info.textContent !== text) info.textContent = text; info.hidden = !text; }
+    if (often) { const nav = ctx.nav, rt = nav?.route; let text = ''; if (nav?.waypoint && nav.status) text = nav.status; else if (rt?.points?.length && nav.waypoint) {
+      const line = r => `${r.label} · ${(r.distance / 1000).toFixed(2).replace('.', ',')} km · ~${Math.max(1, Math.round(r.time / 60))} min`, other = nav.transit;
+      // two choices: one line each, in the colour of its line on the map, the quicker one said
+      text = other ? `🔵 ${line(rt)}${rt.time <= other.time ? ' ✓' : ''}\n🟠 ${line(other)}${other.time < rt.time ? ' ✓' : ''}` : line(rt); }
+      if (info.textContent !== text) info.textContent = text; info.style.whiteSpace = 'pre-line'; info.hidden = !text; }
+    if (!walk) return;      // the big map shows the times and distances too, not the little one
     if (W < 8 || H < 8) { resize(); if (W < 8 || H < 8) return; }
     const px = ctx.player.x, pz = ctx.player.z, R = W / 2, goal = ctx.driver ? RIDE : WALK; range += (goal - range) * (1 - Math.exp(-dt * 5)); if (Math.abs(goal - range) < .1) range = goal; const k = R / range;
     // Heading of the camera of this very frame: the gaze on foot, the driving or passenger view in a vehicle
@@ -83,8 +90,14 @@ export async function add(ctx) {
     const world = () => g.setTransform(k * c, k * s, -k * s, k * c, R - k * (c * px - s * pz), R - k * (s * px + c * pz));
     world(); const half = bcv.width / 2 / base.k; g.drawImage(bcv, base.x - half, base.z - half, half * 2, half * 2);
     const nav = ctx.nav, pts = nav?.route?.points; if (pts?.length) {
-      if (routeOf !== pts) { routeOf = pts; routePath = new Path2D(); pts.forEach((p, i) => i ? routePath.lineTo(p[0], p[1]) : routePath.moveTo(p[0], p[1])); }
-      g.lineJoin = g.lineCap = 'round'; g.strokeStyle = '#fff8ee'; g.lineWidth = 8.5 / k; g.stroke(routePath); g.strokeStyle = '#1f7aff'; g.lineWidth = 5.2 / k; g.stroke(routePath);
+      const other = nav.transit;
+      // the sideways shift is in screen pixels, so the paths are made again when the zoom has changed enough
+      if (routeOf !== pts || otherOf !== other || other && Math.abs(k / scaleOf - 1) > .05) { routeOf = pts; otherOf = other; scaleOf = k;
+        routePath = [[other, 1], [nav.route, other ? -1 : 0]].flatMap(([route, side]) => (route?.legs || []).map(l => { const path = new Path2D(); (side ? beside(l.points, side * 3.4 / k) : l.points).forEach((p, i) => i ? path.lineTo(p[0], p[1]) : path.moveTo(p[0], p[1])); return { path, look: legStyle(l.mode, route.legs.length, side > 0) }; })); }
+      g.lineJoin = g.lineCap = 'round';
+      g.setLineDash([]); g.strokeStyle = '#fff8ee'; g.lineWidth = 9 / k; for (const { path } of routePath) g.stroke(path);
+      for (const { path, look } of routePath) { g.setLineDash(look.dash.map(v => v * DPR / k)); g.strokeStyle = look.colour; g.lineWidth = 5.8 / k; g.stroke(path); }
+      g.setLineDash([]);
     }
     if (nav?.waypoint) { const w = nav.waypoint; g.beginPath(); g.arc(w.x, w.z, 5.5 / k, 0, Math.PI * 2); g.fillStyle = '#e03a2f'; g.fill(); g.lineWidth = 2 / k; g.strokeStyle = '#fff8ee'; g.stroke(); }
     // places one can walk into: the same amber building as on the big map
