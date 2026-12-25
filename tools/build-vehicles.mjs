@@ -1,7 +1,8 @@
 // Makes the downloaded vehicle models light enough for the game: collision shells and effects out, textures turned into
 // flat colours (the number plate keeps its own), fewer triangles, quantised and compressed (EXT_meshopt_compression).
 //   npm i @gltf-transform/core @gltf-transform/extensions @gltf-transform/functions meshoptimizer sharp   (in a scratch folder)
-//   NODE_PATH=<scratch>/node_modules node tools/build-vehicles.mjs <ratio> <out folder> <in.glb> ...
+//   NODE_PATH=<scratch>/node_modules node tools/build-vehicles.mjs <ratio[,tolerance]> <out folder> <in.glb> ...
+// tolerance scales how far a surface may move (default 1; two wheels, all thin tubes and spokes: 0.4,0.2)
 // ratio 1 = only compress. Below 1 the small parts nobody sees (dampers, bolts, engine) are dropped as well.
 import { createRequire } from 'node:module';
 import path from 'node:path';
@@ -19,7 +20,7 @@ const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies(
 
 const HIDDEN = /^(Damper|Spring|Bolt|Cast|Chassis|Speaker|Belt|Belt_Red|Engine_.*|Hose|Reservoir|Fluid_Cap|Radiator|Pad)$/;
 // fewer triangles, keeping the look of the surfaces (normals weigh in) and dropping crumbs; tolerances in metres
-function simplify(doc, ratio) {
+function simplify(doc, ratio, loose) {
   const seen = new Set();
   for (const mesh of doc.getRoot().listMeshes()) for (const p of mesh.listPrimitives()) {
     const name = p.getMaterial()?.getName() || ''; if (HIDDEN.test(name)) { p.dispose(); continue; }
@@ -28,7 +29,7 @@ function simplify(doc, ratio) {
     const P = p.getAttribute('POSITION'), N = p.getAttribute('NORMAL'), I = new Uint32Array(p.getIndices().getArray()), pos = new Float32Array(P.getCount() * 3), nor = new Float32Array(P.getCount() * 3), e = [];
     for (let i = 0; i < P.getCount(); i++) { pos.set(P.getElement(i, e), i * 3); nor.set(N.getElement(i, e), i * 3); }
     const target = Math.floor(I.length * ratio * (paint ? 1.4 : 1) / 3) * 3;
-    const [kept] = I.length > 90 ? MeshoptSimplifier.simplifyWithAttributes(I, pos, 3, nor, 3, [.4, .4, .4], null, target, paint ? .006 : shown ? .012 : .025, ['ErrorAbsolute', 'Prune']) : [I];
+    const [kept] = I.length > 90 ? MeshoptSimplifier.simplifyWithAttributes(I, pos, 3, nor, 3, [.4, .4, .4], null, target, loose * (paint ? .006 : shown ? .012 : .025), ['ErrorAbsolute', 'Prune']) : [I];
     if (!kept.length) { p.dispose(); continue; }
     const [remap, count] = MeshoptSimplifier.compactMesh(kept);      // `kept` now numbers the used vertices only
     for (const semantic of p.listSemantics()) {
@@ -43,7 +44,7 @@ function simplify(doc, ratio) {
 for (const file of files) {
   const doc = await io.read(file), root = doc.getRoot();
   for (const a of root.listAnimations()) a.dispose();
-  for (const n of root.listNodes()) if (/^(Collision|UCX|Puff_|Beam)/i.test(n.getName())) { n.listChildren().forEach(c => c.dispose()); n.dispose(); }
+  for (const n of root.listNodes()) if (/^(Collision|UCX|COL_|Puff_|Beam)|_LOD\d/i.test(n.getName())) { n.listChildren().forEach(c => c.dispose()); n.dispose(); }
   for (const mesh of root.listMeshes()) for (const p of mesh.listPrimitives()) if (/^(Collision|Halo|Beam_Light|Smoke)/.test(p.getMaterial()?.getName() || '')) p.dispose();
   for (const m of root.listMaterials()) {
     const tex = m.getBaseColorTexture(), plate = m.getName() === 'Plate';
@@ -60,7 +61,8 @@ for (const file of files) {
   // quantising moves and scales whatever node holds a mesh: give each mesh a node of its own, so that hinges stay where they are
   for (const n of root.listNodes()) if (n.getMesh()) { const c = doc.createNode('m').setMesh(n.getMesh()); n.setMesh(null); n.addChild(c); }
   await doc.transform(F.weld());
-  if (+ratio < 1) simplify(doc, +ratio);
+  const [keep, loose = 1] = ratio.split(',').map(Number);
+  if (keep < 1) simplify(doc, keep, loose);
   const steps = [];
   steps.push(F.prune({ keepLeaves: true, keepAttributes: false }), F.dedup({ propertyTypes: ['Accessor', 'Mesh'] }));
   if (root.listTextures().length) steps.push(F.textureCompress({ encoder: sharp, targetFormat: 'webp', resize: [256, 256] }));

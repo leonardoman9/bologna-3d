@@ -32,6 +32,10 @@ Un pezzo staccato cade, rimbalza e resta a terra per un po'. Riparare l'auto rim
 - Alleggerire prima di aggiungerle con `tools/build-vehicles.mjs` (circa 0,5-1 MB a modello); per il traffico c'è la
   copia leggera disegnata tutta insieme (BatchedMesh). Nodi riconosciuti: `Wheel_*`, `Steering_Wheel`, `Door_FL/FR/RL/RR`
   o `Door_L/R`, `Bonnet`, `Boot`; dove mancano, portiere e cofani vengono ritagliati. Poi una riga in `MODELS`.
+- **Due ruote** (`two(...)` in `MODELS`, file in `models/bikes/`, rapporto `0.4,0.25`): nodi `Fork`/`Stem`/`Handlebar`
+  (sterzano sul loro asse, con la ruota figlia), `*Wheel*`, `Crank` con `Pedal_L/R`. La posa di chi guida viene dai
+  materiali `Saddle`/`Seat` (sella) e `Grip`/`Tape` (manopole) e dall'asse dei pedali; senza pedali la dà `foot`.
+  Controlla sempre di fianco e in prima persona che mani, sella e piedi tocchino il modello.
 - Il traffico non deve aspettare i caricamenti (precaricare).
 
 ## Dove

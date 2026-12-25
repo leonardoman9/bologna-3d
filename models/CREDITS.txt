@@ -45,3 +45,27 @@ cars/azure-v12-grand-spider.glb: https://vinish-characters.pages.dev/premium-sup
 cars/bronze-grand-cabriolet.glb: https://vinish-characters.pages.dev/premium-supercar-roadsters/bronze-grand-cabriolet.glb
 
 Decoder: vendor/meshopt_decoder.module.js from meshoptimizer (MIT, vendor/meshoptimizer-LICENSE).
+
+Two wheels, by Vinish.Dev (https://vinish.dev/free-3d-models), CC BY 4.0 (also stated in each file's asset.copyright).
+Changed: simplified, textures flattened to their mean colour, compressed with tools/build-vehicles.mjs (ratio 0.4,0.25).
+bikes/adventure-motorcycle.glb: https://models.vinish.dev/motorcycles/adventure-motorcycle.glb
+bikes/cafe-racer.glb: https://models.vinish.dev/motorcycles/cafe-racer.glb
+bikes/cargo-bike.glb: https://vinish-models.pages.dev/bicycles/cargo-bike.glb
+bikes/city-bike.glb: https://vinish-models.pages.dev/bicycles/city-bike.glb
+bikes/city-scooter.glb: https://vinish-characters.pages.dev/premium-motorcycles/city-scooter.glb
+bikes/cruiser-bike.glb: https://vinish-models.pages.dev/bicycles/cruiser-bike.glb
+bikes/cruiser-motorcycle.glb: https://models.vinish.dev/motorcycles/cruiser-motorcycle.glb
+bikes/family-box-bike-with-canopy.glb: https://vinish-models.pages.dev/cargo-bikes-and-trikes/family-box-bike-with-canopy.glb
+bikes/fixie-bike.glb: https://vinish-models.pages.dev/bicycles/fixie-bike.glb
+bikes/food-delivery-scooter.glb: https://vinish-models.pages.dev/delivery-and-postal-vehicles/food-delivery-scooter.glb
+bikes/moped.glb: https://models.vinish.dev/motorcycles/moped.glb
+bikes/mountain-bike.glb: https://vinish-models.pages.dev/bicycles/mountain-bike.glb
+bikes/off-road-e-scooter.glb: https://vinish-models.pages.dev/e-bikes-and-electric-scooters/off-road-e-scooter.glb
+bikes/porteur-front-rack-bike.glb: https://vinish-models.pages.dev/cargo-bikes-and-trikes/porteur-front-rack-bike.glb
+bikes/postal-delivery-moped.glb: https://vinish-models.pages.dev/delivery-and-postal-vehicles/postal-delivery-moped.glb
+bikes/rental-e-scooter.glb: https://vinish-models.pages.dev/e-bikes-and-electric-scooters/rental-e-scooter.glb
+bikes/road-bike.glb: https://vinish-models.pages.dev/bicycles/road-bike.glb
+bikes/scooter.glb: https://models.vinish.dev/motorcycles/scooter.glb
+bikes/sport-motorcycle.glb: https://models.vinish.dev/motorcycles/sport-motorcycle.glb
+bikes/street-motorcycle.glb: https://models.vinish.dev/motorcycles/street-motorcycle.glb
+bikes/vintage-motorcycle.glb: https://models.vinish.dev/motorcycles/vintage-motorcycle.glb
