@@ -119,6 +119,7 @@ export async function add(ctx) {
     if (ctx.people.punch(yaw, pitch)) return void ctx.audio?.play?.('punch');
     const hit = punchSurface(ctx, yaw, pitch); ctx.punched = hit; if (!hit) return;
     punchSound(ctx, hit);
+    ctx.colonne?.punch?.(hit);                                        // masonry gives way to enough blows
     if (hit.vehicle) fists.punch({ ...hit.vehicle, x: hit.x, y: hit.y, z: hit.z });
     if (hit.bike && hit.bike.state === 0) ctx.props?.knock?.(hit.bike, -Math.sin(yaw) * 1.3, -Math.cos(yaw) * 1.3, 0, .6);      // over it goes
   }
