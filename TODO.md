@@ -8,7 +8,7 @@ Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/b
   Da provare a mano/orecchio: forma della gamba nei quattro calci (è il calcio frontale CMU piegato a mano), soglie della mira testa/busto/gambe, finestra delle combo, suoni, inciampo da low kick, spinta su auto e moto, muri, touch (pressione lunga su iOS/Android), tasto destro su trackpad.
   File: `lib/fp-fight.js`, `layers/{controls,people,audio}.js`, `lib/{hit-react,vehicle-punch,station-crowd}.js`.
 
-- [~] **Sangue più abbondante e fluido**: fiotti a fili con velocità ereditata, gravità e attrito, schizzi orientati su terra e muri (con colature), pozze che crescono e si fondono, gocciolio dai feriti. Viste in headless due scene prima dell'ultimo ritocco allo spessore delle gocce; mai viste le macchie sui muri. Da provare a mano: quantità, fluidità, muri e portici, pendenze, prestazioni nelle mischie.
+- [~] **Sangue più abbondante e fluido**: fiotti a fili con velocità ereditata, gravità e attrito, schizzi orientati su terra e muri (con colature), pozze che crescono e si fondono, gocciolio dai feriti. Viste in headless due scene prima dell'ultimo ritocco allo spessore delle gocce; mai viste le macchie sui muri. Poi rifatto come liquido (capsule fuse e a filamenti, bordi a menisco, riflessi del cielo, quantità molto maggiore): mai provato, solo sintassi. Da provare a mano: che gli shader compilino, aspetto, quantità, muri e portici, pendenze, notte, prestazioni nelle mischie.
   File: `lib/blood.js`, `lib/people-health.js`.
 
 ## Armi e bazooka (branch bazooka)
