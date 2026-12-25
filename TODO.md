@@ -378,6 +378,7 @@ Quando farlo: a nessun agente al lavoro sugli stessi file; un passo alla volta, 
 - [ ] Animazioni di lotta realistiche, con combo e suoni.
 - [ ] Aule studio Unione, Paleotti e Bigiavi (skill `ricreare-interni`), sulla mappa.
   - [~] **Unione** = sala studio UNIone, via Azzo Gardino 33 (l'unica sala studio con questo nome nell'elenco Unibo; non è in via Zamboni): fronte da foto, sala al piano terra con tavoli, sedie su cui sedersi, studenti, custode; in mappa tra «Biblioteche e sale studio». Interno di fantasia (nessuna foto della sala). File: `lib/luoghi-kit.js`, `lib/luoghi-fronts.js`, `layers/unione.js`, `layers/poimenu.js`, `lib/portico-trim.js`, `main.js`.
+  - [~] **Paleotti**: via Zamboni 25, fronte e sala da foto (Affluences), pianta Unibo (le sale sono al primo piano): portale, atrio, scala vera con corrimano, sala di lettura al primo piano con soffitto a travi, banconi con schermi e lampade, sedie su cui sedersi. Scala e divisione degli spazi nostre; solo una delle molte sale. File: `layers/paleotti.js`, `lib/luoghi-fronts.js`, `main.js`.
 - [ ] Bar Maurizio e 2-3 ristoranti in via San Vitale (Potatato, Pizza Mafia…): interni veri, sulla mappa.
 - [ ] Portiere delle auto più fisiche: si aprono, sbattono e si staccano urtando oggetti.
 - [ ] Oggetti rotti che tornano sani (voce «Reset degli oggetti rotti»): dopo l'agente delle colonne, perché tocca gli stessi file.
