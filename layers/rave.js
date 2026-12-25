@@ -6,12 +6,9 @@ import { merge } from '../lib/merge.js';
 import { POSE, K } from '../lib/people-pose.js';
 
 const NEAR = 170, FAR = 200;
-const TRACKS = [   // file in sounds/, seconds, beats per minute (the crowd dances to it)
-  ['rave-going-deep.ogg', 99.56, 135], ['rave-sewer-nightclub.mp3', 139.64, 110], ['rave-night-prowler.mp3', 152.72, 110],
-  ['rave-high-alert.mp3', 109.71, 140], ['rave-tech-rave.mp3', 129.0, 162], ['rave-trance-city.mp3', 118.15, 130],
-  ['rave-ocean-trance.mp3', 164.57, 140], ['rave-slampe.mp3', 154.39, 114], ['rave-espelhar.mp3', 186.02, 140],
-  ['rave-technomania101.mp3', 141.97, 142], ['rave-funky-house.mp3', 68.72, 128], ['rave-bouncer.mp3', 93.76, 128],
-  ['rave-hyperpulse.mp3', 171.42, 140],
+const TRACKS = [   // file in sounds/, seconds, beats per minute (the crowd dances to it): each starts on a downbeat
+  ['rave-terror.mp3', 96.84, 138.79], ['rave-roswell.mp3', 98.53, 136.41], ['rave-fireeee.mp3', 96.0, 140],
+  ['rave-tetotas.mp3', 99.56, 135], ['rave-out.mp3', 99.55, 135], ['rave-sklave.mp3', 101.82, 132], ['rave-abducted.mp3', 103.38, 130],
 ].map(([file, dur, bpm]) => ({ url: `sounds/${file}`, dur, bpm }));
 let BPM = 135;
 // the corner of the court where the west and north porticoes meet, the direction into the square and its normal
