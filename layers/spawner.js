@@ -29,9 +29,9 @@ export async function add(ctx) {
   }
 
   // by family, each under its heading
-  const GROUPS = [['Auto', m => !m.two], ['Scooter e motorini', m => m.type === 'scooter'], ['Moto', m => m.type === 'moto'], ['Bici', m => m.type === 'bike'], ['Cargo bike', m => m.type === 'cargo'], ['Monopattini', m => m.type === 'kick']];
+  const GROUPS = [['Auto', m => !m.two && !/^(van|lorry)$/.test(m.type)], ['Furgoni e camion', m => /^(van|lorry)$/.test(m.type)], ['Scooter e motorini', m => m.type === 'scooter'], ['Moto', m => m.type === 'moto'], ['Bici', m => m.type === 'bike'], ['Cargo bike', m => m.type === 'cargo'], ['Monopattini', m => m.type === 'kick']];
   const entries = GROUPS.flatMap(([title, of]) => [[title], ...Object.entries(MODELS).filter(([, m]) => of(m)).map(([k, m]) => [k, m.label, m.type, k])]);
-  const others = TYPES.filter(t => !['mini', 'hatch', 'saloon', 'estate', 'suv', 'ferraresi', 'scooter', 'moto', 'bike', 'cargo', 'kick'].includes(t.n)).map(t => [t.n, NAMES[t.n] || t.label, t.n]);      // the old bodies are not offered any more
+  const others = TYPES.filter(t => !['mini', 'hatch', 'saloon', 'estate', 'suv', 'ferraresi', 'van', 'lorry', 'scooter', 'moto', 'bike', 'cargo', 'kick'].includes(t.n)).map(t => [t.n, NAMES[t.n] || t.label, t.n]);      // the old bodies are not offered any more
   for (const [key, label, type, model] of [...entries, ['Altri mezzi'], ...others]) {
     if (!label) { const h = document.createElement('b'); h.textContent = key; h.style.cssText = 'grid-column:1/-1;margin-top:6px'; list.appendChild(h); continue; }
     const b = document.createElement('button'); b.textContent = label; b.dataset.type = key;

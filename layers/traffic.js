@@ -25,8 +25,8 @@ export async function add(ctx) {
     const h = hash(p.x, p.z, 1), g = hash(p.x, p.z, 2); p.type = p.cat === 1 ? (g < .72 ? T.scooter : g < .9 ? T.moto : T.bike) : h < .19 ? T.mini : h < .55 ? T.hatch : h < .66 ? T.saloon : h < .79 ? T.estate : h < .93 ? T.suv : h < .985 || p.cat === 2 ? T.van : T.hatch;
     if (p.type === T.van && p.cat === 2) p.type = T.suv; p.t = TYPES[p.type]; p.col = paintFor(p.type, g); p.look = Math.floor(h * 90); p.slot = true; p.steer = g > .8 ? (h - .5) * .7 : 0; const s = hash(p.x, p.z, 3) - .5; if (p.cat !== 1) { p.x += -Math.sin(p.yaw) * s * .5; p.z += -Math.cos(p.yaw) * s * .5; p.yaw += s * .06; } p.roll = p.cat === 1 ? .12 : 0;
     p.m = { x: p.x, z: p.z, yaw: p.yaw, hw: p.t.hw, hl: p.t.hl, vx: 0, vz: 0, kind: p.t.kind, ref: p }; p.driver = false;
-    // a parked car is one of the new models (vans keep the city's body until there are models of them)
-    if (p.type !== T.van && (ctx.quality ?? 2) > 0) { p.model = parkedModel(p.t.hl * 2, hash(p.x, p.z, 4), ctx.carModels?.ready.size > 6 ? ctx.carModels.ready : null, p.t.two && p.t.n); p.paint = paintOf(hash(p.x, p.z, 6)); p.hw = p.m.hw = MODELS[p.model].width / 2; p.hl = p.m.hl = MODELS[p.model].length / 2; } };
+    // a parked vehicle is one of the new models
+    if ((ctx.quality ?? 2) > 0) { p.model = parkedModel(p.t.hl * 2, hash(p.x, p.z, 4), ctx.carModels?.ready.size > 6 ? ctx.carModels.ready : null, (p.t.two || p.type === T.van) && p.t.n); p.paint = paintOf(hash(p.x, p.z, 6), p.model); p.hw = p.m.hw = MODELS[p.model].width / 2; p.hl = p.m.hl = MODELS[p.model].length / 2; } };
   // a parked vehicle must fit where the data put it, or close by; where it does not, the place stays empty
   const stand = p => {
     p.checked = true; const x = p.x, z = p.z, yaw = p.yaw;

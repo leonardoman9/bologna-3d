@@ -31,7 +31,8 @@ Un pezzo staccato cade, rimbalza e resta a terra per un po'. Riparare l'auto rim
 - Niente modelli costruiti a mano: Leonardo li rifiuta.
 - Alleggerire prima di aggiungerle con `tools/build-vehicles.mjs` (circa 0,5-1 MB a modello); per il traffico c'è la
   copia leggera disegnata tutta insieme (BatchedMesh). Nodi riconosciuti: `Wheel_*`, `Steering_Wheel`, `Door_FL/FR/RL/RR`
-  o `Door_L/R`, `Bonnet`, `Boot`; dove mancano, portiere e cofani vengono ritagliati. Poi una riga in `MODELS`.
+  o `Door_L/R`, `Bonnet`, `Boot`, e sul retro di furgoni e camion `Rear_Door_L/R`, `Door_Left/Right`, `Sliding_Door`,
+  `Roller_Door`, `Tail_Lift`, `Tailgate`; dove mancano, portiere e cofani vengono ritagliati. Poi una riga in `MODELS`.
 - **Due ruote** (`two(...)` in `MODELS`, file in `models/bikes/`, rapporto `0.4,0.25`): nodi `Fork`/`Stem`/`Handlebar`
   (sterzano sul loro asse, con la ruota figlia), `*Wheel*`, `Crank` con `Pedal_L/R`. La posa di chi guida viene dai
   materiali `Saddle`/`Seat` (sella) e `Grip`/`Tape` (manopole) e dall'asse dei pedali; senza pedali la dà `foot`.
