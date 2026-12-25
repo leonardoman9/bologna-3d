@@ -11,7 +11,7 @@ import { Pieces } from '../lib/debris-pieces.js';
 import { facadeMaterial } from '../lib/facade.js';
 import { inPoly } from '../lib/geo.js';
 import { Wall, damagedMaterial, brickColour, THICK } from '../lib/breach-wall.js';
-import { insideMaterial, buildRoom, furnish, furniture, depthAt, roomKind } from '../lib/breach-room.js';
+import { insideMaterial, buildRoom, furnish, furniture, depthAt, roomKind, doorSpan } from '../lib/breach-room.js';
 import { nearRoom } from '../lib/openings.js';
 import { damageVehicle } from '../lib/vehicle-damage.js';
 import { WALLS as PAINTED } from './graffiti.js';
@@ -125,24 +125,42 @@ export async function add(ctx) {
   // into the open. Ground floor only.
   function redraw(r, s) {      // the room `s` again, now with its opening
     const m = r.room, holder = s === m ? m : s; r.group.remove(holder.mesh); holder.mesh.geometry.dispose();
-    r.group.add(holder.mesh = buildRoom(ctx, r, materials.inside, { ...holder.opt, door: holder.door }));
+    r.group.add(holder.mesh = buildRoom(ctx, r, materials.inside, { ...holder.opt, door: holder.door, clean: holder.clean }));
   }
-  function deeper(x, z) {
+  // how far the next room could go behind the far wall at `from`
+  function room(r, c, from) {
+    const m = r.room, b = r.building, inside = (a, d) => { const X = r.px(a, d), Z = r.pz(a, d); return b.gf ? b.gf.g.some(p => inPoly(X, Z, p)) : inPoly(X, Z, b.p); };
+    let far = from; while (far < from + 3.6 && [m.u0 + .1, c, m.u1 - .1].every(a => inside(a, far + .2))) far += .2; return far;
+  }
+  // the closed door within reach of somebody at (x, z), if there is a room to be had behind it
+  function doorAt(x, z) {
     for (const r of list) {
+      const m = r.room; if (!m?.mesh || m.thin || !r.holes) continue; const last = r.segs?.length ? r.segs[r.segs.length - 1] : m; if (last.door) continue;
+      const span = doorSpan((last === m ? m : last).opt), c = (span[0] + span[1]) / 2, u = r.u(x, z), w = r.w(x, z);
+      if (Math.abs(u - c) < .8 && w < last.D && w > last.D - 1.4 && room(r, c, last.D) - last.D >= 1.4) return { r, span, x: r.px(c, last.D), z: r.pz(c, last.D) };
+    }
+    return null;
+  }
+  function openDoor() { const P = ctx.player, at = doorAt(P.x, P.z); return !!at && deeper(at.x, at.z, at); }
+  ctx.actions?.push(() => ctx.mode === 'walk' && !ctx.driver && doorAt(ctx.player.x, ctx.player.z) ? { key: 'e', label: 'Apri la porta', dist: -1, run: openDoor } : null);
+  // a rocket (or, with `door`, a hand on the handle) at the far wall
+  function deeper(x, z, door) {
+    for (const r of door ? [door.r] : list) {
       const m = r.room; if (!m?.mesh || m.thin || !r.holes) continue;
       const u = r.u(x, z), w = r.w(x, z), last = r.segs?.length ? r.segs[r.segs.length - 1] : m;
       if (u < m.u0 - .5 || u > m.u1 + .5 || Math.abs(w - last.D) > 1.1 || last.door) continue;
-      const half = Math.min(.85, (m.u1 - m.u0) / 2 - .15), c = clamp(u, m.u0 + half + .08, m.u1 - half - .08), from = last.D;
-      const inside = (a, d) => { const b = r.building, X = r.px(a, d), Z = r.pz(a, d); return b.gf ? b.gf.g.some(p => inPoly(X, Z, p)) : inPoly(X, Z, b.p); };
-      let far = from; while (far < from + 3.6 && [m.u0 + .1, c, m.u1 - .1].every(a => inside(a, far + .2))) far += .2;
+      const half = door ? .45 : Math.min(.85, (m.u1 - m.u0) / 2 - .15), c = door ? (door.span[0] + door.span[1]) / 2 : clamp(u, m.u0 + half + .08, m.u1 - half - .08), from = last.D;
+      const far = room(r, c, from);
       if (far - from < 1.4) { if (!out(r, c, from)) continue; last.door = [c - half, c + half]; }
       else {
-        last.door = [c - half, c + half];
+        last.door = [c - half, c + half]; last.clean = !!door;
         const type = roomKind(last.type), s = { D: far, type }, opt = s.opt = { u0: m.u0, u1: m.u1, D: far, H: m.H, shop: false, seed: Math.random() * 100, type, w0: from };
         r.group.add(s.mesh = buildRoom(ctx, r, materials.inside, opt)); (r.segs ||= []).push(s); m.deep = far;
         for (const t of furnish(ctx, r, materials.inside, r.stuff, opt)) r.things.push(t);
       }
-      redraw(r, last); collide(r); dust(r, c, 1.2, .9, 14); ctx.audio?.play?.('rubble', 1, { x, z });
+      redraw(r, last); collide(r);
+      if (door) { ctx.audio?.play?.('door', .8, { x, z }); return true; }
+      dust(r, c, 1.2, .9, 14); ctx.audio?.play?.('rubble', 1, { x, z });
       fall(r, 'brick', Array.from({ length: 24 }, () => [c + (rand() - .5) * half * 2, r.ground(c, height) + .2 + rand() * 1.8]), 24, 2.5, { w: from - .1 });
       return true;
     }
@@ -294,7 +312,7 @@ export async function add(ctx) {
   // the colour of the plaster that was hit, for the lumps that fall off it
   function sampleColour(r) { const T = r.src[0]; return T ? new THREE.Color(T.a[0][3], T.a[0][4], T.a[0][5]).lerp(new THREE.Color(0xc9b094), .3) : new THREE.Color(0xc9b094); }
   ctx.bus.on('crash', hit);
-  ctx.breach = { covers, list, stats, rubble, hit, deeper, ledge, above, roofSpot, materials };
+  ctx.breach = { covers, list, stats, rubble, hit, deeper, doorAt, openDoor, ledge, above, roofSpot, materials };
 
   // Shaders are made ready while nothing happens yet, so that the first blow does not stall a frame
   function warm() {
