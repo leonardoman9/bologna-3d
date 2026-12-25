@@ -352,6 +352,19 @@ Quando farlo: a nessun agente al lavoro sugli stessi file; un passo alla volta, 
 - Oggetti lanciati: danno anche quelli leggeri; fanno cadere chi è in bici o in moto (`layers/carry.js`).
 
 - [x] Spawner veicoli col tasto Z (`layers/spawner.js`, `main.js`, `layers/controls.js`).
+### Difetti segnalati dall'utente il 25/12
+- [ ] Potatato: entrando non si vede un bancone, non si capisce il locale.
+- [ ] Furgoni: il portellone posteriore gira come una ruota.
+- [ ] Ruote perse: moto e auto continuano come se niente fosse (devono tirare e andare male); le ruote per terra continuano a girare.
+- [ ] Paleotti: muro lato Piazza Verdi che sfarfalla; manca il pavimento del piano di sopra; da rifare da foto (ingresso con casotto di guardia, corte tipo chiostro, scala, aule studio al primo piano).
+- [ ] Braccia in prima persona diventate minuscole e in basso dopo un po' di gioco.
+- [ ] Persone picchiate: cadono gli oggetti che hanno addosso o in mano e poi cercano di raccoglierli.
+- [ ] Audio scooter: si taglia dopo un po'; motore al minimo diverso da quello in accelerazione.
+- [ ] Bici: nel suono si sente una persona che canta.
+- [ ] Oggetti di musicisti e simili in Piazza Verdi indistruttibili.
+- [ ] Stazione: persone immobili e immortali.
+- [x] Auto che esplodendo diventa «infinita» (`lib/vehicle-fx.js`).
+
 ### Stanotte (24→25/12): stato
 
 **Online, da provare (Leonardo)**

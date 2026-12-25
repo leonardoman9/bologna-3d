@@ -189,8 +189,6 @@ bell-bike-6.mp3: "bike_bell.wav" by ChemiCatz (CC0)  https://freesound.org/s/267
 bike-roll-1.mp3: "Bicycle_1(ride, riding, wheels).wav" by o_ciz (CC0)  https://freesound.org/s/475432/
 bike-roll-2.mp3: "Riding a Bike" by Jofae (CC0)  https://freesound.org/s/368176/
 bike-roll-3.mp3: "freewheel.wav" by stib (CC0)  https://freesound.org/s/494328/
-bike-roll-4.mp3: "Cyclist passing Yorkshire UK" by itinerantmonk108 (CC0)  https://freesound.org/s/700567/
-bike-roll-5.mp3: "The cyclist's perspective, Melbourne city" by AppleCorey (CC0)  https://freesound.org/s/699202/
 bite-1.mp3: "Biting into an apple.wav" by 775noise (CC0)  https://freesound.org/s/494568/
 bite-2.mp3: "Apple Biting and Chewing.wav" by RoofDog (CC0)  https://freesound.org/s/79243/
 bite-3.mp3: "Apple Bite" by AntumDeluge (CC0)  https://freesound.org/s/584290/
