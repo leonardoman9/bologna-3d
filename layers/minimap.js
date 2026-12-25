@@ -64,7 +64,7 @@ export async function add(ctx) {
     names = names.filter(n => n.on || n.a > 0);
   }
   let slow = 1, range = WALK, tiles = [], shown = null;
-  // Points of interest selected in the menu, drawn as coloured dots on the minimap too
+  // Points of interest selected in the menu, with the same little signs as the big map (no names)
   let poiLists = new Map(), poiAt = 0;
   function poisFor(c) { const now = performance.now(); if (now - poiAt > 1000) { poiLists = new Map(); poiAt = now; } let l = poiLists.get(c.id); if (!l) { try { l = (typeof c.list === 'function' ? c.list() : c.list) || []; } catch { l = []; } poiLists.set(c.id, l); } return l; }
   return dt => {
@@ -94,17 +94,19 @@ export async function add(ctx) {
     if (ctx.transit?.list) for (const v of ctx.transit.list) { const e = v.sec[0]; if (Math.hypot(e.x - px, e.z - pz) > range - 4) continue;
       const tram = v.r.type.tram; g.fillStyle = tram ? (v.r.line.ref === 'Verde' ? '#2f8f46' : '#c8202a') : '#c07a22';
       g.beginPath(); g.arc(e.x, e.z, tram ? 4.2 : 3.2, 0, Math.PI * 2); g.fill(); g.lineWidth = 1; g.strokeStyle = '#fff8ee'; g.stroke(); }
-    // selected points of interest (restaurants, churches, stops, stations...) as small coloured dots
-    if (ctx.poi?.active?.size) for (const c of ctx.poi.cats) { if (c.always || !ctx.poi.active.has(c.id)) continue;
-      const r = (c.icon ? 2.5 : 3.5) * DPR / k; g.fillStyle = c.color || '#a8432a'; g.strokeStyle = '#fffaf1'; g.lineWidth = 1.3 * DPR / k;
-      for (const e of poisFor(c)) for (const q of (c.split && e.parts ? e.parts : [e])) { const dx = q.x - px, dz = q.z - pz; if (dx * dx + dz * dz > (range - 4) ** 2) continue; g.beginPath(); g.arc(q.x, q.z, r, 0, Math.PI * 2);
-        g.fill(); g.stroke(); } }
     // street names lie along their street but are never upside down: past the vertical they fade, turn round and come back
     S.frame(2); for (const l of names) {
       const ux = l.dx * c - l.dz * s, uy = l.dx * s + l.dz * c; if (l.flip === null) l.flip = ux < 0; const q = l.flip ? -1 : 1, wrong = ux * q < -.3, spr = S.get(STYLE, l.text); if (!spr) continue;
       l.a = l.on && !wrong ? Math.min(1, l.a + dt / .2) : Math.max(0, l.a - dt / .15); if (wrong && l.a <= 0) l.flip = !l.flip; if (l.a <= 0) continue;
       const x = (l.x - px) * k, y = (l.z - pz) * k; g.globalAlpha = l.a; g.setTransform(ux * q * DPR, uy * q * DPR, -uy * q * DPR, ux * q * DPR, R + x * c - y * s, R + x * s + y * c); g.drawImage(spr.c, spr.x, spr.y, spr.w, spr.h);
     }
+    // the signs of the places, upright and apart from one another: stops give way to everything else
+    if (ctx.poi?.active?.size) { const used = [], gap = 12 * DPR;
+      for (const cat of [...ctx.poi.cats].sort((a, b) => (a.level ?? -1) - (b.level ?? -1))) { if (cat.always || !ctx.poi.active.has(cat.id)) continue;
+        const spr = S.get(cat.icon || 'sign:' + cat.glyph, '', cat.color || '#a8432a'); if (!spr) continue; const f = DPR * (cat.icon && !cat.icon.startsWith('sign:') ? .55 : .5);
+        for (const e of poisFor(cat)) for (const q of (cat.split && e.parts ? e.parts : [e])) { const x = (q.x - px) * k, y = (q.z - pz) * k, X = R + x * c - y * s, Y = R + x * s + y * c;
+          if (Math.hypot(X - R, Y - R) > R - 8 * DPR || used.some(u => Math.abs(u[0] - X) < gap && Math.abs(u[1] - Y) < gap)) continue; used.push([X, Y]);
+          g.globalAlpha = 1; g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(spr.c, X + spr.x * f, Y + spr.y * f, spr.w * f, spr.h * f); } } }
     // the player: always in the centre, always pointing up
     g.globalAlpha = 1; g.setTransform(1, 0, 0, 1, R, R);
     const cone = g.createRadialGradient(0, 0, 2, 0, 0, R * .55); cone.addColorStop(0, '#a8432a55'); cone.addColorStop(1, '#a8432a00'); g.fillStyle = cone; g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, R * .55, -Math.PI / 2 - .48, -Math.PI / 2 + .48); g.closePath(); g.fill();
