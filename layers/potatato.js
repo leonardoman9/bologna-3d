@@ -28,6 +28,7 @@ export async function add(ctx) {
     menu3: [420, 300, '#17130f', (g, w, h, text) => { text('DA BERE', w / 2, 38, 34, '#ffd23a'); [['Bibita', '2,00'], ['Birra media', '4,00'], ['Acqua', '1,00']].forEach(([n, p], i) => { g.fillStyle = '#f4ecd8'; g.font = '600 26px Georgia'; g.textAlign = 'left'; g.fillText(n, 22, 100 + i * 52); g.textAlign = 'right'; g.fillStyle = '#ffd23a'; g.fillText(p, w - 22, 100 + i * 52); }); cone(g, w / 2, 245, .45); }],
     notice: [220, 160, WHITE, (g, w, h, text) => { text('SOLO AL BANCO', w / 2, 40, 22, '#b5261a'); text('si ordina,', w / 2, 80, 20, '#222', 'Georgia,serif', 400); text('si paga, si aspetta', w / 2, 108, 20, '#222', 'Georgia,serif', 400); }],
     poster: [220, 300, ORANGE, (g, w, h, text) => { text('TUTTI I TIPI', w / 2, 40, 27, '#fff4d8'); text('DI PATATE', w / 2, 74, 27, '#fff4d8'); cone(g, w / 2, 160, 1.05); }],
+    here: [500, 100, YELLOW, (g, w, h, text) => { text('ORDINA QUI · CASSA', w / 2, h / 2 + 2, 42, '#7a140c'); }],
     out: [220, 320, '#17130f', (g, w, h, text) => { text('PATATINE', w / 2, 40, 30, '#ffd23a'); text('fritte al momento', w / 2, 76, 18, '#f4ecd8', 'Georgia,serif', 400); cone(g, w / 2, 170, .95); text('da € 3,50', w / 2, 292, 28, '#ffd23a'); }],
   });
   const v = venue(ctx, { id: 'potatato', F, name: 'POTATATO', sub: 'Via San Vitale 80/a', cat: 'locali', x0: X0, x1: X1, zb: ZB, H, top: 3.6, doors: [DOOR], windows: [WIN], atlas,
@@ -50,19 +51,27 @@ export async function add(ctx) {
     o.box(3.4, .72, .06, 0, 4.98, 3.05, DARK); o.card('name', 3.25, .64, 0, 4.98, 3.09, 0, 0, 'screen');
   }
 
-  // ================================================================ inside: the counter along the window, open at the door end
-  const CX = 1.2, CZ = -1.45, CW = 3.3;
-  b.box(CW, .98, .5, CX, .49, CZ, RED); b.box(CW, .1, .02, CX, .8, CZ + .26, YELLOW); b.box(CW, .1, .02, CX, .22, CZ + .26, YELLOW); b.box(CW + .1, .05, .64, CX, 1.005, CZ, '#d9d4c8');
-  b.card('poster', .5, .68, CX - 1.1, .52, CZ + .265);
-  v.block(CX, CZ, CW + .1, .64, 1.03);
-  b.box(.3, .2, .28, .05, 1.13, CZ, '#2a2c2e'); b.box(.2, .1, .02, .05, 1.28, CZ - .06, '#3aa06a');
-  for (let i = 0; i < 4; i++) { const x = .6 + i * .22; b.cyl(.07, .035, .16, x, 1.11, CZ + .06, WHITE, 10); for (let k = 0; k < 8; k++) b.box(.016, .13, .016, x + Math.cos(k * 2.4) * .034, 1.23, CZ + .06 + Math.sin(k * 2.4) * .034, '#eebc48', 0, Math.sin(k) * .3, Math.cos(k) * .3); }
-  for (const x of [1.7, 1.86]) { b.cyl(.06, .06, .14, x, 1.1, CZ, STEEL, 10); for (let k = 0; k < 10; k++) b.box(.006, .2, .006, x + Math.cos(k * 2.1) * .03, 1.24, CZ + Math.sin(k * 2.1) * .03, '#d9b98a'); }
-  b.box(.5, .05, .34, 2.4, 1.055, CZ, STEEL); b.box(.44, .09, .28, 2.4, 1.11, CZ, '#eebc48');
-  // the sauces: big jars upside down on a white frame
-  { const z = -3.1;
-    for (const x of [-.55, 1.45]) b.box(.05, 1.5, .05, x, .75, z, WHITE); for (const y of [1.0, 1.45]) b.box(2.05, .045, .34, .45, y, z, WHITE); v.block(.45, z, 2.05, .36, 1.5);
-    SAUCES.forEach(([col], i) => { const x = -.37 + i * .33; b.cyl(.1, .1, .24, x, 1.62, z, col, 14); b.cyl(.1, .04, .08, x, 1.46, z, col, 14); b.cyl(.025, .025, .09, x, 1.39, z, DARK, 8); b.cyl(.05, .04, .08, x, 1.065, z + .02, WHITE, 8); }); }
+  // ================================================================ inside: the counter right across, facing whoever comes in
+  const CX = .25, CZ = -2.75, CW = 4.1, TOP = 1.03;
+  b.box(CW, .98, .55, CX, .49, CZ, RED); for (const y of [.8, .22]) b.box(CW, .1, .02, CX, y, CZ + .285, YELLOW); b.box(CW + .12, .06, .72, CX, 1.0, CZ, '#d9d4c8');
+  for (const x of [-1.2, 1.55]) b.card('poster', .5, .68, x, .52, CZ + .29);
+  b.card('notice', .62, .44, .2, .55, CZ + .29);
+  v.block(CX, CZ, CW + .12, .72, TOP);
+  // the till at the door end, then cones of fries ready, sauces in pots, and the glazed warmer full of potatoes
+  b.box(.34, .2, .3, -1.45, 1.13, CZ, '#2a2c2e'); b.box(.24, .12, .02, -1.45, 1.3, CZ - .06, '#3aa06a');
+  for (let i = 0; i < 4; i++) { const x = -.95 + i * .22; b.cyl(.07, .035, .16, x, 1.11, CZ + .14, WHITE, 10); for (let k = 0; k < 8; k++) b.box(.016, .13, .016, x + Math.cos(k * 2.4) * .034, 1.23, CZ + .14 + Math.sin(k * 2.4) * .034, '#eebc48', 0, Math.sin(k) * .2); }
+  { const x = .75, w = 1.3; b.box(w, .04, .5, x, 1.05, CZ, STEEL); for (const s of [-1, 1]) for (const d of [-1, 1]) b.box(.025, .4, .025, x + s * (w / 2 - .02), 1.25, CZ + d * .23, STEEL); b.box(w, .03, .5, x, 1.46, CZ, STEEL);
+    for (let i = 0; i < 40; i++) b.box(.11, .024, .024, x - .52 + (i % 8) * .15, 1.09 + Math.floor(i / 16) * .03, CZ - .14 + (i % 5) * .07, '#eebc48', (i * 1.7) % 3);
+    b.glass(w, .38, .012, x, 1.26, CZ + .245); b.glow(w - .1, .012, .3, x, 1.44, CZ, '#ffdf9a'); }
+  for (const x of [1.75, 1.93]) { b.cyl(.06, .06, .14, x, 1.1, CZ, STEEL, 10); for (let k = 0; k < 10; k++) b.box(.006, .2, .006, x + Math.cos(k * 2.1) * .03, 1.24, CZ + Math.sin(k * 2.1) * .03, '#d9b98a'); }
+  // the sign over it, hung from the ceiling
+  b.box(1.9, .42, .05, -.35, 2.3, CZ + .3, DARK); b.card('here', 1.8, .36, -.35, 2.3, CZ + .33, 0, 0, 'screen'); for (const x of [-1.2, .5]) b.box(.015, H - 2.5, .015, x, (H + 2.5) / 2, CZ + .3, DARK);
+  // the sauces: big jars upside down on a white frame, on the back wall
+  { const z = ZB + .2, at = -1.55;
+    for (const x of [-1, 1]) b.box(.05, 1.5, .05, at + x, .75, z, WHITE); for (const y of [1.0, 1.45]) b.box(2.05, .045, .34, at, y, z, WHITE); v.block(at, z, 2.05, .36, 1.5);
+    SAUCES.forEach(([col], i) => { const x = at - .82 + i * .33; b.cyl(.1, .1, .24, x, 1.62, z, col, 14); b.cyl(.1, .04, .08, x, 1.46, z, col, 14); b.cyl(.025, .025, .09, x, 1.39, z, DARK, 8); b.cyl(.05, .04, .08, x, 1.065, z + .02, WHITE, 8); }); }
+  // a shelf inside the window, where the orders from the street are handed out
+  b.box(2.7, .05, .26, 1.05, WIN[2] - .02, -.2, '#d9d4c8');
   // behind: fryers with their baskets, the hood, the bench, the boards with the menu
   for (const x of [.35, 1.1]) { b.box(.7, .9, .66, x, .45, ZB + .36, STEEL); b.box(.55, .02, .5, x, .91, ZB + .36, '#8a5a18'); for (const dx of [-.14, .14]) { b.box(.22, .1, .3, x + dx, .97, ZB + .38, '#8a8e90'); b.box(.18, .06, .24, x + dx, 1.02, ZB + .38, '#e8b23a'); b.box(.025, .025, .3, x + dx, 1.06, ZB + .62, DARK); } for (const dx of [-.2, .2]) b.cyl(.03, .03, .03, x + dx, .72, ZB + .7, DARK, 8, Math.PI / 2); }
   b.box(1.7, .3, .75, .72, 2.05, ZB + .4, STEEL); b.box(.5, .9, .4, .72, 2.65, ZB + .22, STEEL);
@@ -79,7 +88,7 @@ export async function add(ctx) {
   // cones for the fries, a clock, the posters
   for (let i = 0; i < 7; i++) b.cyl(.07, .01, .2, -1.3 + i * .16, 1.95, ZB + .12, i % 2 ? '#c99a5a' : '#d8b06a', 10); b.box(1.2, .03, .2, -.82, 1.84, ZB + .12, DARK);
   b.cyl(.18, .18, .04, -2.1, 2.55, ZB + .06, DARK, 20, Math.PI / 2); b.cyl(.155, .155, .045, -2.1, 2.55, ZB + .065, WHITE, 20, Math.PI / 2); b.box(.015, .11, .01, -2.1, 2.6, ZB + .095, DARK); b.box(.08, .015, .01, -2.065, 2.55, ZB + .095, DARK);
-  b.card('poster', .6, .82, -2.0, 1.5, ZB + .03); b.card('poster', .5, .68, X0 + .02, 1.85, -3.6, Math.PI / 2); b.card('notice', .55, .4, X0 + .02, 1.55, -2.4, Math.PI / 2);
+  b.card('poster', .5, .68, X0 + .02, 1.85, -3.6, Math.PI / 2); b.card('notice', .55, .4, X0 + .02, 1.55, -2.4, Math.PI / 2);
   // a narrow ledge with two stools along the left wall
   b.box(.34, .045, 1.9, X0 + .19, 1.06, -1.45, '#c99a5a'); v.block(X0 + .19, -1.45, .34, 1.9, 1.08, { walls: false });
   const bar = ctx.sit?.venue({ name: 'POTATATO', menu: MENU.map(([, p, id]) => [null, p, id]) }) ?? null;
@@ -87,9 +96,9 @@ export async function add(ctx) {
   for (const x of [-1.2, 1.1]) { b.box(1.2, .04, .14, x, H - .03, -1.9, WHITE); b.glow(1.14, .012, .1, x, H - .058, -1.9, '#fff6e2'); b.box(1.2, .04, .14, x, H - .03, -4, WHITE); b.glow(1.14, .012, .1, x, H - .058, -4, '#fff6e2'); }
 
   // who fries and who serves
-  v.person(1.1, -4.2, Math.PI, { role: 'clerk' });
-  v.person(.9, -2.05, 0, { role: 'clerk' });
-  v.service(-.95, -1.6, { r: 1.5, title: 'POTATATO · al banco', menu: MENU });
+  v.person(.7, -4.3, Math.PI, { role: 'clerk' });
+  v.person(-1.3, -3.45, 0, { role: 'clerk' });
+  v.service(-1.1, -2.0, { r: 1.5, title: 'POTATATO · al banco', menu: MENU });
   v.service(1.1, .65, { r: 1.2, title: 'POTATATO · al banco', menu: MENU });
 
   // ---------------------------------------------------------------- outside: the queue at the window, white chairs
