@@ -60,6 +60,14 @@ export async function add(ctx) {
     return true;
   }
 
+  // all of them together (a fallen one and its rubble reach across the others), once every damaged one is far behind
+  (ctx.menders ||= []).push(far => {
+    const hurt = towers.filter(t => t.damage > 0 || t.state !== 'standing');
+    if (!hurt.length || !hurt.every(t => t.state !== 'falling' && far(t.def.x, t.def.z))) return;
+    fall.mend();
+    for (const t of hurt) { for (const m of t.cracks) { ctx.scene.remove(m); m.geometry.dispose(); } t.cracks.length = 0; t.hits.length = 0; t.damage = 0; t.state = 'standing'; t.fall = null; if (t.def.id === 46965352) ctx.asinelli?.mend?.(); }
+  });
+
   const update = dt => {
     if (ctx.mode === 'fly') return;
     fall.update(dt);

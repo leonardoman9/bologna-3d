@@ -125,7 +125,7 @@ export async function add(ctx) {
     const m = r.room, shop = r.glass.some((g, k) => g && r.cy(Math.floor(k / r.nc)) < 3), opt = m.opt = { u0: m.u0, u1: m.u1, D: m.D, H: m.H, shop, seed: r.seed * 7 + .31, type: shop ? null : m.type = roomKind() };
     r.group.add(m.mesh = buildRoom(ctx, r, materials.inside, opt));
     r.stuff = new THREE.Group(); r.group.add(r.stuff); r.things = furnish(ctx, r, materials.inside, r.stuff, opt);
-    solids.push((x, z) => r.gaps.length > 0 && m.has(x, z));
+    solids.push(r.solid = (x, z) => r.gaps.length > 0 && m.has(x, z));
   }
 
   // ---- going on: a rocket on the far wall knocks it through into another room, and at the other side of the house out
@@ -162,7 +162,7 @@ export async function add(ctx) {
         const ex = w.b[0] - w.a[0], ez = w.b[1] - w.a[1], L = Math.hypot(ex, ez); if (L < .3 || Math.abs((ex * r.nx + ez * r.nz) / L) > .6) continue;
         const k = clamp(((x - w.a[0]) * ex + (z - w.a[1]) * ez) / (L * L), 0, 1), X = w.a[0] + ex * k, Z = w.a[1] + ez * k; if (Math.hypot(X - x, Z - z) > .15) continue;
         struck.add(w);
-        if (within(w.building, X + r.nx * .3, Z + r.nz * .3)) { w.off = true; continue; }      // the house one is coming from
+        if (within(w.building, X + r.nx * .3, Z + r.nz * .3)) { w.off = true; (r.shut ||= []).push(w); continue; }      // the house one is coming from
         for (let n = 0; n < 3; n++) pending.push(() => hit({ wall: w, x: X, z: Z, nx: -r.nx, nz: -r.nz, speed: 40, mass: 6000, vehicle: null, up: 1.1, blast: true, through: true }));
       }
     }
@@ -401,6 +401,24 @@ export async function add(ctx) {
         if ((s0 === undefined || clock - s0 > 1) && speed > 7) { damageVehicle(v, 2 + speed * h * .9, o.x - s * o.hl * .8, o.z - c * o.hl * .8); ctx.audio?.play?.('curb', .7, { x: o.x, z: o.z }); }
       } }
   }
+
+  // far behind one's back a house is made whole again (layers/mend.js): all its breaches together, since they overlap
+  function mend(far) {
+    const gone = new Set(list.filter(r => list.every(o => o.building !== r.building || far(o.x, o.z))));
+    if (!gone.size) return;
+    for (const r of gone) {
+      r.restore(); r.walls.forEach(remove); r.walls = [];
+      for (const w of r.covered) { originals.get(w).gaps.delete(r); split(w); }
+      for (const w of r.shut || []) w.off = false;
+      for (const c of r.hulls || []) ctx.physics?.world.removeCollider(c, false);
+      for (const t of r.things || []) if (t.prop) ctx.indoorProps?.drop(t.prop);
+      const k = solids.indexOf(r.solid); if (k >= 0) solids.splice(k, 1);
+      scene.remove(r.group); r.dispose(); list.splice(list.indexOf(r), 1);
+    }
+    for (const q of [queue, puffs]) for (let i = q.length - 1; i >= 0; i--) if (gone.has(q[i].r)) q.splice(i, 1);
+    stats.breaches = list.length; stats.holes = list.filter(o => o.holes).length; ctx.shadowsDirty = true;
+  }
+  (ctx.menders ||= []).push(mend);
 
   let tidy = 0, frames = 0;
   return dt => {

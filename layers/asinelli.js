@@ -18,19 +18,20 @@ export async function add(ctx) {
   scene.add(outside, inside, plugs, bulbs); ctx.shadowsDirty = true;
 
   // ---- what is thrown, dropped or falls here meets exactly what is drawn, down to the real ground
-  let unbuild = null, ruined = false;
+  let unbuild = null, rebuild = null, ruined = false;
   { const inZone = (x, z, grow = 0) => { const a = P.local(x, z); return Math.abs(a[0]) < P.RH + .6 + grow && Math.abs(a[1]) < P.RH + 2 + grow; };
     const shell = shellOf([outside, inside]); shell.has = (x, z) => inZone(x, z);
     (ctx.shells ||= []).push(shell);
     const up = shell.vertices.slice(); for (let i = 1; i < up.length; i += 3) up[i] += H0;      // rooms' things live at absolute heights
     const indoor = { has: inZone, vertices: up, indices: shell.indices };
     indoorProps(ctx).shell(indoor);
-    const solid = ctx.physics?.mesh(shell.vertices, shell.indices);
+    let solid = ctx.physics?.mesh(shell.vertices, shell.indices);
     // the map's own outline walls of the two buildings would be walls in the air
     const outline = [];
     for (const l of geo.walls.m.values()) for (const w of l) if ([w.a, w.b].every(q => { const a = P.local(q[0], q[1]); return Math.abs(a[0]) < P.RH + .4 && Math.abs(a[1]) < P.RH + .4; })) { w.meshed = true; outline.push(w); }
     // brought down (layers/towers.js): what is left is a closed stump, met like any other house
     unbuild = () => { indoorProps(ctx).unshell(indoor); if (solid) ctx.physics.world.removeCollider(solid, false); ctx.shells = ctx.shells.filter(s => s !== shell); for (const w of outline) w.meshed = false; };
+    rebuild = () => { indoorProps(ctx).shell(indoor); solid = ctx.physics?.mesh(shell.vertices, shell.indices); (ctx.shells ||= []).push(shell); for (const w of outline) w.meshed = true; };
   }
 
   // ---- light: the shaft is lit by its own lamps, floor after floor
@@ -157,8 +158,10 @@ export async function add(ctx) {
     unbuild?.(); ctx.shells ||= []; bulbs.visible = false; hud.hidden = true; ctx.viewHigh = 0;
     for (const o of loose.children) if (o.position.y > 6) o.visible = false;
   }
+  // standing again (layers/towers.js, far behind one's back)
+  function mend() { if (!ruined) return; ruined = false; rebuild?.(); bulbs.visible = true; for (const o of loose.children) o.visible = true; }
   function enter(a, b) { if (ruined) return; u = a; v = b; y = 0; tired = 0; climbing = 0; inTower = true; ctx.driver = driver; }
-  ctx.asinelli = { plan: P, door, leave, ruin, get ruined() { return ruined; }, props: loose.children, meshes: [outside, inside], get state() { return { inside: inTower, u, v, y, tired, fall: fall && { ...fall } }; }, set: (a, b, c) => { if (!inTower) enter(a, b); u = a; v = b; y = c; place(); } };
+  ctx.asinelli = { plan: P, door, leave, ruin, mend, get ruined() { return ruined; }, props: loose.children, meshes: [outside, inside], get state() { return { inside: inTower, u, v, y, tired, fall: fall && { ...fall } }; }, set: (a, b, c) => { if (!inTower) enter(a, b); u = a; v = b; y = c; place(); } };
 
   let tick = 0, high = 0;
   return dt => {
