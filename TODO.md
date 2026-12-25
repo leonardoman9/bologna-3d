@@ -123,6 +123,16 @@ Quando farlo: a nessun agente al lavoro sugli stessi file; un passo alla volta, 
 
 - [ ] **Radio nei veicoli e app Radio**: stazioni web in auto e sul telefono, auto parcheggiate inizialmente spente e auto del traffico eventualmente accese, audio esterno ovattato con passabasso dinamico; da realizzare in seguito.
 
+## Infrastruttura
+
+- [ ] **Ambiente develop pubblicato** (da fare più avanti): mantenere GitHub Pages per la produzione su `main` e valutare Cloudflare Pages per pubblicare automaticamente un ramo `develop` su un sito separato, dove testare le nuove funzionalità prima del merge su `main`. Verificare prima i limiti del piano gratuito, in particolare numero e dimensione dei file, e provare caricamento, audio e prestazioni sul sito pubblicato. Valutare anche le anteprime per singoli rami o pull request.
+
+## Benzinai e carburante
+
+- [ ] **Benzinai fedeli agli originali, senza marchi**: ricostruire distributori realmente presenti a Bologna, rispettando posizione, struttura, accessi e disposizione delle pompe, ma senza loghi né marchi; usare arredi fisici e mantenere percorribili le aree di servizio.
+- [ ] **Carburante**: aggiungere serbatoio, indicatore e consumo ai veicoli, con comportamento chiaro quando il carburante finisce; permettere il rifornimento alle pompe.
+- [ ] **Servizi a pagamento**: pagare il carburante e riparare a pagamento i veicoli danneggiati presso i benzinai, integrando saldo, costo e ripristino con i sistemi esistenti. Definire prezzi e interazione prima dell'implementazione.
+
 ## Missioni: infrastruttura di gioco (da progettare e creare)
 
 - [ ] **Schema e infrastruttura missioni** (in futuro; da fare prima di scrivere missioni):
@@ -324,6 +334,14 @@ Quando farlo: a nessun agente al lavoro sugli stessi file; un passo alla volta, 
 - [~] **Salaborsa, dentro non ci si muoveva**: dal sistema comune per sedersi (`d02da34`) la variabile `S` in `layers/salaborsa.js` copriva il seno della rotazione della sala: ogni passo dava NaN e si restava fermi all’ingresso. Corretto; al bancone «E · Ordina al bar» compare solo se E non fa sedere su uno sgabello; Esc sul pannello del bar non apre più anche il menu. Provato a piedi nel clone (due porte, tre piani, scavi, bar, sedie, menu mappa). File: `layers/salaborsa.js`, `layers/controls.js`.
 
 ## Audio / telefono
+
+- [~] **Danni da oggetti caduti sui veicoli**: deformazione localizzata di tetto e superfici superiori in proporzione all'urto, sui modelli dettagliati e semplificati; ammaccatura e accumulo attenuati dopo il riscontro dell’utente; riparazione verificata, da riprovare nel gioco. File: `lib/lying.js`, `lib/vehicle-damage.js`, `lib/roof-dent.js`, `lib/model-cars.js`, `lib/vehicles.js`.
+
+- [~] **Musica da cartella**: lettura ricorsiva dei file originali senza copiarli; nei browser compatibili si conserva il collegamento alla cartella, negli altri la scelta vale per la sessione. I vecchi brani importati restano disponibili. Da verificare nel gioco. File: `lib/phone-music.js`, `lib/phone-music-ui.js`.
+
+- [~] **Auricolari durante la musica**: auricolari con fili dalle orecchie alla tasca quando un brano è selezionato, anche in pausa; visibili anche al volante e sul conducente in visuale esterna, oltre che a piedi e in modalità foto. Verificata la comparsa in test isolato, da controllare visivamente nel gioco. File: `lib/earphones.js`, `layers/firstperson.js`, `lib/riders.js`.
+
+- [~] **Ritmi quotidiani della città**: traffico intenso 8–10 e 16–18, più furgoni al mattino, bambini e accompagnatori vicino alle scuole fra le 9 e le 14, giovani vicino ai locali di notte; luoghi OSM e categoria della mappa, senza coordinate fisse. Serrande generiche animate mattina/sera. Provato in Chromium; da provare nel gioco. Restano da realizzare vere consegne a piedi. File: `lib/daily-rhythm.js`, `lib/crowd-density.js`, `layers/people.js`, `lib/vehicles-ai.js`, `lib/facade.js`, `layers/sky.js`, `data/daily-places.json`, `tools/build-daily-places.mjs`.
 
 - [x] **Anteprima del link di produzione**: titolo Grand Theft Bolo, versione aggiornata a ogni release e screenshot della galleria per Telegram e altre app. File: `index.html`, `social-preview.jpg`, `tools/changelog.mjs`.
 

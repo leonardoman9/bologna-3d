@@ -49,7 +49,7 @@ Il primo caricamento scarica i dati locali (`data/`); non serve alcuna connessio
 | Bici: sprint | colpi rapidi di `Shift` o `W` mentre si pedala |
 | Chiudere pannelli o menu | `Esc` |
 
-Con il telefono aperto le frecce e `Invio` navigano nel telefono; `W` `A` `S` `D` continuano a muovere il personaggio o il veicolo. L’app **Musica** importa file audio personali, conservati nel browser del dispositivo; può riprodurli in ordine casuale anche a telefono chiuso. Dal banner: `1` precedente, `2` pausa/riprendi, `3` successivo, `4`/`5` volume, `0` ferma e chiude. **Parvenza** mostra la festa di Piazza Scaravilli quando è in corso (23:00–05:00) e permette di impostare il navigatore.
+Con il telefono aperto le frecce e `Invio` navigano nel telefono; `W` `A` `S` `D` continuano a muovere il personaggio o il veicolo. L’app **Musica** legge file audio personali e cartelle con sottocartelle direttamente dal dispositivo. Nei browser che supportano il collegamento alle cartelle salva solo il riferimento e può chiedere di nuovo il permesso; negli altri occorre riselezionare i file a ogni visita. I brani importati prima di questa modifica rimangono nel browser finché non vengono rimossi; può riprodurli in ordine casuale anche a telefono chiuso. Finché un brano è selezionato il personaggio indossa auricolari con filo. Dal banner: `1` precedente, `2` pausa/riprendi, `3` successivo, `4`/`5` volume, `0` ferma e chiude. **Parvenza** mostra la festa di Piazza Scaravilli quando è in corso (23:00–05:00) e permette di impostare il navigatore.
 
 Nel menu (Esc → **Impostazioni**) si regolano ora del giorno, suono, qualità grafica, **densità di veicoli e persone** (Bassa / Media / Alta / Elevata) e si apre la mappa. Le scelte di qualità e densità sono salvate in `localStorage`.
 
@@ -85,6 +85,7 @@ NOTES.md                   note su coordinate, dati, terreno e preferenze del pr
 - **Terreno**: tutti i layer lavorano in coordinate piatte (`y` = altezza dal suolo locale); `lib/terrain.js` alza vertex shader e camera tramite gli shader chunk di Three.js. I materiali che non devono muoversi (celle, camera, particelle) impostano `material.userData.noTerrain = true`.
 - **Coordinate**: metri da Piazza Maggiore (44.4938, 11.3430); `x` = est, `z` = sud, `y` = su. `yaw 0` guarda a nord (`-z`). Dettagli in `NOTES.md`.
 - **Suoni**: registrazioni reali in `sounds/` (CC0 / pubblico dominio; vedi `sounds/CREDITS.txt`), riprodotte con Web Audio. Allo scoccare di ogni ora di gioco le campane si sentono entro 300 metri dalle chiese, con volume e direzione legati alla posizione.
+- **Ritmi della città**: traffico più intenso alle 8–10 e 16–18, più furgoni e serrande dei negozi che si aprono al mattino; fra le 9 e le 14 bambini e accompagnatori nei pressi delle scuole; giovani intorno ai locali dalle 20 alle 4. Le posizioni provengono dai dati OSM e dalla categoria «Bar e locali» della mappa; i luoghi OSM si aggiornano con `tools/build-daily-places.mjs`.
 - **Dati**: OpenStreetMap (ODbL) per edifici, strade, portici, alberi, fermate e rete; DTM 5×5 LiDAR della Regione Emilia-Romagna (CC BY 4.0) per le altezze. I crediti (`© OpenStreetMap contributors` e DTM) stanno nel menu, alla voce Crediti, e vanno mantenuti.
 
 ---
@@ -160,6 +161,7 @@ node --max-old-space-size=8000 tools/build-props.mjs <osm> data
 node --max-old-space-size=6000 tools/build-transit.mjs <osm> data
 node --max-old-space-size=6000 tools/build-roadgraph.mjs <osm> data
 node --max-old-space-size=4000 tools/build-crowd.mjs <osm> data
+node tools/build-daily-places.mjs <osm>/r6.json data
 node tools/build-terrain.mjs <dem> data
 node tools/build-navigation.mjs data
 node tools/build-terrain-detail.mjs <dem> data

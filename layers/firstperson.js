@@ -1,3 +1,4 @@
+import { makeEarphones } from '../lib/earphones.js';
 // Oneself in first person: the body one sees when looking down, the inside of whatever one is driving with one's own arms
 // and legs on it, the seated body on a bus, and the phone held up while it is open (P). Runs after every other layer, so
 // the camera is already where this frame will draw it from.
@@ -40,10 +41,11 @@ function walker(scene, ctxKick) {
 export async function add(ctx) {
   const { scene, camera } = ctx, H = (x, z) => ctx.geo.height?.(x, z) ?? 0;
   const body = walker(scene, () => !!ctx.kicking), sitter = makeSitBody(scene), phone = makePhone(), cockpits = new Map();
+  const bodyEarphones = makeEarphones(), photoEarphones = makeEarphones(); bodyEarphones.name = 'player-earphones-first-person'; photoEarphones.name = 'player-earphones-photo'; body.group.add(bodyEarphones); scene.add(photoEarphones);
   camera.add(phone.group); if (!camera.parent) scene.add(camera);
   const prepare = o => { o.traverse(q => q.layers.enableAll()); scene.add(o); return o; };
   body.group.traverse(o => o.layers.enableAll());
-  const cockpit = (key, make) => { let c = cockpits.get(key); if (!c) { c = make(); c.root.visible = false; c.root.userData.cockpit = true; prepare(c.root); cockpits.set(key, c); } return c; };
+  const cockpit = (key, make) => { let c = cockpits.get(key); if (!c) { c = make(); c.earphones = makeEarphones(); c.earphones.name = 'player-earphones-cockpit'; c.root.add(c.earphones); c.root.visible = false; c.root.userData.cockpit = true; prepare(c.root); cockpits.set(key, c); } return c; };
   const eyeAt = new THREE.Vector3(), E = new THREE.Euler(), written = new THREE.Quaternion();
   let k = 0, side = 1, shown = null, seatedOn = false, clock = 0;
 
@@ -86,9 +88,18 @@ export async function add(ctx) {
     } else if (walk && driver?.sitting) seated = true;
     else if (walk && (!driver || driver.kind === 'walk' && !driver.seated || driver.kind === 'bus' || driver.kind === 'tram')) standing = true;
     if (shown && shown !== now) shown.root.visible = false;
-    if (now) now.root.visible = true; shown = now;
+    const musicOn = (ctx.phoneMusic?.index ?? -1) >= 0;
+    if (now) {
+      now.root.visible = true; now.earphones.visible = musicOn;
+      if (musicOn) { now.root.updateMatrixWorld(true); eyeAt.set(camera.position.x, camera.position.y + H(camera.position.x, camera.position.z), camera.position.z); now.root.worldToLocal(eyeAt); now.earphones.position.set(eyeAt.x, eyeAt.y - 1.65, eyeAt.z + .1); }
+    }
+    shown = now;
 
     const cam = camera.position;
+    bodyEarphones.visible = musicOn;
+    const person = ctx.photo?.figure;
+    photoEarphones.visible = !!(musicOn && person?.on && !person.hidden && ctx.photo?.state?.mode === 'ext');
+    if (photoEarphones.visible) { photoEarphones.position.set(person.x, (person.y || 0) + (person.fl || 0) + H(person.x, person.z), person.z); photoEarphones.rotation.y = person.yaw; }
     if (standing) E.setFromQuaternion(camera.quaternion, 'YXZ');
     body.group.visible = standing && E.x < -.45 && !(ctx.carry?.dip > .12) && !(ctx.photo?.state?.mode === 'ext');          // higher than that nothing of oneself is in view
     if (standing) body.update(dt, cam.x, cam.y + H(cam.x, cam.z) - EYE, cam.z, E.y, ctx.player.lift || 0, busy);

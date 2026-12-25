@@ -83,7 +83,7 @@ void main(){ vec3 r=normalize(d); float y=max(r.y,0.); vec2 az=normalize(sun.xz+
     ctx.time = t = ((t % 24) + 24) % 24; const H = (t - 13.2) * Math.PI / 12; aim(H, DEC, dir);
     aim(H + Math.PI - .35, .12, moon);                          // almost full: rises around sunset, high in the small hours
     const e = dir.y, day = smoothstep(e, -.06, .25), night = 1 - smoothstep(e, -.16, .06), low = smoothstep(e, -.16, .02) * (1 - smoothstep(e, .1, .32));
-    uniforms.uNight.value = night; u.low.value = low; mix(ZEN, e, u.zen.value); mix(HOR, e, u.hor.value); mix(OPP, e, u.opp.value); mix(SUN, e, u.sunC.value);
+    uniforms.uNight.value = night; if (uniforms.uHour) uniforms.uHour.value = t; u.low.value = low; mix(ZEN, e, u.zen.value); mix(HOR, e, u.hor.value); mix(OPP, e, u.opp.value); mix(SUN, e, u.sunC.value);
     const moonlit = e < -.03; if (moonlit) sun.color.copy(MOON); else sun.color.copy(u.sunC.value);
     sun.intensity = moonlit ? .62 * smoothstep(-e, .03, .2) * smoothstep(moon.y, .06, .3) : 3.7 * smoothstep(e, -.02, .2);
     ctx.lightDir.copy(moonlit ? moon : dir); ctx.lightDir.y = Math.max(ctx.lightDir.y, .05); ctx.lightDir.normalize();
