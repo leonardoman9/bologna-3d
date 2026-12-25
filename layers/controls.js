@@ -223,7 +223,7 @@ export async function add(ctx) {
     if (!photo) return; if (standIn) { standIn.show(true); return; }
     if (!ctx.people?.spawn) return;
     const faceYaw = ctx.carry?.holding ? photo.yaw : photo.yaw + Math.PI;       // somebody carried is seen from behind first
-    standIn = ctx.people.spawn({ x: photo.px, z: photo.pz, yaw: faceYaw, seed: .42 });
+    standIn = ctx.people.spawn({ x: photo.px, z: photo.pz, yaw: faceYaw, seed: .42, me: true });
     if (standIn) { standIn.setPose?.('stand'); try { standIn.face?.(faceYaw); } catch {} }
   }
   function setPhotoMode(m) {
