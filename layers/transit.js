@@ -53,9 +53,8 @@ export async function add(ctx) {
     const r = v.r, T = r.type; let hx = 0, hz = 0;
     for (let i = 0; i < T.sec.length; i++) { const q = T.sec[i], e = v.sec[i]; if (q.hitch) { A.x = hx; A.z = hz; } else { r.point(v.s - q.p, A, e.i); e.i = A.i; } r.point(v.s - q.q, B, e.j); e.j = B.i;
       const L = Math.hypot(A.x - B.x, A.z - B.z) || 1, dx = (A.x - B.x) / L, dz = (A.z - B.z) / L, c = (q.a + q.b) / 2 - q.p; e.dx = dx; e.dz = dz; e.ax = A.x; e.az = A.z; e.x = A.x - dx*c; e.z = A.z - dz*c; e.yaw = Math.atan2(-dx, -dz);
-      // off the rails: each section slews its own way, further the further back it is
-      if (v.off) { const o = v.off, k = o.p * o.p * (3 - 2 * o.p), lat = o.side * k * o.force * (1 + i * .25);      // every section away from the blow
-        e.x -= dz * lat; e.z += dx * lat; e.yaw += o.side * k * o.force * (i % 2 ? -.13 : .16); e.dx = -Math.sin(e.yaw); e.dz = -Math.cos(e.yaw); e.ax = e.x + e.dx*c; e.az = e.z + e.dz*c; }
+      // off the rails each wagon is a body of its own (simulate), not a point on the line
+      if (v.off) { const o = v.off[i]; e.x = o.x; e.z = o.z; e.yaw = o.yaw; e.dx = -Math.sin(o.yaw); e.dz = -Math.cos(o.yaw); e.ax = e.x + e.dx*c; e.az = e.z + e.dz*c; }
       if (T.joints && T.joints[i] !== undefined) { const j = T.joints[i] - q.p; hx = A.x - dx*j; hz = A.z - dz*j; } 
       const m = e.m; m.x = e.x; m.z = e.z; m.yaw = e.yaw; m.vx = dx * v.v; m.vz = dz * v.v; if (m._k !== undefined) ctx.movers?.update(m); }
   }
@@ -70,17 +69,46 @@ export async function add(ctx) {
       f.busy = true; people.go(f, b[0] + dx / l * far - dz / l * side, b[1] + dz / l * far + dx / l * side, 3 + rnd(f.seed + 1), 'out', q => people.drop(q)); }); }
     v.load = 0; ctx.people?.panic?.(v.sec[0].x, v.sec[0].z, 25, 8);
   }
-  // a hard enough blow or a blast near it throws a tram off its rails, and there it stays
-  function derail(v, x, z, force = 1.2) {
-    if (!v?.r?.type.tram || v.off || v === manual.v) return false;
-    let e = v.sec[0]; for (const q of v.sec) if (Math.hypot(q.x - x, q.z - z) < Math.hypot(e.x - x, e.z - z)) e = q;      // the wagon that was struck
-    const side = (x - e.x) * -e.dz + (z - e.z) * e.dx > 0 ? -1 : 1;
-    alarm(v, x, z); v.off = { p: 0, side, force: clamp(force, .7, 1.8) }; v.dead = true; v.v = Math.max(v.v, 1.5);
-    ctx.audio?.play?.('rubble', 1, { x: e.x, z: e.z }); return true;
+  // A blow on a tram at (x, z), pushing along (nx, nz), worth `dv` m/s to the wagon it lands on. Hard enough and the tram
+  // leaves its rails: from then on every wagon slides and spins under its own weight, coupled to its neighbours.
+  const lengthOf = (v, i) => v.r.type.sec[i].b - v.r.type.sec[i].a;
+  function derail(v, x, z, nx, nz, dv) {
+    if (!v?.r?.type.tram || v === manual.v || !(dv > 1.2)) return false;
+    if (v.struck === clock) return true; v.struck = clock;      // each wagon is in the list of movers: one blow counts once
+    alarm(v, x, z); v.dead = true;
+    if (!v.off) { v.off = v.sec.map(e => ({ x: e.x, z: e.z, yaw: e.yaw, vx: e.dx * v.v, vz: e.dz * v.v, w: 0 })); ctx.audio?.play?.('rubble', 1, { x, z }); }
+    // where on the tram it landed: the nearest point of the nearest wagon
+    let hit = 0, px = 0, pz = 0, best = 1e9;
+    v.off.forEach((o, i) => { const dx = -Math.sin(o.yaw), dz = -Math.cos(o.yaw), h = lengthOf(v, i) / 2, along = clamp((x - o.x) * dx + (z - o.z) * dz, -h, h), X = o.x + dx * along, Z = o.z + dz * along, d = Math.hypot(x - X, z - Z); if (d < best) { best = d; hit = i; px = X; pz = Z; } });
+    const o = v.off[hit], L = lengthOf(v, hit), torque = nx * (pz - o.z) - nz * (px - o.x), J = Math.min(11, dv);
+    o.vx += nx * J; o.vz += nz * J; o.w += clamp(J * torque * 12 / (L * L), -2.5, 2.5);
+    return true;
+  }
+  const corners = (v, i, o) => { const dx = -Math.sin(o.yaw), dz = -Math.cos(o.yaw), h = lengthOf(v, i) / 2 - .2, w = v.r.type.w / 2; return [[1, 1], [1, -1], [-1, 1], [-1, -1]].some(([a, b]) => geo.inBuilding(o.x + dx * h * a - dz * w * b, o.z + dz * h * a + dx * w * b)); };
+  function simulate(v, dt) {
+    const S = v.off, n = S.length, was = S.map(o => [o.x, o.z, o.yaw]);
+    for (const o of S) { o.x += o.vx * dt; o.z += o.vz * dt; o.yaw += o.w * dt; }
+    // the couplings: the tail of each wagon stays with the head of the next
+    for (let it = 0; it < 6; it++) for (let i = 0; i + 1 < n; i++) {
+      const a = S[i], b = S[i+1], qa = v.r.type.sec[i], qb = v.r.type.sec[i+1], ha = lengthOf(v, i) / 2, hb = lengthOf(v, i+1) / 2;
+      const ax = Math.sin(a.yaw) * ha, az = Math.cos(a.yaw) * ha, bx = -Math.sin(b.yaw) * hb, bz = -Math.cos(b.yaw) * hb;      // coupling points from each centre
+      const gap = Math.max(0, qb.a - qa.b), cx = a.x + ax - (b.x + bx) - Math.sin(a.yaw) * -gap, cz = a.z + az - (b.z + bz) - Math.cos(a.yaw) * -gap, c = Math.hypot(cx, cz); if (c < .005) continue;
+      const nx = cx / c, nz = cz / c, ta = nx * az - nz * ax, tb = nx * bz - nz * bx, Ia = 3 / (ha * ha), Ib = 3 / (hb * hb), l = c / (2 + ta * ta * Ia + tb * tb * Ib);
+      a.x -= nx * l; a.z -= nz * l; a.yaw -= l * ta * Ia; b.x += nx * l; b.z += nz * l; b.yaw += l * tb * Ib;
+      const bend = wrap(b.yaw - a.yaw); if (Math.abs(bend) > .8) { const over = (Math.abs(bend) - .8) / 2 * Math.sign(bend); a.yaw += over; b.yaw -= over; }
+    }
+    let fastest = 0;
+    S.forEach((o, i) => {
+      if (corners(v, i, o)) { [o.x, o.z, o.yaw] = was[i]; o.vx *= -.2; o.vz *= -.2; o.w *= -.2; return; }      // a house stops it
+      o.vx = (o.x - was[i][0]) / dt; o.vz = (o.z - was[i][1]) / dt; o.w = wrap(o.yaw - was[i][2]) / dt;
+      // steel on asphalt
+      const s = Math.hypot(o.vx, o.vz), k = s > 0 ? Math.max(0, s - 6 * dt) / s : 0; o.vx *= k; o.vz *= k; o.w = Math.sign(o.w) * Math.max(0, Math.abs(o.w) - 1.6 * dt); fastest = Math.max(fastest, s * k);
+    });
+    v.v = fastest;
   }
   ctx.bus?.on('impact', e => {
     const s = Math.hypot(e.vx || 0, e.vz || 0); if (s < 5 || e.by === 'explosion') return;
-    for (const v of list) if (v.sec.some((q, i) => { const t = v.r.type.sec[i], dx = e.x - q.x, dz = e.z - q.z; return Math.abs(dx * q.dx + dz * q.dz) < (t.b - t.a) / 2 + 1.2 && Math.abs(-dx * q.dz + dz * q.dx) < v.r.type.w / 2 + 1.2; })) { if (v.r.type.tram && s >= 8) derail(v, e.x, e.z, s / 10); else alarm(v, e.x, e.z); }
+    for (const v of list) if (v.sec.some((q, i) => { const t = v.r.type.sec[i], dx = e.x - q.x, dz = e.z - q.z; return Math.abs(dx * q.dx + dz * q.dz) < (t.b - t.a) / 2 + 1.2 && Math.abs(-dx * q.dz + dz * q.dx) < v.r.type.w / 2 + 1.2; })) { if (!derail(v, e.x, e.z, e.vx / s, e.vz / s, s * (e.mass || 1300) / 6000)) alarm(v, e.x, e.z); }
   });
   // Manual driving of a bus or tram: T near a vehicle takes the wheel, E gets out. A bus left off its line stays parked where it was left.
   const releaseTransit = v => {
@@ -106,9 +134,10 @@ export async function add(ctx) {
     else { manual.poles(v, 0); manual.dewire(v); }
   }
   function coast(v, dt) {
+    if (v.off) { if (dt > 0) simulate(v, Math.min(dt, .05)); v.wait = v.v < .3 ? 30 : -1; v.open = clamp(v.open + (v.wait > 0 ? dt : -dt) / 1.1, 0, 1); if (v.alarm && !v.alarm.out && v.open > .6) escape(v); return pose(v); }
     if ((v.tick += dt * 60) > 12) { v.tick = 0; look(v); }
     const near = v.gap < 6 || v.red < 6; v.gap = Math.max(0, v.gap - (v.v - v.gv) * dt); v.red -= v.v * dt;
-    v.v = Math.max(0, v.v - (v.off ? 6 : near ? 4.5 : 1.1) * dt); if (v.off) v.off.p = Math.min(1, v.off.p + dt / 1.1); if (v.alarm && !v.alarm.out && v.v < .3 && v.open > .6) escape(v); v.s = Math.min(v.r.end, v.s + v.v * dt);
+    v.v = Math.max(0, v.v - (near ? 4.5 : 1.1) * dt); if (v.alarm && !v.alarm.out && v.v < .3 && v.open > .6) escape(v); v.s = Math.min(v.r.end, v.s + v.v * dt);
     v.wait = v.v < .05 ? 30 : -1; v.open = clamp(v.open + (v.wait > 0 ? dt : -dt) / 1.1, 0, 1); pose(v);   // once stopped the doors open and stay open
   }
   function remove(v) { const t = clock - departure(v.r, v.k); late.set(v.key, clamp(t - v.r.time(v.s) - (v.wait > 0 ? v.r.stops[v.next].wait - v.wait : 0), 0, 900)); if (late.size > 300) late.delete(late.keys().next().value); for (const e of v.sec) ctx.movers?.remove(e.m); live.delete(v.key); const i = list.indexOf(v); list[i] = list[list.length-1]; list.pop(); }
