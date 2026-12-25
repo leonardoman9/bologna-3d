@@ -1,3 +1,4 @@
+import { devTag } from './lib/dev-tag.js';
 import * as THREE from 'three';
 import { Geo } from './lib/geo.js';
 import { Tiles } from './lib/tiles.js';
@@ -92,6 +93,7 @@ async function start() {
   });
   $('loading').classList.add('done');
   ctx.loaded?.();
+  devTag();
   setTimeout(() => $('loading').remove(), 700);
   window.bologna = ctx;                      // handy for testing in the console
 }
