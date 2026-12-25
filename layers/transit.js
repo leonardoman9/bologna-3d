@@ -243,7 +243,8 @@ export async function add(ctx) {
   // T takes the wheel of any bus or tram near the player, at a stop or anywhere else. E only boards as a passenger at a stop.
   ctx.actions.push(() => {
     if (ctx.driver) { driveAct = null; return null; } const W = ctx.player; let best = null, bd = 2.8;
-    for (const v of list) { if (v.d > 45) continue; const d = bodyDist(v, W.x, W.z); if (d < bd) { bd = d; best = v; } }
+    for (const v of list) { if (v.d > 45 || v.off) continue;      // off the rails: nobody drives it any more
+      const d = bodyDist(v, W.x, W.z); if (d < bd) { bd = d; best = v; } }
     if (!best) { driveAct = null; return null; }
     if (driveAct?.v !== best) driveAct = { v: best, key: 'T', label: `Drive ${lineName(best.r.line)}`, dist: 0, run: () => { const v = driveAct?.v; if (v && !ctx.driver) manual.enter(v); } };
     driveAct.dist = bd; return driveAct;
