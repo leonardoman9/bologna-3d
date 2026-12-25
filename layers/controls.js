@@ -42,6 +42,7 @@ export async function add(ctx) {
       <button id="menu-resume" class="menu-big">Riprendi</button>
       <button id="menu-cmds-btn" class="menu-big" aria-controls="menu-cmds" aria-expanded="false">Comandi</button>
       <button id="menu-credits-btn" class="menu-big" aria-controls="menu-credits" aria-expanded="false">Crediti</button>
+      <button id="menu-log-btn" class="menu-big" aria-controls="menu-log" aria-expanded="false">Changelog</button>
       <h3>Impostazioni</h3>
       <label class="menu-field"><span>Ora del giorno <output id="menu-hour"></output></span><input id="menu-time" type="range" min="5.5" max="23" step="0.05" aria-label="Ora del giorno"></label>
       <div class="menu-field"><span>Suono</span><button id="menu-sound" aria-pressed="true">On</button></div>
@@ -55,6 +56,11 @@ export async function add(ctx) {
       <h3>Comandi</h3>
       ${COMMANDS}
       <button id="menu-cmds-back" class="menu-big">← Indietro</button>
+    </div>
+    <div id="menu-log" hidden>
+      <h3>Changelog</h3>
+      <div class="credit-list" id="menu-log-list"><p>Caricamento…</p></div>
+      <button id="menu-log-back" class="menu-big">← Indietro</button>
     </div>
     <div id="menu-credits" hidden>
       <h3>Crediti</h3>
@@ -343,25 +349,39 @@ export async function add(ctx) {
     menu.querySelectorAll('#menu-quality [data-q]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.q === ctx.quality)));
     menu.querySelectorAll('#menu-density [data-d]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.d === ctx.density)));
   }
-  // Which commit is being played, bottom right in the menu. GitHub Pages stamps every file with the time of its deployment:
+  // The changelog (CHANGELOG.json, written at every push: tools/changelog.mjs); its first entry is the version being played
+  let log = null;
+  const changelog = () => log ||= fetch('CHANGELOG.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : Promise.reject()).catch(e => { log = null; throw e; });
+  async function showLog() {
+    const box = $menu('#menu-log-list');
+    try {
+      const list = await changelog();
+      box.replaceChildren(...list.flatMap((e, i) => {
+        const h = document.createElement('p'), b = document.createElement('b'); b.textContent = `Versione ${e.version}`; h.append(b, ` · ${e.date.split('-').reverse().join('/')}${i ? '' : ' · attuale'}`);
+        const ul = document.createElement('ul'); ul.style.cssText = 'margin:0 0 14px;padding-left:18px;font-size:13px;line-height:1.45'; for (const c of e.changes) { const li = document.createElement('li'); li.textContent = c; ul.append(li); } return [h, ul];
+      }));
+    } catch { box.textContent = 'Changelog non disponibile.'; }
+  }
+  // Which version and commit is being played, bottom right in the menu. GitHub Pages stamps every file with the time of its deployment:
   // the deployment of that moment names the commit. Served from this computer there is none.
   let versionAsked = false;
   async function showVersion() {
     if (versionAsked) return; versionAsked = true;
     const el = document.createElement('p'); el.id = 'menu-version'; el.style.cssText = 'position:fixed;right:10px;bottom:6px;margin:0;font:11px monospace;color:#fff;background:#0008;padding:3px 7px;border-radius:5px;z-index:40'; el.textContent = 'versione …'; menu.append(el);
-    if (/^(localhost|127\.|192\.168\.)/.test(location.hostname)) { el.textContent = 'versione locale'; return; }
+    const v = await changelog().then(l => l[0].version).catch(() => ''); el.textContent = `versione ${v}`;
+    if (/^(localhost|127\.|192\.168\.)/.test(location.hostname)) { el.textContent = `versione ${v} · locale`; return; }
     try {
       const built = Date.parse((await fetch('main.js', { method: 'HEAD' })).headers.get('last-modified'));
       const list = await (await fetch('https://api.github.com/repos/leonardoman9/bologna-3d/deployments?environment=github-pages&per_page=20')).json();
       const d = list.find(d => Date.parse(d.created_at) <= built + 60000) || list[0];
-      el.textContent = `versione ${d.sha.slice(0, 7)} · ${new Date(d.created_at).toLocaleString('it-IT', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}`;
-    } catch { el.textContent = 'versione non disponibile'; versionAsked = false; setTimeout(() => el.remove(), 4000); }
+      el.textContent = `versione ${v} · ${d.sha.slice(0, 7)} · ${new Date(d.created_at).toLocaleString('it-IT', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}`;
+    } catch { el.textContent = `versione ${v}`; }
   }
   function openMenu() {
     showVersion();
     if (menuOpen) return;
     menuOpen = true; release(); menu.hidden = false;
-    $menu('#menu-main').hidden = false; $menu('#menu-cmds').hidden = true; $menu('#menu-cmds-btn').setAttribute('aria-expanded', 'false'); $menu('#menu-credits').hidden = true; $menu('#menu-credits-btn').setAttribute('aria-expanded', 'false');
+    $menu('#menu-log').hidden = true; $menu('#menu-main').hidden = false; $menu('#menu-cmds').hidden = true; $menu('#menu-cmds-btn').setAttribute('aria-expanded', 'false'); $menu('#menu-credits').hidden = true; $menu('#menu-credits-btn').setAttribute('aria-expanded', 'false');
     syncMenu(); hint(); $menu('#menu-resume').focus({ preventScroll: true });
   }
   function closeMenu() {
@@ -373,6 +393,8 @@ export async function add(ctx) {
     else if (b.id === 'menu-cmds-btn') { $menu('#menu-main').hidden = true; $menu('#menu-credits').hidden = true; $menu('#menu-credits-btn').setAttribute('aria-expanded', 'false'); $menu('#menu-cmds').hidden = false; $menu('#menu-cmds-btn').setAttribute('aria-expanded', 'true'); $menu('#menu-cmds-back').focus({ preventScroll: true }); }
     else if (b.id === 'menu-cmds-back') { $menu('#menu-cmds').hidden = true; $menu('#menu-main').hidden = false; $menu('#menu-cmds-btn').setAttribute('aria-expanded', 'false'); $menu('#menu-cmds-btn').focus({ preventScroll: true }); }
     else if (b.id === 'menu-credits-btn') { $menu('#menu-main').hidden = true; $menu('#menu-cmds').hidden = true; $menu('#menu-cmds-btn').setAttribute('aria-expanded', 'false'); $menu('#menu-credits').hidden = false; $menu('#menu-credits-btn').setAttribute('aria-expanded', 'true'); $menu('#menu-credits-back').focus({ preventScroll: true }); }
+    else if (b.id === 'menu-log-btn') { $menu('#menu-main').hidden = true; $menu('#menu-log').hidden = false; b.setAttribute('aria-expanded', 'true'); showLog(); $menu('#menu-log-back').focus({ preventScroll: true }); }
+    else if (b.id === 'menu-log-back') { $menu('#menu-log').hidden = true; $menu('#menu-main').hidden = false; $menu('#menu-log-btn').setAttribute('aria-expanded', 'false'); $menu('#menu-log-btn').focus({ preventScroll: true }); }
     else if (b.id === 'menu-credits-back') { $menu('#menu-credits').hidden = true; $menu('#menu-main').hidden = false; $menu('#menu-credits-btn').setAttribute('aria-expanded', 'false'); $menu('#menu-credits-btn').focus({ preventScroll: true }); }
     else if (b.id === 'menu-sound') { document.getElementById('audio-toggle')?.click(); syncMenu(); }
     else if (b.dataset.q !== undefined) { setQuality(+b.dataset.q); syncMenu(); }

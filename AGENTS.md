@@ -36,6 +36,17 @@ All'inizio di **ogni** sessione, prima di modificare qualsiasi cosa, leggi in qu
   Commit piccoli, messaggio in inglese che descrive il blocco.
 - Non pubblicare mai modifiche non testate né rompere `main`.
 
+### Changelog e versione (obbligatorio)
+
+Ogni push su `main`, e ogni PR verso `main`, aggiunge una versione a `CHANGELOG.json` (la mostra il menu, voce «Changelog»). La scrive chi fa il push o apre la PR, agente compreso, in italiano e per chi gioca:
+
+```sh
+node tools/changelog.mjs "cosa è cambiato" "altra cosa"   # versione patch; --minor per una funzione grossa, --major per una svolta
+git add CHANGELOG.json
+```
+
+In un clone nuovo va attivato il controllo: `git config core.hooksPath .githooks` (blocca il push senza voce). La GitHub Action `changelog` fa lo stesso controllo su push e PR. Se un rebase porta in cima una versione uguale alla tua, rifai la voce con il numero successivo.
+
 ## 4. Regole del progetto
 
 - **Tutto come la strada (principio dell'utente):** in ogni interno, esistente o futuro, si corre e si salta come fuori, e props e arredi sono fisici: se ci vai addosso veloce si muovono. Niente finti oggetti statici intoccabili né muri invisibili. Si usa `lib/indoor.js` (vedi `CONTRACT.md`, “Everything is like the street”).
