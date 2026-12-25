@@ -453,7 +453,7 @@ export async function add(ctx) {
   return dt => {
     if (!init || muted || document.hidden || ac.state !== 'running') return;
     if ((elapsed += dt) >= (ctx.traffic?.driving?.v && ctx.driver ? .06 : .12)) { elapsed = 0; refresh(); tyres(); fire(); speakers(); }
-    if (ctx.mode === 'walk' && (!ctx.driver || ctx.driver.steps) && ctx.player.lift < .08 && ctx.player.speed > .5) {
+    if (ctx.mode === 'walk' && (!ctx.driver || ctx.driver.steps) && ctx.player.lift < .08 && ctx.player.speed > .5 && !(ctx.player.slide && ctx.player.slide.out === null)) {
       stepT += dt * Math.min(3.6, 1.3 + ctx.player.speed * .28); if (stepT >= 1) { stepT -= 1; pulse('step', .48); }
     } else stepT = 0;
   };
