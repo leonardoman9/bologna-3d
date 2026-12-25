@@ -222,7 +222,7 @@ export async function add(ctx) {
   function hold(h, c, q, level = 1) { lifted.copy(c); if (h.kind !== 'indoor') lifted.y += (H(eye.x, eye.z) - H(c.x, c.z)) * level; h.set(lifted, q); }
 
   // ---- letting go
-  function release() { if (!held) return; if (held.ok()) held.free(0, 0, 0, 0); drop(); }
+  function release() { const h = held; if (!h) return; drop(); if (h.ok()) h.free(0, 0, 0, 0); }
   function drop() { held = null; rig.visible = false; dip = 0; for (const a of arms) a.group.visible = true; unpose(); }
   function put() {
     const h = held; if (!h || h.down || !h.ok()) return;
@@ -375,7 +375,8 @@ export async function add(ctx) {
     get holding() { return !!held; }, get held() { return held; }, get target() { return target; }, flights,
     get pace() { return held ? held.pace : 1; }, get noRun() { return !!held?.noRun; }, get jump() { return held?.noRun ? 0 : 1; },
     // for one's own body (layers/firstperson.js): how far the knees are bent, and how many arms are busy with what is held
-    get dip() { return dip; }, get arms() { return !held ? 0 : held.kind === 'person' && held.shoulder.reaching < .05 ? 1 : 2; },
+    // one's own arms go only while the others are drawn
+    get dip() { return dip; }, get arms() { return !held || !rig.visible ? 0 : held.kind === 'person' && held.shoulder.reaching < .05 ? 1 : 2; },
     pick, put, toss, release,
     // keys are taken here first, so that rooms that walk the player themselves get them too
     key(code) {

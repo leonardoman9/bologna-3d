@@ -9,7 +9,7 @@ import { makeSitBody } from '../lib/sit-body.js';
 const EYE = 1.7;
 
 // Standing and walking: the feet where one stands, a chest set well back from the eyes, arms hanging by the sides
-function walker(scene) {
+function walker(scene, ctxKick) {
   const root = new THREE.Group(); root.visible = false; scene.add(root);
   makeTrunk(root).position.z = .27;      // set well back from the eyes
   const legs = [makeLeg(root, -1), makeLeg(root, 1)], arms = [makeArm(root, -1, 'open'), makeArm(root, 1, 'open')];
@@ -26,6 +26,7 @@ function walker(scene) {
         const i = k < 0 ? 0 : 1, w = phase + (k > 0 ? Math.PI : 0), s = Math.sin(w), c = Math.cos(w);
         hip.set(k * .095, .91, .23); foot.set(k * .12, .085 + Math.max(0, c) * (.09 + .14 * run) * gait + tuck, .05 - s * (.3 + .16 * run) * gait - tuck * .3);
         legs[i].to(hip, foot, Math.max(0, c) * s * .35 * gait);
+        legs[i].group.visible = !(k > 0 && ctxKick());      // the kicking leg is drawn by lib/fp-fight.js
         const swing = s * gait * (run ? .34 : .2);
         sh.set(k * .22, 1.40, .28); wrist.set(k * .285, .87 + Math.abs(swing) * .25 + run * .18, .18 + swing);
         dir.set(-k * .03, -1, -.12 - swing * .4); back.set(k, 0, 0);
@@ -38,7 +39,7 @@ function walker(scene) {
 
 export async function add(ctx) {
   const { scene, camera } = ctx, H = (x, z) => ctx.geo.height?.(x, z) ?? 0;
-  const body = walker(scene), sitter = makeSitBody(scene), phone = makePhone(), cockpits = new Map();
+  const body = walker(scene, () => !!ctx.kicking), sitter = makeSitBody(scene), phone = makePhone(), cockpits = new Map();
   camera.add(phone.group); if (!camera.parent) scene.add(camera);
   const prepare = o => { o.traverse(q => q.layers.enableAll()); scene.add(o); return o; };
   body.group.traverse(o => o.layers.enableAll());
@@ -61,6 +62,7 @@ export async function add(ctx) {
     // from outside (chase camera, getting in or out, thrown off) there is no hand in front of the lens: the figure has the phone
     const eyes = !(D?.board.active || D?.v && driver === D.api && !D.first || M?.v && driver === M.api && !M.first);
     phone.update(dt, clock, eyes ? k : 0, side, camera.aspect);
+    ctx.phoneHand = eyes && k > .01 ? side : 0;                       // the fists leave that hand to the phone
     let now = null, standing = false, seated = false;
     if (walk && D?.v && driver === D.api) {
       const v = D.v;

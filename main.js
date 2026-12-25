@@ -55,7 +55,7 @@ async function start() {
   };
   addEventListener('resize', resize); resize();
 
-  const updates = [], guard = (name, f) => { let bad = 0; return (dt, t) => { if (bad > 5) return; try { f(dt, t); } catch (e) { if (++bad === 1 || bad > 5) console.error('layer', name, e); } }; };
+  const updates = [], guard = (name, f) => { let bad = 0; return (dt, t) => { if (bad > 5) return; try { f(dt, t); bad = 0; } catch (e) { if (++bad === 1 || bad > 5) console.error('layer', name, e); } }; };
   // The big map is a paused city: what lives or can be moved stands still and is out of sight while it is open
   const LIVE = new Set(['streetlife', 'caffe', 'buskers', 'people', 'traffic', 'transit', 'loose', 'physics', 'effects', 'nightlife', 'studentlife', 'rave', 'fire', 'bikeshare', 'audio', 'carry', 'firstperson', 'pigeons', 'felling', 'colonne', 'breach', 'destruction']);
   const live = new Set(), hidden = new Set();
@@ -78,9 +78,9 @@ async function start() {
     // On slow devices, lower the resolution step by step until movement is smooth
     if (now - last < 400) { slow += now - last; if (++seen === 60) { if (slow / 60 > 26 && !ctx.busy && renderer.getPixelRatio() > 0.8) { renderer.setPixelRatio(Math.max(0.75, renderer.getPixelRatio() * 0.8)); if (renderer.getPixelRatio() < 1.3) ctx.quality = Math.min(ctx.quality, 1); resize(); } slow = seen = 0; } }
     const dt = Math.min((now - last) / 1000, 0.1); last = now;
+    if (ctx.mode !== 'fly' && hidden.size) { for (const o of hidden) o.visible = true; hidden.clear(); }
     for (const u of updates) u(dt, now / 1000);
     if (ctx.mode === 'fly') { for (const o of live) if (o.visible) { o.visible = false; hidden.add(o); } }
-    else if (hidden.size) { for (const o of hidden) o.visible = true; hidden.clear(); }
     // Layers think in flat coordinates; only while drawing are the camera and the sun raised to the real ground
     ctx.terrain?.before(ctx);
     try { ctx.render ? ctx.render() : renderer.render(scene, camera); }

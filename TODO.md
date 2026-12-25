@@ -105,6 +105,23 @@ Quando farlo: a nessun agente al lavoro sugli stessi file; un passo alla volta, 
 ## Gelateria Giannino, Due Torri (clone r2-giannino, da testare)
 - [~] Gelateria entrabile in via San Vitale 2/a, angolo via Zamboni (parodia della Gelateria Gianni): facciata verso le torri e porta dal portico, banco con 24 gusti dai cartellini veri, cono o coppetta a scelta preparati dal gelataio, da mangiare camminando o seduti, arredi fisici, sulla mappa tra i posti visitabili. File: `layers/giannino.js`, `lib/gelato.js`, `lib/food-view.js`, `layers/food.js`, `layers/vie.js`, `main.js`.
 - [ ] Nessuna foto pubblicata di interno e facciata di questa sede: la sala riprende quella di via Montegrappa (unica foto ufficiale), banco, facciata, disposizione e prezzi sono supposti. Da rifinire se l’utente manda foto.
+## Caricamento
+
+- [~] **Blocco su “Releasing the pigeons”**: il modello dettagliato ora si carica in background e non blocca l’avvio; sagome disponibili subito. Verificato in Chromium e confermato dall’utente in locale (`layers/pigeons.js`).
+
+## Telefono
+
+- [~] **Parvenza**: app eventi con festa in Piazza Scaravilli quando è in corso (23–05), stato vuoto fuori orario e pulsante per il navigatore; verificata in Chromium e confermata dall’utente in locale (`layers/phone.js`).
+
+- [~] **Navigazione del telefono da tastiera**: frecce e Invio selezionano app e controlli senza muovere personaggio o veicolo; WASD rimane disponibile. Verificata in Chromium e confermata dall’utente in locale (`layers/phone.js`, `layers/controls.js`, `lib/driving.js`, `lib/phone-music-ui.js`).
+
+- [~] **Schermata iniziale più pulita**: griglia di quattro app per riga con icone grandi e relativi nomi, senza saluto, descrizioni o testo aggiuntivo; verificata in Chromium desktop e mobile e confermata dall’utente in locale (`layers/phone.js`).
+
+## Radio e musica
+
+- [~] **App Musica**: brani importati e conservati sul dispositivo, riproduzione casuale, banner e scorciatoie 1–5 e 0 per fermare e chiudere. Tolti i vecchi spostamenti con 1–4. Verificata in Chromium e confermata dall’utente in locale (`lib/phone-music.js`, `lib/phone-music-ui.js`, `layers/phone.js`, `layers/audio.js`).
+
+- [ ] **Radio nei veicoli e app Radio**: stazioni web in auto e sul telefono, auto parcheggiate inizialmente spente e auto del traffico eventualmente accese, audio esterno ovattato con passabasso dinamico; da realizzare in seguito.
 
 ## Missioni: infrastruttura di gioco (da progettare e creare)
 
@@ -406,3 +423,16 @@ Quando farlo: a nessun agente al lavoro sugli stessi file; un passo alla volta, 
 - [~] Bar Maurizio e 2-3 ristoranti in via San Vitale (Potatato, Pizza Mafia…): interni veri, sulla mappa.
 - [ ] Portiere delle auto più fisiche: si aprono, sbattono e si staccano urtando oggetti.
 - [ ] Oggetti rotti che tornano sani (voce «Reset degli oggetti rotti»): dopo l'agente delle colonne, perché tocca gli stessi file.
+- [x] Paleotti: il pavimento del piano di sopra non era disegnato (ora ogni piano rialzato di `lib/luoghi-kit.js` si disegna da sé).
+- [x] Corpo in prima persona: buco fra bacino e cosce (trasparenza della texture e stoffa a una faccia; `lib/fp-kit.js`, `lib/fp-fight.js`).
+- [x] Braccia che spariscono: chiusi quattro casi trovati nel codice (pugni sotto la stazione e in Salaborsa, braccia nascoste senza sostituto, oggetto in braccio non lasciato, strati spenti per errori sparsi o rimasti visibili dopo la mappa). Causa del caso segnalato (braccia che si spostano o spariscono lontano da Piazza Maggiore): il materiale dei pugni in `lib/fp-fight.js` perdeva `NO_TERRAIN` e veniva alzato una seconda volta della quota del suolo. Corretto e provato a quota 0, -11 e -15 m; riprodotto e confermato dall'utente.
+- [x] Lanterne da parete sospese in Piazza Verdi: riappoggiate alla facciata (`tools/patch-lanterns.mjs`, `data/lamps.json`).
+- [x] Telefono mentre si picchia: tre mani. La mano del telefono (o del cibo/sigaretta) non sferra pugni; con tutte e due occupate resta il calcio (`lib/fp-fight.js`, `layers/controls.js`, `layers/firstperson.js`).
+- [x] Parvenza: numero di eventi sull'icona; notifica in basso a destra (stile GTA 6) quando compare un evento; quell'angolo è delle notifiche (eventi, messaggi...).
+- [x] Attribuzioni OpenStreetMap e DTM via dallo schermo di gioco: solo nei Crediti.
+- [x] Foto estesa: il personaggio tiene il telefono a braccio teso (autoscatto), si vede che sta facendo una foto.
+- [x] Foto estesa: il personaggio guarda ciò che si inquadra e ha un telefono vero in mano (`lib/held-phone.js`).
+- [x] Paleotti: la panchina davanti al passaggio dell'ingresso va spostata.
+- [ ] **Prossimo giro:** animazioni di ballo per i passanti (per esempio a Scaravilli) e per il giocatore, con un menu di emote da cui sceglierle.
+- [x] Calcio guardando in basso: non si vedeva, le gambe restavano ferme.
+- [ ] **Prossimo giro:** app del telefono «Scroll», una lista di meme presi dalla pagina Instagram «italypilled» (è la pagina dell'utente). Da decidere come portare le immagini nel gioco: file salvati nel repo, non caricati da Instagram mentre si gioca.
