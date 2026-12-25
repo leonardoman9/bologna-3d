@@ -359,7 +359,7 @@ Quando farlo: a nessun agente al lavoro sugli stessi file; un passo alla volta, 
 - [ ] Paleotti: muro lato Piazza Verdi che sfarfalla; manca il pavimento del piano di sopra; da rifare da foto (ingresso con casotto di guardia, corte tipo chiostro, scala, aule studio al primo piano).
 - [ ] Braccia in prima persona: per i pugni diventano piccole / non si vedono dopo moto o mappa (utente su Chrome; non riprodotto in Chrome/Firefox di test: serve una schermata).
 - [ ] Persone picchiate: cadono gli oggetti che hanno addosso o in mano e poi cercano di raccoglierli.
-- [ ] Audio scooter: si taglia dopo un po'; motore al minimo diverso da quello in accelerazione.
+- [~] Audio scooter: minimo e accelerazione ora diversi (lib/engine-two.js); il "taglio" non riprodotto, aggiunte protezioni.
 - [~] Bici: nel suono si sente una persona che canta.
 - [ ] Oggetti di musicisti e simili in Piazza Verdi indistruttibili.
 - [~] Stazione: persone immobili e immortali.
