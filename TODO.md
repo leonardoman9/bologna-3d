@@ -325,9 +325,9 @@ Quando farlo: a nessun agente al lavoro sugli stessi file; un passo alla volta, 
 
 ## Audio / telefono
 
-- [~] **Anteprima del link di produzione**: titolo Grand Theft Bolo, versione aggiornata a ogni release e screenshot della galleria per Telegram e altre app. File: `index.html`, `social-preview.jpg`, `tools/changelog.mjs`.
+- [x] **Anteprima del link di produzione**: titolo Grand Theft Bolo, versione aggiornata a ogni release e screenshot della galleria per Telegram e altre app. File: `index.html`, `social-preview.jpg`, `tools/changelog.mjs`.
 
-- [~] **Campane delle chiese a ogni ora di gioco**: registrazioni reali CC0, udibili entro 300 metri dalle chiese con volume e direzione spaziali; da ascoltare e provare in locale. File: `layers/church-bells.js`, `main.js`, `sounds/church-bells-*.mp3`, crediti in `sounds/CREDITS.txt` e `CREDITS.md`.
+- [x] **Campane delle chiese a ogni ora di gioco**: registrazioni reali CC0, udibili entro 300 metri dalle chiese con volume e direzione spaziali; da ascoltare e provare in locale. File: `layers/church-bells.js`, `main.js`, `sounds/church-bells-*.mp3`, crediti in `sounds/CREDITS.txt` e `CREDITS.md`.
 
 - [~] **Audio dei props quando cadono o si muovono (in stage, da testare)**: 48 suoni CC0 per legno/metallo/plastica/ceramica/cartone/pietra/gomma/tessuto (impatti, rimbalzi, rotolamento, scivolamento, rottura, detriti) + `lib/prop-audio.js` e agganci in fisica/indoor/carry/detriti; crediti in `sounds/CREDITS.txt`.: oggi c’è poco/nessun suono; aggiungere impatti, rimbalzi, rotolamento e scivolamento per props e arredi (legno, metallo, plastica, vetro, ceramica, ecc.) in base a materiale, velocità e massa, anche per detriti e oggetti spostati da auto/pedoni.
 
@@ -439,5 +439,5 @@ Quando farlo: a nessun agente al lavoro sugli stessi file; un passo alla volta, 
 - [x] Paleotti: la panchina davanti al passaggio dell'ingresso va spostata.
 - [ ] **Prossimo giro:** animazioni di ballo per i passanti (per esempio a Scaravilli) e per il giocatore, con un menu di emote da cui sceglierle.
 - [x] Calcio guardando in basso: non si vedeva, le gambe restavano ferme.
-- [~] **App del telefono «Scroll»**, una lista di meme presi dalla pagina Instagram «italypilled» (è la pagina dell'utente). Deciso: niente API Meta; l'utente fornisce lo ZIP dell'esportazione di Instagram (contenuti/post, JSON) e i post vanno nel repo separato `italypilled-memes`; a ogni avvio il gioco ne pesca 100 diversi. Fatto e caricati 3.666 post; in `develop`, da pubblicare. Like (salvati sul dispositivo) e tasto «manda» aggiunti.
+- [x] **App del telefono «Scroll»**, una lista di meme presi dalla pagina Instagram «italypilled» (è la pagina dell'utente). Deciso: niente API Meta; l'utente fornisce lo ZIP dell'esportazione di Instagram (contenuti/post, JSON) e i post vanno nel repo separato `italypilled-memes`; a ogni avvio il gioco ne pesca 100 diversi. Fatto e caricati 3.666 post; pubblicato. Like (salvati sul dispositivo) e tasto «manda» aggiunti.
 - [ ] **FUTURO (con il multiplayer): «Scroll» tra amici** — mandare un meme agli amici dal tasto «manda»; like per ogni meme condivisi tra i giocatori, con il conteggio sotto ciascuno. Ora i like restano solo sul proprio dispositivo.
