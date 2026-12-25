@@ -3,7 +3,7 @@ import { planClimb, stepClimb, surface } from '../lib/parkour.js';
 import * as Slide from '../lib/slide.js';
 import * as THREE from 'three';
 import { MapCamera } from '../lib/map-camera.js';
-import { createFpFight } from '../lib/fp-fight.js';
+import { createFpFight, MOVES } from '../lib/fp-fight.js';
 import { makeHeldPhone } from '../lib/held-phone.js';
 import { punchSurface, punchSound, loadGround } from '../lib/punch-hit.js';
 import { createVehiclePunch } from '../lib/vehicle-punch.js';
@@ -36,8 +36,8 @@ export async function add(ctx) {
   // ---- pause menu, opened with Esc (or the Menu button): settings, places and the list of commands
   const menu = document.createElement('div'); menu.id = 'menu'; menu.hidden = true;
   const COMMANDS = touch
-    ? `<p><b>Cammina</b> Il pollice sinistro ti muove, il destro gira lo sguardo.</p><p><b>Mappa</b> Apri la mappa con il tasto Mappa: un dito la muove, due dita zoom e rotazione. Tocca un punto e scegli Walk here.</p><p><b>Armi</b> Il pulsante in basso cambia fra le mani e il bazooka; con il bazooka tocca Fuoco.</p><p><b>Lotta</b> Tocca Punch; toccalo di seguito per la combinazione (diretto, diretto, gancio, montante, calcio).</p><p><b>Prendere e lanciare</b> Guarda una persona caduta o un oggetto e tocca Prendi; tocca Lascia per posarlo o Lancia per scagliarlo.</p>`
-    : `<p><b>Cammina</b> <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> per camminare; tieni <kbd>Shift</kbd> (o attiva <kbd>Caps Lock</kbd>) per correre, <kbd>Ctrl</kbd> o <kbd>⌘</kbd> per andare piano, <kbd>Space</kbd> per saltare (davanti a un’auto, un muro o un ostacolo alto ci si aggrappa e ci si sale sopra), <kbd>C</kbd> per accovacciarsi (mentre corri fa una scivolata, in volo raccoglie le gambe senza perdere lo slancio). Clicca la vista e il mouse gira lo sguardo; <kbd>Esc</kbd> apre questo menu.</p><p><b>Armi</b> La <kbd>rotellina</kbd> cambia fra le mani e il bazooka (munizioni infinite); con il bazooka in spalla clic o <kbd>Q</kbd> spara. Si sceglie anche dallo zaino (<kbd>I</kbd>).</p><p><b>Veicoli</b> <kbd>Z</kbd> apre l'elenco dei veicoli da far comparire davanti a te.</p><p><b>Mappa</b> <kbd>M</kbd> apre la mappa dall'alto: trascina per muoverti, tasto destro per ruotare, rotella per lo zoom (anche <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd>). Clicca un punto e scegli <b>Walk here</b> (o <kbd>Enter</kbd>) per andare lì a piedi; <kbd>M</kbd> di nuovo per chiuderla.</p><p><b>Guida</b> <kbd>E</kbd> accanto a un veicolo lento o parcheggiato per salire, <kbd>E</kbd> per scendere. <kbd>Space</kbd> è il freno a mano, <kbd>V</kbd> cambia visuale, <kbd>H</kbd> è il clacson, <kbd>R</kbd> ti rimette in strada.</p><p><b>Acrobazie</b> In bici (non elettrica) o in moto tieni <kbd>Q</kbd> per impennare (in moto con <kbd>W</kbd>): dosa il tasto per restare in equilibrio, <kbd>Space</kbd> o <kbd>S</kbd> rimettono giù la ruota; se esageri ti ribalti. In bici <kbd>C</kbd> fa il salto (tienilo un attimo per saltare più in alto): atterra con il manubrio dritto.</p><p><b>Bus e tram</b> A una fermata <kbd>E</kbd> sale come passeggero e <kbd>E</kbd> scende. Vicino a un bus o tram <kbd>T</kbd> prende il volante e <kbd>E</kbd> scende: <kbd>W</kbd>/<kbd>S</kbd> guida, <kbd>Space</kbd> freno a mano, <kbd>V</kbd> visuale, <kbd>H</kbd> clacson, <kbd>R</kbd> torna in linea.</p><p><b>Lotta</b> <kbd>Q</kbd> o clic: pugno. Premi di seguito per la combinazione: diretto sinistro, diretto destro, gancio, montante, calcio. Guarda in basso per colpire chi è a terra.</p><p><b>Prendere e lanciare</b> Guarda una persona caduta o un oggetto a terra e premi <kbd>E</kbd> per sollevarlo (<kbd>G</kbd> per sedie, tavolini e altro ancora in piedi, se <kbd>E</kbd> serve ad altro). <kbd>E</kbd> lo posa, un clic o <kbd>Q</kbd> lo lancia. Le cose pesanti rallentano o si trascinano.</p><p><b>Zaino e tabaccherie</b> <kbd>I</kbd> apre lo zaino; vicino a una tabaccheria <kbd>E</kbd> entra e compra.</p><p><b>Telefono</b> <kbd>P</kbd> apre il telefono: <b>Moviti</b> per fermate, orari e percorsi di bus e tram, <b>RideBolo</b> per le bici condivise.</p><p><b>Bici RideBolo</b> Vicino a una stazione o a una e-bike parcheggiata in giro <kbd>E</kbd> prende una bici; pedala con <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> e lasciala con <kbd>E</kbd> vicino a una stazione per restituirla e ricaricarla (altrove resta dove l'hai lasciata, con la batteria che le rimane).</p><p><b>Mappa grande</b> Tasto destro sulla mappa per fissare una destinazione.</p>`;
+    ? `<p><b>Cammina</b> Il pollice sinistro ti muove, il destro gira lo sguardo.</p><p><b>Lotta</b> Tocca Punch per i pugni, tienilo premuto per un calcio (alto, al corpo o basso secondo dove miri).</p><p><b>Mappa</b> Apri la mappa con il tasto Mappa: un dito la muove, due dita zoom e rotazione. Tocca un punto e scegli Walk here.</p><p><b>Armi</b> Il pulsante in basso cambia fra le mani e il bazooka; con il bazooka tocca Fuoco.</p><p><b>Lotta</b> Tocca Punch; toccalo di seguito per la combinazione (diretto, diretto, gancio, montante, calcio).</p><p><b>Prendere e lanciare</b> Guarda una persona caduta o un oggetto e tocca Prendi; tocca Lascia per posarlo o Lancia per scagliarlo.</p>`
+    : `<p><b>Cammina</b> <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> per camminare; tieni <kbd>Shift</kbd> (o attiva <kbd>Caps Lock</kbd>) per correre, <kbd>Ctrl</kbd> o <kbd>⌘</kbd> per andare piano, <kbd>Space</kbd> per saltare (davanti a un’auto, un muro o un ostacolo alto ci si aggrappa e ci si sale sopra), <kbd>C</kbd> per accovacciarsi (mentre corri fa una scivolata, in volo raccoglie le gambe senza perdere lo slancio). Clicca la vista e il mouse gira lo sguardo; <kbd>Esc</kbd> apre questo menu.</p><p><b>Lotta</b> Clic o <kbd>Q</kbd> pugni, <kbd>tasto destro</kbd> calci: alto, al corpo o basso secondo dove miri; alternati a tempo fanno combinazioni.</p><p><b>Armi</b> La <kbd>rotellina</kbd> cambia fra le mani e il bazooka (munizioni infinite); con il bazooka in spalla clic o <kbd>Q</kbd> spara. Si sceglie anche dallo zaino (<kbd>I</kbd>).</p><p><b>Veicoli</b> <kbd>Z</kbd> apre l'elenco dei veicoli da far comparire davanti a te.</p><p><b>Mappa</b> <kbd>M</kbd> apre la mappa dall'alto: trascina per muoverti, tasto destro per ruotare, rotella per lo zoom (anche <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd>). Clicca un punto e scegli <b>Walk here</b> (o <kbd>Enter</kbd>) per andare lì a piedi; <kbd>M</kbd> di nuovo per chiuderla.</p><p><b>Guida</b> <kbd>E</kbd> accanto a un veicolo lento o parcheggiato per salire, <kbd>E</kbd> per scendere. <kbd>Space</kbd> è il freno a mano, <kbd>V</kbd> cambia visuale, <kbd>H</kbd> è il clacson, <kbd>R</kbd> ti rimette in strada.</p><p><b>Acrobazie</b> In bici (non elettrica) o in moto tieni <kbd>Q</kbd> per impennare (in moto con <kbd>W</kbd>): dosa il tasto per restare in equilibrio, <kbd>Space</kbd> o <kbd>S</kbd> rimettono giù la ruota; se esageri ti ribalti. In bici <kbd>C</kbd> fa il salto (tienilo un attimo per saltare più in alto): atterra con il manubrio dritto.</p><p><b>Bus e tram</b> A una fermata <kbd>E</kbd> sale come passeggero e <kbd>E</kbd> scende. Vicino a un bus o tram <kbd>T</kbd> prende il volante e <kbd>E</kbd> scende: <kbd>W</kbd>/<kbd>S</kbd> guida, <kbd>Space</kbd> freno a mano, <kbd>V</kbd> visuale, <kbd>H</kbd> clacson, <kbd>R</kbd> torna in linea.</p><p><b>Lotta</b> <kbd>Q</kbd> o clic: pugno. Premi di seguito per la combinazione: diretto sinistro, diretto destro, gancio, montante, calcio. Guarda in basso per colpire chi è a terra.</p><p><b>Prendere e lanciare</b> Guarda una persona caduta o un oggetto a terra e premi <kbd>E</kbd> per sollevarlo (<kbd>G</kbd> per sedie, tavolini e altro ancora in piedi, se <kbd>E</kbd> serve ad altro). <kbd>E</kbd> lo posa, un clic o <kbd>Q</kbd> lo lancia. Le cose pesanti rallentano o si trascinano.</p><p><b>Zaino e tabaccherie</b> <kbd>I</kbd> apre lo zaino; vicino a una tabaccheria <kbd>E</kbd> entra e compra.</p><p><b>Telefono</b> <kbd>P</kbd> apre il telefono: <b>Moviti</b> per fermate, orari e percorsi di bus e tram, <b>RideBolo</b> per le bici condivise.</p><p><b>Bici RideBolo</b> Vicino a una stazione o a una e-bike parcheggiata in giro <kbd>E</kbd> prende una bici; pedala con <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> e lasciala con <kbd>E</kbd> vicino a una stazione per restituirla e ricaricarla (altrove resta dove l'hai lasciata, con la batteria che le rimane).</p><p><b>Mappa grande</b> Tasto destro sulla mappa per fissare una destinazione.</p>`;
   menu.innerHTML = `
   <section id="menu-panel" role="dialog" aria-modal="true" aria-labelledby="menu-title">
     <header><h2 id="menu-title">Bologna in 3D</h2><button id="menu-x" aria-label="Chiudi">×</button></header>
@@ -93,7 +93,7 @@ export async function add(ctx) {
     <div class="ph-filters" id="photo-filters" role="group" aria-label="Filtro"></div>
     <div class="ph-row"><span class="ph-help" id="photo-help">Trascina per guardare · rotella per FOV · K/Esc per uscire</span><span id="photo-msg" class="ph-msg" aria-live="polite"></span><button id="photo-save" type="button">Salva sul telefono</button></div>`;
   document.body.append(photoUI);
-  { const st = document.createElement('style'); st.textContent = `body.photo-mode #quickhelp, body.photo-mode #street-now, body.photo-mode #tobacco-hud, body.photo-mode #poi-menu, body.photo-mode #minimap, body.photo-mode #minimap-info, body.photo-mode #act, body.photo-mode #punch, body.photo-mode #hint, body.photo-mode #dot, body.photo-mode #pin, body.photo-mode #transit-hud, body.photo-mode #rb-status, body.photo-mode #menu, body.photo-mode #phone, body.photo-mode #eat-bar, body.photo-mode #verdi-hud { display: none !important; }
+  { const st = document.createElement('style'); st.textContent = `body.photo-mode #quickhelp, body.photo-mode #street-now, body.photo-mode #tobacco-hud, body.photo-mode #poi-menu, body.photo-mode #minimap, body.photo-mode #minimap-info, body.photo-mode #act, body.photo-mode #punch, body.photo-mode #kick-name, body.photo-mode #hint, body.photo-mode #dot, body.photo-mode #pin, body.photo-mode #transit-hud, body.photo-mode #rb-status, body.photo-mode #menu, body.photo-mode #phone, body.photo-mode #eat-bar, body.photo-mode #verdi-hud { display: none !important; }
     #photo-ui { position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 8; display: flex; flex-direction: column; gap: 8px; width: min(540px, calc(100vw - 24px)); padding: 10px 12px; background: #1c1714e6; color: #fff8ee; border-radius: 12px; box-shadow: 0 8px 34px #0008; font-size: 13px; }
     #photo-ui[hidden] { display: none; } #photo-ui .ph-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
     #photo-ui .ph-row b { margin-right: auto; font-size: 14px; letter-spacing: .02em; } #photo-ui label { display: flex; align-items: center; gap: 6px; flex: 1 1 150px; min-width: 0; color: #f1e6d8; }
@@ -116,26 +116,44 @@ export async function add(ctx) {
   let winded = 0, calm = 0;                                  // blows thrown in a row: after a flurry one is out of breath
   const fight = createFpFight(ctx, camera, {
     onStart: name => {
-      const heavy = name === 'kick' || name === 'uppercut';
+      const heavy = !!MOVES[name].leg || name === 'uppercut';
+      if (fight.state.label) say(fight.state.label);
       ctx.audio?.play?.(heavy ? 'swingHeavy' : 'swing');
       if (heavy || Math.random() < (name === 'jab' ? .2 : .55)) ctx.audio?.play?.('effort', heavy ? 1 : .6);      // the grunt of the effort
       winded++;
     },
     onHit: (name, mv) => strike(name, mv),
+    aim: () => kickAim(),
   });
+  // the name of the kick or combination going out, for a moment under the aiming dot
+  const kickName = document.createElement('div'); kickName.id = 'kick-name'; kickName.setAttribute('aria-hidden', 'true'); document.body.append(kickName);
+  kickName.style.cssText = 'position:fixed;left:50%;top:58%;transform:translateX(-50%);z-index:4;pointer-events:none;color:#fff8ee;font:600 12.5px system-ui,sans-serif;text-shadow:0 1px 3px #000;white-space:nowrap;opacity:0;transition:opacity .2s';
+  let said = 0;
+  const say = text => { kickName.textContent = text; kickName.style.opacity = '.92'; clearTimeout(said); said = setTimeout(() => { kickName.style.opacity = '0'; }, 800); };
+  // where the kick goes: by what part of somebody the aiming dot is on, else just by how high one looks
+  function kickAim() {
+    const z = ctx.people?.aimZone?.(yaw, pitch);
+    if (z) return { down: 'down', head: 'high', body: 'mid', legs: 'low' }[z];
+    return pitch > .15 ? 'high' : pitch < -.5 ? 'low' : 'mid';
+  }
   loadGround(ctx);
   const fists = createVehiclePunch(ctx);
   // indoors one may be walked by a room's own driver (stairs, cinema, station): fists work there as in the street
   const afoot = () => ctx.mode === 'walk' && !ctx.falling && (!ctx.driver || ctx.driver.kind === 'walk' && !ctx.driver.seated);
   // the blow has arrived: somebody (or a pigeon), else whatever solid thing is there, else only air
   function strike(name, mv) {
-    const side = name === 'cross' || name === 'uppercut' ? 1 : -1, at = name === 'kick' ? Math.min(pitch, -.3) : pitch;
-    if (ctx.people.punch(yaw, pitch, name)) return fight.connect(mv.daze, side);
-    const hit = punchSurface(ctx, yaw, at); ctx.punched = hit; if (!hit) return;
+    const side = name === 'cross' || name === 'uppercut' ? 1 : -1;
+    const at = !mv.leg || name === 'highkick' ? pitch : Math.min(pitch, name === 'lowkick' ? -.6 : -.3);
+    ctx.blowBonus = fight.state.bonus;
+    const person = ctx.people.punch(yaw, pitch, name); ctx.blowBonus = 1; fight.state.struck = person;
+    if (person) return fight.connect(mv.daze, side);
+    let hit = punchSurface(ctx, yaw, at); if (!hit && name === 'lowkick') hit = punchSurface(ctx, yaw, Math.min(pitch, -.3));
+    ctx.punched = hit; if (!hit) return;
     fight.connect(mv.daze, side);
     punchSound(ctx, hit);
+    if (mv.leg) ctx.audio?.play?.(mv.sound, .5, { x: hit.x, z: hit.z });
     ctx.colonne?.punch?.(hit);                                        // masonry gives way to enough blows
-    if (hit.vehicle) fists.punch({ ...hit.vehicle, x: hit.x, y: hit.y, z: hit.z });
+    if (hit.vehicle) fists.punch({ ...hit.vehicle, x: hit.x, y: hit.y, z: hit.z, shove: name === 'teep' });
     if (hit.bike && hit.bike.state === 0) ctx.props?.knock?.(hit.bike, -Math.sin(yaw) * 1.3, -Math.cos(yaw) * 1.3, 0, .6);      // over it goes
   }
   // which hands are taken: cigarette, joint, food or drink in the right one, the phone in the one that took it out
@@ -149,10 +167,20 @@ export async function add(ctx) {
     if (!afoot() || !ctx.people?.punch) return;
     takenHands(); fight.press({ low: pitch < -.5 });   // looking well down: at somebody on the ground
   }
+  // the right button (or Punch held down, on a touch screen)
+  function kick() {
+    if (ctx.carry?.holding || ctx.weapons?.armed || !afoot() || !ctx.people?.punch) return;
+    takenHands(); fight.press({ kick: true });
+  }
+  let holdT = 0, held = false;
+  punchButton.style.cssText += ';user-select:none;-webkit-user-select:none;-webkit-touch-callout:none';
+  punchButton.addEventListener('pointerdown', () => { held = false; clearTimeout(holdT); if (!ctx.weapons?.armed) holdT = setTimeout(() => { held = true; kick(); }, 230); });
+  for (const n of ['pointerup', 'pointercancel', 'pointerleave']) punchButton.addEventListener(n, () => clearTimeout(holdT));
+  punchButton.addEventListener('contextmenu', e => e.preventDefault());
   function animatePunch(dt) {
     // one's own arms go only when the fists are there instead
     ctx.punching = fight.active && fight.drawn ? 2 : 0;
-    ctx.kicking = fight.drawn && fight.state.move === 'kick';
+    ctx.kicking = fight.drawn && !!MOVES[fight.state.move]?.leg;
     if (touch) { const hidden = !afoot() || !ctx.people?.punch || !!ctx.carry?.holding; if (punchButton.hidden !== hidden) punchButton.hidden = hidden; const word = ctx.weapons?.armed ? 'Fuoco' : 'Punch'; if (punchButton.textContent !== word) punchButton.textContent = word; }
     if (!afoot() || ctx.carry?.holding || ctx.weapons?.armed) { if (fight.active) fight.cancel(); return; }
     takenHands(); fight.update(dt);
@@ -340,7 +368,7 @@ export async function add(ctx) {
   ctx.setMode = setMode; ctx.walker = { get: () => ({ x, z, yaw, pitch }), set: (a, b, y = yaw, p = 0) => { x = a; z = b; yaw = y; pitch = p; } };
 
   ui.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
-    if (b.dataset.m === 'fly') { toggleMap(); return; } if (b.dataset.i !== undefined) acts[+b.dataset.i]?.run(); if (b.id === 'here' && pin) startAt(pin.x, pin.z); if (b.id === 'punch') punch();
+    if (b.dataset.m === 'fly') { toggleMap(); return; } if (b.dataset.i !== undefined) acts[+b.dataset.i]?.run(); if (b.id === 'here' && pin) startAt(pin.x, pin.z); if (b.id === 'punch') { if (!held) punch(); held = false; }
     if (b.id === 'menubtn' || b.dataset.help === 'menu') { openMenu(); return; }
     if (b.dataset.help === 'bag') { ctx.tobacco?.openInv?.(); return; }
     if (b.dataset.help === 'phone') { ctx.phone?.open?.(); return; }
@@ -471,6 +499,9 @@ export async function add(ctx) {
   let down = null;
   cv.addEventListener('pointerdown', e => { if (photo) { if (e.button !== 0 && e.pointerType === 'mouse') return; try { cv.setPointerCapture(e.pointerId); } catch {} pdrag.set(e.pointerId, { x: e.clientX, y: e.clientY }); cv.style.cursor = 'grabbing'; e.preventDefault(); return; } down = e.isPrimary && e.button === 0 ? [e.clientX, e.clientY] : null; if (ctx.mode !== 'walk') return; if (e.pointerType === 'mouse') { if (playing() && e.button === 0) punch(); lock(); } const stick = e.pointerType !== 'mouse' && e.clientX < innerWidth * .45 && ![...ptr.values()].some(p => p.stick); ptr.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, stick }); if (e.pointerType !== 'mouse') try { cv.setPointerCapture(e.pointerId); } catch {}
     if (stick) { const s = $('#stick'); s.style.left = e.clientX + 'px'; s.style.top = e.clientY + 'px'; s.classList.add('on'); } });
+  // kicks: the right button. mousedown, not pointerdown, so it is heard while the left one is held too
+  cv.addEventListener('contextmenu', e => e.preventDefault());
+  cv.addEventListener('mousedown', e => { if (e.button === 2 && !photo && ctx.mode === 'walk' && playing()) { e.preventDefault(); kick(); } });
   cv.addEventListener('pointermove', e => { if (photo) { const p = pdrag.get(e.pointerId); if (!p) return; const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY; if (photo.mode === 'fp') { photo.lookYaw -= dx * .003; photo.lookPitch = Math.max(-1.2, Math.min(1.2, photo.lookPitch - dy * .003)); } else { photo.yaw -= dx * .006; photo.el = Math.max(-.12, Math.min(1.35, photo.el + dy * .004)); } return; } if (ctx.mode !== 'walk') return; if (locked()) { if (Math.abs(e.movementX) + Math.abs(e.movementY) < 400) turn(e.movementX, e.movementY, .0022); return; }
     if (soft && e.pointerType === 'mouse') { if (mouse) turn(e.clientX - mouse[0], e.clientY - mouse[1], .0032); mouse = [e.clientX, e.clientY]; return; } const p = ptr.get(e.pointerId); if (!p) return;
     if (p.stick) { let a = (e.clientX - p.x0) / 48, b = (e.clientY - p.y0) / 48; const l = Math.max(1, Math.hypot(a, b)); joy.x = a / l; joy.y = b / l; $('#stick i').style.transform = `translate(${joy.x * 34}px,${joy.y * 34}px)`; }

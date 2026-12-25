@@ -2,6 +2,12 @@
 
 Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/bologna-3d`), quelle `[~]` sono in stage e vanno testate/pubblicate.
 
+## Calci e combinazioni (branch calci)
+
+- [~] **Calci contestuali e combo** (tasto destro, touch: Punch tenuto premuto): basso / spinta / corpo / alto secondo la mira; jab-cross-calcio, spinta-diretto, jab-low-cross, gancio-low, question mark (spinta poi di nuovo calcio). Scritto ma non provato: solo controllo di sintassi.
+  Da provare a mano/orecchio: forma della gamba nei quattro calci (è il calcio frontale CMU piegato a mano), soglie della mira testa/busto/gambe, finestra delle combo, suoni, inciampo da low kick, spinta su auto e moto, muri, touch (pressione lunga su iOS/Android), tasto destro su trackpad.
+  File: `lib/fp-fight.js`, `layers/{controls,people,audio}.js`, `lib/{hit-react,vehicle-punch,station-crowd}.js`.
+
 ## Armi e bazooka (branch bazooka)
 
 - [~] **«Il bazooka, prima arma»**: nell'inventario di tutti fin dall'inizio, munizioni infinite, rotellina fra le armi (0 mani/pugni, 1 bazooka); distrugge persone, pavimento (cratere), palazzi, veicoli, arredi. Modello preso in rete con licenza libera. Sistema fatto per aggiungere altre armi (`layers/weapons.js`).

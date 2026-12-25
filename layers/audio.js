@@ -206,7 +206,7 @@ export async function add(ctx) {
     blaze.set(near < 60 ? .9 / (1 + (near / 9) ** 2) : 0);
   }
   function pulse(kind, intensity = 1, position, info) {
-    if (init && (kind === 'punch' || kind === 'hitHeavy' || kind === 'hitBody' || kind === 'hitKick')) punchAt = ac.currentTime; else if (init && kind === 'thud') thudAt = ac.currentTime;
+    if (init && (kind === 'punch' || kind === 'hitHeavy' || kind === 'hitBody' || kind === 'hitKick' || kind === 'lowKick' || kind === 'teep' || kind === 'highKick')) punchAt = ac.currentTime; else if (init && kind === 'thud') thudAt = ac.currentTime;
     if (!init || muted || document.hidden) return;
     const now = ac.currentTime, loc = position ? listen(position.x, position.z) : { distance: 0, pan: 0 };
     if (loc.distance > (kind === 'boom' ? 260 : 90)) return;
@@ -239,6 +239,10 @@ export async function add(ctx) {
     if (kind === 'hitHeavy') { sample('hitHeavy', { gain: .75 * loud, pan }); sample('punch', { gain: .3 * loud, pan }); return; }
     if (kind === 'hitBody') { sample('hitHeavy', { gain: .5 * loud, rate: .82, pan, filter: { type: 'lowpass', freq: 2600, q: .5 } }); sample('clothHit', { gain: .55 * loud, pan }); return; }
     if (kind === 'hitKick') { sample('hitKick', { gain: .85 * loud, pan }); sample('body', { gain: .4 * loud, rate: .9, pan }); return; }
+    // the other kicks: the sharp slap on a thigh, the dull shove of a sole, the crack to the head
+    if (kind === 'lowKick') { sample('punch', { gain: .85 * loud, rate: .72, pan }); sample('body', { gain: .3 * loud, rate: 1.2, pan }); return; }
+    if (kind === 'teep') { sample('body', { gain: .8 * loud, rate: .76, pan }); sample('clothHit', { gain: .6 * loud, rate: .8, pan }); sample('hitKick', { gain: .35 * loud, rate: .7, pan, filter: { type: 'lowpass', freq: 1100, q: .5 } }); return; }
+    if (kind === 'highKick') { sample('hitKick', { gain: .9 * loud, rate: 1.1, pan }); sample('hitHeavy', { gain: .6 * loud, rate: 1.05, pan }); return; }
     if (kind === 'bodyFall') { sample('bodyFall', { gain: .7 * loud, pan }); return; }
     if (kind === 'effort') { sample('effort', { gain: .2 * clamp(intensity, .3, 1), jitter: .05 }); return; }
     if (kind === 'breath') { sample('breath', { gain: .13, jitter: .04, delay: .25 }); sample('breath', { gain: .1, jitter: .04, delay: 1.25 }); return; }
