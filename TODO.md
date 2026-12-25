@@ -356,7 +356,7 @@ Quando farlo: a nessun agente al lavoro sugli stessi file; un passo alla volta, 
 - [~] Potatato: bancone di fronte all'ingresso con cassa, vetrina e scritta (layers/potatato.js).
 - [~] Furgoni: il portellone posteriore gira come una ruota.
 - [~] Ruote perse: moto e auto continuano come se niente fosse (devono tirare e andare male); le ruote per terra continuano a girare.
-- [ ] Paleotti: muro lato Piazza Verdi che sfarfalla; manca il pavimento del piano di sopra; da rifare da foto (ingresso con casotto di guardia, corte tipo chiostro, scala, aule studio al primo piano).
+- [~] Paleotti rifatto: portineria all'ingresso, passaggio, corte interna porticata (quella della mappa), scala, sale studio al primo piano; corretto il muro lato Piazza Verdi (la stanza bucava la facciata). Fonti: pieghevole Unibo con pianta del primo piano, foto Affluences; posizione di scala e passaggio e le facciate della corte sono nostre (`layers/paleotti.js`, `lib/luoghi-kit.js`).
 - [ ] Braccia in prima persona: per i pugni diventano piccole / non si vedono dopo moto o mappa (utente su Chrome; non riprodotto in Chrome/Firefox di test: serve una schermata).
 - [~] Persone colpite: cadono borse, telefono, cappello, bicchiere, trolley; poi li raccolgono (lib/dropped.js, layers/people.js).
 - [~] Audio scooter: minimo e accelerazione ora diversi (lib/engine-two.js); il "taglio" non riprodotto, aggiunte protezioni.
