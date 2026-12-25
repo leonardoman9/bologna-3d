@@ -363,6 +363,8 @@ Quando farlo: a nessun agente al lavoro sugli stessi file; un passo alla volta, 
 - [ ] Bici: nel suono si sente una persona che canta.
 - [ ] Oggetti di musicisti e simili in Piazza Verdi indistruttibili.
 - [ ] Stazione: persone immobili e immortali.
+- [ ] La Torinese (Piazza Maggiore): sta in mezzo al passaggio dei mezzi pubblici.
+- [ ] Torre degli Asinelli: glitch grafici all’ingresso e, salendo, tutto trasparente.
 - [x] Auto che esplodendo diventa «infinita» (`lib/vehicle-fx.js`).
 
 ### Stanotte (24→25/12): stato
