@@ -192,8 +192,8 @@ export async function add(ctx) {
     // the shaft in two or three drums and the capital: the car gives them its momentum, the lower one first
     const L = spring - .16 - h0, parts = L > 2 ? 3 : 2, seg = L/parts, area = square ? 4*p.hu*p.hv : Math.PI*p.rad*p.rad, shaft = area*L*2200;
     const v = launch(car, dx, dz, p.x, p.z, { mass: shaft, hc: L/2, size: L, energy: Math.min(60000, .2*mass*speed*speed), speed, vmax: speed*.55 }); if (!car) { v.vx = dx*speed*.35; v.vz = dz*speed*.35; }
-    for (let i = 0; i < parts; i++) { const G = new MeshBuilder(); drum(G, R, seg*.94, n, turn, skin, p.x + i); const k = 1 - i*.38;
-      loose(mesh(G, 0).geometry, p.x + dx*.04*i, lift + h0 + seg*(i + .5) + .02, p.z + dz*.04*i, [1, 0, 0], [0, 1, 0], p.rad*.9, seg*.47, p.rad*.9, shaft/parts, { vx: v.vx*k + (rand()-.5), vy: 0, vz: v.vz*k + (rand()-.5), wx: dz*(.3 + i*.3) + (rand()-.5), wy: (rand()-.5), wz: -dx*(.3 + i*.3) + (rand()-.5) }); }
+    for (let i = 0; i < parts; i++) { const G = new MeshBuilder(); drum(G, R, seg*.94, n, turn, skin, p.x + i); const k = car ? 1 - i*.38 : .4 + i*.7, spin = car ? 1 : 2.5;      // by fist it topples: the higher drums go furthest
+      loose(mesh(G, 0).geometry, p.x + dx*.04*i, lift + h0 + seg*(i + .5) + .02, p.z + dz*.04*i, [1, 0, 0], [0, 1, 0], p.rad*.9, seg*.47, p.rad*.9, shaft/parts, { vx: v.vx*k + (rand()-.5), vy: 0, vz: v.vz*k + (rand()-.5), wx: dz*(.3 + i*.3)*spin + (rand()-.5), wy: (rand()-.5), wz: -dx*(.3 + i*.3)*spin + (rand()-.5) }); }
     { const G = new MeshBuilder(), r = p.rad + .1; cube(G, -r, r, -.08, .08, -r, r, [STONE, 11], [STONE, 11]); loose(mesh(G, 0).geometry, p.x, lift + spring - .08, p.z, [F.u[0], 0, F.u[1]], [0, 1, 0], r, .08, r, r*r*4*.16*2400, { vx: dx*speed*.15, vz: dz*speed*.15, wx: (rand()-.5)*2, wz: (rand()-.5)*2 }); }
     // the arch of the one bay, in voussoirs, and the masonry over the haunches
     const cu = (bay.h0 + bay.h1)/2, hw = (bay.h1 - bay.h0)/2, NV = bay.arch ? 7 : 3, out = [-F.v[0], -F.v[1]];
@@ -253,7 +253,7 @@ export async function add(ctx) {
     let nx = ctx.player.x - p.x, nz = ctx.player.z - p.z; const l = Math.hypot(nx, nz) || 1; nx /= l; nz /= l;
     st.dmg = Math.min(1, st.dmg + 1/FISTS);
     const bay = solidSupport(p.b) && st.fists >= FISTS ? chooseBay(c, st, -nx, -nz) : null;
-    if (bay) { collapseColumn(st, p, bay, null, -nx, -nz, 300, 2, false); return true; }
+    if (bay) { collapseColumn(st, p, bay, null, -nx, -nz, 300, 4.5, false); return true; }
     const y = hit.y - H(hit.x, hit.z), deep = st.fists >= FISTS/2;
     if (st.fists % 3 === 2) { chip(st, p, nx, nz, deep); st.deep ||= deep; stats.chipped++; }
     spray(hit.x, (st.level0 ? st.level0 - 4096 - H(hit.x, hit.z) : 0) + y, hit.z, deep ? 4 : 2, nx*.8, nz*.8, BRICK, .5); dust(hit.x, y, hit.z, deep ? 3 : 1, .25);
