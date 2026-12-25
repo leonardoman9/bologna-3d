@@ -69,3 +69,19 @@ bikes/scooter.glb: https://models.vinish.dev/motorcycles/scooter.glb
 bikes/sport-motorcycle.glb: https://models.vinish.dev/motorcycles/sport-motorcycle.glb
 bikes/street-motorcycle.glb: https://models.vinish.dev/motorcycles/street-motorcycle.glb
 bikes/vintage-motorcycle.glb: https://models.vinish.dev/motorcycles/vintage-motorcycle.glb
+
+People (models/people/): 32 avatars from the Microsoft Rocketbox Avatar Library, MIT License, (c) 2020 Microsoft
+(models/people/LICENSE.txt). Source: https://github.com/microsoft/Microsoft-Rocketbox, Assets/Avatars/{Adults,Professions,Children}/<name>.
+Male_Adult_01..06, 08..10, 12..14, 18, 20; Female_Adult_01..04, 06..09, 11, 12, 14, 17; Business_Female_02, 03; Male_Child_01, 02; Female_Child_01, 02.
+Changed by tools/bake-people.py: re-posed into the game's rest pose, skeleton folded into 15 bones, three levels of detail,
+colour textures packed into one reduced atlas (WebP); normal and specular maps and facial rigs not used.
+
+Vans and trucks, by Vinish.Dev, CC BY 4.0. Changed with tools/build-vehicles.mjs (ratio 0.22; 0.18 for the two premium trucks).
+cars/city-van.glb: https://vinish-models.pages.dev/vans/city-van.glb
+cars/panel-van.glb: https://vinish-models.pages.dev/vans/panel-van.glb
+cars/electric-van.glb: https://vinish-models.pages.dev/vans/electric-van.glb
+cars/step-van.glb: https://vinish-models.pages.dev/vans/step-van.glb
+cars/postal-van.glb: https://vinish-models.pages.dev/delivery-and-postal-vehicles/postal-van.glb
+cars/curtainside-truck.glb: https://vinish-models.pages.dev/trucks/curtainside-truck.glb
+cars/box-delivery-truck.glb: https://vinish-characters.pages.dev/premium-work-vehicles/box-delivery-truck.glb
+cars/tipper-dump-truck.glb: https://vinish-characters.pages.dev/premium-work-vehicles/tipper-dump-truck.glb
