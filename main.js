@@ -87,6 +87,7 @@ async function start() {
     finally { ctx.terrain?.after(ctx); }
   });
   $('loading').classList.add('done');
+  ctx.loaded?.();
   setTimeout(() => $('loading').remove(), 700);
   window.bologna = ctx;                      // handy for testing in the console
 }

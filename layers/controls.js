@@ -381,6 +381,13 @@ export async function add(ctx) {
       }));
     } catch { box.textContent = 'Changelog non disponibile.'; }
   }
+  // After an update the changelog opens by itself once the city has loaded. Somebody who never played has nothing to catch up on.
+  const played = (() => { try { return Object.keys(localStorage).some(k => k.startsWith('bologna')); } catch { return false; } })();
+  ctx.loaded = () => changelog().then(l => {
+    const v = l[0].version, seen = localStorage.getItem('bologna-version'); localStorage.setItem('bologna-version', v);
+    if (seen === v || !seen && !played) return;
+    openMenu(); $menu('#menu-log-btn').click();
+  }).catch(() => {});
   // Which version and commit is being played, bottom right in the menu. GitHub Pages stamps every file with the time of its deployment:
   // the deployment of that moment names the commit. Served from this computer there is none.
   let versionAsked = false;
