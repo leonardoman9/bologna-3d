@@ -469,3 +469,12 @@ rave-sklave.mp3: "Sklave" by Spoiled Egg (ON-Mix, onmp179), CC BY 3.0
   https://archive.org/details/onmp179
 rave-abducted.mp3: "Abducted 1" by Raszia (Zimmer, ZIMMER080 "Abductions"), CC BY 3.0 DE
   https://archive.org/details/ZIMMER080  https://creativecommons.org/licenses/by/3.0/de/
+
+Lotta (CC0, da freesound.org, tagliati, portati in mono e allo stesso volume):
+hit-kick-1..6.mp3: "Power Kick, Body Impact, 7x" di Kinoton  https://freesound.org/s/586841/
+hit-heavy-1..6.mp3: "CLARKS Punches Hits heavier big boxing" di cryanrautha  https://freesound.org/s/369323/
+effort-m-1..8.mp3: "ShoutingPunches_Male" di BaggoNotes  https://freesound.org/s/718967/
+breath-m-1..4.mp3: "Breathing man with tired puff" di SPAudiobooks  https://freesound.org/s/776564/
+fall-1.mp3: "Body fall_02.wav" di deleted_user_2104797  https://freesound.org/s/346694/
+fall-2.mp3, fall-3.mp3: "Body falls.wav" di wormletter  https://freesound.org/s/568799/
+fall-4.mp3: "Falling body hits the floor" di courtneyeck  https://freesound.org/s/673424/

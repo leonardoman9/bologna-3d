@@ -880,8 +880,8 @@ export async function add(ctx) {
   }
   if (ctx.people && typeof ctx.people.punch === 'function') {
     const orig = ctx.people.punch;
-    ctx.people.punch = function (yaw, pitch) {
-      const a = orig.call(this, yaw, pitch);
+    ctx.people.punch = function (yaw, pitch, move) {
+      const a = orig.call(this, yaw, pitch, move);
       const b = punch(yaw, pitch);
       return a || b;
     };

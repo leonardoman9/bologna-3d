@@ -2,6 +2,12 @@
 
 Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/bologna-3d`), quelle `[~]` sono in stage e vanno testate/pubblicate.
 
+## Lotta realistica (clone lotta)
+
+- [~] **«Creare animazioni di lotta realistiche… ora sono troppo molli, gommose, finte, e meccaniche»**: in prima persona braccia e gamba vere (dal personaggio Rocketbox, pugni chiusi) mosse da mocap CMU di boxe e calcio frontale; combinazione diretto, diretto, gancio, montante, calcio; arresto all'impatto e contraccolpo della visuale. Chi è colpito reagisce per zona (testa, busto, gambe) e direzione: testa e busto scattano (molle smorzate), arretra con passi veri (piedi fermi a terra, gambe risolte dai piedi), si copre con le braccia (non alza più il pugno), cade dopo più colpi. Panico solo per chi è vicino. Suoni registrati per tipo di colpo, voce e respiro, caduta. Osso in più non aggiunto: nel vertex shader la schiena ora si piega e torce per gradi e le spalle si alzano.
+  Da fare: in terza persona (modalità foto) il giocatore non mima i colpi; le mani di chi si copre restano aperte; reazioni non da mocap (CMU non ha colpi subiti); provare l'audio a orecchio e su telefono; a terra la posa di caduta resta quella del ragdoll di prima.
+  File: `lib/fp-fight.js`, `lib/fight-data.js`, `lib/hit-react.js`, `tools/bake-fight.mjs`, `models/people/Male_Adult_04-fists.glb` (nuovi), `tools/bake-people.py`, `lib/first-person-arm.js` (tolto), `layers/people.js`, `layers/controls.js`, `layers/audio.js`, `layers/pigeons.js`, `lib/people-shader.js`, `lib/people-health.js`, `sounds/`.
+
 ## Personaggi realistici (clone personaggi)
 
 - [~] **«I personaggi sono veramente brutti»**: passanti, gente seduta, piloti e folle ora sono 32 persone della libreria Microsoft Rocketbox (MIT), adattate alle 15 ossa del gioco (camminata, seduta, veicoli, ragdoll, rialzarsi, spalla invariati).
@@ -243,7 +249,7 @@ Quando farlo: a nessun agente al lavoro sugli stessi file; un passo alla volta, 
 
 - [~] **Spawn point**: all’avvio (senza salvataggio) il giocatore deve partire nell’incrocio fra Via Indipendenza, Via Ugo Bassi e Via Rizzoli, cioè nella piazza davanti a Sala Borsa (lato Piazza Nettuno / via Ugo Bassi–Rizzoli), con visuale sensata verso il centro. **Già fatto** (commit `6ee9c87`, poi `0aee705`; `layers/controls.js`: default `{ x: -37, z: -94, yaw: Math.atan2(-10, -74) }`): verificato su :8160 con stato pulito, parte a (-37, -94) davanti a Sala Borsa con HUD “Via Francesco Rizzoli” e vista su Piazza Maggiore; da pubblicare in main.
 
-- [ ] **Bar Maurizio** (l’utente lo chiama “Bar Mauro”; il vero è Bar Maurizio): locale reale da ricreare fedelmente, visitabile e usabile.
+- [~] **Bar Maurizio** (rifatto da foto in via Guerrazzi 22, sotto il portico: insegne al neon, saletta con bancone, bottiglie, tavoli, dehors, si ordina; `layers/maurizio.js`, `lib/luoghi-kit.js`, `layers/food.js`, `lib/food-view.js`; l’utente lo chiama “Bar Mauro”; il vero è Bar Maurizio): locale reale da ricreare fedelmente, visitabile e usabile.
 - [ ] **Osteria delle Donzelle** (l’utente la chiama “Osteria Belle Donnine”; la vera è Osteria delle Donzelle): ricreare il locale reale, visitabile, con tavoli/cucina/ordini.
 - [ ] **Via delle Moline fatta bene**: sistemare bene la via (edifici, negozi, arredo urbano, atmosfera) come nella realtà.
 - [ ] **Pizzeria Sorbillo** (l’utente la chiama “Pizzeria Sorbitto”; la vera è Sorbillo): ricreare la pizzeria reale, visitabile e con ordini/pizze.
@@ -371,6 +377,9 @@ Quando farlo: a nessun agente al lavoro sugli stessi file; un passo alla volta, 
 - [ ] Personaggi rifatti con Microsoft Rocketbox (MIT, licenza da ricontrollare), adattati al gioco.
 - [ ] Animazioni di lotta realistiche, con combo e suoni.
 - [ ] Aule studio Unione, Paleotti e Bigiavi (skill `ricreare-interni`), sulla mappa.
+  - [~] **Unione** = sala studio UNIone, via Azzo Gardino 33 (l'unica sala studio con questo nome nell'elenco Unibo; non è in via Zamboni): fronte da foto, sala al piano terra con tavoli, sedie su cui sedersi, studenti, custode; in mappa tra «Biblioteche e sale studio». Interno di fantasia (nessuna foto della sala). File: `lib/luoghi-kit.js`, `lib/luoghi-fronts.js`, `layers/unione.js`, `layers/poimenu.js`, `lib/portico-trim.js`, `main.js`.
+  - [~] **Paleotti**: via Zamboni 25, fronte e sala da foto (Affluences), pianta Unibo (le sale sono al primo piano): portale, atrio, scala vera con corrimano, sala di lettura al primo piano con soffitto a travi, banconi con schermi e lampade, sedie su cui sedersi. Scala e divisione degli spazi nostre; solo una delle molte sale. File: `layers/paleotti.js`, `lib/luoghi-fronts.js`, `main.js`.
+  - [~] **Bigiavi**: via delle Belle Arti 33, ingresso dal fronte cieco, atrio con prestito, sala di lettura sul retro ricostruita dalla foto della biblioteca (pavimento rosso, soffitto a pannelli con lucernari tondi, pareti lattescenti, tavoli e sedie arancio). Facciata e atrio di fantasia (nessuna foto). File: `layers/bigiavi.js`, `lib/luoghi-fronts.js`, `lib/portico-trim.js`, `main.js`.
 - [ ] Bar Maurizio e 2-3 ristoranti in via San Vitale (Potatato, Pizza Mafia…): interni veri, sulla mappa.
 - [ ] Portiere delle auto più fisiche: si aprono, sbattono e si staccano urtando oggetti.
 - [ ] Oggetti rotti che tornano sani (voce «Reset degli oggetti rotti»): dopo l'agente delle colonne, perché tocca gli stessi file.
