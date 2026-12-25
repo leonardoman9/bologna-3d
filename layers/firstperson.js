@@ -72,6 +72,7 @@ export async function add(ctx) {
       if (D.first && !D.board.active) {
         const two = v.t.two, c = now = v.model && v.cab ? cockpit('model:' + v.model, () => modelCockpit(v.t, v.cab)) : v.model && v.ride ? cockpit('two:' + v.model, () => twoCockpit(v.t, v.view)) : cockpit(v.t.n, () => two ? twoCockpit(v.t) : carCockpit(v.t));
         c.root.position.set(v.x, (v.y || 0) + (v.stepY || 0) + (ctx.geo.vfloor?.(v, v.x, v.z) || 0) + H(v.x, v.z), v.z); c.root.rotation.set((v.pitch || 0) + (v.stepP || 0), v.yaw, (v.rollS || 0) + (v.stepR || 0) + (two ? v.roll || 0 : 0), 'YXZ');
+        if (!two && v.tip) { c.root.position.x += v.tip.ox || 0; c.root.position.y += v.tip.y || 0; c.root.position.z += v.tip.oz || 0; }      // where the springs have the car
         if (c.body) { c.body.position.y = .3 + (v.heave || 0); c.body.rotation.set(-(v.nod || 0), 0, v.roll || 0); }      // the springs, as the bodywork moves on them
         const speed = Math.round(Math.abs(v.u || 0) * 3.6);
         c.update(v, 1, busy, two ? eyeAt.set(camera.position.x, camera.position.y + H(v.x, v.z), camera.position.z) : null);
