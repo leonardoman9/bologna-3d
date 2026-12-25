@@ -28,7 +28,7 @@ export async function add(ctx) {
     return false;
   }
 
-  for (const [key, label, type, model] of [...Object.entries(MODELS).map(([k, m]) => [k, m.label, m.type, k]), ...TYPES.map(t => [t.n, NAMES[t.n] || t.label, t.n])]) {
+  for (const [key, label, type, model] of [...Object.entries(MODELS).map(([k, m]) => [k, m.label, m.type, k]), ...TYPES.filter(t => !['mini', 'hatch', 'saloon', 'estate', 'suv', 'ferraresi'].includes(t.n)).map(t => [t.n, NAMES[t.n] || t.label, t.n])]) {      // the old car bodies are not offered any more
     const b = document.createElement('button'); b.textContent = label; b.dataset.type = key;
     b.style.cssText = 'padding:10px 6px;border:1px solid #c9b79a;border-radius:9px;background:#fff;cursor:pointer;font:inherit;color:inherit';
     b.addEventListener('click', e => { e.stopPropagation(); b.blur(); if (spawn(T[type], model)) toggle(false); else note.textContent = 'Qui non c’è spazio: spostati in un punto più largo.'; });

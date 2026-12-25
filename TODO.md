@@ -365,5 +365,8 @@ Quando farlo: a nessun agente al lavoro sugli stessi file; un passo alla volta, 
 - [~] Auto disegnate dalla città: si staccano anche cofano, bagagliaio, specchietti, tetto e ruote; bus di linea che si inclinano/ribaltano (`lib/vehicles.js`, `vehicle-damage.js`, `vehicle-fx.js`, `rollover.js`, `transit-driving.js`, `layers/transit.js`). Più traffico (`lib/density.js`, `vehicles-ai.js`).
 - [~] Uscita animata da un'auto sul fianco (su dalla portiera) o sul tetto (carponi); risalendo si raddrizza (`lib/boarding.js`, `lib/driving.js`).
 - [~] Nel traffico quasi solo le auto nuove (anche taxi): intatte e lontane sono disegnate a gruppi, semplificate con meshoptimizer (`lib/model-cars.js`, `vehicles-ai.js`, `vendor/meshopt_simplifier.js`). Restano vecchi furgoni, camion, consegne e le auto parcheggiate.
+- [~] Auto in sosta e create con Z: solo modelli nuovi (restano furgoni).
+- [ ] Veicoli (agente «veicoli»): 30 auto, 5-6 scooter, 4-5 moto, 5 bici diverse, 3 furgoni, 2 camion, cargo e monopattini; prima persona che si veda bene in ogni veicolo.
+- [ ] Animazioni di lotta realistiche, con combo e suoni (agente «lotta»).
 - [~] Guida in tre dimensioni: l'auto guidata è sempre un corpo rigido cannon-es con quattro sospensioni (rollio, beccheggio, salti, ribaltamento; `lib/rollover.js`, `lib/driving.js`, `vendor/cannon-es.js`). Se non piace: `git revert 1eb6381`.
 - [~] Dodici auto da modelli scaricati (Vinish, CC BY) nel menu Z, con ruote, luci, ammaccature (`lib/model-cars.js`, `models/cars/`). Mancano: portiere, vetri che si rompono, pezzi che si staccano, versione leggera per metterle nel traffico.
