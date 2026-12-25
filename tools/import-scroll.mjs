@@ -1,13 +1,13 @@
 // Brings the posts of an Instagram export into the game's «Scroll» app: data/scroll/feed.json and the media beside it.
 // The export is the one of "Esporta le tue informazioni": only Media, format JSON. Takes the ZIP or the folder it was
 // unpacked into. Replaces what is in data/scroll. Uses sips (macOS) to bring pictures down to 1080 px.
-// Usage: node tools/import-scroll.mjs <export.zip | folder> [how many posts, newest first: 100] [data dir]
+// Usage: node tools/import-scroll.mjs <export.zip | folder> [how many posts, newest first: all] [data dir]
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 
-const [, , src, many = '100', data = 'data'] = process.argv, VIDEO_MAX = 12e6;
+const [, , src, many = 'all', data = 'data'] = process.argv, VIDEO_MAX = 12e6;
 if (!src) { console.error('uso: node tools/import-scroll.mjs <export.zip | cartella> [quanti] [data]'); process.exit(1); }
 let root = path.resolve(src), tmp = null;
 if (fs.statSync(root).isFile()) { tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'scroll-')); execFileSync('unzip', ['-q', root, '-d', tmp]); root = tmp; }
@@ -30,7 +30,8 @@ const out = path.join(data, 'scroll'); fs.rmSync(out, { recursive: true, force: 
 const feed = [], skipped = [], seen = new Set();
 for (const p of posts) {
   if (feed.length >= +many) break;
-  const id = `p${feed.length}`, media = [];
+  // the name stays the same from one export to the next, so that what has been seen stays seen
+  const id = `p${p.date}${feed.some(q => q.date === p.date) ? '-' + feed.length : ''}`, media = [];
   for (const m of p.media) {
     const file = path.resolve(root, m.uri || ''), ext = path.extname(file).toLowerCase();
     // the list comes from outside: nothing outside the export is ever read
