@@ -454,6 +454,7 @@ export async function add(ctx) {
         if (crouched) crouched = false;                        // first stand up
         else { if (!ctx.driver && !ctx.carry?.noRun) vault = planClimb(ctx, x, z, yaw, lift); if (!vault) takeoff = lift, rise = 4.9 * (ctx.high?.jump ?? 1) * (ctx.carry?.jump ?? 1); } }
       if (e.code === 'KeyC' && afoot() && !acts.some(a => a.key === 'c')) { crouched = !crouched; return; }
+      if (e.code.startsWith('Shift') && crouched && afoot()) crouched = false;      // break into a run straight from a crouch
       if (ctx.carry?.key(e.code)) { e.preventDefault(); return; }      // something in one's hands, or looked at to be picked up
       if (!ctx.driver) { const hit = acts.find(a => String(a.key || 'e').toLowerCase() === e.code.replace(/^Key/, '').toLowerCase()); if (hit) { hit.run(); e.preventDefault(); return; } }
       if (e.code === 'KeyQ' && afoot()) { punch(); return; }
