@@ -1,0 +1,18 @@
+# Every new version that reaches main gets its tag and GitHub release, with the text of CHANGELOG.json.
+name: release
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(node -p "require('./CHANGELOG.json')[0].version")
+          node -p "require('./CHANGELOG.json')[0].changes.map(c => '- ' + c).join('\n')" > notes.md
+          gh release view "v$version" >/dev/null 2>&1 || gh release create "v$version" --target "$GITHUB_SHA" --title "Versione $version" --notes-file notes.md
