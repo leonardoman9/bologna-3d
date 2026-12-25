@@ -3,6 +3,7 @@ import { MeshBuilder } from '../lib/meshbuilder.js';
 import { facadeMaterial, pavingMaterial } from '../lib/facade.js';
 import { openable } from '../lib/openings.js';
 import { inPoly } from '../lib/geo.js';
+import { fallings } from '../lib/falling.js';
 import { heights, buildPortico } from '../lib/portico.js';
 import { trimBuilding, closed, boardMaterial, boards } from '../lib/portico-trim.js';
 const col = a => a.map(h => new THREE.Color(h));
@@ -65,7 +66,7 @@ export async function add(ctx) {
     if (c.state < 0) return; const G = new THREE.Group(); yield;
     if (B.idx.length) G.add(mesh(B, ctx.facade)); yield;
     if (floor.idx.length) { const m = mesh(floor, paving, false); m.renderOrder = -6; G.add(m); } const hang = (B.hang || []).map(q => Object.assign(q, { mesh: G.children[0] })); if (shops.length) { const m = new THREE.Mesh(boards(shops, anchors), boardMat); m.receiveShadow = true; G.add(m);
-      for (const s of shops) if (s.to > s.from) hang.push({ mesh: m, from: s.from, to: s.to, x: s.F.x(s.u, -.1), z: s.F.z(s.u, -.1), y: s.y, w: s.w, h: .42, d: .08, color: new THREE.Color(0x3a2a20), yaw: Math.atan2(-s.F.u[1], s.F.u[0]), nx: -s.F.v[0], nz: -s.F.v[1] }); }
+      for (const s of shops) if (s.to > s.from) hang.push({ kind: 'board', mesh: m, from: s.from, to: s.to, x: s.F.x(s.u, -.1), z: s.F.z(s.u, -.1), y: s.y, w: s.w, h: .42, d: .08, color: new THREE.Color(0x3a2a20), yaw: Math.atan2(-s.F.u[1], s.F.u[0]), nx: -s.F.v[0], nz: -s.F.v[1] }); }
     c.hang = hang;
     if (c.state < 0) return G.traverse(o => o.geometry?.dispose());
     c.fine = G; c.g.add(G); c.state = 2; c.parts = B.parts; c.mesh = B.idx.length ? G.children[0] : null; if (c.far) c.far.visible = false; if (c.d < 160) ctx.shadowsDirty = true;
@@ -74,6 +75,7 @@ export async function add(ctx) {
   }
   const NEAR = ctx.touch ? 70 : 150, jobs = []; let tick = 0;
   ctx.porticoCells = cells;
+  fallings(ctx);
   // balconies, awnings, pipes and boards near a blast come off the wall and fall into the street
   ctx.balconies = { hit(x, y, z, r = 4) {
     let n = 0;
@@ -81,9 +83,7 @@ export async function add(ctx) {
       if (q.gone || Math.hypot(q.x - x, q.z - z, (q.y - y) * .6) > r) continue; q.gone = true; n++;
       const a = q.mesh?.geometry.attributes.position; if (!a) continue;
       for (let i = q.from + 1; i < q.to; i++) a.array.copyWithin(i * 3, q.from * 3, q.from * 3 + 3); a.needsUpdate = true;
-      const parts = Math.max(1, Math.min(3, Math.round(Math.max(q.w, q.h) / .8))), tall = q.h > q.w;
-      for (let k = 0; k < parts; k++) { const t = (k + .5) / parts - .5, ox = tall ? 0 : Math.cos(q.yaw) * q.w * t, oz = tall ? 0 : -Math.sin(q.yaw) * q.w * t;
-        ctx.breach?.rubble?.add(q.x + ox, q.y + (tall ? q.h * t : 0), q.z + oz, q.yaw, tall ? q.w : q.w / parts, tall ? q.h / parts : q.h, q.d, 40, q.color, q.nx * (1 + Math.random() * 2), Math.random(), q.nz * (1 + Math.random() * 2), 'stone'); }
+      ctx.fittings?.drop(q);
     }
     return n;
   } };

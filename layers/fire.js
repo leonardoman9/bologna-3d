@@ -141,6 +141,7 @@ export async function add(ctx) {
     const high = Math.max(0, height - 2), k = d => clamp(1 - ((high ? Math.hypot(d, high) : d) - 1.6) / (RADIUS - 1.6), 0, 1), wave = d => d / 55;
     if (!near) return true;
     ctx.balconies?.hit(x, height, z, 4.5);      // what hangs on the walls comes down (layers/buildings.js)
+    ctx.lights?.blast?.(x, height, z, 6);
     // vehicles: shoved, dented, and the close ones catch
     ctx.movers.near(x, z, RADIUS + 3, around);
     for (const m of around.slice()) {
@@ -204,7 +205,7 @@ export async function add(ctx) {
           if (ctx.breakables?.hit(p, null, speed, dx / d, dz / d, p.x + dx / d * p.r, p.z + dz / d * p.r, momentum / speed)) stats[col ? 'columns' : 'trees']++;
           if (!col && kk > .5 && R() < kk * .9) later(.4 + R(), () => lightTree(p, 0, inc)); }, true);
         continue; }
-      const need = p.pole ? p.need : p.lamp !== undefined ? 4200 : p.stopHit?.need || p.wireHit?.need || p.signHit?.need || p.snap?.need || 0, momentum = 16000 * power * kk * kk;
+      const need = p.pole ? p.need : p.lamp !== undefined ? 4200 : p.stopHit?.need || p.wireHit?.need || p.signHit?.need || p.snap?.need || 0, momentum = (p.lamp !== undefined || p.pole || p.signHit ? 40000 : 16000) * power * kk * kk;
       if (need && momentum > need) later(wave(d), () => { if (p.off || !(p.r > 0) || blocked(x, z, p.x, p.z)) return; const speed = 4 + 7 * kk;
         bus.emit('crash', { x: p.x, z: p.z, nx: dx / d, nz: dz / d, speed, kind: 'post', wall: null, post: p, vehicle: null, mass: momentum / speed, need, taken: false }); p.r = Math.min(p.r, -99); stats.posts++; }, true);
     }

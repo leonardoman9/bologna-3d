@@ -34,7 +34,7 @@ export async function add(ctx) {
   const MAX = ctx.touch ? 256 : 1024, moving = new Splats(MAX), movingGlow = glowPoints(MAX, uniforms.uNight); scene.add(movingGlow.mesh);
 
   // ---- street lamps
-  let lamps = [], n = 0, still = null, glow = null, models = null; const cells = new Map(), hx = [], hy = [], hz = [], fallen = new Map(), fallers = new Fallers(ctx, 20);
+  let lamps = [], n = 0, still = null, glow = null, models = null; const cells = new Map(), hx = [], hy = [], hz = [], fallen = new Map(), gone = new Set(), fallers = new Fallers(ctx, 20);
   // On the Matteotti bridge the lamps stand between roadway and cycle path
   try { lamps = (await ctx.json('lamps')).lamps; n = lamps.length / STRIDE; for (let j = 0; j < lamps.length; j += STRIDE) { const [u, w] = local(lamps[j+1]/10, lamps[j+2]/10); if (u > 5 && u < 210 && w < -10 && w > -15) { const q = at(u, -10.58); lamps[j+1] = q[0]*10; lamps[j+2] = q[1]*10; } } } catch (e) { console.warn('street lamps', e.message); }
   if (n) {
@@ -63,7 +63,7 @@ export async function add(ctx) {
   function stand() {                             // posts and lanterns around the player
     const p = ctx.focus, high = ctx.mode === 'fly' && camera.position.y > 260, R = [90, 160, 260][ctx.quality] ?? 260; models.begin(); for (const q of fallen.values()) q.slot = -1;
     if (!high) for (let i = Math.floor((p.x-R)/CELL); i <= Math.floor((p.x+R)/CELL); i++) for (let j = Math.floor((p.z-R)/CELL); j <= Math.floor((p.z+R)/CELL); j++) { const q = cells.get(`${i},${j}`); if (!q) continue;
-      for (let s = q[0]; s < q[1]; s++) { const o = s*STRIDE, x = lamps[o+1]/10, z = lamps[o+2]/10; if ((x-p.x)**2 + (z-p.z)**2 >= R*R) continue; const q = fallen.get(s); if (q) q.slot = models.fall(lamps[o] & 7, q.rec, lamps[o+4]/10); else models.put(lamps[o] & 7, x, z, lamps[o+3]/64*Math.PI*2, lamps[o+4]/10, lamps[o+5]/10, lamps[o+6]/10, geo.roadFloor?.(x, z) || 0); } }
+      for (let s = q[0]; s < q[1]; s++) { if (gone.has(s)) continue; const o = s*STRIDE, x = lamps[o+1]/10, z = lamps[o+2]/10; if ((x-p.x)**2 + (z-p.z)**2 >= R*R) continue; const q = fallen.get(s); if (q) q.slot = models.fall(lamps[o] & 7, q.rec, lamps[o+4]/10); else models.put(lamps[o] & 7, x, z, lamps[o+3]/64*Math.PI*2, lamps[o+4]/10, lamps[o+5]/10, lamps[o+6]/10, geo.roadFloor?.(x, z) || 0); } }
     models.end();
   }
   ctx.bus.on('crash', e => {
@@ -77,6 +77,18 @@ export async function add(ctx) {
     ctx.bus.emit('propbreak',{x:post.x,z:post.z,type:'lamp',speed:e.speed});
   });
   ctx.lights.fallen=fallen;
+  // wall lanterns and hung lamps have no post to snap: a blast tears them off (types 1 and 2)
+  ctx.lights.blast = (bx, by, bz, r = 6) => {
+    let any = false; if (!still || !glow) return;
+    for (let i = Math.floor((bx-r)/CELL); i <= Math.floor((bx+r)/CELL); i++) for (let j = Math.floor((bz-r)/CELL); j <= Math.floor((bz+r)/CELL); j++) { const c = cells.get(`${i},${j}`); if (!c) continue;
+      for (let s = c[0]; s < c[1]; s++) { const o = s*STRIDE, t = lamps[o]&7; if ((t !== 1 && t !== 2) || gone.has(s)) continue;
+        const yaw = lamps[o+3]/64*Math.PI*2, arm = TYPE[t].arm, x = lamps[o+1]/10 - Math.sin(yaw)*arm, z = lamps[o+2]/10 - Math.cos(yaw)*arm, y = lamps[o+4]/10;
+        if (Math.hypot(x-bx, z-bz, (y-by)*.6) > r) continue; gone.add(s); any = true;
+        still.col.array.fill(0,s*4,s*4+3); still.upload(); const info = glow.mesh.geometry.getAttribute('info'); info.array.fill(0,s*4,s*4+3); info.needsUpdate = true;
+        ctx.fittings?.drop({ kind: 'lantern', x, y, z, w: .4, h: .5, d: .4, yaw, nx: -Math.sin(yaw), nz: -Math.cos(yaw), mass: 14 });
+      } }
+    if (any) { S = 0; farDone = false; mx = 1e9; ctx.shadowsDirty = true; stand(); ctx.audio?.play?.('snap', .9, { x: bx, z: bz }); }
+  };
   return dt => {
     if (fallers.live.length) { fallers.step(Math.min(dt, .05)); if (!fallers.live.length) ctx.shadowsDirty = true; }
     const night = uniforms.uNight.value, on = THREE.MathUtils.smoothstep(night, .3, .75), p = ctx.focus;
