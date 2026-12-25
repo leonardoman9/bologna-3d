@@ -353,7 +353,7 @@ Quando farlo: a nessun agente al lavoro sugli stessi file; un passo alla volta, 
 
 - [x] Spawner veicoli col tasto Z (`layers/spawner.js`, `main.js`, `layers/controls.js`).
 ### Difetti segnalati dall'utente il 25/12
-- [ ] Potatato: entrando non si vede un bancone, non si capisce il locale.
+- [~] Potatato: bancone di fronte all'ingresso con cassa, vetrina e scritta (layers/potatato.js).
 - [~] Furgoni: il portellone posteriore gira come una ruota.
 - [~] Ruote perse: moto e auto continuano come se niente fosse (devono tirare e andare male); le ruote per terra continuano a girare.
 - [ ] Paleotti: muro lato Piazza Verdi che sfarfalla; manca il pavimento del piano di sopra; da rifare da foto (ingresso con casotto di guardia, corte tipo chiostro, scala, aule studio al primo piano).
@@ -363,7 +363,7 @@ Quando farlo: a nessun agente al lavoro sugli stessi file; un passo alla volta, 
 - [~] Bici: nel suono si sente una persona che canta.
 - [~] Oggetti degli artisti in Piazza Verdi: ora fisici, si prendono e volano (layers/studentlife.js).
 - [~] Stazione: persone immobili e immortali.
-- [ ] La Torinese (Piazza Maggiore): sta in mezzo al passaggio dei mezzi pubblici.
+- [~] La Torinese: distesa arretrata verso il palazzo, via dalla linea A (lib/caffe-data.js).
 - [~] Minimappa: mostrare le icone dei luoghi (senza scritte).
 - [~] Sottopassi della stazione: con qualsiasi mezzo abbastanza stretto si scende e si risale (lib/binari-drive.js, layers/binari.js, lib/driving.js).
 - [~] Modernissimo: nessuno cammina più sul vuoto della scala (lib/pits.js, anche in stazione), i mezzi scendono, la gente dentro si muove ed è colpibile.
