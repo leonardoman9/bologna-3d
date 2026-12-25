@@ -61,9 +61,11 @@ export async function add(ctx) {
   // ---- taking the city geometry out, now and whenever a tile or a cell of porticoes is drawn again
   function cut(r) {
     let n = 0; const mid = (r.lo + r.hi) / 2, x = r.px(mid, 0), z = r.pz(mid, 0); let shown = false;
+    // the flat painting of a porticoed front, meant for far away and hidden up close: never to be taken for the wall itself
+    const painted = new Set(); for (const c of ctx.porticoCells || []) if (c.far) painted.add(c.far);
     for (const [k, e] of ctx.nearTiles || []) { if (!e.ready) continue; const [i, j] = k.split(',').map(Number); if (x < i * 500 - 120 || x > i * 500 + 620 || z < j * 500 - 120 || z > j * 500 + 620) continue;
       shown = true;
-      e.g.traverse(m => { if (!m.isMesh || r.seen.has(m)) return; const board = m.material === ctx.boardMaterial; if (m.material !== ctx.facade && !board) return; if (m.geometry.attributes.aAnchor) return; r.seen.add(m); n += r.cut(m, board); }); }
+      e.g.traverse(m => { if (!m.isMesh || painted.has(m) || r.seen.has(m)) return; const board = m.material === ctx.boardMaterial; if (m.material !== ctx.facade && !board) return; if (m.geometry.attributes.aAnchor) return; r.seen.add(m); n += r.cut(m, board); }); }
     for (const o of list) if (o !== r && o.building === r.building && o.nx * r.nx + o.nz * r.nz > .97 && Math.abs(r.w(o.x, o.z)) < .1) r.take(o);
     r.shown = shown; return n;
   }
