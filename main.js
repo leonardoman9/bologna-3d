@@ -40,7 +40,7 @@ async function start() {
 
   ctx = {
     THREE, scene, camera, renderer, json, touch, city, data: { land, roads, buildings: landmarks }, geo: new Geo(),
-    uniforms: { uNight: { value: 0 } },     // 0 = day, 1 = night; shared by the facade shader
+    uniforms: { uNight: { value: 0 }, uHour: { value: 9.5 } },     // 0 = day, 1 = night; shared by the facade shader
     detail: [],                              // layer builders that fill a 500 m tile with full detail
     far: [],                                 // layer builders for the simplified version of a tile
     focus: new THREE.Vector3(), mode: 'walk',
