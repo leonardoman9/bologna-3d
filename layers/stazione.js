@@ -244,6 +244,9 @@ export async function add(ctx) {
     if (R.id === 'edicola') { put(b - .8, (c + e)/2, -1, 0); put(a + 3, (c + e)/2 - 1.1, 0, 1); put(a + 10.2, (c + e)/2 + 1.1, 0, -1); }
     else { put(mu - 1.5, e - .6, 0, -1); put(mu + 1.6, e - 2.5, 0, 1); put(mu - .4, e - 2.5, .4, 1); put(a + 1.65, c + 2.6, 1, 0, true); put(a + 3.15, c + 2.6, -1, 0, true); put(b - 1.65, c + 6.2, -1, 0, true); } }
   for (const [u, d, du, dd] of [[-57, -34.6, 0, -1], [-55.6, -34.4, 0, -1], [-44, -32, 1, .3], [-43.1, -32.3, -1, -.2], [-51, -24, -1, 0], [-36, -31, 1, 0], [-60, -30, -1, 0]]) put(u, d, du, dd);
+  // the entrance hall: travellers under the boards, others in pairs or on the benches (the city's crowd never comes in)
+  for (const [du, d, lu, ld] of [[-7.6, 14.2, 0, 1], [-6.7, 14.6, .2, 1], [-2.4, 13.4, 0, 1], [1.9, 15.1, -.1, 1], [2.9, 14.7, 0, 1], [7.3, 13.8, 0, 1], [-11.5, 5.2, 1, .3], [-10.5, 5.5, -1, -.3], [4.6, 6.1, 0, -1], [11.8, 6.8, -1, .4], [-3.8, 4.3, .5, 1], [13.2, 12.6, -.6, 1]]) put(W/2 + du, d, lu, ld);
+  for (const [du, d, way] of [[-8.65, 10.725, 1], [-7.15, 10.725, 1], [7.9, 8.275, -1], [8.65, 10.725, 1]]) put(W/2 + du, d, 0, way, true);
   const crowd = figures(ctx, folk, base, at, 0);
   // seats for the walker (lib/sit.js): the two long benches of the hall on each side, the red seats of the waiting room
   { const S = sitting(ctx), venue = S.venue({ name: 'Bologna Centrale' }), all = [];
