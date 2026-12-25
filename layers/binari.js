@@ -49,7 +49,7 @@ export async function add(ctx) {
   solids(geo, at);
   geo.addSurface?.((x, z) => { const [u, d] = local(x, z); for (const p of PLATFORMS) if (u > p.u0 && u < p.u1 && Math.abs(d - p.c) < p.w / 2) return .3; return 0; });
 
-  const cars = drive(ctx, base); for (const [x, d] of cars.columns) P.block(x, d, .8, .8, K);
+  const cars = drive(ctx, base, mouths); for (const [x, d] of cars.columns) P.block(x, d, .8, .8, K);
   // the map's blocks give way to the trenches of the ramps too
   unbuild(geo, (x, z) => { const [u, d] = local(x, z), q = P.driveAt(u, d, 7); return !!q && q.s[5]; });
   const T = textures(), signs = new Signs(), zones = {};
@@ -178,12 +178,17 @@ export async function add(ctx) {
   }
 
   // getting out of a vehicle below the street
-  ctx.below = (x, z) => { const [a, b] = local(x, z), q = P.inKiss(a, b) ? null : P.driveAt(a, b, 2); enter(a, b, q ? P.rampY(q) : K); };
+  ctx.below = (x, z, yaw, v) => { const [a, b] = local(x, z); if (v?.stair) return void enter(a, b, v.uy); const q = P.inKiss(a, b) ? null : P.driveAt(a, b, 2); enter(a, b, q ? P.rampY(q) : K); };
 
   let lit = -1, shown = false;
   // vehicles and their riders are seen below the street too, and drawn after the hole in the paving is opened
   const show = () => { const f = ctx.traffic?.fleet; if (shown || !f) return; shown = true; for (const m of [...f.m.flat(), f.sh, f.beam, f.glow]) { m.layers.enable(UNDER); m.renderOrder = Math.max(m.renderOrder, 815); } ctx.riders?.group.traverse(o => { o.layers.enable(UNDER); if (o.isMesh) o.renderOrder = 815; }); };
   ctx.binari = { base, crowd: busy, enter, leave, at, local, figures: F, spots, stairs: STAIRS, get state() { return { inside, u, d, y, live }; }, jump: (a, b, c, yaw) => { if (inside) { u = a; d = b; y = c; return true; } const ok = enter(a, b, c); if (ok && yaw !== undefined) ctx.look?.(yaw, 0); return ok; }, yawFace };
+  // the modelled vehicles are drawn one by one (or in batches): those below the street have to be seen there too
+  let modelTick = 0;
+  const showModels = () => { const M = ctx.traffic?.fleet?.models; if (!M) return; const on = o => { o.layers.enable(UNDER); if (o.isMesh) o.renderOrder = Math.max(o.renderOrder, 815); };
+    for (const [v, q] of M.shown) if (v.deep || v === ctx.traffic.driving.v) { q.group.traverse(on); for (const l of q.loose) l.g.traverse(on); }
+    if (modelTick++ % 60 === 0) for (const b of Object.values(M.batches)) for (const m of [b, b.mesh]) if (m?.isMesh) on(m); };
   return dt => {
     const walking = ctx.mode === 'walk', pl = ctx.player, c = camera.position;
     if (inside && ctx.driver !== driver && ctx.driver?.kind !== 'seat') { inside = false; surface(); }      // sitting down in a train is still being there
@@ -199,7 +204,7 @@ export async function add(ctx) {
       if (q && q.s[5] && q.t > .004 && q.t < .09) { const hx = -Math.sin(pl.yaw) * .8, hz = -Math.cos(pl.yaw) * .8, n = P.driveAt(...local(pl.x + hx, pl.z + hz));
         if (n && n.t > q.t) { was = q.t; enter(a, b, P.rampY(q)); } }
     }
-    cars.update(); show();
+    cars.update(); show(); showModels();
     const [lu, ld] = local(c.x, c.z), ride = !['walk', 'seat'].includes(ctx.driver?.kind) && ctx.traffic?.driving.v?.deep, under = inside && walking || !!ride;
     if (ride) y = geo.vfloor(ctx.traffic.driving.v, pl.x, pl.z) + H(pl.x, pl.z) - base;
     // eye below the street: the city cannot be seen, draw only the station

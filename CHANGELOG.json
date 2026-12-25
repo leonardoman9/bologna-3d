@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.0.14",
+    "date": "2026-12-25",
+    "changes": [
+      "Stazione: con scooter, moto e anche auto si scende per le scale nei sottopassaggi e si risale."
+    ]
+  },
+  {
     "version": "0.0.13",
     "date": "2026-12-25",
     "changes": [
