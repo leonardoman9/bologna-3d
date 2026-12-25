@@ -1,4 +1,8 @@
 {
-  "features": [],
-  "fixes": []
+  "features": [
+    "Otto razze di cani animate, con passeggiata, corsa, seduta e abbaio, e guinzagli fisici con gravità e tensione."
+  ],
+  "fixes": [
+    "I guinzagli seguono il collo e la mano del padrone anche durante le cadute; i cani rispettano la distanza del guinzaglio."
+  ]
 }

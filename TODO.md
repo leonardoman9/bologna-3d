@@ -2,6 +2,10 @@
 
 Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/bologna-3d`), quelle `[~]` sono in stage e vanno testate/pubblicate.
 
+## Cani e guinzagli (branch feat/cani-guinzagli)
+
+- [~] Otto razze animate Vinish.Dev (CC BY 4.0), LOD con massimo 8 rig, guinzaglio fisico Verlet a 16 nodi. Verificati in Chrome headless a Piazza Maggiore e in scena isolata: otto razze, sei clip, caduta, riciclo, nessun errore nuovo, 58 FPS in Piazza Maggiore (1000×650). Da provare a mano: camminare accanto ai cani, correre, osservare il guinzaglio teso e morbido su pendenze e durante investimenti, prestazioni su telefono. Limiti: collisione del guinzaglio con terreno, fallback procedurale mentre si carica il GLB o si supera il budget. File: `lib/{people-dogs,leash,people-props}.js`, `layers/{people,controls}.js`, `models/dogs/`, `CREDITS.md`, `models/CREDITS.txt`.
+
 ## Correzioni del 25/12 (pomeriggio)
 - [x] **Muri trasparenti dopo un razzo** (via San Vitale): una tenda o un tubo colpito faceva cadere l'intero blocco di portici (`lib/falling.js`, `layers/signs.js`).
 - [x] **Arco del torresotto bazookato**: compare un muro bianco che si attraversa (`lib/breach-wall.js`).

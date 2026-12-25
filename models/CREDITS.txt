@@ -93,3 +93,16 @@ weapons/bazooka.glb: "Bazooka" by CreativeTrio, CC0 1.0 (public domain), from ht
 Dropkick animation (lib/dropkick-data.js): CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu), subject 90 trial 07, BVH conversion by B. Hahne; free to use; NSF EIA-0196217. Adapted: both legs kicking, body level (tools/bake-dropkick.mjs).
 Slide animation (lib/slide-data.js): Slide_Start, Slide_Loop, Slide_Exit from Quaternius, "Universal Animation Library 2" [Standard], CC0 1.0 (public domain), https://quaternius.itch.io/universal-animation-library-2
 Changed: reduced to the thirteen body points of the game with its own bone lengths (tools/bake-slide.mjs). The source GLB is not in the repository.
+
+
+Cani animati / Animated dogs (scala originale in metri, orientamento adattato, LOD a runtime):
+Fonte: https://vinish.dev/free-3d-models/dogs — https://creativecommons.org/licenses/by/4.0/
+
+- "Labrador Retriever" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0 — https://vinish-models.pages.dev/dogs/labrador-retriever.glb
+- "Golden Retriever" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0 — https://vinish-models.pages.dev/dogs/golden-retriever.glb
+- "German Shepherd" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0 — https://vinish-models.pages.dev/dogs/german-shepherd.glb
+- "Border Collie" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0 — https://vinish-models.pages.dev/dogs/border-collie.glb
+- "Beagle" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0 — https://vinish-models.pages.dev/dogs/beagle.glb
+- "Dachshund" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0 — https://vinish-models.pages.dev/dogs/dachshund.glb
+- "Corgi" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0 — https://vinish-models.pages.dev/dogs/corgi.glb
+- "French Bulldog" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0 — https://vinish-models.pages.dev/dogs/french-bulldog.glb

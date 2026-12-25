@@ -56,3 +56,16 @@ Five vans and three trucks by [Vinish.Dev](https://vinish.dev/free-3d-models/van
 ## cannon-es (vendor/cannon-es.js)
 
 [cannon-es](https://github.com/pmndrs/cannon-es) 0.20.0, MIT (vendor/cannon-es.LICENSE): rigid-body physics for the vehicles. Unmodified.
+
+
+Cani animati / Animated dogs (scala originale in metri, orientamento adattato, LOD a runtime):
+Fonte: https://vinish.dev/free-3d-models/dogs — https://creativecommons.org/licenses/by/4.0/
+
+- "Labrador Retriever" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0 — https://vinish-models.pages.dev/dogs/labrador-retriever.glb
+- "Golden Retriever" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0 — https://vinish-models.pages.dev/dogs/golden-retriever.glb
+- "German Shepherd" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0 — https://vinish-models.pages.dev/dogs/german-shepherd.glb
+- "Border Collie" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0 — https://vinish-models.pages.dev/dogs/border-collie.glb
+- "Beagle" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0 — https://vinish-models.pages.dev/dogs/beagle.glb
+- "Dachshund" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0 — https://vinish-models.pages.dev/dogs/dachshund.glb
+- "Corgi" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0 — https://vinish-models.pages.dev/dogs/corgi.glb
+- "French Bulldog" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0 — https://vinish-models.pages.dev/dogs/french-bulldog.glb
