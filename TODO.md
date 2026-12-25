@@ -435,4 +435,4 @@ Quando farlo: a nessun agente al lavoro sugli stessi file; un passo alla volta, 
 - [x] Paleotti: la panchina davanti al passaggio dell'ingresso va spostata.
 - [ ] **Prossimo giro:** animazioni di ballo per i passanti (per esempio a Scaravilli) e per il giocatore, con un menu di emote da cui sceglierle.
 - [x] Calcio guardando in basso: non si vedeva, le gambe restavano ferme.
-- [ ] **Prossimo giro:** app del telefono «Scroll», una lista di meme presi dalla pagina Instagram «italypilled» (è la pagina dell'utente). Da decidere come portare le immagini nel gioco: file salvati nel repo, non caricati da Instagram mentre si gioca.
+- [ ] **Prossimo giro:** app del telefono «Scroll», una lista di meme presi dalla pagina Instagram «italypilled» (è la pagina dell'utente). Deciso: niente API Meta; l'utente fornisce lo ZIP dell'esportazione di Instagram (contenuti/post, JSON) e le immagini vanno nel repo. Aggiornamenti: nuova esportazione o una cartella di immagini.
