@@ -337,6 +337,8 @@ Quando farlo: a nessun agente al lavoro sugli stessi file; un passo alla volta, 
 
 ## Pubblicazione online
 
+- [ ] **Versione per smartphone, sempre da browser**: rendere il gioco pienamente giocabile da smartphone/tablet direttamente dal browser, senza app né installazione (WebGL mobile): controlli touch completi (joystick sinistro, trascinamento per guardare, pulsanti azione/salto/corsa/E/G/Q, guida e freno), menu, telefono, mappa, inventario e foto adattivi e leggibili su schermi piccoli, orientamento portrait/landscape e schermo intero, niente effetti hover/pointer lock, audio sbloccato al primo tocco, qualità grafica/densità automatiche e modalità prestazioni per non scaldare troppo o consumare batteria, caricamento più leggero e progressivo dei dati/modelli/suoni, test reali su iOS Safari e Android Chrome (touch, FPS, memoria, rotazione, ritorno dalla sospensione), crediti e link condivisibili.
+
 - [~] **Sito online**: `grandtheftbolo.archleo.net` (GitHub Pages da `main`, `CNAME`, `.nojekyll`); in attesa del certificato HTTPS, poi “Enforce HTTPS”.
 
 ## Crediti e documentazione
@@ -442,7 +444,7 @@ Quando farlo: a nessun agente al lavoro sugli stessi file; un passo alla volta, 
 - [x] **App del telefono «Scroll»**, una lista di meme presi dalla pagina Instagram «italypilled» (è la pagina dell'utente). Deciso: niente API Meta; l'utente fornisce lo ZIP dell'esportazione di Instagram (contenuti/post, JSON) e i post vanno nel repo separato `italypilled-memes`; a ogni avvio il gioco ne pesca 100 diversi. Fatto e caricati 3.666 post; pubblicato. Like (salvati sul dispositivo) e tasto «manda» aggiunti.
 - [x] **Auto meno fragili contro pali e arredi** — tre volte più resistenti agli urti con pali, alberi, arredi e oggetti caduti (muri e altri veicoli come prima). File: `lib/vehicle-damage.js`, `lib/driving.js`, `lib/lying.js`. Con la scritta «Nessun post salvato» in Scroll.
 - [x] **Mirino e changelog** — niente mirino sui veicoli; se la versione è cambiata dall'ultima partita, il changelog si apre dopo il caricamento. File: `layers/controls.js`, `main.js`.
-- [ ] **Accovacciarsi e aggrapparsi** — `C` per accovacciarsi; saltando verso un ostacolo alto ci si aggrappa e lo si scavalca, con animazioni prese in rete (licenza libera).
+- [~] **Accovacciarsi e aggrapparsi** — `C` per accovacciarsi; saltando verso un ostacolo alto ci si aggrappa e lo si scavalca, con animazioni prese in rete (licenza libera). Fatto, da provare: `C` e scavalcamento di veicoli e arredi di altezza nota (`lib/parkour.js`), con movimento calcolato; mancano le animazioni motion capture e le mani che si aggrappano.
 - [ ] **Ombrelli** — non devono sparire quando si colpisce chi li tiene: cadono e restano oggetti fisici; cercare un modello 3D più bello.
 - [~] **Fluidità e figure sui mezzi appena caricato il gioco** — lavoro recuperato da una copia locale: meno invii ripetuti alla scheda grafica (`lib/gl-cache.js`), detriti, alberi e fiamme preparati in anticipo (`lib/prewarm.js`), figure sedute disponibili dal primo fotogramma (`lib/riders.js`). In `develop`, da provare.
 - [x] **«Scroll»: video automatici e meme salvati** — i video partono quando sono sullo schermo e si fermano quando li si scorre via (tolta la scritta sotto); tasto «Salva» sotto ogni meme e raccolta «Salvati» in alto a destra. File: `lib/phone-scroll.js`.
