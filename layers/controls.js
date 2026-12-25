@@ -381,6 +381,13 @@ export async function add(ctx) {
       }));
     } catch { box.textContent = 'Changelog non disponibile.'; }
   }
+  // After an update the changelog opens by itself once the city has loaded. Somebody who never played has nothing to catch up on.
+  const played = (() => { try { return Object.keys(localStorage).some(k => k.startsWith('bologna')); } catch { return false; } })();
+  ctx.loaded = () => changelog().then(l => {
+    const v = l[0].version, seen = localStorage.getItem('bologna-version'); localStorage.setItem('bologna-version', v);
+    if (seen === v || !seen && !played) return;
+    openMenu(); $menu('#menu-log-btn').click();
+  }).catch(() => {});
   // Which version and commit is being played, bottom right in the menu. GitHub Pages stamps every file with the time of its deployment:
   // the deployment of that moment names the commit. Served from this computer there is none.
   let versionAsked = false;
@@ -483,7 +490,10 @@ export async function add(ctx) {
     acts = Object.values(by).sort((a, b) => a.dist - b.dist); const el = $('#act'); el.hidden = !acts.length; if (acts.length) el.innerHTML = acts.map((a, i) => `<button data-i="${i}"><b>${String(a.key || 'E').toUpperCase()}</b> ${a.label}</button>`).join(''); };
   const nearPlane = n => { if (Math.abs(camera.near - n) > camera.near * .2) { camera.near = n; camera.updateProjectionMatrix(); } };
   const on = (...c) => c.some(k => keys.has(k)) ? 1 : 0; let bob = 0;
+  const dot = $('#dot');
   return dt => {
+    // no aiming dot aboard anything, driven or ridden
+    const noDot = !(ctx.mode === 'walk' && playing() && (!ctx.driver || ctx.driver.kind === 'walk' && !ctx.driver.seated)); if (dot.hidden !== noDot) dot.hidden = noDot;
     if (photo) { stepPhoto(); return; }
     if (menuOpen) { input.x = input.y = 0; input.run = input.brake = false; if (ctx.mode === 'fly') { map.push(0, 0); map.update(dt); } return; }   // the phone never pauses the game
     const sx = on('KeyD', 'ArrowRight') - on('KeyA', 'ArrowLeft') + joy.x, sz = on('KeyS', 'ArrowDown') - on('KeyW', 'ArrowUp') + joy.y;
