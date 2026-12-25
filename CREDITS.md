@@ -38,3 +38,7 @@ Twenty-one two-wheelers (scooters, mopeds, motorcycles, bicycles, cargo bikes, k
 ## meshoptimizer (vendor/meshopt_simplifier.js)
 
 [meshoptimizer](https://github.com/zeux/meshoptimizer) 0.22.0, MIT (vendor/meshoptimizer-LICENSE): simplifies the car models seen from afar.
+
+## cannon-es (vendor/cannon-es.js)
+
+[cannon-es](https://github.com/pmndrs/cannon-es) 0.20.0, MIT (vendor/cannon-es.LICENSE): rigid-body physics for the vehicles. Unmodified.
