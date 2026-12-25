@@ -1,4 +1,5 @@
 // A smartphone in the pocket (P): apps — Moviti for transport, RideBolo for bike sharing, photo mode and its gallery.
+import { notify } from '../lib/notify.js';
 import { musicUI } from '../lib/phone-music-ui.js';
 import { fitMap, mountPhoneMap } from '../lib/phone-map.js';
 import { listPhotos, deletePhoto } from '../lib/photo-store.js';
@@ -25,6 +26,7 @@ body.phone-open #quickhelp { opacity: 0; pointer-events: none; }
 .p-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px 6px; padding: 8px 2px; }
 .p-app { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 4px 0; min-width: 0; background: none; min-height: 0; border-radius: 16px; white-space: normal; color: #2b1d16; } .p-app:hover { background: #ffffff50; }
 .p-ic { width: min(78px, 100%); aspect-ratio: 1; border-radius: 22%; display: grid; place-items: center; font-size: clamp(26px, 7vw, 42px); line-height: 1; box-shadow: 0 6px 16px #2b1d1640; }
+.p-ic { position: relative; } .p-badge { position: absolute; top: -6px; right: -6px; min-width: 21px; height: 21px; padding: 0 5px; box-sizing: border-box; border-radius: 11px; background: #e5252f; color: #fff; border: 2px solid #f4efe6; font: 700 12px/17px system-ui, sans-serif; text-align: center; }
 .p-ic.events { background: linear-gradient(160deg, #ab68e6, #6639ae); color: #fff; } .p-ic.moviti { background: linear-gradient(160deg, #ffd24a, #f29a24); color: #3a2208; } .p-ic.ridebolo { background: linear-gradient(160deg, #ee3a52, #b7132b); color: #fff; } .p-ic.photo { background: linear-gradient(160deg, #8fc7ff, #3d78c9); color: #fff; } .p-ic.gallery { background: linear-gradient(160deg, #f7b267, #d96c3b); color: #fff; } .p-ic.contacts { background: linear-gradient(160deg, #9bd0a0, #3f8a60); color: #fff; } .p-ic.call { background: linear-gradient(160deg, #7fe0a8, #1f9d63); color: #fff; }
 .p-soon { padding: 34px 18px; text-align: center; color: #6b5748; } .p-soon b { display: block; font-size: 18px; color: #2b1d16; margin-bottom: 6px; }
 .p-gallery { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 8px 12px 14px; } .p-shot { border-radius: 11px; overflow: hidden; padding: 0; min-height: 0; background: #d9cdb9; aspect-ratio: 4 / 3; box-shadow: 0 2px 8px #2b1d1630; } .p-shot img { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -83,7 +85,7 @@ body.phone-open #quickhelp { opacity: 0; pointer-events: none; }
   function renderHome() {
     app.innerHTML = `<div class="p-home">
       <div class="p-grid">
-        <button class="p-app" data-app="parvenza"><span class="p-ic events">✦</span><b>Parvenza</b></button>
+        <button class="p-app" data-app="parvenza"><span class="p-ic events">✦${liveEvents().length ? `<i class="p-badge">${liveEvents().length}</i>` : ''}</span><b>Parvenza</b></button>
         <button class="p-app" data-app="music"><span class="p-ic photo">♫</span><b>Musica</b></button>
         <button class="p-app" data-app="moviti"><span class="p-ic moviti">🚌</span><b>Moviti</b></button>
         <button class="p-app" data-app="ridebolo"><span class="p-ic ridebolo">🚲</span><b>RideBolo</b></button>
@@ -96,15 +98,23 @@ body.phone-open #quickhelp { opacity: 0; pointer-events: none; }
     app.querySelectorAll('[data-app]').forEach(b => b.onclick = () => { if (b.dataset.app === 'photo') { closePhone(); ctx.photo?.open?.(); return; } view = b.dataset.app; if (view === 'gallery') { galleryList = null; gallerySel = null; } mvStop = null; mvLine = null; mvRoute = null; app.scrollTop = 0; render(); });
   }
 
-  // The event takes place on game time, even while the player is elsewhere.
-  const scaravilli = { x: 723, z: -361 };
-  const scaravilliOpen = () => { const h = ctx.time ?? 12; return h >= 23 || h < 5; };
+  // Events take place on game time, even while the player is elsewhere. A new one goes in this list and gets card, badge and notification.
+  const EVENTS = [{ id: 'scaravilli', name: 'Scaravilli di notte', where: 'Piazza Scaravilli', when: '23:00–05:00', what: 'DJ set, musica e bar nel cortile.', x: 723, z: -361, on: h => h >= 23 || h < 5 }];
+  const liveEvents = () => { const h = ctx.time ?? 12; return EVENTS.filter(e => e.on(h)); };
   function renderParvenza() {
-    const live = scaravilliOpen();
-    app.innerHTML = `<div class="p-head"><button class="p-back" data-act="home">‹</button><div><h2>Parvenza</h2><small>Eventi in città</small></div></div>${live ? `<div class="p-card"><span class="p-tag">In corso</span><h3>Scaravilli di notte</h3><p>Piazza Scaravilli · 23:00–05:00</p><p>DJ set, musica e bar nel cortile.</p><button class="p-big" data-event-nav ${ctx.nav?.setWaypoint ? '' : 'disabled'}>Portami lì</button>${ctx.nav?.setWaypoint ? '' : '<p>Navigatore non disponibile.</p>'}</div>` : '<div class="p-empty">Nessun evento in corso.</div>'}`;
+    const live = liveEvents(), can = !!ctx.nav?.setWaypoint;
+    const cards = live.map(e => `<div class="p-card"><span class="p-tag">In corso</span><h3>${esc(e.name)}</h3><p>${esc(e.where)} · ${e.when}</p><p>${esc(e.what)}</p><button class="p-big" data-event-nav="${e.id}" ${can ? '' : 'disabled'}>Portami lì</button>${can ? '' : '<p>Navigatore non disponibile.</p>'}</div>`).join('');
+    app.innerHTML = `<div class="p-head"><button class="p-back" data-act="home">‹</button><div><h2>Parvenza</h2><small>Eventi in città</small></div></div>${cards || '<div class="p-empty">Nessun evento in corso.</div>'}`;
     bind();
-    const nav = app.querySelector('[data-event-nav]');
-    if (nav) nav.onclick = () => { if (!ctx.nav?.setWaypoint) return; ctx.nav.setWaypoint(scaravilli.x, scaravilli.z); closePhone(); };
+    app.querySelectorAll('[data-event-nav]').forEach(b => b.onclick = () => { const e = EVENTS.find(q => q.id === b.dataset.eventNav); if (!e || !ctx.nav?.setWaypoint) return; ctx.nav.setWaypoint(e.x, e.z); closePhone(); });
+  }
+  // an event that has just begun: the phone says so, wherever one is
+  let going = new Set();
+  function watchEvents() {
+    const live = liveEvents(), ids = new Set(live.map(e => e.id)), changed = ids.size !== going.size || live.some(e => !going.has(e.id));
+    for (const e of live) if (!going.has(e.id)) notify({ app: 'Parvenza', icon: '✦', color: 'linear-gradient(160deg, #ab68e6, #6639ae)', title: e.name, text: `In corso a ${e.where} · ${e.when}`, onClick: () => { openPhone(); view = 'parvenza'; render(); } });
+    going = ids;
+    if (changed && open && (view === 'home' || view === 'parvenza')) render();
   }
 
   // ---- Moviti: stops, live times, lines and routes
@@ -324,11 +334,11 @@ body.phone-open #quickhelp { opacity: 0; pointer-events: none; }
     if (typing(e.target)) return;                       // letters typed in a field stay in the phone
     if (e.code === 'KeyP' && !e.repeat && !e.metaKey && !e.ctrlKey && !e.altKey) { e.preventDefault(); open ? closePhone() : openPhone(); }
   }, true);
-  let tick = 0, refreshT = 0, clockT = 0, eventLive = null;
+  let tick = 0, refreshT = 0, clockT = 0;
   // keep the view fresh while open (times, bikes, moving vehicles)
   setInterval(() => { if (open && !mapHandle?.busy && (view === 'moviti' || view === 'ridebolo')) { const sc = app.scrollTop; render(); app.scrollTop = sc; } }, 4500);
   ctx.phone = { open: openPhone, close: closePhone, openHome() { view = 'home'; render(); }, get isOpen() { return open; } };
   return dt => {
-    if ((clockT += dt) > .5) { clockT = 0; if (open) { setClock(); if (view === 'parvenza') { const live = scaravilliOpen(); if (live !== eventLive) { eventLive = live; render(); } } } }
+    if ((clockT += dt) > .5) { clockT = 0; if (open) setClock(); watchEvents(); }
   };
 }

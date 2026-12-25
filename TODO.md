@@ -428,3 +428,6 @@ Quando farlo: a nessun agente al lavoro sugli stessi file; un passo alla volta, 
 - [~] Braccia che spariscono: chiusi quattro casi trovati nel codice (pugni sotto la stazione e in Salaborsa, braccia nascoste senza sostituto, oggetto in braccio non lasciato, strati spenti per errori sparsi o rimasti visibili dopo la mappa). Causa del caso segnalato (braccia che si spostano o spariscono lontano da Piazza Maggiore): il materiale dei pugni in `lib/fp-fight.js` perdeva `NO_TERRAIN` e veniva alzato una seconda volta della quota del suolo. Corretto e provato a quota 0, -11 e -15 m; riprodotto e confermato dall'utente.
 - [~] Lanterne da parete sospese in Piazza Verdi: riappoggiate alla facciata (`tools/patch-lanterns.mjs`, `data/lamps.json`).
 - [~] Telefono mentre si picchia: tre mani. La mano del telefono (o del cibo/sigaretta) non sferra pugni; con tutte e due occupate resta il calcio (`lib/fp-fight.js`, `layers/controls.js`, `layers/firstperson.js`).
+- [~] Parvenza: numero di eventi sull'icona; notifica in basso a destra (stile GTA 6) quando compare un evento; quell'angolo è delle notifiche (eventi, messaggi...).
+- [~] Attribuzioni OpenStreetMap e DTM via dallo schermo di gioco: solo nei Crediti.
+- [~] Foto estesa: il personaggio tiene il telefono a braccio teso (autoscatto), si vede che sta facendo una foto.

@@ -72,7 +72,7 @@ La versione è di patch; `--minor` per una funzione grossa, `--major` per una sv
 - **Coordinate:** metri da Piazza Maggiore (44.4938, 11.3430); `x` est, `z` sud, `y` su; `yaw 0` guarda a nord.
 - **Firefox/Zen:** mai usare il pointer lock (blocca il mouse a livello di sistema); `Esc` deve sempre liberare il mouse/chiudere i pannelli.
 - **Test utente:** l'utente parla italiano, è sintetico e vuole implementazioni funzionanti, verificate e già sincronizzate su main; indica sempre cosa testare e dove (`http://127.0.0.1:8017/`, Cmd+Shift+R).
-- **Crediti obbligatori:** mantieni `© OpenStreetMap contributors` (ODbL) e i crediti DTM (CC BY 4.0) e `sounds/CREDITS.txt`.
+- **Crediti obbligatori:** mantieni `© OpenStreetMap contributors` (ODbL) e i crediti DTM (CC BY 4.0) nei Crediti del menu (non sullo schermo di gioco: l'angolo in basso a destra è delle notifiche, `lib/notify.js`) e `sounds/CREDITS.txt`.
 - **Prestazioni:** rispetta i budget in `CONTRACT.md` (instancing, geometrie unite, niente allocazioni per frame, nessun ridisegno ombre dell'intera città per frame).
 - **Rigenerazione dati:** segui `README.md` (build-city → build-props → build-transit → build-roadgraph → build-crowd → terrain → patch). Dopo ogni rebuild esegui le patch idempotenti (`patch-montagnola`, `patch-scaravilli`, `patch-cuore`, `patch-galliera`, `patch-portici`, `patch-vie`, `patch-lanterns`).
 
