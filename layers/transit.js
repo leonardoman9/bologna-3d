@@ -54,7 +54,7 @@ export async function add(ctx) {
     for (let i = 0; i < T.sec.length; i++) { const q = T.sec[i], e = v.sec[i]; if (q.hitch) { A.x = hx; A.z = hz; } else { r.point(v.s - q.p, A, e.i); e.i = A.i; } r.point(v.s - q.q, B, e.j); e.j = B.i;
       const L = Math.hypot(A.x - B.x, A.z - B.z) || 1, dx = (A.x - B.x) / L, dz = (A.z - B.z) / L, c = (q.a + q.b) / 2 - q.p; e.dx = dx; e.dz = dz; e.ax = A.x; e.az = A.z; e.x = A.x - dx*c; e.z = A.z - dz*c; e.yaw = Math.atan2(-dx, -dz);
       // off the rails: each section slews its own way, further the further back it is
-      if (v.off) { const o = v.off, k = o.p * o.p * (3 - 2 * o.p), lat = o.side * k * o.force * (1 + i * .5) * (i % 2 ? -.6 : 1);
+      if (v.off) { const o = v.off, k = o.p * o.p * (3 - 2 * o.p), lat = o.side * k * o.force * (1 + i * .25);      // every section away from the blow
         e.x -= dz * lat; e.z += dx * lat; e.yaw += o.side * k * o.force * (i % 2 ? -.13 : .16); e.dx = -Math.sin(e.yaw); e.dz = -Math.cos(e.yaw); e.ax = e.x + e.dx*c; e.az = e.z + e.dz*c; }
       if (T.joints && T.joints[i] !== undefined) { const j = T.joints[i] - q.p; hx = A.x - dx*j; hz = A.z - dz*j; } 
       const m = e.m; m.x = e.x; m.z = e.z; m.yaw = e.yaw; m.vx = dx * v.v; m.vz = dz * v.v; if (m._k !== undefined) ctx.movers?.update(m); }
@@ -62,7 +62,8 @@ export async function add(ctx) {
   // a hard enough blow or a blast near it throws a tram off its rails, and there it stays
   function derail(v, x, z, force = 1.2) {
     if (!v?.r?.type.tram || v.off || v === manual.v) return false;
-    const e = v.sec[0], side = (x - e.x) * -e.dz + (z - e.z) * e.dx > 0 ? -1 : 1;
+    let e = v.sec[0]; for (const q of v.sec) if (Math.hypot(q.x - x, q.z - z) < Math.hypot(e.x - x, e.z - z)) e = q;      // the wagon that was struck
+    const side = (x - e.x) * -e.dz + (z - e.z) * e.dx > 0 ? -1 : 1;
     v.off = { p: 0, side, force: clamp(force, .7, 1.8) }; v.dead = true; v.v = Math.max(v.v, 1.5);
     ctx.audio?.play?.('rubble', 1, { x: e.x, z: e.z }); return true;
   }
