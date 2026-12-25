@@ -159,6 +159,17 @@ export async function add(ctx) {
       if (kk > .42) fireCar(o, (player ? 4 : 1.2) + R() * 2 + d * .2, chain, inc);
       else if (o.fire !== undefined && o.incident === undefined) { o.chain = chain; o.incident = inc; }
     }
+    // whatever lies about (rubble, broken bits, knocked over things) jumps and tumbles
+    const fling = (at, m) => { const dx = at[0] - x, dz = at[2] - z, d = Math.hypot(dx, dz) || 1, s = (6 + 9 * power) * clamp(1 - d / 7, .15, 1) / (1 + m / 60); return { x: dx / d * s + (R() - .5) * 2, y: s * (.45 + R() * .5), z: dz / d * s + (R() - .5) * 2 }; };
+    const spin = () => ({ x: (R() - .5) * 14, y: (R() - .5) * 10, z: (R() - .5) * 14 });
+    if (height < 3) for (const t of [...(ctx.loose?.near(x, z, 6) || [])]) {
+      const b = t.on === undefined ? ctx.loose.wake(t) : t; if (!b?.on || !b.rb || b.carried) continue; const v = fling([b.px, b.py, b.pz], b.mass || 1);
+      b.rb.setLinvel(v, true); b.rb.setAngvel(spin(), true); b.vx = v.x; b.vy = v.y; b.vz = v.z; b.cap = Math.hypot(v.x, v.y, v.z) + 4; b.calm = 0; b.young = 0; b.age = 0;
+    }
+    for (const q of ctx.indoorProps?.live || []) {
+      if (!q.rb || q.opt.fixed || q.carried || Math.hypot(q.at.x - x, q.at.z - z) > 5) continue; const v = fling([q.at.x, q.at.y, q.at.z], q.mass || 10);
+      q.rb.wakeUp?.(); q.rb.setLinvel(v, true); q.rb.setAngvel(spin(), true); ctx.indoorProps.displaced?.(q);
+    }
     // people: thrown down near, running further off
     const folk = ctx.people?.list;
     if (folk) for (const p of folk) { const dx = p.x - x, dz = p.z - z; if (Math.abs(dx) > RADIUS || Math.abs(dz) > RADIUS) continue; const d = Math.hypot(dx, dz) || 1, kk = clamp(1 - (Math.hypot(d, high) - 2) / (RADIUS - 2), 0, 1); if (kk < .12 || p.hidden || isProtected(p.x, p.z) || blocked(x, z, p.x, p.z)) continue;

@@ -322,6 +322,7 @@ body.phone-open #quickhelp { opacity: 0; pointer-events: none; }
   btn.addEventListener('click', () => open ? closePhone() : openPhone());
   const typing = t => !!t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable);
   addEventListener('keydown', e => {
+    if (document.querySelector('.p-full')) return;      // a post over the whole screen has the keys (lib/phone-scroll.js)
     if (e.code === 'Escape' && open) { e.preventDefault(); e.stopPropagation(); closePhone(); return; }
     if (open && !e.ctrlKey && !e.altKey && !e.metaKey && (/^Arrow(Up|Down|Left|Right)$/.test(e.code) || e.code === 'Enter')) {
       e.stopPropagation();

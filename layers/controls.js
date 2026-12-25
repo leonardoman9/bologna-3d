@@ -452,7 +452,7 @@ export async function add(ctx) {
     if (!e.repeat) { if (e.code === 'KeyK') { togglePhoto(); return; } if (e.code === 'KeyM') { toggleMap(); return; }
       if (e.code === 'Space' && ctx.mode === 'walk' && (phoneLook || e.target.tagName !== 'BUTTON') && (lift === 0 || perched && !rise) && !ctx.driver?.seated && !vault) {
         if (crouched) crouched = false;                        // first stand up
-        else { if (!ctx.driver && !ctx.carry?.noRun) vault = planClimb(ctx, x, z, yaw, lift); if (!vault) rise = 4.9 * (ctx.high?.jump ?? 1) * (ctx.carry?.jump ?? 1); } }
+        else { if (!ctx.driver && !ctx.carry?.noRun) vault = planClimb(ctx, x, z, yaw, lift); if (!vault) takeoff = lift, rise = 4.9 * (ctx.high?.jump ?? 1) * (ctx.carry?.jump ?? 1); } }
       if (e.code === 'KeyC' && afoot() && !acts.some(a => a.key === 'c')) { crouched = !crouched; return; }
       if (ctx.carry?.key(e.code)) { e.preventDefault(); return; }      // something in one's hands, or looked at to be picked up
       if (!ctx.driver) { const hit = acts.find(a => String(a.key || 'e').toLowerCase() === e.code.replace(/^Key/, '').toLowerCase()); if (hit) { hit.run(); e.preventDefault(); return; } }
@@ -496,7 +496,7 @@ export async function add(ctx) {
   const nearPlane = n => { if (Math.abs(camera.near - n) > camera.near * .2) { camera.near = n; camera.updateProjectionMatrix(); } };
   const on = (...c) => c.some(k => keys.has(k)) ? 1 : 0; let bob = 0;
   const dot = $('#dot');
-  let crouched = false, duck = 0, vault = null, perched = false;      // perched: standing on top of something
+  let crouched = false, duck = 0, vault = null, perched = false, takeoff = 0;      // takeoff: the height the jump left from      // perched: standing on top of something
   return dt => {
     // no aiming dot aboard anything, driven or ridden
     const noDot = !(ctx.mode === 'walk' && playing() && (!ctx.driver || ctx.driver.kind === 'walk' && !ctx.driver.seated)); if (dot.hidden !== noDot) dot.hidden = noDot;
@@ -528,6 +528,8 @@ export async function add(ctx) {
         const under = surface(ctx, x, z, lift, [], .55), floor_ = under <= lift + .55 ? under : 0;
         lift += rise * dt; rise -= 12.5 * dt; if (lift <= floor_) { lift = floor_; rise = 0; } if (lift <= 0) { lift = rise = 0; perched = false; } }
       else if (rise || lift) { lift += rise * dt; rise -= 12.5 * dt; if (lift <= 0) lift = rise = 0; }
+      // jumped from further off: whatever one reaches while still in the air is caught hold of, within the same 3 m
+      if (!vault && rise && lift > 0 && !ctx.driver && !ctx.carry?.noRun) { const p = planClimb(ctx, x, z, yaw, lift); if (p && p.top - takeoff <= 3) { vault = p; rise = 0; } }
       const floor = geo.floor?.(x,z) ?? 0; P.x = x; P.z = z; P.yaw = yaw; P.floor = floor; P.lift = lift; P.perched = perched || !!vault; P.speed = dt ? Math.hypot(x - x0, z - z0) / dt : 0;
       camera.position.set(x, floor + EYE - duck + lift + (lift ? 0 : Math.sin(bob) * .025), z); camera.rotation.set(pitch - (vault ? Math.sin(Math.PI * vault.t) * .28 : 0), yaw, vault ? Math.sin(Math.PI * vault.t) * .06 : 0, 'YXZ'); fight.sway(camera); ctx.focus.set(x, 0, z); nearPlane(.2);
     } else {
