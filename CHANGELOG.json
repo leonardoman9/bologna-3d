@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.0.24",
+    "date": "2026-12-25",
+    "changes": [
+      "Le auto reggono tre volte di più gli urti contro pali, alberi e arredi per strada.",
+      "Scroll: «Nessun post salvato».",
+      "Niente più mirino quando si è su un veicolo.",
+      "Dopo un aggiornamento, all’apertura compare il changelog."
+    ]
+  },
+  {
     "version": "0.0.23",
     "date": "2026-12-25",
     "changes": [
