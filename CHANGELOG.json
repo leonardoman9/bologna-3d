@@ -1,5 +1,26 @@
 [
   {
+    "version": "0.1.1",
+    "date": "2026-12-25",
+    "features": [
+      "Correndo col bazooka lo porti di traverso davanti al petto, e torna in mira quando rallenti o spari",
+      "I vetri si rompono a pugni, anche nei locali chiusi: poi con Spazio scavalchi la vetrina rotta, per entrare e uscire, ma da chiuso non c’è nessuno a servirti",
+      "Con Spazio scavalchi muretti e recinzioni, come quella del piazzale dell’autostazione",
+      "Il navigatore a piedi mostra insieme il percorso a piedi (blu) e quello coi mezzi (arancione), coi tempi, affiancati dove fanno la stessa strada; in auto ti porta il più vicino possibile e poi ti guida a piedi",
+      "In bici il navigatore preferisce le piste ciclabili ed evita le strade trafficate",
+      "Le bici parcheggiate sono i nuovi modelli realistici, diversi fra loro, e si prendono tutte, anche quelle cadute",
+      "Con un segnalino, la mappa grande mostra distanze e tempi, calcolati sul passo di una persona (5 km/h)",
+      "Sulla mappa grande un secondo clic destro toglie il segnalino"
+    ],
+    "fixes": [
+      "I muri non diventano più trasparenti quando un razzo colpisce tende, tubi o insegne sotto i portici",
+      "Musica sul telefono: 4 brano precedente, 5 play/pausa, 6 successivo, - e + per il volume",
+      "Sparando a un arco (torresotto di San Vitale) non compare più un muro bianco nel passaggio",
+      "Attraverso porte chiuse e muri non ci si siede più e non si prendono più oggetti",
+      "Un semaforo abbattuto si spegne del tutto, anche dove due pali erano sovrapposti"
+    ]
+  },
+  {
     "version": "0.1.0",
     "date": "2026-12-25",
     "features": [
