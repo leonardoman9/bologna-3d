@@ -24,6 +24,8 @@ A layer is `layers/x.js` exporting `async add(ctx)`, returning an optional `upda
 
 **Budgets** at quality 2 on a MacBook (60 fps at 2880x1800 must hold; today the city alone uses about half the frame): each layer at most 1.5 ms CPU per frame, 60 draw calls (instancing, merged geometry), 250k triangles, no allocation per frame, no per-frame shadow redraws of the whole city (`renderer.shadowMap.autoUpdate` is false; moving things use blob shadows). Hitches over 25 ms are bugs. Quality 0 and 1 must scale counts down.
 
+**First use:** a mesh that only appears on an event (debris, flames, a broken thing) is made ready with `prewarm(ctx, object)` (lib/prewarm.js) a few seconds after loading: `renderer.compileAsync` alone does not build the GPU pipelines, so the first real draw would still stall. Shader errors are read only with `?debug` in the address.
+
 **Look:** warm, stylised, consistent with the existing shaders; no external assets, no libraries, no copyrighted logos; everything procedural. Plain ES modules, no bundling. Comments explain why, in English.
 
 # Everything is like the street (owner's rule)

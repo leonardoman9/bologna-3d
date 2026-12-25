@@ -4,6 +4,7 @@
 // flames at once, a budget of ignitions for each accident, every fire running out of fuel, rain putting it out sooner.
 // What burnt stays black. Nothing at all happens in the places of remembrance (lib/protected.js).
 import * as THREE from 'three';
+import { prewarm } from '../lib/prewarm.js';
 import { Particles, SMOKE, FLAME, SPARK } from '../lib/vehicle-fx.js';
 import { damageVehicle } from '../lib/vehicle-damage.js';
 import { isProtected } from '../lib/protected.js';
@@ -255,13 +256,9 @@ export async function add(ctx) {
   // shaders are made ready while nothing happens, one object every few frames, so that the first explosion does not stall one
   const cold = () => [marks, smudges, P.m, fx.p.m, rings[0].m, ...fx.loose.map(k => k.m)];
   let todo = null;
-  function ready(m) {
-    const was = m.visible; m.visible = true;      // compileAsync gathers what is visible; the programs are asked for at once
-    ctx.renderer.compileAsync?.(m, camera, scene)?.catch(() => {}); m.visible = was;
-  }
   let tick = 0, panicT = 0, frames = 0, drawn = [];
   return dt => {
-    const t0 = performance.now(); clock += dt; if (++frames === 150) todo = cold(); else if (todo?.length && frames % 8 === 0) ready(todo.pop());
+    const t0 = performance.now(); clock += dt; if (++frames === 150) todo = cold(); else if (todo?.length && frames % 8 === 0) prewarm(ctx, todo.pop());
     // the consequences of a blast, a few each frame
     if (tasks.length) { let n = 10, heavy = 1; for (let i = 0; i < tasks.length && n > 0; i++) { const t = tasks[i]; if (t.at > clock || t.heavy && !heavy) continue; if (t.heavy) heavy--; n--; tasks.splice(i--, 1); t.f(); } }
     // fires grow, burn and die

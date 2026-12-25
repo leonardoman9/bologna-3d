@@ -6,6 +6,7 @@
 // over it, loose things rest on it. Monuments, palaces, listed places and rooms of other layers are never marked.
 // Nothing runs and nothing is drawn until a wall is hit.
 import * as THREE from 'three';
+import { prewarm } from '../lib/prewarm.js';
 import { Pieces } from '../lib/debris-pieces.js';
 import { facadeMaterial } from '../lib/facade.js';
 import { inPoly } from '../lib/geo.js';
@@ -216,7 +217,7 @@ export async function add(ctx) {
     const g = new THREE.Group(), tri = attrs => { const geometry = new THREE.BufferGeometry(); for (const [n, s] of attrs) geometry.setAttribute(n, new THREE.Float32BufferAttribute(new Float32Array(s * 3), s)); return geometry; };
     const facade = [['position', 3], ['normal', 3], ['color', 3], ['aUv', 2], ['aInfo', 4], ['aGround', 1]];
     for (const [material, attrs] of [[materials.facade, facade], [materials.damaged, [...facade, ['aDm', 4], ['aQ', 2]]], [materials.inside, [['position', 3], ['normal', 3], ['color', 3], ['aQ', 3], ['aGround', 1]]]]) { const m = new THREE.Mesh(tri(attrs), material); m.receiveShadow = true; g.add(m); }
-    furniture(); scene.add(g); const compile = o => ctx.renderer.compileAsync?.(o, ctx.camera, scene) ?? Promise.resolve(); compile(rubble.mesh); compile(g).finally(() => { scene.remove(g); g.traverse(o => o.geometry?.dispose()); });
+    furniture(); prewarm(ctx, rubble.mesh); prewarm(ctx, g).finally(() => g.traverse(o => o.geometry?.dispose()));
   }
 
   // … and so is the code that reshapes a wall, run once on a wall that nobody sees
