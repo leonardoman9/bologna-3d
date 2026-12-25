@@ -361,7 +361,7 @@ Quando farlo: a nessun agente al lavoro sugli stessi file; un passo alla volta, 
 - [ ] Persone picchiate: cadono gli oggetti che hanno addosso o in mano e poi cercano di raccoglierli.
 - [~] Audio scooter: minimo e accelerazione ora diversi (lib/engine-two.js); il "taglio" non riprodotto, aggiunte protezioni.
 - [~] Bici: nel suono si sente una persona che canta.
-- [ ] Oggetti di musicisti e simili in Piazza Verdi indistruttibili.
+- [~] Oggetti degli artisti in Piazza Verdi: ora fisici, si prendono e volano (layers/studentlife.js).
 - [~] Stazione: persone immobili e immortali.
 - [ ] La Torinese (Piazza Maggiore): sta in mezzo al passaggio dei mezzi pubblici.
 - [~] Minimappa: mostrare le icone dei luoghi (senza scritte).
