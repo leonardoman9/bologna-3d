@@ -129,14 +129,8 @@ export async function add(ctx) {
   const { geo, scene, movers, bus } = ctx;
   const rnd = rng(0xB016B0A);
 
-  // ---- load the chosen model once, locally; if it is missing the layer still runs with silhouettes only
-  let gltf = null, copyright = '';
-  try {
-    gltf = await new GLTFLoader().loadAsync(new URL('../models/pigeon.glb', import.meta.url).href);
-    copyright = gltf?.asset?.copyright || gltf?.parser?.json?.asset?.copyright || '"Pigeon" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0';
-  } catch (e) {
-    console.warn('pigeons: model not available, silhouettes only:', e?.message || e);
-  }
+  // The detailed model loads in the background; silhouettes are ready immediately.
+  let copyright = '';
 
   // ---- silhouettes and feathers
   const silMat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
@@ -157,9 +151,12 @@ export async function add(ctx) {
   for (let i = 0; i < FEATHERS; i++) { fMesh.setMatrixAt(i, new THREE.Matrix4().makeScale(0, 0, 0)); }
   let featherCursor = 0;
 
-  // ---- rigged clones (one AnimationMixer and one set of actions each; clips and geometry are shared)
+  // Keep the holder registered with the live layer before its asynchronous model arrives.
+  const rigParent = new THREE.Group(); scene.add(rigParent);
   let slots = [];
-  if (gltf?.scene) {
+  new GLTFLoader().loadAsync(new URL('../models/pigeon.glb', import.meta.url).href).then(gltf => {
+    copyright = gltf?.asset?.copyright || gltf?.parser?.json?.asset?.copyright || '"Pigeon" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0';
+    if (!gltf?.scene) return;
     try {
       for (let i = 0; i < MAX_SLOTS; i++) {
         const root = cloneSkeleton(gltf.scene);
@@ -167,15 +164,15 @@ export async function add(ctx) {
         const mixer = new THREE.AnimationMixer(root), actions = {};
         for (const clip of gltf.animations) actions[clip.name] = mixer.clipAction(clip);
         root.visible = false;
-        scene.add(root);
+        rigParent.add(root);
         slots.push({ root, mixer, actions, clip: null, birdId: -1, idx: i });
       }
     } catch (e) {
       console.warn('pigeons: model setup failed, silhouettes only:', e?.message || e);
-      for (const s of slots) scene.remove(s.root);
+      for (const s of slots) rigParent.remove(s.root);
       slots = [];
     }
-  }
+  }).catch(e => console.warn('pigeons: model not available, silhouettes only:', e?.message || e));
 
   // ---- simulation state
   const TMP = new THREE.Object3D(), TMPM = new THREE.Matrix4(), TMPC = new THREE.Color();

@@ -41,13 +41,15 @@ Il primo caricamento scarica i dati locali (`data/`); non serve alcuna connessio
 | Pugno e calcio | `Q` o clic (pulsante Punch su touch). Premuto di seguito fa la combinazione: diretto sinistro, diretto destro, gancio, montante, calcio. Guardando in basso si colpisce chi è a terra. Il suono cambia con ciò che si colpisce; i veicoli si ammaccano, vetri e fari si crepano e poi si rompono, moto e bici cadono, le auto suonano l’allarme o il conducente reagisce |
 | Interagire (negozi, portali, mezzi, oggetti) | `E` (o tap sul pulsante azione) |
 | Borsa / inventario | `I` |
-| Telefono (Moviti, RideBolo) | `P` |
+| Telefono (Moviti, RideBolo, Musica, Parvenza) | `P`; frecce e `Invio` per navigare tra app e controlli |
 | Mappa grande (volo) | `M` (o `F`); in volo un clic mostra “Walk here” |
 | Menu, impostazioni, “Vai a” | `Esc` |
 | Guidare mezzi | `W`/`S` acceleratore e freno, `Space` freno a mano, `A`/`D` sterzo, `V` vista, `R` ripara / rimetti l'asta del filobus, `E` sali / scendi / salta fuori |
 | Acrobazie | bici non elettrica e moto: tieni `Q` per impennare (in moto con `W`), `Space`/`S` rimettono giù la ruota; bici: `C` salta (tienuto un attimo, più in alto) |
 | Bici: sprint | colpi rapidi di `Shift` o `W` mentre si pedala |
 | Chiudere pannelli o menu | `Esc` |
+
+Con il telefono aperto le frecce e `Invio` navigano nel telefono; `W` `A` `S` `D` continuano a muovere il personaggio o il veicolo. L’app **Musica** importa file audio personali, conservati nel browser del dispositivo; può riprodurli in ordine casuale anche a telefono chiuso. Dal banner: `1` precedente, `2` pausa/riprendi, `3` successivo, `4`/`5` volume, `0` ferma e chiude. **Parvenza** mostra la festa di Piazza Scaravilli quando è in corso (23:00–05:00) e permette di impostare il navigatore.
 
 Nel menu (Esc → **Impostazioni**) si regolano ora del giorno, suono, qualità grafica, **densità di veicoli e persone** (Bassa / Media / Alta / Elevata) e si apre la mappa. Le scelte di qualità e densità sono salvate in `localStorage`.
 
