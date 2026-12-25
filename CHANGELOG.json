@@ -1,5 +1,22 @@
 [
   {
+    "version": "0.0.21",
+    "date": "2026-12-25",
+    "changes": [
+      "Telefono: nuova schermata con quattro app per riga, si naviga con frecce e Invio.",
+      "Musica sul telefono: importa i tuoi brani, ascoltali in ordine casuale e controllali anche a telefono chiuso.",
+      "Parvenza: numero degli eventi sull'icona, notifica in basso a destra quando ne comincia uno e navigatore per andarci.",
+      "Foto estesa: il tuo personaggio guarda ciò che inquadri, col telefono in mano.",
+      "I pugni restano al loro posto in tutta la città, anche scendendo di quota.",
+      "Col telefono o il cibo in mano si picchia solo con la mano libera.",
+      "Guardando in basso le gambe sono intere e il calcio si vede; le braccia non restano più nascoste per errore.",
+      "Palazzo Paleotti: il piano di sopra ha il pavimento e l'ingresso è libero.",
+      "Piazza Verdi: le lanterne che galleggiavano in aria sono tornate sul muro.",
+      "Le scritte di OpenStreetMap e del terreno sono nei Crediti del menu.",
+      "La città non aspetta più il modello dei piccioni per caricarsi."
+    ]
+  },
+  {
     "version": "0.0.20",
     "date": "2026-12-25",
     "changes": [
