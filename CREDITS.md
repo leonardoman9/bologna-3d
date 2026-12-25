@@ -20,7 +20,7 @@
 - **Pugni** (`sounds/hit-*.mp3`: aria, corpo, mattoni/intonaco, pietra, legno, metallo, carrozzeria, vetro, plastica, albero, terra): registrazioni CC0 da freesound.org, tagliate e portate allo stesso volume; autori e link in `sounds/CREDITS.txt`.
 - **Lotta** (`sounds/hit-heavy-*`, `hit-kick-*`, `effort-m-*`, `breath-m-*`, `fall-*`): registrazioni CC0 da freesound.org; autori e link in `sounds/CREDITS.txt`.
 - **Movimenti di pugni e calcio** (`lib/fight-data.js`): CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu), soggetti 14 (boxe) e 135 (calcio frontale), conversione BVH di B. Hahne; uso libero; finanziamento NSF EIA-0196217. Ritagliati, resi relativi a collo/anca e ridotti a spalla, gomito, polso (anca, ginocchio, caviglia) con `tools/bake-fight.mjs`.
-- **Braccia e gamba in prima persona** nei colpi: tagliate dal personaggio Microsoft Rocketbox `Male_Adult_04` (MIT), mani chiuse a pugno via codice.
+- **Braccia e gamba in prima persona** nei colpi: tagliate dal personaggio Microsoft Rocketbox `Male_Adult_04` (MIT); i pugni sono chiusi con le ossa delle dita dell’avatar originale (`tools/bake-people.py --fists` → `models/people/Male_Adult_04-fists.glb`).
 - **Bici elettrica** (`sounds/ebike-motor.mp3`): “Cargo bike drive turn clean-constant” di Eelke, CC BY 4.0, https://freesound.org/s/523605/ (tagliata e amplificata). **Piccioni** (`sounds/pigeon-*.mp3`): CC0, freesound.org, autori in `sounds/CREDITS.txt`.
 - **Suoni CC BY** (da freesound.org; tagliati, portati in mono e livellati):
   - `sounds/busk-accordion-4.mp3`: “spring accordion_180312.wav” di miastodzwiekow, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), https://freesound.org/s/149254/
