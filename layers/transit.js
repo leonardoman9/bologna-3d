@@ -1,5 +1,7 @@
 // Buses and trams: timetable for the whole city, real simulation and drawing only near the viewer, rides for the player.
 import { tumble } from '../lib/rollover.js';
+import { damageVehicle } from '../lib/vehicle-damage.js';
+import { isProtected } from '../lib/protected.js';
 import * as THREE from 'three';
 import { saloonLining } from '../lib/fp-lining.js';
 import { BRAKE, Net, crowd, runs } from '../lib/transit-net.js';
@@ -86,6 +88,42 @@ export async function add(ctx) {
     return true;
   }
   const corners = (v, i, o) => { const dx = -Math.sin(o.yaw), dz = -Math.cos(o.yaw), h = lengthOf(v, i) / 2 - .2, w = v.r.type.w / 2; return [[1, 1], [1, -1], [-1, 1], [-1, -1]].some(([a, b]) => geo.inBuilding(o.x + dx * h * a - dz * w * b, o.z + dz * h * a + dx * w * b)); };
+  // A wagon off the rails is many tonnes going where it likes: it snaps the poles and trees in its way, throws cars and people,
+  // goes into house walls, and every such blow dents it.
+  const hitPosts = [], hitCars = [];
+  function crash(v, i, o, dt) {
+    const speed = Math.hypot(o.vx, o.vz) + Math.abs(o.w) * lengthOf(v, i) / 3; if (speed < 2) return;
+    const dx = -Math.sin(o.yaw), dz = -Math.cos(o.yaw), h = lengthOf(v, i) / 2, w = v.r.type.w / 2, mass = 14000, hurt = (x, z, hard) => { dentTransit(v, x, z, hard, .9 + Math.random() * .8); ctx.fx?.sparks?.(x, .7, z, o.vx / speed, o.vz / speed, 8, 4); };
+    const inside = (x, z, grow) => Math.abs((x - o.x) * dx + (z - o.z) * dz) < h + grow && Math.abs((x - o.x) * -dz + (z - o.z) * dx) < w + grow;
+    hitPosts.length = 0; for (const p of geo.posts.near(o.x, o.z, h + 2)) hitPosts.push(p);
+    for (const p of hitPosts) {
+      if (p.off || !(p.r > 0) || p.owner || !inside(p.x, p.z, p.r + .15) || isProtected(p.x, p.z, 1.5)) continue;
+      const ux = o.vx / speed, uz = o.vz / speed;
+      if (p.tree || p.col) { if (ctx.breakables?.hit(p, null, speed, ux, uz, p.x, p.z, mass)) { hurt(p.x, p.z, speed); o.vx *= .82; o.vz *= .82; } continue; }
+      const need = p.pole ? p.need : p.lamp !== undefined ? 4200 : p.stopHit?.need || p.wireHit?.need || p.signHit?.need || p.snap?.need || 0; if (!need || mass * speed < need) continue;
+      ctx.bus.emit('crash', { x: p.x, z: p.z, nx: ux, nz: uz, speed, kind: 'post', wall: null, post: p, vehicle: null, mass, need, taken: false }); p.r = Math.min(p.r, -99); hurt(p.x, p.z, speed * .7);
+    }
+    // cars, scooters, bikes
+    hitCars.length = 0; ctx.movers?.near(o.x, o.z, h + 3, hitCars);
+    for (const m of hitCars) {
+      if (m.hidden || !m.t || !inside(m.x, m.z, (m.hw || .8) * .8)) continue;
+      const mx = m.x - o.x, mz = m.z - o.z, d = Math.hypot(mx, mz) || 1, push = speed * 1.15;
+      if (m.wagonAt && clock - m.wagonAt < .6) continue; m.wagonAt = clock;
+      const X = o.vx * 1.15 + mx / d * push * .5, Z = o.vz * 1.15 + mz / d * push * .5; ctx.traffic?.knock?.(m, X, Z, (Math.random() - .5) * speed * .5); damageVehicle(m, speed * 1.4, m.x - mx / d, m.z - mz / d);
+      hurt((o.x + m.x) / 2, (o.z + m.z) / 2, speed); o.vx *= .9; o.vz *= .9; ctx.audio?.play?.('crash', Math.min(1, speed / 9), m);
+    }
+    // people, chairs, tables, bins at its front and sides
+    if ((v.rammed || 0) + .12 < clock) { v.rammed = clock; for (const k of [-1, 0, 1]) ctx.bus.emit('impact', { x: o.x + dx * h * k, z: o.z + dz * h * k, r: w + .6, vx: o.vx * 1.2, vz: o.vz * 1.2, mass, by: 'wagon' }); }
+  }
+  // into a house: the wall gives way where it is struck, and the wagon stops against it, dented
+  function intoWall(v, i, o) {
+    const speed = Math.hypot(o.vx, o.vz); if (speed < 2 || (v.walled || 0) + .5 > clock) return;
+    const h = lengthOf(v, i) / 2, ux = o.vx / speed, uz = o.vz / speed; let best = null, bd = h + 2.5;
+    for (const q of geo.walls.near(o.x + ux * h, o.z + uz * h, 3)) { if (q.off) continue; const ex = q.b[0] - q.a[0], ez = q.b[1] - q.a[1], L2 = ex * ex + ez * ez || 1, t = clamp(((o.x + ux * h - q.a[0]) * ex + (o.z + uz * h - q.a[1]) * ez) / L2, 0, 1), x = q.a[0] + ex * t, z = q.a[1] + ez * t, d = Math.hypot(x - o.x - ux * h, z - o.z - uz * h); if (d < bd) { bd = d; const L = Math.sqrt(L2); let nx = -ez / L, nz = ex / L; if (nx * ux + nz * uz > 0) { nx = -nx; nz = -nz; } best = { q, x, z, nx, nz }; } }
+    if (!best || isProtected(best.x, best.z, 2)) return; v.walled = clock;
+    ctx.bus.emit('crash', { x: best.x, z: best.z, nx: best.nx, nz: best.nz, speed: speed * 2.2, mass: 14000, kind: 'wall', wall: best.q, post: null, vehicle: null, taken: false });
+    dentTransit(v, best.x, best.z, speed * 1.4, 1.2); ctx.fx?.sparks?.(best.x, 1, best.z, best.nx, best.nz, 14, 5); ctx.audio?.play?.('rubble', Math.min(1, speed / 8), best);
+  }
   function simulate(v, dt) {
     const S = v.off, n = S.length, was = S.map(o => [o.x, o.z, o.yaw]);
     for (const o of S) { o.x += o.vx * dt; o.z += o.vz * dt; o.yaw += o.w * dt; }
@@ -100,7 +138,7 @@ export async function add(ctx) {
     }
     let fastest = 0;
     S.forEach((o, i) => {
-      if (corners(v, i, o)) { [o.x, o.z, o.yaw] = was[i]; o.vx *= -.2; o.vz *= -.2; o.w *= -.2; return; }      // a house stops it
+      if (corners(v, i, o)) { [o.x, o.z, o.yaw] = was[i]; intoWall(v, i, o); o.vx *= -.2; o.vz *= -.2; o.w *= -.2; return; }      // a house stops it
       o.vx = (o.x - was[i][0]) / dt; o.vz = (o.z - was[i][1]) / dt; o.w = wrap(o.yaw - was[i][2]) / dt;
       // steel on asphalt
       const s = Math.hypot(o.vx, o.vz), k = s > 0 ? Math.max(0, s - 6 * dt) / s : 0; o.vx *= k; o.vz *= k; o.w = Math.sign(o.w) * Math.max(0, Math.abs(o.w) - 1.6 * dt); fastest = Math.max(fastest, s * k);
@@ -108,7 +146,7 @@ export async function add(ctx) {
     v.v = fastest;
   }
   ctx.bus?.on('impact', e => {
-    const s = Math.hypot(e.vx || 0, e.vz || 0); if (s < 5 || e.by === 'explosion') return;
+    const s = Math.hypot(e.vx || 0, e.vz || 0); if (s < 5 || e.by === 'explosion' || e.by === 'wagon') return;
     for (const v of list) if (v.sec.some((q, i) => { const t = v.r.type.sec[i], dx = e.x - q.x, dz = e.z - q.z; return Math.abs(dx * q.dx + dz * q.dz) < (t.b - t.a) / 2 + 1.2 && Math.abs(-dx * q.dz + dz * q.dx) < v.r.type.w / 2 + 1.2; })) { if (!derail(v, e.x, e.z, e.vx / s, e.vz / s, s * (e.mass || 1300) / 6000)) alarm(v, e.x, e.z); }
   });
   // Manual driving of a bus or tram: T near a vehicle takes the wheel, E gets out. A bus left off its line stays parked where it was left.
