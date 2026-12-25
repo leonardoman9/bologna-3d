@@ -286,8 +286,12 @@ export async function add(ctx) {
     const bonus = ctx.blowBonus || 1, trip = move === 'lowkick' && (p.fleeT > 0 && p.fv > 2 || p.sp > 2.4 || R() < (bonus > 1 ? .3 : .1));
     dropBrolly(p, dx * 2, dz * 2); p.struck = true; p.daze = Math.max(0, (p.daze || 0) - (now - (p.blowAt ?? -99)) * .55); if (now - (p.blowAt ?? -99) > 6) p.need = p.age === 2 || p.hp < 35 ? 2.2 : 3.6 + R() * 1.2; p.blowAt = now;
     p.daze += mv.daze * bonus * (zone === 'head' ? 1.1 : zone === 'legs' ? .8 : 1);
+    // wound up all the way: they leave the ground, fly and come down flat
+    if ((ctx.blowPower || 1) >= 2.55 && p.age !== 0) {
+      p.daze = 0; knock(p, dx * 8.5, dz * 8.5, 0, { h: 1.15, spread: .8, base: .75, up: 4.2, max: 9.5 });
+      health.hurt(p, damage, dx, dz, y, 'fist'); p.lie = 3 + R() * 2 + (100 - p.hp) / 35; return; }
     if (p.daze >= p.need || p.hp <= damage * 1.3 || trip) {
-      p.daze = 0; const v = 1.3 + mv.push * .9;
+      p.daze = 0; const v = (1.3 + mv.push * .9) * (ctx.blowPower || 1);
       knock(p, dx * v, dz * v, 0, { h: y, spread: move === 'lowkick' ? .6 : zone === 'legs' ? .45 : .3, base: move === 'kick' || move === 'teep' ? .3 : move === 'lowkick' ? .35 : .08, up: move === 'uppercut' ? 1.3 : move === 'highkick' ? .55 : .3 });
       health.hurt(p, damage, dx, dz, y, 'fist'); p.lie = .6 + R() * .8 + (100 - p.hp) / 35; return; }
     health.hurt(p, damage, dx, dz, y, 'fist'); if (p.age === 0 || p.state === 'fall') return;
@@ -298,7 +302,7 @@ export async function add(ctx) {
       p.hipX = (OUTFITS[p.outfit].J || JOINTS[OUTFITS[p.outfit].sex]).hip * p.row[ROW.build];
     }
     p.fleeT = 0; p.path = null; p.angry = [ctx.player.x, ctx.player.z]; p.state = 'fist'; p.gest = 0; p.look = null; p.lookT = 0; p.jolt = 0; flag(p, PART.phone, 0); flag(p, PART.drink, 0);
-    reactions.hit(p, { zone, dx, dz, ox, oz, move, push: mv.push });
+    reactions.hit(p, { zone, dx, dz, ox, oz, move, push: mv.push * (ctx.blowPower || 1) });
     p.walkA = 0; p.sp = 0;
   }
   // somebody covering up after a blow (or back on their feet after one)

@@ -1,11 +1,22 @@
 {
   "features": [
+    "Sul telefono c’è la nuova app Radio con le radio di Bologna: Città Fujiko, San Luchino e Neu Radio",
+    "Con il veicolo quasi distrutto o senza una ruota, sopra il tachimetro compare «Premi R per riparare il veicolo»",
+    "La radio si ascolta anche in auto (N cambia stazione, tenuto premuto ferma il tempo e apre la ruota delle radio), e da fuori si sente ovattata quella delle auto che passano",
+    "Pugni e calci si caricano tenendo premuto: più li carichi, più sono potenti e ti fanno rinculare, e a piena carica chi prendi vola via",
+    "Una torre che cade su un’altra ci rimbalza contro, e la seconda si spezza e cade dalla stessa parte",
+    "Via delle Moline rifatta: pavimentazione vera, portico, facciate con le botteghe, il palazzo in mattoni all’angolo di via Oberdan e il fianco di Palazzo Bentivoglio",
+    "In via delle Moline si entra in Gelateria delle Mulinette, Bottega Molinella, Vetusta Orsa, Bounce Pub, Le Molinare, Le Stanzette e Teatro delle Macine, e si ordina dalla strada da Ramen Sciffu e Hostaria Va Pur Là",
+    "Esc mette il gioco in pausa: tutto si ferma, suoni compresi, finché non chiudi il menu",
+    "In via delle Moline: graffiti da writer su muri e serrande, più tavolini fuori e più gente la sera, e si entra anche da Bomboclat e al Lebanon Snack",
     "Otto razze di cani animate, con passeggiata, corsa, seduta e abbaio, e guinzagli fisici con gravità e tensione.",
     "Se il padrone muore o rimane a terra, il cane scappa trascinandosi dietro il guinzaglio libero.",
     "I cani si possono colpire, investire e far saltare: volano, cadono, si rialzano e scappano"
   ],
   "fixes": [
-    "I guinzagli seguono il collo e la mano del padrone anche durante le cadute; i cani rispettano la distanza del guinzaglio.",
+    "Nell’app Musica del telefono la freccia per tornare indietro funziona",
+    "La ruota di scorta del fuoristrada non gira più",
+    "Dalla cima della Torre degli Asinelli i razzi partono anche verso il basso, senza esplodere in mano",
     "Più cani a passeggio durante il giorno: corretta la probabilità di comparsa dei passanti con guinzaglio."
   ]
 }

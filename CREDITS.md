@@ -14,7 +14,7 @@
 ## Dati, terreno, librerie, suoni
 
 - **Dati della città**: © collaboratori di OpenStreetMap, licenza ODbL — https://www.openstreetmap.org/copyright
-- **Portici di Via Zamboni, San Vitale, Petroni e Pratello** (`tools/queries/portici-comune.json`): Comune di Bologna, Open Data, dataset “Origini di Bologna - portici”, CC BY 4.0 — https://opendata.comune.bologna.it/explore/dataset/origini-di-bologna-portici/ (ridotto alle quattro vie e convertito in metri di gioco).
+- **Portici di Via Zamboni, San Vitale, Petroni e Pratello** (`tools/queries/portici-comune.json`): Comune di Bologna, Open Data, dataset “Origini di Bologna - portici”, CC BY 4.0 — https://opendata.comune.bologna.it/explore/dataset/origini-di-bologna-portici/ (ridotto alle quattro vie e convertito in metri di gioco). Dallo stesso dataset il portico di Via delle Moline.
 - **Terreno**: DTM 5×5 LiDAR della Regione Emilia-Romagna, CC BY 4.0.
 - **Three.js** e esempi (`vendor/GLTFLoader.js`, `vendor/BufferGeometryUtils.js`, `vendor/SkeletonUtils.js`, `vendor/three.module.js`): MIT.
 - **Rapier 3D**: Apache 2.0, © Dimforge.
@@ -69,3 +69,19 @@ Fonte: https://vinish.dev/free-3d-models/dogs — https://creativecommons.org/li
 - "Dachshund" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0 — https://vinish-models.pages.dev/dogs/dachshund.glb
 - "Corgi" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0 — https://vinish-models.pages.dev/dogs/corgi.glb
 - "French Bulldog" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0 — https://vinish-models.pages.dev/dogs/french-bulldog.glb
+
+## Radio (telefono e veicoli)
+
+Stream ufficiali ascoltati in diretta dai server delle emittenti; nessun audio è copiato nel repository. Alle emittenti non è stato chiesto il permesso (scelta del proprietario): se una lo chiede, si toglie da `lib/radio-stations.js`.
+
+- [Radio Città Fujiko](https://www.radiocittafujiko.it/)
+- [Radio San Luchino](https://www.radiosanluchino.it/)
+- [Neu Radio](https://neuradio.it/)
+
+## Graffiti (textures/graffiti.webp)
+
+Ritagli da foto di Wikimedia Commons, scaricate il 25/12/2026. Modifiche: ritagliata la sola vernice (muro reso trasparente), luminosità e saturazione, usura, ridimensionati e riuniti in un'unica immagine.
+
+- [Bombs.jpg](https://commons.wikimedia.org/wiki/File:Bombs.jpg), Vitoria F Silva, CC0.
+- [Garage door graffiti-vandalism.jpg](https://commons.wikimedia.org/wiki/File:Garage_door_graffiti-vandalism.jpg), Francki, pubblico dominio.
+- [Graffiti BZ NORD.jpg](https://commons.wikimedia.org/wiki/File:Graffiti_BZ_NORD.jpg), Bartleby08, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).

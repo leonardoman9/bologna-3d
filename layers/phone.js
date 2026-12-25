@@ -29,6 +29,7 @@ body.phone-open #quickhelp { opacity: 0; pointer-events: none; }
 .p-ic { width: min(78px, 100%); aspect-ratio: 1; border-radius: 22%; display: grid; place-items: center; font-size: clamp(26px, 7vw, 42px); line-height: 1; box-shadow: 0 6px 16px #2b1d1640; }
 .p-ic { position: relative; } .p-badge { position: absolute; top: -6px; right: -6px; min-width: 21px; height: 21px; padding: 0 5px; box-sizing: border-box; border-radius: 11px; background: #e5252f; color: #fff; border: 2px solid #f4efe6; font: 700 12px/17px system-ui, sans-serif; text-align: center; }
 .p-ic.scroll { background: linear-gradient(160deg, #2b2b33, #0d0d11); color: #fff; }
+.p-ic.radio { background: linear-gradient(135deg, #3b1d6e, #d6317a); }
 .p-ic.events { background: linear-gradient(160deg, #ab68e6, #6639ae); color: #fff; } .p-ic.moviti { background: linear-gradient(160deg, #ffd24a, #f29a24); color: #3a2208; } .p-ic.ridebolo { background: linear-gradient(160deg, #ee3a52, #b7132b); color: #fff; } .p-ic.photo { background: linear-gradient(160deg, #8fc7ff, #3d78c9); color: #fff; } .p-ic.gallery { background: linear-gradient(160deg, #f7b267, #d96c3b); color: #fff; } .p-ic.contacts { background: linear-gradient(160deg, #9bd0a0, #3f8a60); color: #fff; } .p-ic.call { background: linear-gradient(160deg, #7fe0a8, #1f9d63); color: #fff; }
 .p-soon { padding: 34px 18px; text-align: center; color: #6b5748; } .p-soon b { display: block; font-size: 18px; color: #2b1d16; margin-bottom: 6px; }
 .p-gallery { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 8px 12px 14px; } .p-shot { border-radius: 11px; overflow: hidden; padding: 0; min-height: 0; background: #d9cdb9; aspect-ratio: 4 / 3; box-shadow: 0 2px 8px #2b1d1630; } .p-shot img { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -90,6 +91,7 @@ body.phone-open #quickhelp { opacity: 0; pointer-events: none; }
       <div class="p-grid">
         <button class="p-app" data-app="parvenza"><span class="p-ic events">✦${liveEvents().length ? `<i class="p-badge">${liveEvents().length}</i>` : ''}</span><b>Parvenza</b></button>
         <button class="p-app" data-app="music"><span class="p-ic photo">♫</span><b>Musica</b></button>
+        <button class="p-app" data-app="radio"><span class="p-ic radio">📻</span><b>Radio</b></button>
         <button class="p-app" data-app="moviti"><span class="p-ic moviti">🚌</span><b>Moviti</b></button>
         <button class="p-app" data-app="ridebolo"><span class="p-ic ridebolo">🚲</span><b>RideBolo</b></button>
         <button class="p-app" data-app="photo"><span class="p-ic photo">📷</span><b>Foto</b></button>
@@ -305,8 +307,8 @@ body.phone-open #quickhelp { opacity: 0; pointer-events: none; }
     const oldFocus = app.contains(document.activeElement) ? document.activeElement : null;
     const oldItems = oldFocus ? phoneItems() : []; const oldIndex = oldItems.indexOf(oldFocus); const oldView = focusedView;
     mapHandle = null;
-    if (view !== 'music') music.deactivate();
-    if (view === 'music') music.render(app); else if (view === 'home') renderHome(); else if (view === 'parvenza') renderParvenza(); else if (view === 'scroll') feed.render(app, bind, () => { if (open && view === 'scroll') render(); }); else if (view === 'moviti') renderMoviti(); else if (view === 'gallery') renderGallery(); else if (view === 'contatti') renderSoon('Contatti'); else if (view === 'telefono') renderSoon('Telefono'); else renderRidebolo();
+    if (view !== 'music' && view !== 'radio') music.deactivate();
+    if (view === 'music') { music.render(app); bind(); } else if (view === 'radio') { music.renderRadio(app); bind(); } else if (view === 'home') renderHome(); else if (view === 'parvenza') renderParvenza(); else if (view === 'scroll') feed.render(app, bind, () => { if (open && view === 'scroll') render(); }); else if (view === 'moviti') renderMoviti(); else if (view === 'gallery') renderGallery(); else if (view === 'contatti') renderSoon('Contatti'); else if (view === 'telefono') renderSoon('Telefono'); else renderRidebolo();
     if (open && keyboardPhone) { const items = phoneItems(); const index = oldView === view && oldIndex >= 0 ? Math.min(oldIndex, items.length - 1) : 0; if (items[index]) items[index].focus({ preventScroll: true }); focusedView = view; }
   }
   function openPhone() {
