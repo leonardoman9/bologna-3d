@@ -1,7 +1,7 @@
 // Brings the posts of an Instagram export to the game's «Scroll» app: feed.json and media/ in the repository of the memes.
 // Only the page's posts (posts_N.json) and reels are read: posts.json lists other things too.
 // The export is the one of "Esporta le tue informazioni": only Media, format JSON. Takes the ZIP or the folder it was
-// unpacked into. Replaces feed.json and media/ of the target folder (data/scroll here = a local trial). Uses sips (macOS) to bring pictures down to 1080 px
+// unpacked into. Replaces feed.json and media/ of the target folder (another folder for a trial). Uses sips (macOS) to bring pictures down to 1080 px
 // and ffmpeg to bring videos down to 480 px; a video still over 12 MB after that is left out.
 // Usage: node tools/import-scroll.mjs <export.zip | folder> [how many posts, newest first: all] [target: ../italypilled-memes]
 import fs from 'node:fs';
