@@ -17,7 +17,11 @@ Un pezzo staccato cade, rimbalza e resta a terra per un po'. Riparare l'auto rim
 - Portiere che si aprono salendo, scendendo e saltando fuori; sbattono negli urti.
 - Ruote che girano e sterzano; fari, stop e frecce che si accendono.
 - Visuale interna: occhi abbastanza alti da vedere cruscotto e strada, non solo il volante, sotto il tetto.
-  Controllarla per ogni modello nuovo.
+  Controllarla per ogni modello nuovo, con uno screenshot da fermo, in curva e di notte: parabrezza ampio, strada ben
+  visibile, cruscotto e volante in basso, niente schienali, tetto o figura del guidatore davanti agli occhi, interno
+  leggibile. I modelli scaricati usano il PROPRIO interno (mai sovrapporre l'abitacolo procedurale delle carrozzerie
+  vecchie): `prepare()` in `lib/model-cars.js` calcola gli occhi da volante e vetri (`spec.eye = [su, indietro]` li
+  corregge), alza il tetto disegnato solo per chi guida, schiarisce le finiture; `modelCockpit` aggiunge mani e strumenti.
 - Ogni modello esiste in più colori.
 - La stessa auto ha sempre lo stesso clacson.
 - Scendendo o venendo sbalzati dentro un edificio si resta dentro.
@@ -25,7 +29,13 @@ Un pezzo staccato cade, rimbalza e resta a terra per un po'. Riparare l'auto rim
 ## Modelli
 - Auto belle e divise in parti, senza marchi; solo licenze libere (CC0 / CC BY), crediti in `models/CREDITS.txt` e `CREDITS.md`.
 - Niente modelli costruiti a mano: Leonardo li rifiuta.
-- Alleggerire prima di aggiungerle; per il traffico servono versione leggera e instancing.
+- Alleggerire prima di aggiungerle con `tools/build-vehicles.mjs` (circa 0,5-1 MB a modello); per il traffico c'è la
+  copia leggera disegnata tutta insieme (BatchedMesh). Nodi riconosciuti: `Wheel_*`, `Steering_Wheel`, `Door_FL/FR/RL/RR`
+  o `Door_L/R`, `Bonnet`, `Boot`; dove mancano, portiere e cofani vengono ritagliati. Poi una riga in `MODELS`.
+- **Due ruote** (`two(...)` in `MODELS`, file in `models/bikes/`, rapporto `0.4,0.25`): nodi `Fork`/`Stem`/`Handlebar`
+  (sterzano sul loro asse, con la ruota figlia), `*Wheel*`, `Crank` con `Pedal_L/R`. La posa di chi guida viene dai
+  materiali `Saddle`/`Seat` (sella) e `Grip`/`Tape` (manopole) e dall'asse dei pedali; senza pedali la dà `foot`.
+  Controlla sempre di fianco e in prima persona che mani, sella e piedi tocchino il modello.
 - Il traffico non deve aspettare i caricamenti (precaricare).
 
 ## Dove

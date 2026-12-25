@@ -1,6 +1,7 @@
 Car models, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), by Vinish.Dev.
 Source: https://vinish.dev/free-3d-models/realistic-cars
-Changed: fewer triangles, textures replaced by flat colours (all but the number plate), materials made matte, dented in play.
+Changed: fewer triangles, textures replaced by flat colours (all but the number plate), materials made matte, dented in play;
+compressed by tools/build-vehicles.mjs (meshoptimizer), which also drops collision shells, effects and small hidden parts.
 
 cars/boxy-off-roader.glb: https://models.vinish.dev/realistic-cars/boxy-off-roader.glb
 cars/electric-fastback.glb: https://models.vinish.dev/realistic-cars/electric-fastback.glb
@@ -14,3 +15,57 @@ cars/muscle-coupe.glb: https://models.vinish.dev/realistic-cars/muscle-coupe.glb
 cars/rear-engine-sports-coupe.glb: https://models.vinish.dev/realistic-cars/rear-engine-sports-coupe.glb
 cars/retro-city-car.glb: https://models.vinish.dev/realistic-cars/retro-city-car.glb
 cars/sport-sedan.glb: https://models.vinish.dev/realistic-cars/sport-sedan.glb
+
+The "premium" collections of the same author, CC BY 4.0 (stated in each file and on each page, e.g.
+https://vinish.dev/free-3d-models/premium-open-cars):
+cars/police-pursuit-saloon.glb: https://vinish-characters.pages.dev/premium-work-vehicles/police-pursuit-saloon.glb
+cars/city-taxi.glb: https://vinish-characters.pages.dev/premium-work-vehicles/city-taxi.glb
+cars/camper-van.glb: https://vinish-characters.pages.dev/premium-work-vehicles/camper-van.glb
+cars/luxury-crew-cab-pickup.glb: https://vinish-characters.pages.dev/premium-vehicles/luxury-crew-cab-pickup.glb
+cars/desert-performance-pickup.glb: https://vinish-characters.pages.dev/premium-vehicles/desert-performance-pickup.glb
+cars/modern-luxury-convertible.glb: https://vinish-characters.pages.dev/premium-open-cars/modern-luxury-convertible.glb
+cars/sixties-gt-convertible.glb: https://vinish-characters.pages.dev/premium-open-cars/sixties-gt-convertible.glb
+cars/fifties-sports-roadster.glb: https://vinish-characters.pages.dev/premium-open-cars/fifties-sports-roadster.glb
+cars/grand-fin-convertible.glb: https://vinish-characters.pages.dev/premium-open-cars/grand-fin-convertible.glb
+cars/seventies-luxury-convertible.glb: https://vinish-characters.pages.dev/premium-open-cars/seventies-luxury-convertible.glb
+cars/electric-grand-roadster.glb: https://vinish-characters.pages.dev/premium-open-cars/electric-grand-roadster.glb
+cars/modern-sports-roadster.glb: https://vinish-characters.pages.dev/premium-open-cars/modern-sports-roadster.glb
+cars/steel-blue-fastback.glb: https://vinish-characters.pages.dev/premium-street-racing/steel-blue-fastback.glb
+cars/champagne-grand-coupe.glb: https://vinish-characters.pages.dev/premium-street-racing/champagne-grand-coupe.glb
+cars/forest-shooting-brake.glb: https://vinish-characters.pages.dev/premium-street-racing/forest-shooting-brake.glb
+cars/teal-street-tuner.glb: https://vinish-characters.pages.dev/premium-street-racing/teal-street-tuner.glb
+cars/white-folded-coupe.glb: https://vinish-characters.pages.dev/premium-street-racing/white-folded-coupe.glb
+cars/silver-electric-coupe.glb: https://vinish-characters.pages.dev/premium-street-racing/silver-electric-coupe.glb
+cars/scarlet-long-nose.glb: https://vinish-characters.pages.dev/premium-street-racing/scarlet-long-nose.glb
+cars/green-modern-classic.glb: https://vinish-characters.pages.dev/premium-modern-supercars/green-modern-classic.glb
+cars/orange-track-special.glb: https://vinish-characters.pages.dev/premium-modern-supercars/orange-track-special.glb
+cars/pearl-electric-supercar.glb: https://vinish-characters.pages.dev/premium-modern-supercars/pearl-electric-supercar.glb
+cars/scarlet-v8-spider.glb: https://vinish-characters.pages.dev/premium-supercar-roadsters/scarlet-v8-spider.glb
+cars/azure-v12-grand-spider.glb: https://vinish-characters.pages.dev/premium-supercar-roadsters/azure-v12-grand-spider.glb
+cars/bronze-grand-cabriolet.glb: https://vinish-characters.pages.dev/premium-supercar-roadsters/bronze-grand-cabriolet.glb
+
+Decoder: vendor/meshopt_decoder.module.js from meshoptimizer (MIT, vendor/meshoptimizer-LICENSE).
+
+Two wheels, by Vinish.Dev (https://vinish.dev/free-3d-models), CC BY 4.0 (also stated in each file's asset.copyright).
+Changed: simplified, textures flattened to their mean colour, compressed with tools/build-vehicles.mjs (ratio 0.4,0.25).
+bikes/adventure-motorcycle.glb: https://models.vinish.dev/motorcycles/adventure-motorcycle.glb
+bikes/cafe-racer.glb: https://models.vinish.dev/motorcycles/cafe-racer.glb
+bikes/cargo-bike.glb: https://vinish-models.pages.dev/bicycles/cargo-bike.glb
+bikes/city-bike.glb: https://vinish-models.pages.dev/bicycles/city-bike.glb
+bikes/city-scooter.glb: https://vinish-characters.pages.dev/premium-motorcycles/city-scooter.glb
+bikes/cruiser-bike.glb: https://vinish-models.pages.dev/bicycles/cruiser-bike.glb
+bikes/cruiser-motorcycle.glb: https://models.vinish.dev/motorcycles/cruiser-motorcycle.glb
+bikes/family-box-bike-with-canopy.glb: https://vinish-models.pages.dev/cargo-bikes-and-trikes/family-box-bike-with-canopy.glb
+bikes/fixie-bike.glb: https://vinish-models.pages.dev/bicycles/fixie-bike.glb
+bikes/food-delivery-scooter.glb: https://vinish-models.pages.dev/delivery-and-postal-vehicles/food-delivery-scooter.glb
+bikes/moped.glb: https://models.vinish.dev/motorcycles/moped.glb
+bikes/mountain-bike.glb: https://vinish-models.pages.dev/bicycles/mountain-bike.glb
+bikes/off-road-e-scooter.glb: https://vinish-models.pages.dev/e-bikes-and-electric-scooters/off-road-e-scooter.glb
+bikes/porteur-front-rack-bike.glb: https://vinish-models.pages.dev/cargo-bikes-and-trikes/porteur-front-rack-bike.glb
+bikes/postal-delivery-moped.glb: https://vinish-models.pages.dev/delivery-and-postal-vehicles/postal-delivery-moped.glb
+bikes/rental-e-scooter.glb: https://vinish-models.pages.dev/e-bikes-and-electric-scooters/rental-e-scooter.glb
+bikes/road-bike.glb: https://vinish-models.pages.dev/bicycles/road-bike.glb
+bikes/scooter.glb: https://models.vinish.dev/motorcycles/scooter.glb
+bikes/sport-motorcycle.glb: https://models.vinish.dev/motorcycles/sport-motorcycle.glb
+bikes/street-motorcycle.glb: https://models.vinish.dev/motorcycles/street-motorcycle.glb
+bikes/vintage-motorcycle.glb: https://models.vinish.dev/motorcycles/vintage-motorcycle.glb

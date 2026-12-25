@@ -31,7 +31,9 @@
 
 ## Car models (models/cars/)
 
-Twelve cars by [Vinish.Dev](https://vinish.dev/free-3d-models/realistic-cars), CC BY 4.0. Changes listed in models/CREDITS.txt.
+Thirty-seven cars by [Vinish.Dev](https://vinish.dev/free-3d-models/realistic-cars) (collections «realistic-cars» and «premium-*»), CC BY 4.0. Files and changes listed in models/CREDITS.txt.
+
+Twenty-one two-wheelers (scooters, mopeds, motorcycles, bicycles, cargo bikes, kick scooters) by [Vinish.Dev](https://vinish.dev/free-3d-models), CC BY 4.0. Files and changes listed in models/CREDITS.txt.
 
 ## meshoptimizer (vendor/meshopt_simplifier.js)
 

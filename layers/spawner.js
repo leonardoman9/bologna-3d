@@ -8,7 +8,7 @@ const EXTRA = 12;          // how many spawned vehicles are kept: the oldest goe
 export async function add(ctx) {
   const box = document.createElement('div'); box.id = 'spawner';
   box.style.cssText = 'position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:40;display:none;width:min(440px,92vw);max-height:82vh;overflow:auto;padding:14px;border-radius:14px;background:#fbf5eaf2;box-shadow:0 10px 40px #0006;font:14px system-ui,sans-serif;color:#2b1d16';
-  box.innerHTML = '<div style="display:flex;justify-content:space-between;margin-bottom:10px"><b>Crea un veicolo</b><span style="opacity:.6">Z chiude</span></div><div data-list style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px"></div><div data-note style="margin-top:8px;min-height:1.2em;opacity:.75"></div>';
+  box.innerHTML = '<div style="display:flex;justify-content:space-between;margin-bottom:10px"><b>Crea un veicolo</b><span style="opacity:.6">Z chiude</span></div><div data-list style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px"></div><div data-note style="margin-top:8px;min-height:1.2em;opacity:.75"></div>';
   document.body.appendChild(box);
   const list = box.querySelector('[data-list]'), note = box.querySelector('[data-note]'), made = [];
   let open = false;
@@ -28,7 +28,12 @@ export async function add(ctx) {
     return false;
   }
 
-  for (const [key, label, type, model] of [...Object.entries(MODELS).map(([k, m]) => [k, m.label, m.type, k]), ...TYPES.filter(t => !['mini', 'hatch', 'saloon', 'estate', 'suv', 'ferraresi'].includes(t.n)).map(t => [t.n, NAMES[t.n] || t.label, t.n])]) {      // the old car bodies are not offered any more
+  // by family, each under its heading
+  const GROUPS = [['Auto', m => !m.two], ['Scooter e motorini', m => m.type === 'scooter'], ['Moto', m => m.type === 'moto'], ['Bici', m => m.type === 'bike'], ['Cargo bike', m => m.type === 'cargo'], ['Monopattini', m => m.type === 'kick']];
+  const entries = GROUPS.flatMap(([title, of]) => [[title], ...Object.entries(MODELS).filter(([, m]) => of(m)).map(([k, m]) => [k, m.label, m.type, k])]);
+  const others = TYPES.filter(t => !['mini', 'hatch', 'saloon', 'estate', 'suv', 'ferraresi', 'scooter', 'moto', 'bike', 'cargo', 'kick'].includes(t.n)).map(t => [t.n, NAMES[t.n] || t.label, t.n]);      // the old bodies are not offered any more
+  for (const [key, label, type, model] of [...entries, ['Altri mezzi'], ...others]) {
+    if (!label) { const h = document.createElement('b'); h.textContent = key; h.style.cssText = 'grid-column:1/-1;margin-top:6px'; list.appendChild(h); continue; }
     const b = document.createElement('button'); b.textContent = label; b.dataset.type = key;
     b.style.cssText = 'padding:10px 6px;border:1px solid #c9b79a;border-radius:9px;background:#fff;cursor:pointer;font:inherit;color:inherit';
     b.addEventListener('click', e => { e.stopPropagation(); b.blur(); if (spawn(T[type], model)) toggle(false); else note.textContent = 'Qui non c’è spazio: spostati in un punto più largo.'; });
