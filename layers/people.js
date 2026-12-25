@@ -143,12 +143,17 @@ export async function add(ctx) {
   // Children are never hurt: whatever would knock them down, they jump clear of it.
   // what they were wearing or holding comes off them
   const spill = ctx.dropped = new Dropped(ctx);
+  // an umbrella is let go at the first blow, standing or not: it never just folds away
+  function dropBrolly(p, vx, vz) {
+    if (!p.brolly) return; const it = spill.drop('umbrella', p.x, 1.75 * p.scale, p.z, vx, vz, umbrellaColor(p.seed));
+    if (it) { (p.lost ||= []).push({ it, part: 0, brolly: true }); p.brolly = false; p.noBrolly = true; }
+  }
   function spillFrom(p, vx, vz) {
     if (p.held || p.script && !p.reactive) return;
     const out = (kind, part, high) => { const it = spill.drop(kind, p.x, high, p.z, vx, vz); if (!it) return; (p.lost ||= []).push({ it, part }); if (part) flag(p, part, 0); else p.prop = null; };
     for (const k of DROPPABLE) if (p.flags & (1 << (PART[k] - 1))) out(k, PART[k], k === 'cap' || k === 'sunhat' ? 1.65 * p.scale : 1);
     if (p.prop === 'trolley') { p.hadTrolley = true; out('trolley', 0, .5); }
-    if (p.brolly) { const it = spill.drop('umbrella', p.x, 1.75 * p.scale, p.z, vx, vz, umbrellaColor(p.seed)); if (it) { (p.lost ||= []).push({ it, part: 0, brolly: true }); p.brolly = false; p.noBrolly = true; } }
+    dropBrolly(p, vx, vz);
   }
   function giveBack(p, l) { spill.remove(l.it); if (l.part) flag(p, l.part, 1); else if (l.brolly) p.noBrolly = false; else p.prop = 'trolley'; p.lost.splice(p.lost.indexOf(l), 1); }
   // back for one's things: walk to each, bend down, take it up
@@ -247,7 +252,7 @@ export async function add(ctx) {
   // life left) and they go down, get up again after a while, and so on until there is nothing left of them.
   function blow(p, y, dx, dz, damage, how = { move: 'jab', mv: MOVES.jab, zone: 'head', ox: -dx * .12, oz: -dz * .12 }) {
     const { move, mv, zone, ox, oz } = how, now = health.clock;
-    p.struck = true; p.daze = Math.max(0, (p.daze || 0) - (now - (p.blowAt ?? -99)) * .55); if (now - (p.blowAt ?? -99) > 6) p.need = p.age === 2 || p.hp < 35 ? 2.2 : 3.6 + R() * 1.2; p.blowAt = now;
+    dropBrolly(p, dx * 2, dz * 2); p.struck = true; p.daze = Math.max(0, (p.daze || 0) - (now - (p.blowAt ?? -99)) * .55); if (now - (p.blowAt ?? -99) > 6) p.need = p.age === 2 || p.hp < 35 ? 2.2 : 3.6 + R() * 1.2; p.blowAt = now;
     p.daze += mv.daze * (zone === 'head' ? 1.1 : zone === 'legs' ? .8 : 1);
     if (p.daze >= p.need || p.hp <= damage * 1.3) {
       p.daze = 0; const v = 1.3 + mv.push * .9;

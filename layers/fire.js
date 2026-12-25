@@ -3,6 +3,7 @@
 // Fire then creeps over what can burn (trees, bushes, wooden and plastic things, other vehicles), within hard limits: so many
 // flames at once, a budget of ignitions for each accident, every fire running out of fuel, rain putting it out sooner.
 // What burnt stays black. Nothing at all happens in the places of remembrance (lib/protected.js).
+import { ON } from '../lib/vehicles.js';
 import * as THREE from 'three';
 import { prewarm } from '../lib/prewarm.js';
 import { Particles, SMOKE, FLAME, SPARK } from '../lib/vehicle-fx.js';
@@ -51,7 +52,7 @@ export async function add(ctx) {
   function decals(n, segments, flat) {
     const g = new THREE.PlaneGeometry(1, 1, segments, segments); if (flat) g.rotateX(-Math.PI / 2);
     const m = new THREE.MeshBasicMaterial({ color: '#070605', alphaMap: soot, transparent: true, opacity: .86, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
-    const mesh = new THREE.InstancedMesh(g, m, n); mesh.frustumCulled = false; mesh.count = 0; mesh.visible = false; mesh.renderOrder = flat ? -4 : 1; scene.add(mesh); mesh.userData.i = 0; return mesh;
+    const mesh = new THREE.InstancedMesh(g, m, n); mesh.frustumCulled = false; mesh.layers.enableAll(); mesh.count = 0; mesh.visible = false; mesh.renderOrder = flat ? -4 : 1; scene.add(mesh); mesh.userData.i = 0; return mesh;
   }
   const marks = decals(48, 8, true), smudges = decals(24, 4, false), dummy = new THREE.Object3D();
   function place(mesh, x, y, z, yaw, w, h, flat) {
@@ -148,6 +149,8 @@ export async function add(ctx) {
       if (o.slot) o = ctx.traffic?.wake(o); if (!o?.t || o.burnt) continue;
       const player = o === ctx.traffic?.driving?.v, push = kk * Math.min(7, 9000 / o.t.mass); o.vx += dx / d * push; o.vz += dz / d * push;
       if (!player) ctx.traffic.knock(o, o.vx, o.vz, (R() - .5) * 2.4 * kk);
+      // whoever rides a bicycle, a scooter or a motorbike is thrown off it
+      if (!player && o.t.two && kk > .1 && o.flags & ON.DRIVER && o.driver !== false) { o.driver = false; o.lost = true; o.flags &= ~ON.DRIVER; ctx.bus.emit('eject', { x: o.x, z: o.z, yaw: o.yaw, vx: dx / d * (5 + 8 * kk), vz: dz / d * (5 + 8 * kk) }); }
       const was = o.fire; damageVehicle(o, 4 + 10 * kk, m.x - dx / d * m.hw, m.z - dz / d * m.hw);
       // damage alone may light the engine (lib/vehicle-damage.js): the limits of the accident hold for that too
       if (was === undefined && o.fire !== undefined) { fx.quench(o); o.dmg = .92; if (fireCar(o, 3 + R() * 3, chain, inc)) continue; }

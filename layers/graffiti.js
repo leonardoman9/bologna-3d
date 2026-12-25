@@ -184,10 +184,22 @@ export async function add(ctx) {
   }
 
   let meshes = null, wait = 0;
+  // an explosion at (x, y above the ground, z) takes off whatever is painted or hung within r of it
+  function scrape(x, y, z, r) {
+    for (const m of meshes || []) {
+      const g = m.geometry, P = g.attributes.position, I = g.index.array; let cut = false;
+      for (let t = 0; t < I.length; t += 3) {
+        const a = I[t], b = I[t + 1], c = I[t + 2]; if (a === b && b === c) continue;
+        const cx = (P.getX(a) + P.getX(b) + P.getX(c)) / 3, cy = (P.getY(a) + P.getY(b) + P.getY(c)) / 3, cz = (P.getZ(a) + P.getZ(b) + P.getZ(c)) / 3;
+        if (Math.hypot(cx - x, cy - y, cz - z) < r) { I[t + 1] = I[t + 2] = a; cut = true; }
+      }
+      if (cut) g.index.needsUpdate = true;
+    }
+  }
   return dt => {
     const p = ctx.camera.position, d = Math.hypot(p.x - 595, p.z + 260);
     // built once the buildings round the square are standing, so that nothing ever hangs in empty air
-    if (!meshes) { if (d < 500 && (wait -= dt) <= 0) { wait = .25; meshes = build(); if (meshes) ctx.graffiti = { triangles: meshes.reduce((t, m) => t + m.geometry.index.count / 3, 0) }; } return; }
+    if (!meshes) { if (d < 500 && (wait -= dt) <= 0) { wait = .25; meshes = build(); if (meshes) ctx.graffiti = { scrape, triangles: meshes.reduce((t, m) => t + m.geometry.index.count / 3, 0) }; } return; }
     // beyond this the pieces are only a few pixels, lost in the haze
     const see = d < 450 && p.y < 250;
     for (const m of meshes) m.visible = see;

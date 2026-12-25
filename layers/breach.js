@@ -41,9 +41,9 @@ export async function add(ctx) {
     const [u, d] = station(x, z); return !(u > -60 && u < 98 && d > -24 && d < 24);
   }
   // shop rooms of other layers, and the writings of the university quarter
-  function taken(x, z, nx, nz) {
+  function taken(x, z, nx, nz, blast) {
     if (nearRoom(x, z, 1.5) || geo.walkIn.some(f => f(x - nx * 1.2, z - nz * 1.2))) return true;
-    for (const { a, b, depth = 0 } of Object.values(PAINTED)) { const dx = b[0] - a[0], dz = b[1] - a[1], k = clamp(((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz), 0, 1); if (Math.hypot(x - a[0] - k * dx, z - a[1] - k * dz) < depth + .8) return true; }
+    if (!blast) for (const { a, b, depth = 0 } of Object.values(PAINTED))      // a rocket takes the writings with the wall { const dx = b[0] - a[0], dz = b[1] - a[1], k = clamp(((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz), 0, 1); if (Math.hypot(x - a[0] - k * dx, z - a[1] - k * dz) < depth + .8) return true; }
     return false;
   }
   // The straight stretch of masonry the wall belongs to: footprints and collision walls are often cut into several pieces
@@ -157,20 +157,20 @@ export async function add(ctx) {
     if (!r) {
       if (p < SERIOUS || list.length >= (e.blast ? MAX * 2 : MAX) || !covers(w, e.blast)) return;
       const k = (e.x - w.a[0]) * ux + (e.z - w.a[1]) * uz, q = [w.a[0] + ux * k, w.a[1] + uz * k];
-      let [lo, hi] = stretch(w, ux, uz, q); if (hi - lo < 1.1 || taken(q[0], q[1], nx, nz)) return;                 // a pier or a sliver
+      let [lo, hi] = stretch(w, ux, uz, q); if (hi - lo < 1.1 || taken(q[0], q[1], nx, nz, e.blast)) return;                 // a pier or a sliver
       // along the facade as seen from the street: u grows with (nz, -nx)
       if (ux * nz - uz * nx < 0) [lo, hi] = [-hi, -lo];
       lo = Math.max(lo, -3.6); hi = Math.min(hi, 3.6);
       for (const o of list) { if (o.building !== w.building || o.nx * nx + o.nz * nz < .97 || Math.abs(o.w(q[0], q[1])) > .1) continue;      // beside an earlier breach, never over it
         const a = (o.px(o.lo, 0) - q[0]) * nz - (o.pz(o.lo, 0) - q[1]) * nx, b = (o.px(o.hi, 0) - q[0]) * nz - (o.pz(o.hi, 0) - q[1]) * nx; if (Math.min(a, b) >= 0) hi = Math.min(hi, Math.min(a, b)); else if (Math.max(a, b) <= 0) lo = Math.max(lo, Math.max(a, b)); }
-      const top = Math.min(7, w.building.h - .3); if (hi - lo < 1.1 || top < 2) return;
+      const top = Math.min(e.blast ? 24 : 7, w.building.h - .3);      // a rocket opens any floor if (hi - lo < 1.1 || top < 2) return;
       r = new Wall({ x: q[0], z: q[1], nx, nz, lo, hi, top, building: w.building, kind: w.kind }, materials);
       cut(r); if (!r.src.length) return;                                                                        // nothing drawn there to take out
       r.room = null; r.gaps = []; r.walls = []; r.at = -1; r.last = 0; r.groundAt = u => r.ground(u, height); r.height = height;
       collect(r); scene.add(r.group); list.push(r); r.build(true);
       const u0 = clamp(r.u(e.x, e.z), r.lo + .25, r.hi - .25);
       // the first blow is split in two frames: now the stretch is swapped (it looks just the same), next frame it is struck
-      const b = r.fresh = { x: e.x, z: e.z, up: e.up, speed: e.speed, mass: e.mass, vehicle: e.vehicle, p }; pending.push(() => { r.room = plan(r, u0) || false; if (r.room) { r.ceil = r.ground(u0, height) + r.room.H; open(r); } }, () => { r.fresh = null; strike(r, b, b.p); }); return;
+      const b = r.fresh = { x: e.x, z: e.z, up: e.up, speed: e.speed, mass: e.mass, vehicle: e.vehicle, blast: e.blast, p }; pending.push(() => { r.room = plan(r, u0) || false; if (r.room) { r.ceil = r.ground(u0, height) + r.room.H; open(r); } }, () => { r.fresh = null; strike(r, b, b.p); }); return;
     }
     if (r.fresh) { r.fresh.p = Math.max(r.fresh.p, p); return; }
     strike(r, e, p);
@@ -188,7 +188,7 @@ export async function add(ctx) {
     const m = r.room, had = r.holes, gapsBefore = JSON.stringify(r.gaps);
     const range = m ? [m.u0 + .2, m.u1 - .2] : [0, -1], ceiling = m ? r.ground(u, height) + m.H + .8 : 0;
     const lossBefore = r.loss.reduce((a, b) => a + Math.min(1, b), 0);
-    const out = r.blow(u, y, rx, ry, add, range, ceiling);
+    const out = r.blow(u, y, rx, ry, add, range, ceiling, e.blast);
     r.gaps = r.holes ? r.gapsOf(height) : [];
     if (r.holes && m && !m.mesh) open(r);
     for (const w of out.torn) if (w.severity > 1) {      // shards, stone and a shutter come down from upstairs
