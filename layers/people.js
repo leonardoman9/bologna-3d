@@ -10,6 +10,7 @@ import { PART } from '../lib/people-body.js';
 import { dress } from '../lib/people-look.js';
 import { Props } from '../lib/people-props.js';
 import { Dropped, DROPPABLE } from '../lib/dropped.js';
+import { umbrellaColor } from '../lib/umbrella-geo.js';
 import { Ragdolls } from '../lib/ragdoll.js';
 import * as standUp from '../lib/getup.js';
 import { HitReactions } from '../lib/hit-react.js';
@@ -57,7 +58,7 @@ export async function add(ctx) {
   function rise(p, dt) { const s = -Math.sin(p.yaw) * .2, c = -Math.cos(p.yaw) * .2, F = (x, z) => geo.floorFor ? geo.floorFor(p, x, z) : geo.floor(x, z), f = Math.max(F(p.x, p.z), F(p.x + s, p.z + c), F(p.x - s, p.z - c)); p.fl = p.fl === undefined || Math.abs(f - p.fl) > .9 ? f : p.fl + (f - p.fl) * Math.min(1, dt * 11); if (Math.abs(f - p.fl) < .002) p.fl = f; }
   const leaveSeat = p => { if (p.seat) { p.seat.sitters &= ~p.seatSide; p.seat = null; } };
   function drop(p) {
-    dolls?.stop(p); p.held = false; health.forget(p); for (const l of p.lost || []) if (l.part || l.it) l.it.age = Math.max(l.it.age, 1); p.lost = null;
+    dolls?.stop(p); p.held = false; health.forget(p); for (const l of p.lost || []) if (l.part || l.it) l.it.age = Math.max(l.it.age, 1); p.lost = null; p.noBrolly = false;
     if (!p.on) return; p.on = false; p.home = null; movers.remove(p); if (p.crowd) crowd--; free.push(p.id); const q = act.pop(); if (q !== p) { act[p.ai] = q; q.ai = p.ai; } leaveSeat(p); p.resolve?.(); p.resolve = null;
     let heir = null; for (const f of act) if (f.lead === p) { if (!heir) { heir = f; f.lead = null; if (f.state === 'follow') { f.link = p.link; f.prev = null; f.next = null; f.state = 'walk'; f.v0 = p.v0; } } else f.lead = heir; }
     if (p.group) { p.group.n--; if (p.group.talker === p) p.group.talker = null; }
@@ -147,8 +148,9 @@ export async function add(ctx) {
     const out = (kind, part, high) => { const it = spill.drop(kind, p.x, high, p.z, vx, vz); if (!it) return; (p.lost ||= []).push({ it, part }); if (part) flag(p, part, 0); else p.prop = null; };
     for (const k of DROPPABLE) if (p.flags & (1 << (PART[k] - 1))) out(k, PART[k], k === 'cap' || k === 'sunhat' ? 1.65 * p.scale : 1);
     if (p.prop === 'trolley') { p.hadTrolley = true; out('trolley', 0, .5); }
+    if (p.brolly) { const it = spill.drop('umbrella', p.x, 1.75 * p.scale, p.z, vx, vz, umbrellaColor(p.seed)); if (it) { (p.lost ||= []).push({ it, part: 0, brolly: true }); p.brolly = false; p.noBrolly = true; } }
   }
-  function giveBack(p, l) { spill.remove(l.it); if (l.part) flag(p, l.part, 1); else p.prop = 'trolley'; p.lost.splice(p.lost.indexOf(l), 1); }
+  function giveBack(p, l) { spill.remove(l.it); if (l.part) flag(p, l.part, 1); else if (l.brolly) p.noBrolly = false; else p.prop = 'trolley'; p.lost.splice(p.lost.indexOf(l), 1); }
   // back for one's things: walk to each, bend down, take it up
   function fetch(p, dt) {
     const l = p.lost?.[0]; p.t += dt;
