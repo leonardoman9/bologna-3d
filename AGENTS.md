@@ -28,24 +28,36 @@ All'inizio di **ogni** sessione, prima di modificare qualsiasi cosa, leggi in qu
 - **Testa sempre in stage** con Playwright/Chrome headless: caricamento senza errori in console, comportamento atteso, fps ragionevoli. Usa gli helper esistenti in `/private/tmp/bologna-work/test/` quando utili.
 - **Pubblica solo dopo che i test passano:** `rsync -a /private/tmp/bologna-work/stage/ /Users/leonardomannini/bologna-3d/` (senza `--delete`, per non cancellare `README.md`/`TODO.md`/`AGENTS.md`/`.git`). Verifica la copia su `:8017`.
 - **Allinea sempre lo stage a main** dopo la pubblicazione e aggiorna `TODO.md` in entrambi.
-- **GitHub:** la repo è `https://github.com/leonardoman9/bologna-3d` (branch `main`). Dopo ogni pubblicazione fai commit e push anche dei file di documentazione (`TODO.md`, `README.md`, `AGENTS.md`):
-  ```sh
-  cd /Users/leonardomannini/bologna-3d
-  git add -A && git commit -m "..." && git push origin main
-  ```
-  Commit piccoli, messaggio in inglese che descrive il blocco.
+- **GitHub:** la repo è `https://github.com/leonardoman9/bologna-3d`. Si pubblica solo con PR, verso `develop` e da `develop` a `main`: vedi «Branch, PR e changelog» qui sotto. Commit piccoli, messaggio in inglese.
 - Non pubblicare mai modifiche non testate né rompere `main`.
 
-### Changelog e versione (obbligatorio)
+### Branch, PR e changelog (obbligatorio per tutti gli agenti)
 
-Ogni push su `main`, e ogni PR verso `main`, aggiunge una versione a `CHANGELOG.json` (la mostra il menu, voce «Changelog»). La scrive chi fa il push o apre la PR, agente compreso, in italiano e per chi gioca:
+`main` è il gioco pubblicato; `develop` raccoglie le novità. **Niente push diretti su `main`.**
+
+**1. Ogni lavoro → PR verso `develop`.** Si parte da `develop` in un branch proprio e si aggiungono le righe del changelog (in italiano, per chi gioca):
 
 ```sh
-node tools/changelog.mjs "cosa è cambiato" "altra cosa"   # versione patch; --minor per una funzione grossa, --major per una svolta
-git add CHANGELOG.json
+git fetch && git switch -c nome-lavoro origin/develop
+# ... modifiche e test ...
+node tools/changelog.mjs --next "cosa è cambiato" "altra cosa"    # va in CHANGELOG-next.json
+git add -A && git commit -m "..." && git push -u origin nome-lavoro
+gh pr create --base develop
 ```
 
-In un clone nuovo va attivato il controllo: `git config core.hooksPath .githooks` (blocca il push senza voce). La GitHub Action `changelog` fa lo stesso controllo su push e PR. Se un rebase porta in cima una versione uguale alla tua, rifai la voce con il numero successivo.
+**2. Ogni PR da `develop` verso `main` → changelog complessivo.** Prima di aprirla si controlla tutto ciò che `develop` porta in `main` (`git log origin/main..origin/develop`, più `CHANGELOG-next.json`) e si scrive la nuova versione, che lo riassume tutto:
+
+```sh
+git switch develop && git pull
+node tools/changelog.mjs --release                 # nuova versione con tutte le righe di CHANGELOG-next.json, che si svuota
+#  oppure, per riscriverle o aggiungere ciò che manca:  node tools/changelog.mjs --release "riga 1" "riga 2" ...
+git add -A && git commit -m "Versione X.Y.Z" && git push
+gh pr create --base main --head develop
+```
+
+La versione è di patch; `--minor` per una funzione grossa, `--major` per una svolta. Il menu del gioco mostra `CHANGELOG.json`.
+
+**Controlli.** In un clone nuovo: `git config core.hooksPath .githooks`. L'hook e la GitHub Action `changelog` bloccano o segnalano: verso `develop` senza righe nuove; verso `main` senza una versione nuova o con righe ancora in `CHANGELOG-next.json`.
 
 ## 4. Regole del progetto
 
