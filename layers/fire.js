@@ -142,6 +142,7 @@ export async function add(ctx) {
     if (!near) return true;
     ctx.balconies?.hit(x, height, z, 4.5);      // what hangs on the walls comes down (layers/buildings.js)
     ctx.lights?.blast?.(x, height, z, 6);
+    ctx.signBlast?.(x, height, z, 6);
     // vehicles: shoved, dented, and the close ones catch
     ctx.movers.near(x, z, RADIUS + 3, around);
     for (const m of around.slice()) {
