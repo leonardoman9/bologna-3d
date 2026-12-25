@@ -1,7 +1,9 @@
 // The game's changelog (CHANGELOG.json, newest first; shown in the menu). Every push or pull request to main adds a version.
 // Work goes to develop by pull request, adding lines to CHANGELOG-next.json; going from develop to main they become a version.
-//   node tools/changelog.mjs --next "what changed" …      lines for the next version
-//   node tools/changelog.mjs --release ["summary" …]      a new patch version from those lines, or from the ones given (--minor, --major)
+// New things and fixes are always kept apart: { features: [...], fixes: [...] }. Versions before 0.1.0 have a single `changes`.
+//   node tools/changelog.mjs --next --feature "something new" … --fix "something fixed" …      lines for the next version
+//   node tools/changelog.mjs --release                    a new patch version from those lines (--minor, --major)
+//   node tools/changelog.mjs --release --feature "…" --fix "…"      … or from the ones given instead
 //   node tools/changelog.mjs --check <base> <head> main|develop
 import { readFileSync, writeFileSync } from 'fs';
 import { execFileSync } from 'child_process';
@@ -11,11 +13,31 @@ const save = (url, data) => writeFileSync(url, JSON.stringify(data, null, 2) + '
 const parts = v => { const m = /^(\d+)\.(\d+)\.(\d+)$/.exec(v); if (!m) throw new Error(`versione non valida: ${v}`); return m.slice(1).map(Number); };
 const newer = (a, b) => { const x = parts(a), y = parts(b), i = x.findIndex((n, k) => n !== y[k]); return i >= 0 && x[i] > y[i]; };
 const git = (...a) => execFileSync('git', a, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+const KINDS = ['features', 'fixes'], SPLIT = '0.1.0';
+const HOW = 'node tools/changelog.mjs --next --feature "cosa c’è di nuovo" --fix "cosa è stato corretto"';
+const empty = () => ({ features: [], fixes: [] });
+const lines = v => Array.isArray(v) ? v : v?.changes || KINDS.flatMap(k => v?.[k] || []);      // (an old list or entry, or the two lists)
+const text = l => Array.isArray(l) && l.every(c => typeof c === 'string' && c.trim());
+function split(next) {      // CHANGELOG-next.json as it must be
+  if (Array.isArray(next) || !next || Object.keys(next).some(k => !KINDS.includes(k)) || !KINDS.every(k => text(next[k])))
+    throw new Error(`CHANGELOG-next.json deve tenere separate novità e correzioni: {"features": [...], "fixes": [...]}\n  ${HOW}`);
+  return next;
+}
+// `--feature a b --fix c` -> the two lists; a line that says neither is refused
+function given(args) {
+  const out = empty(); let kind = null;
+  for (const a of args) {
+    if (a === '--feature' || a === '--fix') kind = a === '--fix' ? 'fixes' : 'features';
+    else if (!a.startsWith('--')) { if (!kind) throw new Error(`ogni riga va sotto --feature o --fix: «${a}»\n  ${HOW}`); out[kind].push(a); }
+  }
+  return out;
+}
 function valid(list) {
   if (!Array.isArray(list) || !list.length) throw new Error('CHANGELOG.json: nessuna versione');
   list.forEach((e, i) => {
     parts(e.version); if (!/^\d{4}-\d\d-\d\d$/.test(e.date)) throw new Error(`${e.version}: data mancante`);
-    if (!e.changes?.length || e.changes.some(c => typeof c !== 'string' || !c.trim())) throw new Error(`${e.version}: nessun cambiamento scritto`);
+    if (newer(SPLIT, e.version)) { if (!e.changes?.length || !text(e.changes)) throw new Error(`${e.version}: nessun cambiamento scritto`); }
+    else if (e.changes || !KINDS.every(k => text(e[k])) || !lines(e).length) throw new Error(`${e.version}: servono "features" e "fixes" separati, e almeno una riga`);
     if (i && !newer(list[i - 1].version, e.version)) throw new Error(`${e.version}: le versioni vanno dalla più nuova alla più vecchia`);
   });
   return list;
@@ -28,25 +50,27 @@ try {
     if (/^0+$/.test(base)) process.exit(0);      // a branch that is just being created
     const read = (ref, f) => { try { return JSON.parse(git('show', `${ref}:${f}`)); } catch { return null; } };
     if (!git('diff', '--name-only', base, head).trim()) process.exit(0);
-    const now = valid(read(head, 'CHANGELOG.json') || []), before = read(base, 'CHANGELOG.json'), next = read(head, 'CHANGELOG-next.json') || [], had = read(base, 'CHANGELOG-next.json') || [];
+    const now = valid(read(head, 'CHANGELOG.json') || []), before = read(base, 'CHANGELOG.json'), next = split(read(head, 'CHANGELOG-next.json') || empty()), had = lines(read(base, 'CHANGELOG-next.json'));
     const released = !before || newer(now[0].version, before[0].version);
     if (target === 'main') {
       if (!released) throw new Error(`verso main serve la versione nuova con il changelog complessivo (ora è ${now[0].version}):\n  node tools/changelog.mjs --release`);
-      if (next.length) throw new Error(`CHANGELOG-next.json ha ancora ${next.length} righe fuori dalla versione: node tools/changelog.mjs --release`);
-    } else if (!released && !next.some(l => !had.includes(l))) throw new Error('verso develop servono le righe del changelog:\n  node tools/changelog.mjs --next "cosa è cambiato"');
+      if (lines(next).length) throw new Error(`CHANGELOG-next.json ha ancora ${lines(next).length} righe fuori dalla versione: node tools/changelog.mjs --release`);
+    // (a version prepared and not yet on main may still take the line of a last fix)
+    } else if (!released && !lines(next).some(l => !had.includes(l)) && !lines(now[0]).some(l => !lines(before[0]).includes(l) && !had.includes(l))) throw new Error(`verso develop servono le righe del changelog:\n  ${HOW}`);
   } else {
-    const lines = args.filter(a => !a.startsWith('--')), next = JSON.parse(readFileSync(NEXT, 'utf8'));
+    const added = given(args), next = split(JSON.parse(readFileSync(NEXT, 'utf8')));
     if (args.includes('--next')) {
-      if (!lines.length) throw new Error('uso: node tools/changelog.mjs --next "cosa è cambiato" …');
-      save(NEXT, [...next, ...lines]); console.log(`CHANGELOG-next.json: ${next.length + lines.length} righe`);
+      if (!lines(added).length) throw new Error(`uso: ${HOW}`);
+      for (const k of KINDS) next[k].push(...added[k]);
+      save(NEXT, next); console.log(`CHANGELOG-next.json: ${next.features.length} novità, ${next.fixes.length} correzioni`);
     } else if (args.includes('--release')) {
-      const changes = lines.length ? lines : next; if (!changes.length) throw new Error('niente da pubblicare: CHANGELOG-next.json è vuoto');
+      const changes = lines(added).length ? added : next; if (!lines(changes).length) throw new Error('niente da pubblicare: CHANGELOG-next.json è vuoto');
       const level = args.includes('--major') ? 0 : args.includes('--minor') ? 1 : 2, list = valid(JSON.parse(readFileSync(FILE, 'utf8'))), v = parts(list[0].version); v[level]++; v.fill(0, level + 1);
       const d = new Date(), date = [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2, '0')).join('-');
       const version = v.join('.'), index = new URL('../index.html', import.meta.url), html = readFileSync(index, 'utf8');
       const updated = html.replace(/(<meta (?:property="og:description"|name="twitter:description") content=")Versione [^"]+("\s*\/?>)/g, `$1Versione ${version}$2`);
       if ((updated.match(new RegExp(`Versione ${version.replaceAll('.', '\\.')}`, 'g')) || []).length < 2) throw new Error('metadati della versione per l’anteprima mancanti in index.html');
-      list.unshift({ version, date, changes }); save(FILE, list); save(NEXT, []); writeFileSync(index, updated); console.log(`CHANGELOG.json: ${version}`);
-    } else throw new Error('uso: node tools/changelog.mjs --next "…" | --release ["…"] | --check <base> <head> main|develop');
+      list.unshift({ version, date, ...changes }); save(FILE, list); save(NEXT, empty()); writeFileSync(index, updated); console.log(`CHANGELOG.json: ${version}`);
+    } else throw new Error('uso: node tools/changelog.mjs --next --feature "…" --fix "…" | --release | --check <base> <head> main|develop');
   }
 } catch (e) { console.error(e.message); process.exit(1); }

@@ -453,7 +453,9 @@ export async function add(ctx) {
       const list = await changelog();
       box.replaceChildren(...list.flatMap((e, i) => {
         const h = document.createElement('p'), b = document.createElement('b'); b.textContent = `Versione ${e.version}`; h.append(b, ` · ${e.date.split('-').reverse().join('/')}${i ? '' : ' · attuale'}`);
-        const ul = document.createElement('ul'); ul.style.cssText = 'margin:0 0 14px;padding-left:18px;font-size:13px;line-height:1.45'; for (const c of e.changes) { const li = document.createElement('li'); li.textContent = c; ul.append(li); } return [h, ul];
+        const list = lines => { const ul = document.createElement('ul'); ul.style.cssText = 'margin:0 0 14px;padding-left:18px;font-size:13px;line-height:1.45'; for (const c of lines) { const li = document.createElement('li'); li.textContent = c; ul.append(li); } return ul; };
+        if (e.changes) return [h, list(e.changes)];      // versions before new things and fixes were kept apart
+        return [h, ...[['Novità', e.features], ['Correzioni', e.fixes]].filter(([, l]) => l.length).flatMap(([name, l]) => { const t = document.createElement('p'); t.textContent = name; t.style.cssText = 'margin:6px 0 4px;font-weight:700'; return [t, list(l)]; })];
       }));
     } catch { box.textContent = 'Changelog non disponibile.'; }
   }

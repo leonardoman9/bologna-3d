@@ -226,7 +226,7 @@ export async function add(ctx) {
     }
     if (kind === 'curb') { sample('knock', { gain: .2 * loud, rate: .55, pan, dur: .16, filter: { freq: 340 } }); return; }      // a tyre bumping over the kerb: only the dull part of a knock
     if (kind === 'snap') { sample('arc', { gain: .6 * loud, pan }); return; }      // trolley pole jumping off the wire: the crack of the arc
-    if (kind === 'rocket') { sample('rocket', { gain: 1.1 * loud, jitter: .04, pan }); return; }      // the launch of a bazooka
+    if (kind === 'rocket') { sample('rocket', { gain: 2.4 * loud, jitter: .04, pan, out: blastOut() }); return; }      // the launch of a bazooka
     if (kind === 'boom') {      // carries much further than a knock: half as loud at 35 m
       const far = clamp(intensity, .12, 1) / (1 + (loc.distance / 35) ** 2), out = blastOut();
       sample('boom', { gain: 2.6 * far, jitter: .05, pan, out }); sample('boom', { gain: 2 * far, rate: .6, delay: .015, pan, out, filter: { type: 'lowpass', freq: 500 } }); sample('glass', { gain: .6 * far, pan, out }); sample('smash', { gain: .8 * far, rate: .7, pan, out }); return; }

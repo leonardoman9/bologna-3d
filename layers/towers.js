@@ -72,7 +72,7 @@ export async function add(ctx) {
     if (ctx.mode === 'fly') return;
     fall.update(dt);
     for (const t of towers) {
-      if (t.state === 'falling' && t.fall.phase !== 'warn') { if (t.cracks.length) { for (const m of t.cracks) { ctx.scene.remove(m); m.geometry.dispose(); } t.cracks.length = 0; } if (t.fall.phase === 'done') t.state = 'down'; }
+      if (t.state === 'falling' && t.fall.phase !== 'warn') { if (t.cracks.length) { for (const m of t.cracks) { ctx.scene.remove(m); m.geometry.dispose(); } t.cracks.length = 0; } if (t.fall.phase === 'done') { t.state = 'down'; if (t.def.id === 46965352) ctx.asinelli?.stand?.(t.fall.plan.stump); } }
       // a badly damaged one keeps trickling dust and bricks
       if (t.state === 'standing' && t.damage >= t.def.need * .6 && (t.next -= dt) < 0) { t.next = .5 + R() * (t.def.need - t.damage > 1.2 ? 2.5 : .8); const h = t.hits[R() * t.hits.length | 0]; if (Math.hypot(h.x - ctx.focus.x, h.z - ctx.focus.z) < 250) puff(h, 2); }
     }
