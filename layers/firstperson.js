@@ -3,7 +3,7 @@
 // the camera is already where this frame will draw it from.
 import * as THREE from 'three';
 import { V, mat, mesh, ball, bake, makeArm, makeLeg, makePhone, CLOTH, JEANS } from '../lib/fp-kit.js';
-import { carCockpit, twoCockpit, transitCockpit } from '../lib/fp-cockpit.js';
+import { carCockpit, modelCockpit, twoCockpit, transitCockpit } from '../lib/fp-cockpit.js';
 import { makeSitBody } from '../lib/sit-body.js';
 
 const EYE = 1.7;
@@ -70,7 +70,7 @@ export async function add(ctx) {
     if (walk && D?.v && driver === D.api) {
       const v = D.v;
       if (D.first && !D.board.active) {
-        const c = now = cockpit(v.t.n, () => v.t.two ? twoCockpit(v.t) : carCockpit(v.t)), two = v.t.two;
+        const two = v.t.two, c = now = v.model && v.cab ? cockpit('model:' + v.model, () => modelCockpit(v.t, v.cab)) : v.model && v.ride ? cockpit('two:' + v.model, () => twoCockpit(v.t, v.view)) : cockpit(v.t.n, () => two ? twoCockpit(v.t) : carCockpit(v.t));
         c.root.position.set(v.x, (v.y || 0) + (v.stepY || 0) + (ctx.geo.vfloor?.(v, v.x, v.z) || 0) + H(v.x, v.z), v.z); c.root.rotation.set((v.pitch || 0) + (v.stepP || 0), v.yaw, (v.rollS || 0) + (v.stepR || 0) + (two ? v.roll || 0 : 0), 'YXZ');
         if (c.body) { c.body.position.y = .3 + (v.heave || 0); c.body.rotation.set(-(v.nod || 0), 0, v.roll || 0); }      // the springs, as the bodywork moves on them
         const speed = Math.round(Math.abs(v.u || 0) * 3.6);

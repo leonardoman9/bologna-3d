@@ -344,13 +344,15 @@ Quando farlo: a nessun agente al lavoro sugli stessi file; un passo alla volta, 
 - [~] Guida in tre dimensioni: l'auto guidata è sempre un corpo rigido cannon-es (rollio, beccheggio, salti, ribaltamento; `lib/rollover.js`). Rollback: `git revert 1eb6381`.
 - [~] Uscita animata da un'auto sul fianco o sul tetto; risalendo si raddrizza (`lib/boarding.js`, `lib/driving.js`).
 - [~] Pezzi che si staccano su tutte le auto (portiere, cofano, bagagliaio, specchietti, tetto, paraurti, ruote, vetri); bruciate annerite; bus di linea che si inclinano (`lib/model-cars.js`, `vehicles.js`, `vehicle-damage.js`, `vehicle-fx.js`).
-- [~] Dodici auto nuove in più colori nel traffico (taxi compresi), in sosta e nel menu Z (`lib/model-cars.js`, `models/cars/`). Restano vecchi furgoni e camion.
+- [~] Visuale in prima persona delle auto a modello rifatta (utente: «non vedo nulla»): interno del modello, occhi sopra il volante, tetto alzato per chi guida, volante che gira, mani e strumenti (`lib/model-cars.js`, `lib/fp-cockpit.js` `modelCockpit`, `layers/firstperson.js`, `lib/driving.js`). Vale per ogni veicolo nuovo.
+- [~] 37 auto a modello (25 nuove dalle collezioni «premium» di Vinish.Dev, CC BY 4.0), file compressi con `tools/build-vehicles.mjs` (le 12 di prima da 19 a 5 MB), copie lontane in un solo BatchedMesh per materiale, caricamento a pezzi (`lib/model-cars.js`, `lib/vehicles-ai.js`, `layers/traffic.js`, `models/cars/`).
 - [~] Più traffico ovunque (`lib/density.js`, `lib/vehicles-ai.js`).
 - [~] Stessa auto, stesso clacson (`layers/audio.js`). Dentro un edificio si resta dentro (`lib/geo.js`, `lib/driving.js`).
 - [~] NPC meno paurosi; il gelato non apre più il menu Esc; «Metti via» sul tasto X.
 - [~] Changelog nel menu, PR verso `develop` e release GitHub (`CHANGELOG.json`, `tools/changelog.mjs`, `.github/`). Sito in HTTPS obbligatorio.
 
 - [~] **Salaborsa, soglia e arco del bar**: sugli scalini e nel primo mezzo metro dentro la porta non si vede più la sala «da fuori» con la città tagliata (si passa alla sola sala quando gli occhi superano il muro, anche uscendo); l’arco fra l’uscita di via Ugo Bassi e il bar ha pavimento e spallette (prima: buco e non si passava); Z non crea veicoli invisibili dentro. File: `layers/salaborsa.js`, `lib/salaborsa-model.js`, `layers/spawner.js`.
+<<<<<<< HEAD
 
 **In corso (agenti)**
 - [ ] Veicoli: prima persona che si veda bene in ogni veicolo; 30 auto, 5-6 scooter, 4-5 moto, 5 bici, 3 furgoni, 2 camion, cargo e monopattini.
@@ -364,3 +366,14 @@ Quando farlo: a nessun agente al lavoro sugli stessi file; un passo alla volta, 
 - [ ] Bar Maurizio e 2-3 ristoranti in via San Vitale (Potatato, Pizza Mafia…): interni veri, sulla mappa.
 - [ ] Portiere delle auto più fisiche: si aprono, sbattono e si staccano urtando oggetti.
 - [ ] Oggetti rotti che tornano sani (voce «Reset degli oggetti rotti»): dopo l'agente delle colonne, perché tocca gli stessi file.
+=======
+- [~] Auto disegnate dalla città: si staccano anche cofano, bagagliaio, specchietti, tetto e ruote; bus di linea che si inclinano/ribaltano (`lib/vehicles.js`, `vehicle-damage.js`, `vehicle-fx.js`, `rollover.js`, `transit-driving.js`, `layers/transit.js`). Più traffico (`lib/density.js`, `vehicles-ai.js`).
+- [~] Uscita animata da un'auto sul fianco (su dalla portiera) o sul tetto (carponi); risalendo si raddrizza (`lib/boarding.js`, `lib/driving.js`).
+- [~] Nel traffico quasi solo le auto nuove (anche taxi): intatte e lontane sono disegnate a gruppi, semplificate con meshoptimizer (`lib/model-cars.js`, `vehicles-ai.js`, `vendor/meshopt_simplifier.js`). Restano vecchi furgoni, camion, consegne e le auto parcheggiate.
+- [~] Auto in sosta e create con Z: solo modelli nuovi (restano furgoni).
+- [ ] Veicoli (agente «veicoli»): 30 auto, 5-6 scooter, 4-5 moto, 5 bici diverse, 3 furgoni, 2 camion, cargo e monopattini; prima persona che si veda bene in ogni veicolo.
+- [ ] Animazioni di lotta realistiche, con combo e suoni (agente «lotta»).
+- [~] Guida in tre dimensioni: l'auto guidata è sempre un corpo rigido cannon-es con quattro sospensioni (rollio, beccheggio, salti, ribaltamento; `lib/rollover.js`, `lib/driving.js`, `vendor/cannon-es.js`). Se non piace: `git revert 1eb6381`.
+- [~] Dodici auto da modelli scaricati (Vinish, CC BY) nel menu Z, con ruote, luci, ammaccature (`lib/model-cars.js`, `models/cars/`). Mancano: portiere, vetri che si rompono, pezzi che si staccano, versione leggera per metterle nel traffico.
+- [~] 21 due ruote a modello (5 scooter e motorini, 6 moto, 7 bici, 2 cargo bike, 2 monopattini; Vinish.Dev CC BY 4.0, `models/bikes/`): manubrio che sterza con la ruota, pedivelle e pedali, pezzi che si staccano, posa di chi guida misurata su ogni modello, visuale in prima persona col manubrio vero, in traffico, in sosta e nel menu Z a gruppi. Restano col corpo vecchio le bici RideBolo (hanno i loro colori) e le bici ferme nelle rastrelliere.
+>>>>>>> origin/veicoli-dueruote
