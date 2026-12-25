@@ -96,7 +96,7 @@ body.phone-open #quickhelp { opacity: 0; pointer-events: none; }
         <button class="p-app" data-app="gallery"><span class="p-ic gallery">🖼️</span><b>Galleria</b></button>
         <button class="p-app" data-app="contatti"><span class="p-ic contacts">👤</span><b>Contatti</b></button>
         <button class="p-app" data-app="telefono"><span class="p-ic call">📞</span><b>Telefono</b></button>
-        <button class="p-app" data-app="scroll"><span class="p-ic scroll">☰</span><b>Scroll</b></button>
+        <button class="p-app" data-app="scroll"><span class="p-ic scroll"><svg viewBox="0 0 100 100" width="100%" height="100%" aria-hidden="true"><defs><linearGradient id="p-it" x1="0" x2="1"><stop offset=".333" stop-color="#009246"/><stop offset=".333" stop-color="#fff"/><stop offset=".666" stop-color="#fff"/><stop offset=".666" stop-color="#ce2b37"/></linearGradient></defs><g transform="rotate(-40 50 50)"><rect x="17" y="34" width="66" height="32" rx="16" fill="url(#p-it)" stroke="#fff" stroke-width="3"/><rect x="24" y="39" width="30" height="5" rx="2.5" fill="#fff" opacity=".45"/></g></svg></span><b>Scroll</b></button>
       </div>
       </div>`;
     app.querySelectorAll('[data-app]').forEach(b => b.onclick = () => { if (b.dataset.app === 'photo') { closePhone(); ctx.photo?.open?.(); return; } view = b.dataset.app; if (view === 'gallery') { galleryList = null; gallerySel = null; } mvStop = null; mvLine = null; mvRoute = null; app.scrollTop = 0; render(); });
