@@ -50,7 +50,7 @@ export async function add(ctx) {
   const playerVehicle = v => v.ref === 'player' || !!(ctx.transit?.driving && ctx.transit.driving.sec?.some(e => e.m === v));
 
   function take(why, opt) {
-    if (!free.length) return null; const p = pool[free.pop()]; p.on = true; health.reset(p); p.brolly = false; p.opt = opt; p.reactive = false; p.student = false; p.school = null; p.schoolFlow = 0; p.lead = p.group = p.link = p.next = p.prev = p.face = p.seat = p.resolve = p.path = null; p.seed = R(); p.why = why; p.dog = null; p.way = 0; p.roll = 0; p.jolt = 0; p.flinch = 0; p.react = null; p.row[58] = 0; p.daze = 0; p.struck = false; p.blows = 0; p.blowAt = -99; p.poseMix = null; p.fleeT = 0; p.angry = null; p.ejected = false; p.double = p.quick = false; p.fallYaw = undefined; p.wantYaw = null; p.lockPose = false; p.partner = false; p.play = false; p.turning = false; p.fy = undefined; p.sipT = undefined; p.up = null; p.over = null; p.state = 'walk'; p.mode = null; p.home = p.ghost = p.back = null; p.t = 0; p.hold = 0; p.go = false; p.lat = clamp(.45 + (R() - .5) * 1.2, -.9, .95);
+    if (!free.length) return null; const p = pool[free.pop()]; p.dog = null; p.on = true; health.reset(p); p.brolly = false; p.opt = opt; p.reactive = false; p.student = false; p.school = null; p.schoolFlow = 0; p.lead = p.group = p.link = p.next = p.prev = p.face = p.seat = p.resolve = p.path = null; p.seed = R(); p.why = why; p.dog = null; p.way = 0; p.roll = 0; p.jolt = 0; p.flinch = 0; p.react = null; p.row[58] = 0; p.daze = 0; p.struck = false; p.blows = 0; p.blowAt = -99; p.poseMix = null; p.fleeT = 0; p.angry = null; p.ejected = false; p.double = p.quick = false; p.fallYaw = undefined; p.wantYaw = null; p.lockPose = false; p.partner = false; p.play = false; p.turning = false; p.fy = undefined; p.sipT = undefined; p.up = null; p.over = null; p.state = 'walk'; p.mode = null; p.home = p.ghost = p.back = null; p.t = 0; p.hold = 0; p.go = false; p.lat = clamp(.45 + (R() - .5) * 1.2, -.9, .95);
     p.held = false; p.posed = false; p.phase = R(); p.walkA = 0; p.vx = p.vz = p.avx = p.avz = 0; p.y = 0; p.fade = 0; p.fadeTo = 1; p.fadeV = 1.2; p.lookT = 0; p.look = null; p.hurry = 0; p.gest = 0; p.stuckT = 0; p.sx = p.sz = 1e9; p.stuckN = 0; p.goalX = p.goalZ = 0; p.brake = 1; p.tick = p.id & 3; p.script = false; p.hidden = false; p.spin = 0; p.base = POSE.stand; p.idleN = 0; p.phoneT = 0; p.sp = 0; p.blend = 7;
     dress(p, data, R, why, hour, opt); p.pose.set(POSE.stand); p.crowd = !opt?.script; if (p.crowd) crowd++; act.push(p); p.ai = act.length - 1; stats.spawned++; return p;
   }
@@ -232,7 +232,9 @@ export async function add(ctx) {
   }
   function punch(yaw, pitch, move = 'jab') {
     if (ctx.mode !== 'walk' || ctx.driver && (ctx.driver.kind !== 'walk' || ctx.driver.seated)) return false;
-    const mv = MOVES[move] || MOVES.jab, a = aimPunch(yaw, !mv.leg || move === 'highkick' ? pitch : Math.min(pitch, move === 'lowkick' ? -.65 : -.32)); if (!a) return false;
+    const mv = MOVES[move] || MOVES.jab, a = aimPunch(yaw, !mv.leg || move === 'highkick' ? pitch : Math.min(pitch, move === 'lowkick' ? -.65 : -.32));
+    // nobody there: a dog is low, so a fist has to be aimed down at it
+    if (!a) return (mv.leg ? move !== 'highkick' : pitch < -.3) && props.strikeAhead(ctx.player.x, ctx.player.z, yaw, mv.leg ? 1.9 : 1.6, (2.6 + mv.push) * (ctx.blowPower || 1), 2 * (ctx.blowPower || 1));
     const player = ctx.player, fx = -Math.sin(yaw), fz = -Math.cos(yaw), damage = mv.dmg * (.85 + R() * .3) * (ctx.blowBonus || 1), target = a.p || a.rider;
     // where the fist or the foot comes from: which side of the player, so of the one who takes it
     const hand = move === 'cross' || move === 'uppercut' || mv.leg ? 1 : -1;
@@ -272,6 +274,7 @@ export async function add(ctx) {
       bus.emit('pedhit', { x: p.x, z: p.z, vx: ux, vz: uz, woman: p.woman, age: p.age, fist: true });
       for (const q of act) { if (q === p || q.react || q.state === 'fall' || Math.hypot(q.x - p.x, q.z - p.z) > 8) continue; watch(q, P.x, P.z, 2 + R() * 2); if (R() < .5) flee(q, P.x, P.z, 2 + R() * 2, 2.6); }
     }
+    if (!hit && props.strikeAhead(P.x, P.z, Math.atan2(-ux, -uz), 2, 7, 3)) hit = 1;
     if (!hit) { const v = aimRider(ctx, Math.atan2(-ux, -uz), -.2, 1.7); if (v) { unhorse(ctx, v); ctx.audio?.play?.('hitHeavy', 1, v); hit = 1; } }
     return hit;
   }
@@ -528,10 +531,11 @@ export async function add(ctx) {
   function usePhone(p) { p.phoneT = 1e9; flag(p, PART.phone, 1); p.poseMix = POSE.phone; }
 
   // ---- drawing: pose blending for everybody, then level of detail by distance
-  const camF = ctx.camera.position.clone();
+  const camF = ctx.camera.position.clone(), dogOwners = [];
+  const nearestDog = (a, b) => a.dogDistance - b.dogDistance;
   function show(dt, now) {
     ctx.camera.getWorldDirection(camF); const c = ctx.camera, h = Math.hypot(camF.x, camF.z) || 1e-6, tanV = Math.tan(c.fov * Math.PI / 360), halfDiag = Math.atan(tanV * Math.hypot(1, c.aspect)), cosD = Math.cos(Math.min(1.5, halfDiag + .06)); fwdX = camF.x / h; fwdZ = camF.z / h; cosFov = Math.cos(Math.min(1.5, Math.atan(tanV * c.aspect) + .16)); high = ctx.mode === 'fly';
-    ox = Math.round(ctx.focus.x / 64) * 64; oz = Math.round(ctx.focus.z / 64) * 64; view.begin(ox, oz); props.begin(ox, oz);
+    ox = Math.round(ctx.focus.x / 64) * 64; oz = Math.round(ctx.focus.z / 64) * 64; view.begin(ox, oz); props.begin(ox, oz); dogOwners.length = 0;
     const Q = ctx.quality, n0 = Q > 1 ? 11 : Q ? 6 : 0, n1 = Q > 1 ? 34 : Q ? 22 : 12, sun = Q > 1 && (ctx.lightDir?.y ?? 1) > .03; let near = 0, mid = 0; drawn = 0;
     for (let i = act.length - 1; i >= 0; i--) {
       const p = act[i], r = p.row; if (p.fade !== p.fadeTo) p.fade = p.fadeTo > p.fade ? Math.min(p.fadeTo, p.fade + dt * p.fadeV) : Math.max(p.fadeTo, p.fade - dt * p.fadeV); if (p.fade <= 0 && p.fadeTo === 0 && !p.hidden) { drop(p); continue; } if (p.fade <= 0) continue;
@@ -543,9 +547,13 @@ export async function add(ctx) {
           else { tgt[K.pitch] += .6 * k; tgt[K.nod] += .35 * k; tgt[K.twist] += .3 * side * k; tgt[K.aRp] += .5 * k; tgt[K.aLp] += .5 * k; tgt[K.aRe] += .9 * k; tgt[K.aLe] += .9 * k; }      // doubled over, arms to the body
           if (f > .5) { const x = p.x + p.kx * dt * 1.5, z = p.z + p.kz * dt * 1.5; if (!geo.free || geo.free(x, z, .22)) { p.x = x; p.z = z; } } }
         if (p.roll) tgt[K.side] = 0; const k = Math.min(1, dt * p.blend * (d > 45 ? 4 : 1)), q = p.pose; for (let j = 0; j < 30; j++) q[j] += (tgt[j] - q[j]) * k; if (p.roll) q[K.side] = p.roll; else if (q[K.side] > 3) q[K.side] = 0; }
+      if (p.prop === 'dog' && d < 90) props.release(p, dt);
+      if (p.prop === 'dog' && d < 90) { p.dogDistance = d; p.dogVisible = see; dogOwners.push(p); }
       if (!see || d > FAR + 25) continue; drawn++;
       if (geo.floor && !p.held && (d < 40 || p.fl === undefined || ((frame + p.id) & 7) === 0)) rise(p, d < 40 ? dt : dt * 8); r[ROW.floor] = p.fl || 0; r[0] = p.x - ox; r[1] = p.y + (p.fl || 0); r[2] = p.z - oz; r[3] = p.yaw; r[4] = p.phase; r[5] = p.walkA; r[6] = p.C || .6; r[10] = p.run || 0; r[11] = Math.min(p.fade, high ? 1 : smooth(FAR + 6, FAR - 14, d)); if (geo.height && (p.held || ((frame + p.id) & 7) === 0)) ground(p);
-      const lod = d < n0 && near < 14 ? (near++, 0) : d < n1 && mid < 48 ? (mid++, 1) : 2; view.draw(p.id, p.outfit, lod, sun && d < 55); if (p.prop) props.put(p, d, dt); }
+      const lod = d < n0 && near < 14 ? (near++, 0) : d < n1 && mid < 48 ? (mid++, 1) : 2; view.draw(p.id, p.outfit, lod, sun && d < 55); if (p.prop && p.prop !== 'dog') props.put(p, d, dt); }
+    props.flee(dt); dogOwners.sort(nearestDog); for (const p of dogOwners) props.put(p, p.dogDistance, dt, p.dogVisible);
+    props.dogHits();
     spill.update(dt); for (const it of spill.items) if (it.age > 90) { spill.remove(it); break; }
     view.end(true); props.end();
   }
