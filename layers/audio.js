@@ -62,7 +62,7 @@ function smooth(param, value, ac, time = .16) { if (Number.isFinite(value)) para
 export async function add(ctx) {
   const Audio = window.AudioContext || window.webkitAudioContext;
   if (!Audio) return;
-  let ac, master, windBed, crowd = null, crowdLevel = 0, voices = [], muted = false, init = false, elapsed = 0, engines = null, stepT = 0, lastImpact = -1, lastCrash = -1;
+  let ac, master, windBed, crowd = null, crowdLevel = 0, voices = [], muted = false, paused = false, init = false, elapsed = 0, engines = null, stepT = 0, lastImpact = -1, lastCrash = -1;
   const pickers = {}, choose = (group, from) => (pickers[group] ||= chooser(ALL[group]))(from);
   try { muted = localStorage.getItem('bologna-muted') === '1'; } catch {}
   const tools = document.getElementById('tools'), button = document.createElement('button'); button.id = 'audio-toggle'; if (tools) tools.append(button); else { button.hidden = true; document.body.append(button); }
@@ -106,7 +106,7 @@ export async function add(ctx) {
       voices = Array.from({ length: ctx.touch ? 5 : 10 }, (_, i) => makeVoice(i));
       init = true; for (const list of Object.values(GROUPS)) for (const k of list) load(ac, k);
     }
-    if (ac.state === 'suspended') ac.resume().catch(() => {});
+    if (ac.state === 'suspended' && !paused) ac.resume().catch(() => {});
   }
   // Browser autoplay rules permit audio after a real interaction. Keep the toggle persistent.
   for (const type of ['pointerdown', 'keydown']) addEventListener(type, () => { if (!muted) start(); }, { passive: true });
@@ -452,7 +452,8 @@ export async function add(ctx) {
     m.tick = () => { if (!m.on) return 0; if (!el) begin(); if (!el || !ac) return 0; const L = listen(x, z), d = L.distance, near = Math.max(0, 1 - d/reach), k = ac.currentTime; if (!el.paused && el.currentTime > 0) since = now() - el.currentTime; else if (el.src && el.paused && !el.ended && !el.error && !document.hidden) el.play().catch(() => {}); gain.gain.setTargetAtTime(near*near*.95/(1 + (d/38)**2), k, .15); lp.frequency.setTargetAtTime(d < 18 ? 18000 : Math.max(170, 18000*Math.exp(-(d-18)/14)), k, .15); pan.pan.setTargetAtTime(L.pan*Math.min(1, d/12), k, .1); an.getByteFrequencyData(bins); return (bins[1]+bins[2])/510; };
     return m;
   }
-  ctx.audio = { sip, music, start, play: pulse, prop: propSound, get engines() { return voices.filter(v => v.two).map(v => ({ kind: v.two.kind, takes: v.two.takes, player: v.mover?.ref === 'player', ...v.two.state, doppler: v.doppler, pops: v.two.pops, gain: v.gain.gain.value, levels: v.two.levels })); }, get context() { return ac; }, get output() { return master; }, get enabled() { return !muted; }, get state() { return ac?.state || 'waiting'; }, get loaded() { return Object.keys(buffers).length; }, groups: ALL, stats };
+  const pause = on => { paused = on; if (ac) (on ? ac.suspend() : ac.resume()).catch(() => {}); };
+  ctx.audio = { pause, sip, music, start, play: pulse, prop: propSound, get engines() { return voices.filter(v => v.two).map(v => ({ kind: v.two.kind, takes: v.two.takes, player: v.mover?.ref === 'player', ...v.two.state, doppler: v.doppler, pops: v.two.pops, gain: v.gain.gain.value, levels: v.two.levels })); }, get context() { return ac; }, get output() { return master; }, get enabled() { return !muted; }, get state() { return ac?.state || 'waiting'; }, get loaded() { return Object.keys(buffers).length; }, groups: ALL, stats };
   ctx.propAudio ||= createPropAudio(ctx);
   return dt => {
     if (!init || muted || document.hidden || ac.state !== 'running') return;

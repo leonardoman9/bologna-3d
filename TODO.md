@@ -2,6 +2,14 @@
 
 Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/bologna-3d`), quelle `[~]` sono in stage e vanno testate/pubblicate.
 
+## Cani e guinzagli (branch feat/cani-guinzagli)
+
+- [~] Otto razze animate Vinish.Dev (CC BY 4.0), LOD con massimo 8 rig, guinzaglio fisico Verlet a 16 nodi. Verificati in Chrome headless a Piazza Maggiore e in scena isolata: otto razze, sei clip, caduta, riciclo, nessun errore nuovo, 58 FPS in Piazza Maggiore (1000×650). Da provare a mano: camminare accanto ai cani, correre, osservare il guinzaglio teso e morbido su pendenze e durante investimenti, prestazioni su telefono. Limiti: collisione del guinzaglio con terreno, fallback procedurale mentre si carica il GLB o si supera il budget. File: `lib/{people-dogs,leash,people-props}.js`, `layers/{people,controls}.js`, `models/dogs/`, `CREDITS.md`, `models/CREDITS.txt`.
+
+- [~] Corretto lo spawn naturale dei cani (`lib/people-look.js`): la probabilità diurna era quasi interamente occupata dai passeggini. Test in Chrome senza spawn forzati: da 0 a 9 cani all’avvio, 10 a Piazza Maggiore (8 entro 90 m), nessun errore nuovo.
+
+- [~] Se il padrone muore o rimane a terra per 0,4 s, lascia la presa; il cane fugge trascinando il guinzaglio, evita gli ostacoli e viene riciclato lontano. Test Chrome in Piazza Maggiore: padrone morto e padrone abbattuto, cani liberi in corsa a 25,6 m e 18 m dalla partenza, nessun errore nuovo; prova isolata del rilascio, animazione Run e riciclo superata. File: `layers/people.js`, `lib/{people-props,people-dogs,leash}.js`.
+
 ## Correzioni del 25/12 (pomeriggio)
 - [x] **Muri trasparenti dopo un razzo** (via San Vitale): una tenda o un tubo colpito faceva cadere l'intero blocco di portici (`lib/falling.js`, `layers/signs.js`).
 - [x] **Arco del torresotto bazookato**: compare un muro bianco che si attraversa (`lib/breach-wall.js`).
@@ -156,7 +164,7 @@ Quando farlo: a nessun agente al lavoro sugli stessi file; un passo alla volta, 
 
 - [~] **App Musica**: brani importati e conservati sul dispositivo, riproduzione casuale, banner e scorciatoie 1–5 e 0 per fermare e chiudere. Tolti i vecchi spostamenti con 1–4. Verificata in Chromium e confermata dall’utente in locale (`lib/phone-music.js`, `lib/phone-music-ui.js`, `layers/phone.js`, `layers/audio.js`).
 
-- [ ] **Radio nei veicoli e app Radio**: stazioni web in auto e sul telefono, auto parcheggiate inizialmente spente e auto del traffico eventualmente accese, audio esterno ovattato con passabasso dinamico; da realizzare in seguito.
+- [~] **Radio nei veicoli e app Radio** (`lib/car-radio.js`, `lib/radio-stations.js`; permessi: il proprietario ha deciso di non chiederli, 2026-12-25): stazioni web in auto e sul telefono, auto parcheggiate inizialmente spente e auto del traffico eventualmente accese, audio esterno ovattato con passabasso dinamico; da realizzare in seguito.
 
 ## Infrastruttura
 
@@ -313,7 +321,9 @@ Quando farlo: a nessun agente al lavoro sugli stessi file; un passo alla volta, 
 
 - [~] **Bar Maurizio** (rifatto da foto in via Guerrazzi 22, sotto il portico: insegne al neon, saletta con bancone, bottiglie, tavoli, dehors, si ordina; `layers/maurizio.js`, `lib/luoghi-kit.js`, `layers/food.js`, `lib/food-view.js`; l’utente lo chiama “Bar Mauro”; il vero è Bar Maurizio): locale reale da ricreare fedelmente, visitabile e usabile.
 - [ ] **Osteria delle Donzelle** (l’utente la chiama “Osteria Belle Donnine”; la vera è Osteria delle Donzelle): ricreare il locale reale, visitabile, con tavoli/cucina/ordini.
-- [ ] **Via delle Moline fatta bene**: sistemare bene la via (edifici, negozi, arredo urbano, atmosfera) come nella realtà.
+- [~] **Via delle Moline fatta bene**: sistemare bene la via (edifici, negozi, arredo urbano, atmosfera) come nella realtà. Fatta il 25/12 e copiata nella cartella principale, non pubblicata: stato e cose mancanti in fondo a `piani/via-delle-moline.md`. File: `layers/moline.js`, `layers/moline-locali.js`, `lib/moline-plan.js`, `tools/patch-moline.mjs`, `layers/streets.js`, `layers/buildings.js`, `lib/portico.js`, `lib/luoghi-fronts.js`, `main.js`, `data/t/0_-1.json`, `data/props/0_-1.json`, `tools/queries/portici-comune.json`.
+- [~] **Via delle Moline: graffiti veri e nomi storpiati** (25/12): nomi storpiati ovunque; graffiti disegnati in stile writer (`lib/graffiti-styles.js`). Poi ritagli da foto libere di Wikimedia Commons in `textures/graffiti.webp` (crediti in `CREDITS.md` e nel menu); skill `graffiti`.
+- [~] **Via delle Moline: seconda tornata** (25/12, nella cartella principale, non pubblicata): teatro vuoto e senza notifiche; più props e tavolini fuori; più gente la sera; crêperie («Bomboclat») e libanese («Lebanon Snack») visitabili.
 - [ ] **Pizzeria Sorbillo** (l’utente la chiama “Pizzeria Sorbitto”; la vera è Sorbillo): ricreare la pizzeria reale, visitabile e con ordini/pizze.
 - [ ] **Bar all’incrocio fra Via Francesco Acri e Via dei Bibiena**: ricreare il bar reale all’angolo tra via Francesco Acri e via dei Bibiena (zona Aldrovandi / Santo Stefano; verificare nome e indirizzo attuali, probabilmente Kaffeina Kaffè in via dei Bibiena 3a): locale visitabile e usabile, con banco, ordini, dehors, insegna, arredi, barista e clienti.
 - [ ] **Bar di Via Petroni**: ricreare i bar reali della via della zona universitaria (oltre al già fatto Bar Freud in via Petroni 4/a / Piazza Verdi) — es. Caffè Petroni (via Petroni 27), Jimmy Cocktail Lab & Food (via Petroni 32/c), Birroteca Lupulus, La Cambusa e gli altri locali della via — verificare nomi/indirizzi attuali; ciascuno visitabile con interno, banco/ordini, dehors, insegna e clienti.
@@ -386,7 +396,7 @@ Quando farlo: a nessun agente al lavoro sugli stessi file; un passo alla volta, 
 
 - [x] **Suoni veri e vari per pugni, urla e urti**: registrazioni CC0 (freesound) per pugni, colpi sul corpo, urla di paura e di dolore (uomo/donna), urti (leggeri, medi, forti, pali, plastica, legno, vetro), scelte a caso senza ripetizioni. Da ascoltare e tarare. File: `layers/audio.js`, `layers/people.js` (solo eventi `fear`/`pedhit`), `sounds/`, `sounds/CREDITS.txt`.
 
-- [ ] **Radio di Bologna**: app radio con solo radio bolognesi.
+- [~] **Radio di Bologna**: app radio con solo radio bolognesi.
 
 ## Pubblicazione online
 
@@ -521,3 +531,14 @@ Quando farlo: a nessun agente al lavoro sugli stessi file; un passo alla volta, 
 - [x] Semaforo rotto spento anche con due pali sovrapposti (`lib/signals.js`).
 - [x] Bici parcheggiate coi modelli realistici, tutte prendibili (`layers/streetlife.js`, `layers/traffic.js`, `lib/model-cars.js`).
 - [x] Navigatore: blu e arancione affiancati, a piedi tratteggiato, tempi a 5 km/h anche sulla mappa grande (`lib/navigation-data.js`, `layers/navigation.js`, `layers/minimap.js`).
+- [~] Annotare in `AGENTS.md` che le versioni seguono il Semantic Versioning.
+- [x] ~~Webradio 24/7 Synthwave Radio~~: tolta, l’app Radio ha solo radio di Bologna.
+- [~] Skill `decora-via` (`.claude/skills/decora-via/`, `piani/`).
+- [~] (`layers/towers.js`) Dalla cima della Torre degli Asinelli non si riesce a sparare razzi verso il basso.
+- [~] SUV fuoristrada (`lib/model-cars.js`): la ruota di scorta gira come una ruota normale.
+- [~] (`layers/towers.js`, `lib/towers-fall.js`) Torri: se una cade addosso a un'altra, la seconda si spezza nella stessa direzione, ed è solida (la prima ci rimbalza); tutto con la fisica.
+- [~] (`layers/controls.js`, `lib/fp-fight.js`, `layers/people.js`) Pugni e calci caricati: più si carica più fanno male, gesto, spinta e rinculo; tenendo premuto il tasto (sinistro o destro) il colpo si carica, si dà al rilascio.
+- [~] Telefono: con la radio accesa il banner non mostra avanti/indietro (`lib/phone-music-ui.js`).
+- [~] Skill `decora-via`: distruttibilità nel piano e sezione «Lezioni» che si aggiorna a ogni richiesta dell’utente.
+- [~] Ruota delle radio: tenendo premuto N il tempo si ferma, 8 spicchi (3 occupati), al centro radio off (`lib/radio-wheel.js`, `lib/car-radio.js`, `main.js`).
+- [~] Esc (menu aperto) mette il gioco in pausa (`main.js`, `layers/controls.js`, `layers/audio.js`).
