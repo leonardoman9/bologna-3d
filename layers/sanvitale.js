@@ -33,7 +33,7 @@ export async function add(ctx) {
       for (let i = 0; i < 4; i++) { g.fillStyle = ['#c22a1e', '#f4ecd8', '#e8a21c', '#6a8a2a'][i]; g.fillRect(380, 90 + i*66, 54, 52); g.fillStyle = '#2b1d16'; g.font = '600 19px Georgia'; g.textAlign = 'left'; g.fillText(['ketchup', 'mayo', 'senape', 'pesto'][i], 440, 122 + i*66); } }
   });
 
-  const spots = SPOTS.map((s, si) => {
+  const spots = SPOTS.filter(s => !s.indoor).map((s, si) => {      // indoor: a place with a layer of its own
     const yaw = Math.atan2(s.o[0], s.o[1]), c = Math.cos(yaw), k = Math.sin(yaw);
     const wp = (u, d) => [s.x + u*c + d*k, s.z - u*k + d*c];                   // along the wall, out from it
     const front = new THREE.Group(); front.position.set(s.x, 0, s.z); front.rotation.y = yaw; scene.add(front);
