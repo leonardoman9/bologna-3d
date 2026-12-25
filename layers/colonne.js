@@ -9,9 +9,12 @@ import { SETBACK } from '../lib/portico.js';
 import { Pieces } from '../lib/debris-pieces.js';
 import { breakables, shorten, launch, Chunks } from '../lib/breakable.js';
 import { theatreArcade } from '../lib/places-verdi.js';
+import { giacomoArcades } from '../lib/places-chiese.js';
+import { scaravilliArcades } from '../lib/places-scaravilli.js';
 
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, rand = Math.random;
-const CHIP = 2800, CRACK = 8400, BREAK = 15400;       // momentum (kg m/s) for a turned column 26 cm in radius
+const CHIP = 2800, CRACK = 7000, BREAK = 11000;       // momentum (kg m/s) for a turned column 26 cm in radius; the stoutest pier asks 1.3 times that (a car at 45 km/h)
+const FISTS = 10;                                     // punches that bring a column down; the plaster gives at the 2nd, cracks at the 5th
 const col = h => new THREE.Color(h), BRICK = col('#a8593e'), STONE = col('#cdb896'), DARK = col('#3a2a22'), WOOD = col('#6b4a2e'), MORTAR = col('#a8998a');
 const shade = (c, k) => ({ r: Math.min(1, c.r*k), g: Math.min(1, c.g*k), b: Math.min(1, c.b*k) });
 
@@ -53,24 +56,25 @@ export async function add(ctx) {
   const extra = [], cells = () => extra.length ? [...ctx.porticoCells, ...extra] : ctx.porticoCells;
   function arcadeCell(name, A) {
     const du = [(A.r[0] - A.l[0])/A.L, (A.r[1] - A.l[1])/A.L], dv = [du[1], -du[0]], F = { u: du, v: dv, x: (u, v) => A.l[0] + du[0]*u + dv[0]*v, z: (u, v) => A.l[1] + du[1]*u + dv[1]*v };
-    const W = A.L/A.n, at = i => Math.min(A.L - A.rad*1.2, Math.max(A.rad*1.2, i*W)), v = A.thick/2, rise = (W - .56)/2, b = { k: 'arcade', st: 0 }, parts = [], regions = [];
-    for (let i = 0; i <= A.n; i++) { const u = at(i), x = F.x(u, v), z = F.z(u, v); parts.push({ type: 'col', x, z, u, v, F, rad: A.rad, hu: A.rad, hv: A.rad, square: false, spring: A.spring, column: 1, look: 0, out: col(A.colour), b });
+    const W = A.L/A.n, at = i => Math.min(A.L - A.rad*1.2, Math.max(A.rad*1.2, i*W)), v = A.thick/2, hw = A.hw ?? .28, rise = A.rise ?? (W - 2*hw)/2, b = { k: 'arcade', st: 0 }, parts = [], regions = [], mark = 'cut' + extra.length;
+    for (let i = 0; i <= A.n; i++) { const u = at(i), x = F.x(u, v), z = F.z(u, v); parts.push({ type: 'col', x, z, u, v, F, rad: A.rad, hu: A.rad, hv: A.rad, square: !!A.square, round: !A.square, spring: A.spring, column: A.stone && !A.square ? 0 : 1, look: 0, out: col(A.colour), b });
       for (const s of ctx.geo.posts.near(x, z, .6)) if (Math.hypot(s.x - x, s.z - z) < .25) s.col = true; }
     for (let i = 0; i < A.n; i++) { const a = at(i), c = at(i + 1), ends = [a, c].map(u => [F.x(u, v), F.z(u, v)]);
-      parts.push({ type: 'bay', ends, F, a, c, h0: i*W + .28, h1: (i + 1)*W - .28, T: A.top - .01, spring: A.spring, rise, crown: A.spring + rise, arch: true, D: 0, C: A.top - .01, vault: [], ribs: [[], []], arches: [], lamp: -1, out: col(A.colour), inn: col(A.colour), trim: col('#e1cdb7'), b, i }); }
-    const cell = { parts, mesh: { geometry: { attributes: {} } }, level: 0, carve(st) {
+      parts.push({ type: 'bay', ends, F, a, c, h0: i*W + hw, h1: (i + 1)*W - hw, T: A.top - .01, spring: A.spring, rise, crown: A.spring + rise, arch: true, D: 0, C: A.top - .01, vault: [], ribs: [[], []], arches: [], lamp: -1, out: col(A.colour), inn: col(A.colour), trim: col('#e1cdb7'), b, i }); }
+    // a place without a level of its own stands at the height of its centre (lib/places.js), or follows the ground (warp)
+    const cell = { parts, mesh: { geometry: { attributes: {} } }, get level() { const it = !A.warp && ctx.placeItems?.find(q => q.p.name === name); return it ? 4096 + H(it.x, it.z) : 0; }, carve(st) {
       let found = false;
       for (const p of parts) {
         if (p.type === 'col') { if (among([p.x, p.z], st)) { found = true; regions[p.u] ||= { u0: p.u - .55, u1: p.u + .55, v0: -.3, v1: .9, y0: -.5, y1: A.spring + .02 }; } }
-        else if (near(p.ends[0], st.bay[0]) && near(p.ends[1], st.bay[1])) { found = true; regions[1000 + p.i] ||= { u0: p.i*W - .03, u1: (p.i + 1)*W + .03, v0: -.25, v1: A.thick + .05, y0: A.spring - .02, y1: A.top + .005 }; }
+        else if (near(p.ends[0], st.bay[0]) && near(p.ends[1], st.bay[1])) { found = true; regions[1000 + p.i] ||= { u0: p.i*W - .03, u1: (p.i + 1)*W + .03, v0: -.25, v1: A.depth || A.thick + .05, y0: A.y0 ?? A.spring - .02, y1: A.top + .005 }; }
       }
       cut(); return found;
     } };
     const cut = () => {
       const it = ctx.placeItems?.find(q => q.p.name === name), R = Object.values(regions); if (!it || !R.length) return;
       for (const root of [it.far, it.near]) root?.traverse(m => {
-        if (!m.isMesh || m.userData.cut === R.length) return; m.userData.cut = R.length; const g = m.geometry, P = g.attributes.position, I = g.index, G = g.attributes.aGround; if (G?.array[0] > 0) cell.level = G.array[0];
-        const inside = k => { const x = P.getX(k) - A.l[0], z = P.getZ(k) - A.l[1], u = x*du[0] + z*du[1], w = x*dv[0] + z*dv[1], y = P.getY(k); return r => u >= r.u0 && u <= r.u1 && w >= r.v0 && w <= r.v1 && y >= r.y0 && y <= r.y1; };
+        if (!m.isMesh || m.userData[mark] === R.length) return; m.userData[mark] = R.length; const g = m.geometry, P = g.attributes.position, I = g.index;
+        const inside = k => { const x = P.getX(k) - A.l[0], z = P.getZ(k) - A.l[1], u = x*du[0] + z*du[1], w = x*dv[0] + z*dv[1], y = P.getY(k) - (A.warp?.(P.getX(k), P.getZ(k)) || 0); return r => u >= r.u0 && u <= r.u1 && w >= r.v0 && w <= r.v1 && y >= r.y0 && y <= r.y1; };
         const n = I ? I.count : P.count; let changed = false;
         for (let t = 0; t + 2 < n; t += 3) { const a = I ? I.getX(t) : t, b = I ? I.getX(t+1) : t+1, c = I ? I.getX(t+2) : t+2, A0 = inside(a), B0 = inside(b), C0 = inside(c); if (!R.some(r => A0(r) && B0(r) && C0(r))) continue;
           if (I) { I.setX(t+1, a); I.setX(t+2, a); } else { P.setXYZ(b, P.getX(a), P.getY(a), P.getZ(a)); P.setXYZ(c, P.getX(a), P.getY(a), P.getZ(a)); } changed = true; }
@@ -79,7 +83,8 @@ export async function add(ctx) {
     };
     cell.cut = cut; extra.push(cell);
   }
-  { const B0 = new Map(); for (const q of ctx.data?.buildings || []) B0.set(q.id, q); const A = theatreArcade(B0); if (A) arcadeCell('Teatro Comunale', A); }
+  ctx.colonne.cells = cells;
+  { const B0 = new Map(); for (const q of ctx.data?.buildings || []) B0.set(q.id, q); const A = theatreArcade(B0); if (A) arcadeCell('Teatro Comunale', A); for (const G of giacomoArcades(B0)) arcadeCell('San Giacomo Maggiore', G); for (const S of scaravilliArcades(B0, ctx.geo.height && ((x, z) => ctx.geo.height(x, z)))) arcadeCell('Piazza Scaravilli', S); }
 
   function find(post) {
     for (const c of cells()) { if (!c.parts) continue; for (const p of c.parts) if (p.type === 'col' && Math.abs(p.x - post.x) < .08 && Math.abs(p.z - post.z) < .08) return { c, p }; }
@@ -210,6 +215,15 @@ export async function add(ctx) {
     stats.broken++; stats.ms = performance.now() - t0; ctx.shadowsDirty = true;
   }
 
+  // gates, towers, walls and monuments only lose plaster
+  const solidSupport = b => b.k !== 'gate' && b.k !== 'tower' && b.k !== 'wall' && !landmarks.has(b);
+  function stateOf(post, c, p) {
+    let st = stateAt(post.x, post.z);
+    if (!st) state.set(post, st = { post, at: [p.x, p.z], ats: [...cells()].flatMap(k => k.parts || []).filter(q => q.type === 'col' && Math.hypot(q.x - p.x, q.z - p.z) < TOUCH).map(q => [q.x, q.z]), dmg: 0, broken: false, bay: null, t: 0, last: 0, cell: c, group: new THREE.Group(), level0: levelOf(c, p.run), deep: false });
+    if (!st.group.parent) ctx.scene.add(st.group);
+    return st;
+  }
+
   B.col = (post, car, speed, nx, nz, x, z, mass) => {
     let st = stateAt(post.x, post.z);
     if (st?.broken) return false;
@@ -217,20 +231,49 @@ export async function add(ctx) {
     if (st && clock - st.t < .45 && momentum <= st.last*1.15) return false;
     const hit = find(post); if (!hit) return false;                    // nothing drawn here that could break
     const { c, p } = hit, b = p.b;
-    if (!st) state.set(post, st = { post, at: [p.x, p.z], ats: c.parts.filter(q => q.type === 'col' && Math.hypot(q.x - p.x, q.z - p.z) < TOUCH).map(q => [q.x, q.z]), dmg: 0, broken: false, bay: null, t: 0, last: 0, cell: c, group: new THREE.Group(), level0: levelOf(c, p.run), deep: false });
-    if (!st.group.parent) ctx.scene.add(st.group);
+    st = stateOf(post, c, p);
     st.t = clock; st.last = momentum; st.post = post; stats.hits++;
-    const square = p.column === 1 && !p.look, hard = clamp((p.rad/.26)**2, .85, 1.6)*(square ? (b.st === 0 || b.st > 3 ? 1.15 : 1.45) : 1), need = BREAK*hard, eff = momentum*(1 + st.dmg*.9);
+    const square = p.column === 1 && !p.look, hard = clamp((p.rad/.26)**2, .85, 1.2)*(square && !p.round ? 1.1 : 1), need = BREAK*hard, eff = momentum*(1 + st.dmg*.9);
     st.dmg = Math.min(1, st.dmg + (momentum - CHIP)/(need*1.5));
-    // the hand-made Scuderie, gates, towers and monuments only lose plaster
-    const solid = !b.gf?.look && b.k !== 'gate' && b.k !== 'tower' && b.k !== 'wall' && !landmarks.has(b);
-    const bay = solid && eff >= need ? chooseBay(c, st, -nx, -nz) : null;
+    const bay = solidSupport(b) && eff >= need ? chooseBay(c, st, -nx, -nz) : null;
     if (bay) { collapseColumn(st, p, bay, car, -nx, -nz, mass, speed, momentum > need*2); const D = ctx.traffic?.driving; if (D && car === D.v) D.shake = Math.max(D.shake || 0, .3); return true; }
     const deep = eff >= CRACK*hard; chip(st, p, nx, nz, deep); st.deep ||= deep; stats.chipped++;
     spray(x, (st.level0 ? st.level0 - 4096 - H(x, z) : 0) + .75, z, deep ? 10 : 4, nx*speed*.25, nz*speed*.25, BRICK, deep ? .9 : .6); dust(x, .8, z, deep ? 7 : 3, .5);
     ctx.audio?.play?.('rubble', deep ? .6 : .3, { x, z });
     return false;
   };
+
+  // ---- fists: much slower than a car, but they add up; the same stump and masonry in the end
+  ctx.colonne.punch = hit => {
+    if (hit.what !== 'mesh' && hit.what !== 'wall') return false;
+    let post = null, near = .3; for (const q of ctx.geo.posts.near(hit.x, hit.z, 1)) { if (!q.col || q.off) continue; const d = Math.hypot(q.x - hit.x, q.z - hit.z) - q.r; if (d < near) { near = d; post = q; } }
+    if (!post || stateAt(post.x, post.z)?.broken) return false;
+    const found = find(post); if (!found) return false;
+    const { c, p } = found, st = stateOf(post, c, p); st.t = clock; st.fists = (st.fists || 0) + 1; stats.hits++;
+    let nx = ctx.player.x - p.x, nz = ctx.player.z - p.z; const l = Math.hypot(nx, nz) || 1; nx /= l; nz /= l;
+    st.dmg = Math.min(1, st.dmg + 1/FISTS);
+    const bay = solidSupport(p.b) && st.fists >= FISTS ? chooseBay(c, st, -nx, -nz) : null;
+    if (bay) { collapseColumn(st, p, bay, null, -nx, -nz, 300, 2, false); return true; }
+    const y = hit.y - H(hit.x, hit.z), deep = st.fists >= FISTS/2;
+    if (st.fists % 3 === 2) { chip(st, p, nx, nz, deep); st.deep ||= deep; stats.chipped++; }
+    spray(hit.x, (st.level0 ? st.level0 - 4096 - H(hit.x, hit.z) : 0) + y, hit.z, deep ? 4 : 2, nx*.8, nz*.8, BRICK, .5); dust(hit.x, y, hit.z, deep ? 3 : 1, .25);
+    return false;
+  };
+
+  // ---- what was stuck on a support or hung under its arch comes down with it (layers/graffiti.js)
+  function strip() {
+    const broken = [...state.values()].filter(s => s.broken); if (!broken.length) return;
+    for (const m of ['graffiti', 'banners'].map(n => ctx.scene.getObjectByName(n))) {
+      if (!m || m.userData.stripped === broken.length) continue; m.userData.stripped = broken.length;
+      const P = m.geometry.attributes.position, I = m.geometry.index; let changed = false;
+      const gone = k => { const x = P.getX(k), z = P.getZ(k), y = P.getY(k); return y < 4.5 && broken.some(st => {
+        if (st.ats.some(q => Math.hypot(q[0] - x, q[1] - z) < .42)) return true; if (!st.bay) return false;
+        const [a, b] = st.bay, ex = b[0] - a[0], ez = b[1] - a[1], t = ((x - a[0])*ex + (z - a[1])*ez)/(ex*ex + ez*ez);
+        return y > .9 && t > .08 && t < .92 && Math.abs((x - a[0])*ez - (z - a[1])*ex)/Math.hypot(ex, ez) < .4; }); };
+      for (let t = 0; t + 2 < I.count; t += 3) { const a = I.getX(t); if (gone(a) && gone(I.getX(t+1)) && gone(I.getX(t+2))) { I.setX(t+1, a); I.setX(t+2, a); changed = true; } }
+      if (changed) I.needsUpdate = true;
+    }
+  }
 
   // shaders and code are made ready while nothing happens
   function warm() {
@@ -240,7 +283,7 @@ export async function add(ctx) {
   let frames = 0, tidy = 0;
   return dt => {
     clock += dt; if (++frames === 110) { warm(); chunks.prepare(); } chunks.update(dt); bits?.update(dt);
-    if (!state.size || (tidy += dt) < .5) return; tidy = 0; for (const c of extra) c.cut(); const p = ctx.camera.position;
+    if (!state.size || (tidy += dt) < .5) return; tidy = 0; for (const c of extra) c.cut(); strip(); const p = ctx.camera.position;
     for (const st of state.values()) st.group.visible = !!st.cell?.parts && Math.hypot(st.at[0] - p.x, st.at[1] - p.z) < 320;
   };
 }
