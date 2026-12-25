@@ -59,21 +59,32 @@ export async function add(ctx) {
       if (T.joints && T.joints[i] !== undefined) { const j = T.joints[i] - q.p; hx = A.x - dx*j; hz = A.z - dz*j; } 
       const m = e.m; m.x = e.x; m.z = e.z; m.yaw = e.yaw; m.vx = dx * v.v; m.vz = dz * v.v; if (m._k !== undefined) ctx.movers?.update(m); }
   }
+  // a crash or a blast close by: those aboard are thrown about, then the doors open and they run
+  function alarm(v, x, z) { if (!v?.r || v.alarm || v === manual.v) return; v.alarm = { x, z, t: clock, out: false }; v.dead = true; v.v = Math.max(v.v, .5); }
+  function escape(v) {
+    const a = v.alarm, T = v.r.type, st = net.stops[v.r.stops[v.next].id], doors = []; a.out = true;
+    T.sec.forEach((q, i) => { for (const d of M[q.m].doors) { doorAt(v, i, d, .55); if (D.side === (T.tram ? st.side : 1)) doors.push([D.x, D.z]); } });
+    const n = v.d < 200 && doors.length ? Math.min(v.load, 14) : 0;
+    for (let i = 0; i < n; i++) { const b = doors[i % doors.length]; setTimeoutish(i * .16 + rnd(v.seed + i) * .3, () => { if (!live.has(v.key)) return; const f = people.add(b[0], b[1], v.sec[0].yaw); if (!f) return;
+      const dx = b[0] - a.x, dz = b[1] - a.z, l = Math.hypot(dx, dz) || 1, far = 18 + rnd(f.seed) * 22, side = (rnd(f.seed + 3) - .5) * 14;
+      f.busy = true; people.go(f, b[0] + dx / l * far - dz / l * side, b[1] + dz / l * far + dx / l * side, 3 + rnd(f.seed + 1), 'out', q => people.drop(q)); }); }
+    v.load = 0; ctx.people?.panic?.(v.sec[0].x, v.sec[0].z, 25, 8);
+  }
   // a hard enough blow or a blast near it throws a tram off its rails, and there it stays
   function derail(v, x, z, force = 1.2) {
     if (!v?.r?.type.tram || v.off || v === manual.v) return false;
     let e = v.sec[0]; for (const q of v.sec) if (Math.hypot(q.x - x, q.z - z) < Math.hypot(e.x - x, e.z - z)) e = q;      // the wagon that was struck
     const side = (x - e.x) * -e.dz + (z - e.z) * e.dx > 0 ? -1 : 1;
-    v.off = { p: 0, side, force: clamp(force, .7, 1.8) }; v.dead = true; v.v = Math.max(v.v, 1.5);
+    alarm(v, x, z); v.off = { p: 0, side, force: clamp(force, .7, 1.8) }; v.dead = true; v.v = Math.max(v.v, 1.5);
     ctx.audio?.play?.('rubble', 1, { x: e.x, z: e.z }); return true;
   }
   ctx.bus?.on('impact', e => {
-    const s = Math.hypot(e.vx || 0, e.vz || 0); if (s < 8 || e.by === 'explosion') return;
-    for (const v of list) if (v.r.type.tram && v.sec.some((q, i) => { const t = v.r.type.sec[i], dx = e.x - q.x, dz = e.z - q.z; return Math.abs(dx * q.dx + dz * q.dz) < (t.b - t.a) / 2 + 1.2 && Math.abs(-dx * q.dz + dz * q.dx) < v.r.type.w / 2 + 1.2; })) derail(v, e.x, e.z, s / 10);
+    const s = Math.hypot(e.vx || 0, e.vz || 0); if (s < 5 || e.by === 'explosion') return;
+    for (const v of list) if (v.sec.some((q, i) => { const t = v.r.type.sec[i], dx = e.x - q.x, dz = e.z - q.z; return Math.abs(dx * q.dx + dz * q.dz) < (t.b - t.a) / 2 + 1.2 && Math.abs(-dx * q.dz + dz * q.dx) < v.r.type.w / 2 + 1.2; })) { if (v.r.type.tram && s >= 8) derail(v, e.x, e.z, s / 10); else alarm(v, e.x, e.z); }
   });
   // Manual driving of a bus or tram: T near a vehicle takes the wheel, E gets out. A bus left off its line stays parked where it was left.
   const releaseTransit = v => {
-    v.off = null; v.abandoned = false; v.dead = false; v.occupied = false; v.manual = false; v.manualPose = null; v.force = 0; v.wait = -1; v.open = 0; v.exchanged = false; v.stuck = 0;
+    v.off = v.alarm = null; v.abandoned = false; v.dead = false; v.occupied = false; v.manual = false; v.manualPose = null; v.force = 0; v.wait = -1; v.open = 0; v.exchanged = false; v.stuck = 0;
     let n = v.r.stops.findIndex(s => s.s > v.s + .5); v.next = n < 0 ? v.r.stops.length - 1 : n;
   };
   const manual = new ManualTransit(ctx, pose, releaseTransit);
@@ -97,7 +108,7 @@ export async function add(ctx) {
   function coast(v, dt) {
     if ((v.tick += dt * 60) > 12) { v.tick = 0; look(v); }
     const near = v.gap < 6 || v.red < 6; v.gap = Math.max(0, v.gap - (v.v - v.gv) * dt); v.red -= v.v * dt;
-    v.v = Math.max(0, v.v - (v.off ? 6 : near ? 4.5 : 1.1) * dt); if (v.off) v.off.p = Math.min(1, v.off.p + dt / 1.1); v.s = Math.min(v.r.end, v.s + v.v * dt);
+    v.v = Math.max(0, v.v - (v.off ? 6 : near ? 4.5 : 1.1) * dt); if (v.off) v.off.p = Math.min(1, v.off.p + dt / 1.1); if (v.alarm && !v.alarm.out && v.v < .3 && v.open > .6) escape(v); v.s = Math.min(v.r.end, v.s + v.v * dt);
     v.wait = v.v < .05 ? 30 : -1; v.open = clamp(v.open + (v.wait > 0 ? dt : -dt) / 1.1, 0, 1); pose(v);   // once stopped the doors open and stay open
   }
   function remove(v) { const t = clock - departure(v.r, v.k); late.set(v.key, clamp(t - v.r.time(v.s) - (v.wait > 0 ? v.r.stops[v.next].wait - v.wait : 0), 0, 900)); if (late.size > 300) late.delete(late.keys().next().value); for (const e of v.sec) ctx.movers?.remove(e.m); live.delete(v.key); const i = list.indexOf(v); list[i] = list[list.length-1]; list.pop(); }
@@ -185,7 +196,7 @@ export async function add(ctx) {
   }
   function passengers(v, i, e, m, yaw, mine) {
     const T = v.r.type, S = ctx.riders, f = v.load / T.cap, c = Math.cos(yaw), s = Math.sin(yaw), px = mine ? camera.position.x : 1e9, pz = camera.position.z; let k = 0; if (!S) return; at.yaw = yaw;
-    const spot = (lx, lz) => { at.x = e.x + c*lx + s*lz; at.z = e.z - s*lx + c*lz; return Math.hypot(at.x - camera.position.x, at.z - camera.position.z); }, who = n => S.who(v.key * 1000 + i * 100 + n + 1e10, rnd(v.seed + i * 61 + n * 3.1), 'bus');
+    const jolt = v.alarm ? Math.max(0, 1 - (clock - v.alarm.t) / 2.5) * .2 : 0, spot = (lx, lz) => { at.x = e.x + c*lx + s*lz + Math.sin(clock * 21 + lz * 7 + lx * 13) * jolt; at.z = e.z - s*lx + c*lz + Math.cos(clock * 17 + lz * 5) * jolt; return Math.hypot(at.x - camera.position.x, at.z - camera.position.z); }, who = n => S.who(v.key * 1000 + i * 100 + n + 1e10, rnd(v.seed + i * 61 + n * 3.1), 'bus');
     for (const [lx, lz] of m.seats) { k++; if (aboard >= cap[ctx.quality] || rnd(v.seed + i * 61 + k * 2.7) > f * 1.05) continue; const d = spot(lx, lz); if (mine && d < .7) continue; const p = who(k); if (!p) return; aboard++; seated(fig, 0, FLOOR + .57, .03, p.scale, p.seed); fig[F.fL+1] = fig[F.fR+1] = FLOOR + .09; S.pose(p, fig, at); S.draw(p, d); }
     // standing: one hand on the rail, the body giving a little with the ride
     for (const [lx, lz] of m.stand) { k++; if (aboard >= cap[ctx.quality] || rnd(v.seed + i * 31 + k * 1.9) > (f - .45) * 1.1) continue; const d = spot(lx, lz); if (mine && Math.hypot(at.x - px, at.z - pz) < 1.1) continue; const p = who(k); if (!p) return; aboard++;
@@ -259,7 +270,7 @@ export async function add(ctx) {
   // For the other layers: is this spot on the path of a bus or tram? (parked cars, props and bins should stay clear)
   const lane = new Set(), LC = 1.5, lk = (x, z) => Math.floor(x / LC) * 20000 + Math.floor(z / LC); for (const r of R) for (let s = 0; s < r.len; s += LC) { r.point(s, A, A.i); lane.add(lk(A.x, A.z)); } A.i = 0;
   const onRoute = (x, z, r = 2) => { for (let a = -r; a <= r + .01; a += LC) for (let b = -r; b <= r + .01; b += LC) if (a*a + b*b <= r*r + 1 && lane.has(lk(x + a, z + b))) return true; return false; };
-  ctx.transit = { derail, onRoute, meshes, net, list, wires, arrivals, manual, get riding() { return ride?.v || null; }, get driving() { return manual.v; }, get clock() { return clock; }, set clock(t) { clock = t; }, getOn, ask, body: v => manual.body(v), dent: dentTransit };
+  ctx.transit = { alarm, derail, onRoute, meshes, net, list, wires, arrivals, manual, get riding() { return ride?.v || null; }, get driving() { return manual.v; }, get clock() { return clock; }, set clock(t) { clock = t; }, getOn, ask, body: v => manual.body(v), dent: dentTransit };
   function text() {
     if (ride) { const v = ride.v, r = v.r, st = r.stops[v.next], n = net.stops[st.id], stopped = v.wait >= 0, t = stopped ? 0 : r.time(st.s) - r.time(v.s + 2); return setHud(`${chip(r.line)} <b>${r.to}</b><br>${stopped ? 'This stop' : 'Next stop'}: <b>${n.name}</b>${stopped ? '' : ` (${t < 50 ? Math.max(5, Math.round(t / 5) * 5) + ' s' : mins(t)})`}<br>${ride.want ? 'You will get off at the next stop' : stopped ? '<b>E</b> get off' : '<b>E</b> request the stop'} · <b>C</b> ${ride.sit ? 'stand up' : 'sit down'}${v.dead ? '<br><b>Linea aerea interrotta:</b> il mezzo è fermo, scendi' : ''}${r.type.tram ? '<br><small>Real service is due in spring 2027</small>' : ''}`); }
     if (manual.v) { const v = manual.v, r = v.r, kmh = Math.round(Math.abs(manual.speed) * 3.6); return setHud(`${chip(r.line)} <b>${r.to}</b><br>${kmh} km/h${v.dewired ? '<br><b>Aste staccate:</b> vai piano, a batteria. <b>R</b> le rimette sul filo' : ''}<br><b>W</b> vai · <b>S</b> frena · <b>Spazio</b> freno a mano<br><b>V</b> visuale · <b>H</b> clacson${r.type.tram ? '' : ' · <b>R</b> torna sulla linea'} · <b>E</b> scendi`); }

@@ -145,6 +145,7 @@ export async function add(ctx) {
     ctx.movers.near(x, z, RADIUS + 3, around);
     for (const m of around.slice()) {
       if (m.kind === 'tram' && k(Math.hypot(m.x - x, m.z - z) - m.hl) > .2) ctx.transit?.derail?.(m.ref, x, z, 1 + power * .3);
+      if ((m.kind === 'bus' || m.kind === 'tram') && k(Math.hypot(m.x - x, m.z - z) - m.hl) > .05) ctx.transit?.alarm?.(m.ref, x, z);
       if (m === source?.m || m.kind === 'ped' || m.kind === 'bus' || m.kind === 'tram') continue;
       let o = vehicleOf(m); if (!o) continue; const dx = m.x - x, dz = m.z - z, d = Math.hypot(dx, dz) || 1, kk = k(d - (m.hl + m.hw) / 2);
       if (kk <= .05 || isProtected(m.x, m.z, 1) || blocked(x, z, m.x, m.z)) continue;
