@@ -8,6 +8,7 @@ import { shopFront, signTexture } from '../lib/shopfront.js';
 import { getTracks } from '../lib/tracks.js';
 import { smokingView } from '../lib/smoking-view.js';
 import { highness } from '../lib/high.js';
+import { canConsume } from '../lib/held-consumable.js';
 const NONE = 4096;
 const PRODUCTS = [
   { id: 'chiara', name: 'Tabacco Chiara Valle', price: 5 },
@@ -304,10 +305,10 @@ export async function add(ctx) {
       const dc = Math.hypot(P.x - s.counter[0], P.z - s.counter[1]); if (dc < bd) { bd = dc; best = s; } }
     if (!best) return null; actIn.label = `Compra in Tabaccheria · ${best.name}`; actIn.dist = bd * .5; actIn.run = () => openShop(best); return actIn;
   });
-  drawInv(); hudText(); ctx.tobacco = { canJoint, holdToRoll, lightJoint, shops, state, roll, smoke, smokeFx, say, stopSmoking() { smokingT = 0; smokeGroup.visible = false; }, get smoking() { return smokingT > 0; }, save, refreshHud, openShop, openInv };
+  drawInv(); hudText(); ctx.tobacco = { canJoint, holdToRoll, lightJoint, shops, state, roll, smoke, smokeFx, say, stopSmoking() { smokingT = 0; smokeGroup.visible = false; }, get smoking() { return smokingT > 0; }, get puff() { return Math.pow(Math.max(0, Math.sin(smokeElapsed * 1.15)), 6); }, get kind() { return smoking.kind; }, save, refreshHud, openShop, openInv };
 
   // ---- per frame: culling, smoking animation, puffs
-  let puffI = 0, clerkT = 0; const tmp = new THREE.Vector3();
+  let puffI = 0, clerkT = 0; const tmp = new THREE.Vector3(), lastCam = new THREE.Vector3(), drift = new THREE.Vector3();
   return dt => {
     const f = ctx.focus, cam = camera.position;
     const P = ctx.player;
@@ -319,10 +320,13 @@ export async function add(ctx) {
     }
     if (toastT > 0 && (toastT -= dt) <= 0) toast.hidden = true; high.update(dt); if (high.text !== lastHigh) { lastHigh = high.text; hudText(); }
     if (smokingT > 0) {
-      smokingT -= dt; smokeElapsed += dt; smokeGroup.visible = ctx.mode === 'walk' && !ctx.driver; smoking.animate(smokeElapsed); smokeEmit -= dt;
-      if (smokeEmit <= 0) { const joint = smoking.kind !== 'cig'; smokeEmit = joint ? .09 : .16; const ember = smoking.ember; if (smokeGroup.visible) { ember.getWorldPosition(tmp); const p = puffs[puffI++ % puffs.length]; p.s.position.copy(tmp); p.s.visible = true; p.life = (joint ? 3.6 : 2.6) + Math.random() * 1.6; p.size = joint ? .075 : .05; p.s.material.color.set(smoking.kind === 'erba' ? '#eef2e6' : smoking.kind === 'hash' ? '#d3d0d8' : '#ffffff'); p.vx = (Math.random() - .5) * .16; p.vy = .35 + Math.random() * .25; p.vz = (Math.random() - .5) * .16; p.s.material.opacity = .55; } }
+      smokingT -= dt; smokeElapsed += dt; const can = canConsume(ctx), out = ctx.outside; smokeGroup.visible = can && !out; smoking.animate(smokeElapsed); smokeEmit -= dt;
+      // aboard something, seen from inside, the smoke travels along with the cabin and is soon gone; outside it comes off the figure and trails behind
+      const aboard = !!ctx.driver && ctx.driver.kind !== 'walk' && !out, held = out ? ctx.riders?.thing?.position : null; drift.set(0, 0, 0); if (aboard && dt > 0) drift.copy(camera.position).sub(lastCam).divideScalar(dt); if (drift.lengthSq() > 2500) drift.set(0, 0, 0);
+      if (smokeEmit <= 0) { const joint = smoking.kind !== 'cig'; smokeEmit = joint ? .09 : .16; const ember = smoking.ember; if (smokeGroup.visible || can && held) { if (held) tmp.copy(held).y += .02; else ember.getWorldPosition(tmp); const p = puffs[puffI++ % puffs.length]; p.s.position.copy(tmp); p.s.visible = true; p.life = (joint ? 3.6 : 2.6) + Math.random() * 1.6; p.size = joint ? .075 : .05; p.s.material.color.set(smoking.kind === 'erba' ? '#eef2e6' : smoking.kind === 'hash' ? '#d3d0d8' : '#ffffff'); p.vx = (Math.random() - .5) * .16 + drift.x; p.vy = .35 + Math.random() * .25; p.vz = (Math.random() - .5) * .16 + drift.z; if (aboard) { p.life = .7; p.size *= .6; } p.s.material.opacity = .55; } }
       if (smokingT <= 0) smokeGroup.visible = false;
     }
+    lastCam.copy(camera.position);
     for (const p of puffs) { if (!p.s.visible) continue; p.life -= dt; if (p.life <= 0) { p.s.visible = false; continue; } p.s.position.x += p.vx * dt; p.s.position.y += p.vy * dt; p.s.position.z += p.vz * dt; p.vy += .05 * dt; p.size += dt * .14; p.s.scale.setScalar(p.size); p.s.material.opacity = Math.max(0, Math.min(.55, p.life * .22)); }
   };
 }

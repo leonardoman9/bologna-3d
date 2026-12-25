@@ -221,8 +221,8 @@ export async function add(ctx) {
     const p = me ? ctx.riders.who('player', .6137, 'player') : ctx.riders.who(v.key, rnd(v.seed + 5), 'bus'); if (!p) return; if (me && p.hel) { p.hel = false; ctx.riders.wear(p, 'player'); } const s = p.scale, c = Math.cos(e.yaw), n = Math.sin(e.yaw), st = v.manualPose ? v.manualPose.steer : clamp(wrap(v.r.yaw(v.s + 1.5) - e.yaw), -.4, .4);
     at.x = e.x + c*D.x + n*D.z; at.z = e.z - n*D.x + c*D.z; at.yaw = e.yaw; seated(fig, 0, D.y, 0, s, .5); fig[F.pitch] = -.1; fig[F.nod] = .04; fig[F.turn] = clamp(st * 1.2, -.6, .6) + (me ? 0 : .12 * Math.sin(clock * .4 + v.seed)); fig[F.grip] = D.tram ? .5 : 1;
     for (const k of [-1, 1]) { const w = k < 0 ? F.hL : F.hR, a = (k > 0 ? .25 : Math.PI - .25) + clamp(st * 2.6, -.8, .8); if (D.tram) { fig[w] = k * .24; fig[w+1] = D.wy + .02; fig[w+2] = D.wz - D.z; } else { fig[w] = Math.cos(a) * D.r; fig[w+1] = D.wy + Math.sin(a) * D.r * .48 + .02; fig[w+2] = D.wz - D.z - Math.sin(a) * D.r * .88; } const f = k < 0 ? F.fL : F.fR; fig[f] = k * .13; fig[f+1] = FLOOR + .09; fig[f+2] = -.44 * s; }
-    if (me) ctx.riders.phone(p, fig, clock);
-    ctx.riders.pose(p, fig, at); ctx.riders.draw(p, d);
+    if (me) { ctx.riders.phone(p, fig, clock); ctx.riders.thing?.hand(fig, s); }
+    ctx.riders.pose(p, fig, at); if (me) ctx.riders.thing?.place(ctx.riders, at, fig, s); ctx.riders.draw(p, d);
   }
   function passengers(v, i, e, m, yaw, mine) {
     const T = v.r.type, S = ctx.riders, f = v.load / T.cap, c = Math.cos(yaw), s = Math.sin(yaw), px = mine ? camera.position.x : 1e9, pz = camera.position.z; let k = 0; if (!S) return; at.yaw = yaw;
