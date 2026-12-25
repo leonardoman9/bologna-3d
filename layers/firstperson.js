@@ -2,7 +2,7 @@
 // and legs on it, the seated body on a bus, and the phone held up while it is open (P). Runs after every other layer, so
 // the camera is already where this frame will draw it from.
 import * as THREE from 'three';
-import { V, mat, mesh, ball, bake, makeArm, makeLeg, makePhone, CLOTH, JEANS } from '../lib/fp-kit.js';
+import { V, makeArm, makeLeg, makeTrunk, makePhone } from '../lib/fp-kit.js';
 import { carCockpit, modelCockpit, twoCockpit, transitCockpit } from '../lib/fp-cockpit.js';
 import { makeSitBody } from '../lib/sit-body.js';
 
@@ -11,12 +11,7 @@ const EYE = 1.7;
 // Standing and walking: the feet where one stands, a chest set well back from the eyes, arms hanging by the sides
 function walker(scene) {
   const root = new THREE.Group(); root.visible = false; scene.add(root);
-  const cloth = mat(CLOTH, .92), jeans = mat(JEANS, .92);
-  const trunk = mesh(root, new THREE.CylinderGeometry(.185, .14, .46, 18), cloth, 0, 1.17, .28); trunk.scale.z = .52;
-  ball(root, .185, cloth, 0, 1.39, .28, 1.08, .36, .52);
-  ball(root, .14, jeans, 0, .93, .25, 1.08, .72, .62);
-  const belt = mesh(root, new THREE.CylinderGeometry(.153, .153, .04, 18), mat('#201a16', .6), 0, .955, .265); belt.scale.z = .56;
-  bake(root);
+  makeTrunk(root).position.z = .27;      // set well back from the eyes
   const legs = [makeLeg(root, -1), makeLeg(root, 1)], arms = [makeArm(root, -1, 'open'), makeArm(root, 1, 'open')];
   const hip = V(), foot = V(), sh = V(), wrist = V(), dir = V(), back = V(), elbow = V();
   let phase = 0, gait = 0, px = null, pz = null;
