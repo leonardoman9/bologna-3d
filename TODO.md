@@ -366,7 +366,7 @@ Quando farlo: a nessun agente al lavoro sugli stessi file; un passo alla volta, 
 - [ ] La Torinese (Piazza Maggiore): sta in mezzo al passaggio dei mezzi pubblici.
 - [~] Minimappa: mostrare le icone dei luoghi (senza scritte).
 - [~] Sottopassi della stazione: con qualsiasi mezzo abbastanza stretto si scende e si risale (lib/binari-drive.js, layers/binari.js, lib/driving.js).
-- [ ] Modernissimo: scala solo a piedi (il mezzo si ferma all'imbocco); capire cosa appare "a due piani sovrapposti".
+- [ ] Modernissimo: la scala è come due piani sovrapposti (i pedoni ci "volano" sopra, i mezzi non scendono); dentro la gente è immobile e immortale. Vale per ogni luogo: niente persone smorte e immortali.
 - [ ] Torre degli Asinelli: glitch grafici all’ingresso e, salendo, tutto trasparente.
 - [ ] Persona presa con G: si vedono due corpi, uno vicino e uno lontano (25/12: non riprodotto, serve una schermata).
 - [~] Il corpo del personaggio è diverso da quello che tira pugni e calci.
