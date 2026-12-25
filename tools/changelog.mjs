@@ -43,7 +43,10 @@ try {
       const changes = lines.length ? lines : next; if (!changes.length) throw new Error('niente da pubblicare: CHANGELOG-next.json è vuoto');
       const level = args.includes('--major') ? 0 : args.includes('--minor') ? 1 : 2, list = valid(JSON.parse(readFileSync(FILE, 'utf8'))), v = parts(list[0].version); v[level]++; v.fill(0, level + 1);
       const d = new Date(), date = [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2, '0')).join('-');
-      list.unshift({ version: v.join('.'), date, changes }); save(FILE, list); save(NEXT, []); console.log(`CHANGELOG.json: ${v.join('.')}`);
+      const version = v.join('.'), index = new URL('../index.html', import.meta.url), html = readFileSync(index, 'utf8');
+      const updated = html.replace(/(<meta (?:property="og:description"|name="twitter:description") content=")Versione [^"]+("\s*\/?>)/g, `$1Versione ${version}$2`);
+      if ((updated.match(new RegExp(`Versione ${version.replaceAll('.', '\\.')}`, 'g')) || []).length < 2) throw new Error('metadati della versione per l’anteprima mancanti in index.html');
+      list.unshift({ version, date, changes }); save(FILE, list); save(NEXT, []); writeFileSync(index, updated); console.log(`CHANGELOG.json: ${version}`);
     } else throw new Error('uso: node tools/changelog.mjs --next "…" | --release ["…"] | --check <base> <head> main|develop');
   }
 } catch (e) { console.error(e.message); process.exit(1); }
