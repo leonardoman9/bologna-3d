@@ -9,6 +9,8 @@
   - Modifiche: modello caricato in locale e ridotto/riscalato per il gioco (istanze con LOD: modello riggato originale per i piccioni vicini, sagome semplificate istanziate per quelli lontani); il file `models/pigeon.glb` non è stato alterato.
   - Usato da `layers/pigeons.js`.
 
+- **Bazooka** — `models/weapons/bazooka.glb`: “Bazooka” di CreativeTrio, **CC0 1.0** (pubblico dominio), da https://poly.pizza/m/eJNzLpBsEt. File invariato; nel gioco è riscalato, ruotato e la testata è separata per farne il razzo. Usato da `lib/weapon-bazooka.js`. Lancio del razzo (`sounds/rocket-1.mp3`, `rocket-2.mp3`): registrazioni CC0 di Jarusca e gracenew da freesound.org (vedi `sounds/CREDITS.txt`).
+
 ## Dati, terreno, librerie, suoni
 
 - **Dati della città**: © collaboratori di OpenStreetMap, licenza ODbL — https://www.openstreetmap.org/copyright

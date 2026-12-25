@@ -105,7 +105,7 @@ float crack(vec2 p){ vec2 q=p*.55+vec2(n2(p*1.3)+n2(p*6.)*.25,n2(p*1.3+7.)+n2(p*
   return m;
 }
 export async function add(ctx) {
-  const { scene, data } = ctx, m = groundMaterial(), pm = paintMaterial(), pd = propData(ctx), late = [];
+  const { scene, data } = ctx, m = groundMaterial(), pm = ctx.paintMaterial = paintMaterial(), pd = propData(ctx), late = [];
   // Everything lies at y = 0 and is painted in renderOrder without writing depth, so overlaps can never flicker:
   // base plane -14, land cover -12, footpaths -10, city-wide roads -8, squares, pavements and kerbs -7.8, detailed roads -7, special paving -6, road paint -5.
   m.depthWrite = false; ctx.groundMaterial = m; ctx.deckMaterial = groundMaterial(); ctx.deckMaterial.depthWrite = false; ctx.deckMaterial.defines = { ON_DECK: 1 };

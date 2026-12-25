@@ -478,3 +478,7 @@ breath-m-1..4.mp3: "Breathing man with tired puff" di SPAudiobooks  https://free
 fall-1.mp3: "Body fall_02.wav" di deleted_user_2104797  https://freesound.org/s/346694/
 fall-2.mp3, fall-3.mp3: "Body falls.wav" di wormletter  https://freesound.org/s/568799/
 fall-4.mp3: "Falling body hits the floor" di courtneyeck  https://freesound.org/s/673424/
+
+Bazooka (CC0, da freesound.org, tagliati, portati in mono e allo stesso volume):
+rocket-1.mp3: "Rocket Launch" di Jarusca  https://freesound.org/s/521377/
+rocket-2.mp3: "Rocket Launch" di gracenew  https://freesound.org/s/857959/
