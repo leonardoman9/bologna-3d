@@ -35,7 +35,10 @@ export async function add(ctx) {
   // `through`: a tunnel is coming out of this wall, which may be the one shared with the house next door
   function covers(w, blast = false, through = false) {
     const b = w?.building; if (!b || w.kind === 2 && !through || w.off) return false;
-    if ((b.k !== 'house' && b.k !== 'plain') || !blast && (b.st > 3 || b.por) || b.pal || b.mer || b.sl || b.lm || b.gf?.look || landmarks.has(b) || b.h < 2.6) return false;
+    // a rocket takes churches, towers and palaces too; only the places of remembrance (lib/protected.js) and the hand-made
+    // fronts (lib/shatter.js bites those) are left to others
+    if (!blast && ((b.k !== 'house' && b.k !== 'plain') || b.st > 3 || b.por || b.pal || b.mer || b.sl || b.lm || b.gf?.look || landmarks.has(b))) return false;
+    if (b.h < 2.6) return false;
     const x = (w.a[0] + w.b[0]) / 2, z = (w.a[1] + w.b[1]) / 2;
     if (isProtected(x, z, 4) || isProtected(w.a[0], w.a[1], 2) || isProtected(w.b[0], w.b[1], 2)) return false;
     for (const [cx, cz, r] of KEEP) if (Math.hypot(x - cx, z - cz) < r) return false;
