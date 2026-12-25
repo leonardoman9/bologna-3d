@@ -15,6 +15,7 @@ const pick = (l, r, k) => l[Math.floor(((r * k) % 1) * l.length)];
 // style: 0 old town, 1 modern pitched, 2 modern flat, 3 industrial, 4 church (or palace) brick, 5 tower, gate, wall
 const BENTIVOGLIO = new THREE.Color('#bd876a');
 const wallOf = (st, r) => pick(st === 0 ? OLD : st < 3 ? NEW : st === 3 ? PLAIN : BRICK, r, 13);
+const paintOf = new Map(), own = h => paintOf.get(h) || paintOf.set(h, new THREE.Color(h)).get(h);      // a front whose colour is known (tools/patch-moline.mjs)
 const roofOf = (st, r) => pick(st === 2 || st === 3 ? GRAVEL : TILES, r, 29);
 
 export async function add(ctx) {
@@ -45,7 +46,7 @@ export async function add(ctx) {
     const sorted = [...t.b].sort((a, b) => quad(a) - quad(b)); let q = 0;
     for (const b of sorted) {
       if (quad(b) !== q || B.idx.length > 160000) { flush(); q = quad(b); yield; }
-      const st = b.st, wall = b.gf?.look ? BENTIVOGLIO : wallOf(b.pal ? 4 : st, b.r), roof = roofOf(st, b.r), flat = st === 2 || st === 3;
+      const st = b.st, wall = b.col ? own(b.col) : b.gf?.look ? BENTIVOGLIO : wallOf(b.pal ? 4 : st, b.r), roof = roofOf(st, b.r), flat = st === 2 || st === 3;
       const kind = b.pal ? null : st === 4 ? 4 : b.k === 'gate' || b.k === 'tower' || b.k === 'wall' ? 5 : st === 3 ? 3 : null, tower = b.k === 'gate' || b.k === 'wall';
       const opt = { wall, roof, kind, flat, slope: flat || tower || b.mer ? 0 : b.k === 'tower' ? .25 : b.p[0].length > 40 ? .3 : .4, y0: b.k === 'roof' ? b.h - .4 : 0 };
       const c = b.gf || b.k === 'house' ? cellOf(e, b) : null;
@@ -61,7 +62,7 @@ export async function add(ctx) {
   const free = (x, z, b) => { for (const o of ctx.geo.solid.near(x, z)) if (o !== b && o.h > 2.5 && inPoly(x, z, o.p)) return false; return true; };
   function* fine(c) {                        // the nearby version of one cell
     const B = new MeshBuilder(), floor = new MeshBuilder(), shops = [], anchors = [], lamps = []; let n = 0; B.parts = [];
-    for (const b of c.list) { const wall = b.gf?.look ? BENTIVOGLIO : wallOf(b.pal ? 4 : b.st, b.r); B.center(b.p[0]); const [, ax, az] = B.marks.at(-1);
+    for (const b of c.list) { const wall = b.col ? own(b.col) : b.gf?.look ? BENTIVOGLIO : wallOf(b.pal ? 4 : b.st, b.r); B.center(b.p[0]); const [, ax, az] = B.marks.at(-1);
       if (b.gf) { buildPortico(B, floor, b, wall, lamps, shops); yield; } trimBuilding(B, b, wall, shops, free); while (anchors.length < shops.length) anchors.push([ax, az]); if (++n % 3 === 0) yield; }
     if (c.state < 0) return; const G = new THREE.Group(); yield;
     if (B.idx.length) G.add(mesh(B, ctx.facade)); yield;
