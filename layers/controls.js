@@ -67,7 +67,8 @@ export async function add(ctx) {
       <div class="credit-list">
         <p><b>Dati della città</b> © collaboratori OpenStreetMap, licenza <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">ODbL</a>.</p>
         <p><b>Terreno</b> DTM 5×5 LiDAR della Regione Emilia-Romagna, CC BY 4.0.</p>
-        <p><b>Motore</b> Three.js (MIT, © three.js authors) · Rapier 3D (Apache 2.0, © Dimforge) · GLTFLoader, SkeletonUtils e BufferGeometryUtils (Three.js, MIT).</p>
+        <p><b>Motore</b> Three.js (MIT, © three.js authors) · Rapier 3D (Apache 2.0, © Dimforge) · GLTFLoader, SkeletonUtils e BufferGeometryUtils (Three.js, MIT) · cannon-es (MIT) · meshoptimizer (MIT, © Arseny Kapoulkine).</p>
+        <p><b>Veicoli</b> (auto, due ruote, furgoni, camion): modelli di <a href="https://vinish.dev/free-3d-models/" target="_blank" rel="noopener">Vinish.Dev</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Modificati: alleggeriti, ricolorati, divisi in parti (dettagli in models/CREDITS.txt).</p>
         <p><b>Piccioni 3D</b>: "Pigeon" by <a href="https://vinish.dev/free-3d-models/" target="_blank" rel="noopener">vinish.dev</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> — <a href="https://vinish.dev/free-3d-models/birds#pigeon" target="_blank" rel="noopener">sorgente</a>. Modificato: ridotto/riscalato per il gioco, LOD.</p>
         <p><b>Animazioni per rialzarsi e per caricarsi in spalla</b>: CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu), conversione BVH di B. Hahne; finanziamento NSF EIA-0196217.</p>
         <p><b>Bici elettrica</b>: “Cargo bike drive turn clean-constant” di Eelke, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> (tagliata e amplificata), freesound.org/s/523605.</p>

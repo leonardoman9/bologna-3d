@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.0.5",
+    "date": "2026-12-25",
+    "changes": [
+      "Il sito si apre sempre in connessione sicura (HTTPS).",
+      "Aggiornati i crediti di auto e librerie."
+    ]
+  },
+  {
     "version": "0.0.4",
     "date": "2026-12-25",
     "changes": [
