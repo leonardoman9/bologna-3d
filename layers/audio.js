@@ -12,7 +12,9 @@ const GROUPS = {
   hornCar: ['horn-car', 'horn-car2', ...series('horn-car', 7, 3)], hornVan: series('horn-van', 5), hornBus: ['horn-bus', ...series('horn-bus', 5, 2)],
   hornTram: ['horn-tram', ...series('horn-tram', 6, 2)], bell: ['bell-bike', ...series('bell-bike', 6, 2)],
   // the fist (lib/punch-hit.js): the air it cuts, somebody's body, and each surface it can meet
-  body: series('body', 4), punch: series('hit-flesh', 7), hitBrick: series('hit-brick', 5), hitStone: series('hit-stone', 4), hitWood: series('hit-wood', 5),
+  body: series('body', 4), punch: series('hit-flesh', 7), hitHeavy: series('hit-heavy', 6), hitKick: series('hit-kick', 6),
+  // one's own voice and breath while fighting, and a body meeting the ground
+  effort: series('effort-m', 8), breath: series('breath-m', 4), bodyFall: series('fall', 4), hitBrick: series('hit-brick', 5), hitStone: series('hit-stone', 4), hitWood: series('hit-wood', 5),
   hitMetal: series('hit-metal', 4), hitCar: series('hit-car', 5), hitGlass: series('hit-glass', 5), hitPlastic: series('hit-plastic', 4), hitTree: series('hit-tree', 4), hitEarth: series('hit-earth', 5),
   screamF: series('scream-f', 6), screamM: series('scream-m', 6), painF: series('pain-f', 6), painM: series('pain-m', 7),
   knock: series('knock', 5), crunch: ['crash-1', ...series('crunch', 4)], smash: ['crash-2', ...series('smash', 4)], pole: series('pole', 4), thud: series('thud', 5),
@@ -198,7 +200,7 @@ export async function add(ctx) {
     blaze.set(near < 60 ? .9 / (1 + (near / 9) ** 2) : 0);
   }
   function pulse(kind, intensity = 1, position, info) {
-    if (init && kind === 'punch') punchAt = ac.currentTime; else if (init && kind === 'thud') thudAt = ac.currentTime;
+    if (init && (kind === 'punch' || kind === 'hitHeavy' || kind === 'hitBody' || kind === 'hitKick')) punchAt = ac.currentTime; else if (init && kind === 'thud') thudAt = ac.currentTime;
     if (!init || muted || document.hidden) return;
     const now = ac.currentTime, loc = position ? listen(position.x, position.z) : { distance: 0, pan: 0 };
     if (loc.distance > 90) return;
@@ -224,6 +226,14 @@ export async function add(ctx) {
       sample(group, { gain: .5 * loud, jitter: .13, pan }); if (group === 'glass') sample('knock', { gain: .35 * loud, pan }); return;
     }
     if (kind === 'punch') { sample('punch', { gain: .7 * loud, pan }); return; }
+    // blows that land: a slap of skin for the light ones, weight under the heavy ones, the thump of the trunk, the boot
+    if (kind === 'hitHeavy') { sample('hitHeavy', { gain: .75 * loud, pan }); sample('punch', { gain: .3 * loud, pan }); return; }
+    if (kind === 'hitBody') { sample('hitHeavy', { gain: .5 * loud, rate: .82, pan, filter: { type: 'lowpass', freq: 2600, q: .5 } }); sample('clothHit', { gain: .55 * loud, pan }); return; }
+    if (kind === 'hitKick') { sample('hitKick', { gain: .85 * loud, pan }); sample('body', { gain: .4 * loud, rate: .9, pan }); return; }
+    if (kind === 'bodyFall') { sample('bodyFall', { gain: .7 * loud, pan }); return; }
+    if (kind === 'effort') { sample('effort', { gain: .2 * clamp(intensity, .3, 1), jitter: .05 }); return; }
+    if (kind === 'breath') { sample('breath', { gain: .13, jitter: .04, delay: .25 }); sample('breath', { gain: .1, jitter: .04, delay: 1.25 }); return; }
+    if (kind === 'swingHeavy') { sample('swing', { gain: .26 * loud, rate: .8, jitter: .08, pan }); return; }
     if (kind === 'body') { sample('body', { gain: .8 * loud, pan }); return; }
     if (kind === 'step') { sample('step', { gain: (intensity || .5) * .3, jitter: .08, filter: { type: 'lowpass', freq: 2400 + Math.random() * 900, q: .4 } }); return; }
     if (kind === 'door') { sample('door', { gain: .3 * loud, jitter: .05, pan }); return; }

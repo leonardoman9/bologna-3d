@@ -1,7 +1,7 @@
 import { walkStep } from '../lib/treads.js';
 import * as THREE from 'three';
 import { MapCamera } from '../lib/map-camera.js';
-import { makePunchArm } from '../lib/first-person-arm.js';
+import { createFpFight } from '../lib/fp-fight.js';
 import { punchSurface, punchSound, loadGround } from '../lib/punch-hit.js';
 import { createVehiclePunch } from '../lib/vehicle-punch.js';
 import { savePhoto as storePhoto } from '../lib/photo-store.js';
@@ -33,8 +33,8 @@ export async function add(ctx) {
   // ---- pause menu, opened with Esc (or the Menu button): settings, places and the list of commands
   const menu = document.createElement('div'); menu.id = 'menu'; menu.hidden = true;
   const COMMANDS = touch
-    ? `<p><b>Cammina</b> Il pollice sinistro ti muove, il destro gira lo sguardo.</p><p><b>Mappa</b> Apri la mappa con il tasto Mappa: un dito la muove, due dita zoom e rotazione. Tocca un punto e scegli Walk here.</p><p><b>Pugno</b> Tocca Punch.</p><p><b>Prendere e lanciare</b> Guarda una persona caduta o un oggetto e tocca Prendi; tocca Lascia per posarlo o Lancia per scagliarlo.</p>`
-    : `<p><b>Cammina</b> <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> per camminare; tieni <kbd>Shift</kbd> (o attiva <kbd>Caps Lock</kbd>) per correre, <kbd>Ctrl</kbd> o <kbd>⌘</kbd> per andare piano, <kbd>Space</kbd> per saltare. Clicca la vista e il mouse gira lo sguardo; <kbd>Esc</kbd> apre questo menu.</p><p><b>Veicoli</b> <kbd>Z</kbd> apre l'elenco dei veicoli da far comparire davanti a te.</p><p><b>Mappa</b> <kbd>M</kbd> apre la mappa dall'alto: trascina per muoverti, tasto destro per ruotare, rotella per lo zoom (anche <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd>). Clicca un punto e scegli <b>Walk here</b> (o <kbd>Enter</kbd>) per andare lì a piedi; <kbd>M</kbd> di nuovo per chiuderla. I tasti <kbd>1</kbd>–<kbd>4</kbd> portano ai luoghi principali.</p><p><b>Guida</b> <kbd>E</kbd> accanto a un veicolo lento o parcheggiato per salire, <kbd>E</kbd> per scendere. <kbd>Space</kbd> è il freno a mano, <kbd>V</kbd> cambia visuale, <kbd>H</kbd> è il clacson, <kbd>R</kbd> ti rimette in strada.</p><p><b>Acrobazie</b> In bici (non elettrica) o in moto tieni <kbd>Q</kbd> per impennare (in moto con <kbd>W</kbd>): dosa il tasto per restare in equilibrio, <kbd>Space</kbd> o <kbd>S</kbd> rimettono giù la ruota; se esageri ti ribalti. In bici <kbd>C</kbd> fa il salto (tienilo un attimo per saltare più in alto): atterra con il manubrio dritto.</p><p><b>Bus e tram</b> A una fermata <kbd>E</kbd> sale come passeggero e <kbd>E</kbd> scende. Vicino a un bus o tram <kbd>T</kbd> prende il volante e <kbd>E</kbd> scende: <kbd>W</kbd>/<kbd>S</kbd> guida, <kbd>Space</kbd> freno a mano, <kbd>V</kbd> visuale, <kbd>H</kbd> clacson, <kbd>R</kbd> torna in linea.</p><p><b>Pugno</b> <kbd>Q</kbd> oppure clicca di nuovo mentre guardi intorno.</p><p><b>Prendere e lanciare</b> Guarda una persona caduta o un oggetto a terra e premi <kbd>E</kbd> per sollevarlo (<kbd>G</kbd> per sedie, tavolini e altro ancora in piedi, se <kbd>E</kbd> serve ad altro). <kbd>E</kbd> lo posa, un clic o <kbd>Q</kbd> lo lancia. Le cose pesanti rallentano o si trascinano.</p><p><b>Zaino e tabaccherie</b> <kbd>I</kbd> apre lo zaino; vicino a una tabaccheria <kbd>E</kbd> entra e compra.</p><p><b>Telefono</b> <kbd>P</kbd> apre il telefono: <b>Moviti</b> per fermate, orari e percorsi di bus e tram, <b>RideBolo</b> per le bici condivise.</p><p><b>Bici RideBolo</b> Vicino a una stazione o a una e-bike parcheggiata in giro <kbd>E</kbd> prende una bici; pedala con <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> e lasciala con <kbd>E</kbd> vicino a una stazione per restituirla e ricaricarla (altrove resta dove l'hai lasciata, con la batteria che le rimane).</p><p><b>Mappa grande</b> Tasto destro sulla mappa per fissare una destinazione.</p>`;
+    ? `<p><b>Cammina</b> Il pollice sinistro ti muove, il destro gira lo sguardo.</p><p><b>Mappa</b> Apri la mappa con il tasto Mappa: un dito la muove, due dita zoom e rotazione. Tocca un punto e scegli Walk here.</p><p><b>Lotta</b> Tocca Punch; toccalo di seguito per la combinazione (diretto, diretto, gancio, montante, calcio).</p><p><b>Prendere e lanciare</b> Guarda una persona caduta o un oggetto e tocca Prendi; tocca Lascia per posarlo o Lancia per scagliarlo.</p>`
+    : `<p><b>Cammina</b> <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> per camminare; tieni <kbd>Shift</kbd> (o attiva <kbd>Caps Lock</kbd>) per correre, <kbd>Ctrl</kbd> o <kbd>⌘</kbd> per andare piano, <kbd>Space</kbd> per saltare. Clicca la vista e il mouse gira lo sguardo; <kbd>Esc</kbd> apre questo menu.</p><p><b>Veicoli</b> <kbd>Z</kbd> apre l'elenco dei veicoli da far comparire davanti a te.</p><p><b>Mappa</b> <kbd>M</kbd> apre la mappa dall'alto: trascina per muoverti, tasto destro per ruotare, rotella per lo zoom (anche <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd>). Clicca un punto e scegli <b>Walk here</b> (o <kbd>Enter</kbd>) per andare lì a piedi; <kbd>M</kbd> di nuovo per chiuderla. I tasti <kbd>1</kbd>–<kbd>4</kbd> portano ai luoghi principali.</p><p><b>Guida</b> <kbd>E</kbd> accanto a un veicolo lento o parcheggiato per salire, <kbd>E</kbd> per scendere. <kbd>Space</kbd> è il freno a mano, <kbd>V</kbd> cambia visuale, <kbd>H</kbd> è il clacson, <kbd>R</kbd> ti rimette in strada.</p><p><b>Acrobazie</b> In bici (non elettrica) o in moto tieni <kbd>Q</kbd> per impennare (in moto con <kbd>W</kbd>): dosa il tasto per restare in equilibrio, <kbd>Space</kbd> o <kbd>S</kbd> rimettono giù la ruota; se esageri ti ribalti. In bici <kbd>C</kbd> fa il salto (tienilo un attimo per saltare più in alto): atterra con il manubrio dritto.</p><p><b>Bus e tram</b> A una fermata <kbd>E</kbd> sale come passeggero e <kbd>E</kbd> scende. Vicino a un bus o tram <kbd>T</kbd> prende il volante e <kbd>E</kbd> scende: <kbd>W</kbd>/<kbd>S</kbd> guida, <kbd>Space</kbd> freno a mano, <kbd>V</kbd> visuale, <kbd>H</kbd> clacson, <kbd>R</kbd> torna in linea.</p><p><b>Lotta</b> <kbd>Q</kbd> o clic: pugno. Premi di seguito per la combinazione: diretto sinistro, diretto destro, gancio, montante, calcio. Guarda in basso per colpire chi è a terra.</p><p><b>Prendere e lanciare</b> Guarda una persona caduta o un oggetto a terra e premi <kbd>E</kbd> per sollevarlo (<kbd>G</kbd> per sedie, tavolini e altro ancora in piedi, se <kbd>E</kbd> serve ad altro). <kbd>E</kbd> lo posa, un clic o <kbd>Q</kbd> lo lancia. Le cose pesanti rallentano o si trascinano.</p><p><b>Zaino e tabaccherie</b> <kbd>I</kbd> apre lo zaino; vicino a una tabaccheria <kbd>E</kbd> entra e compra.</p><p><b>Telefono</b> <kbd>P</kbd> apre il telefono: <b>Moviti</b> per fermate, orari e percorsi di bus e tram, <b>RideBolo</b> per le bici condivise.</p><p><b>Bici RideBolo</b> Vicino a una stazione o a una e-bike parcheggiata in giro <kbd>E</kbd> prende una bici; pedala con <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> e lasciala con <kbd>E</kbd> vicino a una stazione per restituirla e ricaricarla (altrove resta dove l'hai lasciata, con la batteria che le rimane).</p><p><b>Mappa grande</b> Tasto destro sulla mappa per fissare una destinazione.</p>`;
   menu.innerHTML = `
   <section id="menu-panel" role="dialog" aria-modal="true" aria-labelledby="menu-title">
     <header><h2 id="menu-title">Bologna in 3D</h2><button id="menu-x" aria-label="Chiudi">×</button></header>
@@ -70,7 +70,7 @@ export async function add(ctx) {
         <p><b>Motore</b> Three.js (MIT, © three.js authors) · Rapier 3D (Apache 2.0, © Dimforge) · GLTFLoader, SkeletonUtils e BufferGeometryUtils (Three.js, MIT) · cannon-es (MIT) · meshoptimizer (MIT, © Arseny Kapoulkine).</p>
         <p><b>Veicoli</b> (auto, due ruote, furgoni, camion): modelli di <a href="https://vinish.dev/free-3d-models/" target="_blank" rel="noopener">Vinish.Dev</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Modificati: alleggeriti, ricolorati, divisi in parti (dettagli in models/CREDITS.txt).</p>
         <p><b>Piccioni 3D</b>: "Pigeon" by <a href="https://vinish.dev/free-3d-models/" target="_blank" rel="noopener">vinish.dev</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> — <a href="https://vinish.dev/free-3d-models/birds#pigeon" target="_blank" rel="noopener">sorgente</a>. Modificato: ridotto/riscalato per il gioco, LOD.</p>
-        <p><b>Animazioni per rialzarsi e per caricarsi in spalla</b>: CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu), conversione BVH di B. Hahne; finanziamento NSF EIA-0196217.</p>
+        <p><b>Animazioni per pugni e calci, per rialzarsi e per caricarsi in spalla</b>: CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu), conversione BVH di B. Hahne; finanziamento NSF EIA-0196217.</p>
         <p><b>Bici elettrica</b>: “Cargo bike drive turn clean-constant” di Eelke, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> (tagliata e amplificata), freesound.org/s/523605.</p>
         <p><b>Suoni</b>: registrazioni da freesound.org (CC0 e CC BY), autori elencati in <a href="sounds/CREDITS.txt" target="_blank" rel="noopener">sounds/CREDITS.txt</a>; canto gregoriano di pubblico dominio (Internet Archive).</p>
         <p><b>Musica techno</b> (Piazza Scaravilli e casse in strada; estratti tagliati e livellati): “Terror and torture”, “What went wrong in Roswell”, “Fireeee” di Volvo Motorboys (<a href="https://archive.org/details/onmp120" target="_blank" rel="noopener">ON-Mix</a>, <a href="https://creativecommons.org/licenses/by/3.0/nl/" target="_blank" rel="noopener">CC BY 3.0 NL</a>) · “Tetotas” di F5 (<a href="https://archive.org/details/onmp194" target="_blank" rel="noopener">ON-Mix</a>), “OUT” di Woopekken on Babbochjas (<a href="https://archive.org/details/onmp171" target="_blank" rel="noopener">ON-Mix</a>), “Sklave” di Spoiled Egg (<a href="https://archive.org/details/onmp179" target="_blank" rel="noopener">ON-Mix</a>), <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a> · “Abducted 1” di Raszia (<a href="https://archive.org/details/ZIMMER080" target="_blank" rel="noopener">Zimmer</a>, <a href="https://creativecommons.org/licenses/by/3.0/de/" target="_blank" rel="noopener">CC BY 3.0 DE</a>).</p>
@@ -109,16 +109,27 @@ export async function add(ctx) {
   // target, so it glides over the hills in one piece; T.lift is that ground level, and T.before() adds it while drawing.
   const H = (a, b) => T ? T.height(a, b) : 0, land0 = () => { if (T) T.lift = H(map.target.x, map.target.z); };
   let yaw = 0, pitch = 0, x = 0, z = 0, lift = 0, rise = 0; const keys = new Set(), joy = { x: 0, y: 0 }, v = new THREE.Vector3(), q = new THREE.Vector3();
-  const arm = makePunchArm(); camera.add(arm); if (!camera.parent) ctx.scene.add(camera);
-  let strikeTime = -1, strikeSide = 1, struck = false, strikeLow = false;
+  if (!camera.parent) ctx.scene.add(camera);
+  let winded = 0, calm = 0;                                  // blows thrown in a row: after a flurry one is out of breath
+  const fight = createFpFight(ctx, camera, {
+    onStart: name => {
+      const heavy = name === 'kick' || name === 'uppercut';
+      ctx.audio?.play?.(heavy ? 'swingHeavy' : 'swing');
+      if (heavy || Math.random() < (name === 'jab' ? .2 : .55)) ctx.audio?.play?.('effort', heavy ? 1 : .6);      // the grunt of the effort
+      winded++;
+    },
+    onHit: (name, mv) => strike(name, mv),
+  });
   loadGround(ctx);
   const fists = createVehiclePunch(ctx);
   // indoors one may be walked by a room's own driver (stairs, cinema, station): fists work there as in the street
   const afoot = () => ctx.mode === 'walk' && !ctx.falling && (!ctx.driver || ctx.driver.kind === 'walk' && !ctx.driver.seated);
-  // the fist has arrived: somebody (or a pigeon), else whatever solid thing is there, else only air
-  function strike() {
-    if (ctx.people.punch(yaw, pitch)) return void ctx.audio?.play?.('punch');
-    const hit = punchSurface(ctx, yaw, pitch); ctx.punched = hit; if (!hit) return;
+  // the blow has arrived: somebody (or a pigeon), else whatever solid thing is there, else only air
+  function strike(name, mv) {
+    const side = name === 'cross' || name === 'uppercut' ? 1 : -1, at = name === 'kick' ? Math.min(pitch, -.3) : pitch;
+    if (ctx.people.punch(yaw, pitch, name)) return fight.connect(mv.daze, side);
+    const hit = punchSurface(ctx, yaw, at); ctx.punched = hit; if (!hit) return;
+    fight.connect(mv.daze, side);
     punchSound(ctx, hit);
     ctx.colonne?.punch?.(hit);                                        // masonry gives way to enough blows
     if (hit.vehicle) fists.punch({ ...hit.vehicle, x: hit.x, y: hit.y, z: hit.z });
@@ -127,24 +138,15 @@ export async function add(ctx) {
   const rightBusy = () => !!ctx.food?.held || !!ctx.tobacco?.smoking;   // cigarette, joint, food or drink in the right hand
   function punch() {
     if (ctx.carry?.holding) return;                                      // while carrying, E throws and G puts down (Q does not punch)
-    if (!afoot() || !ctx.people?.punch || strikeTime >= 0) return;
-    strikeTime = 0; strikeSide = rightBusy() ? -1 : -strikeSide; struck = false;
-    strikeLow = pitch < -.5;      // at somebody on the ground: the fist comes down instead of forward
-    ctx.audio?.play?.('swing');
+    if (!afoot() || !ctx.people?.punch) return;
+    fight.press({ rightBusy: rightBusy(), low: pitch < -.5 });   // looking well down: at somebody on the ground
   }
   function animatePunch(dt) {
-    ctx.punching = arm.visible ? strikeSide : 0;
+    ctx.punching = fight.active ? 2 : 0;
     if (touch) { const hidden = !afoot() || !ctx.people?.punch || !!ctx.carry?.holding; if (punchButton.hidden !== hidden) punchButton.hidden = hidden; if (punchButton.textContent !== 'Punch') punchButton.textContent = 'Punch'; }
-    if (strikeTime < 0 || !afoot()) { arm.visible = false; strikeTime = -1; return; }
-    strikeTime += dt;
-    if (!struck && strikeTime >= .11) { struck = true; strike(); }
-    if (strikeTime >= .42) { arm.visible = false; strikeTime = -1; return; }
-    const reach = Math.sin(Math.PI * Math.min(1, strikeTime / .42));
-    if (strikeLow) {      // drawn back high, then driven down into what lies below
-      const u = strikeTime / .42, back = u < .22 ? Math.sin(u / .22 * Math.PI) : 0, blow = u < .1 ? 0 : Math.sin(Math.PI * Math.min(1, (u - .1) / .9));
-      arm.visible = true; arm.scale.x = strikeSide; arm.position.set(strikeSide * (.32 - .22 * blow), -.38 + .08 * back - .02 * blow, -.26 - .2 * blow); arm.rotation.set(.3 * back - .2 * blow + .1, strikeSide * (.1 + .08 * blow), strikeSide * -.25 * blow); return;
-    }
-    arm.visible = true; arm.scale.x = strikeSide; arm.position.set(strikeSide * (.34 - .18 * reach), -.46 + .22 * reach, -.30 + .04 * reach); arm.rotation.set(.06 + .20 * reach, strikeSide * (.10 + .10 * reach), strikeSide * (-.04 + .05 * reach));
+    if (!afoot() || ctx.carry?.holding) { if (fight.active) fight.cancel(); return; }
+    fight.update(dt);
+    if (fight.state.move) calm = 0; else if (winded && (calm += dt) > .7) { if (winded > 3) ctx.audio?.play?.('breath'); winded = 0; }
   }
 
   // ---- mouse look: the cursor is captured, as in a game, until Esc
@@ -234,7 +236,7 @@ export async function add(ctx) {
     if (photo) { leavePhoto(); return; }
     if (ctx.mode !== 'walk' || menuOpen || !document.getElementById('phone')?.hidden) return;
     photo = { mode: 'fp', yaw, el: .2, dist: 7, fov: camera.fov, anchorY: camera.position.y - .15, px: x, pz: z, savedFov: camera.fov, fpPos: camera.position.clone(), fpQuat: camera.quaternion.clone(), lookYaw: 0, lookPitch: 0 };
-    want = soft = false; unlock(); keys.clear(); mouse = null; joy.x = joy.y = 0; arm.visible = false;
+    want = soft = false; unlock(); keys.clear(); mouse = null; joy.x = joy.y = 0; fight.cancel();
     ctx.tobacco?.stopSmoking?.(); ctx.food?.away?.();
     document.body.classList.add('photo-mode'); photoUI.hidden = false; cv.style.cursor = 'grab';
     photoUI.querySelectorAll('.ph-modes [data-pmode]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.pmode === 'fp')));
@@ -479,7 +481,7 @@ export async function add(ctx) {
       if (indoors) { const running = (!!run || keys.has('ShiftLeft') || keys.has('ShiftRight')) && !ctx.carry?.noRun; input.run = running; input.speed = (slowKey ? 1.8 : running ? 9.5 : 5.2) * (ctx.high?.pace ?? 1) * (ctx.carry?.pace ?? 1);
         if (rise || lift) { lift += rise * dt; rise -= 12.5 * dt; if (lift <= 0 || ctx.driver.seated) lift = rise = 0; if (lift > (ctx.driver.ceil ?? Infinity)) { lift = ctx.driver.ceil; rise = Math.min(rise, 0); } } }
       else lift = rise = 0;
-      ctx.driver.update(dt, input); if (indoors && lift && ctx.driver) { camera.position.y += lift; P.lift = lift; }
+      ctx.driver.update(dt, input); if (indoors) fight.sway(camera); if (indoors && lift && ctx.driver) { camera.position.y += lift; P.lift = lift; }
       x = P.x; z = P.z; ctx.focus.set(x, 0, z); nearPlane(ctx.driver?.near ?? .2); return;
     }
     if (ctx.mode === 'walk') {
@@ -490,7 +492,7 @@ export async function add(ctx) {
       if (sx || sz) { const mx = (sx * c + sz * s) * sp, mz = (sz * c - sx * s) * sp, go = ctx.tiles.ready(x + mx * 20, z + mz * 20), [mx1, mz1] = go ? geo.move(x, z, mx, mz, R) : [x, z], [nx, nz] = walkStep(geo, P, x, z, mx1, mz1, lift); bob += Math.hypot(nx - x, nz - z) * 2.1; x = clampX(nx); z = clampZ(nz); }
       if (rise || lift) { lift += rise * dt; rise -= 12.5 * dt; if (lift <= 0) lift = rise = 0; }
       const floor = geo.floor?.(x,z) ?? 0; P.x = x; P.z = z; P.yaw = yaw; P.floor = floor; P.lift = lift; P.speed = dt ? Math.hypot(x - x0, z - z0) / dt : 0;
-      camera.position.set(x, floor + EYE + lift + (lift ? 0 : Math.sin(bob) * .025), z); camera.rotation.set(pitch, yaw, 0, 'YXZ'); ctx.focus.set(x, 0, z); nearPlane(.2);
+      camera.position.set(x, floor + EYE + lift + (lift ? 0 : Math.sin(bob) * .025), z); camera.rotation.set(pitch, yaw, 0, 'YXZ'); fight.sway(camera); ctx.focus.set(x, 0, z); nearPlane(.2);
     } else {
       // lib/map-camera.js eases everything over time; the ground level under the view must change before it, never after
       { const sp = Math.max(25, camera.position.y) * ((run || keys.has('ShiftLeft') || keys.has('ShiftRight')) ? 2 : .9), c = Math.cos(map.th), s = Math.sin(map.th); map.push((sx * c + sz * s) * sp, (sz * c - sx * s) * sp); }

@@ -85,3 +85,5 @@ cars/postal-van.glb: https://vinish-models.pages.dev/delivery-and-postal-vehicle
 cars/curtainside-truck.glb: https://vinish-models.pages.dev/trucks/curtainside-truck.glb
 cars/box-delivery-truck.glb: https://vinish-characters.pages.dev/premium-work-vehicles/box-delivery-truck.glb
 cars/tipper-dump-truck.glb: https://vinish-characters.pages.dev/premium-work-vehicles/tipper-dump-truck.glb
+
+people/Male_Adult_04-fists.glb: the arms of the same Microsoft Rocketbox avatar Male_Adult_04 (MIT) with the fingers closed by its finger bones (tools/bake-people.py --fists); the player's hands in a fight.
