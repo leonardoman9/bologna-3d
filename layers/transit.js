@@ -73,9 +73,10 @@ export async function add(ctx) {
   // leaves its rails: from then on every wagon slides and spins under its own weight, coupled to its neighbours.
   const lengthOf = (v, i) => v.r.type.sec[i].b - v.r.type.sec[i].a;
   function derail(v, x, z, nx, nz, dv) {
-    if (!v?.r?.type.tram || v === manual.v || !(dv > 1.2)) return false;
+    if (!v?.r || v === manual.v || !(dv > 1.2)) return false;
     if (v.struck === clock) return true; v.struck = clock;      // each wagon is in the list of movers: one blow counts once
-    alarm(v, x, z); v.dead = true;
+    alarm(v, x, z); v.dead = true; v.abandoned = false; v.manualPose = null;      // one left in the street goes the same way
+    if (v.r.type.trolley && !v.dewired && !v.off) lose(v);      // a trolleybus thrown about loses its poles
     if (!v.off) { v.off = v.sec.map(e => ({ x: e.x, z: e.z, yaw: e.yaw, vx: e.dx * v.v, vz: e.dz * v.v, w: 0 })); ctx.audio?.play?.('rubble', 1, { x, z }); }
     // where on the tram it landed: the nearest point of the nearest wagon
     let hit = 0, px = 0, pz = 0, best = 1e9;
