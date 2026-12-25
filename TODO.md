@@ -325,6 +325,10 @@ Quando farlo: a nessun agente al lavoro sugli stessi file; un passo alla volta, 
 
 ## Audio / telefono
 
+- [~] **Anteprima del link di produzione**: titolo Grand Theft Bolo, versione aggiornata a ogni release e screenshot della galleria per Telegram e altre app. File: `index.html`, `social-preview.jpg`, `tools/changelog.mjs`.
+
+- [~] **Campane delle chiese a ogni ora di gioco**: registrazioni reali CC0, udibili entro 300 metri dalle chiese con volume e direzione spaziali; da ascoltare e provare in locale. File: `layers/church-bells.js`, `main.js`, `sounds/church-bells-*.mp3`, crediti in `sounds/CREDITS.txt` e `CREDITS.md`.
+
 - [~] **Audio dei props quando cadono o si muovono (in stage, da testare)**: 48 suoni CC0 per legno/metallo/plastica/ceramica/cartone/pietra/gomma/tessuto (impatti, rimbalzi, rotolamento, scivolamento, rottura, detriti) + `lib/prop-audio.js` e agganci in fisica/indoor/carry/detriti; crediti in `sounds/CREDITS.txt`.: oggi c’è poco/nessun suono; aggiungere impatti, rimbalzi, rotolamento e scivolamento per props e arredi (legno, metallo, plastica, vetro, ceramica, ecc.) in base a materiale, velocità e massa, anche per detriti e oggetti spostati da auto/pedoni.
 
 - [x] **Suoni veri e vari per pugni, urla e urti**: registrazioni CC0 (freesound) per pugni, colpi sul corpo, urla di paura e di dolore (uomo/donna), urti (leggeri, medi, forti, pali, plastica, legno, vetro), scelte a caso senza ripetizioni. Da ascoltare e tarare. File: `layers/audio.js`, `layers/people.js` (solo eventi `fear`/`pedhit`), `sounds/`, `sounds/CREDITS.txt`.
