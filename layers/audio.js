@@ -30,7 +30,7 @@ const GROUPS = {
   clothHit: series('cloth-hit', 5), clothRustle: series('cloth-rustle', 5), clothFlap: series('cloth-flap', 5),
   // the hands: shopping, smoking, eating and drinking; blasts, collapses, the arcing wire, exhaust pops, ringing ears
   coin: series('coin', 5), lighter: series('lighter', 5), gulp: series('gulp', 5), bite: series('bite', 5),
-  boom: series('boom', 5), collapse: series('collapse', 5), arc: series('arc', 5), ring: series('ring', 4), pop: series('pop', 5),
+  rocket: series('rocket', 2), boom: series('boom', 5), collapse: series('collapse', 5), arc: series('arc', 5), ring: series('ring', 4), pop: series('pop', 5),
 };
 // Long loops, fetched when first needed
 const LOOPS = {
@@ -120,18 +120,24 @@ export async function add(ctx) {
     return { distance, pan };
   }
   // One real sample, enveloped at both ends so repeated shots never click.
-  function oneShot(key, { gain = .3, rate = 1, offset = 0, dur = null, pan = 0, filter = null, delay = 0 } = {}) {
+  function oneShot(key, { gain = .3, rate = 1, offset = 0, dur = null, pan = 0, filter = null, delay = 0, out = null } = {}) {
     const buf = buffers[key]; if (!buf) return false;
     const now = ac.currentTime + delay, length = Math.max(.05, Math.min(dur ?? buf.duration / rate, (buf.duration - offset - .01) / rate));
     const s = ac.createBufferSource(); s.buffer = buf; s.playbackRate.value = rate;
     let node = s, f = null;
     if (filter) { f = ac.createBiquadFilter(); f.type = filter.type || 'lowpass'; f.frequency.value = filter.freq || 1500; f.Q.value = filter.q ?? .7; s.connect(f); node = f; }
-    const g = ac.createGain(), p = ac.createStereoPanner(); p.pan.value = pan; node.connect(g).connect(p).connect(master);
+    const g = ac.createGain(), p = ac.createStereoPanner(); p.pan.value = pan; node.connect(g).connect(p).connect(out || master);
     const peak = Math.max(.0003, gain), release = Math.min(.09, length * .3);
     g.gain.setValueAtTime(.0001, now); g.gain.exponentialRampToValueAtTime(peak, now + Math.min(.02, length * .2));
     g.gain.setValueAtTime(peak, now + Math.max(.02, length - release)); g.gain.exponentialRampToValueAtTime(.0001, now + length);
     s.start(now, Math.max(0, Math.min(offset, buf.duration - .02))); s.stop(now + length + .04);
     return true;
+  }
+  // explosions have a way out of their own: the limiter on everything else would flatten them to the level of a footstep
+  let blasts = null;
+  function blastOut() {
+    if (!blasts) { blasts = ac.createGain(); blasts.gain.value = 1; const c = ac.createDynamicsCompressor(); c.threshold.value = -5; c.knee.value = 4; c.ratio.value = 8; c.attack.value = .002; c.release.value = .25; blasts.connect(c).connect(ac.destination); }
+    return blasts;
   }
   function pick(group) {
     let list = GROUPS[group].filter(k => buffers[k]);
@@ -200,10 +206,10 @@ export async function add(ctx) {
     blaze.set(near < 60 ? .9 / (1 + (near / 9) ** 2) : 0);
   }
   function pulse(kind, intensity = 1, position, info) {
-    if (init && (kind === 'punch' || kind === 'hitHeavy' || kind === 'hitBody' || kind === 'hitKick')) punchAt = ac.currentTime; else if (init && kind === 'thud') thudAt = ac.currentTime;
+    if (init && (kind === 'punch' || kind === 'hitHeavy' || kind === 'hitBody' || kind === 'hitKick' || kind === 'lowKick' || kind === 'teep' || kind === 'highKick')) punchAt = ac.currentTime; else if (init && kind === 'thud') thudAt = ac.currentTime;
     if (!init || muted || document.hidden) return;
     const now = ac.currentTime, loc = position ? listen(position.x, position.z) : { distance: 0, pan: 0 };
-    if (loc.distance > 90) return;
+    if (loc.distance > (kind === 'boom' ? 260 : 90)) return;
     const loud = clamp(intensity, .12, 1) / (1 + (loc.distance / 10) ** 2), pan = loc.pan, lr = .96 + Math.random() * .08;
     const horn = HORNS[kind];
     if (horn) { const key = hornTake(horn[0], info?.by); if (key) { stats.played[horn[0]] = (stats.played[horn[0]] || 0) + 1; stats.last = key; oneShot(key, { gain: horn[1] * loud, rate: 1, pan }); } return; }
@@ -220,7 +226,10 @@ export async function add(ctx) {
     }
     if (kind === 'curb') { sample('knock', { gain: .2 * loud, rate: .55, pan, dur: .16, filter: { freq: 340 } }); return; }      // a tyre bumping over the kerb: only the dull part of a knock
     if (kind === 'snap') { sample('arc', { gain: .6 * loud, pan }); return; }      // trolley pole jumping off the wire: the crack of the arc
-    if (kind === 'boom') { sample('boom', { gain: 1.5 * loud, jitter: .05, pan }); sample('glass', { gain: .4 * loud, pan }); sample('smash', { gain: .5 * loud, rate: .7, pan }); return; }
+    if (kind === 'rocket') { sample('rocket', { gain: 1.1 * loud, jitter: .04, pan }); return; }      // the launch of a bazooka
+    if (kind === 'boom') {      // carries much further than a knock: half as loud at 35 m
+      const far = clamp(intensity, .12, 1) / (1 + (loc.distance / 35) ** 2), out = blastOut();
+      sample('boom', { gain: 2.6 * far, jitter: .05, pan, out }); sample('boom', { gain: 2 * far, rate: .6, delay: .015, pan, out, filter: { type: 'lowpass', freq: 500 } }); sample('glass', { gain: .6 * far, pan, out }); sample('smash', { gain: .8 * far, rate: .7, pan, out }); return; }
     if (kind === 'prop') {
       const group = MATERIAL.find(m => m[0].test(info?.type || ''))?.[1] || 'wood';
       sample(group, { gain: .5 * loud, jitter: .13, pan }); if (group === 'glass') sample('knock', { gain: .35 * loud, pan }); return;
@@ -230,6 +239,10 @@ export async function add(ctx) {
     if (kind === 'hitHeavy') { sample('hitHeavy', { gain: .75 * loud, pan }); sample('punch', { gain: .3 * loud, pan }); return; }
     if (kind === 'hitBody') { sample('hitHeavy', { gain: .5 * loud, rate: .82, pan, filter: { type: 'lowpass', freq: 2600, q: .5 } }); sample('clothHit', { gain: .55 * loud, pan }); return; }
     if (kind === 'hitKick') { sample('hitKick', { gain: .85 * loud, pan }); sample('body', { gain: .4 * loud, rate: .9, pan }); return; }
+    // the other kicks: the sharp slap on a thigh, the dull shove of a sole, the crack to the head
+    if (kind === 'lowKick') { sample('punch', { gain: .85 * loud, rate: .72, pan }); sample('body', { gain: .3 * loud, rate: 1.2, pan }); return; }
+    if (kind === 'teep') { sample('body', { gain: .8 * loud, rate: .76, pan }); sample('clothHit', { gain: .6 * loud, rate: .8, pan }); sample('hitKick', { gain: .35 * loud, rate: .7, pan, filter: { type: 'lowpass', freq: 1100, q: .5 } }); return; }
+    if (kind === 'highKick') { sample('hitKick', { gain: .9 * loud, rate: 1.1, pan }); sample('hitHeavy', { gain: .6 * loud, rate: 1.05, pan }); return; }
     if (kind === 'bodyFall') { sample('bodyFall', { gain: .7 * loud, pan }); return; }
     if (kind === 'effort') { sample('effort', { gain: .2 * clamp(intensity, .3, 1), jitter: .05 }); return; }
     if (kind === 'breath') { sample('breath', { gain: .13, jitter: .04, delay: .25 }); sample('breath', { gain: .1, jitter: .04, delay: 1.25 }); return; }
@@ -444,7 +457,7 @@ export async function add(ctx) {
   return dt => {
     if (!init || muted || document.hidden || ac.state !== 'running') return;
     if ((elapsed += dt) >= (ctx.traffic?.driving?.v && ctx.driver ? .06 : .12)) { elapsed = 0; refresh(); tyres(); fire(); speakers(); }
-    if (ctx.mode === 'walk' && (!ctx.driver || ctx.driver.steps) && ctx.player.lift < .08 && ctx.player.speed > .5) {
+    if (ctx.mode === 'walk' && (!ctx.driver || ctx.driver.steps) && ctx.player.lift < .08 && ctx.player.speed > .5 && !(ctx.player.slide && ctx.player.slide.out === null)) {
       stepT += dt * Math.min(3.6, 1.3 + ctx.player.speed * .28); if (stepT >= 1) { stepT -= 1; pulse('step', .48); }
     } else stepT = 0;
   };

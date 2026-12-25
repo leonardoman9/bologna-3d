@@ -1,3 +1,4 @@
+import { makeEarphones } from '../lib/earphones.js';
 // Oneself in first person: the body one sees when looking down, the inside of whatever one is driving with one's own arms
 // and legs on it, the seated body on a bus, and the phone held up while it is open (P). Runs after every other layer, so
 // the camera is already where this frame will draw it from.
@@ -7,30 +8,48 @@ import { carCockpit, modelCockpit, twoCockpit, transitCockpit } from '../lib/fp-
 import { makeSitBody } from '../lib/sit-body.js';
 
 const EYE = 1.7;
+// the slide's points (lib/slide.js), hips over the origin: set on the body so that the shoulders are behind the eyes, as standing
+const Q = V(), W = V(), mixTo = (out, p, i, dz, k) => out.lerp(Q.set(p[i*3], p[i*3+1], p[i*3+2] + dz), k);
+const towards = (out, p, a, b, k) => out.lerp(W.set(p[b*3] - p[a*3], p[b*3+1] - p[a*3+1], p[b*3+2] - p[a*3+2]).normalize(), k);
 
 // Standing and walking: the feet where one stands, a chest set well back from the eyes, arms hanging by the sides
 function walker(scene, ctxKick) {
   const root = new THREE.Group(); root.visible = false; scene.add(root);
-  makeTrunk(root).position.z = .27;      // set well back from the eyes
+  const trunk = makeTrunk(root); trunk.position.z = .27;      // set well back from the eyes
   const legs = [makeLeg(root, -1), makeLeg(root, 1)], arms = [makeArm(root, -1, 'open'), makeArm(root, 1, 'open')];
-  const hip = V(), foot = V(), sh = V(), wrist = V(), dir = V(), back = V(), elbow = V();
+  const hip = V(), foot = V(), sh = V(), wrist = V(), dir = V(), back = V(), elbow = V(), knee = V();
   let phase = 0, gait = 0, px = null, pz = null;
   return {
     group: root,
-    update(dt, x, y, z, yaw, lift, busy) {
+    update(dt, x, y, z, yaw, lift, busy, crouch = 0, slide = null) {      // crouch: how far down one is, 0..1
       let step = px === null ? 0 : Math.hypot(x - px, z - pz); px = x; pz = z; if (step > 2) step = 0;     // a jump across the city is not a stride
       const v = dt > 0 ? step / dt : 0; gait += (Math.min(1, v / 4) - gait) * Math.min(1, dt * 8); phase += step / (v > 7 ? 2.6 : 1.7) * Math.PI * 2;
-      root.position.set(x, y, z); root.rotation.y = yaw;
-      const run = v > 7 ? 1 : 0, air = Math.min(.4, lift), tuck = air * .5;
+      const s_ = slide?.pts, sk = slide?.k || 0, turn = slide ? Math.atan2(Math.sin(slide.yaw - yaw), Math.cos(slide.yaw - yaw)) : 0, dz = s_ ? .2 - (s_[8] + s_[11]) / 2 : 0;
+      // sliding, the legs go the way one slides (unless that is behind one: then they stay in front of the eyes)
+      root.position.set(x, y, z); root.rotation.y = yaw + (Math.abs(turn) < 2 ? turn * sk : 0); gait *= 1 - sk;
+      const run = v > 7 ? 1 : 0, air = Math.min(.4, lift), tuck = air * .5 + .3 * crouch * Math.min(1, lift * 4);      // crouched in the air: knees drawn up
+      // crouching: the hips go down and back, the trunk leans forward about them, the knees fold
+      let lean = -.35 * crouch, hy = .91 - .38 * crouch, hz = .23 + .19 * crouch;
+      if (sk) {
+        const h = (s_[1] + s_[4]) / 2, hd = (s_[2] + s_[5]) / 2 + dz, a = Math.atan2((s_[8] + s_[11]) / 2 + dz - hd, (s_[7] + s_[10]) / 2 - h);
+        lean += (a - lean) * sk; hy += (h - hy) * sk; hz += (hd - hz) * sk;
+      }
+      const cl = Math.cos(lean), sl = Math.sin(lean);
+      // the trunk turns about the hips (at 0, .91, .23 standing), not about the feet
+      trunk.rotation.x = lean; trunk.position.set(0, hy - (.91 * cl + .04 * sl), hz - (.91 * sl - .04 * cl));
       for (const k of [-1, 1]) {
-        const i = k < 0 ? 0 : 1, w = phase + (k > 0 ? Math.PI : 0), s = Math.sin(w), c = Math.cos(w);
-        hip.set(k * .095, .91, .23); foot.set(k * .12, .085 + Math.max(0, c) * (.09 + .14 * run) * gait + tuck, .05 - s * (.3 + .16 * run) * gait - tuck * .3);
-        legs[i].to(hip, foot, Math.max(0, c) * s * .35 * gait);
+        const i = k < 0 ? 0 : 1, w = phase + (k > 0 ? Math.PI : 0), s = Math.sin(w), co = Math.cos(w);
+        hip.set(k * .095, hy, hz); foot.set(k * (.12 + .05 * crouch), .085 + Math.max(0, co) * (.09 + .14 * run) * gait + tuck, .05 - s * (.3 + .16 * run) * gait - tuck * .3 + (k < 0 ? -.1 : .28) * crouch);
+        knee.set(k * .12, .25, -1).normalize();
+        if (sk) { mixTo(hip, s_, i, dz, sk); mixTo(foot, s_, 11 + i, dz, sk); towards(knee, s_, i, 9 + i, sk); }
+        legs[i].to(hip, foot, Math.max(0, co) * s * .35 * gait, knee);
         legs[i].group.visible = !(k > 0 && ctxKick());      // the kicking leg is drawn by lib/fp-fight.js
         const swing = s * gait * (run ? .34 : .2);
-        sh.set(k * .22, 1.40, .28); wrist.set(k * .285, .87 + Math.abs(swing) * .25 + run * .18, .18 + swing);
+        sh.set(k * .22, 1.40 - .45 * crouch, .28 + .03 * crouch); wrist.set(k * (.285 - .05 * crouch), .87 - .3 * crouch + Math.abs(swing) * .25 + run * .18, .18 - .2 * crouch + swing);
         dir.set(-k * .03, -1, -.12 - swing * .4); back.set(k, 0, 0);
-        arms[i].rest(sh, wrist, dir, back, elbow.set(k * .5, 0, 1));
+        elbow.set(k * .5, 0, 1);
+        if (sk) { mixTo(sh, s_, 2 + i, dz, sk); mixTo(wrist, s_, 7 + i, dz, sk); towards(elbow, s_, 2 + i, 5 + i, sk); towards(dir, s_, 5 + i, 7 + i, sk); }
+        arms[i].rest(sh, wrist, dir, back, elbow);
         arms[i].group.visible = !(busy === k || busy === 2);
       }
     },
@@ -40,10 +59,11 @@ function walker(scene, ctxKick) {
 export async function add(ctx) {
   const { scene, camera } = ctx, H = (x, z) => ctx.geo.height?.(x, z) ?? 0;
   const body = walker(scene, () => !!ctx.kicking), sitter = makeSitBody(scene), phone = makePhone(), cockpits = new Map();
+  const bodyEarphones = makeEarphones(), photoEarphones = makeEarphones(); bodyEarphones.name = 'player-earphones-first-person'; photoEarphones.name = 'player-earphones-photo'; body.group.add(bodyEarphones); scene.add(photoEarphones);
   camera.add(phone.group); if (!camera.parent) scene.add(camera);
   const prepare = o => { o.traverse(q => q.layers.enableAll()); scene.add(o); return o; };
   body.group.traverse(o => o.layers.enableAll());
-  const cockpit = (key, make) => { let c = cockpits.get(key); if (!c) { c = make(); c.root.visible = false; c.root.userData.cockpit = true; prepare(c.root); cockpits.set(key, c); } return c; };
+  const cockpit = (key, make) => { let c = cockpits.get(key); if (!c) { c = make(); c.earphones = makeEarphones(); c.earphones.name = 'player-earphones-cockpit'; c.root.add(c.earphones); c.root.visible = false; c.root.userData.cockpit = true; prepare(c.root); cockpits.set(key, c); } return c; };
   const eyeAt = new THREE.Vector3(), E = new THREE.Euler(), written = new THREE.Quaternion();
   let k = 0, side = 1, shown = null, seatedOn = false, clock = 0;
 
@@ -58,11 +78,13 @@ export async function add(ctx) {
     const taken = ctx.carry?.arms;                                          // arms drawn by layers/carry.js
     if (taken === 2) busy = 2; else if (taken === 1) busy = busy && busy !== 1 ? 2 : 1;
 
+    if (ctx.weapons?.drawn) busy = 2;                                     // both arms on the weapon (lib/weapon-*.js)
     const D = ctx.traffic?.driving, M = ctx.transit?.manual, driver = ctx.driver;
     // from outside (chase camera, getting in or out, thrown off) there is no hand in front of the lens: the figure has the phone
     const eyes = !(D?.board.active || D?.v && driver === D.api && !D.first || M?.v && driver === M.api && !M.first);
     phone.update(dt, clock, eyes ? k : 0, side, camera.aspect);
     ctx.phoneHand = eyes && k > .01 ? side : 0;                       // the fists leave that hand to the phone
+    ctx.outside = !eyes || ctx.photo?.state?.mode === 'ext';          // food and cigarettes follow the same rule (layers/food.js, tobacco.js)
     let now = null, standing = false, seated = false;
     if (walk && D?.v && driver === D.api) {
       const v = D.v;
@@ -86,12 +108,21 @@ export async function add(ctx) {
     } else if (walk && driver?.sitting) seated = true;
     else if (walk && (!driver || driver.kind === 'walk' && !driver.seated || driver.kind === 'bus' || driver.kind === 'tram')) standing = true;
     if (shown && shown !== now) shown.root.visible = false;
-    if (now) now.root.visible = true; shown = now;
+    const musicOn = (ctx.phoneMusic?.index ?? -1) >= 0;
+    if (now) {
+      now.root.visible = true; now.earphones.visible = musicOn;
+      if (musicOn) { now.root.updateMatrixWorld(true); eyeAt.set(camera.position.x, camera.position.y + H(camera.position.x, camera.position.z), camera.position.z); now.root.worldToLocal(eyeAt); now.earphones.position.set(eyeAt.x, eyeAt.y - 1.65, eyeAt.z + .1); }
+    }
+    shown = now;
 
     const cam = camera.position;
+    bodyEarphones.visible = musicOn;
+    const person = ctx.photo?.figure;
+    photoEarphones.visible = !!(musicOn && person?.on && !person.hidden && ctx.photo?.state?.mode === 'ext');
+    if (photoEarphones.visible) { photoEarphones.position.set(person.x, (person.y || 0) + (person.fl || 0) + H(person.x, person.z), person.z); photoEarphones.rotation.y = person.yaw; }
     if (standing) E.setFromQuaternion(camera.quaternion, 'YXZ');
-    body.group.visible = standing && E.x < -.45 && !(ctx.carry?.dip > .12) && !(ctx.photo?.state?.mode === 'ext');          // higher than that nothing of oneself is in view
-    if (standing) body.update(dt, cam.x, cam.y + H(cam.x, cam.z) - EYE, cam.z, E.y, ctx.player.lift || 0, busy);
+    body.group.visible = standing && E.x < (ctx.player.slide ? .2 : -.45) && !(ctx.carry?.dip > .12) && !(ctx.photo?.state?.mode === 'ext');          // higher than that nothing of oneself is in view
+    if (standing) body.update(dt, cam.x, cam.y + H(cam.x, cam.z) - EYE + (ctx.player.duck || 0), cam.z, E.y, ctx.player.perched ? 0 : ctx.player.lift || 0, busy, Math.min(1, (ctx.player.duck || 0) / .68), ctx.player.slide);   // the feet stay on the ground: the body folds
     // a seat on a bus or tram: the same seated body as at a café table, turned the way the vehicle goes
     if (seated) {
       const v = driver.vehicle, yaw = v.sec[v.r.type.sec.length >> 1].yaw, floor = cam.y + H(cam.x, cam.z) - 1.16;

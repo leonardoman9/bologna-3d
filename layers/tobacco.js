@@ -8,6 +8,7 @@ import { shopFront, signTexture } from '../lib/shopfront.js';
 import { getTracks } from '../lib/tracks.js';
 import { smokingView } from '../lib/smoking-view.js';
 import { highness } from '../lib/high.js';
+import { canConsume } from '../lib/held-consumable.js';
 const NONE = 4096;
 const PRODUCTS = [
   { id: 'chiara', name: 'Tabacco Chiara Valle', price: 5 },
@@ -58,6 +59,7 @@ export async function add(ctx) {
   function drawInv() {
     const tob = (id, label) => `<div class="tc-row"><span><b>${label}</b> × ${state[id]}</span><button class="tc-btn" data-roll="${id}" ${state[id] < 1 || state.papers < 1 || state.filters < 1 ? 'disabled' : ''}>Rolla</button></div>`;
     inv.innerHTML = `<h2>Zaino</h2><p class="tc-sub">Portafoglio: <b>${money()}</b> · Sigarette rollate: <b>${state.rolled}</b></p>
+      ${ctx.weapons?.rows() || ''}
       ${ctx.food?.rows() || ''}${ctx.merch?.rows() || ''}<h2 style="margin-top:14px">Tabacco</h2>
       ${tob('chiara', 'Chiara Valle')}${tob('pueblo', 'Pueblo')}${tob('oro', 'Virginia Oro Riserva')}
       <div class="tc-row"><span>Cartine × ${state.papers}</span><span>Filtri × ${state.filters}</span></div>
@@ -69,6 +71,7 @@ export async function add(ctx) {
       <div class="tc-foot"><button class="tc-btn" id="roll-all" ${state.papers < 1 || state.filters < 1 || state.chiara + state.pueblo + state.oro < 1 ? 'disabled' : ''}>Rolla tutto</button><button id="tobacco-close">Chiudi</button></div>`;
     inv.querySelectorAll('[data-roll]').forEach(b => b.onclick = () => roll(b.dataset.roll));
     inv.querySelector('#roll-all').onclick = () => { let n = 0; for (const id of ['chiara', 'pueblo', 'oro']) { while (state[id] > 0 && state.papers > 0 && state.filters > 0) { roll(id, true); n++; } } if (n) msg = `${n} sigarett${n > 1 ? 'e' : 'a'} rollat${n > 1 ? 'e' : 'a'}`; drawInv(); };
+    inv.querySelectorAll('[data-weapon]').forEach(b => b.onclick = () => { ctx.weapons.select(b.dataset.weapon); closePanels(); });
     inv.querySelectorAll('[data-food]').forEach(b => b.onclick = () => { if (ctx.food.hold(b.dataset.food)) closePanels(); }); inv.querySelector('#smoke-btn').onclick = () => smoke(); inv.querySelectorAll('[data-joint]').forEach(b => holdToRoll(b, b.dataset.joint, t => { msg = t; drawInv(); })); inv.querySelectorAll('[data-light]').forEach(b => b.onclick = () => { if (lightJoint(b.dataset.light)) closePanels(); }); inv.querySelector('#tobacco-close').onclick = () => closePanels();
     hudText();
   }
@@ -284,7 +287,8 @@ export async function add(ctx) {
     await Promise.all(ANCHORS.map(([x, z]) => ctx.tiles.ensure(x, z, 110).catch(() => {})));
     for (let ai = 0; ai < ANCHORS.length && shops.length < 20; ai++) {
       const [ax, az] = ANCHORS[ai], bays = findBays(ax, az);
-      let placed = null;
+      // the shop by the two towers has its own bay in the front of Palazzo degli Strazzaroli (lib/places-ravegnana.js)
+      let placed = NAMES[ai] === 'Tabaccheria Due Torri' ? { x: 272.4, z: -29.67, nx: -.9969, nz: -.0788 } : null;
       for (const b of bays) { if (placed) break; if (shops.some(s => Math.hypot(s.wallX - b.px, s.wallZ - b.pz) < 22)) continue; const hit = tryBay(b); if (hit) { if (shops.some(s => Math.hypot(s.wallX - hit.x, s.wallZ - hit.z) < 18) || Math.hypot(hit.x - ax, hit.z - az) > 150) continue; placed = hit; } }
       if (!placed) placed = findStreetBay(ax, az);
       if (placed) { shops.push(buildShop(shops.length, placed.x, placed.z, placed.nx, placed.nz, NAMES[ai])); if (shops.length % 4 === 0) await new Promise(r => setTimeout(r, 0)); }
@@ -302,10 +306,10 @@ export async function add(ctx) {
       const dc = Math.hypot(P.x - s.counter[0], P.z - s.counter[1]); if (dc < bd) { bd = dc; best = s; } }
     if (!best) return null; actIn.label = `Compra in Tabaccheria · ${best.name}`; actIn.dist = bd * .5; actIn.run = () => openShop(best); return actIn;
   });
-  drawInv(); hudText(); ctx.tobacco = { canJoint, holdToRoll, lightJoint, shops, state, roll, smoke, smokeFx, say, stopSmoking() { smokingT = 0; smokeGroup.visible = false; }, get smoking() { return smokingT > 0; }, save, refreshHud, openShop, openInv };
+  drawInv(); hudText(); ctx.tobacco = { canJoint, holdToRoll, lightJoint, shops, state, roll, smoke, smokeFx, say, stopSmoking() { smokingT = 0; smokeGroup.visible = false; }, get smoking() { return smokingT > 0; }, get puff() { return Math.pow(Math.max(0, Math.sin(smokeElapsed * 1.15)), 6); }, get kind() { return smoking.kind; }, save, refreshHud, openShop, openInv };
 
   // ---- per frame: culling, smoking animation, puffs
-  let puffI = 0, clerkT = 0; const tmp = new THREE.Vector3();
+  let puffI = 0, clerkT = 0; const tmp = new THREE.Vector3(), lastCam = new THREE.Vector3(), drift = new THREE.Vector3();
   return dt => {
     const f = ctx.focus, cam = camera.position;
     const P = ctx.player;
@@ -317,10 +321,13 @@ export async function add(ctx) {
     }
     if (toastT > 0 && (toastT -= dt) <= 0) toast.hidden = true; high.update(dt); if (high.text !== lastHigh) { lastHigh = high.text; hudText(); }
     if (smokingT > 0) {
-      smokingT -= dt; smokeElapsed += dt; smokeGroup.visible = ctx.mode === 'walk' && !ctx.driver; smoking.animate(smokeElapsed); smokeEmit -= dt;
-      if (smokeEmit <= 0) { const joint = smoking.kind !== 'cig'; smokeEmit = joint ? .09 : .16; const ember = smoking.ember; if (smokeGroup.visible) { ember.getWorldPosition(tmp); const p = puffs[puffI++ % puffs.length]; p.s.position.copy(tmp); p.s.visible = true; p.life = (joint ? 3.6 : 2.6) + Math.random() * 1.6; p.size = joint ? .075 : .05; p.s.material.color.set(smoking.kind === 'erba' ? '#eef2e6' : smoking.kind === 'hash' ? '#d3d0d8' : '#ffffff'); p.vx = (Math.random() - .5) * .16; p.vy = .35 + Math.random() * .25; p.vz = (Math.random() - .5) * .16; p.s.material.opacity = .55; } }
+      smokingT -= dt; smokeElapsed += dt; const can = canConsume(ctx), out = ctx.outside; smokeGroup.visible = can && !out; smoking.animate(smokeElapsed); smokeEmit -= dt;
+      // aboard something, seen from inside, the smoke travels along with the cabin and is soon gone; outside it comes off the figure and trails behind
+      const aboard = !!ctx.driver && ctx.driver.kind !== 'walk' && !out, held = out ? ctx.riders?.thing?.position : null; drift.set(0, 0, 0); if (aboard && dt > 0) drift.copy(camera.position).sub(lastCam).divideScalar(dt); if (drift.lengthSq() > 2500) drift.set(0, 0, 0);
+      if (smokeEmit <= 0) { const joint = smoking.kind !== 'cig'; smokeEmit = joint ? .09 : .16; const ember = smoking.ember; if (smokeGroup.visible || can && held) { if (held) tmp.copy(held).y += .02; else ember.getWorldPosition(tmp); const p = puffs[puffI++ % puffs.length]; p.s.position.copy(tmp); p.s.visible = true; p.life = (joint ? 3.6 : 2.6) + Math.random() * 1.6; p.size = joint ? .075 : .05; p.s.material.color.set(smoking.kind === 'erba' ? '#eef2e6' : smoking.kind === 'hash' ? '#d3d0d8' : '#ffffff'); p.vx = (Math.random() - .5) * .16 + drift.x; p.vy = .35 + Math.random() * .25; p.vz = (Math.random() - .5) * .16 + drift.z; if (aboard) { p.life = .7; p.size *= .6; } p.s.material.opacity = .55; } }
       if (smokingT <= 0) smokeGroup.visible = false;
     }
+    lastCam.copy(camera.position);
     for (const p of puffs) { if (!p.s.visible) continue; p.life -= dt; if (p.life <= 0) { p.s.visible = false; continue; } p.s.position.x += p.vx * dt; p.s.position.y += p.vy * dt; p.s.position.z += p.vz * dt; p.vy += .05 * dt; p.size += dt * .14; p.s.scale.setScalar(p.size); p.s.material.opacity = Math.max(0, Math.min(.55, p.life * .22)); }
   };
 }

@@ -8,12 +8,13 @@ import { ON } from '../lib/vehicles.js';
 import * as THREE from 'three';
 import { engine } from '../lib/physics.js';
 import { makeArm } from '../lib/fp-kit.js';
-import { Shape, bodyShape, indoorShape } from '../lib/hold-shape.js';
+import { Shape, bodyShape, indoorShape, dropShape } from '../lib/hold-shape.js';
 import { damageVehicle, hooks } from '../lib/vehicle-damage.js';
 import { K } from '../lib/people-pose.js';
 import { Shoulder } from '../lib/shoulder.js';
 import { materialFor, materialForHint, bodyMaterial } from '../lib/prop-audio.js';
 
+const DROPPED = { umbrella: 'l’ombrello', shopping: 'la borsa della spesa', handbag: 'la borsetta', phone: 'il telefono', camera: 'la macchina fotografica', drink: 'il bicchiere', cap: 'il cappello', sunhat: 'il cappello', trolley: 'il trolley' };
 const EYE = 1.7, THROW = 1800;          // joules an arm puts into a throw
 const ARM = .036, FOREARM = .28;        // radius and length of the drawn forearm
 const TOO_HEAVY = 140, DRAG = 45;      // kg
@@ -77,6 +78,11 @@ export async function add(ctx) {
       const B = o.M.box, hy = (B.max.y - B.min.y) / 2 * o.s, size = Math.max(o.r, hy);
       offer(aim(o.x, H(o.x, o.z) - H(x, z) + hy, o.z, Math.min(.6, size * .8)), () => blocked(o.x, o.z, hy) ? null : ({ kind: 'prop', o, mass: o.M.mass, name: NAMES[o.type] || 'l’oggetto', soft: true }));
     }
+    // what people let go of: umbrellas, bags, hats
+    for (const it of ctx.dropped?.items || []) {
+      if (Math.abs(it.x - x) > 3 || Math.abs(it.z - z) > 3 || !it.rest && Math.hypot(it.vx, it.vz) > 1.5) continue;
+      offer(aim(it.x, it.y - H(x, z) + H(it.x, it.z), it.z, .45), () => blocked(it.x, it.z, it.y) ? null : ({ kind: 'item', it, mass: .6, name: DROPPED[it.kind] || 'l’oggetto', soft: false }));
+    }
     // inside rooms (heights there are absolute)
     const h = H(x, z);
     for (const p of ctx.indoorProps?.live || []) {
@@ -108,6 +114,17 @@ export async function add(ctx) {
       motion(pos, vel) { pos.set(b.px, b.py, b.pz); vel.set(b.vx, b.vy, b.vz); return b.on && b.o === o; },
       damp(k) { if (!b.rb) return; b.vx *= k; b.vz *= k; rb.setLinvel({ x: b.vx, y: b.vy, z: b.vz }, true); },
       thrown(on) { b.thrown = on ? o : null; }, size: Math.max(b.hx, b.hy, b.hz), body: b,
+    };
+  }
+  function itemHold(it, mass, name) {
+    it.held = true; it.rest = false; const q = it.g.quaternion.clone(); it.g.geometry?.computeBoundingBox?.();
+    return {
+      kind: 'item', name, mass, half: [.3, it.h, .3], q, tris: () => dropShape(it), at: out => out.set(it.x, it.y, it.z),
+      ok: () => !it.gone,
+      set(c, r) { it.x = c.x; it.y = c.y; it.z = c.z; it.age = 0; q.copy(r); it.g.position.copy(c); it.g.quaternion.copy(r); },
+      free(vx, vy, vz) { it.held = false; it.rest = false; it.vx = vx; it.vy = vy; it.vz = vz; e.setFromQuaternion(q, 'YXZ'); it.yaw = e.y; it.tilt = e.x; it.spin = it.roll = 0; },
+      motion(pos, vel) { pos.set(it.x, it.y, it.z); vel.set(it.vx, it.vy, it.vz); return !it.gone; },
+      damp(k) { it.vx *= k; it.vz *= k; }, thrown() {}, size: it.h,
     };
   }
   function indoorHold(p, name) {
@@ -153,6 +170,7 @@ export async function add(ctx) {
     if (t.kind === 'person') h = personHold(t.p, t.mass);
     else if (t.kind === 'body') { const b = t.s.on === undefined ? ctx.loose.wake(t.s) : t.s; if (b) h = bodyHold(b, t.name); }
     else if (t.kind === 'prop') { const b = ctx.props.grab(t.o); if (b) h = bodyHold(b, t.name); }
+    else if (t.kind === 'item') h = itemHold(t.it, t.mass, t.name);
     else h = indoorHold(t.p, t.name);
     if (!h) return;
     // what it is made of: the prop's material follows it into the hands (lib/prop-audio.js)

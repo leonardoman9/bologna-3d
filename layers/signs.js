@@ -47,8 +47,9 @@ export async function add(ctx) {
   const broken = new Map(), fallers = new Fallers(ctx), A4 = new THREE.Matrix4(), C4 = new THREE.Matrix4();
   ctx.detail.push(function* (t, g, e) { const l = []; yield* find(t, l);
     for (const s of l) {
-      if (!s.pole) continue; const key = Math.round(s.x * 10) + ',' + Math.round(s.z * 10), b = broken.get(key); s.key = key;
-      if (b) { s.dead = true; s.state = b; continue; }
+      const key = Math.round(s.x * 10) + ',' + Math.round(s.z * 10), b = broken.get(key); s.key = key;
+      if (b) { s.dead = true; s.state = s.pole ? b : null; continue; }
+      if (!s.pole) continue;
       s.need = 2800; s.posts = []; const h = texture(s.n).w * .56 / 2 - .06;
       for (const side of [-1, 1]) { const post = geo.addPost(s.x + Math.cos(s.r) * h * side, s.z - Math.sin(s.r) * h * side, .07); post.signHit = s; s.posts.push(post); }
     }
@@ -82,11 +83,21 @@ export async function add(ctx) {
     ctx.fx?.sparks?.(s.x, .5, s.z, dx / l, dz / l, 10, 4); ctx.audio?.play?.('snap', .85, { x: s.x, z: s.z }); ctx.bus.emit('propbreak', { x: s.x, z: s.z, type: 'sign', speed: e.speed });
   }
   ctx.bus?.on('crash', e => { const s = e.post?.signHit; if (s && !s.dead) breakSign(s, e); });
+  // a plate comes off its wall: the very plate, name and all, falls as a rigid body (lib/falling.js)
+  function dropPlate(s) {
+    if (!ctx.fittings) return; const { t, w } = texture(s.n), width = w * .56;
+    const face = new THREE.MeshLambertMaterial({ map: t }), mesh = new THREE.Mesh(new THREE.BoxGeometry(width, .56, .06), [edge, edge, edge, edge, face, face]);
+    s.dead = true; s.state = null; broken.set(s.key, true); stale = true;
+    ctx.fittings.drop({ mesh, x: s.x, y: s.y, z: s.z, w: width, h: .56, d: .06, yaw: s.r, nx: Math.sin(s.r), nz: Math.cos(s.r), mass: 14 }, 2);
+  }
+  // an explosion near a street name brings it down, on a wall or on its posts
+  ctx.signBlast = (x, y, z, r = 6) => { for (const s of signs) { if (s.dead || !s.key || Math.hypot(s.x - x, s.y - y, s.z - z) > r) continue;
+    if (!s.pole) dropPlate(s); else { const d = Math.hypot(x - s.x, z - s.z) || 1; breakSign(s, { nx: (x - s.x) / d, nz: (z - s.z) / d, speed: 8 }); } } };
   let px = 1e9, pz = 0, py = 0, near = [], drawn = false; ctx.signs = signs;
   return dt => {
     const p = camera.position, anim = fallers.step(Math.min(dt || 0, .05)), moved = Math.hypot(p.x - px, p.y - py, p.z - pz) >= 2.5 || stale;
     if (!moved && !anim && drawn) return;
-    if (moved) { stale = false; px = p.x; py = p.y; pz = p.z; near = p.y > 60 ? [] : signs.map(s => [Math.hypot(s.x - p.x, s.z - p.z), s]).filter(q => q[0] < RANGE).sort((a, b) => a[0] - b[0]).slice(0, POOL); }
+    if (moved) { stale = false; px = p.x; py = p.y; pz = p.z; near = p.y > 60 ? [] : signs.filter(s => s.pole || !s.dead).map(s => [Math.hypot(s.x - p.x, s.z - p.z), s]).filter(q => q[0] < RANGE).sort((a, b) => a[0] - b[0]).slice(0, POOL); }
     for (const m of pool) m.material[4].emissiveIntensity = ctx.uniforms.uNight.value * .35;
     let k = 0;
     const poleAt = (s, side, h) => s.dead && s.state ? pm.fromArray(s.state.m).multiply(C4.makeTranslation(h * side, 0, 0)) : pm.makeTranslation(s.x + Math.cos(s.r) * h * side, 0, s.z - Math.sin(s.r) * h * side);
