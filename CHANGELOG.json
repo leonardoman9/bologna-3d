@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.0.4",
+    "date": "2026-12-25",
+    "changes": [
+      "Anche le auto in sosta sono quelle nuove, e dal menu Z non si creano più le vecchie."
+    ]
+  },
+  {
     "version": "0.0.3",
     "date": "2026-12-25",
     "changes": [
