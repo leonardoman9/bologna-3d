@@ -483,7 +483,10 @@ export async function add(ctx) {
     acts = Object.values(by).sort((a, b) => a.dist - b.dist); const el = $('#act'); el.hidden = !acts.length; if (acts.length) el.innerHTML = acts.map((a, i) => `<button data-i="${i}"><b>${String(a.key || 'E').toUpperCase()}</b> ${a.label}</button>`).join(''); };
   const nearPlane = n => { if (Math.abs(camera.near - n) > camera.near * .2) { camera.near = n; camera.updateProjectionMatrix(); } };
   const on = (...c) => c.some(k => keys.has(k)) ? 1 : 0; let bob = 0;
+  const dot = $('#dot');
   return dt => {
+    // no aiming dot aboard anything, driven or ridden
+    const noDot = !(ctx.mode === 'walk' && playing() && (!ctx.driver || ctx.driver.kind === 'walk' && !ctx.driver.seated)); if (dot.hidden !== noDot) dot.hidden = noDot;
     if (photo) { stepPhoto(); return; }
     if (menuOpen) { input.x = input.y = 0; input.run = input.brake = false; if (ctx.mode === 'fly') { map.push(0, 0); map.update(dt); } return; }   // the phone never pauses the game
     const sx = on('KeyD', 'ArrowRight') - on('KeyA', 'ArrowLeft') + joy.x, sz = on('KeyS', 'ArrowDown') - on('KeyW', 'ArrowUp') + joy.y;
