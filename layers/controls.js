@@ -2,6 +2,7 @@ import { walkStep } from '../lib/treads.js';
 import * as THREE from 'three';
 import { MapCamera } from '../lib/map-camera.js';
 import { createFpFight } from '../lib/fp-fight.js';
+import { makeHeldPhone } from '../lib/held-phone.js';
 import { punchSurface, punchSound, loadGround } from '../lib/punch-hit.js';
 import { createVehiclePunch } from '../lib/vehicle-punch.js';
 import { savePhoto as storePhoto } from '../lib/photo-store.js';
@@ -65,8 +66,8 @@ export async function add(ctx) {
     <div id="menu-credits" hidden>
       <h3>Crediti</h3>
       <div class="credit-list">
-        <p><b>Dati della città</b> © collaboratori OpenStreetMap, licenza <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">ODbL</a>.</p>
-        <p><b>Terreno</b> DTM 5×5 LiDAR della Regione Emilia-Romagna, CC BY 4.0.</p>
+        <p><b>Dati della città</b> © OpenStreetMap contributors, licenza <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">ODbL</a>.</p>
+        <p><b>Terreno</b> DTM 5×5 LiDAR della <a href="https://geoportale.regione.emilia-romagna.it/" target="_blank" rel="noopener">Regione Emilia-Romagna</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>.</p>
         <p><b>Motore</b> Three.js (MIT, © three.js authors) · Rapier 3D (Apache 2.0, © Dimforge) · GLTFLoader, SkeletonUtils e BufferGeometryUtils (Three.js, MIT) · cannon-es (MIT) · meshoptimizer (MIT, © Arseny Kapoulkine).</p>
         <p><b>Veicoli</b> (auto, due ruote, furgoni, camion): modelli di <a href="https://vinish.dev/free-3d-models/" target="_blank" rel="noopener">Vinish.Dev</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Modificati: alleggeriti, ricolorati, divisi in parti (dettagli in models/CREDITS.txt).</p>
         <p><b>Piccioni 3D</b>: "Pigeon" by <a href="https://vinish.dev/free-3d-models/" target="_blank" rel="noopener">vinish.dev</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> — <a href="https://vinish.dev/free-3d-models/birds#pigeon" target="_blank" rel="noopener">sorgente</a>. Modificato: ridotto/riscalato per il gioco, LOD.</p>
@@ -90,7 +91,7 @@ export async function add(ctx) {
     <div class="ph-filters" id="photo-filters" role="group" aria-label="Filtro"></div>
     <div class="ph-row"><span class="ph-help" id="photo-help">Trascina per guardare · rotella per FOV · K/Esc per uscire</span><span id="photo-msg" class="ph-msg" aria-live="polite"></span><button id="photo-save" type="button">Salva sul telefono</button></div>`;
   document.body.append(photoUI);
-  { const st = document.createElement('style'); st.textContent = `body.photo-mode #quickhelp, body.photo-mode #street-now, body.photo-mode #tobacco-hud, body.photo-mode #poi-menu, body.photo-mode #minimap, body.photo-mode #minimap-info, body.photo-mode #credit, body.photo-mode #credit2, body.photo-mode #act, body.photo-mode #punch, body.photo-mode #hint, body.photo-mode #dot, body.photo-mode #pin, body.photo-mode #transit-hud, body.photo-mode #rb-status, body.photo-mode #menu, body.photo-mode #phone, body.photo-mode #eat-bar, body.photo-mode #verdi-hud { display: none !important; }
+  { const st = document.createElement('style'); st.textContent = `body.photo-mode #quickhelp, body.photo-mode #street-now, body.photo-mode #tobacco-hud, body.photo-mode #poi-menu, body.photo-mode #minimap, body.photo-mode #minimap-info, body.photo-mode #act, body.photo-mode #punch, body.photo-mode #hint, body.photo-mode #dot, body.photo-mode #pin, body.photo-mode #transit-hud, body.photo-mode #rb-status, body.photo-mode #menu, body.photo-mode #phone, body.photo-mode #eat-bar, body.photo-mode #verdi-hud { display: none !important; }
     #photo-ui { position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 8; display: flex; flex-direction: column; gap: 8px; width: min(540px, calc(100vw - 24px)); padding: 10px 12px; background: #1c1714e6; color: #fff8ee; border-radius: 12px; box-shadow: 0 8px 34px #0008; font-size: 13px; }
     #photo-ui[hidden] { display: none; } #photo-ui .ph-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
     #photo-ui .ph-row b { margin-right: auto; font-size: 14px; letter-spacing: .02em; } #photo-ui label { display: flex; align-items: center; gap: 6px; flex: 1 1 150px; min-width: 0; color: #f1e6d8; }
@@ -135,17 +136,23 @@ export async function add(ctx) {
     if (hit.vehicle) fists.punch({ ...hit.vehicle, x: hit.x, y: hit.y, z: hit.z });
     if (hit.bike && hit.bike.state === 0) ctx.props?.knock?.(hit.bike, -Math.sin(yaw) * 1.3, -Math.cos(yaw) * 1.3, 0, .6);      // over it goes
   }
-  const rightBusy = () => !!ctx.food?.held || !!ctx.tobacco?.smoking;   // cigarette, joint, food or drink in the right hand
+  // which hands are taken: cigarette, joint, food or drink in the right one, the phone in the one that took it out
+  function takenHands() {
+    fight.state.rightBusy = !!ctx.food?.held || !!ctx.tobacco?.smoking || ctx.phoneHand === 1;
+    fight.state.leftBusy = ctx.phoneHand === -1;
+  }
   function punch() {
     if (ctx.carry?.holding) return;                                      // while carrying, E throws and G puts down (Q does not punch)
     if (!afoot() || !ctx.people?.punch) return;
-    fight.press({ rightBusy: rightBusy(), low: pitch < -.5 });   // looking well down: at somebody on the ground
+    takenHands(); fight.press({ low: pitch < -.5 });   // looking well down: at somebody on the ground
   }
   function animatePunch(dt) {
-    ctx.punching = fight.active ? 2 : 0;
+    // one's own arms go only when the fists are there instead
+    ctx.punching = fight.active && fight.drawn ? 2 : 0;
+    ctx.kicking = fight.drawn && fight.state.move === 'kick';
     if (touch) { const hidden = !afoot() || !ctx.people?.punch || !!ctx.carry?.holding; if (punchButton.hidden !== hidden) punchButton.hidden = hidden; if (punchButton.textContent !== 'Punch') punchButton.textContent = 'Punch'; }
     if (!afoot() || ctx.carry?.holding) { if (fight.active) fight.cancel(); return; }
-    fight.update(dt);
+    takenHands(); fight.update(dt);
     if (fight.state.move) calm = 0; else if (winded && (calm += dt) > .7) { if (winded > 3) ctx.audio?.play?.('breath'); winded = 0; }
   }
 
@@ -210,6 +217,7 @@ export async function add(ctx) {
   // ---- photo mode state and controls
   const PHOTO_FILTERS = [['Nessuno', 'none'], ['Caldo', 'saturate(1.12) contrast(1.04) sepia(.16)'], ['B/n', 'grayscale(1) contrast(1.12)'], ['Vintage', 'sepia(.55) contrast(1.05) saturate(.85) brightness(1.03)'], ['Vivido', 'saturate(1.42) contrast(1.08)'], ['Blu notte', 'contrast(1.08) saturate(1.1) hue-rotate(-8deg) brightness(1.03)']];
   let photo = null, photoFilter = 'none', standIn = null;
+  const inHand = makeHeldPhone(); ctx.scene.add(inHand.root);
   const pdrag = new Map(), pFov = photoUI.querySelector('#photo-fov'), pFovV = photoUI.querySelector('#photo-fovv'), pTime = photoUI.querySelector('#photo-time'), pTimeV = photoUI.querySelector('#photo-timev'), pFilterBox = photoUI.querySelector('#photo-filters');
   for (const [name, css] of PHOTO_FILTERS) { const b = document.createElement('button'); b.type = 'button'; b.textContent = name; b.dataset.f = css; b.setAttribute('aria-pressed', String(css === 'none')); b.addEventListener('click', () => setPhotoFilter(css)); pFilterBox.append(b); }
   const syncPhotoTime = () => { const t = ((ctx.time % 24) + 24) % 24; pTime.value = t; const h = Math.floor(t + 1e-6), m = Math.floor((t - h) * 60 / 5 + 1e-6) * 5; pTimeV.textContent = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`; };
@@ -222,20 +230,24 @@ export async function add(ctx) {
   function ensureStandIn() {
     if (!photo) return; if (standIn) { standIn.show(true); return; }
     if (!ctx.people?.spawn) return;
-    const faceYaw = ctx.carry?.holding ? photo.yaw : photo.yaw + Math.PI;       // somebody carried is seen from behind first
+    const faceYaw = photo.aim;                                                  // towards what one was looking at: that is what is being photographed
     standIn = ctx.people.spawn({ x: photo.px, z: photo.pz, yaw: faceYaw, seed: .42, me: true });
-    if (standIn) { standIn.setPose?.('stand'); try { standIn.face?.(faceYaw); } catch {} }
+    if (standIn) { standIn.setPose?.(ctx.carry?.holding ? 'stand' : 'shoot'); try { standIn.face?.(faceYaw); } catch {} }
   }
   function setPhotoMode(m) {
     if (!photo) return; const mode = m === 'ext' ? 'ext' : 'fp'; if (photo.mode === mode) return; photo.mode = mode;
     photoUI.querySelectorAll('.ph-modes [data-pmode]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.pmode === mode)));
     const help = photoUI.querySelector('#photo-help'); if (help) help.textContent = mode === 'ext' ? 'Trascina per ruotare · rotella per zoomare · K/Esc per uscire' : 'Trascina per guardare · rotella per FOV · K/Esc per uscire';
-    if (mode === 'ext') ensureStandIn(); else if (standIn) standIn.show(false);
+    if (mode === 'ext') {
+      // the figure faces where the eyes were; the camera starts behind its right shoulder, where the phone and its screen show
+      photo.aim = photo.aim0 + photo.lookYaw; photo.yaw = photo.aim + .55; photo.el = .1; photo.dist = 3.6;
+      ensureStandIn(); standIn?.face?.(photo.aim);
+    } else { if (standIn) standIn.show(false); inHand.hide(); }
   }
   function togglePhoto() {
     if (photo) { leavePhoto(); return; }
     if (ctx.mode !== 'walk' || menuOpen || !document.getElementById('phone')?.hidden) return;
-    photo = { mode: 'fp', yaw, el: .2, dist: 7, fov: camera.fov, anchorY: camera.position.y - .15, px: x, pz: z, savedFov: camera.fov, fpPos: camera.position.clone(), fpQuat: camera.quaternion.clone(), lookYaw: 0, lookPitch: 0 };
+    photo = { mode: 'fp', yaw, aim0: yaw, aim: yaw, el: .2, dist: 7, fov: camera.fov, anchorY: camera.position.y - .15, px: x, pz: z, savedFov: camera.fov, fpPos: camera.position.clone(), fpQuat: camera.quaternion.clone(), lookYaw: 0, lookPitch: 0 };
     want = soft = false; unlock(); keys.clear(); mouse = null; joy.x = joy.y = 0; fight.cancel();
     ctx.tobacco?.stopSmoking?.(); ctx.food?.away?.();
     document.body.classList.add('photo-mode'); photoUI.hidden = false; cv.style.cursor = 'grab';
@@ -246,6 +258,7 @@ export async function add(ctx) {
   function leavePhoto() {
     if (!photo) return; photo = null; pdrag.clear();
     if (standIn) { standIn.remove?.(); standIn = null; }
+    inHand.hide();
     document.body.classList.remove('photo-mode'); photoUI.hidden = true; cv.style.filter = ''; photoFilter = 'none'; pFilterBox.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.f === 'none')));
     cv.style.cursor = ''; camera.fov = camera.aspect < .8 ? 75 : 62; camera.updateProjectionMatrix(); camera.rotation.set(pitch, yaw, 0, 'YXZ'); hint();
   }
@@ -254,6 +267,7 @@ export async function add(ctx) {
     const p = photo;
     if (p.mode === 'fp') { camera.position.copy(p.fpPos); camera.quaternion.copy(p.fpQuat); if (p.lookYaw || p.lookPitch) { pq1.setFromEuler(peul.set(p.lookPitch, p.lookYaw, 0, 'YXZ')); camera.quaternion.multiply(pq1); } }
     else { const ce = Math.cos(p.el), se = Math.sin(p.el), sy = Math.sin(p.yaw), cy = Math.cos(p.yaw); camera.position.set(p.px + sy * ce * p.dist, p.anchorY + se * p.dist + .15, p.pz + cy * ce * p.dist); camera.rotation.order = 'YXZ'; camera.lookAt(p.px, p.anchorY + .15, p.pz); }
+    if (p.mode === 'ext' && !ctx.carry?.holding) inHand.follow(ctx, standIn?.person); else inHand.hide();
     if (Math.abs(camera.fov - p.fov) > .01) { camera.fov = p.fov; camera.updateProjectionMatrix(); }
   }
   function savePhoto() {

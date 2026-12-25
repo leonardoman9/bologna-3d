@@ -101,12 +101,14 @@ export async function add(ctx) {
     b.card('lodge', 1.7, .34, bx - w / 2 - .07, 2.22, bz, -Math.PI / 2);
     v.block(bx, bz, w, d, 2.5);
     v.person(bx - .05, bz + .1, -Math.PI / 2, { sit: true, role: 'clerk' }); b.box(.45, .5, .45, bx - .05, .25, bz + .1, IRON); }
-  for (const x of [6.3, 9.2]) { b.box(2, .08, .45, x, .46, -9.6, '#8a5a34'); for (const s of [-.9, .9]) b.box(.08, .42, .4, x + s, .22, -9.6, IRON); v.prop(x, -9.6, 1.01, .24, .008, .51, 22); }
+  // two benches against the walls: nothing stands between the street door and the way through to the yard
+  { const z = ZB + .35; b.box(2, .08, .45, 11.2, .46, z, '#8a5a34'); for (const s of [-.9, .9]) b.box(.08, .42, .4, 11.2 + s, .22, z, IRON); v.prop(11.2, z, 1.01, .24, .008, .51, 22); }
+  { const x = EDGE + .35; b.box(.45, .08, 2, x, .46, -5.4, '#8a5a34'); for (const s of [-.9, .9]) b.box(.4, .42, .08, x, .22, -5.4 + s, IRON); v.prop(x, -5.4, .24, 1.01, .008, .51, 22); }
   // lockers on the west wall
   for (let z = -7; z > -10.4; z -= .5) for (let y = 0; y < 4; y++) { b.box(.42, .46, .48, X1 - .22, .25 + y * .48, z, y % 2 ? '#8d9296' : '#9aa0a4'); b.box(.02, .04, .1, X1 - .44, .25 + y * .48, z - .12, IRON); }
   v.block(X1 - .22, -8.75, .44, 4, 1.95);
   b.card('info', 2.4, .6, EDGE + .02, 2.7, -4.2, Math.PI / 2); b.card('way', 1.5, .4, 10.3, 2.6, ZB + .02);
-  v.person(10.4, -7.8, Math.PI / 2, { role: 'student' }); v.person(6.4, -3.1, -Math.PI / 2, { role: 'student' });
+  v.person(10.4, -7.8, Math.PI / 2, { role: 'student' }); v.person(6.6, -2.4, -Math.PI / 2, { role: 'student' });
 
   // ================================================================ behind: passage, stair and the porticoed courtyard
   // (drawn with what stands outside: it is seen from the yard and from the tower)

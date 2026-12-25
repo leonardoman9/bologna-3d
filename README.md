@@ -85,7 +85,7 @@ NOTES.md                   note su coordinate, dati, terreno e preferenze del pr
 - **Terreno**: tutti i layer lavorano in coordinate piatte (`y` = altezza dal suolo locale); `lib/terrain.js` alza vertex shader e camera tramite gli shader chunk di Three.js. I materiali che non devono muoversi (celle, camera, particelle) impostano `material.userData.noTerrain = true`.
 - **Coordinate**: metri da Piazza Maggiore (44.4938, 11.3430); `x` = est, `z` = sud, `y` = su. `yaw 0` guarda a nord (`-z`). Dettagli in `NOTES.md`.
 - **Suoni**: registrazioni reali in `sounds/` (CC0 / pubblico dominio; vedi `sounds/CREDITS.txt`), riprodotte con Web Audio in `layers/audio.js`.
-- **Dati**: OpenStreetMap (ODbL) per edifici, strade, portici, alberi, fermate e rete; DTM 5×5 LiDAR della Regione Emilia-Romagna (CC BY 4.0) per le altezze. La scritta di credito in pagina (`© OpenStreetMap contributors`) va mantenuta.
+- **Dati**: OpenStreetMap (ODbL) per edifici, strade, portici, alberi, fermate e rete; DTM 5×5 LiDAR della Regione Emilia-Romagna (CC BY 4.0) per le altezze. I crediti (`© OpenStreetMap contributors` e DTM) stanno nel menu, alla voce Crediti, e vanno mantenuti.
 
 ---
 

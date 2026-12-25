@@ -82,7 +82,6 @@ export async function add(ctx) {
 
   sanLuca(ctx, T);
 
-  const credit = document.getElementById('credit'); if (credit) { const a = document.createElement('a'); a.href = T.meta.url; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'Elevation: Regione Emilia-Romagna, CC BY 4.0'; a.id = 'credit2'; a.style.cssText = 'position:fixed;right:0;bottom:22px;padding:3px 8px;font-size:12px;color:var(--ink);background:#f6ecddd9;text-decoration:none;border-top-left-radius:6px'; credit.after(a); }
   let wait = 0, first = true;
   return dt => {
     if (first) { first = false; ctx.renderer.compile(scene, camera); }      // now, behind the curtain: San Luca is out of view at first, and preparing its shaders later would freeze a frame
