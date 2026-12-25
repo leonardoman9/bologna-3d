@@ -1,22 +1,20 @@
 // The towers of the city can be brought down with the bazooka (fiction, of course). Every rocket that strikes one is counted:
-// it cracks, sheds dust, warns, and past its measure it falls (lib/towers-fall.js). Places of remembrance are never touched.
+// it cracks and sheds dust, and past its measure it breaks where it is weakest and falls (lib/towers-fall.js). Places of remembrance are never touched.
 import { towerList, edge } from '../lib/towers-list.js';
 import { towerFall } from '../lib/towers-fall.js';
 import { crack, BRICKS } from '../lib/towers-fx.js';
-import { notify } from '../lib/notify.js';
 import { inPoly } from '../lib/geo.js';
 
 const R = Math.random;
 export async function add(ctx) {
-  const list = towerList(ctx), fall = towerFall(ctx, list), towers = list.map(def => ({ def, hits: [], damage: 0, cracks: [], state: 'standing', next: 0 }));
-  const say = (title, text) => notify({ app: 'Allerta', icon: '🧱', color: '#8d4a35', title, text });
-  const cap = s => s[0].toUpperCase() + s.slice(1);
+  const list = towerList(ctx), fall = towerFall(ctx), towers = list.map(def => ({ def, hits: [], damage: 0, cracks: [], state: 'standing', next: 0 }));
   const inBox = (t, x, z) => x > t.def.box[0] && x < t.def.box[2] && z > t.def.box[1] && z < t.def.box[3];
   const stumpOf = t => fall.done.find(p => p.def === t.def)?.stump;
 
   // ---- for rockets in flight: the drawn shaft, which leans and narrows where the map only knows an upright footprint.
   // undefined: not ours to say; null: empty air (where the map would still have a wall); else what was struck
   function probe(x, y, z) {
+    if (fall.crusher.inNotch(x, y, z)) return null;      // the roof that was there has fallen in
     if (y < 7.5) return undefined;
     for (const t of towers) {
       if (!inBox(t, x, z)) continue; const d = t.def, top = stumpOf(t) ?? d.H;
@@ -31,15 +29,11 @@ export async function add(ctx) {
       const d = t.def; if (t.state !== 'standing' || !inBox(t, x, z) || y > d.H + 2) continue;
       const e = edge(d.ring(Math.max(0, Math.min(y, d.H))), x, z); if (e.d > 2.6) continue;
       const l = Math.hypot(e.nx, e.nz) || 1, h = { x: e.x, y: Math.max(.5, y), z: e.z, nx: e.d > -.3 ? e.nx / l : nx, nz: e.d > -.3 ? e.nz / l : nz };
-      t.hits.push(h); t.damage += e.d > 1.4 ? .5 : 1;
+      h.w = e.d > 1.4 ? .5 : 1; t.hits.push(h); t.damage += h.w;
       // what it looks like: cracks that run from where it struck, a gush of dust, bricks coming away
       t.cracks.push(crack(ctx, d, h)); if (t.damage > d.need * .5) t.cracks.push(crack(ctx, d, { ...h, y: h.y + 3 + R() * 6 }));
       puff(h, 9);
-      const left = Math.ceil(d.need - t.damage);
-      if (left <= 0) { collapse(t); return true; }
-      if (left === 1) say(cap(d.name) + ' sta per cedere', 'Un altro colpo e viene giù: allontanati.');
-      else if (t.damage >= d.need * .45 && !t.warned) { t.warned = true; say(cap(d.name) + ' è lesionata', 'Crepe nella muratura, cadono mattoni.'); }
-      else if (t.hits.length === 1) say('Colpita ' + d.name, 'La muratura ha retto, per ora.');
+      if (t.damage >= d.need) collapse(t);
       return true;
     }
     return false;
@@ -57,13 +51,11 @@ export async function add(ctx) {
     const r = 24, [x, z] = ctx.geo.nearestFree(d.x - dir[0] * r, d.z - dir[1] * r, .5);
     if (ctx.driver) ctx.driver.leave?.();
     ctx.placePlayer(x, z, Math.atan2(x - d.x, z - d.z)); ctx.look?.(Math.atan2(x - d.x, z - d.z), .35); ctx.hurt?.hit(.25, -dir[0], -dir[1], .3);
-    say('Fuori appena in tempo', 'Sei corso via dal piede della torre.');
   }
   function collapse(t) {
     if (t.state !== 'standing') return false;
-    const f = fall.start(t.def, t.hits.length ? t.hits : [{ y: t.def.base, nx: 0, nz: 1 }]); if (!f) return false;
+    const f = fall.start(t.def, t.hits.length ? t.hits : [{ y: t.def.min, nx: 0, nz: 1, w: 1 }]); if (!f) return false;
     t.state = 'falling'; t.fall = f;
-    say(cap(t.def.name) + ' sta crollando!', 'Scappa: va giù adesso.');
     rescue(t, f.dir);
     return true;
   }
