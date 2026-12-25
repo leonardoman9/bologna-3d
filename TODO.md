@@ -439,4 +439,5 @@ Quando farlo: a nessun agente al lavoro sugli stessi file; un passo alla volta, 
 - [x] Paleotti: la panchina davanti al passaggio dell'ingresso va spostata.
 - [ ] **Prossimo giro:** animazioni di ballo per i passanti (per esempio a Scaravilli) e per il giocatore, con un menu di emote da cui sceglierle.
 - [x] Calcio guardando in basso: non si vedeva, le gambe restavano ferme.
-- [ ] **Prossimo giro:** app del telefono «Scroll», una lista di meme presi dalla pagina Instagram «italypilled» (è la pagina dell'utente). Da decidere come portare le immagini nel gioco: file salvati nel repo, non caricati da Instagram mentre si gioca.
+- [~] **App del telefono «Scroll»**, una lista di meme presi dalla pagina Instagram «italypilled» (è la pagina dell'utente). Deciso: niente API Meta; l'utente fornisce lo ZIP dell'esportazione di Instagram (contenuti/post, JSON) e i post vanno nel repo separato `italypilled-memes`; a ogni avvio il gioco ne pesca 100 diversi. Fatto e caricati 3.666 post; in `develop`, da pubblicare. Like (salvati sul dispositivo) e tasto «manda» aggiunti.
+- [ ] **FUTURO (con il multiplayer): «Scroll» tra amici** — mandare un meme agli amici dal tasto «manda»; like per ogni meme condivisi tra i giocatori, con il conteggio sotto ciascuno. Ora i like restano solo sul proprio dispositivo.
