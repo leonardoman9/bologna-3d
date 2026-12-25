@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.0.19",
+    "date": "2026-12-25",
+    "changes": [
+      "Torre degli Asinelli: salendo non si vede più attraverso i muri, le finestre hanno il loro spessore di mattoni."
+    ]
+  },
+  {
     "version": "0.0.18",
     "date": "2026-12-25",
     "changes": [
