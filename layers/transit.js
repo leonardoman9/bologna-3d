@@ -1,4 +1,5 @@
 // Buses and trams: timetable for the whole city, real simulation and drawing only near the viewer, rides for the player.
+import { tumble } from '../lib/rollover.js';
 import * as THREE from 'three';
 import { saloonLining } from '../lib/fp-lining.js';
 import { BRAKE, Net, crowd, runs } from '../lib/transit-net.js';
@@ -32,6 +33,7 @@ export async function add(ctx) {
   const soft = softTexture(), shade = new Pool(scene, flat(), new THREE.MeshBasicMaterial({ color: '#000000', alphaMap: null, map: soft, transparent: true, opacity: .5, depthWrite: false }), 520, -3), beam = new Pool(scene, flat(), new THREE.MeshBasicMaterial({ color: '#ffe2ae', map: soft, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }), 160, -2);
   const atlas = signAtlas(R), rows = Math.ceil(R.length / 2), sg = new THREE.PlaneGeometry(1, 1), signUv = new THREE.InstancedBufferAttribute(new Float32Array(200 * 4), 4); sg.rotateY(Math.PI); sg.setAttribute('iUv', signUv); signUv.setUsage(THREE.DynamicDrawUsage);
   const sm = new THREE.MeshBasicMaterial({ map: atlas }); sm.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 iUv;').replace('#include <uv_vertex>', '#include <uv_vertex>\nvMapUv = iUv.xy + uv * iUv.zw;'); }; const sign = new Pool(scene, sg, sm, 200);
+  const leanM = new THREE.Matrix4(), leanT = new THREE.Matrix4(), leanI = new THREE.Matrix4();
   const all = [...NAMES.flatMap(n => [M[n].body, M[n].glass, M[n].far]), leaf, leafGl, joint, wh, panto, rod, shade, beam, sign];
   let raise = 0;      // the step under the vehicle being drawn (lib/treads.js): it is lifted onto it whole
   const bridgeHeight = (x,z) => (geo.roadFloor?.(x,z) || 0) + raise;
@@ -251,15 +253,22 @@ export async function add(ctx) {
       const g = ctx.walker.get(); let nx = lx, nz = lz; if (w - Math.abs(lx) < l - Math.abs(lz)) nx = Math.sign(lx || 1) * w; else nz = Math.sign(lz || 1) * l; const x = e.x + c*nx + s*nz, z = e.z - s*nx + c*nz; if (geo.free(x, z, .38)) { ctx.walker.set(x, z, g.yaw, g.pitch); W.x = x; W.z = z; } return; } }
   }
 
+  // a bus going over: everything drawn for it is turned about its own axis on the road (lib/rollover.js)
+  function leanOver(v, t) {
+    const e = v.sec[0], y = e.yaw;
+    leanM.makeTranslation(e.x + t.ox, t.y, e.z + t.oz).multiply(leanT.makeRotationY(y)).multiply(leanI.makeRotationZ(t.a)).multiply(leanT.makeRotationY(-y)).multiply(leanI.makeTranslation(-e.x, 0, -e.z));
+    for (const p of all) { if (p === shade || p === beam) continue; for (let i = p.from; i < p.n; i++) leanT.fromArray(p.a, i * 16).premultiply(leanM).toArray(p.a, i * 16); }
+  }
+
   // ---- every frame
   return (dt, now) => {
     clock += dt; const f = ctx.focus, high = ctx.mode === 'fly' && camera.position.y > 420, range = high ? 1100 : 700, night = ctx.uniforms.uNight.value; camH = height(camera.position.x, camera.position.z);
     camera.updateMatrixWorld(); frustum.setFromProjectionMatrix(pm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
     for (let i = queue.length - 1; i >= 0; i--) if ((queue[i][0] -= dt) <= 0) { const q = queue[i][1]; queue[i] = queue[queue.length-1]; queue.pop(); q(); }
     const jump = Math.hypot(f.x - tick.x, f.z - tick.z) > 60 || !tick; if (jump) for (const r of R) scan(r, range); else for (let i = 0; i < 2; i++) scan(R[scanAt = (scanAt + 1) % R.length], range); tick = tick || { x: 0, z: 0 }; tick.x = f.x; tick.z = f.z;
-    for (let i = list.length - 1; i >= 0; i--) { const v = list[i]; if (Math.hypot(v.sec[0].x - f.x, v.sec[0].z - f.z) > range + 80 && ride?.v !== v && manual.v !== v) remove(v); else { v.wheel = ((v.wheel || 0) + v.v * dt / .48) % 6.28318; if (v === manual.v || v.abandoned) { if (v.slid && v !== manual.v) manual.coast(v, dt); if (v.abandoned && v.poles) manual.poles(v, dt); continue; } drive(v, dt); if (v.dead && v.poles) manual.poles(v, dt); } }
+    for (let i = list.length - 1; i >= 0; i--) { const v = list[i]; if (Math.hypot(v.sec[0].x - f.x, v.sec[0].z - f.z) > range + 80 && ride?.v !== v && manual.v !== v) remove(v); else { v.wheel = ((v.wheel || 0) + v.v * dt / .48) % 6.28318; if (v.roller) { const r = v.roller, e = v.sec[0], m = v.slid, fx = -Math.sin(e.yaw), fz = -Math.cos(e.yaw); r.x = e.x; r.z = e.z; r.yaw = e.yaw; r.vx = m ? fx * m.u - fz * m.w : 0; r.vz = m ? fz * m.u + fx * m.w : 0; tumble(r, dt, ctx); v.roller = r.tip || m ? r : null; } if (v === manual.v || v.abandoned) { if (v.slid && v !== manual.v) manual.coast(v, dt); if (v.abandoned && v.poles) manual.poles(v, dt); continue; } drive(v, dt); if (v.dead && v.poles) manual.poles(v, dt); } }
     wires.tick(dt); stops.tick(dt);
-    push(); for (const p of all) p.begin(); for (const l of linings) l.userData.used = l.visible = false; people.stand.begin(); people.sit.begin(); aboard = 0; for (const v of list) draw(v); ctx.riders?.end();
+    push(); for (const p of all) p.begin(); for (const l of linings) l.userData.used = l.visible = false; people.stand.begin(); people.sit.begin(); aboard = 0; for (const v of list) { const r = v.roller?.tip; if (!r) { draw(v); continue; } for (const p of all) p.from = p.n; draw(v); leanOver(v, r); } ctx.riders?.end();
     if (!high) { people.update(dt, camera.position, seen, ctx.quality); for (const p of people.list) if (!p.h && Math.hypot(p.x - camera.position.x, p.z - camera.position.z) < 60) shade.put(p.x, p.y + .016, p.z, 0, .75, 1, .75); }
     for (const p of all) p.end(); people.stand.end(); people.sit.end(); if (sign.n) { signUv.clearUpdateRanges(); signUv.addUpdateRange(0, sign.n * 4); signUv.needsUpdate = true; } shade.m.material.opacity = .62 - night * .3; beam.m.material.opacity = night * .3;
     if ((peopleT += dt) > .3) { peopleT = 0; people.tend(f.x, f.z, camera.position.y < 130, crowd(ctx.time), seen); wires.update(f.x, f.z, camera.position.y > 260); stops.update(f.x, f.z, camera.position.y > 60, night, dt); }
