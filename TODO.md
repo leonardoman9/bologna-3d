@@ -493,10 +493,10 @@ Quando farlo: a nessun agente al lavoro sugli stessi file; un passo alla volta, 
 - [~] **Balconi, tende, grondaie, insegne che cadono** con le esplosioni (`lib/portico-trim.js`, `layers/buildings.js`): da provare.
 - [~] **Tram che deragliano** per esplosioni e urti (`layers/transit.js`; non il tram guidato dal giocatore): da provare.
 - [ ] **Torri che crollano**: oltre una soglia di danni si ribaltano in tronconi fisici, rompendo ciò che colpiscono.
-- [~] **Palazzo degli Strazzaroli** (i “muri senza facciata” di Piazza della Mercanzia): facciata disegnata a mano senza portico (`lib/places-ravegnana.js`, `lib/places-ids.js`, `tools/patch-strazzaroli.mjs`, `data/`), tabaccheria nella sua bottega (`layers/tobacco.js`). Da provare.
-- [~] **Tram deragliato fisico**: urta pali, alberi, veicoli, persone e muri, e si danneggia (`layers/transit.js`). Da provare.
-- [~] **Campane** ogni 3 ore di gioco (`layers/church-bells.js`).
-- [~] **Streaming dei danni**: allontanandosi (e senza guardare) torri, muri, macerie e oggetti rotti tornano com'erano e liberano memoria; le macerie lontane non si disegnano. (`layers/mend.js`, `layers/breach.js`, `lib/breach-wall.js`, `layers/towers.js`, `lib/towers-*.js`, `lib/shatter.js`, `lib/holes.js`). Da provare.
+- [x] **Palazzo degli Strazzaroli** (i “muri senza facciata” di Piazza della Mercanzia): facciata disegnata a mano senza portico (`lib/places-ravegnana.js`, `lib/places-ids.js`, `tools/patch-strazzaroli.mjs`, `data/`), tabaccheria nella sua bottega (`layers/tobacco.js`). Pubblicato nella 0.1.0.
+- [x] **Tram deragliato fisico**: urta pali, alberi, veicoli, persone e muri, e si danneggia (`layers/transit.js`). Pubblicato nella 0.1.0.
+- [x] **Campane** ogni 3 ore di gioco (`layers/church-bells.js`).
+- [x] **Streaming dei danni**: allontanandosi (e senza guardare) torri, muri, macerie e oggetti rotti tornano com'erano e liberano memoria; le macerie lontane non si disegnano. (`layers/mend.js`, `layers/breach.js`, `lib/breach-wall.js`, `layers/towers.js`, `lib/towers-*.js`, `lib/shatter.js`, `lib/holes.js`). Pubblicato nella 0.1.0.
 - [ ] **Cicalino della retromarcia**: furgoni e simili (camion, mezzi grossi) fanno il tipico bip-bip quando vanno in retromarcia.
 - [ ] **Veicolo trivella** (richiesta del proprietario): parcheggiata in qualche cantiere; si guida e si usa per trivellare nelle case e scavare un tunnel.
 - [~] **Accovacciarsi e aggrapparsi** — `C` per accovacciarsi; saltando verso un ostacolo alto ci si aggrappa e lo si scavalca, con animazioni prese in rete (licenza libera). Fatto, da provare: `C` con il corpo che si piega, e arrampicata fin sopra veicoli, arredi ed edifici fino a 32 m (`lib/parkour.js`), con movimento calcolato; mancano le animazioni motion capture e le mani che si aggrappano.
