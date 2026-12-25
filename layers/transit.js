@@ -91,7 +91,7 @@ export async function add(ctx) {
   // A wagon off the rails is many tonnes going where it likes: it snaps the poles and trees in its way, throws cars and people,
   // goes into house walls, and every such blow dents it.
   const hitPosts = [], hitCars = [];
-  function crash(v, i, o, dt) {
+  function crash(v, i, o) {
     const speed = Math.hypot(o.vx, o.vz) + Math.abs(o.w) * lengthOf(v, i) / 3; if (speed < 2) return;
     const dx = -Math.sin(o.yaw), dz = -Math.cos(o.yaw), h = lengthOf(v, i) / 2, w = v.r.type.w / 2, mass = 14000, hurt = (x, z, hard) => { dentTransit(v, x, z, hard, .9 + Math.random() * .8); ctx.fx?.sparks?.(x, .7, z, o.vx / speed, o.vz / speed, 8, 4); };
     const inside = (x, z, grow) => Math.abs((x - o.x) * dx + (z - o.z) * dz) < h + grow && Math.abs((x - o.x) * -dz + (z - o.z) * dx) < w + grow;
@@ -99,7 +99,7 @@ export async function add(ctx) {
     for (const p of hitPosts) {
       if (p.off || !(p.r > 0) || p.owner || !inside(p.x, p.z, p.r + .15) || isProtected(p.x, p.z, 1.5)) continue;
       const ux = o.vx / speed, uz = o.vz / speed;
-      if (p.tree || p.col) { if (ctx.breakables?.hit(p, null, speed, ux, uz, p.x, p.z, mass)) { hurt(p.x, p.z, speed); o.vx *= .82; o.vz *= .82; } continue; }
+      if (p.tree || p.col) { if (ctx.breakables?.hit(p, null, Math.max(8, speed), -ux, -uz, p.x, p.z, mass)) { hurt(p.x, p.z, speed); o.vx *= .82; o.vz *= .82; } continue; }
       const need = p.pole ? p.need : p.lamp !== undefined ? 4200 : p.stopHit?.need || p.wireHit?.need || p.signHit?.need || p.snap?.need || 0; if (!need || mass * speed < need) continue;
       ctx.bus.emit('crash', { x: p.x, z: p.z, nx: ux, nz: uz, speed, kind: 'post', wall: null, post: p, vehicle: null, mass, need, taken: false }); p.r = Math.min(p.r, -99); hurt(p.x, p.z, speed * .7);
     }
@@ -115,14 +115,29 @@ export async function add(ctx) {
     // people, chairs, tables, bins at its front and sides
     if ((v.rammed || 0) + .12 < clock) { v.rammed = clock; for (const k of [-1, 0, 1]) ctx.bus.emit('impact', { x: o.x + dx * h * k, z: o.z + dz * h * k, r: w + .6, vx: o.vx * 1.2, vz: o.vz * 1.2, mass, by: 'wagon' }); }
   }
-  // into a house: the wall gives way where it is struck, and the wagon stops against it, dented
+  // walls the wagon runs into, end on or sideways, under a portico too: every one its footprint reaches gives way as to a
+  // rocket (a tram is as heavy as they come), and takes some of its way off it. True: one was struck just now
   function intoWall(v, i, o) {
-    const speed = Math.hypot(o.vx, o.vz); if (speed < 2 || (v.walled || 0) + .5 > clock) return;
-    const h = lengthOf(v, i) / 2, ux = o.vx / speed, uz = o.vz / speed; let best = null, bd = h + 2.5;
-    for (const q of geo.walls.near(o.x + ux * h, o.z + uz * h, 3)) { if (q.off) continue; const ex = q.b[0] - q.a[0], ez = q.b[1] - q.a[1], L2 = ex * ex + ez * ez || 1, t = clamp(((o.x + ux * h - q.a[0]) * ex + (o.z + uz * h - q.a[1]) * ez) / L2, 0, 1), x = q.a[0] + ex * t, z = q.a[1] + ez * t, d = Math.hypot(x - o.x - ux * h, z - o.z - uz * h); if (d < bd) { bd = d; const L = Math.sqrt(L2); let nx = -ez / L, nz = ex / L; if (nx * ux + nz * uz > 0) { nx = -nx; nz = -nz; } best = { q, x, z, nx, nz }; } }
-    if (!best || isProtected(best.x, best.z, 2)) return; v.walled = clock;
-    ctx.bus.emit('crash', { x: best.x, z: best.z, nx: best.nx, nz: best.nz, speed: speed * 2.2, mass: 14000, kind: 'wall', wall: best.q, post: null, vehicle: null, taken: false });
-    dentTransit(v, best.x, best.z, speed * 1.4, 1.2); ctx.fx?.sparks?.(best.x, 1, best.z, best.nx, best.nz, 14, 5); ctx.audio?.play?.('rubble', Math.min(1, speed / 8), best);
+    const speed = Math.hypot(o.vx, o.vz); if (speed < 2 || (o.walled || 0) + .25 > clock) return (o.walled || 0) + .25 > clock && speed >= 2;
+    const dx = -Math.sin(o.yaw), dz = -Math.cos(o.yaw), h = lengthOf(v, i) / 2 + .5, w = v.r.type.w / 2 + .5, ux = o.vx / speed, uz = o.vz / speed, struck = [];
+    for (const q of geo.walls.near(o.x, o.z, h + 1)) {
+      if (q.off || !q.building || struck.length >= 3) continue;
+      // the point of the wall nearest the leading side of the wagon, if it lies within its footprint
+      const ex = q.b[0] - q.a[0], ez = q.b[1] - q.a[1], L2 = ex * ex + ez * ez || 1;
+      const t = clamp(((o.x + ux * w - q.a[0]) * ex + (o.z + uz * w - q.a[1]) * ez) / L2, 0, 1);
+      let x = q.a[0] + ex * t, z = q.a[1] + ez * t;
+      if (Math.abs((x - o.x) * dx + (z - o.z) * dz) > h || Math.abs((x - o.x) * -dz + (z - o.z) * dx) > w) continue;
+      let nx = -ez / Math.sqrt(L2), nz = ex / Math.sqrt(L2); if (nx * ux + nz * uz > 0) { nx = -nx; nz = -nz; }
+      if (-(nx * ux + nz * uz) < .15 || isProtected(x, z, 2) || struck.some(p => Math.hypot(p.x - x, p.z - z) < 3)) continue;
+      struck.push({ q, x, z, nx, nz });
+    }
+    if (!struck.length) return false; o.walled = clock;
+    for (const p of struck) {
+      ctx.bus.emit('crash', { x: p.x, z: p.z, nx: p.nx, nz: p.nz, speed: Math.max(12, speed * 2.5), mass: 14000, kind: 'wall', wall: p.q, post: null, vehicle: null, blast: true, taken: false });
+      dentTransit(v, p.x, p.z, speed * 1.4, 1.2); ctx.fx?.sparks?.(p.x, 1, p.z, p.nx, p.nz, 14, 5);
+    }
+    o.vx *= .75; o.vz *= .75; ctx.audio?.play?.('rubble', Math.min(1, speed / 8), struck[0]);
+    return true;
   }
   function simulate(v, dt) {
     const S = v.off, n = S.length, was = S.map(o => [o.x, o.z, o.yaw]);
@@ -138,10 +153,12 @@ export async function add(ctx) {
     }
     let fastest = 0;
     S.forEach((o, i) => {
-      if (corners(v, i, o)) { [o.x, o.z, o.yaw] = was[i]; intoWall(v, i, o); o.vx *= -.2; o.vz *= -.2; o.w *= -.2; return; }      // a house stops it
       o.vx = (o.x - was[i][0]) / dt; o.vz = (o.z - was[i][1]) / dt; o.w = wrap(o.yaw - was[i][2]) / dt;
+      crash(v, i, o); const struck = intoWall(v, i, o);
+      // inside a house: it waits for the wall it has just struck to open; with nothing to give way, it is stopped
+      if (corners(v, i, o)) { [o.x, o.z, o.yaw] = was[i]; const k = struck ? .9 : -.2; o.vx *= k; o.vz *= k; o.w *= k; return; }
       // steel on asphalt
-      const s = Math.hypot(o.vx, o.vz), k = s > 0 ? Math.max(0, s - 6 * dt) / s : 0; o.vx *= k; o.vz *= k; o.w = Math.sign(o.w) * Math.max(0, Math.abs(o.w) - 1.6 * dt); fastest = Math.max(fastest, s * k);
+      const s = Math.hypot(o.vx, o.vz), k = s > 0 ? Math.max(0, s - 3.5 * dt) / s : 0; o.vx *= k; o.vz *= k; o.w = Math.sign(o.w) * Math.max(0, Math.abs(o.w) - 1.6 * dt); fastest = Math.max(fastest, s * k);
     });
     v.v = fastest;
   }
