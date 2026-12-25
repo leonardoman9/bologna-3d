@@ -287,7 +287,8 @@ export async function add(ctx) {
     await Promise.all(ANCHORS.map(([x, z]) => ctx.tiles.ensure(x, z, 110).catch(() => {})));
     for (let ai = 0; ai < ANCHORS.length && shops.length < 20; ai++) {
       const [ax, az] = ANCHORS[ai], bays = findBays(ax, az);
-      let placed = null;
+      // the shop by the two towers has its own bay in the front of Palazzo degli Strazzaroli (lib/places-ravegnana.js)
+      let placed = NAMES[ai] === 'Tabaccheria Due Torri' ? { x: 272.4, z: -29.67, nx: -.9969, nz: -.0788 } : null;
       for (const b of bays) { if (placed) break; if (shops.some(s => Math.hypot(s.wallX - b.px, s.wallZ - b.pz) < 22)) continue; const hit = tryBay(b); if (hit) { if (shops.some(s => Math.hypot(s.wallX - hit.x, s.wallZ - hit.z) < 18) || Math.hypot(hit.x - ax, hit.z - az) > 150) continue; placed = hit; } }
       if (!placed) placed = findStreetBay(ax, az);
       if (placed) { shops.push(buildShop(shops.length, placed.x, placed.z, placed.nx, placed.nz, NAMES[ai])); if (shops.length % 4 === 0) await new Promise(r => setTimeout(r, 0)); }
