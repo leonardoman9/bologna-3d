@@ -212,7 +212,7 @@ export async function add(ctx) {
     }
     // walls: the nearest faces are breached (layers/breach.js); the others are blackened
     const walls = [];
-    for (const w of geo.walls.near(x, z, 7)) {
+    if (!quiet) for (const w of geo.walls.near(x, z, 7)) {      // (falling masonry does its own damage to walls: lib/towers-crush.js)
       if (w.off || !w.building || w.kind === 1 || w.kind === 2) continue; const ex = w.b[0] - w.a[0], ez = w.b[1] - w.a[1], L = Math.hypot(ex, ez); if (L < 1) continue;
       const u = clamp(((x - w.a[0]) * ex + (z - w.a[1]) * ez) / (L * L), 0, 1), cx = w.a[0] + ex * u, cz = w.a[1] + ez * u, d = Math.hypot(x - cx, z - cz); if (d > 6.5 || d < .1) continue;
       let nx = -ez / L, nz = ex / L; if (nx * (x - cx) + nz * (z - cz) < 0) { nx = -nx; nz = -nz; }
