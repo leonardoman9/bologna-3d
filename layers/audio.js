@@ -38,7 +38,7 @@ const LOOPS = {
   motoIdle: ['engine-moto', ...series('engine-moto', 6, 2)], motoRide: ['moto-ride', ...series('moto-ride', 5, 2)],
   scooterIdle: ['scooter-idle', ...series('scooter-idle', 5, 2)], scooterRide: ['scooter-ride', ...series('scooter-ride', 5, 2)],
   tramRun: ['tram-run', ...series('tram-run', 5, 2)], ebike: ['ebike-motor', ...series('ebike-motor', 5, 2)],
-  bikeRoll: series('bike-roll', 5), road: series('road', 5), squeal: series('squeal', 5), scrape: series('scrape', 5),
+  bikeRoll: series('bike-roll', 3), road: series('road', 5), squeal: series('squeal', 5), scrape: series('scrape', 5),
   wind: series('wind', 5), fire: series('fire', 5), beat: series('beat', 5),
 };
 const ALL = { ...GROUPS, ...LOOPS };

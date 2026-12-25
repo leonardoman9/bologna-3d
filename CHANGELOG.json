@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.0.11",
+    "date": "2026-12-25",
+    "changes": [
+      "I portelloni posteriori dei furgoni non girano più come ruote.",
+      "Un'auto che esplode non diventa più un oggetto enorme che riempie lo schermo.",
+      "Perdere una ruota si sente: l'auto tira da quel lato, raschia e va piano; da moto, scooter e bici si viene disarcionati. Le ruote a terra stanno ferme.",
+      "Tolte dalle bici le registrazioni in cui si sentivano voci e canti."
+    ]
+  },
+  {
     "version": "0.0.10",
     "date": "2026-12-25",
     "changes": [
