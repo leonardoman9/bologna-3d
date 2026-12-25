@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.0.8",
+    "date": "2026-12-25",
+    "changes": [
+      "Prima persona corretta in tutte le auto, i furgoni e i camion: la strada si vede, e le auto guidate non affondano più nel selciato"
+    ]
+  },
+  {
     "version": "0.0.7",
     "date": "2026-12-25",
     "changes": [
