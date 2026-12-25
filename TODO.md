@@ -423,11 +423,16 @@ Quando farlo: a nessun agente al lavoro sugli stessi file; un passo alla volta, 
 - [~] Bar Maurizio e 2-3 ristoranti in via San Vitale (Potatato, Pizza Mafia…): interni veri, sulla mappa.
 - [ ] Portiere delle auto più fisiche: si aprono, sbattono e si staccano urtando oggetti.
 - [ ] Oggetti rotti che tornano sani (voce «Reset degli oggetti rotti»): dopo l'agente delle colonne, perché tocca gli stessi file.
-- [~] Paleotti: il pavimento del piano di sopra non era disegnato (ora ogni piano rialzato di `lib/luoghi-kit.js` si disegna da sé).
-- [~] Corpo in prima persona: buco fra bacino e cosce (trasparenza della texture e stoffa a una faccia; `lib/fp-kit.js`, `lib/fp-fight.js`).
-- [~] Braccia che spariscono: chiusi quattro casi trovati nel codice (pugni sotto la stazione e in Salaborsa, braccia nascoste senza sostituto, oggetto in braccio non lasciato, strati spenti per errori sparsi o rimasti visibili dopo la mappa). Causa del caso segnalato (braccia che si spostano o spariscono lontano da Piazza Maggiore): il materiale dei pugni in `lib/fp-fight.js` perdeva `NO_TERRAIN` e veniva alzato una seconda volta della quota del suolo. Corretto e provato a quota 0, -11 e -15 m; riprodotto e confermato dall'utente.
-- [~] Lanterne da parete sospese in Piazza Verdi: riappoggiate alla facciata (`tools/patch-lanterns.mjs`, `data/lamps.json`).
-- [~] Telefono mentre si picchia: tre mani. La mano del telefono (o del cibo/sigaretta) non sferra pugni; con tutte e due occupate resta il calcio (`lib/fp-fight.js`, `layers/controls.js`, `layers/firstperson.js`).
-- [~] Parvenza: numero di eventi sull'icona; notifica in basso a destra (stile GTA 6) quando compare un evento; quell'angolo è delle notifiche (eventi, messaggi...).
-- [~] Attribuzioni OpenStreetMap e DTM via dallo schermo di gioco: solo nei Crediti.
-- [~] Foto estesa: il personaggio tiene il telefono a braccio teso (autoscatto), si vede che sta facendo una foto.
+- [x] Paleotti: il pavimento del piano di sopra non era disegnato (ora ogni piano rialzato di `lib/luoghi-kit.js` si disegna da sé).
+- [x] Corpo in prima persona: buco fra bacino e cosce (trasparenza della texture e stoffa a una faccia; `lib/fp-kit.js`, `lib/fp-fight.js`).
+- [x] Braccia che spariscono: chiusi quattro casi trovati nel codice (pugni sotto la stazione e in Salaborsa, braccia nascoste senza sostituto, oggetto in braccio non lasciato, strati spenti per errori sparsi o rimasti visibili dopo la mappa). Causa del caso segnalato (braccia che si spostano o spariscono lontano da Piazza Maggiore): il materiale dei pugni in `lib/fp-fight.js` perdeva `NO_TERRAIN` e veniva alzato una seconda volta della quota del suolo. Corretto e provato a quota 0, -11 e -15 m; riprodotto e confermato dall'utente.
+- [x] Lanterne da parete sospese in Piazza Verdi: riappoggiate alla facciata (`tools/patch-lanterns.mjs`, `data/lamps.json`).
+- [x] Telefono mentre si picchia: tre mani. La mano del telefono (o del cibo/sigaretta) non sferra pugni; con tutte e due occupate resta il calcio (`lib/fp-fight.js`, `layers/controls.js`, `layers/firstperson.js`).
+- [x] Parvenza: numero di eventi sull'icona; notifica in basso a destra (stile GTA 6) quando compare un evento; quell'angolo è delle notifiche (eventi, messaggi...).
+- [x] Attribuzioni OpenStreetMap e DTM via dallo schermo di gioco: solo nei Crediti.
+- [x] Foto estesa: il personaggio tiene il telefono a braccio teso (autoscatto), si vede che sta facendo una foto.
+- [x] Foto estesa: il personaggio guarda ciò che si inquadra e ha un telefono vero in mano (`lib/held-phone.js`).
+- [x] Paleotti: la panchina davanti al passaggio dell'ingresso va spostata.
+- [ ] **Prossimo giro:** animazioni di ballo per i passanti (per esempio a Scaravilli) e per il giocatore, con un menu di emote da cui sceglierle.
+- [x] Calcio guardando in basso: non si vedeva, le gambe restavano ferme.
+- [ ] **Prossimo giro:** app del telefono «Scroll», una lista di meme presi dalla pagina Instagram «italypilled» (è la pagina dell'utente). Da decidere come portare le immagini nel gioco: file salvati nel repo, non caricati da Instagram mentre si gioca.

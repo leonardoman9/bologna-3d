@@ -2,6 +2,7 @@ import { walkStep } from '../lib/treads.js';
 import * as THREE from 'three';
 import { MapCamera } from '../lib/map-camera.js';
 import { createFpFight } from '../lib/fp-fight.js';
+import { makeHeldPhone } from '../lib/held-phone.js';
 import { punchSurface, punchSound, loadGround } from '../lib/punch-hit.js';
 import { createVehiclePunch } from '../lib/vehicle-punch.js';
 import { savePhoto as storePhoto } from '../lib/photo-store.js';
@@ -148,6 +149,7 @@ export async function add(ctx) {
   function animatePunch(dt) {
     // one's own arms go only when the fists are there instead
     ctx.punching = fight.active && fight.drawn ? 2 : 0;
+    ctx.kicking = fight.drawn && fight.state.move === 'kick';
     if (touch) { const hidden = !afoot() || !ctx.people?.punch || !!ctx.carry?.holding; if (punchButton.hidden !== hidden) punchButton.hidden = hidden; if (punchButton.textContent !== 'Punch') punchButton.textContent = 'Punch'; }
     if (!afoot() || ctx.carry?.holding) { if (fight.active) fight.cancel(); return; }
     takenHands(); fight.update(dt);
@@ -215,6 +217,7 @@ export async function add(ctx) {
   // ---- photo mode state and controls
   const PHOTO_FILTERS = [['Nessuno', 'none'], ['Caldo', 'saturate(1.12) contrast(1.04) sepia(.16)'], ['B/n', 'grayscale(1) contrast(1.12)'], ['Vintage', 'sepia(.55) contrast(1.05) saturate(.85) brightness(1.03)'], ['Vivido', 'saturate(1.42) contrast(1.08)'], ['Blu notte', 'contrast(1.08) saturate(1.1) hue-rotate(-8deg) brightness(1.03)']];
   let photo = null, photoFilter = 'none', standIn = null;
+  const inHand = makeHeldPhone(); ctx.scene.add(inHand.root);
   const pdrag = new Map(), pFov = photoUI.querySelector('#photo-fov'), pFovV = photoUI.querySelector('#photo-fovv'), pTime = photoUI.querySelector('#photo-time'), pTimeV = photoUI.querySelector('#photo-timev'), pFilterBox = photoUI.querySelector('#photo-filters');
   for (const [name, css] of PHOTO_FILTERS) { const b = document.createElement('button'); b.type = 'button'; b.textContent = name; b.dataset.f = css; b.setAttribute('aria-pressed', String(css === 'none')); b.addEventListener('click', () => setPhotoFilter(css)); pFilterBox.append(b); }
   const syncPhotoTime = () => { const t = ((ctx.time % 24) + 24) % 24; pTime.value = t; const h = Math.floor(t + 1e-6), m = Math.floor((t - h) * 60 / 5 + 1e-6) * 5; pTimeV.textContent = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`; };
@@ -227,20 +230,24 @@ export async function add(ctx) {
   function ensureStandIn() {
     if (!photo) return; if (standIn) { standIn.show(true); return; }
     if (!ctx.people?.spawn) return;
-    const faceYaw = ctx.carry?.holding ? photo.yaw : photo.yaw + Math.PI;       // somebody carried is seen from behind first
+    const faceYaw = photo.aim;                                                  // towards what one was looking at: that is what is being photographed
     standIn = ctx.people.spawn({ x: photo.px, z: photo.pz, yaw: faceYaw, seed: .42, me: true });
-    if (standIn) { standIn.setPose?.(ctx.carry?.holding ? 'stand' : 'selfie'); try { standIn.face?.(faceYaw); } catch {} }
+    if (standIn) { standIn.setPose?.(ctx.carry?.holding ? 'stand' : 'shoot'); try { standIn.face?.(faceYaw); } catch {} }
   }
   function setPhotoMode(m) {
     if (!photo) return; const mode = m === 'ext' ? 'ext' : 'fp'; if (photo.mode === mode) return; photo.mode = mode;
     photoUI.querySelectorAll('.ph-modes [data-pmode]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.pmode === mode)));
     const help = photoUI.querySelector('#photo-help'); if (help) help.textContent = mode === 'ext' ? 'Trascina per ruotare · rotella per zoomare · K/Esc per uscire' : 'Trascina per guardare · rotella per FOV · K/Esc per uscire';
-    if (mode === 'ext') ensureStandIn(); else if (standIn) standIn.show(false);
+    if (mode === 'ext') {
+      // the figure faces where the eyes were; the camera starts behind its right shoulder, where the phone and its screen show
+      photo.aim = photo.aim0 + photo.lookYaw; photo.yaw = photo.aim + .55; photo.el = .1; photo.dist = 3.6;
+      ensureStandIn(); standIn?.face?.(photo.aim);
+    } else { if (standIn) standIn.show(false); inHand.hide(); }
   }
   function togglePhoto() {
     if (photo) { leavePhoto(); return; }
     if (ctx.mode !== 'walk' || menuOpen || !document.getElementById('phone')?.hidden) return;
-    photo = { mode: 'fp', yaw, el: .2, dist: 7, fov: camera.fov, anchorY: camera.position.y - .15, px: x, pz: z, savedFov: camera.fov, fpPos: camera.position.clone(), fpQuat: camera.quaternion.clone(), lookYaw: 0, lookPitch: 0 };
+    photo = { mode: 'fp', yaw, aim0: yaw, aim: yaw, el: .2, dist: 7, fov: camera.fov, anchorY: camera.position.y - .15, px: x, pz: z, savedFov: camera.fov, fpPos: camera.position.clone(), fpQuat: camera.quaternion.clone(), lookYaw: 0, lookPitch: 0 };
     want = soft = false; unlock(); keys.clear(); mouse = null; joy.x = joy.y = 0; fight.cancel();
     ctx.tobacco?.stopSmoking?.(); ctx.food?.away?.();
     document.body.classList.add('photo-mode'); photoUI.hidden = false; cv.style.cursor = 'grab';
@@ -251,6 +258,7 @@ export async function add(ctx) {
   function leavePhoto() {
     if (!photo) return; photo = null; pdrag.clear();
     if (standIn) { standIn.remove?.(); standIn = null; }
+    inHand.hide();
     document.body.classList.remove('photo-mode'); photoUI.hidden = true; cv.style.filter = ''; photoFilter = 'none'; pFilterBox.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.f === 'none')));
     cv.style.cursor = ''; camera.fov = camera.aspect < .8 ? 75 : 62; camera.updateProjectionMatrix(); camera.rotation.set(pitch, yaw, 0, 'YXZ'); hint();
   }
@@ -259,6 +267,7 @@ export async function add(ctx) {
     const p = photo;
     if (p.mode === 'fp') { camera.position.copy(p.fpPos); camera.quaternion.copy(p.fpQuat); if (p.lookYaw || p.lookPitch) { pq1.setFromEuler(peul.set(p.lookPitch, p.lookYaw, 0, 'YXZ')); camera.quaternion.multiply(pq1); } }
     else { const ce = Math.cos(p.el), se = Math.sin(p.el), sy = Math.sin(p.yaw), cy = Math.cos(p.yaw); camera.position.set(p.px + sy * ce * p.dist, p.anchorY + se * p.dist + .15, p.pz + cy * ce * p.dist); camera.rotation.order = 'YXZ'; camera.lookAt(p.px, p.anchorY + .15, p.pz); }
+    if (p.mode === 'ext' && !ctx.carry?.holding) inHand.follow(ctx, standIn?.person); else inHand.hide();
     if (Math.abs(camera.fov - p.fov) > .01) { camera.fov = p.fov; camera.updateProjectionMatrix(); }
   }
   function savePhoto() {
