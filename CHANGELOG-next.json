@@ -26,7 +26,9 @@
     "Con la pioggia le gocce disegnano cerchi sul canale e nella vasca del Nettuno",
     "Canali e laghetti hanno una sponda, e l’acqua fa onde e schiuma attorno a chi ci cammina o guida dentro",
     "Sul computer il gioco parte in qualità Elevata con Bologna Cinematic acceso",
-    "Nel menu si può scegliere la risoluzione (Predefinita, 100%, 80%, 65%, 50%)"
+    "Nel menu si può scegliere la risoluzione (Predefinita, 100%, 80%, 65%, 50%)",
+    "La radio del telefono si cambia con N anche a piedi, e tenendolo premuto si apre la ruota delle radio",
+    "Ascoltando la radio dal telefono il personaggio porta gli auricolari"
   ],
   "fixes": [
     "La radio delle auto si sente arrivare dall’auto (da destra o da sinistra) e si perde prima allontanandosi",
@@ -46,6 +48,7 @@
     "Gli oggetti vicini si disegnano per primi: meno pixel colorati a vuoto, fino a circa 3 ms in meno a frame",
     "Terreno locale, treni e Porta Europa non si disegnano più quando sono fuori dall'inquadratura",
     "La scheda grafica non tiene più in memoria le insegne dei posti lontani (dopo un giro in città, circa la metà)",
-    "Il caricamento è circa 1,5 secondi più veloce: il prato della Montagnola si costruisce molto più in fretta"
+    "Il caricamento è circa 1,5 secondi più veloce: il prato della Montagnola si costruisce molto più in fretta",
+    "La radio del telefono non lascia più la barra in cima allo schermo (resta per la musica)"
   ]
 }
