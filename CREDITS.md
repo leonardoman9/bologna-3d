@@ -53,6 +53,8 @@ Five vans and three trucks by [Vinish.Dev](https://vinish.dev/free-3d-models/van
 
 ## Trains
 
+"Simple Italian Train 3D model" (ALn 663) by [pasticcia](https://sketchfab.com/pasticciona), [Sketchfab](https://sketchfab.com/3d-models/simple-italian-train-3d-model-2ce6f009744b4807a25ef5f7b4e36b8b), CC BY 4.0, textures reduced.
+
 High-Speed Train, Passenger Coach, Commuter Train and Electric Locomotive by [Vinish.Dev](https://vinish.dev/free-3d-models/trains), CC BY 4.0. Files and changes listed in models/CREDITS.txt.
 
 ## meshoptimizer (vendor/meshopt_simplifier.js)

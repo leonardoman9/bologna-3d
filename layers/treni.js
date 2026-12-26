@@ -3,16 +3,24 @@
 // coach with its doors open, to walk and sit in. Brand names are garbled on purpose.
 import { sitting as seating } from '../lib/sit.js';
 import * as THREE from 'three';
-import { LIVERY, car, openCoach } from '../lib/trains.js';
+import { LIVERY, Shape, car, openCoach } from '../lib/trains.js';
 import { at, ROT } from '../lib/station-plan.js';
 import { LEVEL, block, floorArea, PIT_HOLES, AV } from '../lib/binari-plan.js';
 import { figures } from '../lib/binari-people.js';
 import { registerVisitable } from '../lib/visitabili.js';
 import { decks } from '../lib/train-deck.js';
 import { railNet } from '../lib/rail-net.js';
+import { trainModels, modelFor } from '../lib/train-models.js';
 import { trainBodies, shutCar } from '../lib/train-body.js';
 
-const UNDER = 2, FLOOR = .36, AVF = LEVEL.av + .05, AVDROP = AVF - (LEVEL.pit + .28);
+const UNDER = 2, FLOOR = .36, RAIL = .17, PLATFORM = .3, AVF = LEVEL.av + .05, AVDROP = AVF - (LEVEL.pit + .28);
+// what the walker needs to know of a modelled coach: its doors on one side, its seats, how wide it is inside
+function hollow(q, side) {
+  const doors = []; for (const d of q.doors) if (d.side === side) { const e = doors.find(x => Math.abs(x - d.x) < 1); if (e === undefined) doors.push(d.x); else doors[doors.indexOf(e)] = (e + d.x) / 2; }
+  const iw = q.width / 2 - .16, seats = [], inner = doors.length > 1 ? [Math.min(...doors) + 1.3, Math.max(...doors) - 1.3] : [-q.length / 2 + 3, q.length / 2 - 3];
+  for (let x = inner[0] + .4, i = 0; x < inner[1] - .3; x += 1.15, i++) for (const z of [-iw + .28, -iw + .78, iw - .78, iw - .28]) seats.push({ x, z, f: i % 2 ? -1 : 1, y: 0 });
+  return { iw, doors, seats, rows: [inner[0], inner[1]], aisle: .36, deck: null };
+}
 // ---- what stands where: [livery, length, kind, nose]; `n` repeats
 const coaches = (l, len, n) => Array.from({ length: n }, () => [l, len, 'coach', 0]);
 const set = (l, end, mid, n, nose) => [[l, end, 'cab', -nose], ...coaches(l, mid, n), [l, end, 'cab', nose]];
@@ -29,7 +37,7 @@ export const TRAINS = [
   { name: 'Tperr · Popp', sub: 'regionale', d: 88.45, p: 1, u: -82, cars: set('pop', 22.5, 19.5, 2, 2.8) },
   { name: 'Tperr · Popp', sub: 'regionale', d: 12.55, p: -1, u: -201, cars: set('pop', 22.5, 20, 1, 2.8) },
   { name: 'Tperr · Rokk', sub: 'regionale a due piani', d: -3.45, p: -1, u: -243, cars: set('rock', 27.8, 26.8, 2, 3.2) },
-  { name: 'Tperr · Popp', sub: 'regionale', d: 10, p: 1, u: 272, cars: set('pop', 22.5, 20, 1, 2.8) },
+  { name: 'Tperr · ALn 663', sub: 'automotrice diesel', d: 10, p: 1, u: 272, cars: [['aln', 23.54, 'cab', -1.5], ['aln', 23.54, 'cab', 1.5]] },
   { name: 'Frecciarosa 500', sub: 'Trenitaglia', d: 118.35, p: 1, u: -240, av: true, cars: [['etr500', 20.25, 'power', -6.5], ...coaches('etr500', 26.1, 11), ['etr500', 20.25, 'power', 6.5]] },
   { name: 'Frecciarosa 1000', sub: 'Trenitaglia', d: 144.65, p: -1, u: -152, av: true, cars: set('rossa', 25.9, 24.9, 6, 7.5) },
 ];
@@ -44,10 +52,20 @@ export async function add(ctx) {
   const fixed = (g, av) => { if (av) g.setAttribute('aGround', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count).fill(4096 + base), 1)); return g; };
   const root = new THREE.Group(), deep = new THREE.Group(); root.name = 'treni'; deep.name = 'treni-av'; scene.add(root, deep);
   const pause = () => new Promise(r => setTimeout(r, 0));
+  const stock = await trainModels();
+  const twoFloors = liv => liv === 'rock' || liv === 'vivalto';
+  // where a car's own y = 0 (the rail for the modelled ones) and its floor stand: the double-deckers keep the low floor
+  // of their walkable coach, the single-deckers have the real one, up steps from the platform
+  const heights = (liv, kind, av) => { const f = stock.info[modelFor(liv, kind)].floor;
+    return twoFloors(liv) ? { base: av ? AVF - f : 0, floor: av ? AVF : FLOOR, drop: FLOOR } : { base: av ? AVF - f : RAIL, floor: av ? AVF : RAIL + f, drop: av ? AVDROP : f }; };
 
   // ---- lay the trains out: every car its place; one coach of each is hollow
   const cars = [], opens = [], walls = (u0, d0, u1, d1) => geo.addWall(at(u0, d0), at(u1, d1));
   for (const t of TRAINS) {
+    // the modelled cars have their own lengths (the double-deckers keep theirs); a short car makes room for more of them
+    { const want = t.cars.reduce((s, c) => s + c[1], 0), sized = t.cars.map(c => twoFloors(c[0]) ? c : [c[0], +stock.info[modelFor(c[0], c[2])].length.toFixed(2), c[2], c[3]]), at = sized.findIndex(c => c[2] === 'coach');
+      if (at >= 0) while (sized.reduce((s, c) => s + c[1], 0) + sized[at][1] <= want + 4) sized.splice(at, 0, [...sized[at]]);
+      t.cars = sized; }
     let u = t.u; const len = t.cars.reduce((s, c) => s + c[1], 0), coachIx = t.cars.map((c, i) => c[2] === 'coach' ? i : -1).filter(i => i >= 0), pick = coachIx[Math.floor(coachIx.length / 2)];
     t.len = len;
     for (const [i, [liv, L, kind, nose]] of t.cars.entries()) {
@@ -70,31 +88,49 @@ export async function add(ctx) {
   const key = (c, far) => [c.liv, c.L, c.kind, c.nose, c.side, c.av ? 1 : 0, c.last ? 1 : 0, far ? 1 : 0].join();
   for (const c of cars) for (const far of [false, true]) { const k = key(c, far); let e = kinds.get(k); if (!e) kinds.set(k, e = { c, far, n: 0 }); e.n++; }
   for (const e of kinds.values()) {
-    const { c, far } = e, S = car(LIVERY[c.liv], c.L, { kind: c.kind, nose: c.nose, side: c.side, drop: c.av ? AVDROP : FLOOR, far, last: c.last });
-    e.meshes = [0, 1].map(lot => { const m = new THREE.InstancedMesh(fixed(S.geometry(lot), c.av), lot ? glass : c.av ? avPaint : paint, e.n); m.count = 0; m.frustumCulled = false; if (c.av) { m.layers.enable(UNDER); m.renderOrder = 814; } (c.av ? deep : root).add(m); return m; });
+    const { c, far } = e, h = heights(c.liv, c.kind, c.av);
+    // far off the simple drawn car stands in for the model
+    const S = far ? car(LIVERY[c.liv], c.L, { kind: c.kind, nose: c.nose, side: c.side, drop: h.drop, far, last: c.last }) : null, own = !far && c.liv === 'aln', whole = far || own ? null : stock.whole(stock.get(c.liv, c.kind));
+    const pieces = own ? stock.textured.map(q => [q.geometry, q.material]) : (far ? [S.geometry(0), S.geometry(1)] : [whole.paint, whole.glass]).map((g, lot) => [g, lot ? glass : c.av ? avPaint : paint]);
+    e.meshes = pieces.map(([geometry, material]) => { const m = new THREE.InstancedMesh(fixed(geometry, c.av), material, e.n); m.count = 0; m.frustumCulled = false; if (c.av) { m.layers.enable(UNDER); m.renderOrder = 814; } (c.av ? deep : root).add(m); return m; });
     await pause();
   }
   const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), P = new THREE.Vector3(), ONE = new THREE.Vector3(1, 1, 1), UP = new THREE.Vector3(0, 1, 0);
-  const place = c => { const [x, z] = at(c.u, c.d); Q.setFromAxisAngle(UP, ROT + (c.flip ? Math.PI : 0)); return M.compose(P.set(x, c.av ? AVF : FLOOR, z), Q, ONE); };
-  for (const c of cars) { [c.x, c.z] = at(c.u, c.d); c.m = place(c).clone(); }
+  const place = c => { const [x, z] = at(c.u, c.d); Q.setFromAxisAngle(UP, ROT + (c.flip ? Math.PI : 0)); const h = heights(c.liv, c.kind, c.av); return M.compose(P.set(x, h.floor, z), Q, ONE); };
+  // the same car as a model: its y = 0 is the rail
+  const lower = c => { const h = heights(c.liv, c.kind, c.av); return c.m.clone().setPosition(c.x, h.base, c.z); };
+  for (const c of cars) { [c.x, c.z] = at(c.u, c.d); c.m = place(c).clone(); c.low = lower(c); }
 
   // ---- the hollow coaches
   const people = [], under = [], seats = [], double = [];
   let seed = 31337; const R = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
   for (const c of opens) {
-    const L = LIVERY[c.liv], o = openCoach(L, c.L, c.side, c.av ? AVDROP : FLOOR), g = new THREE.Group(), [x, z] = [c.x, c.z];
-    for (const [S, lot, mat] of [[o.out, 0, c.av ? avPaint : paint], [o.out, 1, see], [o.inn, 0, lit]]) { const m = new THREE.Mesh(fixed(S.geometry(lot), c.av), mat); if (c.av) { m.layers.enable(UNDER); m.renderOrder = 814; } g.add(m); }
-    g.position.set(x, c.av ? AVF : FLOOR, z); g.rotation.y = ROT + (c.flip ? Math.PI : 0); g.frustumCulled = false; (c.av ? deep : root).add(g); c.group = g;
+    const L = LIVERY[c.liv], h = heights(c.liv, c.kind, c.av), g = new THREE.Group(), [x, z] = [c.x, c.z];
+    const q = stock.get(c.liv, c.kind), drawn = twoFloors(c.liv) ? openCoach(L, c.L, c.side, h.drop) : null, o = drawn || hollow(q, c.side);
+    const add = (geometry, mat, dx = 0, dy = 0) => { if (!geometry.attributes.position.count) return; const m = new THREE.Mesh(fixed(geometry, c.av), mat); m.position.set(dx, dy, 0); if (c.av) { m.layers.enable(UNDER); m.renderOrder = 814; } g.add(m); };
+    // the doors on the platform side are slid open, along the body
+    add(q.paint, c.av ? avPaint : paint, 0, h.base - h.floor); add(q.glass, see, 0, h.base - h.floor);
+    for (const d of q.doors) { const open = d.side === c.side, mid = q.doors.filter(e => e.side === d.side && Math.abs(e.x - d.x) < 1).reduce((s, e, _, l) => s + e.x / l.length, 0), dx = open ? (Math.abs(d.x - mid) > .1 ? Math.sign(d.x - mid) : Math.sign(d.x)) * d.w * .95 : 0, dz = open ? d.side * .07 : 0;
+      for (const [geometry, mat] of [[d.paint, c.av ? avPaint : paint], [d.glass, see]]) { add(geometry, mat, dx, h.base - h.floor); if (dz && geometry.attributes.position.count) g.children[g.children.length - 1].position.z = dz; } }
+    if (drawn) add(drawn.inn.geometry(0), lit);
+    else {      // the steps up from the platform, at each open door
+      const S = new Shape(), W = q.width / 2, down = h.floor - (c.av ? AVF : PLATFORM);
+      if (down > .15) for (const dx of o.doors) for (let k = 1; k <= 3; k++) { const y = -down * k / 3.6, a = c.side * (W - .25 + k * .24), b = c.side * (W - .25 + (k - 1) * .24); S.box(dx - .55, dx + .55, y - .04, y, Math.min(a, b), Math.max(a, b), '#8b9096'); }
+      add(S.geometry(0), paint);
+    }
+    g.position.set(x, h.floor, z); g.rotation.y = ROT + (c.flip ? Math.PI : 0); (c.av ? deep : root).add(g); c.group = g; c.floor = h.floor;
     // local (x, z) of the coach -> station (u, d): local z is towards smaller d
-    const s = c.flip ? -1 : 1, U = lx => c.u + lx * s, D = lz => c.d - lz * s, floor = c.av ? AVF : FLOOR;
-    const W = L.w / 2, iw = o.iw, p = c.t.p, u0 = c.u - c.L / 2 + .3, u1 = c.u + c.L / 2 - .3, dp = c.d + p * W, dq = c.d - p * W;
+    const s = c.flip ? -1 : 1, U = lx => c.u + lx * s, D = lz => c.d - lz * s, floor = h.floor;
+    const W = drawn ? L.w / 2 : q.width / 2, iw = o.iw, p = c.t.p, u0 = c.u - c.L / 2 + .3, u1 = c.u + c.L / 2 - .3, dp = c.d + p * W, dq = c.d - p * W;
     const doors = o.doors.map(lx => U(lx)).sort((a, b) => a - b), [r0, r1] = [U(o.rows[0]), U(o.rows[1])].sort((a, b) => a - b), aisle = Math.max(.42, o.aisle);
     if (o.deck) double.push({ c, o, W, at });
     if (!c.av) {
       walls(u0, dq, u1, dq); let a = u0; for (const d of doors) { walls(a, dp, d - .66, dp); a = d + .66; } walls(a, dp, u1, dp);
       walls(u0, c.d - W, u0, c.d + W); walls(u1, c.d - W, u1, c.d + W);
       if (!o.deck) for (const e of [-1, 1]) { const inner = c.d + e * aisle, outer = c.d + e * (iw - .02); walls(r0, inner, r1, inner); walls(r0, inner, r0, outer); walls(r1, inner, r1, outer); }
-      geo.addSurface?.((X, Z) => { const q = local(X, Z), a = q[0], b = q[1], across = (b - c.d) * p; if (a > u0 && a < u1 && Math.abs(b - c.d) < iw) return FLOOR; if (!(across > 0 && across < W + .45)) return 0; for (let i = 0; i < doors.length; i++) if (Math.abs(a - doors[i]) < .7) return FLOOR; return 0; });
+      const outer = W + .75, F = floor;
+      geo.addSurface?.((X, Z) => { const l = local(X, Z), a = l[0], b = l[1], across = (b - c.d) * p; if (a > u0 && a < u1 && Math.abs(b - c.d) < iw) return F;
+        if (!(across > 0 && across < outer)) return 0; for (let i = 0; i < doors.length; i++) if (Math.abs(a - doors[i]) < .7) return PLATFORM + (F - PLATFORM) * Math.min(1, (outer - across) / (outer - iw)); return 0; });
     } else {
       floorArea(u0 + .05, u1 - .05, c.d - iw, c.d + iw, AVF);
       for (const d of doors) floorArea(d - .62, d + .62, Math.min(c.d + p * (iw - .5), c.d + p * (W + .6)), Math.max(c.d + p * (iw - .5), c.d + p * (W + .6)), AVF);
@@ -105,7 +141,7 @@ export async function add(ctx) {
     const mid = U(0); [c.cx, c.cz] = at(mid, c.d); c.doors = doors;
   }
   const yawOf = du => { const [x, z] = at(du, 0), o = at(0, 0); return Math.atan2(o[0] - x, o[1] - z); };
-  const crowd = figures(ctx, people.map(q => { const [x, z] = at(q.u, q.d); return { u: q.u, d: q.d, y: H(x, z) + FLOOR + .02 + q.y, yaw: yawOf(q.du), sit: true }; }), 0, at, 0);
+  const crowd = figures(ctx, people.map(q => { const [x, z] = at(q.u, q.d); return { u: q.u, d: q.d, y: H(x, z) + q.c.floor + .02 + q.y, yaw: yawOf(q.du), sit: true }; }), 0, at, 0);
   const crowdAv = figures(ctx, under.map(q => ({ u: q.u, d: q.d, y: AVF + .02, yaw: yawOf(q.du), sit: true })), base, at, UNDER);
 
   // ---- on the map: the trains one can board (one mark for each place to go looking)
@@ -121,7 +157,7 @@ export async function add(ctx) {
     const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; const mat = new THREE.MeshBasicMaterial({ map: tex });
     const ends = cars.filter(c => c.t === t); for (const c of [ends[0], ends[ends.length - 1]]) for (const p of [t.p, -t.p]) {
       const pg = new THREE.PlaneGeometry(4.2, .78); if (p > 0) pg.rotateY(Math.PI); const m = new THREE.Mesh(fixed(pg, c.av), mat), W = LIVERY[c.liv].w / 2 + .05;
-      const [x, z] = at(c.u - (c.u > t.u + t.len / 2 ? 1 : -1) * 2, t.d + p * W); m.position.set(x, (c.av ? AVF : FLOOR) + 2.62, z); m.rotation.y = ROT; if (c.av) { m.layers.enable(UNDER); m.renderOrder = 814; } (c.av ? deep : root).add(m);
+      const [x, z] = at(c.u - (c.u > t.u + t.len / 2 ? 1 : -1) * 2, t.d + p * W); m.position.set(x, heights(c.liv, c.kind, c.av).floor + (twoFloors(c.liv) ? 2.62 : 2.15), z); m.rotation.y = ROT; if (c.av) { m.layers.enable(UNDER); m.renderOrder = 814; } (c.av ? deep : root).add(m);
     }
   }
   // ---- the tracks, all of them, on their real course (those underground are built by lib/binari-under.js)
@@ -130,7 +166,7 @@ export async function add(ctx) {
 
   // ---- sitting down (lib/sit.js): every empty seat of the open coaches
   { const S = seating(ctx), venue = c => c.venue ||= S.venue({ name: c.t.name });
-    const all = seats.map(q => { const [x, z] = at(q.u, q.d); return { x, z, h: .48, yaw: yawOf(q.du), av: q.c.av, train: true, venue: venue(q.c), floor: q.c.av ? base + AVF : () => H(x, z) + FLOOR + q.y }; });
+    const all = seats.map(q => { const [x, z] = at(q.u, q.d); return { x, z, h: .48, yaw: yawOf(q.du), av: q.c.av, train: true, venue: venue(q.c), floor: q.c.av ? base + AVF : () => H(x, z) + q.c.floor + q.y }; });
     S.add((x, z, feet, push) => { const below = !!ctx.binari?.state.inside; for (const q of all) if (q.av === below && Math.abs(q.x - x) < 3 && Math.abs(q.z - z) < 3) push(q); });
   }
 
@@ -144,13 +180,13 @@ export async function add(ctx) {
     crowd.update(p.x, p.z, H(p.x, p.z), !belowNow); crowdAv.update(p.x, p.z, st?.y ?? AVF, belowNow);
     if ((tick += dt) < .25) return; tick = 0;
     rails.update(p);
-    const near = [60, 110, 170, 230][ctx.quality] ?? 170;
+    const near = [40, 70, 110, 160][ctx.quality] ?? 110;
     for (const e of kinds.values()) e.k = 0;
     for (const c of cars) {
       const d = Math.hypot(c.x - p.x, c.z - p.z);
       if (c.open) { c.group.visible = d < near; if (c.group.visible) continue; }
       if (d > 1500) continue;
-      const e = kinds.get(key(c, d >= near)); for (const m of e.meshes) m.setMatrixAt(e.k, c.m); e.k++;
+      const far = d >= near, e = kinds.get(key(c, far)); if (!far) c.low.copy(c.m).elements[13] = heights(c.liv, c.kind, c.av).base; for (const m of e.meshes) m.setMatrixAt(e.k, far ? c.m : c.low); e.k++;
     }
     for (const e of kinds.values()) for (const m of e.meshes) { m.count = e.k; m.visible = e.k > 0; m.instanceMatrix.needsUpdate = true; }
     const night = uniforms.uNight.value; glass.color.setScalar(1 + night * 5);
