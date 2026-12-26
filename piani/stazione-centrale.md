@@ -129,3 +129,8 @@ Pugni e calci non rompono la struttura sotterranea · le auto esplose sotto terr
 interno delle colonne spezzate vuoto · striscia di cielo sopra la galleria verso via Serlio · scale sotterranee dell'atrio
 non in marmo sotto il livello del pavimento · vetrine sotto la pensilina ovest non entrabili · lapidi della facciata da
 confrontare · pugni e calci non rompono le balaustre delle scale mobili · decine di paletti di collisione sovrapposti nell'atrio verso u −6, d 12 · il test delle scale può fallire col Mac molto carico.
+
+## Dopo la stazione (richiesta 26/12 sera: il proprietario non c'è, si va avanti fino in fondo)
+Prestazioni CPU (TODO, sezione «Prestazioni»): persone, traffico e piccioni lontani o fuori vista aggiornati meno spesso;
+interni e dettagli non visibili non disegnati, per zone; unione degli oggetti (prima una prova piccola). Misure prima e dopo
+con `tools/perf.mjs` a Mac fermo (nessun agente al lavoro). Ramo a sé, niente pubblicazione su `main`.
