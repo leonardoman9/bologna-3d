@@ -3,6 +3,7 @@
 Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/bologna-3d`), quelle `[~]` sono in stage e vanno testate/pubblicate.
 
 ## Piazza delle Medaglie d'Oro (blocco 6)
+- [~] **Prove più veloci** (richiesta 26/12): `?zona=stazione` (`main.js`, `layers/stream.js`), browser sempre aperto (`tools/vivo.mjs`, `test/chrome.mjs`), controllo dei piani senza browser (`test/piani.mjs`).
 - [ ] **Stazione Centrale · treni guidabili** (richiesta 26/12): salire in cabina e guidare i treni sui binari veri. Blocco 11 della coda in `piani/stazione-centrale.md`, dopo i treni in servizio.
 - [ ] **Piani veri nel motore** (fix definitivo di pavimenti invisibili, razzi e scoppi sotto terra; richiesta 26/12): (1) una sola funzione per i pavimenti che tiene conto dell'altezza e delle aperture (`geo.floor(x, z, y)`), ogni sotterraneo dichiara piani e buchi; (2) muri e soffitti con un'altezza; (3) camminata, salti, persone, veicoli, razzi, esplosioni e oggetti usano quella, e spariscono i casi speciali (`ctx.underground`, `deep`, `geo.openings`, il driver a parte di `layers/binari.js`). Ramo a sé, un sistema alla volta, test prima. Ore di lavoro.
 - [ ] **Rampa di via Serlio** (26/12): il terreno lì scende di circa 3 m; scendendo, sopra l’imbocco lontano della galleria restano una striscia di terra e una di cielo (`lib/binari-drive.js`: la faccia sopra l’imbocco non arriva al terreno).

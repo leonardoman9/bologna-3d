@@ -69,6 +69,13 @@ Il menu del gioco mostra `CHANGELOG.json`.
 
 **Controlli.** In un clone nuovo: `git config core.hooksPath .githooks`. L'hook e la GitHub Action `changelog` bloccano o segnalano: verso `develop` senza righe nuove; verso `main` senza una versione nuova o con righe ancora in `CHANGELOG-next.json`.
 
+### Provare in fretta (mentre si lavora)
+
+- **Browser sempre aperto:** `node tools/vivo.mjs [--zona stazione] [--shot foto.jpg] 'return bologna.player'` (o un file `.js`, corpo di una funzione async con `b` e `sleep`). Il gioco si carica una volta; i comandi dopo rispondono in mezzo secondo; se il codice cambia si ricarica da sé. Ognuno il suo, per copia del progetto; a fine lavoro `node tools/vivo.mjs stop`.
+- **Solo la zona** (`?zona=stazione`, voci in `main.js` → `ZONES`): niente vista lontana né luoghi altrui, giocatore già sul posto. Carica in circa 10 s invece di 24. Per una zona nuova si aggiunge una voce.
+- **Senza browser:** `node test/piani.mjs` (10 s): scale percorribili e piani raggiungibili sotto terra. Non vede ciò che è disegnato.
+- **Prima di consegnare** restano obbligatori `node test/run.mjs` (gioco intero) e guardare le immagini.
+
 ## 4. Regole del progetto
 
 - **Ricreare una via:** si segue la skill `.claude/skills/decora-via/SKILL.md`: prima il piano in `piani/`, approvato dall'utente, poi il codice.
