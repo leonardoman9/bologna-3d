@@ -249,7 +249,7 @@ export async function add(ctx) {
       if (b.hit > 2.5 && b.age > .1) chips.dust(b.px, b.pz, b.vx*.3, b.vz*.3, 1); } }
     for (const M of models) M.full = false; chips.update(dt); bits.update(dt);
     if (shadowT && (shadowT -= dt) <= 0) { shadowT = 0; ctx.shadowsDirty = true; }          // the static shadow map is redrawn once, not while things roll
-    if ((slow += dt) > 1) { for (let i = down.length-1; i >= 0; i--) { const o = down[i]; if (o.state !== 2 && o.state !== 3) continue; o.t += slow; if (o.t > 20 && Math.hypot(o.home[0]-x, o.home[1]-z) > 140 && Math.hypot(o.x-x, o.z-z) > 140) { forget(o); rehome(o, o.home[0], o.home[1]); o.m = o.q = null; o.open = 1; o.state = 0; o.lying = false; o.t = 0; block(o, true); down.splice(i, 1); dirty = true; } } slow = 0; }
+    if ((slow += dt) > 1) { for (let i = down.length-1; i >= 0; i--) { const o = down[i]; if (o.state !== 2 && o.state !== 3) continue; o.t += slow; if (o.t > 20 && Math.hypot(o.home[0]-x, o.home[1]-z) > 140 && Math.hypot(o.x-x, o.z-z) > 140 && (ctx.outOfSight?.(o.x, o.z) ?? true) && (ctx.outOfSight?.(o.home[0], o.home[1]) ?? true)) { forget(o); rehome(o, o.home[0], o.home[1]); o.m = o.q = null; o.open = 1; o.state = 0; o.lying = false; o.t = 0; block(o, true); down.splice(i, 1); dirty = true; } } slow = 0; }
   };
 }
 // Bushes and clipped hedges: a lumpy mass with a leafy look from the shader, like the trees

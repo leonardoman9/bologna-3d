@@ -39,7 +39,7 @@ export async function add(ctx) {
   const menu = document.createElement('div'); menu.id = 'menu'; menu.hidden = true;
   const COMMANDS = touch
     ? `<p><b>Cammina</b> Il pollice sinistro ti muove, il destro gira lo sguardo.</p><p><b>Lotta</b> Tocca Punch per i pugni, tienilo premuto per un calcio (alto, al corpo o basso secondo dove miri).</p><p><b>Mappa</b> Apri la mappa con il tasto Mappa: un dito la muove, due dita zoom e rotazione. Tocca un punto e scegli Walk here.</p><p><b>Armi</b> Il pulsante in basso cambia fra le mani e il bazooka; con il bazooka tocca Fuoco.</p><p><b>Lotta</b> Tocca Punch; toccalo di seguito per la combinazione (diretto, diretto, gancio, montante, calcio).</p><p><b>Prendere e lanciare</b> Guarda una persona caduta o un oggetto e tocca Prendi; tocca Lascia per posarlo o Lancia per scagliarlo.</p>`
-    : `<p><b>Cammina</b> <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> per camminare; tieni <kbd>Shift</kbd> (o attiva <kbd>Caps Lock</kbd>) per correre, <kbd>Ctrl</kbd> o <kbd>⌘</kbd> per andare piano, <kbd>Space</kbd> per saltare (davanti a un’auto, un muro o un ostacolo alto ci si aggrappa e ci si sale sopra), <kbd>C</kbd> per accovacciarsi (mentre corri fa una scivolata, in volo raccoglie le gambe senza perdere lo slancio). Clicca la vista e il mouse gira lo sguardo; <kbd>Esc</kbd> apre questo menu.</p><p><b>Lotta</b> Clic o <kbd>Q</kbd> pugni, <kbd>tasto destro</kbd> calci: alto, al corpo o basso secondo dove miri; alternati a tempo fanno combinazioni.</p><p><b>Armi</b> La <kbd>rotellina</kbd> cambia fra le mani e il bazooka (munizioni infinite); con il bazooka in spalla clic o <kbd>Q</kbd> spara. Si sceglie anche dallo zaino (<kbd>I</kbd>).</p><p><b>Veicoli</b> <kbd>Z</kbd> apre l'elenco dei veicoli da far comparire davanti a te.</p><p><b>Mappa</b> <kbd>M</kbd> apre la mappa dall'alto: trascina per muoverti, tasto destro per ruotare, rotella per lo zoom (anche <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd>). Clicca un punto e scegli <b>Walk here</b> (o <kbd>Enter</kbd>) per andare lì a piedi; <kbd>M</kbd> di nuovo per chiuderla.</p><p><b>Guida</b> <kbd>E</kbd> accanto a un veicolo lento o parcheggiato per salire, <kbd>E</kbd> per scendere. <kbd>Space</kbd> è il freno a mano, <kbd>V</kbd> cambia visuale, <kbd>H</kbd> è il clacson, <kbd>R</kbd> ti rimette in strada.</p><p><b>Acrobazie</b> In bici (non elettrica) o in moto tieni <kbd>Q</kbd> per impennare (in moto con <kbd>W</kbd>): dosa il tasto per restare in equilibrio, <kbd>Space</kbd> o <kbd>S</kbd> rimettono giù la ruota; se esageri ti ribalti. In bici <kbd>C</kbd> fa il salto (tienilo un attimo per saltare più in alto): atterra con il manubrio dritto.</p><p><b>Bus e tram</b> A una fermata <kbd>E</kbd> sale come passeggero e <kbd>E</kbd> scende. Vicino a un bus o tram <kbd>T</kbd> prende il volante e <kbd>E</kbd> scende: <kbd>W</kbd>/<kbd>S</kbd> guida, <kbd>Space</kbd> freno a mano, <kbd>V</kbd> visuale, <kbd>H</kbd> clacson, <kbd>R</kbd> torna in linea.</p><p><b>Lotta</b> <kbd>Q</kbd> o clic: pugno. Premi di seguito per la combinazione: diretto sinistro, diretto destro, gancio, montante, calcio. Guarda in basso per colpire chi è a terra.</p><p><b>Prendere e lanciare</b> Guarda una persona caduta o un oggetto a terra e premi <kbd>E</kbd> per sollevarlo (<kbd>G</kbd> per sedie, tavolini e altro ancora in piedi, se <kbd>E</kbd> serve ad altro). <kbd>E</kbd> lo posa, un clic o <kbd>Q</kbd> lo lancia. Le cose pesanti rallentano o si trascinano.</p><p><b>Zaino e tabaccherie</b> <kbd>I</kbd> apre lo zaino; vicino a una tabaccheria <kbd>E</kbd> entra e compra.</p><p><b>Telefono</b> <kbd>P</kbd> apre il telefono: <b>Moviti</b> per fermate, orari e percorsi di bus e tram, <b>RideBolo</b> per le bici condivise.</p><p><b>Bici RideBolo</b> Vicino a una stazione o a una e-bike parcheggiata in giro <kbd>E</kbd> prende una bici; pedala con <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> e lasciala con <kbd>E</kbd> vicino a una stazione per restituirla e ricaricarla (altrove resta dove l'hai lasciata, con la batteria che le rimane).</p><p><b>Mappa grande</b> Tasto destro sulla mappa per fissare una destinazione.</p>`;
+    : `<p><b>Cammina</b> <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> per camminare; tieni <kbd>Shift</kbd> (o attiva <kbd>Caps Lock</kbd>) per correre, <kbd>Ctrl</kbd> o <kbd>⌘</kbd> per andare piano, <kbd>Space</kbd> per saltare (davanti a un’auto, un muro o un ostacolo alto ci si aggrappa e ci si sale sopra), <kbd>C</kbd> per accovacciarsi (mentre corri fa una scivolata, in volo raccoglie le gambe senza perdere lo slancio). Clicca la vista e il mouse gira lo sguardo; <kbd>Esc</kbd> apre questo menu.</p><p><b>Lotta</b> Clic o <kbd>Q</kbd> pugni, <kbd>tasto destro</kbd> calci: alto, al corpo o basso secondo dove miri; alternati a tempo fanno combinazioni.</p><p><b>Armi</b> La <kbd>rotellina</kbd> o <kbd>Tab</kbd> cambiano fra le mani e il bazooka (munizioni infinite); tieni <kbd>Tab</kbd> per la ruota delle armi; con il bazooka in spalla clic o <kbd>Q</kbd> spara. Si sceglie anche dallo zaino (<kbd>I</kbd>).</p><p><b>Veicoli</b> <kbd>Z</kbd> apre l'elenco dei veicoli da far comparire davanti a te.</p><p><b>Mappa</b> <kbd>M</kbd> apre la mappa dall'alto: trascina per muoverti, tasto destro per ruotare, rotella per lo zoom (anche <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd>). Clicca un punto e scegli <b>Walk here</b> (o <kbd>Enter</kbd>) per andare lì a piedi; <kbd>M</kbd> di nuovo per chiuderla.</p><p><b>Guida</b> <kbd>E</kbd> accanto a un veicolo lento o parcheggiato per salire, <kbd>E</kbd> per scendere. <kbd>Space</kbd> è il freno a mano, <kbd>V</kbd> cambia visuale, <kbd>H</kbd> è il clacson, <kbd>R</kbd> ti rimette in strada.</p><p><b>Acrobazie</b> In bici (non elettrica) o in moto tieni <kbd>Q</kbd> per impennare (in moto con <kbd>W</kbd>): dosa il tasto per restare in equilibrio, <kbd>Space</kbd> o <kbd>S</kbd> rimettono giù la ruota; se esageri ti ribalti. In bici <kbd>C</kbd> fa il salto (tienilo un attimo per saltare più in alto): atterra con il manubrio dritto.</p><p><b>Bus e tram</b> A una fermata <kbd>E</kbd> sale come passeggero e <kbd>E</kbd> scende. Vicino a un bus o tram <kbd>T</kbd> prende il volante e <kbd>E</kbd> scende: <kbd>W</kbd>/<kbd>S</kbd> guida, <kbd>Space</kbd> freno a mano, <kbd>V</kbd> visuale, <kbd>H</kbd> clacson, <kbd>R</kbd> torna in linea.</p><p><b>Lotta</b> <kbd>Q</kbd> o clic: pugno. Premi di seguito per la combinazione: diretto sinistro, diretto destro, gancio, montante, calcio. Guarda in basso per colpire chi è a terra.</p><p><b>Prendere e lanciare</b> Guarda una persona caduta o un oggetto a terra e premi <kbd>E</kbd> per sollevarlo (<kbd>G</kbd> per sedie, tavolini e altro ancora in piedi, se <kbd>E</kbd> serve ad altro). <kbd>E</kbd> lo posa, un clic o <kbd>Q</kbd> lo lancia. Le cose pesanti rallentano o si trascinano.</p><p><b>Zaino e tabaccherie</b> <kbd>I</kbd> apre lo zaino; vicino a una tabaccheria <kbd>E</kbd> entra e compra.</p><p><b>Telefono</b> <kbd>P</kbd> apre il telefono: <b>Moviti</b> per fermate, orari e percorsi di bus e tram, <b>RideBolo</b> per le bici condivise.</p><p><b>Bici RideBolo</b> Vicino a una stazione o a una e-bike parcheggiata in giro <kbd>E</kbd> prende una bici; pedala con <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> e lasciala con <kbd>E</kbd> vicino a una stazione per restituirla e ricaricarla (altrove resta dove l'hai lasciata, con la batteria che le rimane).</p><p><b>Mappa grande</b> Tasto destro sulla mappa per fissare una destinazione.</p>`;
   // the fight combinations, step by step: S a punch, D a kick (on touch: a tap, a long press)
   const [S, D] = touch ? ['tocco', 'premi'] : ['S', 'D'];
   const COMBOS = [['Jab, cross, calcio al corpo', 'S S D', 'busto'], ['Jab, cross, calcio basso', 'S S D', 'gambe'], ['Jab, cross, calcio alto', 'S S D', 'testa'], ['Jab, cross, gancio, calcio', 'S S S D', 'busto o gambe'],
@@ -159,6 +159,7 @@ export async function add(ctx) {
     const at = !mv.leg || name === 'highkick' ? pitch : Math.min(pitch, name === 'lowkick' ? -.6 : -.3);
     const power = fight.state.power, times = 1 + Math.round((power - 1) * 1.5);      // a wound-up blow counts for several
     ctx.blowBonus = fight.state.bonus * power; ctx.blowPower = power;
+    if (mv.leg && name !== 'highkick') ctx.carry?.boot?.(yaw, power);      // what lies about is sent flying
     const person = ctx.people.punch(yaw, pitch, name); ctx.blowBonus = ctx.blowPower = 1; fight.state.struck = person;
     if (person) { rebound((power - 1) * 1.2); return fight.connect(mv.daze * power, side); }
     let hit = punchSurface(ctx, yaw, at); if (!hit && name === 'lowkick') hit = punchSurface(ctx, yaw, Math.min(pitch, -.3));
@@ -187,7 +188,7 @@ export async function add(ctx) {
   function kick(power = 1) {
     if (ctx.carry?.holding || ctx.weapons?.armed || !afoot() || !ctx.people?.punch) return;
     if (drop) return;
-    if (airborne() && !vault && lift > .12) return dropkick();      // in the air: both feet
+    if (airborne() && !vault && lift > .12) return dropkick(power);      // in the air: both feet
     takenHands(); fight.press({ kick: true, power });
   }
   // ---- blows are wound up while the button is held and given when it is let go: a quick click is the ordinary blow
@@ -215,17 +216,20 @@ export async function add(ctx) {
   }
   // ---- the dropkick: the jump carries on along the way one looks, at the speed one had (lib/dropkick.js)
   let drop = null;
-  function dropkick() {
-    const v = Math.max(4.5, Math.min(11, Math.hypot(vel.x, vel.z) + 1.5));
+  function dropkick(power = 1) {      // wound up on the ground and let go in the air, it flies farther and hits harder
+    const v = Math.max(4.5, Math.min(11, Math.hypot(vel.x, vel.z) + 1.5)) * (1 + (power - 1) * .2);
     fight.cancel(); crouched = false; slide = momentum = null;
-    drop = Dropkick.start(-Math.sin(yaw), -Math.cos(yaw), v);
-    rise = Math.max(rise, 1.6);
+    drop = Dropkick.start(-Math.sin(yaw), -Math.cos(yaw), v); drop.power = power;
+    rise = Math.max(rise, 1.6 + (power - 1) * .35);
     ctx.audio?.play?.('swingHeavy'); ctx.audio?.play?.('effort', 1);
   }
   // the feet have reached something: once, whoever is there, else whatever is there
   function dropStrike(blocked) {
     if (drop.phase !== 'fly' || drop.hit || drop.t < .1) return;
-    if (ctx.people?.dropkick?.(drop.ux, drop.uz)) { drop.hit = true; drop.v *= .2; fight.connect(2.4, 1); return; }
+    const power = drop.power || 1;
+    if (!drop.booted && drop.t > .3) { drop.booted = true; ctx.carry?.boot?.(drop.yaw, power); }
+    ctx.blowPower = power; const felled = ctx.people?.dropkick?.(drop.ux, drop.uz); ctx.blowPower = 1;
+    if (felled) { drop.hit = true; drop.v *= .2; fight.connect(2.4 * power, 1); return; }
     // looking for objects walks the whole scene: only a couple of times, and on running into something
     if (!blocked && !(drop.probes < 2 && drop.t > (drop.probes ? .36 : .2))) return;
     drop.probes++;
@@ -233,9 +237,9 @@ export async function add(ctx) {
     if (ctx.people?.punch?.(drop.yaw, -.1, 'highkick')) drop.hit = true;      // pigeons, and the figures other layers own
     else if ((hit = punchSurface(ctx, drop.yaw, -.35)) && hit.t < 1.45) {
       drop.hit = true; ctx.punched = hit; punchSound(ctx, hit); ctx.audio?.play?.('hitKick', 1, { x: hit.x, z: hit.z });
-      for (let i = 0; i < 3; i++) ctx.colonne?.punch?.(hit);
+      for (let i = 0; i < Math.round(3 * power); i++) ctx.colonne?.punch?.(hit);
       glazing.punch(hit);
-      if (hit.vehicle) for (let i = 0; i < 2; i++) fists.punch({ ...hit.vehicle, x: hit.x, y: hit.y, z: hit.z, shove: true });
+      if (hit.vehicle) for (let i = 0; i < Math.round(2 * power); i++) fists.punch({ ...hit.vehicle, x: hit.x, y: hit.y, z: hit.z, shove: true });
       if (hit.bike && hit.bike.state === 0) ctx.props?.knock?.(hit.bike, drop.ux * 4, drop.uz * 4, 0, .6);
     }
     if (drop.hit) { drop.v = hit ? 0 : drop.v * .2; fight.connect(2.4, 1); }

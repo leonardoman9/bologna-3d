@@ -41,7 +41,8 @@ Il primo caricamento scarica i dati locali (`data/`); non serve alcuna connessio
 | Pugno e calcio | `Q` o clic (pulsante Punch su touch). Premuto di seguito fa la combinazione: diretto sinistro, diretto destro, gancio, montante, calcio. Guardando in basso si colpisce chi è a terra. Il suono cambia con ciò che si colpisce; i veicoli si ammaccano, vetri e fari si crepano e poi si rompono, moto e bici cadono, le auto suonano l’allarme o il conducente reagisce |
 | Interagire (negozi, portali, mezzi, oggetti) | `E` (o tap sul pulsante azione) |
 | Borsa / inventario | `I` |
-| Cambiare arma | rotellina (a piedi): mani o bazooka, che tutti hanno nello zaino, con munizioni infinite. Con il bazooka in mano `Q` o clic spara (pulsante Fuoco su touch); su touch si cambia arma toccando l’etichetta in basso |
+| Cambiare arma | rotellina o `Tab` (a piedi): mani o bazooka, che tutti hanno nello zaino, con munizioni infinite. Con il bazooka in mano `Q` o clic spara (pulsante Fuoco su touch); su touch si cambia arma toccando l’etichetta in basso |
+| Ruota delle armi | a piedi: tieni premuto `Tab` (il gioco si ferma), punta col mouse e lascia; al centro le mani. Un tocco di `Tab` passa all’arma dopo |
 | Telefono (Moviti, RideBolo, Musica, Parvenza) | `P`; frecce e `Invio` per navigare tra app e controlli |
 | Mappa grande (volo) | `M` (o `F`); in volo un clic mostra “Walk here” |
 | Menu, impostazioni, “Vai a” | `Esc` |
@@ -130,22 +131,13 @@ Apri `http://127.0.0.1:8150/`, verifica la console (nessun errore) e poi allinea
 rsync -a /tmp/bologna-stage/ ~/bologna-3d/
 ```
 
-### 3. Test automatici (opzionale, consigliato)
+### 3. Prove automatiche
 
-Con [Playwright](https://playwright.dev/) e Chrome installati si può caricare la pagina in headless, pilotare la simulazione e fotografare il risultato:
-
-```js
-import { chromium } from 'playwright';
-const b = await chromium.launch({ channel: 'chrome', headless: true });
-const p = await b.newPage({ viewport: { width: 1280, height: 760 } });
-p.on('pageerror', e => console.log('PAGEERROR', e.message));
-p.on('console', m => m.type() === 'error' && console.log('ERR', m.text()));
-await p.goto('http://127.0.0.1:8150/');
-await p.waitForFunction(() => window.bologna && bologna.farReady, null, { timeout: 120000 });
-// bologna espone ctx (es. bologna.traffic, bologna.people, bologna.setTime(23) ...)
-await p.screenshot({ path: 'shot.png' });
-await b.close();
+```sh
+node test/run.mjs
 ```
+
+Serve Node 22 o più recente, Python 3 e Google Chrome (altro percorso: variabile `CHROME`); niente pacchetti da installare. Avvia un server suo su una porta libera, carica il gioco in Chrome senza finestra e controlla: caricamento, layer presenti, console senza errori né avvisi e le funzioni principali (camminare, calci, mezzi, mappa, armi). Stampa `ok` / `NO` per ogni voce ed esce con 1 se qualcosa non va. Con `URL=http://127.0.0.1:8017/ node test/run.mjs` usa un server già acceso. `test/chrome.mjs` è il piccolo pilota di Chrome, riusabile per prove mirate (`open`, `evaluate`, `until`).
 
 ### 4. Rigenerare i dati (solo se servono nuovi dati OSM o del terreno)
 

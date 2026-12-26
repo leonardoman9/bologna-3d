@@ -3,6 +3,7 @@
 // update(dt, up) } } and put it in ARMOURY: the wheel, the bag, the label and firing follow by themselves.
 import { bazooka } from '../lib/weapon-bazooka.js';
 import { createCraters } from '../lib/craters.js';
+import { radioWheel } from '../lib/radio-wheel.js';
 
 const ARMOURY = [bazooka];
 const HANDS = { id: 'hands', name: 'Mani', owned: () => true };
@@ -42,7 +43,26 @@ export async function add(ctx) {
     if (Math.abs(sum) >= 30 && now - stepped > 260) { stepped = now; cycle(Math.sign(sum)); sum = 0; }
   }, { passive: false });
 
+  // Tab tapped: the next weapon. Tab held: time stops and the wheel of weapons comes up, bare hands in the middle
+  const others = () => list().slice(1);
+  const wheel = radioWheel(ctx, others(), i => { select(i == null ? 'hands' : others()[i].id); shown = 1.6; }, { id: 'weapon-wheel', title: 'Ruota delle armi', off: 'Mani' });
+  let held = null; const drop = () => { clearTimeout(held); held = null; };
+  const usable = e => ctx.mode === 'walk' && !ctx.paused && !ctx.photo?.state && onFoot() && !ctx.phone?.isOpen && !e.ctrlKey && !e.metaKey && !e.altKey && !/^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName || '');
+  addEventListener('keydown', e => {
+    if (wheel.open && e.code === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); drop(); return wheel.close(false); }
+    if (e.code !== 'Tab' || !usable(e)) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    if (!e.repeat && !held) held = setTimeout(() => { held = null; if (!onFoot()) return; wheel.set(others()); const i = others().findIndex(w => w.id === current); wheel.show(i < 0 ? null : i); }, 230);
+  }, true);
+  addEventListener('keyup', e => {
+    if (e.code !== 'Tab') return;
+    if (wheel.open) return wheel.close(true);
+    if (held) { drop(); cycle(1); }
+  }, true);
+  addEventListener('blur', () => { drop(); wheel.close(false); });
+
   ctx.weapons = {
+    wheel,
     get current() { return current; },
     get list() { return list(); },
     get armed() { return current !== 'hands' && onFoot(); },      // a punch then fires instead

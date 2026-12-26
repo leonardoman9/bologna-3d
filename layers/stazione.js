@@ -123,7 +123,7 @@ export async function add(ctx) {
   const outside = placeMaterial(uniforms), inside = placeMaterial(uniforms), compile = inside.onBeforeCompile;
   inside.onBeforeCompile = s => { compile(s); s.fragmentShader = s.fragmentShader.replace('gGlow * uNight;', 'gGlow * uNight + diffuseColor.rgb * (.20 + .30 * uNight);'); };      // the rooms have their lamps on day and night
   inside.customProgramCacheKey = () => 'station-inside';
-  const group = new THREE.Group(), rooms = new THREE.Group(); scene.add(group, rooms);
+  const group = new THREE.Group(), rooms = new THREE.Group(); scene.add(group, rooms); group.name = rooms.name = 'stazione';
   const make = async (parts, material, parent, { fixed = true, shadow = true, y = base } = {}) => {
     const K = new Kit(false); K.at(...at(W/2, DEPTH/2));
     let t = performance.now();
@@ -134,8 +134,8 @@ export async function add(ctx) {
   await make([central, wings, pavilions], outside, group);
   await make([K => shelter(K, PLATFORM)], outside, group, { fixed: false });
   await make([hall, waitingRoom, K => shops(K, ROOMS.filter(R => !R.kind))], inside, rooms, { shadow: false });
-  const west = new THREE.Group(); scene.add(west);
-  { const E = EST, y = estLevel(H, at), east = new THREE.Group(); scene.add(east); estY = y;
+  const west = new THREE.Group(); scene.add(west); west.name = 'stazione';
+  { const E = EST, y = estLevel(H, at), east = new THREE.Group(); scene.add(east); east.name = 'stazione'; estY = y;
     await make([K => estOutside(K, y - H(...at(274, STEPS.d1)))], outside, east, { y }); await make([estInside], inside, east, { shadow: false, y }); await make([waterTower], outside, east, { y: level(TOWER.u - 4, TOWER.u + 4, TOWER.d - 4, TOWER.d + 4) }); }
   await make([ovestOutside], outside, west); await make([ovestInside], inside, west, { shadow: false });
   await make([gallery], outside, west, { fixed: false });

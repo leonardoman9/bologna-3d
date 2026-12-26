@@ -10,6 +10,8 @@ export async function add(ctx) {
     if (d < FAR || Math.hypot(x - f.x, z - f.z) < FAR) return false;
     return d > UNSEEN || dx * look.x + dz * look.z < d * .2;
   };
+  // for what goes back to its place by itself, closer by: only when it cannot be seen doing it
+  ctx.outOfSight = (x, z) => { const c = ctx.camera.position, dx = x - c.x, dz = z - c.z, d = Math.hypot(dx, dz); if (d > 220) return true; ctx.camera.getWorldDirection(look); return dx * look.x + dz * look.z < -d * .2; };
   ctx.mendFar = () => { ctx.camera.getWorldDirection(look); for (const mend of ctx.menders || []) mend(far); };
   return dt => { if ((t += dt) < 2 || ctx.mode === 'fly') return; t = 0; ctx.mendFar(); };
 }
