@@ -5,7 +5,8 @@ Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/b
 ## Prestazioni: 45–60 fps (richiesta del 26/12, MacBook Air 13" M4 16 GB)
 
 - [ ] Profiling in finestra vera (fps, 1% low, CPU per layer, GPU per passaggio, draw call, memoria, GC), ottimizzazioni misurate una per commit a parità di qualità e popolazione, risoluzione dinamica graduale (senza cambiare le impostazioni del menu), tabella prima/dopo per scenario. Ramo `grafica-rendering`, PR #77. Non pubblicare su main.
-- [~] Texture: quelle non usate si liberano dalla scheda grafica (`lib/tex-release.js`; dopo un giro 575 → 273 MB). Resta: misurare quanto del caricamento è il disegno delle insegne.
+- [~] Texture: quelle non usate si liberano dalla scheda grafica (`lib/tex-release.js`; dopo un giro 575 → 273 MB). Disegno delle insegne al caricamento: 0,38 s su 12, non vale un lavoro layer per layer.
+- [ ] Caricamento (10,7 s headless): il layer terrain vale 2,2 s; geometrie 568 MB, Chrome 3,5 GB residenti.
 
 ## Notte del 26/12 (ramo notte-26-12)
 

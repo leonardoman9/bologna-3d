@@ -45,6 +45,7 @@
     "Le ombre vicine non fanno più una seconda lettura inutile su ogni pixel",
     "Gli oggetti vicini si disegnano per primi: meno pixel colorati a vuoto, fino a circa 3 ms in meno a frame",
     "Terreno locale, treni e Porta Europa non si disegnano più quando sono fuori dall'inquadratura",
-    "La scheda grafica non tiene più in memoria le insegne dei posti lontani (dopo un giro in città, circa la metà)"
+    "La scheda grafica non tiene più in memoria le insegne dei posti lontani (dopo un giro in città, circa la metà)",
+    "Il caricamento è circa 1,5 secondi più veloce: il prato della Montagnola si costruisce molto più in fretta"
   ]
 }
