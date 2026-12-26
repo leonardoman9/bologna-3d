@@ -26,6 +26,8 @@ glass.mp3         "Breaking Glass #3.wav"        by abstraktgeneriert       http
 door.mp3          "door01_close"                 by JohnyTud                https://freesound.org/s/710063/
 wood.mp3          "crate_break3"                 by K-Forces                https://freesound.org/s/856630/
 
+radio-static.mp3  "FM Radio Tuning Sweep"         by davidbain               https://freesound.org/s/259706/ — CC0 1.0; HQ preview, mono, loudness-normalised.
+
 choir.ogg         "chantsloop1mp3"  (Gregorian chant loop)  Internet Archive, public domain mark 1.0   https://archive.org/details/chantsloop1mp3
 Used by layers/sanpetronio.js as the ambient choir inside the basilica.
 

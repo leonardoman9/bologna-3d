@@ -20,6 +20,7 @@
 - **Rapier 3D**: Apache 2.0, © Dimforge.
 - **Suoni e musica**: tutte registrazioni vere (CC0 o CC BY), elenco completo in `sounds/CREDITS.txt`.
 - **Campane delle chiese** (`sounds/church-bells-1.mp3`, `sounds/church-bells-2.mp3`): registrazioni CC0 1.0 di AGC66 ([mourezebellsHPF1.wav](https://freesound.org/s/394657/)) e JarredGibb ([Church Clock Strikes 12.wav](https://freesound.org/s/219044/)); anteprime HQ tagliate a 14 secondi, convertite in mono, livellate e sfumate in uscita.
+- **Fruscio di sintonia dell’autoradio** (`sounds/radio-static.mp3`): “FM Radio Tuning Sweep” di davidbain, CC0 1.0, https://freesound.org/s/259706/ ; anteprima HQ, mono, volume livellato.
 - **Pugni** (`sounds/hit-*.mp3`: aria, corpo, mattoni/intonaco, pietra, legno, metallo, carrozzeria, vetro, plastica, albero, terra): registrazioni CC0 da freesound.org, tagliate e portate allo stesso volume; autori e link in `sounds/CREDITS.txt`.
 - **Lotta** (`sounds/hit-heavy-*`, `hit-kick-*`, `effort-m-*`, `breath-m-*`, `fall-*`): registrazioni CC0 da freesound.org; autori e link in `sounds/CREDITS.txt`.
 - **Scivolata** (`lib/slide-data.js`): clip `Slide_Start`, `Slide_Loop`, `Slide_Exit` della [Universal Animation Library 2](https://quaternius.com/packs/universalanimationlibrary2.html) [Standard] di Quaternius, CC0 1.0. Ridotte ai tredici punti del corpo del gioco, con le sue lunghezze delle ossa, girate e campionate a 30 fotogrammi al secondo con `tools/bake-slide.mjs`; il file originale non è nel repo.

@@ -319,6 +319,17 @@ Quando farlo: a nessun agente al lavoro sugli stessi file; un passo alla volta, 
 
 - [ ] **Migliorare la grafica generale**: estetica dei palazzi (facciate, cornici, balconi, varietà, proporzioni) e **texture sopra / negozi** — i soliti negozi generici rompono facilmente l'immagine (ripetitivi, texture che stonano); curare vetrine, insegne, materiali, illuminazione e coerenza visiva complessiva.
 
+- [ ] **Migliorare la grafica e la pipeline di rendering (obiettivo qualità visiva GTA V 2013, compatibile con GitHub Pages)**. Procedere per blocchi misurabili, confrontando Piazza Maggiore e altre scene di giorno, notte e con pioggia.
+  1. **Materiali PBR**: passare gradualmente a `MeshStandardMaterial` per facciate, pietra, mattoni, pavimentazione e arredi; normal map, roughness map, parallax mapping limitato alle superfici vicine; colori e texture più naturali.
+  2. **Illuminazione indiretta**: HDRI locali coerenti con il cielo, PMREM, light probe e rimbalzi cromatici; valutare lightmap precalcolate in Blender per monumenti/luoghi statici e soluzioni procedurali per la città in streaming, preservando il ciclo giorno/notte, meteo e distruzione.
+  3. **Ombre e ambient occlusion**: ombre morbide, contact shadows per persone, veicoli, sedie, vasi e dettagli architettonici; GTAO/SSAO a risoluzione ridotta e qualità adattiva, senza ridisegnare tutte le ombre a ogni frame.
+  4. **Riflessi**: `MeshPhysicalMaterial` con clearcoat per carrozzerie, vetri credibili, environment map e reflection probe locali; valutare `CubeCamera` aggiornate solo quando necessario.
+  5. **Imperfezioni**: decals e shader procedurali per sporco, umidità, crepe, intonaco usurato, muschio, escrementi di piccioni e pavimentazione consumata; usare `DecalGeometry` dove conviene, rispettando edifici rompibili, fisica e terreno.
+  6. **Post-processing**: confrontare Neutral e ACES Filmic tone mapping, color grading, bloom moderato, SMAA o anti-aliasing temporale se sostenibile; motion blur opzionale e depth of field soprattutto in modalità foto.
+  7. **Densità e qualità geometrica**: migliorare NPC, vegetazione, tavolini, sedie, piante nei vasi, infissi e decorazioni; riusare i modelli, instancing e LOD esistenti, senza impoverire le scene vicine.
+  8. **Atmosfera**: perfezionare scattering, cielo, sole, foschia, nuvole e illuminazione atmosferica; valutare effetti volumetrici sui preset superiori.
+  **Prestazioni**: mantenere Three.js/WebGL, asset locali e hosting statico su GitHub Pages. Riutilizzare streaming dei tile, risoluzione dinamica, instancing, batching, LOD e Meshopt già presenti; valutare KTX2/Basis per texture e Draco solo dove conveniente. Preset Prestazioni/Alta/Ultra e fallback mobile; misurare FPS, tempi GPU, memoria, caricamento e draw call su ogni intervento, rispettando `CONTRACT.md`. Valutare WebGPU in un secondo momento. Priorità iniziale: materiali, illuminazione e ombre/AO. Verificare anche la compatibilità con shader del terreno, crateri, portici, interni, lampioni, meteo e modalità foto.
+
 ## Alberi e vento
 
 - [ ] **Vegetazione ed erba, miglioramenti grafici**: erba vera in prati, giardini e parchi (non una tinta piatta), cespugli, siepi, fiori, aiuole, rampicanti; texture del terreno, ombre e movimento col vento, con LOD per le prestazioni.
