@@ -8,7 +8,7 @@ import { builder } from '../lib/verdi-kit.js';
 import { carveProps } from '../lib/indoor.js';
 import { merge } from '../lib/merge.js';
 import { wall as tags } from '../lib/graffiti-styles.js';
-import { faces, assign, PALETTE, AWNING } from '../lib/quadrilatero-plan.js';
+import { faces, assign, PALETTE, AWNING, VENUES } from '../lib/quadrilatero-plan.js';
 
 const SERIF = 'Palatino,"Book Antiqua",Georgia,serif', SANS = '"Gill Sans",Optima,Helvetica,sans-serif';
 const STONE = '#cdbfa4', PLINTH = '#8d8a84', IRON = '#27241f', WOOD = '#5a3520';
@@ -115,6 +115,7 @@ export async function add(ctx) {
 
   for (const f of list) {
     const S = STREETS[f.street], wallC = palFor(f), top = 3.72, z = .045, L = f.L, shops = f.shops.filter(s => s.w > 0);
+    const walkIn = shops.filter(s => VENUES.has(s.name));      // their fronts are drawn by layers/quadrilatero-locali.js
     // the shops, then doors and shutters on the bare wall between them
     const used = shops.map(s => [s.m - s.w / 2, s.m + s.w / 2]);
     const fills = []; { let u = 0; for (const [a, c] of [...used.sort((p, q) => p[0] - q[0]), [L, L]]) { if (a - u > 1.8) fills.push([u, a]); u = Math.max(u, c); } }
@@ -122,11 +123,12 @@ export async function add(ctx) {
     for (const [a, c] of fills) { let m = a + 1.1, i = 0; while (m + 1 < c) { const q = hash(f.a[0], m), door = q < .55, w = door ? 1.5 : 2.4 + hash(m, f.a[1]) * .6; if (m + w / 2 > c) break;
       units.push({ portone: hash(m, f.a[0]) < .5, type: door ? 'door' : q < .85 ? 'glass' : 'shutter', goods: 'goodsDark', frame: '#2a2b2e', m: m + w / 2 - .1, w, tex: 'sh' + Math.floor(hash(m, f.a[1], f.a[0]) * 12) }); m += w + .35 + hash(f.a[0], m) * .9; i++; } }
     on(S.b, f, k => {
-      k.box(L + .1, top + .3, .03, 0, (top - .3) / 2, z - .02, wallC, 0, 0, 0, 'wall');
-      k.box(L + .1, .55, .05, 0, .2, z, PLINTH); k.box(L + .1, .14, .14, 0, top + .04, z + .02, STONE);
+      let u = 0; for (const [a, c] of [...walkIn.map(s => [s.m - s.w / 2 - .15, s.m + s.w / 2 + .15]).sort((p, r) => p[0] - r[0]), [L + .2, L + .2]]) { const e = Math.min(a, L); if (e - u > .05) { const cx = (f.at(u) + f.at(e)) / 2, w = e - u;
+          k.box(w, top + .3, .03, cx, (top - .3) / 2, z - .02, wallC, 0, 0, 0, 'wall'); k.box(w, .55, .05, cx, .2, z, PLINTH); k.box(w, .14, .14, cx, top + .04, z + .02, STONE); } u = Math.max(u, c); }
     });
     for (const u of units) { const x = f.at(u.m); on(S.b, f, k => UNIT[u.type](k, x, u.w, u, z)); }
     shops.forEach((s, i) => {
+      if (VENUES.has(s.name)) return;
       const x = f.at(s.m), late = LATE.has(s.kind), dayK = late ? S.dayB : S.dayA, nightK = late ? S.nightB : S.nightA, w = s.w, goods = GOODS[s.kind] || 'goodsDark', o = { goods, tex: 'sh' + Math.floor(hash(s.m, f.a[0], i + 3) * 12), frame: s.kind === 'green' ? '#2f4a34' : s.kind === 'bar' || s.kind === 'rest' ? '#1c1a18' : '#2a2b2e' };
       on(dayK, f, k => UNIT.glass(k, x, w, o, z)); on(nightK, f, k => UNIT.shutter(k, x, w, o, z));
       if (s.name === 'Pizza al Taglio') { on(S.b, f, k => { const bx = x + w / 2 + .1; k.box(.03, .03, .85, bx, 3.45, .5, IRON); for (const side of [-1, 1]) k.card('oval', .95, .48, bx + side * .03, 3.1, .62, side * Math.PI / 2); }); return; }
