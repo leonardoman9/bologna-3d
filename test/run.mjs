@@ -33,7 +33,7 @@ try {
   await run('bus e tram si ammaccano', `const v = b.transit.list[0]; if (!v) return { ok: false, note: 'nessun mezzo' }; const s = v.sec[0]; return { ok: b.transit.dent(v, s.x + 1.3, s.z, 9, 1.2) };`);
   await run('la mappa si apre e si chiude', `const key = () => dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyM', key: 'm', bubbles: true })); key(); await sleep(600); const fly = b.mode; key(); await sleep(600); return { ok: fly === 'fly' && b.mode === 'walk', note: fly + ' -> ' + b.mode };`);
   await run('la ruota delle armi si apre e sceglie', `b.placePlayer(20, 20, 0); await sleep(500); const key = t => document.body.dispatchEvent(new KeyboardEvent(t, { code: 'Tab', key: 'Tab', bubbles: true, cancelable: true }));
-    key('keydown'); await sleep(500); const open = b.weapons.wheel.open && b.frozen; dispatchEvent(new PointerEvent('pointermove', { clientX: innerWidth / 2, clientY: innerHeight / 2 - 120 })); key('keyup'); await sleep(200);
+    key('keydown'); await sleep(500); const open = b.weapons.wheel.open && b.frozen; dispatchEvent(new PointerEvent('pointermove', { movementY: -120 })); key('keyup'); await sleep(200);
     const got = b.weapons.current; b.weapons.select('hands'); return { ok: open && got === 'bazooka' && !b.frozen, note: got };`);
   await run('furgone in retromarcia: il cicalino suona', `const before = b.reverseBeep.stats.beeps; b.audio.start?.(); for (let i = 0; i < 40; i++) b.reverseBeep.update(.1, { u: -2, t: { n: 'van' } });
     b.reverseBeep.update(.1, { u: -2, t: { n: 'hatch' } }); const n = b.reverseBeep.stats.beeps - before; return { ok: n >= 3 && n <= 6, note: n + ' bip in 4 s' };`);
