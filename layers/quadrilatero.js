@@ -75,7 +75,11 @@ export async function add(ctx) {
   const list = assign(faces()), root = new THREE.Group(); ctx.scene.add(root);
   const names = new Map(); for (const f of list) for (const s of f.shops) names.set(s.name, s.kind);
   const art = atlas([...names]);
-  let day, night, street, built = false; const ground = (x, z) => ctx.geo.height?.(x, z) ?? 0, meshes = [], lamps = [];
+  let tick = 1, a = null, b = null, dead = false, day, night, street, built = false;
+  function toggle() { const A = openA(hourNow()), B = openB(hourNow());
+    if (A !== a) { a = A; for (const g of day.A) g.visible = A; for (const g of night.A) g.visible = !A; }
+    if (B !== b) { b = B; for (const g of day.B) g.visible = B; for (const g of night.B) g.visible = !B; } }
+  const ground = (x, z) => ctx.geo.height?.(x, z) ?? 0, meshes = [], lamps = [];
   function build() {
   const hourNow = () => (((ctx.time ?? 12) % 24) + 24) % 24, openA = h => h >= 8 && h < 19.5, openB = h => h >= 9 || h < 1;
   const batch = () => { const b = () => builder(art); return { b: b(), dayA: b(), nightA: b(), dayB: b(), nightB: b() }; };
@@ -201,17 +205,16 @@ export async function add(ctx) {
   ctx.bus?.on('crash', e => { if (e.wall && (e.mass || 0) * (e.speed || 0) >= 4000) strip(e.x, 1.2, e.z, 2); });
   (ctx.menders ||= []).push(far => { if (hurt.size && far(130, 30)) { for (const [a, p] of hurt) { a.array.set(p); a.needsUpdate = true; } hurt.clear(); } });
 
-  ctx.quadrilatero = { list, stalls, state: () => ({ hour: hourNow(), A: a, B: b, built, dayA: day.A.map(g => g.visible), nightA: night.A.map(g => g.visible) }) };
+  toggle();
+  ctx.quadrilatero = { toggle, list, stalls, state: () => ({ hour: hourNow(), A: a, B: b, built, dayA: day.A.map(g => g.visible), nightA: night.A.map(g => g.visible) }) };
   }
   // the map's own buildings are what the fronts hang on: draw only once they stand (and only when someone is near)
   const probe = () => { const f = list[0]; return !!ctx.geo.inBuilding?.((f.a[0] + f.b[0]) / 2 - f.n[0] * .6, (f.a[1] + f.b[1]) / 2 - f.n[1] * .6); };
-  let tick = 1, a = null, b = null, dead = false;
   return dt => { if ((tick += dt) < .5) return; tick = 0;
     const c = ctx.camera.position;
     if (dead) return;
     try {
     if (!built) { if (Math.hypot(c.x - 130, c.z - 30) < 420 && ctx.tiles?.ready?.(130, 30) && probe()) { built = true; const t0 = performance.now(); build(); console.info('quadrilatero: built in ' + Math.round(performance.now() - t0) + ' ms'); } return; }
-    const h = hourNow(); root.visible = street.visible = Math.hypot(c.x - 130, c.z - 30) < 260;
-    const A = openA(h), B = openB(h); if (A !== a) { a = A; for (const g of day.A) g.visible = A; for (const g of night.A) g.visible = !A; } if (B !== b) { b = B; for (const g of day.B) g.visible = B; for (const g of night.B) g.visible = !B; }
-    } catch (e) { dead = true; console.warn('quadrilatero: layer switched off after an error:', e); } };
+    root.visible = street.visible = Math.hypot(c.x - 130, c.z - 30) < 260; toggle();
+    } catch (e) { dead = true; console.error('quadrilatero: layer switched off after an error:', e); } };
 }
