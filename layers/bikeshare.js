@@ -22,7 +22,7 @@ const ZONES = [
 ];
 const ANCHORS = [
   ['Piazza Maggiore', 24, 20, 9], ['Due Torri', 268, -16, 8], ['Piazza Re Enzo', 52, -72, 7], ['Piazza Verdi', 590, -285, 8],
-  ['Via Zamboni', 565, -470, 7], ['Teatro Comunale', 642, -330, 7], ['Stazione Centrale', 22, -1300, 10], ['Autostazione', 250, -1108, 9],
+  ['Via Zamboni', 565, -470, 7], ['Teatro Comunale', 642, -330, 7], ['Stazione Centrale', 31, -1295, 8], ['Autostazione', 250, -1108, 9],
   ['Montagnola', 198, -905, 8], ['Porta Galliera', 165, -1080, 7], ['Mercato delle Erbe', -400, -70, 7], ['Via del Pratello', -720, -180, 8],
   ['Saragozza', -760, 330, 7], ['Porta Saragozza', -1050, 380, 7], ['Giardini Margherita', 820, 1220, 9], ['Porta Santo Stefano', 1010, 1000, 7],
   ['Piazza Aldrovandi', 665, 85, 7], ['Piazza Santo Stefano', 440, 190, 8], ['Porta San Vitale', 1120, -30, 7], ['Porta San Donato', 1040, -520, 7],

@@ -18,6 +18,7 @@ import { HitReactions } from '../lib/hit-react.js';
 import { MOVES } from '../lib/fp-fight.js';
 import { OUTFITS, JOINTS } from '../lib/people-body.js';
 import { Solids, isVehicle, onBox } from '../lib/people-phys.js';
+import { offPits } from '../lib/pits.js';
 import { inside } from '../lib/geo.js';
 import { getTracks } from '../lib/tracks.js';
 import { peopleLimit, peopleMin } from '../lib/density.js';
@@ -345,7 +346,8 @@ export async function add(ctx) {
   // something frightening at (x, z): everybody around runs from it (layers/fire.js)
   function panic(x, z, r, t = 4) { for (const p of act) { if (p.fleeT > 1 || p.state === 'fall' || p.state === 'dodge' || (p.script && !p.reactive) || p.y > .6 || Math.abs(p.x - x) > r || Math.abs(p.z - z) > r || Math.hypot(p.x - x, p.z - z) > r) continue; flee(p, x, z, t + R() * 3, 3.6); } }
   const watch = (p, x, z, t) => { p.look = p.lookBuf || (p.lookBuf = [0, 0]); p.look[0] = x; p.look[1] = z; p.lookT = t; };
-  bus.on('impact', e => { const r = e.r || 1.5, s = Math.hypot(e.vx || 0, e.vz || 0), mine = e.by === 'player'; if (s < 1.5) return;
+  bus.on('impact', e => { if (e.deep) return;      // (below the street: not up here)
+      const r = e.r || 1.5, s = Math.hypot(e.vx || 0, e.vz || 0), mine = e.by === 'player'; if (s < 1.5) return;
     for (let i = act.length - 1; i >= 0; i--) { const p = act[i], d = Math.hypot(p.x - e.x, p.z - e.z); if (d > r + 2.5 || p === e.by || p.y > .5) continue;
       if (d < r * .6 + .35 && s > 2.2) { knock(p, e.vx * .6, e.vz * .6, 0, { h: .7, spread: .55, base: .25, up: Math.min(1.5, s * .1) }); if (!p.rag) lift(p, s); if (mine) scare(9); if (e.by !== 'explosion') health.hurt(p, (s - 3) * 7, e.vx / s, e.vz / s, .7); continue; }
       if (d < r + 1.1 && R() < .75) dodge(p, e.vx || 0, e.vz || 0, e.x, e.z); } });
@@ -403,6 +405,8 @@ export async function add(ctx) {
       case 'script': { const w = p.path; if (w && p.pi < w.length) { const last = p.pi === w.length - 2, d = toward(p, w[p.pi], w[p.pi+1], p.v0 * 1.1, dt); p.t -= dt; p.base = p.prop === 'trolley' ? POSE.pull : POSE.stand; if (d < (last ? .12 : .5) || p.t < 0) { if (p.t < 0 && last) p.t = 8; p.pi += 2; if (p.pi >= w.length) { p.path = null; p.vx = p.vz = 0; const f = p.resolve; p.resolve = null; f?.(); } else p.t = 10; } } else { p.vx *= Math.max(0, 1 - dt*8); p.vz *= Math.max(0, 1 - dt*8); if (p.idle && !p.lockPose) { p.base = p.idle; p.gest = 4; } } break; }
     }
     if (!p.on) return;
+    // the city's walking network knows nothing of the stairwells cut in the station's paving: nobody crosses one in mid-air
+    if (geo.pits && p.y < 1 && (p.state === 'walk' || p.state === 'script' || p.state === 'follow' || p.state === 'return' || p.state === 'rejoin')) offPits(geo, p);
     // nobody overlaps: gentle push apart, strongest against the player
     if (p.state === 'walk' || p.state === 'follow' || p.state === 'idle' || p.state === 'chat') {
       const ci = Math.floor(p.x / HC), cj = Math.floor(p.z / HC); let mx = 0, mz = 0; if ((p.tick & 1) === 0) for (let i = ci - 1; i <= ci + 1; i++) for (let j = cj - 1; j <= cj + 1; j++) for (let q = head[((i * 73856093) ^ (j * 19349663)) & (HG - 1)]; q >= 0; q = nextP[q]) { const o = pool[q]; if (o === p) continue; const dx = p.x - o.x, dz = p.z - o.z, d2 = dx*dx + dz*dz; if (d2 < .2 && d2 > 1e-6) { const d = Math.sqrt(d2), k = (.45 - d) * Math.min(.5, dt * 8) / d; mx += dx*k; mz += dz*k; } }

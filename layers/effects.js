@@ -6,9 +6,10 @@ import { Fallers, part } from '../lib/fallers.js';
 // Night in the city: street lamps (posts, lit streets, glitter from afar), the shared lights of other layers, the clock.
 const WARM = [1, .73, .44], SODIUM = [1, .44, .12], STRIDE = 7, CELL = 250;
 // per lamp type: head distance from the post along the arm, brightness, reach
-const TYPE = [{ arm: 1.7, k: 1, R: 26 }, { arm: .62, k: .8, R: 15 }, { arm: 0, k: 1, R: 22 }, { arm: 0, k: .6, R: 15 }, { arm: 1.5, k: 1.25, R: 28 }];
+const TYPE = [{ arm: 1.7, k: 1, R: 26 }, { arm: .62, k: .8, R: 15 }, { arm: 0, k: 1, R: 22 }, { arm: 0, k: .6, R: 15 }, { arm: 1.5, k: 1.25, R: 28 }, { arm: 0, k: 1.3, R: 30 }];
 // What a snapped post is made of for the physics (lib/lights-parts.js): t = lamp type, h = its height
 function shape(t, h) {
+  if (t === 5) { const k = h / 12; return [part(-.15, 0, -.15, .15, 11.7*k, .15), part(-.8, 11.7*k, -.8, .8, 12.05*k, .8)]; }
   if (t === 3) { const k = h / 4.2; return [part(-.07, 0, -.07, .07, 3.95*k, .07), part(-.13, 0, -.13, .13, .5*k, .13), part(-.2, 3.95*k, -.2, .2, 4.6*k, .2)]; }
   const k = h / 8, a = [part(-.08, 0, -.08, .08, 7.3*k, .08), part(-.12, 0, -.12, .12, .9*k, .12)];
   for (const s of t === 4 ? [1, -1] : [1]) a.push(part(-.05, 7.75*k, Math.min(0, -1.25*s), .05, 8.05*k, Math.max(0, -1.25*s)), part(-.13, 8.02*k, Math.min(-1.2*s, -1.97*s), .13, 8.16*k, Math.max(-1.2*s, -1.97*s)));

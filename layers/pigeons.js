@@ -673,7 +673,8 @@ export async function add(ctx) {
       const dx = b.x - e.x, dz = b.z - e.z; if (dx * dx + dz * dz < 24 * 24) queueFlee(b, e.x, e.z, .04 + rnd() * .35);
     }
   });
-  bus.on('impact', e => {
+  bus.on('impact', e => { if (e.deep) return;      // (below the street: not up here)
+     
     const s = Math.hypot(e.vx || 0, e.vz || 0); if (s < 1.5) return;
     const r = (e.r || 1.5) + 2.4, r2 = r * r;
     for (let i = 0; i < MAX; i++) {

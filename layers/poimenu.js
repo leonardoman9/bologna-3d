@@ -30,7 +30,7 @@ const CENTRALE = [
   ['Atrio Ovest · biglietti, sala d\'attesa, Polfer', -82.5, -20, -.18, 'palazzo ovest'],
 ].map(([name, u, d, yaw, sub, y]) => { const [x, z] = at(u, d); return { name, x, z, yaw, sub, below: y === undefined ? undefined : [u, d, y] }; });
 // the cafés and the burger restaurant in the pavilions of the station
-const STATION_BARS = [['Bar della Stazione (padiglione ovest)', -41.8, -21], ['Caffetteria della Stazione (padiglione est)', 80.3, -21], ['Caffè del Piazzale (Stazione)', -41.8, -60], ['Burger King (Stazione)', 80.6, -61]]
+const STATION_BARS = [['Bar della Stazione (padiglione ovest)', -41.8, -21], ['Caffetteria della Stazione (padiglione est)', 80.3, -21], ['Caffè del Piazzale (Stazione)', -41.8, -60], ['Burger Kong (Stazione)', 80.6, -61]]
   .map(([name, u, d]) => { const [x, z] = at(u, d); return { name, x, z, yaw: -.18, sub: 'Piazza delle Medaglie d\'Oro' }; });
 const STAZIONI = [
   ['Bologna Centrale (Marconi Express)', 44.5071879, 11.342818], ['Lazzaretto (Marconi Express)', 44.5178846, 11.3178738],

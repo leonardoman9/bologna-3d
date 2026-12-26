@@ -19,7 +19,7 @@ cars/sport-sedan.glb: https://models.vinish.dev/realistic-cars/sport-sedan.glb
 The "premium" collections of the same author, CC BY 4.0 (stated in each file and on each page, e.g.
 https://vinish.dev/free-3d-models/premium-open-cars):
 cars/police-pursuit-saloon.glb: https://vinish-characters.pages.dev/premium-work-vehicles/police-pursuit-saloon.glb
-cars/city-taxi.glb: https://vinish-characters.pages.dev/premium-work-vehicles/city-taxi.glb
+cars/city-taxi.glb: https://vinish-characters.pages.dev/premium-work-vehicles/city-taxi.glb (repainted white in game, as Bologna's taxis are)
 cars/camper-van.glb: https://vinish-characters.pages.dev/premium-work-vehicles/camper-van.glb
 cars/luxury-crew-cab-pickup.glb: https://vinish-characters.pages.dev/premium-vehicles/luxury-crew-cab-pickup.glb
 cars/desert-performance-pickup.glb: https://vinish-characters.pages.dev/premium-vehicles/desert-performance-pickup.glb
@@ -107,6 +107,19 @@ Fonte: https://vinish.dev/free-3d-models/dogs — https://creativecommons.org/li
 - "Corgi" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0 — https://vinish-models.pages.dev/dogs/corgi.glb
 - "French Bulldog" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0 — https://vinish-models.pages.dev/dogs/french-bulldog.glb
 
+Trains, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), by Vinish.Dev. Source: https://vinish.dev/free-3d-models/trains
+Changed: fewer triangles, textures replaced by flat colours, compressed by tools/build-vehicles.mjs; repainted in Italian
+colours and adapted to the station in game.
+trains/high-speed-train.glb: https://vinish-models.pages.dev/trains/high-speed-train.glb
+trains/passenger-coach.glb: https://vinish-models.pages.dev/trains/passenger-coach.glb
+trains/commuter-train.glb: https://vinish-models.pages.dev/trains/commuter-train.glb
+trains/electric-locomotive.glb: https://vinish-models.pages.dev/trains/electric-locomotive.glb
+
+trains/rock-cab.glb, trains/rock-coach.glb: made for this game (tools/blender/train-rock.py), no third-party material.
+
+"Simple Italian Train 3D model" (ALn 663) by pasticcia (https://sketchfab.com/pasticciona), CC BY 4.0
+(http://creativecommons.org/licenses/by/4.0/). Changed: textures reduced to 512 px, only the colour maps kept, compressed.
+trains/aln663.glb: https://sketchfab.com/3d-models/simple-italian-train-3d-model-2ce6f009744b4807a25ef5f7b4e36b8b
 
 magnum.glb — “GameReady: Colt Python Revolver” by HYQQM, https://sketchfab.com/3d-models/gameready-colt-python-revolver-3def6e3980e64dfa832f298004ce1b94 — CC BY 4.0, https://creativecommons.org/licenses/by/4.0/; adapted and compressed by SuperactiveGames (https://superactivegames.com/legal/lisanslar); materials replaced at runtime.
 weapons/fps-arms/ — “FPS pistol animations” by Cransh, https://sketchfab.com/3d-models/fps-pistol-animations-0d7a343dcb6f401197a73c91aee93f6d — CC BY 4.0, https://creativecommons.org/licenses/by/4.0/; source copy https://github.com/xssl9/ZERO_FRAME/tree/main/assets/weapons/pistol; materials converted, texture resized, gun hidden and animation adapted.
