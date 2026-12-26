@@ -8,7 +8,7 @@ import { sitting } from '../lib/sit.js';
 import { unbuild } from '../lib/station-plan.js';
 import * as THREE from 'three';
 import { bakedRoom } from '../lib/rooms.js';
-import { textures, Signs, departures, frame, Bake } from '../lib/binari-kit.js';
+import { textures, Signs, departures, platformBoards, frame, Bake } from '../lib/binari-kit.js';
 import { underpasses, kissAndRide, hall, altaVelocita } from '../lib/binari-under.js';
 import { build, solids, platformY, PLATFORMS, BENCHES, BOARDS } from '../lib/binari-surface.js';
 import { figures } from '../lib/binari-people.js';
@@ -60,7 +60,7 @@ export async function add(ctx) {
   const cars = drive(ctx, base, mouths); for (const [x, d] of cars.columns) P.block(x, d, .8, .8, K);
   // the map's blocks give way to the trenches of the ramps too
   unbuild(geo, (x, z) => { const [u, d] = local(x, z), q = P.driveAt(u, d, 7); return !!q && q.s[5]; });
-  const T = textures(), signs = new Signs(), zones = {};
+  const T = textures(), signs = new Signs(3072), zones = {};
   const pause = () => new Promise(r => setTimeout(r, 0));
   const fixed = mesh => { const g = mesh.geometry; g.setAttribute('aGround', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count).fill(4096 + base), 1)); mesh.frustumCulled = false; return mesh; };
   const basic = o => new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, ...o });
@@ -87,10 +87,10 @@ export async function add(ctx) {
 
   // ---- departure boards, above and below
   const platformNames = ['1', '3', '4', '6', '7', '8', '9', '10', '2 Ovest', '1 Est', '16', '18'];
-  const board = departures(platformNames), boardAV = departures(['16', '17', '18', '19']);
+  const board = departures(platformNames), boardAV = departures(['16', '17', '18', '19']), boardPlat = platformBoards();
   const boards = (list, texture, parent, under) => {
     const S = new Bake(T);
-    for (const [u, y, d, along, w, hang] of list) { const h = w / 2, o = { uv: [0, 0, 1, 1], glow: true };
+    for (const [u, y, d, along, w, hang, row] of list) { const h = w / (row === undefined ? 2 : 4), o = { uv: row === undefined ? [0, 0, 1, 1] : [0, .75 - row * .25, 1, 1 - row * .25], glow: true };
       if (along === 'u') { S.quad('b', [u - w / 2, y, d - .08], [u + w / 2, y, d - .08], [u + w / 2, y + h, d - .08], [u - w / 2, y + h, d - .08], '#fff', o); S.quad('b', [u + w / 2, y, d + .08], [u - w / 2, y, d + .08], [u - w / 2, y + h, d + .08], [u + w / 2, y + h, d + .08], '#fff', o); }
       else { S.quad('b', [u - .08, y, d + w / 2], [u - .08, y, d - w / 2], [u - .08, y + h, d - w / 2], [u - .08, y + h, d + w / 2], '#fff', o); S.quad('b', [u + .08, y, d - w / 2], [u + .08, y, d + w / 2], [u + .08, y + h, d + w / 2], [u + .08, y + h, d - w / 2], '#fff', o); }
       S.rod('rod', [u, y + h, d], [u, hang ?? y + h + .45, d], .05, '#44484d');
@@ -101,7 +101,7 @@ export async function add(ctx) {
   boards(BOARDS.map(b => [b.u, 2.9, b.p.c, 'd', 2.4]), board, up, false);
   boards([[-12, U + 1.9, 36, 'u', 1.6], [-97, U + 1.9, 36, 'u', 1.6]], board, zones.under, true);
   boards([[-80, H_ + 2.7, 128, 'u', 4.4], [-30, H_ + 2.7, 140, 'd', 4.4], [-115, H_ + 2.7, 135, 'd', 4.4]], boardAV, zones.hall, true);
-  { const l = []; for (let u = P.AV.u0 + 44; u < P.AV.u1 - 10; u += 40) for (const c of [124, 138.5]) l.push([u, A + 2.9, c, 'd', 2, A + P.AV.h]); boards(l, boardAV, zones.av, true); }
+  { const l = []; for (let u = P.AV.u0 + 44; u < P.AV.u1 - 10; u += 40) for (const c of [124, 138.5]) l.push([u, A + 2.9, c, 'd', 2.4, A + P.AV.h, (c > 131 ? 2 : 0) + (u > -80 ? 1 : 0)]); boards(l, boardPlat, zones.av, true); }
 
   // ---- the hole in the paving: a stencil over each stairwell, then the depth behind it is cleared
   const maskMat = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, stencilWrite: true, stencilRef: 5, stencilFunc: THREE.AlwaysStencilFunc, stencilZPass: THREE.ReplaceStencilOp, side: THREE.DoubleSide });
@@ -306,7 +306,7 @@ export async function add(ctx) {
     for (let i = 0; i < moving.length; i++) moving[i][0].visible = moving[i][1].visible;
     up.visible = Math.hypot(Math.max(-430 - lu, 0, lu - 450), Math.max(-30 - ld, 0, ld - 100)) < 900;
     const night = ctx.uniforms.uNight.value; if (night !== lit) { lit = night; lamps.get('plain')?.color.setScalar(.6 + .4 * night); lamps.get('speck')?.color.setScalar(1 - .68 * night); }
-    const m = Math.floor((((ctx.time % 24) + 24) % 24) * 60); board.paint(m); boardAV.paint(m);
+    const m = Math.floor((((ctx.time % 24) + 24) % 24) * 60); board.paint(m); boardAV.paint(m); boardPlat.paint(m);
     crowd.update(c.x, c.z, y, under);
     waiting(dt, c.x, c.z, !deep && walking);
     busy.update(dt, inside ? { u, d, y } : null, under || near);
