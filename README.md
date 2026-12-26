@@ -139,6 +139,8 @@ node test/run.mjs
 
 Serve Node 22 o più recente, Python 3 e Google Chrome (altro percorso: variabile `CHROME`); niente pacchetti da installare. Avvia un server suo su una porta libera, carica il gioco in Chrome senza finestra e controlla: caricamento, layer presenti, console senza errori né avvisi e le funzioni principali (camminare, calci, mezzi, mappa, armi). Stampa `ok` / `NO` per ogni voce ed esce con 1 se qualcosa non va. Con `URL=http://127.0.0.1:8017/ node test/run.mjs` usa un server già acceso. `test/chrome.mjs` è il piccolo pilota di Chrome, riusabile per prove mirate (`open`, `evaluate`, `until`).
 
+Per la locomozione e le pose dei personaggi, `node test/gait.mjs` controlla periodicità, appoggio e soluzione della presa. Con il gioco già in stage, `INTERACTIONS=1 URL=http://127.0.0.1:8150/ node test/people-motion.mjs /tmp/people-after` registra benchmark a densità elevata, screenshot, video e prove mirate (anche seduta, presa di props e ragdoll da investimento). I risultati vengono salvati nella cartella indicata.
+
 ### 4. Rigenerare i dati (solo se servono nuovi dati OSM o del terreno)
 
 I dati già pronti sono in `data/`. Per ricostruirli servono i file grezzi:
