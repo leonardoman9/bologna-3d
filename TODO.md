@@ -7,6 +7,14 @@ Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/b
 - [~] N e ruota delle radio (fatto, da provare): anche a piedi e sui mezzi aperti; niente barra in alto per la radio (resta per la musica); auricolari al personaggio anche con la radio.
 - [~] Titolo e artista in onda in basso a destra, per le radio che li pubblicano (Neu Radio, Città Fujiko; San Luchino non li lascia leggere al browser).
 
+## Radio: un solo riquadro (richiesta del 26/12)
+
+- [~] Titolo in onda e «N» in un riquadro solo, che in guida sta sopra velocità, barra dei danni e avvisi; notifiche e pulsanti touch salgono di conseguenza. File: `lib/{on-air,car-radio,notify,driving}.js`. Da provare su telefono.
+
+## Menu: risoluzione nativa (richiesta del 26/12, sostituisce la PR #81)
+
+- [~] Nativa (predefinita con ogni qualità) più 2160p, 1440p, 1080p, 720p quando sono più piccole, coi pixel veri sotto; si aggiornano col ridimensionamento; «Nitida veloce» a parte; 80/65/50% salvati passano alla misura più vicina. File: `layers/controls.js`, `style.css`, `test/run.mjs`. Fps prima e dopo non misurati (misure interrotte su richiesta).
+
 ## Prestazioni: 45–60 fps (richiesta del 26/12, MacBook Air 13" M4 16 GB)
 
 - [ ] Profiling in finestra vera (fps, 1% low, CPU per layer, GPU per passaggio, draw call, memoria, GC), ottimizzazioni misurate una per commit a parità di qualità e popolazione, risoluzione dinamica graduale (senza cambiare le impostazioni del menu), tabella prima/dopo per scenario. Ramo `grafica-rendering`, PR #77. Non pubblicare su main.

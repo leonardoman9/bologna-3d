@@ -38,7 +38,8 @@
     "In corsa la Magnum si tiene con una mano di traverso sul petto, come il bazooka",
     "Dalla Magnum, sparando senza mirare, i colpi si disperdono un po' (di più se corri); in mira vanno dove punta il mirino",
     "Ricarica della Magnum: i sei bossoli cadono dal tamburo, il caricatore rapido entra dritto e il tamburo si richiude",
-    "Braccia e mani della Magnum con pelle e manica del giocatore, luce propria e dita posate attorno al manico"
+    "Braccia e mani della Magnum con pelle e manica del giocatore, luce propria e dita posate attorno al manico",
+    "Nel menu la risoluzione ha nomi standard (Nativa, 1440p, 1080p, 720p) con i pixel veri sotto, e «Nitida veloce» è a parte"
   ],
   "fixes": [
     "La radio delle auto si sente arrivare dall’auto (da destra o da sinistra) e si perde prima allontanandosi",
@@ -65,6 +66,8 @@
     "La Magnum colpisce anche animali e occupanti dei veicoli e segnala con un clic il tamburo vuoto.",
     "Bazooka in corsa: la mano destra ora impugna davvero l'impugnatura",
     "Si può sparare ai guidatori anche dal finestrino laterale",
-    "In mira la pistola resta al centro e il mirino coincide col pallino"
+    "In mira la pistola resta al centro e il mirino coincide col pallino",
+    "La risoluzione di partenza è quella nativa dello schermo con qualunque qualità grafica",
+    "Il riquadro della radio non copre più la velocità e la barra dei danni dell’auto, ed è uno solo con stazione, tasto N e brano in onda"
   ]
 }
