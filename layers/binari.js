@@ -117,12 +117,6 @@ export async function add(ctx) {
   const mask = new THREE.Group(); up.add(mask);
   for (const m of M.meshes(() => maskMat)) { m.renderOrder = 812.4; mask.add(m); }
   { const I = new Bake(T); for (const S of [P.FROM_HALL, P.OVEST_STAIR]) { const f = footprint(S); I.floor('m', f[0], f[1], f[2], f[3], .03, '#000'); } for (const m of I.meshes(() => maskMat)) { fixed(m); m.renderOrder = 812.4; mask.add(m); } }
-  // the halls of Piazzale Ovest and of the entrance as seen from the foot of their stairs: only from below (the layer the eye has there), never
-  // in the hall itself, where it would stand as a wall in front of the doors
-  { const I = new Bake(T), S = P.OVEST_STAIR;
-    I.quad('b', [S.a0, 4.2, S.b0 - 1], [S.a1 + 2, 4.2, S.b0 - 1], [S.a1 + 2, 4.2, S.b1 + 1], [S.a0, 4.2, S.b1 + 1], '#e9e0cb'); I.wallD('b', S.a1 + 2, S.b0 - 1, S.b1 + 1, 0, 4.2, '#e6dcc6');
-    { const F = P.FROM_HALL; I.quad('b', [F.a1 + 1.5, 0, F.b0 - .6], [F.a1 + 1.5, 0, F.b1 + .6], [F.a1 + 1.5, 4.6, F.b1 + .6], [F.a1 + 1.5, 4.6, F.b0 - .6], '#cfae74'); }
-    for (const m of I.meshes(() => basic({ side: THREE.DoubleSide }))) { fixed(m); m.renderOrder = 814; m.layers.set(UNDER); zones.under.add(m); } }
   const reset = portalDepthReset(scene); reset.material.stencilRef = 5; reset.renderOrder = 813; reset.visible = false;
   ctx.shadowsDirty = true;
   // the benches are loose (lib/indoor.js): they no longer stop the walker as fixed blocks
@@ -313,7 +307,8 @@ export async function add(ctx) {
     const ramp = !!P.driveAt(lu, ld, 70)?.s[5] || !!P.driveAt(...local(pl.x, pl.z), 3)?.s[5];
     // in an open trench there is still the sky and the city overhead: they are drawn first, the trench over them
     // (and on a flight of stairs out in the open: looking up one sees the roofs and the city, not a blank lid)
-    const open = deep && !!mouth && !mouth.indoor && (y > -6 || !!mouth.street);      // (the flight up to via de' Carracci is one straight run: from its foot too)
+    // (inside a building too: the hall one climbs to is the real one)
+    const open = deep && !!mouth && (y > -6 || !!mouth.street);
     // with the city drawn too and the eye below the lid of the opening, what is underground goes over everything except
     // what is seen through the openings: otherwise other stairs and passages show across the platforms
     const through = open || under && !deep && !!mouth && c.y < lid;
