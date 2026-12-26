@@ -111,6 +111,12 @@ In tutti: mappa (`lib/visitabili.js`), `TODO.md`, changelog, prova di distruzion
 
 **7f, fatto in `stazione-esterni`:** cabine A (u -385, d 36…64) e B (u 350, d 32…58) da Commons; B-café e KIKA sotto la pensilina ovest; palazzi ferroviari ridipinti e insegne; tolta la casa sopra la sala AV (OSM 447911005, level -2). Restano parcheggi, fascia di via de' Carracci, Piazzale Est dentro.
 
+**7d e 7e, fatti in `stazione-av`** (`lib/station-av-fit.js`): sala, banchine AV, sottopassaggi e Kiss&Ride arredati. **V** (foto Commons
+«Binari Bologna Centrale AV», «L06 606 Bf Bologna C», «Riparazione scale mobili - stazione Bologna»): pareti di granito,
+cartelli gialli e blu, numeri di binario, tabelloni con orologio, lampade sotto le velette, targhe «Vietato attraversare».
+**S:** posizione di macchinette, cestini, negozi (solo Chef Express è in OSM), lounge, obliteratrici, casse. Restano: servizi,
+travi inclinate e vani vetrati alti sopra i binari, lounge entrabili con poltrone, misura degli fps.
+
 ## 6 bis. Passaggio piazza XX Settembre – viale Pietramellara (richiesto dall'utente)
 
 **Nel gioco è un passaggio qualsiasi: nessun nome, nessuna insegna che lo nomini, nessuna voce con un nome sulla mappa.**

@@ -65,7 +65,9 @@
     "Stazione Centrale: gli ascensori funzionano, li chiami con E, entri e scegli il piano (atrio, binari, sottopassaggi, via de’ Carracci, Kiss&Ride, Alta Velocità)",
     "Stazione Centrale: le esplosioni portano via i parapetti di vetro fra le scale mobili",
     "Stazione: dietro il piazzale il passaggio verso piazza XX Settembre è ora come quello vero, con il pavimento a onde colorate, le scale e i ballatoi d’acciaio",
-    "Piazzale della stazione: lampioni alti, cartelli, biglietterie automatiche, defibrillatore, idrante, telecamere e biciclette sul cordolo"
+    "Piazzale della stazione: lampioni alti, cartelli, biglietterie automatiche, defibrillatore, idrante, telecamere e biciclette sul cordolo",
+    "Stazione sotterranea: negozi, biglietterie automatiche, obliteratrici, distributori, cestini e code di viaggiatori nella sala Alta Velocità, sui binari e nei sottopassaggi",
+    "Sotto la stazione: cartelli gialli e blu, numeri dei binari, tabelloni con orologio sulle banchine AV, granito alle pareti"
   ],
   "fixes": [
     "La radio delle auto si sente arrivare dall’auto (da destra o da sinistra) e si perde prima allontanandosi",
@@ -121,6 +123,7 @@
     "Stazione: sulle banchine basse nessuno resta più sospeso a mezz’aria, e non ci sono più tabelloni delle partenze doppi",
     "Stazione: scendendo a piedi le rampe del Kiss&Ride il terreno non copre più la trincea",
     "Piazzale della stazione: l’ala ovest ha il muro liscio sopra la pensilina, le lampade e le insegne dei negozi",
-    "Stazione: tolto il palazzone finto sorto sopra una sala sotterranea dell'Alta Velocità"
+    "Stazione: tolto il palazzone finto sorto sopra una sala sotterranea dell'Alta Velocità",
+    "La scala dell’atrio della stazione ora è di marmo fino in fondo"
   ]
 }
