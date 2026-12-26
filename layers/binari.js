@@ -313,7 +313,7 @@ export async function add(ctx) {
     const ramp = !!P.driveAt(lu, ld, 70)?.s[5] || !!P.driveAt(...local(pl.x, pl.z), 3)?.s[5];
     // in an open trench there is still the sky and the city overhead: they are drawn first, the trench over them
     // (and on a flight of stairs out in the open: looking up one sees the roofs and the city, not a blank lid)
-    const open = deep && y > -6 && !!mouth && !mouth.indoor;
+    const open = deep && !!mouth && !mouth.indoor && (y > -6 || !!mouth.street);      // (the flight up to via de' Carracci is one straight run: from its foot too)
     // with the city drawn too and the eye below the lid of the opening, what is underground goes over everything except
     // what is seen through the openings: otherwise other stairs and passages show across the platforms
     const through = open || under && !deep && !!mouth && c.y < lid;
