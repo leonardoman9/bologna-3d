@@ -159,7 +159,7 @@ export async function add(ctx) {
   const busy = stationCrowd(ctx, base), ranks = taxiRank(ctx, busy); ctx.taxiRank = ranks;
 
   // ---- walking below
-  let ey = 0, was = 1, u = 0, d = 0, y = 0, inside = false, far = camera.far, layers = camera.layers.mask, background = scene.background, sky = new THREE.Color(), bob = 0;
+  let fall = null, ey = 0, was = 1, u = 0, d = 0, y = 0, inside = false, far = camera.far, layers = camera.layers.mask, background = scene.background, sky = new THREE.Color(), bob = 0;
   let below = false;
   const surface = () => { if (!below) return; below = false; camera.layers.mask = layers; scene.background = background; if (camera.far !== far) { camera.far = far; camera.updateProjectionMatrix(); } };
   const near = [], body = { x: 0, z: 0, yaw: 0, hw: .28, hl: .28 }, hit = { d: 0, nx: 0, nz: 0, x: 0, z: 0 };
@@ -178,13 +178,14 @@ export async function add(ctx) {
       // back in the open at the head of a stair
       for (const S of mouths) { const along = S.axis === 'u' ? u : d, across = S.axis === 'u' ? d : u; if (across > S.b0 && across < S.b1 && Math.abs(y - S.y1) < .15 && (along - S.a1) * Math.sign(S.a1 - S.a0) > .5 && (along - S.a1) * Math.sign(S.a1 - S.a0) < 2) return leave(); }
       const [x, z] = at(u, d); pl.speed = Math.hypot(x - pl.x, z - pl.z) / (dt || 1); pl.x = x; pl.z = z; pl.yaw = input.yaw; pl.floor = y; pl.lift = 0;
-      ey = Math.abs(y - ey) > 2 ? y : ey + (y - ey) * Math.min(1, dt * 12);      // the step off a platform is eased
+      if (fall !== null) { fall += 12.5 * dt; ey = Math.max(y, ey - fall * dt); if (ey === y) fall = null; }      // jumped in over an edge
+      else ey = Math.abs(y - ey) > 2 ? y : ey + (y - ey) * Math.min(1, dt * 12);      // the step off a platform is eased
       camera.position.set(x, base - H(x, z) + ey + EYE + Math.sin(bob) * .025, z); camera.rotation.set(input.pitch, input.yaw, 0, 'YXZ');
     },
   };
   function enter(a, b, c) {
     if (ctx.driver || ctx.mode !== 'walk') return false;
-    [u, d] = P.settle(a, b, c); y = c; inside = true; ctx.driver = driver; return true;
+    [u, d] = P.settle(a, b, c); y = c; fall = null; inside = true; ctx.driver = driver; return true;
   }
   function leave() {
     if (!inside) return;
@@ -220,6 +221,13 @@ export async function add(ctx) {
       const [a, b] = local(pl.x, pl.z), q = P.driveAt(a, b, -.5);
       if (q && q.s[5] && q.t > .004 && q.t < .09) { const hx = -Math.sin(pl.yaw) * .8, hz = -Math.cos(pl.yaw) * .8, n = P.driveAt(...local(pl.x + hx, pl.z + hz));
         if (n && n.t > q.t) { was = q.t; enter(a, b, P.rampY(q)); } }
+    }
+    // over an opening anywhere but at its head (jumped over the parapet or the deep end): there is no floor there, one falls in
+    if (!inside && walking && !ctx.driver && pl.lift < .05) {
+      const [a, b] = local(pl.x, pl.z), from = (geo.floor?.(pl.x, pl.z) || 0) + H(pl.x, pl.z) - base;
+      const S = mouths.find(S => { const f = footprint(S); return a > f[0] + .1 && a < f[1] - .1 && b > f[2] + .1 && b < f[3] - .1 && from - stairY(S, S.axis === 'u' ? a : b) > .8; });
+      const q = !S && P.driveAt(a, b, -.4), to = S ? stairY(S, S.axis === 'u' ? a : b) : q && q.s[5] && from - P.rampY(q) > .8 ? P.rampY(q) : null;
+      if (to !== null && enter(a, b, to)) { ey = from; fall = 0; if (q) was = q.t; }
     }
     cars.update(); ranks.update(dt); show(); showModels();
     const [lu, ld] = local(c.x, c.z), ride = !['walk', 'seat'].includes(ctx.driver?.kind) && ctx.traffic?.driving.v?.deep && !ctx.traffic.driving.v.cinema, under = inside && walking || !!ride;
