@@ -61,7 +61,7 @@ function solids(geo) {
   for (const u of [R.u0 + .67, R.u1 - .67]) wall(u, R.d0 + 2.3, u, R.d1 - 4.2);
   // closed parts
   const shop = ROOMS.find(r => r.id === 'edicola');
-  block(WINGS.west[0], R.u0, WINGS.d, DEPTH); block(R.u1, -.02, WINGS.d, DEPTH); block(WINGS.east[0] + .02, shop.u0, WINGS.d, DEPTH); block(shop.u1, WINGS.east[1], WINGS.d, DEPTH);
+  block(WINGS.west[0], R.u0, WINGS.d, DEPTH); block(R.u1, -.02, WINGS.d, 11.9); block(R.u1, -1.7, 11.9, 14.2); block(R.u1, -.02, 14.2, DEPTH); block(WINGS.east[0] + .02, shop.u0, WINGS.d, DEPTH); block(shop.u1, WINGS.east[1], WINGS.d, DEPTH);
   for (const [u0, u1] of PAVILIONS) block(u0, u1, ROOMS.find(r => r.u0 === u0).d1, PAV.d1);
   // the open rooms: outer and inner face of each wall, broken at the doors
   for (const S of ROOMS) {

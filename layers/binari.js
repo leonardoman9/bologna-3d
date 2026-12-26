@@ -20,7 +20,7 @@ import { carveProps, indoorProps } from '../lib/indoor.js';
 import * as P from '../lib/binari-plan.js';
 import { stationDamage } from '../lib/binari-damage.js';
 import { drive } from '../lib/binari-drive.js';
-import { movingSteps, escalatorTime } from '../lib/station-escalators.js';
+import { movingSteps, balustrades, showRails, escalatorTime } from '../lib/station-escalators.js';
 import { stationLifts } from '../lib/station-lifts.js';
 import { boxes } from '../lib/driving.js';
 
@@ -67,14 +67,14 @@ export async function add(ctx) {
   const signMat = basic({ map: signs.tex, toneMapped: false }), made = new Map();
   const inMat = (key, map) => { if (key === 'signs') return signMat; let m = made.get(key); if (!m) { made.set(key, m = bakedRoom(basic({ map, side: THREE.DoubleSide }), 1.2, .38, 1.15)); if (key === 'glass') m.userData.decal = true; } return m; };
   // what can be knocked off, level by level; carved once everything is drawn
-  const moving = [], loose = new Map(), more = (g, list) => (loose.get(g) || loose.set(g, []).get(g)).push(...list);
+  const moving = [], rails = [], loose = new Map(), more = (g, list) => (loose.get(g) || loose.set(g, []).get(g)).push(...list);
   for (const [name, maker] of [['under', underpasses], ['kiss', kissAndRide], ['hall', hall], ['av', altaVelocita]]) {
     const g = frame(scene, 'binari-' + name); zones[name] = g;
     const made = maker(T, signs); if (name === 'kiss') cars.meshes(made);
     more(g, made.loose);
     for (const m of made.meshes(inMat)) { fixed(m); m.renderOrder = 814; m.layers.enable(UNDER); g.add(m); }
     g.visible = false;
-    if (made.belts) { const steps = frame(scene, 'binari-steps-' + name); steps.add(movingSteps(made.belts, base)); steps.visible = false; moving.push([steps, g]); }
+    if (made.belts) { const steps = frame(scene, 'binari-steps-' + name); const b = balustrades(made.belts, base, inMat('glass', T.glass[0])); rails.push(...b.pieces); steps.add(movingSteps(made.belts, base), b.mesh); steps.visible = false; moving.push([steps, g]); }
     await pause();
   }
   // ---- the platforms
@@ -241,9 +241,10 @@ export async function add(ctx) {
   // The ray looks one step further on: the walkable floor ends a little before a wall does)
   const damage = stationDamage(ctx, base, Object.values(zones));
   ctx.underground = (x, y, z, px, py, pz) => { const Y = y + H(x, z) - base, face = px !== undefined && damage.ray(px, py - base, pz, 2 * x - px, 2 * Y - py + base, 2 * z - pz); if (face) return face; const [a, b] = local(x, z); return P.airAt(a, b, Y) === null ? { kind: 'room' } : null; };
-  // a blow takes the balustrades of the escalators with it (they stay down until one is far)
-  ctx.stationBlast = (x, y, z, n, aim, loose) => { const [a, b] = local(x, z); P.breakRails(a, b, y, 1.3); return damage.blast(x, y, z, n, aim, loose); };
-  (ctx.menders ||= []).push(far => { if (P.RAILS.some(R => R.off) && far(...at((P.RAILS.find(R => R.off).lo), 120))) for (const R of P.RAILS) R.off = false; });
+  // a blow takes the pieces of the escalators' balustrades with it, glass and handrail; they are put back once one is far
+  const smash = (x, y, z) => { const [a, b] = local(x, z), n = P.breakRails(a, b, y, 1.3); if (n) { damage.rubble(x, y, z, y - .8, 0, 0, 3 + n); ctx.audio?.play?.('glass', 1, { x, z }); ctx.shadowsDirty = true; } return n; };
+  ctx.stationBlast = (x, y, z, n, aim, loose) => { smash(x, y, z); return damage.blast(x, y, z, n, aim, loose); };
+  (ctx.menders ||= []).push(far => { const R = P.RAILS.find(R => R.off); if (R && far(...(R.S.axis === 'u' ? at(R.lo, R.b) : at(R.b, R.lo)))) for (const R of P.RAILS) R.off = false; });
   let lit = -1, shown = false;
   // vehicles and their riders are seen below the street too, and drawn after the hole in the paving is opened
   const show = () => { const f = ctx.traffic?.fleet; if (shown || !f) return; shown = true; for (const m of [...f.m.flat(), f.sh, f.beam, f.glow]) { m.layers.enable(UNDER); m.renderOrder = Math.max(m.renderOrder, 815); } ctx.riders?.group.traverse(o => { o.layers.enable(UNDER); if (o.isMesh) o.renderOrder = 815; }); };
@@ -270,9 +271,9 @@ export async function add(ctx) {
     }
     cars.update(); ranks.update(dt); show(); showModels();
     escalatorTime.value = (escalatorTime.value + dt) % 3600;
-    lifts.update(dt);
+    lifts.update(dt); showRails(rails);
     // driven down a flight, a vehicle goes through the balustrades and takes them away
-    { const v = ctx.traffic?.driving.v; if (v?.stair && Math.hypot(v.vx || 0, v.vz || 0) > 1) { const [a, b] = local(v.x, v.z); if (P.breakRails(a, b, v.uy + .6, (v.hw || .5))) damage.blast(v.x, v.uy + .8, v.z); } }
+    { const v = ctx.traffic?.driving.v; if (v?.stair && Math.hypot(v.vx || 0, v.vz || 0) > 1) { const [a, b] = local(v.x, v.z); smash(v.x, v.uy + .6, v.z); } }
     const [lu, ld] = local(c.x, c.z), ride = !['walk', 'seat'].includes(ctx.driver?.kind) && ctx.traffic?.driving.v?.deep && !ctx.traffic.driving.v.cinema, under = inside && walking || !!ride;
     if (ride) y = geo.vfloor(ctx.traffic.driving.v, pl.x, pl.z) + H(pl.x, pl.z) - base;
     // eye below the street: the city cannot be seen, draw only the station

@@ -47,7 +47,7 @@ const base = `http://127.0.0.1:${state.port}/`, url = base + (zone ? `?zona=${zo
 const tabs = await (await fetch(`http://127.0.0.1:${debug}/json/list`)).json();
 const page = tabs.find(t => t.type === 'page')?.id;
 let g = await talk(sock, { page });
-await g.send('Page.setWebLifecycleState', { state: 'active' });
+await g.send('Page.setWebLifecycleState', { state: 'active' }); await g.send('Page.bringToFront'); await g.send('Emulation.setFocusEmulationEnabled', { enabled: true });
 const { stamp } = await (await fetch(base + '__dev')).json();
 const loaded = await g.evaluate(`location.href === ${JSON.stringify(url)} && window.__vivo === ${stamp} && !!window.bologna?.farReady`).catch(() => false);
 if (!loaded || reload) {
