@@ -37,6 +37,8 @@ All'inizio di **ogni** sessione, prima di modificare qualsiasi cosa, leggi in qu
 
 **Novità e correzioni sono sempre separate (obbligatorio).** Ogni riga va sotto `--feature` (cosa che prima non c’era) oppure `--fix` (cosa che c’era già e non andava). Vale per `CHANGELOG-next.json` (`{"features": [], "fixes": []}`), per `CHANGELOG.json` dalla 0.1.0 in poi, per il menu del gioco e per le release; lo strumento e il controllo rifiutano una lista unica.
 
+**Le novità si scrivono dalla più grossa alla più piccola (obbligatorio).** In `features` viene prima ciò che per chi gioca pesa di più (un luogo o un sistema nuovo), poi il resto a scendere, fino ai dettagli. `--next` aggiunge in fondo: dopo averlo usato si sposta la riga al suo posto in `CHANGELOG-next.json`, e prima di `--release` si ricontrolla l’ordine di tutta la lista.
+
 **1. Ogni lavoro → PR verso `develop`.** Si parte da `develop` in un branch proprio e si aggiungono le righe del changelog (in italiano, per chi gioca):
 
 ```sh
