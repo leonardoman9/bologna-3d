@@ -1,5 +1,5 @@
 // Real blades on the lawns round the walker (the flat painted ground stays under them and beyond them). Lawns are the green
-// polygons of data/land.json and of the detailed tiles; paths, streets, paved squares and buildings are kept clear. The clumps
+// polygons of data/land.json; paths, streets, paved areas, water, courts and buildings are kept clear. The clumps
 // stand at fixed places worked out chunk by chunk, so they never move about, and they shrink into the ground towards the edge
 // of the circle instead of popping. Two instanced draw calls (fuller clumps close by), and a third for the dead leaves round the trees. Not drawn from the air, on touch screens or at low quality.
 import * as THREE from 'three';
@@ -33,8 +33,10 @@ function litter() {      // a handful of dead leaves lying flat, each a creased 
 
 export async function add(ctx) {
   const { scene, camera, geo } = ctx; if (ctx.touch) return;
-  const land = (await ctx.json('land').catch(() => [])).filter(l => !l.w && l.k === 3);
-  const box = r => { let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (const p of r) { if (p[0] < a) a = p[0]; if (p[0] > c) c = p[0]; if (p[1] < b) b = p[1]; if (p[1] > d) d = p[1]; } return [a, b, c, d]; };
+  const all = await ctx.json('land').catch(() => []), land = all.filter(l => !l.w && l.k === 3);
+  // what is painted over the lawns and grows nothing: ponds and streams, bare ground, sports courts
+  const wet = all.filter(l => l.k === 9 || l.k === 11 || l.k === 12), blocked = wet.map(l => l.w ? { line: l.p, half: l.w / 2 + .2, B: box(l.p) } : { p: l.p, B: box(l.p[0]) });
+  function box(r) { let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (const p of r) { if (p[0] < a) a = p[0]; if (p[0] > c) c = p[0]; if (p[1] < b) b = p[1]; if (p[1] > d) d = p[1]; } return [a, b, c, d]; }
   const lawns = new Map(), CELL = 128;      // 128 m cells of lawn polygons
   for (const l of land) { const B = box(l.p[0]), o = { p: l.p, B }; for (let i = Math.floor(B[0] / CELL); i <= Math.floor(B[2] / CELL); i++) for (let j = Math.floor(B[1] / CELL); j <= Math.floor(B[3] / CELL); j++) { const k = i + ',' + j; (lawns.get(k) || lawns.set(k, []).get(k)).push(o); } }
   const within = (x, z, rings) => { let odd = false; for (const r of rings) for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const a = r[i], c = r[j]; if ((a[1] > z) !== (c[1] > z) && x < (c[0] - a[0]) * (z - a[1]) / (c[1] - a[1]) + a[0]) odd = !odd; } return odd; };
@@ -42,12 +44,12 @@ export async function add(ctx) {
   // what lies over the lawns of one 500 m tile: path and street segments, paved squares, lawns of the detailed map
   const extra = new Map();
   function tileExtra(t) {
-    let e = extra.get(t); if (e) return e; e = { seg: new Map(), paved: [], green: [] }; extra.set(t, e);
+    let e = extra.get(t); if (e) return e; e = { seg: new Map(), paved: [] }; extra.set(t, e);
     for (const s of t.s || []) { if (s.br) continue; const half = (Math.min(s.w || (FOOT.has(s.k) ? 2.4 : 6), 16)) / 2 + .12;
       for (let i = 1; i < s.p.length; i++) { const a = s.p[i - 1], c = s.p[i], q = [a[0], a[1], c[0], c[1], half];
         for (let u = Math.floor((Math.min(a[0], c[0]) - half) / CHUNK); u <= Math.floor((Math.max(a[0], c[0]) + half) / CHUNK); u++) for (let v = Math.floor((Math.min(a[1], c[1]) - half) / CHUNK); v <= Math.floor((Math.max(a[1], c[1]) + half) / CHUNK); v++) { const k = u * 65536 + v; (e.seg.get(k) || e.seg.set(k, []).get(k)).push(q); } } }
     e.trees = new Map(); for (let i = 0; t.t && i < t.t.length; i += 2) { const k = Math.floor(t.t[i] / CHUNK) * 65536 + Math.floor(t.t[i + 1] / CHUNK); (e.trees.get(k) || e.trees.set(k, []).get(k)).push([t.t[i], t.t[i + 1]]); }
-    for (const a of t.a || []) { const o = { p: a.p, B: box(a.p[0]) }; if (a.k === 'square' || a.k === 'pedestrian') e.paved.push(o); else if (a.k === 3 || a.k === 'grass') e.green.push(o); }
+    for (const a of t.a || []) { e.paved.push({ p: a.p, B: box(a.p[0]) }); }      // every area of the detailed map is paving
     return e;
   }
   const chunks = new Map();      // key -> Float32Array [x, z, size, turn, tone] × n; size < 0: dead leaves
@@ -62,14 +64,15 @@ export async function add(ctx) {
     const x0 = u * CHUNK, z0 = v * CHUNK, mx = x0 + CHUNK / 2, mz = z0 + CHUNK / 2, out = [];
     const tiles = []; for (const t of ctx.tiles.subs.values()) { const s = t.s?.[0]?.p?.[0] || t.a?.[0]?.p?.[0]?.[0]; if (s && Math.abs(s[0] - mx) < 900 && Math.abs(s[1] - mz) < 900) tiles.push(tileExtra(t)); }
     const near = q => q.B[0] <= x0 + CHUNK && q.B[2] >= x0 && q.B[1] <= z0 + CHUNK && q.B[3] >= z0;
-    const green = [...(lawns.get(Math.floor(mx / CELL) + ',' + Math.floor(mz / CELL)) || []).filter(near), ...tiles.flatMap(e => e.green.filter(near))];
+    const green = (lawns.get(Math.floor(mx / CELL) + ',' + Math.floor(mz / CELL)) || []).filter(near);
     fallen(u, v, tiles, out);
     if (!green.length) return new Float32Array(out);
-    const paved = tiles.flatMap(e => e.paved.filter(near)), segs = tiles.flatMap(e => e.seg.get(u * 65536 + v) || []);
+    const paved = [...tiles.flatMap(e => e.paved.filter(near)), ...blocked.filter(q => !q.line && near(q))], streams = blocked.filter(q => q.line && q.B[0] <= x0 + CHUNK + q.half && q.B[2] >= x0 - q.half && q.B[1] <= z0 + CHUNK + q.half && q.B[3] >= z0 - q.half), segs = tiles.flatMap(e => e.seg.get(u * 65536 + v) || []);
     for (let i = 0; i < CHUNK / STEP; i++) for (let j = 0; j < CHUNK / STEP; j++) {
       const x = x0 + (i + h(x0 + i, z0 + j, 1)) * STEP, z = z0 + (j + h(x0 + i, z0 + j, 2)) * STEP;
       if (x >= x0 + CHUNK || z >= z0 + CHUNK || !green.some(g => within(x, z, g.p)) || paved.some(g => within(x, z, g.p)) || geo.inBuilding(x, z)) continue;
       let clear = true; for (const q of segs) { const dx = q[2] - q[0], dz = q[3] - q[1], k = Math.max(0, Math.min(1, ((x - q[0]) * dx + (z - q[1]) * dz) / (dx * dx + dz * dz || 1))), ex = x - q[0] - dx * k, ez = z - q[1] - dz * k; if (ex * ex + ez * ez < q[4] * q[4]) { clear = false; break; } }
+      for (const q of streams) for (let k = 1; clear && k < q.line.length; k++) { const a = q.line[k - 1], b = q.line[k], dx = b[0] - a[0], dz = b[1] - a[1], f = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz || 1))); if (Math.hypot(x - a[0] - dx * f, z - a[1] - dz * f) < q.half) clear = false; }
       if (!clear) continue;
       // taller and fuller in patches, mown short here and there
       const patch = Math.sin(x * .37 + Math.sin(z * .23) * 2) * Math.sin(z * .31 + x * .11), size = .11 + .08 * Math.max(0, patch) + .08 * h(x, z, 3) * h(x, z, 4);

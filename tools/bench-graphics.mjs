@@ -10,7 +10,7 @@ import { open } from '../test/chrome.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const out = process.argv[2] || '/tmp/bo-bench', mode = process.argv[3] || 'alta';
-const VIEWS = { maggiore: [10, 40, 0], moline: [325, -494, -2.11], auto: [-300, -250, 0], verdi: [590, -262, -1.072], disastro: [590, -262, -1.072] }, HOURS = [11, 22];
+const VIEWS = { maggiore: [10, 40, 0], moline: [325, -494, -2.11], auto: [-300, -250, 0], verdi: [590, -262, -1.072], disastro: [590, -262, -1.072], prato: [759, 1294, .83], canale: [-665, -490, .79], nettuno: [-22, -46, .71] }, HOURS = [11, 22];
 mkdirSync(out, { recursive: true });
 const port = await new Promise(r => { const s = createServer().listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => r(p)); }); });
 const server = spawn('python3', ['tools/serve.py'], { cwd: root, env: { ...process.env, PORT: port }, stdio: 'ignore' }); process.on('exit', () => server.kill());
@@ -20,7 +20,7 @@ const g = await open(`http://127.0.0.1:${port}/?debug`,      // ?debug: shader e
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 try {
   await g.until('window.bologna && bologna.farReady');
-  for (const [name, [x, z, yaw]] of Object.entries(VIEWS)) for (const h of HOURS) {
+  for (const [name, [x, z, yaw]] of Object.entries(VIEWS).filter(([n]) => !process.env.ONLY || process.env.ONLY.split(",").includes(n))) for (const h of HOURS) {
     await g.evaluate(`(()=>{ const b = bologna; b.frozen = false; b.setFine?.(${mode === 'elevata'}); b.renderer.setPixelRatio(2); dispatchEvent(new Event('resize')); b.setTime(${h}); b.placePlayer(${x}, ${z}, ${yaw}); })()`);
     await sleep(9000);
     if (name === 'auto') { await g.evaluate(`(()=>{ const b = bologna, P = b.player, v = [...b.traffic.cars].sort((a, c) => Math.hypot(a.x - P.x, a.z - P.z) - Math.hypot(c.x - P.x, c.z - P.z))[0];
