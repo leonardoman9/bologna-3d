@@ -25,7 +25,8 @@
     "Vasi e fioriere con foglie, steli, fiori a cinque petali e terriccio; cespugli e siepi fatti di foglie vere",
     "Con la pioggia le gocce disegnano cerchi sul canale e nella vasca del Nettuno",
     "Canali e laghetti hanno una sponda, e l’acqua fa onde e schiuma attorno a chi ci cammina o guida dentro",
-    "Sul computer il gioco parte in qualità Elevata con Bologna Cinematic acceso"
+    "Sul computer il gioco parte in qualità Elevata con Bologna Cinematic acceso",
+    "Nel menu si può scegliere la risoluzione (Predefinita, 100%, 80%, 65%, 50%)"
   ],
   "fixes": [
     "La radio delle auto si sente arrivare dall’auto (da destra o da sinistra) e si perde prima allontanandosi",
@@ -36,6 +37,7 @@
     "Ciò che si rompe resta rotto quando la zona si ricarica, e torna a posto solo lontano e fuori vista",
     "Aggiunte le prove automatiche del gioco (per chi lo sviluppa): node test/run.mjs",
     "Qualità Elevata più leggera in movimento",
-    "Le impostazioni grafiche non cambiano più da sole: restano quelle scelte nel menu, anche se il gioco rallenta"
+    "Le impostazioni grafiche non cambiano più da sole: restano quelle scelte nel menu, anche se il gioco rallenta",
+    "Bologna Cinematic ha due pulsanti On e Off: si capisce se è acceso o spento"
   ]
 }

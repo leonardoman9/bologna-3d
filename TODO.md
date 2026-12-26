@@ -2,6 +2,10 @@
 
 Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/bologna-3d`), quelle `[~]` sono in stage e vanno testate/pubblicate.
 
+## Prestazioni: 45–60 fps (richiesta del 26/12, MacBook Air 13" M4 16 GB)
+
+- [ ] Profiling in finestra vera (fps, 1% low, CPU per layer, GPU per passaggio, draw call, memoria, GC), ottimizzazioni misurate una per commit a parità di qualità e popolazione, risoluzione dinamica graduale (senza cambiare le impostazioni del menu), tabella prima/dopo per scenario. Ramo `grafica-rendering`, PR #77. Non pubblicare su main.
+
 ## Notte del 26/12 (ramo notte-26-12)
 
 `[x]` sotto = pubblicato fino alla 0.2.0; `[~]` = fatto ma non ancora pubblicato.

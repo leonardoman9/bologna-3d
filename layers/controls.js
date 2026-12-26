@@ -59,7 +59,8 @@ export async function add(ctx) {
       <label class="menu-field"><span>Ora del giorno <output id="menu-hour"></output></span><input id="menu-time" type="range" min="5.5" max="23" step="0.05" aria-label="Ora del giorno"></label>
       <div class="menu-field"><span>Suono</span><button id="menu-sound" aria-pressed="true">On</button></div>
       <div class="menu-field"><span>Qualità grafica</span><div id="menu-quality" role="group" aria-label="Qualità grafica"><button data-q="3">Elevata</button><button data-q="2">Alta</button><button data-q="1">Media</button><button data-q="0">Bassa</button></div></div>
-      <div class="menu-field"><span title="Colore da film, con qualità Elevata">Bologna Cinematic</span><button id="menu-cinema" aria-pressed="true">On</button></div>
+      <div class="menu-field"><span title="Colore da film, con qualità Elevata">Bologna Cinematic</span><div id="menu-cinema" role="group" aria-label="Bologna Cinematic"><button data-c="1">On</button><button data-c="0">Off</button></div></div>
+      <div class="menu-field"><span title="Quanti punti dello schermo vengono disegnati: meno è più veloce, più sfocato">Risoluzione</span><div id="menu-res" role="group" aria-label="Risoluzione"><button data-r="0">Predefinita</button><button data-r="100">100%</button><button data-r="80">80%</button><button data-r="65">65%</button><button data-r="50">50%</button></div></div>
       <div class="menu-field"><span>Densità di veicoli e persone</span><div id="menu-density" role="group" aria-label="Densità di veicoli e persone"><button data-d="0">Bassa</button><button data-d="1">Media</button><button data-d="2">Alta</button><button data-d="3">Elevata</button></div></div>
       <div class="menu-field"><span>Mappa</span><div id="menu-modes" role="group" aria-label="Mappa"><button data-m="fly">Apri la mappa (M)</button></div></div>
       <h3>Vai a</h3>
@@ -463,10 +464,17 @@ export async function add(ctx) {
     const h = Math.floor(t + 1e-6), m = Math.floor((t - h) * 60 / 5 + 1e-6) * 5; $menu('#menu-hour').textContent = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
   }
   $menu('#menu-time').addEventListener('input', e => { ctx.setTime(+e.target.value); syncTime(); });
+  // resolution: percent of the screen's own pixels, 0 = whatever the quality level asks for («Elevata» draws a little coarser and shades each pixel better)
+  let res = 0; try { res = +localStorage.getItem('bologna-res') || 0; } catch {}
+  function sharpen(q) {
+    renderer.setPixelRatio(res ? devicePixelRatio * res / 100 : Math.min(devicePixelRatio, q === 3 && !touch ? 1.6 : q >= 2 ? (touch ? 1.5 : 2) : q === 1 ? 1.25 : 1)); dispatchEvent(new Event('resize'));
+  }
+  function setRes(r) { res = r; try { localStorage.setItem('bologna-res', String(r)); } catch {} sharpen(ctx.fine ? 3 : ctx.quality); }
   function setQuality(q, quiet) {      // 3, «Elevata», is quality 2 plus reflections: layers index their tables with 0-2
-    ctx.setFine?.(q === 3); ctx.quality = Math.min(q, 2); renderer.setPixelRatio(Math.min(devicePixelRatio, q === 3 && !touch ? 1.6 : q >= 2 ? (touch ? 1.5 : 2) : q === 1 ? 1.25 : 1));      // «Elevata» draws a little coarser and shades each pixel better dispatchEvent(new Event('resize'));
+    ctx.setFine?.(q === 3); ctx.quality = Math.min(q, 2); sharpen(q);
     if (!quiet) { try { localStorage.setItem('bologna-quality', String(q)); } catch {} }
   }
+  if (res) sharpen(ctx.quality);
   { let q = null; try { const v = localStorage.getItem('bologna-quality'); if (v !== null && v !== '') q = Math.max(0, Math.min(3, Math.round(+v))); } catch {}
     if (q === null && !touch) q = 3;      // nothing chosen yet: «Elevata» (with «Bologna Cinematic»), not on phones
     if (q !== null && q !== ctx.quality) setQuality(q, true); }      // (3 is never equal: switched on again)
@@ -482,7 +490,8 @@ export async function add(ctx) {
     if (!a) sound.hidden = true; else { sound.hidden = false; const on = a.getAttribute('aria-pressed') !== 'false'; sound.setAttribute('aria-pressed', String(on)); sound.textContent = on ? 'On' : 'Off'; }
     menu.querySelectorAll('#menu-modes [data-m]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.m === ctx.mode)));
     menu.querySelectorAll('#menu-quality [data-q]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.q === (ctx.fine ? 3 : ctx.quality))));
-    { const c = $menu('#menu-cinema'), on = !!(ctx.fine && ctx.cinematic); c.setAttribute('aria-pressed', String(on)); c.textContent = on ? 'On' : 'Off'; }
+    { const on = !!(ctx.fine && ctx.cinematic); menu.querySelectorAll('#menu-cinema [data-c]').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.c === '1') === on))); }
+    menu.querySelectorAll('#menu-res [data-r]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.r === res)));
     menu.querySelectorAll('#menu-density [data-d]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.d === ctx.density)));
   }
   // The changelog (CHANGELOG.json, written at every push: tools/changelog.mjs); its first entry is the version being played
@@ -548,7 +557,8 @@ export async function add(ctx) {
     else if (b.id === 'menu-log-btn') { $menu('#menu-main').hidden = true; $menu('#menu-log').hidden = false; b.setAttribute('aria-expanded', 'true'); showLog(); $menu('#menu-log-back').focus({ preventScroll: true }); }
     else if (b.id === 'menu-log-back') { $menu('#menu-log').hidden = true; $menu('#menu-main').hidden = false; $menu('#menu-log-btn').setAttribute('aria-expanded', 'false'); $menu('#menu-log-btn').focus({ preventScroll: true }); }
     else if (b.id === 'menu-credits-back') { $menu('#menu-credits').hidden = true; $menu('#menu-main').hidden = false; $menu('#menu-credits-btn').setAttribute('aria-expanded', 'false'); $menu('#menu-credits-btn').focus({ preventScroll: true }); }
-    else if (b.id === 'menu-cinema') { if (!ctx.fine) { setQuality(3); ctx.setCinematic?.(true); } else ctx.setCinematic?.(!ctx.cinematic); syncMenu(); }      // switching it on also switches «Elevata» on
+    else if (b.dataset.c !== undefined) { const on = b.dataset.c === '1'; if (on && !ctx.fine) setQuality(3); ctx.setCinematic?.(on); syncMenu(); }      // switching it on also switches «Elevata» on
+    else if (b.dataset.r !== undefined) { setRes(+b.dataset.r); syncMenu(); }
     else if (b.id === 'menu-sound') { document.getElementById('audio-toggle')?.click(); syncMenu(); }
     else if (b.dataset.q !== undefined) { setQuality(+b.dataset.q); syncMenu(); }
     else if (b.dataset.d !== undefined) { setDensity(+b.dataset.d); syncMenu(); }
