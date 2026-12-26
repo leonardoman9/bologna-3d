@@ -60,7 +60,7 @@ export async function add(ctx) {
   const cars = drive(ctx, base, mouths); for (const [x, d] of cars.columns) P.block(x, d, .8, .8, K);
   // the map's blocks give way to the trenches of the ramps too
   unbuild(geo, (x, z) => { const [u, d] = local(x, z), q = P.driveAt(u, d, 7); return !!q && q.s[5]; });
-  const T = textures(), signs = new Signs(3072), zones = {};
+  const T = textures(), signs = new Signs(4096), zones = {};
   const pause = () => new Promise(r => setTimeout(r, 0));
   const fixed = mesh => { const g = mesh.geometry; g.setAttribute('aGround', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count).fill(4096 + base), 1)); mesh.frustumCulled = false; return mesh; };
   const basic = o => new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, ...o });
@@ -136,6 +136,11 @@ export async function add(ctx) {
   for (const [p0, p1] of P.AV.platforms) for (let u = -190; u < 80; u += 5.5) if (R() < .55) { const far = R() < .5, d = far ? p1 - 1.7 - R() * .5 : p0 + 1.7 + R() * .5, x = u + R() * 3; if (canStand(x, d, A, .4)) { person(x, d, A, R() - .5, far ? 1 : -1); if (R() < .3 && canStand(x + .8, d, A)) person(x + .8, d, A, -1, (far ? .4 : -.4)); } }
   for (const [u, d] of P.HALL_BENCHES) { if (R() < .7) person(u - .8, d, H_, 0, 1, true); if (R() < .7) person(u + .7, d - .6, H_, 0, -1, true); }
   for (const [u, d, w, t] of P.HALL_COUNTERS) for (let i = 0; i < 2; i++) person(u - 1 + i * 2.1, d - t / 2 - .7 - R() * .4, H_, 0, 1);
+  // who serves, behind the counters and the shops; queues at the machines and the counters
+  for (const [u, d, w] of P.HALL_COUNTERS) { person(u - w / 4, d + .2, H_, 0, -1); if (w > 5) person(u + w / 4, d + .2, H_, 0, -1); }
+  for (const [a, b] of P.HALL_SHOPS) { person((a + b) / 2 - .9, 115.3, H_, 0, 1); person((a + b) / 2 + 1.2, 117.7, H_, 0, -1); if (R() < .7) person((a + b) / 2 + 1.1, 118.6, H_, 0, -1); }
+  for (const u of [-48, -45.2, -42.4, -39]) for (let i = 0; i < 3; i++) if (R() < .75 - i * .2) person(u + R() * .2 - .1, 154 - i * .85, H_, 0, 1);
+  for (let i = 1; i < 4; i++) person(-13 + R() * .2, 148.5 - .7 - i * .85, H_, 0, 1);
   for (const [u, d] of [[-100, 130], [-55, 141], [-30, 127], [-126, 148], [-5, 145]]) { person(u, d, H_, 1, .2); person(u + .9, d + .1, H_, -1, -.2); }
   for (let u = -46; u <= -38; u += 2) if (R() < .8) person(u, HALLD1 - 2.1, H_, 0, 1);
   for (let u = -168; u < 24; u += 7.4) if ((u > -96 || u < -128) && R() < .22) person(u + R(), 123.7, K, R() - .5, 1);      // waiting by the lane
