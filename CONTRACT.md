@@ -81,7 +81,7 @@ layers/carry.js (`ctx.carry`: `holding`, `target`, `pace`, `noRun`, `jump`, `key
 A person is still drawn as `OUTFITS[p.outfit]` moved by the 15 bones of `lib/people-shader.js`, from the same row of numbers. Avatars are extra `OUTFITS` entries with `av`, `J` (their own shoulder and hip half-widths), `tex` and `geo` (`lib/people-avatars.js`): use `o.J || JOINTS[o.sex]`. New animations are written as poses or joint points, as before, never for a particular model. To add or re-bake avatars: `tools/bake-people.py` (Blender), then `cwebp -q 80 -alpha_q 90 -exact` on each atlas.
 
 ## Weapons and craters
-- A weapon is one module plus one entry in `ARMOURY` (`layers/weapons.js`): `{ id, name, ammo, owned(), create(ctx) → { ready, fire(), update(dt, up) } }` (see `lib/weapon-bazooka.js`). `ctx.weapons`: `current`, `armed`, `drawn`, `fire()`, `select(id)`, `cycle(step)`.
+- A weapon is one module plus one entry in `ARMOURY` (`layers/weapons.js`): `{ id, name, ammo, owned(), create(ctx) → { ready, fire(), update(dt, up) } }` (see `lib/weapon-bazooka.js`). `ctx.weapons`: `current`, `armed`, `drawn`, `fire()`, `reload()`, `select(id)`, `cycle(step)`. The Magnum has six rounds and an infinite reserve; switching weapons or occupying the hands cancels a reload.
 - `ctx.craters.make(x, z, radius)` digs the street (`lib/craters.js`); it refuses protected places, buildings, interiors, bridges and raised paving. A material that draws ground must go through `ctx.craters.holes(material)` or it covers the holes.
 - `ctx.fire.blast(x, z, { own, source, power, height })` and `ctx.fire.scar(...)` for the soot on a wall that does not open.
 

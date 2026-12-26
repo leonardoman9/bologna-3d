@@ -2,6 +2,8 @@
 
 ## Modelli 3D
 
+- **Braccia animate della Magnum** — «FPS pistol animations» di [Cransh](https://sketchfab.com/3d-models/fps-pistol-animations-0d7a343dcb6f401197a73c91aee93f6d), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); materiali sostituiti (colori di pelle e manica del giocatore, ombra fissa nelle pieghe), spalle tagliate, arma originale nascosta, dita ripiegate a mano attorno al manico della Magnum e braccio sinistro mosso con una cinematica inversa a due ossa. Copia sorgente da [ZERO_FRAME](https://github.com/xssl9/ZERO_FRAME/tree/main/assets/weapons/pistol).
+
 - **Piccioni** — `models/pigeon.glb`:
   **"Pigeon" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0**
   - Sorgente: https://vinish.dev/free-3d-models/birds#pigeon
@@ -105,3 +107,10 @@ Texture fotografiche di [ambientCG](https://ambientcg.com) (Lennart Demes), lice
 | gravel | [Ground054](https://ambientcg.com/view?id=Ground054) |
 | patches | [PaintedPlaster006](https://ambientcg.com/view?id=PaintedPlaster006) |
 | wood | [Wood051](https://ambientcg.com/view?id=Wood051) |
+
+- Revolver cocking: [egomassive](https://freesound.org/people/egomassive/sounds/536805/), CC0 1.0, based on Dredile's CC0 recording; MP3 preview.
+
+- Magnum shots: [Jon285](https://freesound.org/people/Jon285/sounds/49512/), CC0 1.0; six individual shots cut from the MP3 preview with short fades.
+
+- Magnum: “GameReady: Colt Python Revolver” by [HYQQM](https://sketchfab.com/3d-models/gameready-colt-python-revolver-3def6e3980e64dfa832f298004ce1b94), CC BY 4.0; adapted by [SuperactiveGames](https://superactivegames.com/legal/lisanslar), materials replaced at runtime.
+
