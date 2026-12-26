@@ -2,6 +2,10 @@
 
 Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/bologna-3d`), quelle `[~]` sono in stage e vanno testate/pubblicate.
 
+## Via Pescherie Vecchie e il Quadrilatero (richiesta del 26/12, ramo via-pescherie-vecchie)
+
+- [~] **Piano** in `piani/via-pescherie-vecchie.md` (skill `decora-via`): scritto, **da approvare**; nessun codice toccato. Poi lavoro a blocchi (facciate e portici, mercato e banche, Mercato di Mezzo, locali visitabili, gente e luce di sera).
+
 ## Radio del telefono (richiesta del 26/12)
 
 - [~] N e ruota delle radio (fatto, da provare): anche a piedi e sui mezzi aperti; niente barra in alto per la radio (resta per la musica); auricolari al personaggio anche con la radio.
