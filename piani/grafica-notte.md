@@ -84,15 +84,15 @@ Fatto:
 - **Alberi**: radici, rami che si biforcano, corteccia a solchi (a chiazze sui platani), muschio al piede, luce tra le foglie, foglie cadute attorno. Specie, collisioni e abbattimento come prima.
 - **Vasi, fioriere, cespugli, siepi**: foglie, steli, fiori a cinque petali, terriccio.
 - **Fontana del Nettuno** (`layers/fountain.js`): vasca con onde, riflessi, fondo con caustiche; getti dalle Nereidi, dai delfini e dai mascheroni, con schizzi.
-- **Canali e laghetti**: corrente, increspature, riflesso di cielo e case, sole; cerchi con la pioggia.
+- **Canali e laghetti**: corrente, increspature, riflesso di cielo e case, sole; cerchi con la pioggia; onde e schiuma attorno a chi ci cammina o guida dentro; sponda in terra nei parchi, cordolo in pietra in città (sotto i marciapiedi quasi non si vede).
 
 Misure (M4, Chrome senza finestra, DPR 2): sul prato, sul canale e al Nettuno le differenze prima/dopo stanno dentro il rumore (±3 ms; un primo giro sul prato dava +9 ms, non confermato da due ripetizioni). L'erba, quando si ridistribuisce (ogni 2,5 m), costa 1,7 ms di CPU in media, 5,7 la prima volta: un poco sopra il budget di 1,5 ms in quel fotogramma.
 
 Non fatto:
 
 - Edera e rampicanti: non so su quali muri ci siano davvero, non li ho inventati.
-- Rifrazione vera, sponde bagnate, schiuma contro gli ostacoli nei canali: i canali sono poligoni piatti senza sponde.
-- Reazione dell'acqua a oggetti e persone che ci cadono dentro (i canali si attraversano ancora a piedi).
+- Rifrazione vera e schiuma contro gli ostacoli: i canali sono poligoni piatti senza fondo né muri.
+- Spruzzi per oggetti e passanti che cadono in acqua (le onde seguono solo il giocatore; i canali si attraversano ancora a piedi).
 - Bevande, sangue, pozzanghere: esistevano già (bicchieri con livello e schiuma, sangue fluido, pozze con anelli) e non li ho toccati.
 - Il canale delle Moline / via Piella nel modello è coperto dagli edifici: non ho toccato la mappa.
 
