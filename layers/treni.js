@@ -3,12 +3,13 @@
 // coach with its doors open, to walk and sit in. Brand names are garbled on purpose.
 import { sitting as seating } from '../lib/sit.js';
 import * as THREE from 'three';
-import { LIVERY, Shape, car, openCoach } from '../lib/trains.js';
+import { LIVERY, car, openCoach } from '../lib/trains.js';
 import { at, ROT } from '../lib/station-plan.js';
 import { LEVEL, block, floorArea, PIT_HOLES, AV } from '../lib/binari-plan.js';
 import { figures } from '../lib/binari-people.js';
 import { registerVisitable } from '../lib/visitabili.js';
 import { decks } from '../lib/train-deck.js';
+import { railNet } from '../lib/rail-net.js';
 import { trainBodies, shutCar } from '../lib/train-body.js';
 
 const UNDER = 2, FLOOR = .36, AVF = LEVEL.av + .05, AVDROP = AVF - (LEVEL.pit + .28);
@@ -123,12 +124,8 @@ export async function add(ctx) {
       const [x, z] = at(c.u - (c.u > t.u + t.len / 2 ? 1 : -1) * 2, t.d + p * W); m.position.set(x, (c.av ? AVF : FLOOR) + 2.62, z); m.rotation.y = ROT; if (c.av) { m.layers.enable(UNDER); m.renderOrder = 814; } (c.av ? deep : root).add(m);
     }
   }
-  // ---- track under the surface trains: ballast, sleepers, two rails
-  { const S = new Shape(), tracks = new Map(); for (const t of TRAINS) if (!t.av) tracks.set(t.d, [t.u - 14, t.u > 200 ? t.u + t.len + 4 : Math.min(196, t.u + t.len + 14)]);
-    for (const [d, [a, b]] of tracks) { const n = Math.ceil((b - a) / 6); for (let i = 0; i < n; i++) { const p = a + (b - a) * i / n, q = a + (b - a) * (i + 1) / n;
-          S.quad([p, .012, -d + 1.5], [q, .012, -d + 1.5], [q, .012, -d - 1.5], [p, .012, -d - 1.5], '#6d655c'); for (const s of [-.75, .75]) S.box(p, q, .012, .1, -d + s - .04, -d + s + .04, '#8a7a6c'); }
-        for (let p = a; p < b; p += 1.3) S.quad([p, .02, -d + 1.25], [p + .24, .02, -d + 1.25], [p + .24, .02, -d - 1.25], [p, .02, -d - 1.25], '#98938a'); }
-    const g = S.geometry(0); g.rotateY(ROT); const [x, z] = at(0, 0); g.translate(x, 0, z); const m = new THREE.Mesh(g, paint); m.receiveShadow = true; root.add(m); }
+  // ---- the tracks, all of them, on their real course (those underground are built by lib/binari-under.js)
+  const rails = await railNet(ctx, root, paint);
   ctx.shadowsDirty = true;
 
   // ---- sitting down (lib/sit.js): every empty seat of the open coaches
@@ -146,6 +143,7 @@ export async function add(ctx) {
     root.visible = !belowNow; deep.visible = belowNow;
     crowd.update(p.x, p.z, H(p.x, p.z), !belowNow); crowdAv.update(p.x, p.z, st?.y ?? AVF, belowNow);
     if ((tick += dt) < .25) return; tick = 0;
+    rails.update(p);
     const near = [60, 110, 170, 230][ctx.quality] ?? 170;
     for (const e of kinds.values()) e.k = 0;
     for (const c of cars) {
@@ -157,7 +155,7 @@ export async function add(ctx) {
     for (const e of kinds.values()) for (const m of e.meshes) { m.count = e.k; m.visible = e.k > 0; m.instanceMatrix.needsUpdate = true; }
     const night = uniforms.uNight.value; glass.color.setScalar(1 + night * 5);
   };
-  ctx.trains = { list: TRAINS, cars, opens, seats, vehicles: bodies.vehicles, get aboard() { return aboard.inside; }, get sitting() { return !!ctx.sit?.current?.seat.train; } };
+  ctx.trains = { rails: rails.stats, list: TRAINS, cars, opens, seats, vehicles: bodies.vehicles, get aboard() { return aboard.inside; }, get sitting() { return !!ctx.sit?.current?.seat.train; } };
   // the underground camera sees only its own layer, so it must be asked every frame
   return update;
 }

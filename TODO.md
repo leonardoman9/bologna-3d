@@ -9,7 +9,7 @@ Piano approvato in `piani/stazione-centrale.md`: blocchi pubblicabili, ognuno co
 - [~] 0. Rilievo (gioco e OpenStreetMap fatti; foto e Street View blocco per blocco).
 - [~] 1. Kiss&Ride: uscita delle auto su via Serlio, rami dall'asse Nord-Sud, rampa di via de' Carracci solo per taxi (`lib/binari-{plan,drive,under}.js`, `layers/binari.js`, `lib/roadgraph.js`). Guidato in Chrome headless da via Svampa e dall'asse Nord-Sud fino a via Serlio.
 - [~] 2. Taxi vivi in fila, sotto e nel piazzale (`lib/taxi-rank.js`, `lib/station-crowd.js`): tassista a bordo, il primo carica un passante e parte, gli altri avanzano; taxi ridipinti di bianco.
-- [ ] 3. Tutti i binari sul tracciato vero.
+- [~] 3. Tutti i binari sul tracciato vero, con scambi, pali e filo (`tools/build-rail.mjs`, `data/rail.json`, `lib/rail-net.js`).
 - [ ] 4. Treno campione (Rokk), da approvare prima degli altri.
 - [ ] 5. Tutti i treni rifatti, che arrivano e partono, percorribili.
 - [ ] 6. Piazza delle Medaglie d'Oro e facciata.
