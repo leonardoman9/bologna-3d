@@ -168,6 +168,7 @@ export async function add(ctx) {
     if (mv.leg && name !== 'highkick') ctx.carry?.boot?.(yaw, power);      // what lies about is sent flying
     const person = ctx.people.punch(yaw, pitch, name); ctx.blowBonus = ctx.blowPower = 1; fight.state.struck = person;
     if (person) { rebound((power - 1) * 1.2); return fight.connect(mv.daze * power, side); }
+    if (ctx.stationKick?.(yaw, mv.leg)) { fight.connect(mv.daze * power, side); return rebound((power - 1) * 2); }
     let hit = punchSurface(ctx, yaw, at); if (!hit && name === 'lowkick') hit = punchSurface(ctx, yaw, Math.min(pitch, -.3));
     ctx.punched = hit; if (!hit) return;
     fight.connect(mv.daze * power, side); rebound((power - 1) * 2.8);
@@ -175,6 +176,7 @@ export async function add(ctx) {
     if (mv.leg) ctx.audio?.play?.(mv.sound, .5, { x: hit.x, z: hit.z });
     for (let i = 0; i < times; i++) ctx.colonne?.punch?.(hit);        // masonry gives way to enough blows
     glazing.punch(hit);                                               // and glass to one
+    ctx.stationStrike?.(hit, mv.leg ? times * 2 : times);             // the station underground too
     if (hit.vehicle) for (let i = 0; i < times; i++) fists.punch({ ...hit.vehicle, x: hit.x, y: hit.y, z: hit.z, shove: name === 'teep' || power > 2 });
     if (hit.bike && hit.bike.state === 0) ctx.props?.knock?.(hit.bike, -Math.sin(yaw) * 1.3 * power, -Math.cos(yaw) * 1.3 * power, 0, .6);      // over it goes
   }
@@ -241,10 +243,11 @@ export async function add(ctx) {
     drop.probes++;
     let hit = null;
     if (ctx.people?.punch?.(drop.yaw, -.1, 'highkick')) drop.hit = true;      // pigeons, and the figures other layers own
+    else if (ctx.stationKick?.(drop.yaw, true)) drop.hit = true;
     else if ((hit = punchSurface(ctx, drop.yaw, -.35)) && hit.t < 1.45) {
       drop.hit = true; ctx.punched = hit; punchSound(ctx, hit); ctx.audio?.play?.('hitKick', 1, { x: hit.x, z: hit.z });
       for (let i = 0; i < Math.round(3 * power); i++) ctx.colonne?.punch?.(hit);
-      glazing.punch(hit);
+      glazing.punch(hit); ctx.stationStrike?.(hit, Math.round(4 * power));
       if (hit.vehicle) for (let i = 0; i < Math.round(2 * power); i++) fists.punch({ ...hit.vehicle, x: hit.x, y: hit.y, z: hit.z, shove: true });
       if (hit.bike && hit.bike.state === 0) ctx.props?.knock?.(hit.bike, drop.ux * 4, drop.uz * 4, 0, .6);
     }

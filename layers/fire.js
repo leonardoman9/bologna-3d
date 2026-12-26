@@ -148,7 +148,7 @@ export async function add(ctx) {
       ctx.signBlast?.(x, height, z, 6);
     }
     // a car going up below the street breaks what is round it (a rocket does it where it strikes: lib/weapon-bazooka.js)
-    if (deep && !own && source) ctx.stationBlast?.(x, (source.uy ?? -7.5) + 1, z, null, null, true);
+    if (deep && source) ctx.stationWreck?.(x, z, source);
     // vehicles: shoved, dented, and the close ones catch
     ctx.movers.near(x, z, RADIUS + 3, around);
     for (const m of around.slice()) {

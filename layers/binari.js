@@ -257,6 +257,20 @@ export async function add(ctx) {
   // a blow takes the pieces of the escalators' balustrades with it, glass and handrail; they are put back once one is far
   const smash = (x, y, z) => { const [a, b] = local(x, z), n = P.breakRails(a, b, y, 1.3); if (n) { damage.rubble(x, y, z, y - .8, 0, 0, 3 + n); ctx.audio?.play?.('glass', 1, { x, z }); ctx.shadowsDirty = true; } return n; };
   ctx.stationBlast = (x, y, z, n, aim, loose) => { smash(x, y, z); return damage.blast(x, y, z, n, aim, loose); };
+  // a car going up below the street (layers/fire.js)
+  ctx.stationWreck = (x, z, v) => { const Y = geo.vfloor(v, x, z) + H(x, z) - base + 1, [a, b] = local(x, z); if (P.breakRails(a, b, Y, 3.5)) ctx.shadowsDirty = true; return damage.wreck(x, Y, z); };
+  // Fists and feet of somebody walking down there. A balustrade just ahead goes at one blow, like any glass (true: the
+  // blow is spent); then what punchSurface met, walls and columns giving way after a few
+  ctx.stationKick = (yaw, leg) => {
+    if (!inside) return false; const hu = -Math.sin(yaw) * AXIS_U[0] - Math.cos(yaw) * AXIS_U[1], hd = -Math.sin(yaw) * AXIS_D[0] - Math.cos(yaw) * AXIS_D[1];
+    for (const r of [.35, .65, .95]) { const a = u + hu * r, b = d + hd * r, Y = y + (leg ? .7 : 1.15); if (P.breakRails(a, b, Y, .25)) { const [x, z] = at(a, b); damage.rubble(x, Y, z, y, 0, 0, 3); ctx.audio?.play?.('glass', 1, { x, z }); ctx.shadowsDirty = true; return true; } }
+    return false;
+  };
+  ctx.stationStrike = (hit, n) => {
+    if (!inside || hit.what !== 'mesh') return; const c = camera.position, Y = c.y + H(c.x, c.z) - base, hy = hit.y + H(hit.x, hit.z) - base;
+    const q = damage.ray(c.x, Y, c.z, hit.x + (hit.x - c.x) * .15, hy + (hy - Y) * .15, hit.z + (hit.z - c.z) * .15);
+    if (q && Math.abs(q.n.y) <= .6) damage.punch(q.x, q.yl, q.z, q.n.x, q.n.z, n);
+  };
   (ctx.menders ||= []).push(far => { const R = P.RAILS.find(R => R.off); if (R && far(...(R.S.axis === 'u' ? at(R.lo, R.b) : at(R.b, R.lo)))) for (const R of P.RAILS) R.off = false; });
   let lit = -1, shown = false;
   // vehicles and their riders are seen below the street too, and drawn after the hole in the paving is opened
