@@ -4,7 +4,7 @@ import { sitting } from '../lib/sit.js';
 import * as THREE from 'three';
 import { Kit, Ground, placeMaterial, groundMaterial, col, GLASS } from '../lib/places-kit.js';
 import { at, local, ROT, WIDTH as W, DEPTH, AXES, COLUMNS, PORCH, HALL, BACK_DOORS, WINGS, PAVILIONS, PAV, ROOM, PLATFORM, REPLACED, ROOMS, unbuild, HALL_STAIR, HOUSES, PALACE, rebuilt, OVEST, GALLERY, OVEST_EXT } from '../lib/station-plan.js';
-import { face as frame, central, wings, pavilions, house, court, palaceRoof, shelter } from '../lib/station-model.js';
+import { face as frame, central, wings, pavilions, house, court, palaceRoof, shelter, platformWalls, SHOPFRONTS, PLATFORM_LAMPS, POSTBOXES } from '../lib/station-model.js';
 import { hall, waitingRoom, shops, shopPosts } from '../lib/station-inside.js';
 import { figures } from '../lib/binari-people.js';
 import { stationProps } from '../lib/indoor-places.js';
@@ -138,6 +138,7 @@ export async function add(ctx) {
   };
   await make([central, wings, pavilions], outside, group);
   await make([K => shelter(K, PLATFORM)], outside, group, { fixed: false });
+  const walls = new THREE.Group(); group.add(walls); await make([platformWalls], outside, walls);
   await make([hall, waitingRoom, K => shops(K, ROOMS.filter(R => !R.kind))], inside, rooms, { shadow: false });
   const west = new THREE.Group(); scene.add(west); west.name = 'stazione';
   let east;
@@ -157,7 +158,7 @@ export async function add(ctx) {
   for (const [name, u, d, sub] of [['Caffè del Piazzale', -41.8, -50, 'Bologna Centrale'], ['Burger Kong', 80.6, -50, 'Piazza delle Medaglie d\'Oro'], ['Atrio Ovest · biglietteria', -82.5, -12, 'Bologna Centrale'], ['Stazione Ovest · atrio', -40, -26.9, 'Piazzale Ovest'], ['Piazzale Est · biglietteria', 272, -13, 'via Iacopo Barozzi'],
     ['Sala d\'attesa Ovest', -82.5, 15.5, 'Bologna Centrale'], ['Polizia Ferroviaria', -96.4, 1.7, 'Bologna Centrale'], ['Bagni e deposito bagagli', -68.6, 1.7, 'Bologna Centrale']]) { const [x, z] = at(u, d); registerVisitable(ctx, { name, x, z, yaw: -.18, sub }); }
   stationProps(ctx, rooms);      // benches and seats of the hall and the waiting room are loose
-  const triangles = [group, rooms].map(g => g.children.reduce((n, m) => n + m.geometry.index.count/3, 0));
+  const triangles = [group, rooms].map(g => g.children.reduce((n, m) => n + (m.geometry?.index.count || 0)/3, 0));
   // ---- painted pieces, in the frame of the facade: x = u, y, z = -d
   const front = new THREE.Vector2(...at(0, 0));
   // (`keep`: a place of memory, or carried by something else; every other panel can be knocked off)
@@ -237,7 +238,7 @@ export async function add(ctx) {
   const G = new Ground();
   for (let u = PLATFORM.u0; u < PLATFORM.u1; u += 10) {
     const e = Math.min(u + 10, PLATFORM.u1), q = (d0, d1, k, c) => G.poly([[at(u, d0), at(e, d0), at(e, d1), at(u, d1)]], k, c);
-    q(u < 90 && e > -52 ? DEPTH : 20, 26.3, 3, '#a7a39a'); q(26.3, 26.55, 3, '#d9b53c'); q(26.55, 27.1, 1, '#8d8980');
+    q(u < 90 && e > -52 ? DEPTH : 20, 26.3, 3, '#bebbb4'); q(26.3, 26.55, 3, '#d9b53c'); q(26.55, 27.1, 1, '#8d8980');
   }
   for (let u = GALLERY.u0; u < GALLERY.u1 - .1; u += 6.08) G.poly([[at(u, GALLERY.d0), at(u + 6.08, GALLERY.d0), at(u + 6.08, GALLERY.d1), at(u, GALLERY.d1)]], 1, '#aaa49a');
   for (let u = 0; u < W - 1; u += 6.4) G.poly([[at(u, -PORCH - .9), at(Math.min(W, u + 6.4), -PORCH - .9), at(Math.min(W, u + 6.4), 0), at(u, 0)]], 1, '#b7aa98');
@@ -245,6 +246,17 @@ export async function add(ctx) {
   // ---- everything that hangs or stands on the masonry comes off it; the rooms built apart at their own levels too
   breakable.panels(ctx, painted);
   breakable.facade(ctx, group, { base, H, hands, roof: PLATFORM.roof });
+  breakable.platformWalls(ctx, walls, PLATFORM_LAMPS, POSTBOXES);
+  // the shop windows in the arches of platform 1: one mesh, one picture
+  { const pos = [], nor = [], uv = [], idx = [], map = art.shopAtlas();
+    SHOPFRONTS.forEach(([u, d, y], i) => {
+      const n = pos.length / 3, k = (i * 5) % 12, x0 = (k % 4) / 4, y1 = 1 - Math.floor(k / 4) * 341 / 1024, [a, b] = at(u, d), [c, e] = at(u, d + 1), dn = d + .04;
+      for (const [du, h, s, t] of [[1.1, 0, 0, 0], [-1.1, 0, 1, 0], [-1.1, 3.1, 1, 1], [1.1, 3.1, 0, 1]]) { const [x, z] = at(u + du, dn); pos.push(x, y + h, z); nor.push(c - a, 0, e - b); uv.push(x0 + s / 4, y1 - (1 - t) * 341 / 1024); }
+      idx.push(n, n + 1, n + 2, n, n + 2, n + 3);
+    });
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
+    const shops = new THREE.Group(), mesh = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map, roughness: .5, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: .35 })); lift(mesh); shops.add(mesh); group.add(shops);
+    breakable.shopfronts(ctx, shops, SHOPFRONTS); }
   facadeFlags(ctx, group, base);
   breakable.inside(ctx, rooms);
   breakable.shops(ctx, west, ROOMS.filter(R => R.kind));
