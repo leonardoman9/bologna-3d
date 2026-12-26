@@ -100,5 +100,5 @@ Non verificato: telefono, Firefox/Zen, guida dentro i parchi. Controllati: Nettu
 
 Trovato per strada, non toccato: al laghetto dei Giardini un edificio generico e un albero stanno sull'acqua (dati della mappa).
 
-La prova «qualità Elevata» di `test/run.mjs` fallisce a volte a macchina carica, perché il gioco spegne da solo Elevata sopra i 26 ms di media.
+Il gioco non cambia più da solo le impostazioni grafiche (richiesta del 26/12): se rallenta, la qualità si abbassa a mano dal menu.
 

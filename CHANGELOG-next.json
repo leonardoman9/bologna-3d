@@ -36,6 +36,6 @@
     "Ciò che si rompe resta rotto quando la zona si ricarica, e torna a posto solo lontano e fuori vista",
     "Aggiunte le prove automatiche del gioco (per chi lo sviluppa): node test/run.mjs",
     "Qualità Elevata più leggera in movimento",
-    "Bologna Cinematic e la qualità Elevata non si spengono più da sole in silenzio: prima cala la risoluzione, e se non basta arriva una notifica"
+    "Le impostazioni grafiche non cambiano più da sole: restano quelle scelte nel menu, anche se il gioco rallenta"
   ]
 }
