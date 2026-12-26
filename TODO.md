@@ -21,7 +21,7 @@ Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/b
 
 ## Stazione: passata finale (26/12 notte, ramo `stazione-finale`)
 - [~] Rimasti dei blocchi: pugni e calci sulla struttura e sui parapetti, auto che esplodono sotto terra, anima delle colonne spezzate, pali sovrapposti nell’atrio, tabelloni PARTENZE/ARRIVI dai treni veri, notifiche sopra la barra del treno, scale di Carracci e interne che mostrano la sala vera, cielo nelle trincee, pedoni sopra le scale aperte, numeri dei binari AV in mezzo alle scale. File: `lib/{binari-damage,binari-drive,binari-under,notify,pits,station-est,station-furnish,train-drive}.js`, `layers/{binari,controls,fire,people}.js`.
-- [ ] Restano: unire `origin/develop`; fps sul Mac (`tools/perf.mjs`); suoni da ascoltare; percorsi a piedi e in auto da fare a mano; vetrine sotto la pensilina ovest non entrabili; lapidi della facciata da confrontare con foto; scale mobili AV a u -147…-262 e seconde di Carracci non fatte.
+- [ ] Restano: fps sul Mac (`tools/perf.mjs`); suoni da ascoltare; percorsi a piedi e in auto da fare a mano; vetrine sotto la pensilina ovest non entrabili; lapidi della facciata da confrontare con foto; scale mobili AV a u -147…-262 e seconde di Carracci non fatte.
 
 ## Principio del 26/12: tutto il mondo distruttibile con la stessa fisica (`AGENTS.md`)
 - [ ] Dopo la stazione: inventario di ciò che nel resto della città è ancora fisso (luoghi, locali, piazze, monumenti esclusi quelli della memoria) e passaggio ai sistemi comuni.

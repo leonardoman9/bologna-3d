@@ -128,7 +128,7 @@ unisce e si controlla. Nessuna prova chiesta al proprietario fino alla fine: col
 Passata finale fatta il 26/12 notte (ramo `stazione-finale`): chiusi distruzione con pugni, calci e auto, colonne vuote,
 balaustre, striscia di cielo verso via Serlio, pali sovrapposti, tabelloni inventati, cielo dalle scale, pedoni sopra le
 scale aperte. Restano:
-- unire `origin/develop` e `tools/perf.mjs` a Mac fermo (fps non misurati);
+- `tools/perf.mjs` a Mac fermo (fps non misurati);
 - suoni (treni, stazione) mai ascoltati con le orecchie;
 - percorsi controllati con schermate, allagamento della mappa e controlli di geometria, non camminati né guidati a mano;
 - vetrine sotto la pensilina ovest non entrabili; lapidi della facciata da confrontare con foto;
