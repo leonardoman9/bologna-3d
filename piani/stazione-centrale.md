@@ -128,4 +128,4 @@ unisce e si controlla. Nessuna prova chiesta al proprietario fino alla fine: col
 Pugni e calci non rompono la struttura sotterranea · le auto esplose sotto terra rompono un muro solo da vicinissimo ·
 interno delle colonne spezzate vuoto · striscia di cielo sopra la galleria verso via Serlio · scale sotterranee dell'atrio
 non in marmo sotto il livello del pavimento · vetrine sotto la pensilina ovest non entrabili · lapidi della facciata da
-confrontare · il test delle scale può fallire col Mac molto carico.
+confrontare · pugni e calci non rompono le balaustre delle scale mobili · decine di paletti di collisione sovrapposti nell'atrio verso u −6, d 12 · il test delle scale può fallire col Mac molto carico.
