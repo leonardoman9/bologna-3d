@@ -96,7 +96,7 @@ Non fatto:
 - Bevande, sangue, pozzanghere: esistevano già (bicchieri con livello e schiuma, sangue fluido, pozze con anelli) e non li ho toccati.
 - Il canale delle Moline / via Piella nel modello è coperto dagli edifici: non ho toccato la mappa.
 
-Non verificato: telefono, Firefox/Zen, neve sull'erba, guida dentro i parchi, Nettuno di notte.
+Non verificato: telefono, Firefox/Zen, guida dentro i parchi. Controllati: Nettuno di notte, e la neve (oltre un terzo di copertura l’erba in 3D sparisce, di colpo).
 
 Trovato per strada, non toccato: al laghetto dei Giardini un edificio generico e un albero stanno sull'acqua (dati della mappa).
 
