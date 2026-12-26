@@ -90,8 +90,37 @@ rampa. Obiettivo: ≤ 40 disegni in più nel piano visibile. Misure con `tools/p
 | 7d | Sala AV e banchine AV: travi, tabelloni con orologio, lounge, negozi, luci viola | `lib/binari-under.js`, `lib/binari-kit.js`, `lib/station-crowd.js` | medio |
 | 7e | Sottopassaggi e Kiss&Ride: pubblicità, macchinette, segnaletica per zone, casse | `lib/binari-under.js`, `lib/binari-drive.js` | piccolo |
 | 7f | Edifici fuori: cabine A e B, palazzine ferroviarie, parcheggi, fascia di via de' Carracci, Piazzale Est, galleria Ovest | nuovo `layers/stazione-plessi.js`, `lib/station-est.js`, `lib/station-ovest.js` | medio |
+| 7g | Passaggio piazza XX Settembre – viale Pietramellara (§6 bis) | nuovo `lib/passaggio-plan.js`, `layers/passaggio.js`, `main.js`, `lib/visitabili.js` | grande |
 
 In tutti: mappa (`lib/visitabili.js`), `TODO.md`, changelog, prova di distruzione per piano.
+
+## 6 bis. Passaggio piazza XX Settembre – viale Pietramellara (richiesto dall'utente)
+
+**Nel gioco è un passaggio qualsiasi: nessun nome, nessuna insegna che lo nomini, nessuna voce con un nome sulla mappa.**
+
+Quale: la corte-passaggio dentro l'isolato fra il viale e la piazza, `u` 80…100, `d` -103…-157 (OSM: area pedonale 1171562891,
+raccordo 1375338736; in OSM un nome ce l'ha, ma non va usato). Accanto, a `u` 105…115, corre un portico pedonale senza nome
+dal viale alla piazza (ways 1177654485, 1171562884): va tenuto percorribile. **S:** che sia questo il «passaggio» richiesto
+(è l'unico attraversamento trovato fra i due); confermare con l'utente.
+
+| | Vero | Nel gioco oggi |
+|---|---|---|
+| Misure | lungo circa 55 m, largo 13–20 (V OSM) | cortile di palazzi generici, circa 14 m libero |
+| Cielo | scoperto al centro, portico coperto ai lati sotto i ballatoi (V foto) | tutto scoperto, niente portici |
+| Pavimento | mattonelle colorate a fasce ondulate (rosso, ocra, grigio, blu, bianco) con cordoli; ai lati graniglia rossastra (V foto) | lastroni grigi |
+| Alzati | case gialle di cinque-sei piani con persiane marroni; ballatoi a doghe scure; scale esterne in ferro che salgono ai ballatoi (V foto) | due facciate arancio e un muro cieco |
+| Negozi | caffè, tigelle, ristorante, regalo, libreria, con dehors, tende rosse, ombrelloni bianchi, fioriere (V OSM e foto) | vetrine finte, un bar con ombrelloni verdi |
+| Imbocchi | dal viale e dalla piazza, sotto il portico (S per la forma esatta) | **dal viale è chiuso** (facciata con vetrina), dalla piazza resta un arco laterale stretto (V: prova di camminata) |
+
+Nomi dei locali: Ubik → «Ubikk» · La Bottega del Regalo → «La Botteghina del Regalo» · La casa della tigella → «La casa della
+tigellina» · Bologna Food Gallery → «Bologna Food Corner» · AB Bar → «AV Bar» · Bar Bianco → «Bar Bianchino».
+
+Da costruire: tagliare i palazzi generici ai due imbocchi (`ctx.sift`), pavimento a fasce (texture procedurale), portici e
+ballatoi, scale percorribili fino al primo ballatoio, locali con banco utilizzabile, dehors, gente; di sera luci calde.
+Si rompe tutto: tavoli, sedie, ombrelloni, fioriere (oggetti fisici), vetrine (schegge, poi si entra), tende e insegne
+(cadono); restano muri, pilastri, scale e ballatoi. Prestazioni: geometria fusa per materiale, arredi nel sistema di strada,
+carico solo da vicino. Rischi: z-fighting col suolo della città, navigazione dei pedoni (`data/navigation.json`).
+Serve: foto dell'utente dei due imbocchi.
 
 ## 7. Da controllare prima di costruire
 
