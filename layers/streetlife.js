@@ -40,7 +40,7 @@ const TINT = { chair: CLOTH, table: CLOTH, parasol: CLOTH, bike: BIKE, recycle: 
 const CELL = 20, cellKey = (x, z) => Math.floor(x/CELL)*8192 + Math.floor(z/CELL), hash = (x, z) => Math.abs(Math.sin(x*12.9898 + z*78.233)*43758.5453) % 1;
 export async function add(ctx) {
   const { scene, geo } = ctx, tracks = await getTracks(ctx), pd = propData(ctx), cells = new Map(), models = [], byType = {}, known = new Set(), jobs = [], down = [];
-  const mat = propMaterial(ctx.uniforms.uNight, atlas()), leafM = bushMaterial();
+  const wave = { value: 0 }, mat = propMaterial(ctx.uniforms.uNight, atlas(), wave), leafM = bushMaterial();
   // ---- models: the variants of one type share its limits
   const add1 = (type, key, g, m = mat) => { const [mass, hold, far, cap, ...posts] = T[type]; if (posts.length === 0 && type === 'statue') posts.push([0, 0, 1.25]); const q = ctx.quality, n = cap, mesh = new THREE.InstancedMesh(g, m, n), iv = new THREE.InstancedBufferAttribute(new Float32Array(n*4), 4); iv.setUsage(THREE.DynamicDrawUsage); g.setAttribute('iV', iv);
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); mesh.frustumCulled = false; mesh.count = 0; mesh.visible = false; mesh.castShadow = !/hedge/.test(type) || q === 2; mesh.receiveShadow = true; scene.add(mesh); g.computeBoundingBox(); const M = { type, key, mass, hold, far, cap: n, full: false, max: n, reach: far, posts, mesh, iv, box: g.boundingBox, list: [], n: 0, live: 0, r: Math.max(g.boundingBox.max.x, g.boundingBox.max.z, .1) }; models.push(M); (byType[type] ||= {})[key] = M; return M; };
@@ -236,7 +236,7 @@ export async function add(ctx) {
   const want = (x, z) => { for (let i = Math.floor((x-300)/SUB); i <= Math.floor((x+300)/SUB); i++) for (let j = Math.floor((z-300)/SUB); j <= Math.floor((z+300)/SUB); j++) { const k = i+','+j; if (!known.has(k)) { known.add(k); if (ctx.tiles.exists.has(pd.fileOf(k))) jobs.push(read(k)); } } };
   return (dt, now) => {
     const P = ctx.player, walk = ctx.mode === 'walk', x = walk ? P.x : ctx.focus.x, z = walk ? P.z : ctx.focus.z, high = !walk && ctx.camera.position.y > 260;
-    leafM.userData.time.value = now % 3600;
+    leafM.userData.time.value = wave.value = now % 3600;
     if ((tick += dt) > .25) { tick = 0; if (!high) want(x, z); }
     if (jobs.length) { const t0 = performance.now(); let n = jobs.length; while (n-- > 0 && performance.now()-t0 < 1.2) { const j = jobs.shift(), r = j.next(); if (!r.done) r.value ? jobs.push(j) : (jobs.unshift(j), n++); } }
     if (high) { if (fx !== 1e9) { fx = 1e9; for (const M of models) M.mesh.visible = false; } } else if (dirty && !jobs.length || Math.hypot(x-fx, z-fz) > 9) { dirty = false; fx = x; fz = z; refill(x, z); }
