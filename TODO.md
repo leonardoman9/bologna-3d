@@ -8,7 +8,7 @@ Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/b
 - [ ] Niente più cose «immortali»: bus, tram, personaggi fissi e scriptati reagiscono a pugni, calci, auto, razzi e crolli.
 - [ ] Calci (specie caricati): props, corpi a terra e tutto ciò che ha fisica volano via.
 - [ ] Dropkick influenzato dalla carica del colpo.
-- [ ] Fruscio di sintonia quando si cambia stazione in auto.
+- [~] Fruscio di sintonia quando si cambia stazione in auto (`lib/car-radio.js`).
 - [ ] Oggetti rotti coerenti dopo lo scaricamento della zona; tornano sani solo fuori vista.
 - [ ] Prove automatiche in `test/` con un solo comando.
 - [ ] Ruota delle armi (`lib/radio-wheel.js`).

@@ -1,5 +1,7 @@
 {
-  "features": [],
+  "features": [
+    "Cambiando stazione in auto si sente il fruscio di sintonia"
+  ],
   "fixes": [
     "La radio delle auto si sente arrivare dall’auto (da destra o da sinistra) e si perde prima allontanandosi",
     "Le auto vicine tra loro hanno stazioni radio diverse",
