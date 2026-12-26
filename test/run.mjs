@@ -35,6 +35,10 @@ try {
   await run('la ruota delle armi si apre e sceglie', `b.placePlayer(20, 20, 0); await sleep(500); const key = t => document.body.dispatchEvent(new KeyboardEvent(t, { code: 'Tab', key: 'Tab', bubbles: true, cancelable: true }));
     key('keydown'); await sleep(500); const open = b.weapons.wheel.open && b.frozen; dispatchEvent(new PointerEvent('pointermove', { movementY: -120 })); key('keyup'); await sleep(200);
     const got = b.weapons.current; b.weapons.select('hands'); return { ok: open && got === 'bazooka' && !b.frozen, note: got };`);
+  await run('Magnum: sei colpi, ricarica e interruzione', `b.placePlayer(20, 20, 0); b.weapons.select('magnum'); await sleep(900); const w = b.weapons.get('magnum'); if (!w.ready) return { ok:false, note:'modello non caricato' };
+    for (let i=0; i<6; i++) { if (!b.weapons.fire()) return { ok:false, note:'sparo ' + i }; await sleep(450); }
+    const empty = w.rounds === 0 && !b.weapons.fire(); const started = b.weapons.reload(); await sleep(300); b.weapons.select('hands'); b.weapons.select('magnum'); await sleep(3700); const cancelled = w.rounds === 0 && !w.reloading;
+    const restart = b.weapons.reload(); await sleep(3700); const full = w.rounds === 6; const fired = b.weapons.fire() && w.rounds === 5; b.weapons.select('hands'); return { ok:empty && started && cancelled && restart && full && fired, note: [empty,started,cancelled,restart,full,fired].join('/') };`);
   await run('furgone in retromarcia: il cicalino suona', `const before = b.reverseBeep.stats.beeps; b.audio.start?.(); for (let i = 0; i < 40; i++) b.reverseBeep.update(.1, { u: -2, t: { n: 'van' } });
     b.reverseBeep.update(.1, { u: -2, t: { n: 'hatch' } }); const n = b.reverseBeep.stats.beeps - before; return { ok: n >= 3 && n <= 6, note: n + ' bip in 4 s' };`);
   await run('il fruscio della radio è leggibile', `b.audio.start?.(); const a = await b.audio.context.decodeAudioData(await (await fetch('sounds/radio-static.mp3')).arrayBuffer()); return { ok: a.duration > 20, note: a.duration.toFixed(0) + ' s' };`);
@@ -45,6 +49,10 @@ try {
       b.binari.leave(); b.placePlayer(20, 20, 0); await sleep(500); if (b.binari.state.inside) return { ok: false, note: 'non si torna in strada' };
       b.placePlayer(...P.at(u, d), 0); await sleep(700); const q = b.binari.state; if (!q.inside || Math.hypot(q.u - u, q.d - d) > 2 || Math.abs(q.y - P.stairY(s, al)) > .6) no.push(i); }
     b.binari.leave(); b.placePlayer(20, 20, 0); return { ok: S.length > 0 && !no.length, note: no.length ? 'restano su: ' + no.join(' ') + ' di ' + S.length : S.length + ' scale' };`);
+  await run('risoluzione: nativa di partenza, altezze standard più piccole, senza doppioni', `b.setFine(false); const c = b.renderer.domElement, all = [...document.querySelectorAll('#menu-res [data-r]')]; all[0].click();
+    const native = c.width === Math.floor(innerWidth * devicePixelRatio), h = all.filter(x => !x.hidden && +x.dataset.r).map(x => +x.dataset.r);
+    all.find(x => +x.dataset.r === 720)?.click(); const low = innerHeight * devicePixelRatio <= 720 || c.height === 720; all[0].click();
+    return { ok: native && low && h.every(r => r < innerHeight * devicePixelRatio), note: all.filter(x => !x.hidden).map(x => x.textContent).join(', ') };`);
   const errors = g.errors.filter(e => !IGNORE.some(r => r.test(e)));
   check('console senza errori né avvisi', !errors.length, errors.slice(0, 5).join(' | '));
 } catch (e) { check('il gioco si carica', false, e.message + ' ' + g.errors.slice(0, 3).join(' | ')); }

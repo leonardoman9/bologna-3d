@@ -41,7 +41,7 @@ Il primo caricamento scarica i dati locali (`data/`); non serve alcuna connessio
 | Pugno e calcio | `Q` o clic (pulsante Punch su touch). Premuto di seguito fa la combinazione: diretto sinistro, diretto destro, gancio, montante, calcio. Guardando in basso si colpisce chi è a terra. Il suono cambia con ciò che si colpisce; i veicoli si ammaccano, vetri e fari si crepano e poi si rompono, moto e bici cadono, le auto suonano l’allarme o il conducente reagisce |
 | Interagire (negozi, portali, mezzi, oggetti) | `E` (o tap sul pulsante azione) |
 | Borsa / inventario | `I` |
-| Cambiare arma | rotellina o `Tab` (a piedi): mani o bazooka, che tutti hanno nello zaino, con munizioni infinite. Con il bazooka in mano `Q` o clic spara (pulsante Fuoco su touch); su touch si cambia arma toccando l’etichetta in basso |
+| Cambiare arma | rotellina o `Tab` (a piedi): mani, bazooka o Magnum, già nello zaino. Con un’arma in mano `Q` o clic spara (pulsante Fuoco su touch); la Magnum ha sei colpi e riserva infinita: tieni premuto il tasto destro per mirare, `R` o il pulsante Ricarica riempie il tamburo. Su touch si cambia arma toccando l’etichetta in basso |
 | Ruota delle armi | a piedi: tieni premuto `Tab` (il gioco si ferma), punta col mouse e lascia; al centro le mani. Un tocco di `Tab` passa all’arma dopo |
 | Telefono (Moviti, RideBolo, Musica, Parvenza) | `P`; frecce e `Invio` per navigare tra app e controlli |
 | Mappa grande (volo) | `M` (o `F`); in volo un clic mostra “Walk here” |
@@ -138,6 +138,8 @@ node test/run.mjs
 ```
 
 Serve Node 22 o più recente, Python 3 e Google Chrome (altro percorso: variabile `CHROME`); niente pacchetti da installare. Avvia un server suo su una porta libera, carica il gioco in Chrome senza finestra e controlla: caricamento, layer presenti, console senza errori né avvisi e le funzioni principali (camminare, calci, mezzi, mappa, armi). Stampa `ok` / `NO` per ogni voce ed esce con 1 se qualcosa non va. Con `URL=http://127.0.0.1:8017/ node test/run.mjs` usa un server già acceso. `test/chrome.mjs` è il piccolo pilota di Chrome, riusabile per prove mirate (`open`, `evaluate`, `until`).
+
+`node tools/smoke-quadrilatero.mjs` (pagina `test/smoke-quadrilatero.html`) è una prova veloce dei layer del Quadrilatero (`layers/quadrilatero*.js`) senza caricare la città né usare la GPU: costruisce un `ctx` finto con il vero THREE, i veri moduli `lib/` e i veri perimetri degli edifici, esegue `add()` e `update()` di giorno e di notte, e stampa `ok` / `NO` per errori lanciati, `console.error`/`warn`, import falliti e il messaggio «layer switched off», con conteggi di mesh, triangoli e draw call per layer (i layer non ancora scritti risultano «missing», senza far fallire). Porta fissa con `SMOKE_PORT`.
 
 ### 4. Rigenerare i dati (solo se servono nuovi dati OSM o del terreno)
 

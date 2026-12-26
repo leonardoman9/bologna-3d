@@ -39,9 +39,26 @@ Piano approvato in `piani/stazione-centrale.md`: blocchi pubblicabili, ognuno co
 - [ ] 6. Piazza delle Medaglie d'Oro e facciata.
 - [ ] 7. Piani interni.
 - [ ] 8. Passata finale (percorsi, prestazioni, crediti, mappa). «Burger King» diventa «Burger Kong».
+## Via Pescherie Vecchie e il Quadrilatero (richiesta del 26/12, ramo via-pescherie-vecchie)
+
+- [x] **Piano** in `piani/via-pescherie-vecchie.md` (skill `decora-via`): approvato dall'utente il 26/12/2026. Mercato di Mezzo solo piano terra.
+- [~] **Blocchi 1-4 fatti, da provare tutti insieme** (ramo `via-pescherie-vecchie`, commit locali, non pubblicato): facciate, insegne, serrande con graffiti, banchi, tavoli/sgabelli/sedie separati e fisici, pavimenti per via, lanterne, stelle del jazz (`layers/quadrilatero.js`); 12 locali dove entrare (`layers/quadrilatero-locali{,2,3}.js`); gente e ritmi (`layers/quadrilatero-vita.js`); dati e strumenti (`lib/quadrilatero-{plan,faces,palette,styles}.js`, `tools/{build,patch}-quadrilatero.mjs`); prova senza gioco `node tools/smoke-quadrilatero.mjs`.
+  Palazzo dei Banchi: soffitto sotto il tetto (il cielo si vedeva dai passaggi). File: `lib/places-maggiore.js`.
+  Non verificato: tutto a vista nel gioco vero. Insegne: circa 15 viste su Street View, le altre supposte (elenco in `piani/via-pescherie-vecchie.md` 2f-2g).
+  Da fare: banchi che spariscono o si coprono di notte; più insegne viste da vicino; Cibo Veloce (Caprarie) e Caffè Masino (fuori dalle vie del piano); scatto di 0,37 s alla prima costruzione di `quadrilatero.js` (da spezzare); 88 disegni nel layer delle facciate (budget 60).
+
 ## Radio del telefono (richiesta del 26/12)
 
 - [~] N e ruota delle radio (fatto, da provare): anche a piedi e sui mezzi aperti; niente barra in alto per la radio (resta per la musica); auricolari al personaggio anche con la radio.
+- [~] Titolo e artista in onda in basso a destra, per le radio che li pubblicano (Neu Radio, Città Fujiko; San Luchino non li lascia leggere al browser).
+
+## Radio: un solo riquadro (richiesta del 26/12)
+
+- [~] Titolo in onda e «N» in un riquadro solo, che in guida sta sopra velocità, barra dei danni e avvisi; notifiche e pulsanti touch salgono di conseguenza. File: `lib/{on-air,car-radio,notify,driving}.js`. Da provare su telefono.
+
+## Menu: risoluzione nativa (richiesta del 26/12, sostituisce la PR #81)
+
+- [~] Nativa (predefinita con ogni qualità) più 2160p, 1440p, 1080p, 720p quando sono più piccole, coi pixel veri sotto; si aggiornano col ridimensionamento; «Nitida veloce» a parte; 80/65/50% salvati passano alla misura più vicina. File: `layers/controls.js`, `style.css`, `test/run.mjs`. Fps prima e dopo non misurati (misure interrotte su richiesta).
 
 ## Prestazioni: 45–60 fps (richiesta del 26/12, MacBook Air 13" M4 16 GB)
 
@@ -57,6 +74,21 @@ Piano approvato in `piani/stazione-centrale.md`: blocchi pubblicabili, ognuno co
 - [ ] (richiesta 26/12) CPU, in ordine: 1) persone, traffico e piccioni lontani o fuori vista aggiornati meno spesso; 2) interni e dettagli non visibili non disegnati, per zone; 3) unione degli oggetti (BatchedMesh), prima una prova piccola. Il disegno su un secondo processore si valuta dopo.
 - [ ] (richiesta 26/12) Piccioni più belli: fino a 16 col corpo (modello pieno solo ai 3 più vicini, versione leggera lib/pigeon-lite.js agli altri), sagome più tonde.
 - [ ] In pausa: matrici degli oggetti fermi non ricalcolate (piani/perf/matrici-ferme.js, non attivo). Posizioni verificate corrette (le 4 differenze erano il cielo); manca la misura a Mac libero. Per provarlo: copiarlo in lib/still.js e importarlo in main.js. Poi: interni nascosti prima (oggi 220–480 m), oggetti piccoli lontani, unione (BatchedMesh).
+
+## Magnum
+
+- [x] Le gomme sgonfie devono peggiorare moderatamente sterzo, aderenza e velocità, senza rendere l'auto quasi inguidabile; verificare con una e più gomme.
+- [x] Correggere anche la presa della mano destra sul bazooka durante la corsa, mantenendola sul punto di impugnatura mentre oscilla. FATTO in stage: la mano avvolge l'impugnatura in corsa (`lib/weapon-bazooka.js`); da provare nel gioco.
+- [x] Le ruote colpite si sgonfiano visibilmente; il sangue resta nell'abitacolo e, rubando un'auto con il guidatore morto, il giocatore ne estrae il corpo prima di salire. Riprovare e correggere corsa e ricarica.
+- [x] Stato stage: deformazione delle gomme e macchie provate in scena isolata su un modello 3D e shader dei veicoli procedurali compilato; estrazione del conducente verificata con simulazione isolata. La prova completa della città in Chrome headless scade in caricamento. Ricarica, mani e presa del bazooka richiedono ancora verifica in movimento e qualità visiva; non pubblicare come completate.
+- [x] Correggere ricarica cercando animazioni online, mano in mira, particelle dalla volata, rinculo della visuale e corsa a una mano con oscillazione orizzontale ben visibile. FATTO in stage: ricarica scritta a mano (tamburo che si apre, bossoli, caricatore rapido inserito dalla mano sinistra con IK, chiusura) su braccia riggate; `lib/fp-rig.js`, `lib/weapon-magnum.js`. Da provare nel gioco.
+- [x] Migliorare braccia e mani con modelli 3D ridistribuibili: impugnatura a una mano, due in mira con transizione fluida, corsa a una mano simile al bazooka; aggiungere effetti e integrare la grafica presente su develop. Verificare visivamente nel gioco. FATTO in stage: braccia Cransh (CC BY) con l'arma figlia della mano destra, IK a due ossa per la sinistra, una mano senza mira, due in mira, corsa di traverso sul petto.
+- [x] Magnum scarica: al clic sinistro riprodurre un clic meccanico udibile; verificare anche la caduta con un solo colpo e gli occupanti dei veicoli.
+- [x] Rendere colpibili dalla Magnum anche piccioni e animali presenti nel gioco.
+
+- [x] Magnum: modello e audio sostituiti, mira con zoom e clic sinistro verificati in scena isolata; restano da completare e provare ricarica realistica, mani, impatti su vetri, ruote e occupanti e prova completa nel gioco. File: `lib/weapon-magnum.js`, `layers/{weapons,controls,audio}.js`, `models/weapons/`, `sounds/`, crediti, test e changelog.
+
+- [ ] Magnum, rifiniture: scheggie di legno vicino al manico a metà ricarica (le dita attraversano il legno); posa delle dita della mano sinistra in mira (usa ancora quella della Glock); luce e ombre da riguardare di notte.
 
 ## Notte del 26/12 (ramo notte-26-12)
 

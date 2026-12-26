@@ -40,12 +40,14 @@ kbd { font: inherit; font-size: 12px; border: 1px solid var(--line); border-radi
 label.menu-field { flex-direction: column; align-items: stretch; gap: 2px; }
 label.menu-field > span { display: flex; justify-content: space-between; } label.menu-field output { font-variant-numeric: tabular-nums; color: #6b5748; }
 label.menu-field input[type=range] { width: 100%; min-width: 0; height: 36px; margin: 0; accent-color: var(--brick); cursor: pointer; }
-#menu-quality, #menu-density, #menu-modes, #menu-cinema, #menu-res { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+#menu-quality, #menu-density, #menu-modes, #menu-cinema, #menu-res, #menu-sharp { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
 #menu-places { display: flex; flex-wrap: wrap; gap: 6px; }
-#menu-quality button, #menu-density button, #menu-modes button, #menu-cinema button, #menu-res button, #menu-sound, #menu-places button { background: #ead9c1; min-height: 34px; padding: 0 12px; }
+#menu-quality button, #menu-density button, #menu-modes button, #menu-cinema button, #menu-res button, #menu-sharp button, #menu-sound, #menu-places button { background: #ead9c1; min-height: 34px; padding: 0 12px; }
 #menu-places button { min-height: 36px; }
-#menu-quality button:hover, #menu-density button:hover, #menu-cinema button:hover, #menu-res button:hover, #menu-modes button:hover, #menu-sound:hover, #menu-places button:hover { background: #dfc9aa; }
-#menu-quality [aria-pressed=true], #menu-density [aria-pressed=true], #menu-cinema [aria-pressed=true], #menu-res [aria-pressed=true], #menu-modes [aria-pressed=true], #menu-sound[aria-pressed=true] { background: var(--brick); color: #fff8ee; }
+#menu-quality button:hover, #menu-density button:hover, #menu-cinema button:hover, #menu-res button:hover, #menu-sharp button:hover, #menu-modes button:hover, #menu-sound:hover, #menu-places button:hover { background: #dfc9aa; }
+#menu-res button small { display: block; font-size: 11px; line-height: 1.1; opacity: .75; font-variant-numeric: tabular-nums; }
+#menu-res button[hidden] { display: none; }
+#menu-quality [aria-pressed=true], #menu-density [aria-pressed=true], #menu-cinema [aria-pressed=true], #menu-res [aria-pressed=true], #menu-sharp [aria-pressed=true], #menu-modes [aria-pressed=true], #menu-sound[aria-pressed=true] { background: var(--brick); color: #fff8ee; }
 #menu-cmds[hidden], #menu-main[hidden] { display: none; }
 #menu-credits[hidden], #menu-log[hidden] { display: none; } .credit-list { margin: 4px 0 14px; } .credit-list p { margin: 0 0 9px; font-size: 13px; line-height: 1.45; } .credit-list a { color: var(--brick); text-decoration: underline; }
 #menu-cmds p { margin: 0 0 10px; } #menu-cmds b { color: var(--brick); margin-right: 4px; }
