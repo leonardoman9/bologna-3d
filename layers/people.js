@@ -101,15 +101,19 @@ export async function add(ctx) {
     const d = segD(l, p.x, p.z); if (d <= l.c || n && segD(n, p.x, p.z) <= n.c || m && !m.b.dead && segD(m, p.x, p.z) <= m.c) return; const u = clamp((p.x - l.a.x) * l.dx + (p.z - l.a.z) * l.dz, 0, l.len), cx = l.a.x + l.dx * u, cz = l.a.z + l.dz * u, k = l.c * .98 / d; p.x = cx + (p.x - cx) * k; p.z = cz + (p.z - cz) * k;
   }
   const hold = p => { const q = p.lead || p; keep(p, q.link, q.next && (!q.next.x || q.go) ? q.next : null, q.prev); };      // companions stay on their leader's strip
+  // What one person is avoiding, kept in a typed array: numbers captured by a closure would allocate on every write.
+  const AV = new Float64Array(5);                      // push x, push z, braking, heading x, heading z
+  function other(p, x, z, vx, vz, rad, w) {
+    const rx = x - p.x, rz = z - p.z, d2 = rx*rx + rz*rz; if (d2 > 16 || d2 < 1e-6) return; const hx = AV[3], hz = AV[4], d = Math.sqrt(d2), wx = vx - p.vx, wz = vz - p.vz, w2 = wx*wx + wz*wz, f = (rx*hx + rz*hz) / d; if (f < -.2) return;
+    const t = w2 > .01 ? clamp(-(rx*wx + rz*wz) / w2, 0, 2.6) : 0, mx = rx + wx*t, mz = rz + wz*t, miss = Math.hypot(mx, mz), sep = rad + .32; if (miss < sep && (t > 0 || d < sep + .2)) { let s = hx*mz - hz*mx; if (Math.abs(s) < .06) s = -.1; const k = w * (1 - t / 2.8) * (1 - miss / (sep + .05)) * 2.1, sg = s > 0 ? 1 : -1; AV[0] += hz * sg * k; AV[1] -= hx * sg * k; }
+    if (f > .75 && d < rad + .75) AV[2] = Math.min(AV[2], clamp((d - rad - .12) / .6, 0, 1) + clamp((vx*hx + vz*hz) / 1.4, 0, .6));
+  }
   function avoid(p, sp) {                             // look about two seconds ahead and lean out of the way in time
-    let ax = 0, az = 0, brake = 1; const hx = sp > .05 ? p.vx / sp : -Math.sin(p.yaw), hz = sp > .05 ? p.vz / sp : -Math.cos(p.yaw), ci = Math.floor(p.x / HC), cj = Math.floor(p.z / HC);
-    const other = (x, z, vx, vz, rad, w) => { const rx = x - p.x, rz = z - p.z, d2 = rx*rx + rz*rz; if (d2 > 16 || d2 < 1e-6) return; const d = Math.sqrt(d2), wx = vx - p.vx, wz = vz - p.vz, w2 = wx*wx + wz*wz, f = (rx*hx + rz*hz) / d; if (f < -.2) return;
-      const t = w2 > .01 ? clamp(-(rx*wx + rz*wz) / w2, 0, 2.6) : 0, mx = rx + wx*t, mz = rz + wz*t, miss = Math.hypot(mx, mz), sep = rad + .32; if (miss < sep && (t > 0 || d < sep + .2)) { let s = hx*mz - hz*mx; if (Math.abs(s) < .06) s = -.1; const k = w * (1 - t / 2.8) * (1 - miss / (sep + .05)) * 2.1, sg = s > 0 ? 1 : -1; ax += hz * sg * k; az -= hx * sg * k; }
-      if (f > .75 && d < rad + .75) brake = Math.min(brake, clamp((d - rad - .12) / .6, 0, 1) + clamp((vx*hx + vz*hz) / 1.4, 0, .6)); };
-    for (let i = ci - 1; i <= ci + 1; i++) for (let j = cj - 1; j <= cj + 1; j++) for (let q = head[((i * 73856093) ^ (j * 19349663)) & (HG - 1)]; q >= 0; q = nextP[q]) { const o = pool[q]; if (o === p || o.y > 1 || o.lead === p || p.lead === o || p.lead && o.lead === p.lead) continue; if (o.state === 'chat' && o.group) other(o.group.x, o.group.z, 0, 0, o.group.r + .22, 1.7 / o.group.n); else other(o.x, o.z, o.vx, o.vz, o.prop === 'pram' || o.prop === 'bike' ? .6 : .34, 1); }
-    if (ctx.mode === 'walk' && !ctx.driver) { const P = ctx.player; other(P.x, P.z, pvx, pvz, .45, 1.5); }
-    for (let i = 0; i < veh.length; i++) { const v = veh[i], dx = p.x - v.x, dz = p.z - v.z; if (dx*dx + dz*dz > 90) continue; const s = Math.sin(v.yaw), c = Math.cos(v.yaw), lx = dx*c - dz*s, lz = -dx*s - dz*c, qx = clamp(lx, -v.hw, v.hw), qz = clamp(lz, -v.hl, v.hl), ex = lx - qx, ez = lz - qz, d = Math.hypot(ex, ez), vs = Math.hypot(v.vx, v.vz); if (d < .9 && vs < 2.5) { const k = (.9 - d) * 2.4 / (d || 1), wx = ex*k, wz = ez*k; ax += wx*c - wz*s; az += -wx*s - wz*c; } }
-    p.avx = ax; p.avz = az; p.brake = brake;
+    AV[0] = AV[1] = 0; AV[2] = 1; AV[3] = sp > .05 ? p.vx / sp : -Math.sin(p.yaw); AV[4] = sp > .05 ? p.vz / sp : -Math.cos(p.yaw); const ci = Math.floor(p.x / HC), cj = Math.floor(p.z / HC);
+    for (let i = ci - 1; i <= ci + 1; i++) for (let j = cj - 1; j <= cj + 1; j++) for (let q = head[((i * 73856093) ^ (j * 19349663)) & (HG - 1)]; q >= 0; q = nextP[q]) { const o = pool[q]; if (o === p || o.y > 1 || o.lead === p || p.lead === o || p.lead && o.lead === p.lead) continue; if (o.state === 'chat' && o.group) other(p, o.group.x, o.group.z, 0, 0, o.group.r + .22, 1.7 / o.group.n); else other(p, o.x, o.z, o.vx, o.vz, o.prop === 'pram' || o.prop === 'bike' ? .6 : .34, 1); }
+    if (ctx.mode === 'walk' && !ctx.driver) { const P = ctx.player; other(p, P.x, P.z, pvx, pvz, .45, 1.5); }
+    for (let i = 0; i < veh.length; i++) { const v = veh[i], dx = p.x - v.x, dz = p.z - v.z; if (dx*dx + dz*dz > 90) continue; const s = Math.sin(v.yaw), c = Math.cos(v.yaw), lx = dx*c - dz*s, lz = -dx*s - dz*c, qx = clamp(lx, -v.hw, v.hw), qz = clamp(lz, -v.hl, v.hl), ex = lx - qx, ez = lz - qz, d = Math.hypot(ex, ez), vs = Math.hypot(v.vx, v.vz); if (d < .9 && vs < 2.5) { const k = (.9 - d) * 2.4 / (d || 1), wx = ex*k, wz = ez*k; AV[0] += wx*c - wz*s; AV[1] += -wx*s - wz*c; } }
+    p.avx = AV[0]; p.avz = AV[1]; p.brake = AV[2];
   }
   function steer(p, wx, wz, dt, rate = 6) { const k = Math.min(1, dt * rate); p.vx += (wx - p.vx) * k; p.vz += (wz - p.vz) * k; p.x += p.vx * dt; p.z += p.vz * dt; }
   function walk(p, dt) {

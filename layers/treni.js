@@ -36,6 +36,8 @@ TRAINS[10].d = 19.95; TRAINS[10].p = -1;                                     // 
 
 export async function add(ctx) {
   const { scene, geo, camera, uniforms } = ctx, H = geo.height ? (x, z) => geo.height(x, z) : () => 0, base = ctx.binari?.base ?? ctx.station?.base ?? 0;
+  // Every coach floor asks for the same spot: turn it into station coordinates once
+  let lastX = NaN, lastZ = NaN, lastQ = null; const local = (X, Z) => { if (X !== lastX || Z !== lastZ) { lastX = X; lastZ = Z; lastQ = ctx.station.local(X, Z); } return lastQ; };
   const paint = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), glass = new THREE.MeshBasicMaterial({ vertexColors: true }), lit = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide });
   const see = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: .22, depthWrite: false, side: THREE.DoubleSide }), avPaint = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide });
   const fixed = (g, av) => { if (av) g.setAttribute('aGround', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count).fill(4096 + base), 1)); return g; };
@@ -91,7 +93,7 @@ export async function add(ctx) {
       walls(u0, dq, u1, dq); let a = u0; for (const d of doors) { walls(a, dp, d - .66, dp); a = d + .66; } walls(a, dp, u1, dp);
       walls(u0, c.d - W, u0, c.d + W); walls(u1, c.d - W, u1, c.d + W);
       if (!o.deck) for (const e of [-1, 1]) { const inner = c.d + e * aisle, outer = c.d + e * (iw - .02); walls(r0, inner, r1, inner); walls(r0, inner, r0, outer); walls(r1, inner, r1, outer); }
-      geo.addSurface?.((X, Z) => { const [a, b] = ctx.station.local(X, Z), across = (b - c.d) * p; if (a > u0 && a < u1 && Math.abs(b - c.d) < iw) return FLOOR; return across > 0 && across < W + .45 && doors.some(d => Math.abs(a - d) < .7) ? FLOOR : 0; });
+      geo.addSurface?.((X, Z) => { const q = local(X, Z), a = q[0], b = q[1], across = (b - c.d) * p; if (a > u0 && a < u1 && Math.abs(b - c.d) < iw) return FLOOR; if (!(across > 0 && across < W + .45)) return 0; for (let i = 0; i < doors.length; i++) if (Math.abs(a - doors[i]) < .7) return FLOOR; return 0; });
     } else {
       floorArea(u0 + .05, u1 - .05, c.d - iw, c.d + iw, AVF);
       for (const d of doors) floorArea(d - .62, d + .62, Math.min(c.d + p * (iw - .5), c.d + p * (W + .6)), Math.max(c.d + p * (iw - .5), c.d + p * (W + .6)), AVF);
