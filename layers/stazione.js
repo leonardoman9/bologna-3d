@@ -14,6 +14,7 @@ import { ovestOutside, ovestInside, gallery } from '../lib/station-ovest.js';
 import { OVEST_STAIR } from '../lib/binari-plan.js';
 import { EST, TOWER, STEPS, estLevel, estOutside, estInside, waterTower } from '../lib/station-est.js';
 import * as art from '../lib/station-art.js';
+import { BOOTHS } from '../lib/station-inside.js';
 import * as breakable from '../lib/station-breakables.js';
 import { facadeFlags } from '../lib/station-flags.js';
 
@@ -191,6 +192,9 @@ export async function add(ctx) {
   // the plaque on the facade of the west wing (glass, outside) and the one beside the breach (marble, inside)
   panel(1.9, 2.05, -15.45, 2.55, WINGS.d - .06, art.plaque(true), { glow: .12, rough: .35, keep: true });
   panel(2.2, 2.36, ROOM.plaque, 2.38, ROOM.d1 - .42 - .045, art.plaque(false), { parent: rooms, keep: true });
+  // the booths of the hall, named on both fronts
+  [['Itallo · biglietti', '#8a1030'], ['Trenitaglia', '#2e6b5a'], ['Tabacchi', '#20304a']].forEach(([t, bg], i) => { const [u0, u1, d0, d1] = BOOTHS[i], map = art.sign(t, { bg, w: 384 });
+    panel(1.9, .44, (u0 + u1) / 2, 2.5, d0 - .12, map, { parent: rooms, glow: .5 }); panel(1.9, .44, (u0 + u1) / 2, 2.5, d1 + .12, map, { parent: rooms, turn: back, glow: .5 }); });
   // the breach is closed by a pane of glass
   const glass = new THREE.MeshStandardMaterial({ color: '#bcd4d8', transparent: true, opacity: .14, roughness: .1, side: THREE.DoubleSide, depthWrite: false });
   { const w = ROOM.breach[1] - ROOM.breach[0] + .8, g = new THREE.PlaneGeometry(w, 4.75); g.translate((ROOM.breach[0] + ROOM.breach[1])/2, 2.37, -(ROOM.d1 - .2)); g.rotateY(ROT); g.translate(front.x, 0, front.y); rooms.add(lift(new THREE.Mesh(g, glass))); }

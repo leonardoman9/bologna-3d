@@ -6,6 +6,7 @@ Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/b
 - [~] Selciato, aiuola con il memoriale della ruota, pennoni, pensiline, paletti, taxi, facciata (`layers/piazzale.js`, `lib/piazzale-plan.js`, `layers/stazione.js`). Mancano lampioni alti, cartelli, totem, defibrillatore (`piani/via-piazza-medaglie-d-oro.md`).
 
 ## Stazione, blocco 7: interni e tutti gli edifici (richiesta del 26/12: «tutti gli interni fatti bene e tutti i plessi sensati come nella realtà»)
+- [~] 7a binario 1 e atrio (26/12): tettoia a capriate, vetrine, lampioni, marmo, biglietterie, chioschi, tabacchi, tattile. Da fare: 7b scale mobili e ascensori, 7c Carracci, 7d sala AV, 7e sottopassaggi e Kiss&Ride, 7f edifici fuori, 7g passaggio XX Settembre.
 - [ ] Rilievo piano per piano ed edificio per edificio (`piani/stazione-interni.md`), poi atrio e ali, sottopassaggi, Kiss&Ride, sala AV e banchine AV, ingresso Carracci, piazzali Ovest ed Est, anche da fuori.
 
 - [ ] Galleria che collega piazza XX Settembre a viale Pietramellara (richiesta del 26/12, in questo lavoro): rilievo, poi percorribile, fedele e rompibile.
