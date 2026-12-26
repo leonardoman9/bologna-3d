@@ -91,7 +91,7 @@ vT = aT;
       .replace('#include <project_vertex>', '#include <project_vertex>\nvEye = mvPosition.xyz;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vT; varying vec3 vEye; uniform float uMask;')
       .replace('#include <dithering_fragment>', '#include <dithering_fragment>\nif (uMask > .5) gl_FragColor.a = .5;      // tells the finishing pass to leave the blades alone')
-      .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= mix(vec3(.85, .88, .72), vec3(1.6, 1.55, 1.15), vT);')
+      .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= mix(vec3(.82, .86, .72), vec3(1.38, 1.36, 1.05), vT);')
       .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = normalize(vNormal);')
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
 #if NUM_DIR_LIGHTS > 0
