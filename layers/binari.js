@@ -308,7 +308,7 @@ export async function add(ctx) {
     // in an open trench there is still the sky and the city overhead: they are drawn first, the trench over them
     // (and on a flight of stairs out in the open: looking up one sees the roofs and the city, not a blank lid)
     // (inside a building too: the hall one climbs to is the real one)
-    const open = deep && !!mouth && (y > -6 || !!mouth.street);
+    const open = deep && !!mouth && (y > -6 || !!mouth.street || !!mouth.trench);      // (an open trench has the sky over it all the way down)
     // with the city drawn too and the eye below the lid of the opening, what is underground goes over everything except
     // what is seen through the openings: otherwise other stairs and passages show across the platforms
     const through = open || under && !deep && !!mouth && c.y < lid;
@@ -316,7 +316,9 @@ export async function add(ctx) {
     const above = under && !deep && (mouth ? c.y >= lid : ramp);
     const whole = under && !through && !above;
     if (open) { camera.layers.mask = layers; camera.layers.enable(UNDER); scene.background = background; if (camera.far !== far) { camera.far = far; camera.updateProjectionMatrix(); } }
-    else if (deep) { camera.layers.set(UNDER); scene.background = y > -6 ? sky.setRGB(.55, .68, .85).multiplyScalar(1 - .9 * ctx.uniforms.uNight.value) : sky.setRGB(.05, .05, .055); if (camera.far !== 420) { camera.far = 420; camera.updateProjectionMatrix(); } }
+    else if (deep) { camera.layers.set(UNDER);
+      // (once something has been blown open, what shows through a hole is the dark, not the sky)
+      scene.background = y > -6 && !ctx.broken?.length ? sky.setRGB(.55, .68, .85).multiplyScalar(1 - .9 * ctx.uniforms.uNight.value) : sky.setRGB(.05, .05, .055); if (camera.far !== 420) { camera.far = 420; camera.updateProjectionMatrix(); } }
     else surface();
     const all = whole || through;          // drawn as from inside
     let near = !all && ramp; if (!all) for (const S of mouths) { const f = S.f; if (lu > f[0] - 45 && lu < f[1] + 45 && ld > f[2] - 45 && ld < f[3] + 45) { near = true; break; } }
