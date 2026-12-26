@@ -6,7 +6,7 @@ Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/b
 - [~] **Prove più veloci** (richiesta 26/12): `?zona=stazione` (`main.js`, `layers/stream.js`), browser sempre aperto (`tools/vivo.mjs`, `test/chrome.mjs`), controllo dei piani senza browser (`test/piani.mjs`).
 - [~] **Stazione Centrale · treni guidabili** (richiesta 26/12, blocco 11 di `piani/stazione-centrale.md`; branch `stazione-guida`, da pubblicare): E alla testa o in coda di ogni treno (dal marciapiede o da dentro), cabina e vista esterna, binari veri con scambi (A/D), fine binario e urti che fermano, porte, fari, fischio, AV sotto terra (poche decine di metri: finiscono i binari), i muri seguono il treno, lasciato lontano torna all'orario. File: `lib/train-{drive,cab,sound,run,deck}.js`, `lib/rail-graph.js`, `lib/rail-net.js`, `lib/geo.js` (`moveWall`), `layers/treni.js`, `layers/controls.js`, `test/run.mjs`. Restano: sentire i suoni con le orecchie, fps sul Mac durante la guida, chi sale o scende alle fermate di un treno guidato, tasti su telefono.
 - [ ] **Piani veri nel motore** (fix definitivo di pavimenti invisibili, razzi e scoppi sotto terra; richiesta 26/12): (1) una sola funzione per i pavimenti che tiene conto dell'altezza e delle aperture (`geo.floor(x, z, y)`), ogni sotterraneo dichiara piani e buchi; (2) muri e soffitti con un'altezza; (3) camminata, salti, persone, veicoli, razzi, esplosioni e oggetti usano quella, e spariscono i casi speciali (`ctx.underground`, `deep`, `geo.openings`, il driver a parte di `layers/binari.js`). Ramo a sé, un sistema alla volta, test prima. Ore di lavoro.
-- [ ] **Rampa di via Serlio** (26/12): il terreno lì scende di circa 3 m; scendendo, sopra l’imbocco lontano della galleria restano una striscia di terra e una di cielo (`lib/binari-drive.js`: la faccia sopra l’imbocco non arriva al terreno).
+- [~] **Rampa di via Serlio** (26/12): la faccia sopra l’imbocco lontano della galleria ora arriva al terreno, niente più striscia di cielo (`lib/binari-drive.js`). Da guardare guidando.
 - [~] Selciato, aiuola con il memoriale della ruota, pennoni, pensiline, paletti, taxi, facciata (`layers/piazzale.js`, `lib/piazzale-plan.js`, `layers/stazione.js`). Aggiunti (ramo `stazione-piazzale`): 4 lampioni alti a disco, cartelli, biglietterie automatiche, defibrillatore, idrante, pali con telecamere, paletti e bici sul cordolo dell’isola (`lib/piazzale-things.js`, `lib/piazzale-plan.js`). Rastrelliere non messe (nessuna in OSM né nelle foto).
 - [~] Passaggio pedonale fra piazza XX Settembre e viale Pietramellara (senza nome, scelta del proprietario): pavimento a onde, ballatoi d’acciaio con scale, tende, mattoni (`layers/stazione-passaggio.js`). Il ballatoio dei residenti è chiuso da un cancello in cima alle scale.
 
@@ -19,12 +19,16 @@ Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/b
 
 - [ ] Galleria che collega piazza XX Settembre a viale Pietramellara (richiesta del 26/12, in questo lavoro): rilievo, poi percorribile, fedele e rompibile.
 
+## Stazione: passata finale (26/12 notte, ramo `stazione-finale`)
+- [~] Rimasti dei blocchi: pugni e calci sulla struttura e sui parapetti, auto che esplodono sotto terra, anima delle colonne spezzate, pali sovrapposti nell’atrio, tabelloni PARTENZE/ARRIVI dai treni veri, notifiche sopra la barra del treno, scale di Carracci e interne che mostrano la sala vera, cielo nelle trincee, pedoni sopra le scale aperte, numeri dei binari AV in mezzo alle scale. File: `lib/{binari-damage,binari-drive,binari-under,notify,pits,station-est,station-furnish,train-drive}.js`, `layers/{binari,controls,fire,people}.js`.
+- [ ] Restano: unire `origin/develop`; fps sul Mac (`tools/perf.mjs`); suoni da ascoltare; percorsi a piedi e in auto da fare a mano; vetrine sotto la pensilina ovest non entrabili; lapidi della facciata da confrontare con foto; scale mobili AV a u -147…-262 e seconde di Carracci non fatte.
+
 ## Principio del 26/12: tutto il mondo distruttibile con la stessa fisica (`AGENTS.md`)
 - [ ] Dopo la stazione: inventario di ciò che nel resto della città è ancora fisso (luoghi, locali, piazze, monumenti esclusi quelli della memoria) e passaggio ai sistemi comuni.
 
 ## Richiesta del 26/12: tutto distruttibile (stazione)
 - [~] Ogni oggetto della stazione si rompe (piazzale, facciata, atrio, sottopassaggi, Kiss&Ride, AV, banchine, treni, Carracci, piazzali Ovest ed Est), senza bug; nessuna zona protetta (richiesta 26/12, anche i memoriali).
-- [~] Sottopassaggi, Kiss&Ride, sala e banchine AV (sotto terra, non l'atrio dell'edificio): ora si rompono anche muri (nicchie con mattoni), pilastri e colonne (moncone), soffitti (squarcio e macerie), pareti delle scale, cartelli e ringhiere; pavimenti e gradini restano. File: `lib/binari-damage.js`, `lib/shatter.js`, `lib/weapon-bazooka.js`, `layers/binari.js`. Restano: pugni e calci non intaccano la struttura, le banchine in superficie non sono state riprovate.
+- [~] Sottopassaggi, Kiss&Ride, sala e banchine AV (sotto terra, non l'atrio dell'edificio): ora si rompono anche muri (nicchie con mattoni), pilastri e colonne (moncone), soffitti (squarcio e macerie), pareti delle scale, cartelli e ringhiere; pavimenti e gradini restano. File: `lib/binari-damage.js`, `lib/shatter.js`, `lib/weapon-bazooka.js`, `layers/binari.js`. Anche pugni e calci ora sfondano i muri (dopo 8 colpi) e staccano i parapetti delle scale mobili. Le banchine in superficie non sono state riprovate.
 - [~] Guasti segnalati il 26/12 e corretti sul ramo: pavimenti rialzati, razzi sottoterra, razzi attraverso gli arredi, mappa dai treni, cartelli sui treni. Da fare: atrio (scale dove sono davvero e ciò che manca), audio muto da riprodurre.
 - [~] Atrio principale rifatto dalle foto dell'utente (26/12): scala del sottopasso al suo posto (muro ovest) con lampadario e cartello, ascensore e tabaccheria, biglietteria vetrata a est, tabelloni, desk Itallo, totem, percorso tattile; ala ovest sul piazzale. Da fare: interni dei negozi sotto la pensilina. File: `lib/station-inside.js`, `lib/station-art.js`, `lib/station-model.js`, `lib/station-plan.js`, `lib/station-breakables.js`, `lib/indoor-places.js`, `layers/stazione.js`, `lib/binari-plan.js`, `layers/binari.js` (ritocchi).
 
@@ -42,7 +46,7 @@ Piano approvato in `piani/stazione-centrale.md`: blocchi pubblicabili, ognuno co
 - [ ] Kiss&Ride: altri piani invisibili o quote sbagliate da localizzare con l'utente; (binari visti dal piano di sopra del Rokk: finestrini alzati nel branch `stazione-treni`).
 - [ ] 6. Piazza delle Medaglie d'Oro e facciata.
 - [ ] 7. Piani interni.
-- [ ] 8. Passata finale (percorsi, prestazioni, crediti, mappa). «Burger King» diventa «Burger Kong».
+- [~] 8. Passata finale (percorsi, crediti, mappa fatti; prestazioni non misurate). Il fast food si chiama «Burger Kong» ovunque nel gioco.
 ## Via Pescherie Vecchie e il Quadrilatero (richiesta del 26/12, ramo via-pescherie-vecchie)
 
 - [x] **Piano** in `piani/via-pescherie-vecchie.md` (skill `decora-via`): approvato dall'utente il 26/12/2026. Mercato di Mezzo solo piano terra.
@@ -247,7 +251,7 @@ Quando farlo: a nessun agente al lavoro sugli stessi file; un passo alla volta, 
 
 ## Sedersi nei bar, consumare, leggere il giornale (clone r2-sedersi, da testare)
 
-- [x] **Un solo sistema per sedersi** (`lib/sit.js`): si guarda una sedia, uno sgabello o una panca libera, E per sedersi (prima persona, braccia e gambe visibili), E / Spazio / movimento per alzarsi; posto occupato rifiutato; se la sedia viene urtata ci si alza. Si ordina al tavolo o al banco (O), l'oggetto compare sul tavolo, B per consumare; giornale di fantasia «La Gazzetta del Portico» (G, 4 pagine), telefono (P), chiacchiera (C). Vale per i quattro bar di Piazza Maggiore, Bar Freud, Scuderia, Stazione (Caffetteria, Caffè del Piazzale, Burger King, atrio, attesa, panche dei binari), treni, Autostazione, Salaborsa, Modernissimo, sedie e panchine di strada.
+- [x] **Un solo sistema per sedersi** (`lib/sit.js`): si guarda una sedia, uno sgabello o una panca libera, E per sedersi (prima persona, braccia e gambe visibili), E / Spazio / movimento per alzarsi; posto occupato rifiutato; se la sedia viene urtata ci si alza. Si ordina al tavolo o al banco (O), l'oggetto compare sul tavolo, B per consumare; giornale di fantasia «La Gazzetta del Portico» (G, 4 pagine), telefono (P), chiacchiera (C). Vale per i quattro bar di Piazza Maggiore, Bar Freud, Scuderia, Stazione (Caffetteria, Caffè del Piazzale, Burger Kong, atrio, attesa, panche dei binari), treni, Autostazione, Salaborsa, Modernissimo, sedie e panchine di strada.
   Non collegati: sedie e panche di San Petronio (chiesa). Le tabaccherie non hanno posti.
   File nuovi: `lib/sit.js`, `lib/sit-body.js`, `lib/sit-paper.js`, `layers/sit.js`. Modificati: `main.js`, `lib/indoor.js` (sedersi/alzarsi non spinge più le sedie), `lib/station-furnish.js`, `layers/stazione.js`, `layers/binari.js`, `layers/treni.js`, `layers/autostazione.js`, `layers/caffe.js`, `layers/freud.js`, `layers/scuderia.js`, `layers/salaborsa.js`, `layers/modernissimo.js`, `layers/people.js`, `layers/controls.js`, `layers/food.js`.
 
@@ -326,7 +330,7 @@ Quando farlo: a nessun agente al lavoro sugli stessi file; un passo alla volta, 
 - [x] **Via Matteotti**: sul ponte i veicoli erano nascosti e senza collisioni (bandiera HIDDEN data ai ponti di OSM); tolti anche i pali invisibili dei piloni sotto l’impalcato.
 - [x] **Memoriale della Shoah**: piazza ristretta, fuori da carreggiate e marciapiede di via de’ Carracci.
 - [x] **Ingresso di via de’ Carracci** arretrato dalla strada.
-- [x] **Palazzo ovest e padiglioni sul piazzale** (Caffè del Piazzale, Burger King, atrio, sala d’attesa, Polfer, bagni e bagagli): interni percorribili; si ordina al banco dei caffè e del Burger King; arredi registrati con `registerProp` (qui `lib/indoor.js` è uno stub).
+- [x] **Palazzo ovest e padiglioni sul piazzale** (Caffè del Piazzale, Burger Kong, atrio, sala d’attesa, Polfer, bagni e bagagli): interni percorribili; si ordina al banco dei caffè e del Burger Kong; arredi registrati con `registerProp` (qui `lib/indoor.js` è uno stub).
   File: `lib/binari-drive.js`, `lib/binari-plan.js`, `lib/binari-under.js`, `layers/binari.js`, `lib/station-furnish.js`, `lib/station-plan.js`, `lib/station-model.js`, `lib/station-inside.js`, `layers/stazione.js`, `lib/driving.js`, `lib/vehicle-hit.js`, `lib/vehicles-ai.js`, `lib/unstick.js`, `lib/riders.js`, `lib/geo.js`, `lib/roadgraph.js`, `layers/traffic.js`, `layers/bridge.js`, `lib/shoah-plan.js`, `layers/food.js`, `lib/food-view.js`, `layers/poimenu.js`, `lib/visitabili.js` (copia da stage-physics), `lib/indoor.js` (stub).
 
 ## Treni fermi ai binari

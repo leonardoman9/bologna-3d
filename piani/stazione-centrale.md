@@ -124,11 +124,17 @@ unisce e si controlla. Nessuna prova chiesta al proprietario fino alla fine: col
 11. **Treni guidabili** (richiesta 26/12, cambia la scelta «arrivano e partono, non guidabili»): si sale in cabina e si guida sui binari veri (accelera, frena, scambi, fermate, porte, fischio), con gli altri treni che restano in servizio. Dopo il blocco 10. **Fatto** nel ramo `stazione-guida` (26/12): vedi `lib/train-drive.js`.
 12. Passata finale: unire `origin/develop`, `tools/perf.mjs`, percorsi giorno e notte, crediti, changelog, mappa, `node test/run.mjs`.
 
-### Rimasti dai blocchi fatti (per la passata finale)
-Pugni e calci non rompono la struttura sotterranea · le auto esplose sotto terra rompono un muro solo da vicinissimo ·
-interno delle colonne spezzate vuoto · striscia di cielo sopra la galleria verso via Serlio · scale sotterranee dell'atrio
-non in marmo sotto il livello del pavimento · vetrine sotto la pensilina ovest non entrabili · lapidi della facciata da
-confrontare · pugni e calci non rompono le balaustre delle scale mobili · decine di paletti di collisione sovrapposti nell'atrio verso u −6, d 12 · il test delle scale può fallire col Mac molto carico.
+### Rimasti dai blocchi fatti
+Passata finale fatta il 26/12 notte (ramo `stazione-finale`): chiusi distruzione con pugni, calci e auto, colonne vuote,
+balaustre, striscia di cielo verso via Serlio, pali sovrapposti, tabelloni inventati, cielo dalle scale, pedoni sopra le
+scale aperte. Restano:
+- unire `origin/develop` e `tools/perf.mjs` a Mac fermo (fps non misurati);
+- suoni (treni, stazione) mai ascoltati con le orecchie;
+- percorsi controllati con schermate, allagamento della mappa e controlli di geometria, non camminati né guidati a mano;
+- vetrine sotto la pensilina ovest non entrabili; lapidi della facciata da confrontare con foto;
+- non fatti: scale mobili AV a u -147…-262, ascensori a u -203 e u 174, seconde scale mobili e scale esterne di Carracci,
+  Marconi Express, tornelli;
+- il test delle scale può fallire col Mac molto carico.
 
 ## Dopo la stazione (richiesta 26/12 sera: il proprietario non c'è, si va avanti fino in fondo)
 Prestazioni CPU (TODO, sezione «Prestazioni»): persone, traffico e piccioni lontani o fuori vista aggiornati meno spesso;
