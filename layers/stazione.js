@@ -43,7 +43,7 @@ function solids(geo) {
   const front = AXES.slice(1, 8).map(u => [u, 2.6]), back = BACK_DOORS.map(u => [u, 2.5]);
   run(.05, 0, W, front); run(.6, .6, W - .6, front); run(DEPTH - .6, .6, W - .6, back); run(DEPTH - .05, 0, W, back);
   for (const [u, d] of [[W - .6, .6], [W, .05]]) wall(u, d, u, DEPTH - d);
-  for (const [u, d] of [[0, .05], [.6, .6]]) { wall(u, d, u, HALL_STAIR.d0); wall(u, HALL_STAIR.d1, u, DEPTH - d); }      // the door to the underpass stair
+  for (const [u, d] of [[0, .05], [.6, .6]]) { wall(u, d, u, HALL_STAIR.d0); wall(u, HALL_STAIR.d1, u, 11.9); wall(u, 14.2, u, DEPTH - d); }      // the door to the underpass stair and the lift (lib/station-lifts.js)
   for (const u of [...front.map(f => f[0])]) for (const s of [-1.3, 1.3]) wall(u + s, .05, u + s, .6);
   for (const u of BACK_DOORS) for (const s of [-1.25, 1.25]) wall(u + s, DEPTH - .6, u + s, DEPTH - .05);
   // the ticket office's counters, the Itallo desk, the tobacconist's counter and fridges (all loose: the walls go with them)

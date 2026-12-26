@@ -20,6 +20,8 @@ import { carveProps, indoorProps } from '../lib/indoor.js';
 import * as P from '../lib/binari-plan.js';
 import { stationDamage } from '../lib/binari-damage.js';
 import { drive } from '../lib/binari-drive.js';
+import { movingSteps, escalatorTime } from '../lib/station-escalators.js';
+import { stationLifts } from '../lib/station-lifts.js';
 import { boxes } from '../lib/driving.js';
 
 const { at, local, STAIRS, CARRACCI, FIRST, footprint, stairY, canStand, floorAt, LEVEL } = P;
@@ -65,13 +67,15 @@ export async function add(ctx) {
   const signMat = basic({ map: signs.tex, toneMapped: false }), made = new Map();
   const inMat = (key, map) => { if (key === 'signs') return signMat; let m = made.get(key); if (!m) { made.set(key, m = bakedRoom(basic({ map, side: THREE.DoubleSide }), 1.2, .38, 1.15)); if (key === 'glass') m.userData.decal = true; } return m; };
   // what can be knocked off, level by level; carved once everything is drawn
-  const loose = new Map(), more = (g, list) => (loose.get(g) || loose.set(g, []).get(g)).push(...list);
+  const moving = [], loose = new Map(), more = (g, list) => (loose.get(g) || loose.set(g, []).get(g)).push(...list);
   for (const [name, maker] of [['under', underpasses], ['kiss', kissAndRide], ['hall', hall], ['av', altaVelocita]]) {
     const g = frame(scene, 'binari-' + name); zones[name] = g;
     const made = maker(T, signs); if (name === 'kiss') cars.meshes(made);
     more(g, made.loose);
     for (const m of made.meshes(inMat)) { fixed(m); m.renderOrder = 814; m.layers.enable(UNDER); g.add(m); }
-    g.visible = false; await pause();
+    g.visible = false;
+    if (made.belts) { const steps = frame(scene, 'binari-steps-' + name); steps.add(movingSteps(made.belts, base)); steps.visible = false; moving.push([steps, g]); }
+    await pause();
   }
   // ---- the platforms
   const up = frame(scene, 'binari-platforms'), lamps = new Map(), glow = new THREE.Color();
@@ -159,6 +163,7 @@ export async function add(ctx) {
       else if (!s.h && show && dist < 70 && live < cap && ctx.people && !ctx.sit?.mine(x, z)) { const h = ctx.people.spawn({ x, z, yaw: s.yaw, age: 1 }); if (h) { if (s.sit) h.setPose('sit'); s.h = h; live++; } } }
   };
 
+  const lifts = stationLifts(ctx, { base, T, inMat, surfaceMat: lambert, zones, up, fixed, yawFace });
   const busy = stationCrowd(ctx, base), ranks = taxiRank(ctx, busy); ctx.taxiRank = ranks;
 
   // ---- walking below
@@ -184,14 +189,16 @@ export async function add(ctx) {
     if (camera.near !== (driver.near ?? .2)) { camera.near = driver.near ?? .2; camera.updateProjectionMatrix(); }
   };
   const driver = {
-    kind: 'walk', leave, key: code => { if (code === 'KeyE') ctx.traffic?.pickDown(); },
+    kind: 'walk', leave, key: code => { if ((code === 'KeyE' || code === 'KeyC') && !lifts.key(code) && code === 'KeyE') ctx.traffic?.pickDown(); },
     update(dt, input) {
       const pl = ctx.player, c = Math.cos(input.yaw), s = Math.sin(input.yaw), l = Math.max(1, Math.hypot(input.x, input.y)), v = (input.speed ?? 5.2) * dt / l;
       const mx = (input.x * c - input.y * s) * v, mz = (-input.y * c - input.x * s) * v, du = mx * AXIS_U[0] + mz * AXIS_U[1], dd = mx * AXIS_D[0] + mz * AXIS_D[1];
       [u, d] = P.settle(u, d, y);
-      const steps = Math.max(1, Math.ceil(Math.hypot(du, dd) / .12));
-      for (let i = 0; i < steps; i++) { const a = du / steps, b = dd / steps;
-        for (const [p, q] of [[a, b], [a, 0], [0, b]]) if ((p || q) && canStand(u + p, d + q, y) && !carAt(u + p, d + q)) { u += p; d += q; y = floorAt(u, d, y) ?? y; bob += Math.hypot(p, q) * 2.1; break; } }
+      // an escalator adds its own pace to the walker's, with or against
+      const carried = P.belt(u, d, y), tu = du + (carried ? carried[0] * dt : 0), td = dd + (carried ? carried[1] * dt : 0), own = Math.hypot(du, dd);
+      const steps = Math.max(1, Math.ceil(Math.hypot(tu, td) / .12));
+      for (let i = 0; i < steps; i++) { const a = tu / steps, b = td / steps;
+        for (const [p, q] of [[a, b], [a, 0], [0, b]]) if ((p || q) && canStand(u + p, d + q, y) && !carAt(u + p, d + q)) { u += p; d += q; y = floorAt(u, d, y) ?? y; if (own > 1e-4) bob += Math.hypot(p, q) * 2.1; break; } }
       // back in the open at the head of a vehicle ramp
       { const q = P.driveAt(u, d); if (q && q.s[5] && q.t < .006 && q.t < was) return leave(); was = q ? q.t : 1; }
       // back in the open at the head of a stair
@@ -234,11 +241,13 @@ export async function add(ctx) {
   // The ray looks one step further on: the walkable floor ends a little before a wall does)
   const damage = stationDamage(ctx, base, Object.values(zones));
   ctx.underground = (x, y, z, px, py, pz) => { const Y = y + H(x, z) - base, face = px !== undefined && damage.ray(px, py - base, pz, 2 * x - px, 2 * Y - py + base, 2 * z - pz); if (face) return face; const [a, b] = local(x, z); return P.airAt(a, b, Y) === null ? { kind: 'room' } : null; };
-  ctx.stationBlast = damage.blast;
+  // a blow takes the balustrades of the escalators with it (they stay down until one is far)
+  ctx.stationBlast = (x, y, z, n, aim, loose) => { const [a, b] = local(x, z); P.breakRails(a, b, y, 1.3); return damage.blast(x, y, z, n, aim, loose); };
+  (ctx.menders ||= []).push(far => { if (P.RAILS.some(R => R.off) && far(...at((P.RAILS.find(R => R.off).lo), 120))) for (const R of P.RAILS) R.off = false; });
   let lit = -1, shown = false;
   // vehicles and their riders are seen below the street too, and drawn after the hole in the paving is opened
   const show = () => { const f = ctx.traffic?.fleet; if (shown || !f) return; shown = true; for (const m of [...f.m.flat(), f.sh, f.beam, f.glow]) { m.layers.enable(UNDER); m.renderOrder = Math.max(m.renderOrder, 815); } ctx.riders?.group.traverse(o => { o.layers.enable(UNDER); if (o.isMesh) o.renderOrder = 815; }); };
-  ctx.binari = { base, crowd: busy, enter, leave, at, local, figures: F, spots, stairs: STAIRS, get state() { return { inside, u, d, y, live }; }, jump: (a, b, c, yaw) => { if (inside) { u = a; d = b; y = c; return true; } const ok = enter(a, b, c); if (ok && yaw !== undefined) ctx.look?.(yaw, 0); return ok; }, yawFace };
+  ctx.binari = { base, crowd: busy, enter, leave, at, local, figures: F, spots, stairs: STAIRS, get state() { return { inside, u, d, y, live }; }, lifts, jump: (a, b, c, yaw) => { if (inside) { u = a; d = b; y = c; return true; } const ok = enter(a, b, c); if (ok && yaw !== undefined) ctx.look?.(yaw, 0); return ok; }, yawFace };
   // the modelled vehicles are drawn one by one (or in batches): those below the street have to be seen there too
   let modelTick = 0;
   const showModels = () => { const M = ctx.traffic?.fleet?.models; if (!M) return; const on = o => { o.layers.enable(UNDER); if (o.isMesh) o.renderOrder = Math.max(o.renderOrder, 815); };
@@ -260,6 +269,10 @@ export async function add(ctx) {
         if (n && n.t > q.t) { was = q.t; enter(a, b, P.rampY(q)); } }
     }
     cars.update(); ranks.update(dt); show(); showModels();
+    escalatorTime.value = (escalatorTime.value + dt) % 3600;
+    lifts.update(dt);
+    // driven down a flight, a vehicle goes through the balustrades and takes them away
+    { const v = ctx.traffic?.driving.v; if (v?.stair && Math.hypot(v.vx || 0, v.vz || 0) > 1) { const [a, b] = local(v.x, v.z); if (P.breakRails(a, b, v.uy + .6, (v.hw || .5))) damage.blast(v.x, v.uy + .8, v.z); } }
     const [lu, ld] = local(c.x, c.z), ride = !['walk', 'seat'].includes(ctx.driver?.kind) && ctx.traffic?.driving.v?.deep && !ctx.traffic.driving.v.cinema, under = inside && walking || !!ride;
     if (ride) y = geo.vfloor(ctx.traffic.driving.v, pl.x, pl.z) + H(pl.x, pl.z) - base;
     // eye below the street: the city cannot be seen, draw only the station
@@ -289,6 +302,7 @@ export async function add(ctx) {
     zones.under.visible = all ? y > -9.5 : near;
     zones.kiss.visible = all ? y > -16 && y < -.5 || y > -.5 && (Math.abs(d - 150) < 20 || !!P.driveAt(lu, ld, 6)) : ramp || near && Math.abs(ld - 150) < 60 && Math.abs(lu + 40) < 60;
     zones.hall.visible = all && y < -5; zones.av.visible = all && y < -12;
+    for (let i = 0; i < moving.length; i++) moving[i][0].visible = moving[i][1].visible;
     up.visible = Math.hypot(Math.max(-430 - lu, 0, lu - 450), Math.max(-30 - ld, 0, ld - 100)) < 900;
     const night = ctx.uniforms.uNight.value; if (night !== lit) { lit = night; lamps.get('plain')?.color.setScalar(.6 + .4 * night); lamps.get('speck')?.color.setScalar(1 - .68 * night); }
     const m = Math.floor((((ctx.time % 24) + 24) % 24) * 60); board.paint(m); boardAV.paint(m);
