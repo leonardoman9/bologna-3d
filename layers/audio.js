@@ -30,7 +30,7 @@ const GROUPS = {
   clothHit: series('cloth-hit', 5), clothRustle: series('cloth-rustle', 5), clothFlap: series('cloth-flap', 5),
   // the hands: shopping, smoking, eating and drinking; blasts, collapses, the arcing wire, exhaust pops, ringing ears
   coin: series('coin', 5), lighter: series('lighter', 5), gulp: series('gulp', 5), bite: series('bite', 5),
-  rocket: series('rocket', 2), boom: series('boom', 5), collapse: series('collapse', 5), arc: series('arc', 5), ring: series('ring', 4), pop: series('pop', 5),
+  magnum: series('magnum', 6), magnumCock: ['magnum-cock-1'], rocket: series('rocket', 2), boom: series('boom', 5), collapse: series('collapse', 5), arc: series('arc', 5), ring: series('ring', 4), pop: series('pop', 5),
 };
 // Long loops, fetched when first needed
 const LOOPS = {
@@ -226,6 +226,9 @@ export async function add(ctx) {
     }
     if (kind === 'curb') { sample('knock', { gain: .2 * loud, rate: .55, pan, dur: .16, filter: { freq: 340 } }); return; }      // a tyre bumping over the kerb: only the dull part of a knock
     if (kind === 'snap') { sample('arc', { gain: .6 * loud, pan }); return; }      // trolley pole jumping off the wire: the crack of the arc
+    if (kind === 'magnum') { sample('magnum', { gain: 1.4 * loud, jitter: .03, pan }); return; }
+    if (kind === 'magnumDry') { sample('magnumCock', { gain: .85 * loud, jitter: .02, pan }); return; }
+    if (kind === 'magnumCock') { sample('magnumCock', { gain: .65 * loud, jitter: .03, pan }); return; }
     if (kind === 'rocket') { sample('rocket', { gain: 2.4 * loud, jitter: .04, pan, out: blastOut() }); return; }      // the launch of a bazooka
     if (kind === 'boom') {      // carries much further than a knock: half as loud at 35 m
       const far = clamp(intensity, .12, 1) / (1 + (loc.distance / 35) ** 2), out = blastOut();
