@@ -74,7 +74,7 @@ Prima/dopo in fondo a `piani/grafica-notte/index.html`.
 | Elevata 11 / 22 | 29.7 / 27.4 | 30.4 / 26.5 |
 
 ## Prestazioni in movimento: da controllare
-Col gioco che gira, in Chrome senza finestra e con Zen aperto, sono 30-40 ms per fotogramma sia prima sia dopo la notte: non posso garantire i 60 fps. `main.js` spegne «Elevata» da sola sopra i 26 ms di media (codice non toccato). Se sul tuo schermo si spegne, dimmi in quale punto.
+Col gioco che gira, in Chrome senza finestra e con Zen aperto, sono 30-40 ms per fotogramma sia prima sia dopo la notte: non posso garantire i 60 fps. Lo spegnimento automatico di «Elevata» è stato poi tolto: le impostazioni restano quelle del menu.
 
 ## Blocco 3: vegetazione, acqua, liquidi
 
