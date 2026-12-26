@@ -18,6 +18,7 @@ import { portalDepthReset } from '../lib/interior.js';
 import { binariProps } from '../lib/indoor-places.js';
 import { carveProps, indoorProps } from '../lib/indoor.js';
 import * as P from '../lib/binari-plan.js';
+import { stationDamage } from '../lib/binari-damage.js';
 import { drive } from '../lib/binari-drive.js';
 import { boxes } from '../lib/driving.js';
 
@@ -210,7 +211,11 @@ export async function add(ctx) {
   ctx.below = (x, z, yaw, v) => { const [a, b] = local(x, z); if (v?.stair) return void enter(a, b, v.uy); const q = P.inKiss(a, b) ? null : P.driveAt(a, b, 2); enter(a, b, q ? P.rampY(q) : K); };
 
   // rockets below the street: (x, z) of the world, y over the ground. Nothing met: null
-  ctx.underground = (x, y, z) => { const [a, b] = local(x, z); return P.airAt(a, b, y + H(x, z) - base) === null ? { kind: 'room' } : null; };
+  // (from px, py real, pz: walls, columns, ceilings, signs and rails are met where they are drawn, and break there: lib/binari-damage.js.
+  // The ray looks one step further on: the walkable floor ends a little before a wall does)
+  const damage = stationDamage(ctx, base, Object.values(zones));
+  ctx.underground = (x, y, z, px, py, pz) => { const Y = y + H(x, z) - base, face = px !== undefined && damage.ray(px, py - base, pz, 2 * x - px, 2 * Y - py + base, 2 * z - pz); if (face) return face; const [a, b] = local(x, z); return P.airAt(a, b, Y) === null ? { kind: 'room' } : null; };
+  ctx.stationBlast = damage.blast;
   let lit = -1, shown = false;
   // vehicles and their riders are seen below the street too, and drawn after the hole in the paving is opened
   const show = () => { const f = ctx.traffic?.fleet; if (shown || !f) return; shown = true; for (const m of [...f.m.flat(), f.sh, f.beam, f.glow]) { m.layers.enable(UNDER); m.renderOrder = Math.max(m.renderOrder, 815); } ctx.riders?.group.traverse(o => { o.layers.enable(UNDER); if (o.isMesh) o.renderOrder = 815; }); };
