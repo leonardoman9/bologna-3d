@@ -64,6 +64,9 @@ const SCENARIOS = {
 const out = { label, agent: navigator.userAgent, size: [innerWidth, innerHeight], dpr: devicePixelRatio, ratio: R.getPixelRatio(), fine: b.fine, quality: b.quality, density: b.density, gpuTimer: !!EXT, scenarios: {} };
 while (!b.farReady) await sleep(300);
 await sleep(4000);
+// experiments, to find what the frame rate hangs on: &fine=0 (without «Elevata»), &res=50 (percent of the screen's pixels)
+if (q.get('fine') === '0') b.setFine?.(false);
+if (q.get('res')) { R.setPixelRatio(devicePixelRatio * q.get('res') / 100); dispatchEvent(new Event('resize')); }
 for (const [name, s] of Object.entries(SCENARIOS)) {
   if (only && !only.includes(name)) continue;
   b.weather?.set?.(s.weather || 'clear'); b.setTime(s.hour); b.placePlayer(...s.at); await sleep(WARM * 1000);
