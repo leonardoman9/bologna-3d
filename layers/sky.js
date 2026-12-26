@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { patch } from '../lib/lights.js';
+import { envLight } from '../lib/env-light.js';
 import { patchWeather } from '../lib/weather-surface.js';
 import { updateRooms } from '../lib/rooms.js';
 // Sky, sun, moon and the clock. setTime is called on every frame, so it only does arithmetic on objects made once.
@@ -55,6 +56,7 @@ void main(){ vec3 r=normalize(d); float y=max(r.y,0.); vec2 az=normalize(sun.xz+
  gl_FragColor.rgb+=(h(gl_FragCoord.xy*.013)-.5)/255.;            // hides the steps in slow gradients
  }` }));
   dome.material.userData.noTerrain = true; dome.renderOrder = -20; dome.frustumCulled = false; scene.add(dome);
+  const env = envLight(ctx, dome);
   const sun = new THREE.DirectionalLight(), hemi = new THREE.HemisphereLight(); scene.add(sun, sun.target, hemi);
   sun.castShadow = true; const size = ctx.touch ? 1024 : 2048; sun.shadow.mapSize.set(size, size); sun.shadow.radius = 2.2; sun.shadow.normalBias = .12; sun.shadow.bias = -.00012;
   scene.fog = new THREE.Fog('#cccccc', 200, 5000);
@@ -97,7 +99,7 @@ void main(){ vec3 r=normalize(d); float y=max(r.y,0.); vec2 az=normalize(sun.xz+
     updateRooms(ctx, dt, uniforms.uNight.value, Math.min(1, (ctx.weather?.rain || 0) + (ctx.weather?.snow || 0)));
     if (ctx.clock.playing && !ctx.clock.held) advanceClock(dt);
     const high = ctx.mode === 'walk' ? ctx.viewHigh || 0 : camera.position.y, dusk = u.low.value; scene.fog.near = 200 + high * 1.5; scene.fog.far = (5000 - 1500 * dusk) + high * 5;
-    dome.position.copy(camera.position); u.time.value = now % 5000;
+    dome.position.copy(camera.position); u.time.value = now % 5000; env.update(dt);
     if ((cloudT += dt) > .12) { cloudT = 0; const t = renderer.getRenderTarget(); renderer.setRenderTarget(cloudMap); renderer.render(cloudScene, cloudCam); renderer.setRenderTarget(t); }
     camera.getWorldDirection(f);
     { const l = Math.hypot(f.x, f.z) * Math.hypot(dir.x, dir.z) + 1e-5; scene.fog.color.copy(u.opp.value).lerp(u.hor.value, smoothstep(.5 + .5 * (f.x * dir.x + f.z * dir.z) / l, .25, 1)); const g = uniforms.uNight.value, k = scene.fog.color; k.r += .085 * g; k.g += .05 * g; k.b += .026 * g; u.haze.value.copy(k); }   // haze has the colour of the sky behind it

@@ -58,7 +58,7 @@ export async function add(ctx) {
       <h3>Impostazioni</h3>
       <label class="menu-field"><span>Ora del giorno <output id="menu-hour"></output></span><input id="menu-time" type="range" min="5.5" max="23" step="0.05" aria-label="Ora del giorno"></label>
       <div class="menu-field"><span>Suono</span><button id="menu-sound" aria-pressed="true">On</button></div>
-      <div class="menu-field"><span>Qualità grafica</span><div id="menu-quality" role="group" aria-label="Qualità grafica"><button data-q="2">Alta</button><button data-q="1">Media</button><button data-q="0">Bassa</button></div></div>
+      <div class="menu-field"><span>Qualità grafica</span><div id="menu-quality" role="group" aria-label="Qualità grafica"><button data-q="3">Elevata</button><button data-q="2">Alta</button><button data-q="1">Media</button><button data-q="0">Bassa</button></div></div>
       <div class="menu-field"><span>Densità di veicoli e persone</span><div id="menu-density" role="group" aria-label="Densità di veicoli e persone"><button data-d="0">Bassa</button><button data-d="1">Media</button><button data-d="2">Alta</button><button data-d="3">Elevata</button></div></div>
       <div class="menu-field"><span>Mappa</span><div id="menu-modes" role="group" aria-label="Mappa"><button data-m="fly">Apri la mappa (M)</button></div></div>
       <h3>Vai a</h3>
@@ -462,12 +462,12 @@ export async function add(ctx) {
     const h = Math.floor(t + 1e-6), m = Math.floor((t - h) * 60 / 5 + 1e-6) * 5; $menu('#menu-hour').textContent = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
   }
   $menu('#menu-time').addEventListener('input', e => { ctx.setTime(+e.target.value); syncTime(); });
-  function setQuality(q, quiet) {
-    ctx.quality = q; renderer.setPixelRatio(Math.min(devicePixelRatio, q === 2 ? (touch ? 1.5 : 2) : q === 1 ? 1.25 : 1)); dispatchEvent(new Event('resize'));
+  function setQuality(q, quiet) {      // 3, «Elevata», is quality 2 plus reflections: layers index their tables with 0-2
+    ctx.setFine?.(q === 3); ctx.quality = Math.min(q, 2); renderer.setPixelRatio(Math.min(devicePixelRatio, q >= 2 ? (touch ? 1.5 : 2) : q === 1 ? 1.25 : 1)); dispatchEvent(new Event('resize'));
     if (!quiet) { try { localStorage.setItem('bologna-quality', String(q)); } catch {} }
   }
-  { let q = null; try { const v = localStorage.getItem('bologna-quality'); if (v !== null && v !== '') q = Math.max(0, Math.min(2, Math.round(+v))); } catch {}
-    if (q !== null && q !== ctx.quality) setQuality(q, true); }
+  { let q = null; try { const v = localStorage.getItem('bologna-quality'); if (v !== null && v !== '') q = Math.max(0, Math.min(3, Math.round(+v))); } catch {}
+    if (q !== null && q !== ctx.quality) setQuality(q, true); }      // (3 is never equal: switched on again)
   function setDensity(d, quiet) {
     ctx.density = Math.max(0, Math.min(3, Math.round(+d || 0)));
     if (!quiet) { try { localStorage.setItem('bologna-density', String(ctx.density)); } catch {} }
@@ -479,7 +479,7 @@ export async function add(ctx) {
     const sound = $menu('#menu-sound'), a = document.getElementById('audio-toggle');
     if (!a) sound.hidden = true; else { sound.hidden = false; const on = a.getAttribute('aria-pressed') !== 'false'; sound.setAttribute('aria-pressed', String(on)); sound.textContent = on ? 'On' : 'Off'; }
     menu.querySelectorAll('#menu-modes [data-m]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.m === ctx.mode)));
-    menu.querySelectorAll('#menu-quality [data-q]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.q === ctx.quality)));
+    menu.querySelectorAll('#menu-quality [data-q]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.q === (ctx.fine ? 3 : ctx.quality))));
     menu.querySelectorAll('#menu-density [data-d]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.d === ctx.density)));
   }
   // The changelog (CHANGELOG.json, written at every push: tools/changelog.mjs); its first entry is the version being played

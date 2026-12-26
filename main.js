@@ -85,7 +85,7 @@ async function start() {
   let last = performance.now(), slow = 0, seen = 0;
   renderer.setAnimationLoop(now => {
     // On slow devices, lower the resolution step by step until movement is smooth
-    if (now - last < 400) { slow += now - last; if (++seen === 60) { if (slow / 60 > 26 && !ctx.busy && renderer.getPixelRatio() > 0.8) { renderer.setPixelRatio(Math.max(0.75, renderer.getPixelRatio() * 0.8)); if (renderer.getPixelRatio() < 1.3) ctx.quality = Math.min(ctx.quality, 1); resize(); } slow = seen = 0; } }
+    if (now - last < 400) { slow += now - last; if (++seen === 60) { if (slow / 60 > 26 && !ctx.busy && ctx.fine) ctx.setFine(false); else if (slow / 60 > 26 && !ctx.busy && renderer.getPixelRatio() > 0.8) { renderer.setPixelRatio(Math.max(0.75, renderer.getPixelRatio() * 0.8)); if (renderer.getPixelRatio() < 1.3) ctx.quality = Math.min(ctx.quality, 1); resize(); } slow = seen = 0; } }
     const dt = Math.min((now - last) / 1000, 0.1); last = now;
     if (ctx.mode !== 'fly' && hidden.size) { for (const o of hidden) o.visible = true; hidden.clear(); }
     // stopped with the menu (paused) or with the wheel of radios (frozen): the picture stays as it is

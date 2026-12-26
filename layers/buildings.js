@@ -20,6 +20,7 @@ const roofOf = (st, r) => pick(st === 2 || st === 3 ? GRAVEL : TILES, r, 29);
 
 export async function add(ctx) {
   ctx.facade = facadeMaterial(ctx.uniforms);
+  ctx.reflect?.(ctx.facade, { base: .07, rim: .6, rough: .03, mask: 'gGlass' });      // only the window panes
   const paving = pavingMaterial(ctx.uniforms), boardMat = boardMaterial(ctx.uniforms);
   // Two levels of detail inside a detailed tile. The shell (walls, roofs) is always there. Porticoes, balconies, awnings and so on
   // are real geometry only in cells near the camera, built on demand; further away the arches are painted on a flat wall.
