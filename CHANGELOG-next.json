@@ -26,6 +26,7 @@
     "Bus e tram si ammaccano sotto pugni e calci",
     "Passeggeri alle fermate e comparse di cinema, stazione e sotterranei non sono più intoccabili",
     "Ciò che si rompe resta rotto quando la zona si ricarica, e torna a posto solo lontano e fuori vista",
-    "Aggiunte le prove automatiche del gioco (per chi lo sviluppa): node test/run.mjs"
+    "Aggiunte le prove automatiche del gioco (per chi lo sviluppa): node test/run.mjs",
+    "Qualità Elevata più leggera in movimento"
   ]
 }

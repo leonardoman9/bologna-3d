@@ -114,7 +114,7 @@ void main(){ vec3 r=normalize(d); float y=max(r.y,0.); vec2 az=normalize(sun.xz+
     if (walk) c.copy(camera.position).addScaledVector(f.setY(0).normalize(), 55); else { const k = f.y < -.05 ? Math.min(-hgt / f.y, half * 1.3) : half * .8; c.copy(camera.position).addScaledVector(f, k); }
     const hs = Math.round(half / 20) * 20; c.set(Math.round(c.x / grid) * grid, 0, Math.round(c.z / grid) * grid);
     const step = walk ? .0022 : .0045 + half * 3e-6, turned = used.distanceToSquared(ctx.lightDir) > step * step && sun.intensity > 0;
-    if (near(ctx.fine && sun.intensity > 0 && !ctx.touch, ctx)) renderer.shadowMap.needsUpdate = true;
+    if (near(ctx.fine && !ctx.noNear && sun.intensity > 0 && !ctx.touch, ctx)) renderer.shadowMap.needsUpdate = true;
     if (c.x === X && c.z === Z && hs === HS && !turned && !ctx.shadowsDirty) return; X = c.x; Z = c.z; HS = hs; ctx.shadowsDirty = false; used.copy(ctx.lightDir);
     const s = sun.shadow.camera; s.left = s.bottom = -hs; s.right = s.top = hs; s.near = 10; s.far = 6000; sun.shadow.normalBias = Math.max(.12, hs * 2 / size * 1.3); s.updateProjectionMatrix();
     c.y = ctx.geo.height?.(c.x, c.z) ?? 0;

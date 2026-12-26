@@ -464,7 +464,7 @@ export async function add(ctx) {
   }
   $menu('#menu-time').addEventListener('input', e => { ctx.setTime(+e.target.value); syncTime(); });
   function setQuality(q, quiet) {      // 3, «Elevata», is quality 2 plus reflections: layers index their tables with 0-2
-    ctx.setFine?.(q === 3); ctx.quality = Math.min(q, 2); renderer.setPixelRatio(Math.min(devicePixelRatio, q === 3 && !touch ? 1.75 : q >= 2 ? (touch ? 1.5 : 2) : q === 1 ? 1.25 : 1));      // «Elevata» draws a little coarser and shades each pixel better dispatchEvent(new Event('resize'));
+    ctx.setFine?.(q === 3); ctx.quality = Math.min(q, 2); renderer.setPixelRatio(Math.min(devicePixelRatio, q === 3 && !touch ? 1.6 : q >= 2 ? (touch ? 1.5 : 2) : q === 1 ? 1.25 : 1));      // «Elevata» draws a little coarser and shades each pixel better dispatchEvent(new Event('resize'));
     if (!quiet) { try { localStorage.setItem('bologna-quality', String(q)); } catch {} }
   }
   { let q = null; try { const v = localStorage.getItem('bologna-quality'); if (v !== null && v !== '') q = Math.max(0, Math.min(3, Math.round(+v))); } catch {}
