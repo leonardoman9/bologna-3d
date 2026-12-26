@@ -2,6 +2,9 @@
 
 Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/bologna-3d`), quelle `[~]` sono in stage e vanno testate/pubblicate.
 
+## Richiesta del 26/12: tutto distruttibile (stazione)
+- [ ] Ogni oggetto della stazione si rompe (piazzale, facciata, atrio, sottopassaggi, Kiss&Ride, AV, banchine, treni, Carracci, piazzali Ovest ed Est), senza bug; restano intatti solo ciò che regge i piani e i luoghi della memoria. Principio scritto in `decora-via`.
+
 ## Stazione Centrale rifatta (richiesta del 26/12, ramo stazione-centrale)
 
 Piano approvato in `piani/stazione-centrale.md`: blocchi pubblicabili, ognuno con PR verso `develop`.
