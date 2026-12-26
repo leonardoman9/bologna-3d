@@ -132,7 +132,7 @@ export async function add(ctx) {
   }
   ctx.detail.push(near); ctx.far.push(far);
   // ---- hero trees: the nearest ones, refilled when the player has moved a little
-  const CAP = 150, pool = {}; let stale = true, hx = 1e9, hz = 1e9; const found = [];
+  const CAP = 280, pool = {}; let stale = true, hx = 1e9, hz = 1e9, fine = false; const found = [];      // «Elevata» draws leaves much further
   for (const n of NAMES) { const M = pool[n] = new THREE.InstancedMesh(best[n] = tree(n, true), heroM, CAP); best[n].setAttribute('aGround', new THREE.InstancedBufferAttribute(new Float32Array(CAP), 1)); M.count = 0; M.setColorAt(0, col); M.instanceColor.setUsage(THREE.DynamicDrawUsage); M.instanceMatrix.setUsage(THREE.DynamicDrawUsage); M.frustumCulled = false; M.receiveShadow = true; M.castShadow = false; ctx.scene.add(M); }
   function refill(x, z, R, cap) {
     let n = 0; for (let i = Math.floor((x-R)/40); i <= Math.floor((x+R)/40); i++) for (let j = Math.floor((z-R)/40); j <= Math.floor((z+R)/40); j++) for (const l of cells.get(i*4096+j) || []) for (let q = 0; q < l.length; q += 3) { const d = Math.hypot(l[q]-x, l[q+1]-z); if (d < R && !(dead.size && dead.has(id(Math.round(l[q]*10), Math.round(l[q+1]*10))))) { const f = found[n] ||= { x: 0, z: 0, s: 0, d: 0 }; f.x = l[q]; f.z = l[q+1]; f.s = l[q+2]; f.d = d; n++; } }
@@ -164,7 +164,7 @@ export async function add(ctx) {
     uTime.value = now % 3600; const p = ctx.camera.position;
     if ((k += dt) < .2) return; k = 0; const R = ctx.touch ? 1400 : 3200;       // distant trees are only worth drawing up to a few kilometres
     for (const m of ctx.farTrees || []) { const q = m.parent.position; m.visible = Math.hypot(q.x + 250 - p.x, p.y, q.z + 250 - p.z) < R; }
-    const q = ctx.quality, r = p.y > 70 ? 0 : q === 2 ? 70 : q === 1 ? 45 : 24; if (r === 0) { if (uHero.value.z) refill(p.x, p.z, 0, 0); hx = 1e9; return; }
-    if (stale || Math.hypot(p.x-hx, p.z-hz) > 9) { stale = false; hx = p.x; hz = p.z; refill(p.x, p.z, r, q === 2 ? CAP : q === 1 ? 70 : 30); }
+    const q = ctx.quality, r = p.y > 70 ? 0 : ctx.fine ? 130 : q === 2 ? 70 : q === 1 ? 45 : 24; if (fine !== !!ctx.fine) { fine = !!ctx.fine; stale = true; } if (r === 0) { if (uHero.value.z) refill(p.x, p.z, 0, 0); hx = 1e9; return; }
+    if (stale || Math.hypot(p.x-hx, p.z-hz) > 9) { stale = false; hx = p.x; hz = p.z; refill(p.x, p.z, r, ctx.fine ? CAP : q === 2 ? 150 : q === 1 ? 70 : 30); }
   };
 }
