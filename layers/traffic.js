@@ -105,8 +105,11 @@ export async function add(ctx) {
     if (v !== driving.v && !(v.flags & ON.DRIVER) && v.flags) v.flags &= ~(ON.LIGHTS | ON.BRAKE);      // nobody at the wheel: lamps off
     const lod = d < near0 * (v.t.two ? .7 : 1) ? 0 : 1; if (!lod) shown++;
     // on steps (lib/treads.js) the body is lifted and tipped on top of what the road and the springs give it
-    treads(ctx.geo, v, frame); const y0 = v.y, p0 = v.pitch, r0 = v.rollS, lifted = v.stepY || v.stepP || v.stepR; if (lifted) { v.y = (y0 || 0) + v.stepY; v.pitch = (p0 || 0) + v.stepP; v.rollS = (r0 || 0) + v.stepR; }
-    fleet.put(v, lod, x, (v.y || 0) + ctx.geo.vfloor(v,x,z), z, yaw); if (v.act) v.act(d); else if ((v.flags & ON.DRIVER || !v.t.two && v.shotHealth?.driver <= 0) && !v.slot) { riders.put(v, d, clock); if (!v.t.two && d < 34 && v.look % 4 === 1 && v !== driving.v) riders.passenger(v, d, clock); }
+    treads(ctx.geo, v, frame);
+    // the ground under a vehicle: asked once, and by the parked ones only now and then
+    if (!v.slot || v.fl === undefined || ((frames + ++asked) & 15) === 0) v.fl = ctx.geo.vfloor(v,x,z);
+    const fl = v.fl, y0 = v.y, p0 = v.pitch, r0 = v.rollS, lifted = v.stepY || v.stepP || v.stepR; if (lifted) { v.y = (y0 || 0) + v.stepY; v.pitch = (p0 || 0) + v.stepP; v.rollS = (r0 || 0) + v.stepR; }
+    fleet.put(v, lod, x, (v.y || 0) + fl, z, yaw); if (v.act) v.act(d); else if ((v.flags & ON.DRIVER || !v.t.two && v.shotHealth?.driver <= 0) && !v.slot) { riders.put(v, d, clock); if (!v.t.two && d < 34 && v.look % 4 === 1 && v !== driving.v) riders.passenger(v, d, clock); }
     if (d < 40 && !v.t.two && v.shotHealth && clock - (v.lastShotBleed || 0) > .8) {
       v.lastShotBleed = clock;
       for (const [health, key] of [[v.shotHealth.driver, v.dr || v], [v.shotHealth.passenger, v.m]]) {
@@ -115,7 +118,7 @@ export async function add(ctx) {
       }
     }
     if (lifted) { v.y = y0; v.pitch = p0; v.rollS = r0; }
-    fleet.quad(fleet.sh, x, .025 + ctx.geo.vfloor(v,x,z) + (v.stepY || 0), z, yaw, v.t.hw + .32, v.t.hl + .28, shade * (v.air ? Math.max(.35, 1 - v.air) : 1)); if (night > .05 && v.flags) glow(v, x, z, yaw, d);
+    fleet.quad(fleet.sh, x, .025 + fl + (v.stepY || 0), z, yaw, v.t.hw + .32, v.t.hl + .28, shade * (v.air ? Math.max(.35, 1 - v.air) : 1)); if (night > .05 && v.flags) glow(v, x, z, yaw, d);
   };
   const at = [0, 0, 0];
   const glow = (v, x, z, yaw, d) => {        // lamps at night: halos on the lenses, a pool of light on the road ahead of the closer ones
@@ -130,7 +133,7 @@ export async function add(ctx) {
     if (f & ON.LIGHTS && toward > -.1) for (const q of t.head) if (frontLights(v, Math.sign(q[0]))) { fleet.lamp(q, -.03, at); fleet.halo(at[0], at[1], at[2], size * (t.two ? .5 : .85), 1, .9, .7, night * Math.min(1, toward * 1.4 + .15) * .8); }
     if (toward < .1) for (const q of t.tail) if (rearLights(v, Math.sign(q[0]))) { fleet.lamp(q, .03, at); fleet.halo(at[0], at[1], at[2], size * (t.two ? .4 : .6), 1, .07, .04, night * (f & ON.BRAKE ? .95 : .4)); }
   };
-  let clock = 0, shown = 0, shade = .5, night = 0, tight = 0;
+  let clock = 0, shown = 0, frames = 0, asked = 0, shade = .5, night = 0, tight = 0;
   // The player's own headlamps also light walls and people: a beam (no halo, the lenses have theirs) from the nose
   let own = null; const ownLight = () => {
     const v = driving.v, t = v?.t, on = v && v.flags & ON.LIGHTS && ctx.lights && frontLights(v) && Math.abs(v.rollS || 0) < .6;
@@ -157,7 +160,7 @@ export async function add(ctx) {
     if (Math.hypot(ctx.focus.x - pxz[0], ctx.focus.z - pxz[1]) > 22 || pver !== graph.version || (ctx.mode === 'fly') !== (pR > 240 || pR === 0)) listParked(); if ((solidT -= dt) < 0) { solidT = .3; listSolid(); }
     if (!traffic.paused) traffic.simulate(dt); pushWalker(); showFallen(dt); ownLight(); paint.update();
     cam.getWorldDirection(fwd); const l = Math.hypot(fwd.x, fwd.z) || 1; fwd.x /= l; fwd.z /= l; const hf = Math.atan(Math.tan(cam.fov * Math.PI / 360) * cam.aspect); tight = Math.cos(Math.min(1.5, hf + .12)); if (fwd.y < -.7) tight = -2; night = ctx.uniforms.uNight.value; shade = .52 - night * .15;
-    shown = 0; clock = now; riders.begin(); driving.board.update(dt); fleet.begin(); for (const v of traffic.cars) if (!v.hid) draw(v, v.x, v.z, v.yaw); for (const v of traffic.dropped) draw(v, v.x, v.z, v.yaw); if (driving.v) draw(driving.v, driving.v.x, driving.v.z, driving.v.yaw); if (cam.position.y < 750) for (const p of parked) if (!p.gone) draw(p, p.x, p.z, p.yaw); fleet.end(); riders.end();
+    shown = 0; asked = 0; frames++; clock = now; riders.begin(); driving.board.update(dt); fleet.begin(); for (const v of traffic.cars) if (!v.hid) draw(v, v.x, v.z, v.yaw); for (const v of traffic.dropped) draw(v, v.x, v.z, v.yaw); if (driving.v) draw(driving.v, driving.v.x, driving.v.z, driving.v.yaw); if (cam.position.y < 750) for (const p of parked) if (!p.gone) draw(p, p.x, p.z, p.yaw); fleet.end(); riders.end();
     ctx.vehiclePunch?.update();      // alarms and the marks of fists, on the vehicles just moved
     const cap = ctx.quality > 1 ? 62 : ctx.quality ? 30 : 14; near0 += (shown > cap ? -1 : shown < cap * .8 && near0 < 46 ? .4 : 0); near0 = Math.max(9, near0);   // keep the number of detailed vehicles in check
   };
