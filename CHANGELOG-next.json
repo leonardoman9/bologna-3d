@@ -28,7 +28,8 @@
     "Sul computer il gioco parte in qualità Elevata con Bologna Cinematic acceso",
     "Nel menu si può scegliere la risoluzione (Predefinita, 100%, 80%, 65%, 50%)",
     "La radio del telefono si cambia con N anche a piedi, e tenendolo premuto si apre la ruota delle radio",
-    "Ascoltando la radio dal telefono il personaggio porta gli auricolari"
+    "Ascoltando la radio dal telefono il personaggio porta gli auricolari",
+    "Nel menu, alla voce Risoluzione, c'è «Nitida veloce»: disegna al 70% e ingrandisce tenendo i bordi nitidi (con la pioggia è più fluido)"
   ],
   "fixes": [
     "La radio delle auto si sente arrivare dall’auto (da destra o da sinistra) e si perde prima allontanandosi",

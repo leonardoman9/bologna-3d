@@ -60,7 +60,7 @@ export async function add(ctx) {
       <div class="menu-field"><span>Suono</span><button id="menu-sound" aria-pressed="true">On</button></div>
       <div class="menu-field"><span>Qualità grafica</span><div id="menu-quality" role="group" aria-label="Qualità grafica"><button data-q="3">Elevata</button><button data-q="2">Alta</button><button data-q="1">Media</button><button data-q="0">Bassa</button></div></div>
       <div class="menu-field"><span title="Colore da film, con qualità Elevata">Bologna Cinematic</span><div id="menu-cinema" role="group" aria-label="Bologna Cinematic"><button data-c="1">On</button><button data-c="0">Off</button></div></div>
-      <div class="menu-field"><span title="Quanti punti dello schermo vengono disegnati: meno è più veloce, più sfocato">Risoluzione</span><div id="menu-res" role="group" aria-label="Risoluzione"><button data-r="0">Predefinita</button><button data-r="100">100%</button><button data-r="80">80%</button><button data-r="65">65%</button><button data-r="50">50%</button></div></div>
+      <div class="menu-field"><span title="Quanti punti dello schermo vengono disegnati: meno è più veloce, più sfocato">Risoluzione</span><div id="menu-res" role="group" aria-label="Risoluzione"><button data-r="0">Predefinita</button><button data-r="-70" title="Più veloce: disegna al 70% e ingrandisce tenendo i bordi nitidi">Nitida veloce</button><button data-r="100">100%</button><button data-r="80">80%</button><button data-r="65">65%</button><button data-r="50">50%</button></div></div>
       <div class="menu-field"><span>Densità di veicoli e persone</span><div id="menu-density" role="group" aria-label="Densità di veicoli e persone"><button data-d="0">Bassa</button><button data-d="1">Media</button><button data-d="2">Alta</button><button data-d="3">Elevata</button></div></div>
       <div class="menu-field"><span>Mappa</span><div id="menu-modes" role="group" aria-label="Mappa"><button data-m="fly">Apri la mappa (M)</button></div></div>
       <h3>Vai a</h3>
@@ -85,7 +85,7 @@ export async function add(ctx) {
       <div class="credit-list">
         <p><b>Dati della città</b> © OpenStreetMap contributors, licenza <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">ODbL</a>.</p>
         <p><b>Terreno</b> DTM 5×5 LiDAR della <a href="https://geoportale.regione.emilia-romagna.it/" target="_blank" rel="noopener">Regione Emilia-Romagna</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>.</p>
-        <p><b>Motore</b> Three.js (MIT, © three.js authors) · Rapier 3D (Apache 2.0, © Dimforge) · GLTFLoader, SkeletonUtils e BufferGeometryUtils (Three.js, MIT) · cannon-es (MIT) · meshoptimizer (MIT, © Arseny Kapoulkine).</p>
+        <p><b>Motore</b> Three.js (MIT, © three.js authors) · Rapier 3D (Apache 2.0, © Dimforge) · GLTFLoader, SkeletonUtils e BufferGeometryUtils (Three.js, MIT) · cannon-es (MIT) · meshoptimizer (MIT, © Arseny Kapoulkine) · FidelityFX Super Resolution 1 (MIT, © Advanced Micro Devices, Inc.).</p>
         <p><b>Veicoli</b> (auto, due ruote, furgoni, camion): modelli di <a href="https://vinish.dev/free-3d-models/" target="_blank" rel="noopener">Vinish.Dev</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Modificati: alleggeriti, ricolorati, divisi in parti (dettagli in models/CREDITS.txt).</p>
         <p><b>Cani 3D</b>: Labrador Retriever, Golden Retriever, German Shepherd, Border Collie, Beagle, Dachshund, Corgi, French Bulldog by <a href="https://vinish.dev/free-3d-models/" target="_blank" rel="noopener">vinish.dev</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> — <a href="https://vinish.dev/free-3d-models/dogs" target="_blank" rel="noopener">sorgente</a>. Modificati: orientamento e LOD per il gioco, scala reale.</p>
         <p><b>Piccioni 3D</b>: "Pigeon" by <a href="https://vinish.dev/free-3d-models/" target="_blank" rel="noopener">vinish.dev</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> — <a href="https://vinish.dev/free-3d-models/birds#pigeon" target="_blank" rel="noopener">sorgente</a>. Modificato: ridotto/riscalato per il gioco, LOD.</p>
@@ -464,10 +464,13 @@ export async function add(ctx) {
     const h = Math.floor(t + 1e-6), m = Math.floor((t - h) * 60 / 5 + 1e-6) * 5; $menu('#menu-hour').textContent = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
   }
   $menu('#menu-time').addEventListener('input', e => { ctx.setTime(+e.target.value); syncTime(); });
-  // resolution: percent of the screen's own pixels, 0 = whatever the quality level asks for («Elevata» draws a little coarser and shades each pixel better)
+  // resolution: percent of the screen's own pixels, 0 = whatever the quality level asks for, -70 = «Nitida veloce»: the city
+  // drawn at 70% of that and enlarged by lib/upscale.js (without «Elevata», just the smaller picture) («Elevata» draws a little coarser and shades each pixel better)
   let res = 0; try { res = +localStorage.getItem('bologna-res') || 0; } catch {}
   function sharpen(q) {
-    renderer.setPixelRatio(res ? devicePixelRatio * res / 100 : Math.min(devicePixelRatio, q === 3 && !touch ? 1.6 : q >= 2 ? (touch ? 1.5 : 2) : q === 1 ? 1.25 : 1)); dispatchEvent(new Event('resize'));
+    const usual = Math.min(devicePixelRatio, q === 3 && !touch ? 1.6 : q >= 2 ? (touch ? 1.5 : 2) : q === 1 ? 1.25 : 1);
+    ctx.upscale = res < 0 && q === 3 ? -res / 100 : 1;
+    renderer.setPixelRatio(res > 0 ? devicePixelRatio * res / 100 : res < 0 && q !== 3 ? usual * -res / 100 : usual); dispatchEvent(new Event('resize'));
   }
   function setRes(r) { res = r; try { localStorage.setItem('bologna-res', String(r)); } catch {} sharpen(ctx.fine ? 3 : ctx.quality); }
   function setQuality(q, quiet) {      // 3, «Elevata», is quality 2 plus reflections: layers index their tables with 0-2

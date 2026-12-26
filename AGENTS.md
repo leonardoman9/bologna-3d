@@ -113,7 +113,7 @@ Il menu del gioco mostra `CHANGELOG.json`.
 
 ### Prestazioni (lezioni misurate su MacBook Air M4, «Elevata»)
 
-L'obiettivo è 45–60 fps e **non è ancora raggiunto**: in Piazza Maggiore un frame costa oltre 30 ms. Il limite è la scheda grafica, soprattutto il costo di ogni pixel; risparmiare CPU rende poco.
+L'obiettivo è 45–60 fps e **non è ancora raggiunto**: in Piazza Maggiore un frame costa oltre 30 ms. Con la pioggia pesa la scheda grafica (costo di ogni pixel); in Piazza Maggiore e Verdi, tolti i `discard`, il limite è diventato la CPU: **ogni disegno in più conta** (circa 1.700 per frame).
 
 **Disegno**
 - Evitare superfici trasparenti grandi e passaggi a schermo intero nuovi.

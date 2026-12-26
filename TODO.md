@@ -15,6 +15,8 @@ Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/b
 - [~] Test dei crateri nel terreno compilato solo quando c'è un cratere: era il 14–27% di un frame. Ringhiere e binari: nessun costo misurabile.
 - [~] Misurati gli interni visti da fuori: stanze nello shader 1–4 ms, arredi piccoli (circa 100 disegni) non misurabili. Non sono un collo di bottiglia.
 - [ ] Circa 6.400 materiali in scena: vedere quali si possono condividere.
+- [~] (richiesta 26/12, «Nitida veloce», lib/upscale.js) Voce «Risoluzione» nel menu con ingrandimento intelligente (AMD FSR 1, spento di default); immagini affiancate e fps prima e dopo.
+- [ ] CPU: a Maggiore e Verdi il frame è quasi tutto CPU (invio dei disegni 15–20 ms, persone 4–5, traffico 2, piccioni 1,6). Ridurre i disegni: arredi interni lontani (~300), unire materiali.
 
 ## Notte del 26/12 (ramo notte-26-12)
 

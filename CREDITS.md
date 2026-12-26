@@ -17,6 +17,7 @@
 - **Portici di Via Zamboni, San Vitale, Petroni e Pratello** (`tools/queries/portici-comune.json`): Comune di Bologna, Open Data, dataset “Origini di Bologna - portici”, CC BY 4.0 — https://opendata.comune.bologna.it/explore/dataset/origini-di-bologna-portici/ (ridotto alle quattro vie e convertito in metri di gioco). Dallo stesso dataset il portico di Via delle Moline.
 - **Terreno**: DTM 5×5 LiDAR della Regione Emilia-Romagna, CC BY 4.0.
 - **Three.js** e esempi (`vendor/GLTFLoader.js`, `vendor/BufferGeometryUtils.js`, `vendor/SkeletonUtils.js`, `vendor/three.module.js`): MIT.
+- **AMD FidelityFX Super Resolution 1** (FSR 1, [sorgente](https://github.com/GPUOpen-Effects/FidelityFX-FSR)), © 2021 Advanced Micro Devices, Inc.: MIT (`vendor/fsr1-LICENSE`). Modifiche: EASU e RCAS riscritti in GLSL per WebGL2 (`lib/upscale.js`), con `texelFetch` al posto di `textureGather`.
 - **Rapier 3D**: Apache 2.0, © Dimforge.
 - **Suoni e musica**: tutte registrazioni vere (CC0 o CC BY), elenco completo in `sounds/CREDITS.txt`.
 - **Campane delle chiese** (`sounds/church-bells-1.mp3`, `sounds/church-bells-2.mp3`): registrazioni CC0 1.0 di AGC66 ([mourezebellsHPF1.wav](https://freesound.org/s/394657/)) e JarredGibb ([Church Clock Strikes 12.wav](https://freesound.org/s/219044/)); anteprime HQ tagliate a 14 secondi, convertite in mono, livellate e sfumate in uscita.
