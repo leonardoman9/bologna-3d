@@ -72,18 +72,23 @@ export async function add(ctx) {
     if (c.state < 0) return G.traverse(o => o.geometry?.dispose());
     c.fine = G; c.g.add(G); c.state = 2; c.parts = B.parts; c.mesh = B.idx.length ? G.children[0] : null; if (c.far) c.far.visible = false; if (c.d < 160) ctx.shadowsDirty = true;
     c.lamps = ctx.lights?.add ? lamps.map(([x, y, z]) => ctx.lights.add({ x, y, z, color: '#ffb765', intensity: 1.3, radius: 6, night: true, glow: 1 })).filter(Boolean) : null;
+    for (const q of hang) if (fallen.has(keyOf(q))) strip(q);
     ctx.onFine?.(c);      // columns broken earlier stay broken (layers/colonne.js)
   }
   const NEAR = ctx.touch ? 70 : 150, jobs = []; let tick = 0;
   ctx.porticoCells = cells;
+  // what has come off a wall stays off when its cell is drawn again (it is put back only far out of sight)
+  const fallen = new Map(), keyOf = q => `${q.kind},${Math.round(q.x * 10)},${Math.round(q.y * 10)},${Math.round(q.z * 10)}`;
+  const strip = q => { q.gone = true; const a = q.mesh?.geometry.attributes.position; if (!a) return false;
+    for (let i = q.from + 1; i < q.to; i++) a.array.copyWithin(i * 3, q.from * 3, q.from * 3 + 3); a.needsUpdate = true; return true; };
+  (ctx.menders ||= []).push(far => { for (const [k, [x, z]] of fallen) if (far(x, z)) fallen.delete(k); });
   fallings(ctx);
   // balconies, awnings, pipes and boards near a blast come off the wall and fall into the street
   ctx.balconies = { hit(x, y, z, r = 4) {
     let n = 0;
     for (const c of cells) for (const q of c.hang || []) {
-      if (q.gone || Math.hypot(q.x - x, q.z - z, (q.y - y) * .6) > r) continue; q.gone = true; n++;
-      const a = q.mesh?.geometry.attributes.position; if (!a) continue;
-      for (let i = q.from + 1; i < q.to; i++) a.array.copyWithin(i * 3, q.from * 3, q.from * 3 + 3); a.needsUpdate = true;
+      if (q.gone || Math.hypot(q.x - x, q.z - z, (q.y - y) * .6) > r) continue; n++; fallen.set(keyOf(q), [q.x, q.z]);
+      if (!strip(q)) continue;
       ctx.fittings?.drop(q);
     }
     return n;

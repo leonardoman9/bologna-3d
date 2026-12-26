@@ -9,7 +9,7 @@ Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/b
 - [~] Calci (specie caricati): props, corpi a terra, arredi, oggetti caduti e tutto ciò che ha fisica volano via (`ctx.carry.boot`).
 - [~] Dropkick caricato: tieni premuto il destro a terra, salta e rilascia in aria: va più lontano, colpisce più persone e più forte.
 - [~] Fruscio di sintonia quando si cambia stazione in auto (`lib/car-radio.js`).
-- [ ] Oggetti rotti coerenti dopo lo scaricamento della zona; tornano sani solo fuori vista.
+- [~] Oggetti rotti coerenti dopo lo scaricamento della zona: balconi, tende e insegne staccati restano staccati (`layers/buildings.js`); arredi spostati tornano a posto solo lontano e fuori vista (`layers/streetlife.js`, `lib/indoor.js`, `layers/mend.js`).
 - [ ] Prove automatiche in `test/` con un solo comando.
 - [ ] Ruota delle armi (`lib/radio-wheel.js`).
 - [ ] Cicalino della retromarcia per furgoni e camion.
