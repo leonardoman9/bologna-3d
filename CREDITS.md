@@ -26,6 +26,7 @@
 - **Scivolata** (`lib/slide-data.js`): clip `Slide_Start`, `Slide_Loop`, `Slide_Exit` della [Universal Animation Library 2](https://quaternius.com/packs/universalanimationlibrary2.html) [Standard] di Quaternius, CC0 1.0. Ridotte ai tredici punti del corpo del gioco, con le sue lunghezze delle ossa, girate e campionate a 30 fotogrammi al secondo con `tools/bake-slide.mjs`; il file originale non è nel repo.
 - **Calcio volante** (`lib/dropkick-data.js`): CMU Graphics Lab Motion Capture Database, soggetto 90, prova 07 (calcio in salto), conversione BVH di B. Hahne; uso libero; finanziamento NSF EIA-0196217. Ridotto ai tredici punti del corpo, a 30 fotogrammi al secondo; per farne un dropkick l'altra gamba si unisce a quella che calcia, entrambe in avanti, col busto all'indietro (`tools/bake-dropkick.mjs`).
 - **Movimenti di pugni e calcio** (`lib/fight-data.js`): CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu), soggetti 14 (boxe) e 135 (calcio frontale), conversione BVH di B. Hahne; uso libero; finanziamento NSF EIA-0196217. Ritagliati, resi relativi a collo/anca e ridotti a spalla, gomito, polso (anca, ginocchio, caviglia) con `tools/bake-fight.mjs`.
+- **Andature** (`lib/gait-data.js`): CMU Graphics Lab Motion Capture Database, [mocap.cs.cmu.edu](https://mocap.cs.cmu.edu/), prove 07_01 (camminata), 07_04 (lenta), 09_11 (corsa), conversione BVH di Bruce Hahne, [archivio](https://github.com/una-dinosauria/cmu-mocap), uso libero; NSF EIA-0196217. Cicli ritagliati ai contatti dei piedi, angoli di spalle e gomiti simmetrizzati e ridotti a due armoniche con `tools/bake-gait.mjs`, integrati con IK dei piedi.
 - **Braccia e gamba in prima persona** nei colpi: tagliate dal personaggio Microsoft Rocketbox `Male_Adult_04` (MIT); i pugni sono chiusi con le ossa delle dita dell’avatar originale (`tools/bake-people.py --fists` → `models/people/Male_Adult_04-fists.glb`).
 - **Bici elettrica** (`sounds/ebike-motor.mp3`): “Cargo bike drive turn clean-constant” di Eelke, CC BY 4.0, https://freesound.org/s/523605/ (tagliata e amplificata). **Piccioni** (`sounds/pigeon-*.mp3`): CC0, freesound.org, autori in `sounds/CREDITS.txt`.
 - **Suoni CC BY** (da freesound.org; tagliati, portati in mono e livellati):
@@ -46,7 +47,7 @@ Twenty-one two-wheelers (scooters, mopeds, motorcycles, bicycles, cargo bikes, k
 
 ## People (models/people/)
 
-[Microsoft Rocketbox Avatar Library](https://github.com/microsoft/Microsoft-Rocketbox), MIT License, © 2020 Microsoft (models/people/LICENSE.txt). 32 avatars, converted by tools/bake-people.py; details in models/CREDITS.txt.
+[Microsoft Rocketbox Avatar Library](https://github.com/microsoft/Microsoft-Rocketbox), MIT License, © 2020 Microsoft (models/people/LICENSE.txt). 32 avatars, converted by tools/bake-people.py; a fourth distant LOD is derived at load time by grouping nearby vertices with compatible UVs and bone assignments (`lib/people-lod.js`). Details in models/CREDITS.txt.
 
 Five vans and three trucks by [Vinish.Dev](https://vinish.dev/free-3d-models/vans), CC BY 4.0. Files and changes listed in models/CREDITS.txt.
 
