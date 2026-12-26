@@ -23,6 +23,7 @@ import { drive } from '../lib/binari-drive.js';
 import { movingSteps, balustrades, showRails, escalatorTime } from '../lib/station-escalators.js';
 import { stationLifts } from '../lib/station-lifts.js';
 import { boxes } from '../lib/driving.js';
+import { carracci, CC_BENCHES, CC_WAITING, FENCE } from '../lib/station-carracci.js';
 
 const { at, local, STAIRS, CARRACCI, FIRST, footprint, stairY, canStand, floorAt, LEVEL } = P;
 const { under: U, kiss: K, hall: H_, av: A } = LEVEL;
@@ -40,7 +41,7 @@ export async function add(ctx) {
   for (const S of mouths) if (!S.indoor) S.y1 = H(...at(...(S.axis === 'u' ? [S.a1, (S.b0 + S.b1) / 2] : [(S.b0 + S.b1) / 2, S.a1]))) + (S.street || S.platform === FIRST ? 0 : LEVEL.top) - base;
 
   // the block of the map on via de' Carracci gives way to the glazed entrance, seen and walked
-  const av = (x, z) => { const [u, d] = local(x, z), E = P.ENTRANCE; return u > E.u0 - 4 && u < E.u1 + 6 && d > E.d0 - 3 && d < E.d1 + 2; };
+  const av = (x, z) => { const [u, d] = local(x, z), E = P.ENTRANCE; return u > E.u0 - 3 && u < E.u1 + 4 && d > E.d0 - 3 && d < E.d1 + 2; };
   unbuild(geo, av);
   // the map's generic platform roofs give way to ours
   { const previous = ctx.sift, ours = ring => { let x = 0, z = 0; for (const p of ring) { x += p[0]; z += p[1]; } const [u, d] = local(x / ring.length, z / ring.length); return u > -440 && u < 470 && d > -36 && d < 106 && (d > 27.5 || d < 12 || u < -100 || u > 240); };
@@ -52,7 +53,7 @@ export async function add(ctx) {
           if (onStation(u, d) || P.driveAt(u, d, 1.5)?.s[5]) { l[j + 1] = Math.round(away[0] * 10); l[j + 2] = Math.round(away[1] * 10); l[j + 4] = -600; } } }
       return data; }; }
   // platforms, the glazed entrance: nothing of the street belongs there
-  function onStation(u, d) { const E = P.ENTRANCE; return PLATFORMS.some(p => u > p.u0 - 3 && u < p.u1 + 3 && Math.abs(d - p.c) < p.w / 2 + 1.5) || (u > -240 && u < 205 && d > 18.5 && d < 30) || (u > E.u0 && u < E.u1 && d > E.d0 && d < E.d1 + 2); }
+  function onStation(u, d) { const E = P.ENTRANCE; return PLATFORMS.some(p => u > p.u0 - 3 && u < p.u1 + 3 && Math.abs(d - p.c) < p.w / 2 + 1.5) || (u > -240 && u < 205 && d > 18.5 && d < 30) || (u > FENCE && u < E.u1 && d > E.d0 && d < E.d1 + 2); }
 
   solids(geo, at);
   geo.addSurface?.((x, z) => { const [u, d] = local(x, z); return platformY(u, d); });
@@ -85,6 +86,9 @@ export async function add(ctx) {
   for (const m of B.meshes(lambert)) { m.receiveShadow = true; up.add(m); }
   for (const m of L.meshes((key, map) => { const mat = basic({ map, fog: true }); lamps.set(key, mat); return mat; })) up.add(m);
 
+  // ---- the entrance on via de' Carracci
+  const gate = carracci(ctx, { T, lambert }); more(gate.group, gate.loose);
+
   // ---- departure boards, above and below
   const platformNames = ['1', '3', '4', '6', '7', '8', '9', '10', '2 Ovest', '1 Est', '16', '18'];
   const board = departures(platformNames), boardAV = departures(['16', '17', '18', '19']);
@@ -102,6 +106,8 @@ export async function add(ctx) {
   boards([[-12, U + 1.9, 36, 'u', 1.6], [-97, U + 1.9, 36, 'u', 1.6]], board, zones.under, true);
   boards([[-80, H_ + 2.7, 128, 'u', 4.4], [-30, H_ + 2.7, 140, 'd', 4.4], [-115, H_ + 2.7, 135, 'd', 4.4]], boardAV, zones.hall, true);
   { const l = []; for (let u = P.AV.u0 + 44; u < P.AV.u1 - 10; u += 40) for (const c of [124, 138.5]) l.push([u, A + 2.9, c, 'd', 2, A + P.AV.h]); boards(l, boardAV, zones.av, true); }
+
+  boards([[-62, 2.6, 151, 'u', 3.4], [-27, 2.6, 150, 'u', 3.4]].map(q => [...q, 4.2]), boardAV, gate.group, false);
 
   // ---- the hole in the paving: a stencil over each stairwell, then the depth behind it is cleared
   const maskMat = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, stencilWrite: true, stencilRef: 5, stencilFunc: THREE.AlwaysStencilFunc, stencilZPass: THREE.ReplaceStencilOp, side: THREE.DoubleSide });
@@ -124,7 +130,7 @@ export async function add(ctx) {
   const room = (x, z, f) => canStand(...local(x, z), f - base, .3);
   binariProps(ctx, zones, up, P, BENCHES, room);
   // (below the street the map's walls are not there: what stands on a floor there stays where one can stand)
-  for (const [g, list] of loose) carveProps(ctx, g, g === up ? list : list.map(s => s.solid || s.y[0] - s.floor > .3 ? { ...s, walls: false } : { ...s, walls: false, room }));
+  for (const [g, list] of loose) carveProps(ctx, g, g === up || g === gate.group ? list : list.map(s => s.solid || s.y[0] - s.floor > .3 ? { ...s, walls: false } : { ...s, walls: false, room }));
   // a seat knocked over is no longer offered
   const gone = (x, z, floor) => indoorProps(ctx).props.some(p => p.moved && Math.abs(p.x - x) < 1.4 && Math.abs(p.z - z) < 1.4 && Math.abs(p.floor - floor) < 1);
 
@@ -147,6 +153,7 @@ export async function add(ctx) {
     for (const b of BENCHES) { bench(b.u, b.d, b.y, 1); bench(b.u, b.d - .6, b.y, -1); }
     for (const [u, d] of P.HALL_BENCHES) { bench(u, d, P.LEVEL.hall, 1); bench(u, d - .6, P.LEVEL.hall, -1); }
     for (const [u, d, f] of P.AV_BENCHES) bench(u, d, P.LEVEL.av, f);
+    for (const [u, d] of CC_BENCHES) { bench(u, d, 0, 1); bench(u, d - .6, 0, -1); }
     S.add((x, z, feet, push) => { for (const q of all) if (Math.abs(x - q.x) < 3 && Math.abs(z - q.z) < 3 && !gone(q.x, q.z, q.floor)) push(q); });
   }
   scene.traverse(o => { if (o.isLight) o.layers.enable(UNDER); });
@@ -155,6 +162,7 @@ export async function add(ctx) {
   const spots = [];
   for (const b of BENCHES) { if (R() < .75) spots.push({ u: b.u - .6, d: b.d, yaw: yawFace(0, 1), sit: true }); if (R() < .6) spots.push({ u: b.u + .6, d: b.d - .6, yaw: yawFace(0, -1), sit: true }); }
   for (const p of PLATFORMS) for (let u = p.u0 + 14; u < p.u1 - 10; u += 8) if (R() < .45) { const s = R() < .5 ? 1 : -1, d = p.c + s * (p.w / 2 - 1.3 - R() * .4); if (!STAIRS.some(S => { const f = footprint(S); return S.surf && u > f[0] - 1.5 && u < f[1] + 1.5 && d > f[2] - 1 && d < f[3] + 1; })) spots.push({ u: u + R() * 4, d, yaw: yawFace((R() - .5) * .8, s) }); }
+  for (const [u, d] of CC_WAITING) spots.push({ u, d, yaw: yawFace((R() - .5) * .6, u < -40 ? (d > 151 ? -1 : 1) : (d > 150 ? -1 : 1)) });
   let live = 0, tick = 0;
   const waiting = (dt, cx, cz, show) => {
     if ((tick += dt) < .4) return; tick = 0; const cap = ctx.quality > 1 ? 34 : ctx.quality ? 20 : 10;
@@ -269,7 +277,7 @@ export async function add(ctx) {
       if (q && q.s[5] && q.t > .004 && q.t < .09) { const hx = -Math.sin(pl.yaw) * .8, hz = -Math.cos(pl.yaw) * .8, n = P.driveAt(...local(pl.x + hx, pl.z + hz));
         if (n && n.t > q.t) { was = q.t; enter(a, b, P.rampY(q)); } }
     }
-    cars.update(); ranks.update(dt); show(); showModels();
+    cars.update(); gate.update(dt, !ctx.deep || up.visible); ranks.update(dt); show(); showModels();
     escalatorTime.value = (escalatorTime.value + dt) % 3600;
     lifts.update(dt); showRails(rails);
     // driven down a flight, a vehicle goes through the balustrades and takes them away
