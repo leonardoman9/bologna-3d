@@ -324,7 +324,7 @@ export async function add(ctx) {
     rooms.visible = dist < 160; furniture(.016);
     crowd.update(c.x, c.z, .03, dist < 120);
     const m = Math.floor((((ctx.time % 24) + 24) % 24)*60);
-    if (m !== minute && dist < 250) { minute = m; if (!hands.stop) turn(live, m); digital.paint(m); for (const b of boards) b.paint(m); for (const b of O_boards) b.paint(m); }
+    if (m !== minute && dist < 250) { minute = m; if (!hands.stop) turn(live, m); digital.paint(m); for (const b of boards) b.paint(m, ctx.trains?.departures); for (const b of O_boards) b.paint(m, ctx.trains?.departures); }
     if (!lit && ctx.lights) { lit = true;
       for (const u of [AXES[1], AXES[3], AXES[5], AXES[7]]) { const [x, z] = at(u, -2.6); ctx.lights.add({ x, y: 6.2, z, color: '#ffd29a', intensity: 1.1, radius: 11, night: true }); }
       for (const [u, d] of [[W/2 - 9, 9], [W/2 + 9, 9], [-40, -27], [-55, -27], [263, -13], [279, -13], [(ROOM.u0 + ROOM.u1)/2, 12], ...ROOMS.map(R => [(R.u0 + R.u1)/2, (R.d0 + R.d1)/2])]) { const [x, z] = at(u, d); ctx.lights.add({ x, y: 4.8, z, color: '#ffe3bc', intensity: .8, radius: 10, night: true }); }

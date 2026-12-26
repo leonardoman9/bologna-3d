@@ -261,7 +261,7 @@ export async function add(ctx) {
   let lit = -1, shown = false;
   // vehicles and their riders are seen below the street too, and drawn after the hole in the paving is opened
   const show = () => { const f = ctx.traffic?.fleet; if (shown || !f) return; shown = true; for (const m of [...f.m.flat(), f.sh, f.beam, f.glow]) { m.layers.enable(UNDER); m.renderOrder = Math.max(m.renderOrder, 815); } ctx.riders?.group.traverse(o => { o.layers.enable(UNDER); if (o.isMesh) o.renderOrder = 815; }); };
-  ctx.binari = { base, crowd: busy, enter, leave, at, local, figures: F, spots, stairs: STAIRS, get state() { return { inside, u, d, y, live }; }, lifts, jump: (a, b, c, yaw) => { if (inside) { u = a; d = b; y = c; return true; } const ok = enter(a, b, c); if (ok && yaw !== undefined) ctx.look?.(yaw, 0); return ok; }, yawFace };
+  ctx.binari = { base, crowd: busy, enter, leave, at, local, figures: F, spots, stairs: STAIRS, get state() { return { inside, u, d, y, live }; }, resume: (a, b, c) => { inside = true; [u, d] = P.settle(a, b, c); y = c; ey = c; fall = null; ctx.driver = driver; }, lifts, jump: (a, b, c, yaw) => { if (inside) { u = a; d = b; y = c; return true; } const ok = enter(a, b, c); if (ok && yaw !== undefined) ctx.look?.(yaw, 0); return ok; }, yawFace };
   // the modelled vehicles are drawn one by one (or in batches): those below the street have to be seen there too
   let modelTick = 0;
   const showModels = () => { const M = ctx.traffic?.fleet?.models; if (!M) return; const on = o => { o.layers.enable(UNDER); if (o.isMesh) o.renderOrder = Math.max(o.renderOrder, 815); };
@@ -269,7 +269,7 @@ export async function add(ctx) {
     if (modelTick++ % 60 === 0) for (const b of Object.values(M.batches)) for (const m of [b, b.mesh]) if (m?.isMesh) on(m); };
   return dt => {
     const walking = ctx.mode === 'walk', pl = ctx.player, c = camera.position;
-    if (inside && ctx.driver !== driver && ctx.driver?.kind !== 'seat') { inside = false; surface(); }      // sitting down in a train is still being there
+    if (inside && ctx.driver !== driver && ctx.driver?.kind !== 'seat' && !ctx.driver?.deck) { inside = false; surface(); }      // sitting down in a train is still being there
     // walking into the mouth of a stair takes you down
     if (!inside && walking && !ctx.driver && pl.lift < .2 && pl.speed > .3) {
       const [a, b] = local(pl.x, pl.z), hu = -Math.sin(pl.yaw) * AXIS_U[0] - Math.cos(pl.yaw) * AXIS_U[1], hd = -Math.sin(pl.yaw) * AXIS_D[0] - Math.cos(pl.yaw) * AXIS_D[1];
@@ -319,7 +319,7 @@ export async function add(ctx) {
     for (let i = 0; i < moving.length; i++) moving[i][0].visible = moving[i][1].visible;
     up.visible = Math.hypot(Math.max(-430 - lu, 0, lu - 450), Math.max(-30 - ld, 0, ld - 100)) < 900;
     const night = ctx.uniforms.uNight.value; if (night !== lit) { lit = night; lamps.get('plain')?.color.setScalar(.6 + .4 * night); lamps.get('speck')?.color.setScalar(1 - .68 * night); }
-    const m = Math.floor((((ctx.time % 24) + 24) % 24) * 60); board.paint(m); boardAV.paint(m); boardPlat.paint(m);
+    const m = Math.floor((((ctx.time % 24) + 24) % 24) * 60); board.paint(m, ctx.trains?.departures); boardAV.paint(m, ctx.trains?.departures && (() => ctx.trains.departures(false, true))); boardPlat.paint(m, ctx.trains?.departures);
     crowd.update(c.x, c.z, y, under);
     waiting(dt, c.x, c.z, !deep && walking);
     busy.update(dt, inside ? { u, d, y } : null, under || near);
