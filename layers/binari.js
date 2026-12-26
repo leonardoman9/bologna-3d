@@ -195,6 +195,8 @@ export async function add(ctx) {
   // getting out of a vehicle below the street
   ctx.below = (x, z, yaw, v) => { const [a, b] = local(x, z); if (v?.stair) return void enter(a, b, v.uy); const q = P.inKiss(a, b) ? null : P.driveAt(a, b, 2); enter(a, b, q ? P.rampY(q) : K); };
 
+  // rockets below the street: (x, z) of the world, y over the ground. Nothing met: null
+  ctx.underground = (x, y, z) => { const [a, b] = local(x, z); return P.airAt(a, b, y + H(x, z) - base) === null ? { kind: 'room' } : null; };
   let lit = -1, shown = false;
   // vehicles and their riders are seen below the street too, and drawn after the hole in the paving is opened
   const show = () => { const f = ctx.traffic?.fleet; if (shown || !f) return; shown = true; for (const m of [...f.m.flat(), f.sh, f.beam, f.glow]) { m.layers.enable(UNDER); m.renderOrder = Math.max(m.renderOrder, 815); } ctx.riders?.group.traverse(o => { o.layers.enable(UNDER); if (o.isMesh) o.renderOrder = 815; }); };
@@ -224,6 +226,7 @@ export async function add(ctx) {
     if (ride) y = geo.vfloor(ctx.traffic.driving.v, pl.x, pl.z) + H(pl.x, pl.z) - base;
     // eye below the street: the city cannot be seen, draw only the station
     const deep = under && c.y < -.15;
+    ctx.deep = deep;
     if (deep && !below) { below = true; layers = camera.layers.mask; background = scene.background; far = camera.far; }
     // on a ramp, with the eye still above the street, it is seen through the hole in the paving like any stairwell
     const ramp = !!P.driveAt(lu, ld, 70)?.s[5] || !!P.driveAt(...local(pl.x, pl.z), 3)?.s[5], whole = under && (deep || !ramp);
