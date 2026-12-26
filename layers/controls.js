@@ -468,6 +468,7 @@ export async function add(ctx) {
     if (!quiet) { try { localStorage.setItem('bologna-quality', String(q)); } catch {} }
   }
   { let q = null; try { const v = localStorage.getItem('bologna-quality'); if (v !== null && v !== '') q = Math.max(0, Math.min(3, Math.round(+v))); } catch {}
+    if (q === null && !touch) q = 3;      // nothing chosen yet: «Elevata» (with «Bologna Cinematic»), not on phones
     if (q !== null && q !== ctx.quality) setQuality(q, true); }      // (3 is never equal: switched on again)
   function setDensity(d, quiet) {
     ctx.density = Math.max(0, Math.min(3, Math.round(+d || 0)));
