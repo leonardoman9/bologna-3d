@@ -124,7 +124,7 @@ L'obiettivo è 45–60 fps e **non è ancora raggiunto**: in Piazza Maggiore un 
 
 **Luci, ombre, shader**
 - Niente nuove luci che proiettano ombre: ogni luce costa su ogni pixel, anche se è nera.
-- **`discard` negli shader della città costa molto** sulle GPU Apple: la scheda non può più saltare ciò che è nascosto. Il test dei muri sfondati si compila solo quando c'è un varco (`lib/breach-switch.js`, 8–23% di un frame). Non aggiungerne altri nei materiali che coprono molto schermo.
+- **`discard` negli shader della città costa molto** sulle GPU Apple: la scheda non può più saltare ciò che è nascosto. I test dei muri sfondati e dei crateri si compilano solo quando ce n'è uno (`lib/breach-switch.js`, fino a un quarto di frame ciascuno). Non aggiungerne altri nei materiali che coprono molto schermo.
 - Condividere i materiali; `customProgramCacheKey` per quelli modificati; non accendere e spegnere `defines` durante il gioco (ogni variante è uno shader da compilare, e sono già oltre 200).
 
 **Texture e memoria**
