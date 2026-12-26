@@ -32,7 +32,6 @@
     "Nel menu, alla voce Risoluzione, c'è «Nitida veloce»: disegna al 70% e ingrandisce tenendo i bordi nitidi (con la pioggia è più fluido)",
     "Molti più piccioni col corpo vero e animato (fino a 16 invece di 4), e quelli lontani hanno sagome più tonde",
     "Mentre ascolti la radio (telefono o auto) in basso a destra compaiono titolo e artista in onda, per Radio Città Fujiko e Neu Radio",
-    "Magnum a sei colpi, con ricarica e munizioni di riserva infinite.",
     "Magnum con braccia vere: le mani impugnano la pistola, a una mano senza mira e a due mani in mira",
     "Ricarica della Magnum completa: il tamburo si apre, i bossoli si scuotono, la mano sinistra inserisce il caricatore rapido e richiude",
     "In corsa la Magnum si tiene con una mano di traverso sul petto, come il bazooka",
@@ -61,7 +60,10 @@
     "L’atrio di Bologna Centrale rifatto come quello vero: scala del sottopasso al suo posto con lampadario, biglietteria vetrata, tabelloni, desk Itallo, tabaccheria, ascensore e percorso tattile",
     "Stazione: le due grandi cabine di comando sopra i binari, con vetrate, scale di ferro e orologio",
     "Stazione: si entra nel B-café (si ordina al banco) e da KIKA sotto la pensilina dell'ala ovest",
-    "Stazione: i palazzi ferroviari lungo viale Pietramellara e i binari non sono più scatole bianche, e hanno le loro insegne"
+    "Stazione: i palazzi ferroviari lungo viale Pietramellara e i binari non sono più scatole bianche, e hanno le loro insegne",
+    "Stazione Centrale: le scale mobili si muovono e portano te e i viaggiatori (Kiss&Ride, sala Alta Velocità, binari AV, via de’ Carracci, sottopassaggi): ci puoi camminare sopra, anche contromano",
+    "Stazione Centrale: gli ascensori funzionano, li chiami con E, entri e scegli il piano (atrio, binari, sottopassaggi, via de’ Carracci, Kiss&Ride, Alta Velocità)",
+    "Stazione Centrale: le esplosioni portano via i parapetti di vetro fra le scale mobili"
   ],
   "fixes": [
     "La radio delle auto si sente arrivare dall’auto (da destra o da sinistra) e si perde prima allontanandosi",

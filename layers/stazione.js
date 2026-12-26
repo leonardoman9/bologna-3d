@@ -43,7 +43,7 @@ function solids(geo) {
   const front = AXES.slice(1, 8).map(u => [u, 2.6]), back = BACK_DOORS.map(u => [u, 2.5]);
   run(.05, 0, W, front); run(.6, .6, W - .6, front); run(DEPTH - .6, .6, W - .6, back); run(DEPTH - .05, 0, W, back);
   for (const [u, d] of [[W - .6, .6], [W, .05]]) wall(u, d, u, DEPTH - d);
-  for (const [u, d] of [[0, .05], [.6, .6]]) { wall(u, d, u, HALL_STAIR.d0); wall(u, HALL_STAIR.d1, u, DEPTH - d); }      // the door to the underpass stair
+  for (const [u, d] of [[0, .05], [.6, .6]]) { wall(u, d, u, HALL_STAIR.d0); wall(u, HALL_STAIR.d1, u, 11.9); wall(u, 14.2, u, DEPTH - d); }      // the door to the underpass stair and the lift (lib/station-lifts.js)
   for (const u of [...front.map(f => f[0])]) for (const s of [-1.3, 1.3]) wall(u + s, .05, u + s, .6);
   for (const u of BACK_DOORS) for (const s of [-1.25, 1.25]) wall(u + s, DEPTH - .6, u + s, DEPTH - .05);
   // the ticket office's counters, the Itallo desk, the tobacconist's counter and fridges (all loose: the walls go with them)
@@ -62,7 +62,7 @@ function solids(geo) {
   // closed parts
   const shop = ROOMS.find(r => r.id === 'edicola');
   { const [cafe, kika] = ARCADE, back = kika.d1 - .5, cd = cafe.d1 - .5;      // round the two shops of the arcade, and behind them
-    block(kika.u1, R.u0, WINGS.d, DEPTH); block(WINGS.west[0], kika.u1, back + .05, DEPTH); block(R.u1, cafe.u0 + .5, WINGS.d, DEPTH); block(cafe.u0 + .5, -.02, cd + .05, DEPTH);
+    block(kika.u1, R.u0, WINGS.d, DEPTH); block(WINGS.west[0], kika.u1, back + .05, DEPTH); block(R.u1, cafe.u0 + .5, WINGS.d, DEPTH); block(cafe.u0 + .5, -.02, cd + .05, 11.9); block(cafe.u0 + .5, -1.7, 11.9, 14.2); block(cafe.u0 + .5, -.02, 14.2, DEPTH);
     for (const S of ARCADE) { const a = S.u0 + .5, b = S.u1 - .5, c = S.d0 + .5, e = S.d1 - .5, gaps = S.front.map(u => [u, 2.3]);
       run(S.d0, a, b, gaps); run(c, a, b, gaps); wall(a, c, a, e); wall(b, c, b, e); wall(a, e, b, e);
       for (const u of S.front) for (const s of [-1.15, 1.15]) wall(u + s, S.d0, u + s, c); } } block(WINGS.east[0] + .02, shop.u0, WINGS.d, DEPTH); block(shop.u1, WINGS.east[1], WINGS.d, DEPTH);
