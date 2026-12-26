@@ -18,6 +18,7 @@ import { HitReactions } from '../lib/hit-react.js';
 import { MOVES } from '../lib/fp-fight.js';
 import { OUTFITS, JOINTS } from '../lib/people-body.js';
 import { Solids, isVehicle, onBox } from '../lib/people-phys.js';
+import { offPits } from '../lib/pits.js';
 import { inside } from '../lib/geo.js';
 import { getTracks } from '../lib/tracks.js';
 import { peopleLimit, peopleMin } from '../lib/density.js';
@@ -404,6 +405,8 @@ export async function add(ctx) {
       case 'script': { const w = p.path; if (w && p.pi < w.length) { const last = p.pi === w.length - 2, d = toward(p, w[p.pi], w[p.pi+1], p.v0 * 1.1, dt); p.t -= dt; p.base = p.prop === 'trolley' ? POSE.pull : POSE.stand; if (d < (last ? .12 : .5) || p.t < 0) { if (p.t < 0 && last) p.t = 8; p.pi += 2; if (p.pi >= w.length) { p.path = null; p.vx = p.vz = 0; const f = p.resolve; p.resolve = null; f?.(); } else p.t = 10; } } else { p.vx *= Math.max(0, 1 - dt*8); p.vz *= Math.max(0, 1 - dt*8); if (p.idle && !p.lockPose) { p.base = p.idle; p.gest = 4; } } break; }
     }
     if (!p.on) return;
+    // the city's walking network knows nothing of the stairwells cut in the station's paving: nobody crosses one in mid-air
+    if (geo.pits && p.y < 1 && (p.state === 'walk' || p.state === 'script' || p.state === 'follow' || p.state === 'return' || p.state === 'rejoin')) offPits(geo, p);
     // nobody overlaps: gentle push apart, strongest against the player
     if (p.state === 'walk' || p.state === 'follow' || p.state === 'idle' || p.state === 'chat') {
       const ci = Math.floor(p.x / HC), cj = Math.floor(p.z / HC); let mx = 0, mz = 0; if ((p.tick & 1) === 0) for (let i = ci - 1; i <= ci + 1; i++) for (let j = cj - 1; j <= cj + 1; j++) for (let q = head[((i * 73856093) ^ (j * 19349663)) & (HG - 1)]; q >= 0; q = nextP[q]) { const o = pool[q]; if (o === p) continue; const dx = p.x - o.x, dz = p.z - o.z, d2 = dx*dx + dz*dz; if (d2 < .2 && d2 > 1e-6) { const d = Math.sqrt(d2), k = (.45 - d) * Math.min(.5, dt * 8) / d; mx += dx*k; mz += dz*k; } }
