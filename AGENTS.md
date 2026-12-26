@@ -86,6 +86,13 @@ Il menu del gioco mostra `CHANGELOG.json`.
 - **Prestazioni:** rispetta i budget in `CONTRACT.md` (instancing, geometrie unite, niente allocazioni per frame, nessun ridisegno ombre dell'intera città per frame).
 - **Rigenerazione dati:** segui `README.md` (build-city → build-props → build-transit → build-roadgraph → build-crowd → terrain → patch). Dopo ogni rebuild esegui le patch idempotenti (`patch-montagnola`, `patch-scaravilli`, `patch-cuore`, `patch-galliera`, `patch-portici`, `patch-vie`, `patch-lanterns`).
 
+- **Dislivelli (obbligatorio, ogni volta che c'è una scala, una rampa, una trincea, un sottopassaggio, un piano sopra o sotto):** il motore ha **un solo pavimento per punto** (`geo.floor(x, z)` non sa a che altezza si è), finché non si fa la voce «piani veri» del TODO. Quindi si controlla sempre, camminando e non solo caricando:
+  - saltare dentro ogni apertura dal lato profondo e dai parapetti: si deve cadere giù (registrare l'apertura in `geo.openings`, come `layers/binari.js`);
+  - salire e scendere guardando in su e in giù: niente lastre, buchi neri o pezzi di città che mancano;
+  - ogni funzione passata a `geo.addSurface` risponde sempre un numero (0 fuori dalla sua zona);
+  - su ogni piano: un razzo deve volare e colpire cose e persone di quel piano, non quelle sopra; la mappa (M) si apre e si richiude;
+  - i piedi stanno sul pavimento disegnato (né dentro né sospesi), veicoli compresi.
+
 ## 5. Cosa non fare
 
 - Non rubare il lavoro riservato alla sessione principale di Claude (in particolare *Scaravilli di notte*).
