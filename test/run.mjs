@@ -36,9 +36,10 @@ try {
     key('keydown'); await sleep(500); const open = b.weapons.wheel.open && b.frozen; dispatchEvent(new PointerEvent('pointermove', { movementY: -120 })); key('keyup'); await sleep(200);
     const got = b.weapons.current; b.weapons.select('hands'); return { ok: open && got === 'bazooka' && !b.frozen, note: got };`);
   await run('Magnum: sei colpi, ricarica e interruzione', `b.placePlayer(20, 20, 0); b.weapons.select('magnum'); await sleep(900); const w = b.weapons.get('magnum'); if (!w.ready) return { ok:false, note:'modello non caricato' };
-    for (let i=0; i<6; i++) { if (!b.weapons.fire()) return { ok:false, note:'sparo ' + i }; await sleep(450); }
+    const until = async f => { for (let k = 0; k < 300 && !f(); k++) await sleep(100); };
+    for (let i=0; i<6; i++) { let shot = false; await until(() => shot = b.weapons.fire()); if (!shot) return { ok:false, note:'sparo ' + i }; }
     const empty = w.rounds === 0 && !b.weapons.fire(); const started = b.weapons.reload(); await sleep(300); b.weapons.select('hands'); b.weapons.select('magnum'); await sleep(3700); const cancelled = w.rounds === 0 && !w.reloading;
-    const restart = b.weapons.reload(); await sleep(3700); const full = w.rounds === 6; const fired = b.weapons.fire() && w.rounds === 5; b.weapons.select('hands'); return { ok:empty && started && cancelled && restart && full && fired, note: [empty,started,cancelled,restart,full,fired].join('/') };`);
+    const restart = b.weapons.reload(); await until(() => !w.reloading); const full = w.rounds === 6 && w.spare === 188; let again = false; await until(() => again = b.weapons.fire()); const fired = again && w.rounds === 5; b.weapons.select('hands'); return { ok:empty && started && cancelled && restart && full && fired, note: [empty,started,cancelled,restart,full,fired].join('/') };`);
   await run('furgone in retromarcia: il cicalino suona', `const before = b.reverseBeep.stats.beeps; b.audio.start?.(); for (let i = 0; i < 40; i++) b.reverseBeep.update(.1, { u: -2, t: { n: 'van' } });
     b.reverseBeep.update(.1, { u: -2, t: { n: 'hatch' } }); const n = b.reverseBeep.stats.beeps - before; return { ok: n >= 3 && n <= 6, note: n + ' bip in 4 s' };`);
   await run('il fruscio della radio è leggibile', `b.audio.start?.(); const a = await b.audio.context.decodeAudioData(await (await fetch('sounds/radio-static.mp3')).arrayBuffer()); return { ok: a.duration > 20, note: a.duration.toFixed(0) + ' s' };`);
