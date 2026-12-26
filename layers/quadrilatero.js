@@ -28,9 +28,21 @@ const photos = new Image(); photos.src = new URL('../textures/graffiti.webp', im
 const paste = (g, w, h, list) => { if (!photos.naturalWidth) return; for (const [name, cx, cy, cw, flip] of list) { const [sx, sy, sw, sh] = PIECES[name]; let dw = cw * w, dh = dw * sh / sw; if (dh > h * .96) { dw *= h * .96 / dh; dh = h * .96; }
   g.save(); g.translate(Math.max(0, Math.min(w - dw, cx * w - dw / 2)) + (flip ? dw : 0), Math.max(0, Math.min(h - dh, cy * h - dh / 2))); if (flip) g.scale(-1, 1); g.drawImage(photos, sx, sy, sw, sh, 0, 0, dw, dh); g.restore(); } };
 const WORDS = [[], ['NO TAV'], ['AULA LIBERA'], ['ACAB'], [], ['LIBERI TUTTI'], [], ['SMASH'], ['BO'], []];
+// looks copied from the real fronts, name by name: [background, ink, font, lines or null, medallion?]
+const SCRIPT = SERIF + '#italic';      // marker: drawn in italic (the font string has no room for the style)
+const STYLE = {
+  'Salumeria Simeoni': ['#121212', '#f1e8d2', SERIF, ['SIMEONI', 'salumeria · gastronomia']], 'Salumeria Simeoni Laboratorio': ['#121212', '#f1e8d2', SERIF, ['SIMEONI', 'salumeria · laboratorio']],
+  'Antica Aguzzeria del Cavalletto': ['#1d4535', '#d9b455', SERIF, ['ANTICA AGUZZERIA', 'DEL CAVALLETTO']], 'Baita dei Formaggi': ['#5a1f18', '#f0e2c0', SCRIPT, ['La Baita', 'ristorante · gastronomia'], true],
+  'Zerocinquantotto': ['#6a1f2a', '#f0e6d0', SANS, ['058', 'tigelleria'], false], 'Zerocinquantino': ['#6a1f2a', '#f0e6d0', SANS, ['058', 'tigelleria'], false],
+  'Forno Atto': ['#2a1a10', '#e0c070', SERIF, ['PAOLO ATTO & FIGLI', 'PANIFICIO']], 'Pane & Pasta': ['#c4402a', '#f0cf70', SERIF, ['PANE & PASTA']], 'La Frasca al Vicoletto': ['#1c1510', '#e8803a', SCRIPT, ['La Frasca', 'al vicoletto']],
+};
 function atlas(names) {
   const E = {}, R = n => () => (n = (n * 75 + 74) % 65537) / 65537;
-  const sign = (name, kind) => { const [bg, ink, font] = LOOK[kind] || LOOK.shop; return [448, 88, bg, (g, w, h, text) => { g.strokeStyle = ink; g.globalAlpha = .5; g.lineWidth = 3; g.strokeRect(8, 8, w - 16, h - 16); g.globalAlpha = 1;
+  const sign = (name, kind) => { const st = STYLE[name], [bg, ink, font] = st || LOOK[kind] || LOOK.shop;
+    if (st?.[3]) return [448, 88, bg, (g, w, h, text) => { g.strokeStyle = ink; g.globalAlpha = .45; g.lineWidth = 3; g.strokeRect(7, 7, w - 14, h - 14); g.globalAlpha = 1; const [a, c] = st[3], x0 = st[4] ? w / 2 + 22 : w / 2, fam = font.replace('#italic', ''), wt = font.includes('#italic') ? 'italic 700' : 700;
+      if (st[4]) { g.strokeStyle = ink; g.lineWidth = 3; g.beginPath(); g.arc(44, h / 2, 26, 0, 7); g.stroke(); g.beginPath(); g.arc(44, h / 2, 17, 0, 7); g.stroke(); }
+      if (c) { text(a, x0, h * .38, Math.min(40, 460 / Math.max(6, a.length)), ink, fam, wt, w - 60); text(c, x0, h * .76, 19, ink, SANS, 500, w - 70); } else text(a, x0, h / 2 + 2, Math.min(44, 520 / Math.max(6, a.length)), ink, fam, wt, w - 40); }];
+    return [448, 88, bg, (g, w, h, text) => { g.strokeStyle = ink; g.globalAlpha = .5; g.lineWidth = 3; g.strokeRect(8, 8, w - 16, h - 16); g.globalAlpha = 1;
     const px = Math.max(23, Math.min(46, 560 / Math.max(8, name.length))); text(name, w / 2, h / 2 + 2, px, ink, font, kind === 'cloth' || kind === 'shop' ? 700 : 600, w - 28); }]; };
   for (const [name, kind] of names) E['s:' + name] = sign(name, kind);
   const slats = (g, w, h, base, dark) => { g.fillStyle = base; g.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 14) { g.fillStyle = dark; g.fillRect(0, y + 10, w, 3); g.fillStyle = '#ffffff22'; g.fillRect(0, y, w, 2); } };
@@ -99,7 +111,7 @@ export async function add(ctx) {
 
   const palFor = f => { const b = ctx.geo.inBuilding?.(f.a[0] + (f.b[0] - f.a[0]) / 2 - f.n[0] * .6, f.a[1] + (f.b[1] - f.a[1]) / 2 - f.n[1] * .6); return b?.col || PALETTE[f.street][Math.floor(hash(f.a[0], f.a[1]) * PALETTE[f.street].length)]; };
   const placed = [];       // things standing in the street, so that a lane is never shut from wall to wall
-  const stalls = { fruit: [[], [], []], fish: [], high: [], terr: [], umb: [], flower: [], bollard: [] };
+  const stalls = { fruit: [[], [], []], fish: [], tableH: [], tableL: [], stool: [], chair: [], umb: [] };
 
   for (const f of list) {
     const S = STREETS[f.street], wallC = palFor(f), top = 3.72, z = .045, L = f.L, shops = f.shops.filter(s => s.w > 0);
@@ -117,6 +129,7 @@ export async function add(ctx) {
     shops.forEach((s, i) => {
       const x = f.at(s.m), late = LATE.has(s.kind), dayK = late ? S.dayB : S.dayA, nightK = late ? S.nightB : S.nightA, w = s.w, goods = GOODS[s.kind] || 'goodsDark', o = { goods, tex: 'sh' + Math.floor(hash(s.m, f.a[0], i + 3) * 12), frame: s.kind === 'green' ? '#2f4a34' : s.kind === 'bar' || s.kind === 'rest' ? '#1c1a18' : '#2a2b2e' };
       on(dayK, f, k => UNIT.glass(k, x, w, o, z)); on(nightK, f, k => UNIT.shutter(k, x, w, o, z));
+      if (s.name === 'Pizza al Taglio') { on(S.b, f, k => { const bx = x + w / 2 + .1; k.box(.03, .03, .85, bx, 3.45, .5, IRON); for (const side of [-1, 1]) k.card('oval', .95, .48, bx + side * .03, 3.1, .62, side * Math.PI / 2); }); return; }
       on(S.b, f, k => { const [, , pw, ph] = art.regions['s:' + s.name], sw = Math.min(w + .4, 3.4), sh = sw * ph / pw; k.box(sw + .08, sh + .08, .06, x, 3.2, z + .06, '#1d1a18'); k.card('s:' + s.name, sw, sh, x, 3.2, z + .1); });
       const pal = AWNING[f.street], ac = pal[Math.floor(hash(s.m, f.a[0]) * pal.length)];
       if (AWN.has(s.kind) && L > 2.6) on(S.b, f, k => awning(k, x, w, z, ac));
@@ -126,8 +139,12 @@ export async function add(ctx) {
       if ((s.kind === 'green' || s.kind === 'butch' || s.kind === 'flor') && r >= 3.1) { const pt = at(.95); if (okPlace(pt, 2.3)) { placed.push({ f, x: pt[0], z: pt[1] }); stalls.fruit[i % 3].push([pt[0], pt[1], f.F.yaw]); } }
       else if (s.kind === 'fish' && r >= 3.1) { const pt = at(.95); if (okPlace(pt, 2.3)) { placed.push({ f, x: pt[0], z: pt[1] }); stalls.fish.push([pt[0], pt[1], f.F.yaw]); } }
       else if ((s.kind === 'bar' || s.kind === 'rest' || s.kind === 'food' || s.kind === 'pizza') && r >= 3.4) {
-        const high = f.street === 'pescherie' || f.street === 'ranocchi', big = r >= 4.6;
-        for (const du of [-w * .28, w * .28]) { const pt = at(high ? .85 : 1.2, du); if (!okPlace(pt, high ? 2.2 : 2.6)) continue; placed.push({ f, x: pt[0], z: pt[1] }); (high ? stalls.high : stalls.terr).push([pt[0], pt[1], f.F.yaw + (du < 0 ? 0 : Math.PI)]);
+        const high = f.street === 'pescherie' || f.street === 'ranocchi', big = r >= 4.6, ax = f.F.at(1, 0), a0 = f.F.at(0, 0), ux = ax[0] - a0[0], uz = ax[1] - a0[1];
+        for (const du of [-w * .28, w * .28]) { const pt = at(high ? .85 : 1.2, du); if (!okPlace(pt, high ? 2.2 : 2.6)) continue; placed.push({ f, x: pt[0], z: pt[1] }); const j = hash(pt[0], pt[1]);
+          (high ? stalls.tableH : stalls.tableL).push([pt[0], pt[1], j * 6.28]);
+          // each seat is its own thing, a little off and turned, as people leave them
+          for (const sgn of [-1, 1]) { const d = (high ? .56 : .66) + (hash(pt[0], pt[1], sgn) - .5) * .12, sx = pt[0] + ux * d * sgn, sz = pt[1] + uz * d * sgn, yaw = f.F.yaw + (sgn > 0 ? -Math.PI / 2 : Math.PI / 2) + (hash(sx, sz) - .5) * .7;
+            (high ? stalls.stool : stalls.chair).push([sx, sz, high ? hash(sx, sz) * 6.28 : yaw]); }
           if (!high && big && du > 0) stalls.umb.push([pt[0], pt[1], f.F.yaw]); }
       }
     });
@@ -157,13 +174,16 @@ export async function add(ctx) {
   const fishStall = () => { const parts = [[box(1.9, .06, .8, 0, .9, 0), '#cfd6da']]; for (const x of [-.85, .85]) parts.push([box(.07, .9, .07, x, .45, 0), '#9aa2a6']); parts.push([box(1.8, .14, .7, 0, .98, 0), '#e8f0f4']);
     for (let i = 0; i < 12; i++) { const x = -.78 + (i % 6) * .31, z = -.2 + Math.floor(i / 6) * .38; parts.push([new THREE.SphereGeometry(.1, 7, 5).scale(2.2, .5, .7).rotateY((i * 1.3) % 1 - .5).translate(x, 1.08, z), ['#b8c4cc', '#d4a8a0', '#a8b4bc', '#8a9aa4'][i % 4]]); }
     for (let i = 0; i < 4; i++) parts.push([new THREE.SphereGeometry(.05, 6, 5).translate(-.7 + i * .45, 1.08, .3), '#e8d24a']); parts.push([box(.2, .1, .02, .6, 1.14, .38), '#efedea']); return painted(parts); };
-  const highSet = () => { const parts = [[cyl(.35, .35, .05, 0, 1.08, 0, 16), '#6a4a2c'], [cyl(.04, .04, 1.05, 0, .52, 0, 8), '#2a2927'], [cyl(.22, .22, .03, 0, .02, 0, 14), '#2a2927']];
-    for (const s of [-1, 1]) { const x = s * .52; parts.push([cyl(.18, .18, .05, x, .72, 0, 12), '#c9a06a']); for (const [a, b] of [[-.1, -.1], [.1, -.1], [-.1, .1], [.1, .1]]) parts.push([cyl(.015, .015, .72, x + a, .36, b, 5), '#e8e6e0']); parts.push([new THREE.TorusGeometry(.12, .01, 4, 12).rotateX(Math.PI / 2).translate(x, .3, 0), '#e8e6e0']); } return painted(parts); };
-  const terrSet = () => { const parts = [[box(.72, .04, .72, 0, .74, 0), '#d8d0c0'], [cyl(.04, .04, .72, 0, .36, 0, 8), '#2a2927']]; for (const s of [-1, 1]) { const x = s * .62; parts.push([box(.4, .04, .4, x, .45, 0), '#3a3a3c'], [box(.04, .42, .4, x + s * .18, .68, 0), '#3a3a3c']); for (const [a, b] of [[-.17, -.17], [.17, -.17], [-.17, .17], [.17, .17]]) parts.push([cyl(.012, .012, .45, x + a, .22, b, 5), '#2a2927']); } return painted(parts); };
+  const tableHigh = () => painted([[cyl(.36, .36, .05, 0, 1.08, 0, 18), '#6a4a2c'], [cyl(.04, .04, 1.05, 0, .52, 0, 8), '#2a2927'], [cyl(.24, .24, .03, 0, .02, 0, 16), '#2a2927']]);
+  const tableLow = () => painted([[box(.74, .04, .74, 0, .74, 0), '#d8d0c0'], [cyl(.04, .04, .72, 0, .36, 0, 8), '#2a2927'], [box(.4, .03, .4, 0, .02, 0), '#2a2927']]);
+  const stool = () => { const parts = [[cyl(.18, .18, .05, 0, .72, 0, 14), '#c9a06a'], [new THREE.TorusGeometry(.13, .01, 4, 14).rotateX(Math.PI / 2).translate(0, .3, 0), '#e8e6e0']];
+    for (const [a, b] of [[-.1, -.1], [.1, -.1], [-.1, .1], [.1, .1]]) parts.push([cyl(.015, .015, .72, a * 1.15, .36, b * 1.15, 5), '#e8e6e0']); return painted(parts); };
+  const chair = () => { const parts = [[box(.42, .04, .42, 0, .46, 0), '#3a3a3c'], [box(.42, .4, .04, 0, .7, -.19, -.08), '#3a3a3c']];
+    for (const [a, b] of [[-.18, -.18], [.18, -.18], [-.18, .18], [.18, .18]]) parts.push([cyl(.012, .012, .46, a, .23, b, 5), '#2a2927']); return painted(parts); };
   const umbrella = () => painted([[cyl(.03, .03, 2.3, 0, 1.15, 0, 6), '#4a3f33'], [new THREE.ConeGeometry(1.6, .45, 10).translate(0, 2.4, 0), '#e8dfc4'], [cyl(1.6, 1.6, .06, 0, 2.2, 0, 10), '#d9ccaa']]);
   const stallMeshes = [];
   const mk = (geo, spots, mass) => { if (!spots.length) return null; const m = stand(geo, mat, spots); stallMeshes.push([m, mass]); return m; };
-  const fr = stalls.fruit.map((s, v) => mk(fruitStall(v), s, 45)), fish = mk(fishStall(), stalls.fish, 55), hi = mk(highSet(), stalls.high, 22), te = mk(terrSet(), stalls.terr, 24), um = mk(umbrella(), stalls.umb, 20);
+  const fr = stalls.fruit.map((s, v) => mk(fruitStall(v), s, 45)), fish = mk(fishStall(), stalls.fish, 55), th = mk(tableHigh(), stalls.tableH, 16), tl = mk(tableLow(), stalls.tableL, 18), st = mk(stool(), stalls.stool, 4), ch = mk(chair(), stalls.chair, 6), um = mk(umbrella(), stalls.umb, 20);
   { const specs = []; for (const [m, mass] of stallMeshes) for (let i = 0; i < m.count; i++) specs.push({ instances: [[m, i]], mass, walls: false }); if (specs.length) carveProps(ctx, street, specs); }
 
   // ---------------------------------------------------------------- the jazz stars in the paving of Via degli Orefici, and the Drapperie bollards
