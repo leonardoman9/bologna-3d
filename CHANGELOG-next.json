@@ -12,7 +12,7 @@
     "Stazione: si rompe tutto, dai sottopassaggi alla facciata: cartelli, tabelloni, lampade, banconi, fioriere, lanterne, orologi, bandiere e i parapetti di vetro fra le scale mobili; anche pugni e calci sfondano i muri sotterranei e staccano i parapetti",
     "Stazione sotterranea: negozi, biglietterie automatiche, obliteratrici, distributori, cestini e code di viaggiatori nella sala Alta Velocità, sui binari e nei sottopassaggi",
     "Sotto la stazione: cartelli gialli e blu, numeri dei binari, tabelloni con orologio sulle banchine AV, granito alle pareti",
-    "Tabelloni e annunci con gli orari, le destinazioni e i binari dei treni che ci sono davvero; di notte girano meno treni",
+    "Tabelloni con gli orari, le destinazioni e i binari dei treni che ci sono davvero; di notte girano meno treni",
     "Binario 1 rifatto: tettoia a capriate con lucernario, vetrine dei negozi, lampioni a muro e cassette della posta",
     "Stazione: banchine rialzate sopra i binari, con rampe alle estremità, e manifesti nei sottopassaggi",
     "Stazione: i palazzi ferroviari lungo viale Pietramellara e i binari non sono più scatole bianche, e hanno le loro insegne",
@@ -106,7 +106,6 @@
     "I taxi sono bianchi, come a Bologna",
     "Stazione: nelle trincee aperte si vede sempre il cielo, e dai buchi sfondati sotto terra si vede il buio",
     "Stazione: i numeri dei binari AV non stanno più in mezzo alle scale mobili, e l’atrio del piazzale Est di notte non è più bianco abbagliante",
-    "Guidando un treno le notifiche non coprono più la barra dei tasti",
     "La radio delle auto si sente arrivare dall’auto (da destra o da sinistra) e si perde prima allontanandosi",
     "Le auto vicine tra loro hanno stazioni radio diverse",
     "Meno rallentamenti in via delle Moline e in centro: non si disegna più ciò che è troppo lontano per vedersi",
@@ -136,6 +135,8 @@
     "Il riquadro della radio non copre più la velocità e la barra dei danni dell’auto, ed è uno solo con stazione, tasto N e brano in onda",
     "Il passaggio di Palazzo dei Banchi verso via Pescherie Vecchie non lascia più vedere il cielo sopra l'arco",
     "Passaggio del Palazzo dei Banchi verso Piazza Maggiore: niente più lastre di soffitto sospese a quote diverse e vuoti da cui si vedeva il cielo",
-    "Il riquadro della radio mostra il nome della stazione anche quando non trasmette titolo e artista"
+    "Il riquadro della radio mostra il nome della stazione anche quando non trasmette titolo e artista",
+    "Stazione: aprendo l’ascensore dell’atrio non compare più un muro, e accanto agli ascensori dei binari nel sottopassaggio non resta più una fessura",
+    "Niente più notifiche dei treni (annunci e avvisi di guida)"
   ]
 }
