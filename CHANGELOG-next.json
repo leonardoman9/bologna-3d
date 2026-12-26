@@ -34,7 +34,8 @@
     "Stazione: al Kiss&Ride si entra anche dalle due rampe dell’asse Nord-Sud",
     "Stazione: i taxi fanno la fila vera, al Kiss&Ride e nel piazzale: caricano i passanti, partono e ne arrivano di nuovi",
     "Stazione: tutti i binari veri, con scambi, pali e linea aerea",
-    "Stazione: treni rifatti con modelli veri (Frecciarosa, carrozze, Popp, locomotive, Rokk a due piani e l’automotrice ALn 663), con i gradini per salire"
+    "Stazione: treni rifatti con modelli veri (Frecciarosa, carrozze, Popp, locomotive, Rokk a due piani e l’automotrice ALn 663), con i gradini per salire",
+    "Stazione: i treni in superficie partono e arrivano, aprono e chiudono le porte, e a bordo si viaggia; chi sta sul binario viene buttato di lato"
   ],
   "fixes": [
     "La radio delle auto si sente arrivare dall’auto (da destra o da sinistra) e si perde prima allontanandosi",
