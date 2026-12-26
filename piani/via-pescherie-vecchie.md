@@ -85,6 +85,26 @@ Nessun nome di persona annotato; le immagini restano fuori dal repository.
 
 **Cose del gioco che non corrispondono:** lastre troppo regolari e chiare; sedie basse al posto degli sgabelli alti; tende troppo piccole e corte; insegne «Orologeria» e simili.
 
+## 2d. Altre viste (Google Maps, foto sferiche ago. 2019 / foto utenti dic. 2020 e dic. 2026, guardate a mano il 26/12/2026)
+
+Sei viste in più, una o due per via. Nessun nome di persona annotato; immagini fuori dal repository.
+
+- **Drapperie** (dic. 2020, ago. 2019): **tende verdi** scure a falda lunga sopra i banchi; banchi di frutta e verdura con cassette e cartellini; paletto rosso e bianco con
+  catena davanti ai banchi; pavimento a **lastre rossastre/arancio** (bagnate, quindi scure); insegna rotonda rosa luminosa e scritte a neon sopra le vetrine; un
+  **portone ad arco in legno scuro** con battenti ad anello di ferro e portoncino con tracce di ruggine e graffiti; targa «Ditta A.F. Tamb…» con «VIA DRAPPERIE» in bianco
+  su blu; vetrina con cartello «Fuori tutto» (negozio in chiusura, 2020).
+- **Clavature** (ago. 2019): via di circa 6 m con **lastre rosa-terracotta** irregolari; **sporti in legno** (travi e mensole) sui palazzi di destra, ocra e rosso; dehors con tavoli
+  di metallo grigio e sedie, **grandi ombrelloni color crema**, vasi con piante; insegne a bandiera in ferro; serrande grigie; portico a volta in fondo, illuminato di notte.
+- **Mercato di Mezzo** (dic. 2026): **insegna «MERCATO DI MEZZO»** in lettere bianche di serif maiuscolo su fascia marrone scuro, con un piccolo stemma a sinistra; ingresso con **vetrine
+  grandi e porte a vetri**; dentro: **soffitto di vetro e acciaio** (lucernario alto), una lunga sala con **banconi di legno e sgabelli alti** a più file, chioschi con banco vetrato
+  (affettati, pasta fresca, panini), pavimento chiaro; addobbi natalizi. Orario su Maps: aperto fino alle 24 (anche a Santo Stefano). **V** (Maps, 26/12/2026).
+  Fuori, dalla via: facciata di mattoni rossi con finestre ad arco e un oculo (**S**, da una miniatura).
+- **Orefici** (ago. 2019): via più larga; pavimento a **lastre grigie** con **stelle di pietra/ottone incastonate** (Strada del Jazz: stelle dedicate a musicisti), file di
+  **biciclette parcheggiate** lungo il muro, **serrande metalliche con graffiti**, cavi elettrici sospesi, dehors con tende e ombrelloni bianchi, palazzi color mattone e ocra.
+
+**Da aggiungere in gioco (nuovo rispetto al piano):** stelle del jazz nel pavimento di Orefici (come targhe a terra, calpestabili); portone ad arco con battenti ad anello a Drapperie;
+tende verdi su Drapperie e rosse su Pescherie; sporti in legno sui palazzi di Clavature; lucernario di vetro nel Mercato di Mezzo; sgabelli alti nei banconi.
+
 ## 3. Raccolta (stato)
 
 | Fonte | Stato |
@@ -94,7 +114,7 @@ Nessun nome di persona annotato; le immagini restano fuori dal repository.
 | Bologna Welcome, AUSL, guida «botteghe storiche» della Città metropolitana | **letti i risultati di ricerca**, non le pagine intere |
 | Wikipedia / Commons | nessuna categoria dedicata a Pescherie Vecchie; da cercare «Quadrilatero» e «Mercato di Mezzo» (foto CC BY-SA, solo riferimento) |
 | Mapillary | **da fare** (Chrome dell'utente) |
-| Street View / foto utenti su Google Maps | **fatto in parte** (Pescherie Vecchie, 2 viste, 26/12/2026): sezione 2c; il resto: Drapperie, Clavature, Orefici, Mercato di Mezzo |
+| Street View / foto utenti su Google Maps | **fatto** il 26/12/2026: Pescherie (2 viste, sezione 2c), Drapperie, Clavature, Orefici, Mercato di Mezzo (sezione 2d). Mancano: l'arco fra Pescherie e Drapperie, Vicolo Ranocchi, l'interno dei piani alti del Mercato di Mezzo |
 
 
 Ogni dato non OSM va marcato V solo con fonte e data dello scatto; per ora i colori, le insegne e gli interni sono **S**.
