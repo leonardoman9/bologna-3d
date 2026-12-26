@@ -52,7 +52,7 @@ export async function add(ctx) {
 
   function take(why, opt) {
     if (!free.length) return null; const p = pool[free.pop()]; p.dog = null; p.on = true; health.reset(p); p.brolly = false; p.opt = opt; p.reactive = false; p.student = false; p.school = null; p.schoolFlow = 0; p.lead = p.group = p.link = p.next = p.prev = p.face = p.seat = p.resolve = p.path = null; p.seed = R(); p.why = why; p.dog = null; p.way = 0; p.roll = 0; p.jolt = 0; p.flinch = 0; p.react = null; p.row[58] = 0; p.daze = 0; p.struck = false; p.blows = 0; p.blowAt = -99; p.poseMix = null; p.fleeT = 0; p.angry = null; p.ejected = false; p.double = p.quick = false; p.fallYaw = undefined; p.wantYaw = null; p.lockPose = false; p.partner = false; p.play = false; p.turning = false; p.fy = undefined; p.sipT = undefined; p.up = null; p.over = null; p.state = 'walk'; p.mode = null; p.home = p.ghost = p.back = null; p.t = 0; p.hold = 0; p.go = false; p.lat = clamp(.45 + (R() - .5) * 1.2, -.9, .95);
-    p.held = false; p.posed = false; p.phase = R(); p.walkA = 0; p.vx = p.vz = p.avx = p.avz = 0; p.y = 0; p.fade = 0; p.fadeTo = 1; p.fadeV = 1.2; p.lookT = 0; p.look = null; p.hurry = 0; p.gest = 0; p.stuckT = 0; p.sx = p.sz = 1e9; p.stuckN = 0; p.goalX = p.goalZ = 0; p.brake = 1; p.tick = p.id & 3; p.script = false; p.hidden = false; p.spin = 0; p.base = POSE.stand; p.idleN = 0; p.phoneT = 0; p.sp = 0; p.blend = 7;
+    p.held = false; p.posed = false; p.phase = R(); p.walkA = 0; p.vx = p.vz = p.avx = p.avz = 0; p.y = 0; p.fade = 0; p.fadeTo = 1; p.fadeV = 1.2; p.owed = 0; p.lookT = 0; p.look = null; p.hurry = 0; p.gest = 0; p.stuckT = 0; p.sx = p.sz = 1e9; p.stuckN = 0; p.goalX = p.goalZ = 0; p.brake = 1; p.tick = p.id & 3; p.script = false; p.hidden = false; p.spin = 0; p.base = POSE.stand; p.idleN = 0; p.phoneT = 0; p.sp = 0; p.blend = 7;
     dress(p, data, R, why, hour, opt); p.pose.set(POSE.stand); p.crowd = !opt?.script; if (p.crowd) crowd++; act.push(p); p.ai = act.length - 1; stats.spawned++; return p;
   }
   function place(p, x, z, yaw) { p.x = x; p.z = z; p.yaw = yaw; p.fl = undefined; movers.add(p); if (geo.height) ground(p); }
@@ -594,7 +594,8 @@ export async function add(ctx) {
     ctx.physics?.moving?.(flying, 2.5);
     // A player who has just hurt someone, crashed or smashed things is feared for a few seconds; ordinary driving is not.
     if (dangerT > 0) { dangerT -= dt; if ((frame & 3) === 0) { const P = ctx.player; for (let k = act.length - 1; k >= 0; k--) { const p = act[k]; if (p.fleeT > 0 || p.state === 'fall' || p.state === 'dodge' || (p.script && !p.reactive) || p.y > .6) continue; const d = Math.hypot(p.x - P.x, p.z - P.z); if (d < 11) watch(p, P.x, P.z, 2); if (d < 6 && R() < .24) flee(p, P.x, P.z, 2.5 + R() * 3.5, 3.6); } } }
-    for (let i = act.length - 1; i >= 0; i--) { const p = act[i]; if (p) step(p, dt); }
+    // Whoever is far off or out of view lives at a lower rate, with the time they missed handed to them in one go
+    for (let i = act.length - 1; i >= 0; i--) { const p = act[i]; if (!p) continue; const k = pace(p); if (k > 1 && (frame + p.id) % k) { p.owed += dt; continue; } const owed = dt + p.owed; p.owed = 0; step(p, owed < .12 ? owed : .12); }
     health.update(dt); blood.update(dt);
     for (let i = groups.length - 1; i >= 0; i--) { const g = groups[i]; if (g.n < 1) { groups.splice(i, 1); continue; } if ((g.t -= dt) <= 0) { g.t = 2.5 + R() * 6; let k = Math.floor(R() * g.n); g.talker = null; for (const p of act) if (p.group === g && k-- === 0) g.talker = p; for (const p of act) if (p.group === g && p.state === 'sit') p.gest = p === g.talker ? 1 : 2; } if ((g.life -= dt) <= 0) { let L = null; for (const p of act) if (p.group === g && p.state === 'chat') { p.group = null; g.n--; flag(p, PART.drink, 0); rejoin(p); L = p; } if (!L) g.life = 5; } }
     const total = refresh(); if (off) { for (const p of act) if (p.crowd) p.fadeTo = 0; }
@@ -604,6 +605,13 @@ export async function add(ctx) {
     show(dt, now);
   }
   let ppx = 0, ppz = 0;
+  // every how many frames somebody takes a step: in view close by, or with something happening to them, every one
+  function pace(p) {
+    if (p.state === 'fall' || p.state === 'dodge' || p.state === 'fist' || p.held || p.react || p.rag || p.fleeT > 0 || p.y > 0) return 1;
+    const dx = p.x - cam.x, dz = p.z - cam.z, d2 = dx*dx + dz*dz; if (d2 < 144) return 1;
+    const along = dx * fwdX + dz * fwdZ; if (along > 0 && along * along > cosFov * cosFov * d2) return d2 < 3600 ? 1 : d2 < 12100 ? 2 : 3;
+    return d2 < 625 ? 2 : 4;
+  }
 
   // ---- a fallen person picked up, carried and let go of (layers/carry.js, lib/shoulder.js). While held they are posed
   // by the carrier, not simulated: their ragdoll is kept (it cannot run out when they are let go of) with its points on

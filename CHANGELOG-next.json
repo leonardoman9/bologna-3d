@@ -136,6 +136,12 @@
     "Il riquadro della radio non copre più la velocità e la barra dei danni dell’auto, ed è uno solo con stazione, tasto N e brano in onda",
     "Il passaggio di Palazzo dei Banchi verso via Pescherie Vecchie non lascia più vedere il cielo sopra l'arco",
     "Passaggio del Palazzo dei Banchi verso Piazza Maggiore: niente più lastre di soffitto sospese a quote diverse e vuoti da cui si vedeva il cielo",
-    "Il riquadro della radio mostra il nome della stazione anche quando non trasmette titolo e artista"
+    "Il riquadro della radio mostra il nome della stazione anche quando non trasmette titolo e artista",
+    "Più fluido in mezzo alla folla: chi è lontano o alle spalle si aggiorna meno spesso",
+    "Più fluido dove il traffico è tanto, come in stazione: i veicoli lontani o alle spalle si calcolano meno spesso",
+    "I piccioni lontani o alle spalle pesano meno",
+    "Più fluido in centro e in stazione: i palazzi lontani si disegnano a blocchi invece che uno a uno",
+    "Più fluido in Piazza Nettuno e in stazione: corone, targhe e luci piccole si disegnano insieme",
+    "Più fluido sui binari: i treni alle spalle non si disegnano più"
   ]
 }
