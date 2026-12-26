@@ -11,6 +11,9 @@ Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/b
 - [ ] Profiling in finestra vera (fps, 1% low, CPU per layer, GPU per passaggio, draw call, memoria, GC), ottimizzazioni misurate una per commit a parità di qualità e popolazione, risoluzione dinamica graduale (senza cambiare le impostazioni del menu), tabella prima/dopo per scenario. Ramo `grafica-rendering`, PR #77. Non pubblicare su main.
 - [~] Texture: quelle non usate si liberano dalla scheda grafica (`lib/tex-release.js`; dopo un giro 575 → 273 MB). Disegno delle insegne al caricamento: 0,38 s su 12, non vale un lavoro layer per layer.
 - [ ] Caricamento (10,7 s headless): il layer terrain vale 2,2 s; geometrie 568 MB, Chrome 3,5 GB residenti.
+- [~] Test dei varchi nei muri compilato solo quando un varco esiste (lib/breach-switch.js): Maggiore −8%, Verdi −11%, pioggia −23% di tempo per frame. Il primo sfondamento blocca 0,36 s invece di 0,22.
+- [ ] Gli altri `discard` in materiali estesi (ringhiere nelle facciate, binari nelle strade, crateri a terra): misurare quanto costano.
+- [ ] Circa 6.400 materiali in scena: vedere quali si possono condividere.
 
 ## Notte del 26/12 (ramo notte-26-12)
 
