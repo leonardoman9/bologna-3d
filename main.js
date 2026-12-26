@@ -26,7 +26,7 @@ const LAYERS = [
 // ?zona=stazione (for whoever works on one place): only what that place needs, no far city, the player put there. Loads
 // faster. The whole game is what is tested before publishing
 const ZONES = {
-  stazione: { at: [28.3, -1321.8, -.184], reach: 220, layers: 'sky streets buildings landmarks terrain bridge shoah stazione piazzale autostazione binari stalingrado galliera treni trees signs controls stream carry mend physics streetlife people traffic transit spawner loose effects navigation destruction breach felling colonne fire audio phone poimenu maplabels streetnow minimap weather sit weapons firstperson' },
+  stazione: { at: [28.3, -1321.8, -.184], reach: 220, layers: 'sky streets buildings landmarks terrain bridge shoah stazione stazione-plessi piazzale autostazione binari stalingrado galliera treni trees signs controls stream carry mend physics streetlife people traffic transit spawner loose effects navigation destruction breach felling colonne fire audio phone poimenu maplabels streetnow minimap weather sit weapons firstperson' },
 };
 
 async function start() {

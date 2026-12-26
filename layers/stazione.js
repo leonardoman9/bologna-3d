@@ -3,7 +3,7 @@
 import { sitting } from '../lib/sit.js';
 import * as THREE from 'three';
 import { Kit, Ground, placeMaterial, groundMaterial, col, GLASS } from '../lib/places-kit.js';
-import { at, local, ROT, WIDTH as W, DEPTH, AXES, COLUMNS, PORCH, HALL, BACK_DOORS, WINGS, PAVILIONS, PAV, ROOM, PLATFORM, REPLACED, ROOMS, unbuild, HALL_STAIR, HOUSES, PALACE, rebuilt, OVEST, GALLERY, OVEST_EXT } from '../lib/station-plan.js';
+import { at, local, ROT, WIDTH as W, DEPTH, AXES, COLUMNS, PORCH, HALL, BACK_DOORS, WINGS, PAVILIONS, PAV, ROOM, PLATFORM, REPLACED, ROOMS, unbuild, HALL_STAIR, HOUSES, PALACE, rebuilt, OVEST, GALLERY, OVEST_EXT, ARCADE } from '../lib/station-plan.js';
 import { face as frame, central, wings, pavilions, house, court, palaceRoof, shelter, platformWalls, SHOPFRONTS, PLATFORM_LAMPS, POSTBOXES } from '../lib/station-model.js';
 import { hall, waitingRoom, shops, shopPosts } from '../lib/station-inside.js';
 import { figures } from '../lib/binari-people.js';
@@ -61,7 +61,11 @@ function solids(geo) {
   for (const u of [R.u0 + .67, R.u1 - .67]) wall(u, R.d0 + 2.3, u, R.d1 - 4.2);
   // closed parts
   const shop = ROOMS.find(r => r.id === 'edicola');
-  block(WINGS.west[0], R.u0, WINGS.d, DEPTH); block(R.u1, -.02, WINGS.d, DEPTH); block(WINGS.east[0] + .02, shop.u0, WINGS.d, DEPTH); block(shop.u1, WINGS.east[1], WINGS.d, DEPTH);
+  { const [cafe, kika] = ARCADE, back = kika.d1 - .5, cd = cafe.d1 - .5;      // round the two shops of the arcade, and behind them
+    block(kika.u1, R.u0, WINGS.d, DEPTH); block(WINGS.west[0], kika.u1, back + .05, DEPTH); block(R.u1, cafe.u0 + .5, WINGS.d, DEPTH); block(cafe.u0 + .5, -.02, cd + .05, DEPTH);
+    for (const S of ARCADE) { const a = S.u0 + .5, b = S.u1 - .5, c = S.d0 + .5, e = S.d1 - .5, gaps = S.front.map(u => [u, 2.3]);
+      run(S.d0, a, b, gaps); run(c, a, b, gaps); wall(a, c, a, e); wall(b, c, b, e); wall(a, e, b, e);
+      for (const u of S.front) for (const s of [-1.15, 1.15]) wall(u + s, S.d0, u + s, c); } } block(WINGS.east[0] + .02, shop.u0, WINGS.d, DEPTH); block(shop.u1, WINGS.east[1], WINGS.d, DEPTH);
   for (const [u0, u1] of PAVILIONS) block(u0, u1, ROOMS.find(r => r.u0 === u0).d1, PAV.d1);
   // the open rooms: outer and inner face of each wall, broken at the doors
   for (const S of ROOMS) {
@@ -114,18 +118,19 @@ export async function add(ctx) {
   // one level floor for the whole building, just over the highest ground it covers
   let base = -1e9; for (let u = -24; u <= W; u += 4) for (let d = 0; d <= DEPTH; d += 4) base = Math.max(base, H(...at(u, d)));
   for (const R of ROOMS) if (!R.kind) for (let u = R.u0; u <= R.u1; u += 4) for (let d = R.d0; d <= R.d1; d += 3) base = Math.max(base, H(...at(u, d)));
+  for (const R of ARCADE) for (let u = R.u0; u <= R.u1; u += 2) for (let d = R.d0; d <= 7; d += 1) base = Math.max(base, H(...at(u, d)));
   for (let u = OVEST.u0; u <= OVEST.u1; u += 3) for (let d = OVEST.d0; d <= OVEST.d1; d += 3) base = Math.max(base, H(...at(u, d)));
   base += .03;
   // the western part and the front pavilions stand on ground of their own, further off: each house has its own floor level
   const level = (u0, u1, d0, d1) => { let y = -1e9; for (let u = u0; u <= u1 + 1e-6; u += (u1 - u0)/6) for (let d = d0; d <= d1 + 1e-6; d += (d1 - d0)/6) y = Math.max(y, H(...at(u, d))); return y + .03; };
   const palace = level(PALACE.u0, PALACE.u1, PALACE.d0, PALACE.d1), far = new Map(HOUSES.filter(h => h.room).map(h => [h.room, level(h.u0, h.u1, h.d0, h.d1)]));
-  const baseOf = R => R.kind ? far.get(R.id) ?? palace : base;
+  const baseOf = R => R.arcade ? base : R.kind ? far.get(R.id) ?? palace : base;
   let estY = base;
   geo.addSurface?.((x, z) => { const [u, d] = local(x, z);
     if (u > EST.u0 - .1 && u < EST.u1 + .1 && d > EST.d0 - .3 && d <= STEPS.d0) return estY - H(x, z);
     if (u > STEPS.u0 && u < STEPS.u1 && d > STEPS.d0 && d < STEPS.d1) { const low = H(...at(274, STEPS.d1)), i = Math.ceil((d - STEPS.d0) / (STEPS.d1 - STEPS.d0) * STEPS.n); return Math.max(0, estY + (low - estY) * i / STEPS.n - H(x, z)); }
     return 0; });
-  geo.addSurface?.((x, z) => { const [u, d] = local(x, z); if (inHall(u, d) || inRoom(u, d) || u > OVEST.u0 - .1 && u < OVEST.u1 + .1 && d > OVEST.d0 && d < OVEST.d1) return base - H(x, z); const R = ROOMS.find(R => u > R.u0 && u < R.u1 && d > R.d0 - .1 && d < R.d1 + .1); return R ? baseOf(R) - H(x, z) : 0; });
+  geo.addSurface?.((x, z) => { const [u, d] = local(x, z); if (inHall(u, d) || inRoom(u, d) || u > OVEST.u0 - .1 && u < OVEST.u1 + .1 && d > OVEST.d0 && d < OVEST.d1) return base - H(x, z); const R = ROOMS.find(R => u > R.u0 && u < R.u1 && d > R.d0 - .1 && d < R.d1 + .1); if (ARCADE.some(S => u > S.u0 + .5 && u < S.u1 - .5 && d > S.d0 - .1 && d < S.d1 - .5)) return base - H(x, z); return R ? baseOf(R) - H(x, z) : 0; });
   const lift = (mesh, y = base) => { const g = mesh.geometry; g.setAttribute('aGround', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count).fill(4096 + y), 1)); mesh.matrixAutoUpdate = false; mesh.updateMatrix(); return mesh; };
   // ---- masonry
   const outside = placeMaterial(uniforms), inside = placeMaterial(uniforms), compile = inside.onBeforeCompile;
@@ -143,7 +148,7 @@ export async function add(ctx) {
   await make([central, wings, pavilions], outside, group);
   await make([K => shelter(K, PLATFORM)], outside, group, { fixed: false });
   const walls = new THREE.Group(); group.add(walls); await make([platformWalls], outside, walls);
-  await make([hall, waitingRoom, K => shops(K, ROOMS.filter(R => !R.kind))], inside, rooms, { shadow: false });
+  await make([hall, waitingRoom, K => shops(K, [...ROOMS.filter(R => !R.kind), ...ARCADE])], inside, rooms, { shadow: false });
   const west = new THREE.Group(); scene.add(west); west.name = 'stazione';
   let east;
   { const E = EST, y = estLevel(H, at); east = new THREE.Group(); scene.add(east); east.name = 'stazione'; estY = y;
@@ -157,9 +162,9 @@ export async function add(ctx) {
   const doors = { front: inner.find(R => R.id === 'atrio-ovest').front, back: inner.find(R => R.id === 'sala-ovest').back, west: inner.flatMap(R => R.id === 'servizi' ? [] : R.west), east: inner.flatMap(R => R.id === 'polfer' ? [] : R.east) };
   await make([K => house(K, { ...PALACE, doors, roof: false }), K => court(K, PALACE), K => palaceRoof(K, PALACE)], outside, west, { y: palace });
   await make([K => shops(K, inner)], inside, west, { shadow: false, y: palace });
-  const furniture = furnish(ctx, ROOMS.filter(R => R.id !== 'edicola'), baseOf);
+  const furniture = furnish(ctx, [...ROOMS.filter(R => R.id !== 'edicola'), ...ARCADE], baseOf);
   // the places one can walk into, starred on the maps
-  for (const [name, u, d, sub] of [['Caffè del Piazzale', -41.8, -50, 'Bologna Centrale'], ['Burger Kong', 80.6, -50, 'Piazza delle Medaglie d\'Oro'], ['Atrio Ovest · biglietteria', -82.5, -12, 'Bologna Centrale'], ['Stazione Ovest · atrio', -40, -26.9, 'Piazzale Ovest'], ['Piazzale Est · biglietteria', 272, -13, 'via Iacopo Barozzi'],
+  for (const [name, u, d, sub] of [['Caffè del Piazzale', -41.8, -50, 'Bologna Centrale'], ['B-café', -4, 6, 'Bologna Centrale'], ['KIKA', -28, 8, 'Bologna Centrale'], ['Burger Kong', 80.6, -50, 'Piazza delle Medaglie d\'Oro'], ['Atrio Ovest · biglietteria', -82.5, -12, 'Bologna Centrale'], ['Stazione Ovest · atrio', -40, -26.9, 'Piazzale Ovest'], ['Piazzale Est · biglietteria', 272, -13, 'via Iacopo Barozzi'],
     ['Sala d\'attesa Ovest', -82.5, 15.5, 'Bologna Centrale'], ['Polizia Ferroviaria', -96.4, 1.7, 'Bologna Centrale'], ['Bagni e deposito bagagli', -68.6, 1.7, 'Bologna Centrale']]) { const [x, z] = at(u, d); registerVisitable(ctx, { name, x, z, yaw: -.18, sub }); }
   stationProps(ctx, rooms);      // benches and seats of the hall and the waiting room are loose
   const triangles = [group, rooms].map(g => g.children.reduce((n, m) => n + (m.geometry?.index.count || 0)/3, 0));

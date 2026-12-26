@@ -58,7 +58,10 @@
     "Binario 1 rifatto: tettoia a capriate con lucernario, vetrine dei negozi, lampioni a muro e cassette della posta",
     "Atrio della stazione: marmo giallo, biglietterie automatiche, chioschi Itallo e Trenitaglia, tabacchi e percorso tattile",
     "Non ci sono più zone indistruttibili: anche i luoghi della memoria si rompono come il resto",
-    "L’atrio di Bologna Centrale rifatto come quello vero: scala del sottopasso al suo posto con lampadario, biglietteria vetrata, tabelloni, desk Itallo, tabaccheria, ascensore e percorso tattile"
+    "L’atrio di Bologna Centrale rifatto come quello vero: scala del sottopasso al suo posto con lampadario, biglietteria vetrata, tabelloni, desk Itallo, tabaccheria, ascensore e percorso tattile",
+    "Stazione: le due grandi cabine di comando sopra i binari, con vetrate, scale di ferro e orologio",
+    "Stazione: si entra nel B-café (si ordina al banco) e da KIKA sotto la pensilina dell'ala ovest",
+    "Stazione: i palazzi ferroviari lungo viale Pietramellara e i binari non sono più scatole bianche, e hanno le loro insegne"
   ],
   "fixes": [
     "La radio delle auto si sente arrivare dall’auto (da destra o da sinistra) e si perde prima allontanandosi",
@@ -113,6 +116,7 @@
     "Stazione: la scala dall’atrio non ha più un muro di mattoni davanti all’uscita",
     "Stazione: sulle banchine basse nessuno resta più sospeso a mezz’aria, e non ci sono più tabelloni delle partenze doppi",
     "Stazione: scendendo a piedi le rampe del Kiss&Ride il terreno non copre più la trincea",
-    "Piazzale della stazione: l’ala ovest ha il muro liscio sopra la pensilina, le lampade e le insegne dei negozi"
+    "Piazzale della stazione: l’ala ovest ha il muro liscio sopra la pensilina, le lampade e le insegne dei negozi",
+    "Stazione: tolto il palazzone finto sorto sopra una sala sotterranea dell'Alta Velocità"
   ]
 }

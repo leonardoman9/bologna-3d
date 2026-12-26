@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { Kit, placeMaterial, col, GLASS } from '../lib/places-kit.js';
 import { at, local, unbuild, ROT } from '../lib/station-plan.js';
-import { PAINT, SUNK, TOWERS, SIGNS, tower, towerWalls, clockOf } from '../lib/station-plessi.js';
+import { PAINT, SUNK, TOWERS, SIGNS, tower, towerWalls, clockOf, paintSign } from '../lib/station-plessi.js';
 import { registerProp } from '../lib/indoor.js';
 import * as art from '../lib/station-art.js';
 
@@ -45,10 +45,12 @@ export async function add(ctx) {
     group.add(clock); clock.updateMatrixWorld(true); registerProp(ctx, clock, { mass: 30, floor: y });
     towerWalls(geo, T);
   }
-  for (const [text, u, d, h, w] of SIGNS) {
-    const map = art.sign(text, { bg: '#143c8c' }), [x, z] = at(u, d - .3), y = H(x, z);
-    const m = fix(new THREE.Mesh(new THREE.PlaneGeometry(w, w / 8), new THREE.MeshStandardMaterial({ map, roughness: .7, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: .25 })), y);
-    m.position.set(x, h, z); m.rotation.y = ROT; m.name = 'stazione insegna'; scene.add(m); m.updateMatrixWorld(true); m.matrixAutoUpdate = false; registerProp(ctx, m, { mass: 9, floor: y });
+  for (const [text, u, d, h, w, style] of SIGNS) {
+    const canvas = document.createElement('canvas'); canvas.width = 512; canvas.height = 96; paintSign(canvas.getContext('2d'), 512, 96, text, style);
+    const map = new THREE.CanvasTexture(canvas); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4;
+    const [x, z] = at(u, d - .3), y = H(x, z);
+    const m = fix(new THREE.Mesh(new THREE.PlaneGeometry(w, w * 96 / 512), new THREE.MeshStandardMaterial({ map, roughness: .7, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: .25 })), y);
+    m.position.set(x, h, z); m.rotation.y = ROT; m.name = 'stazione insegna'; scene.add(m); m.matrixAutoUpdate = true; m.updateMatrixWorld(true); registerProp(ctx, m, { mass: 9, floor: y });
   }
   ctx.shadowsDirty = true;
 }
