@@ -47,7 +47,7 @@ export const TRAINS = [
   { name: 'Frecciarosa 500', sub: 'Trenitaglia', d: 118.35, p: 1, u: -240, av: true, cars: [['etr500', 20.25, 'power', -6.5], ...coaches('etr500', 26.1, 11), ['etr500', 20.25, 'power', 6.5]] },
   { name: 'Frecciarosa 1000', sub: 'Trenitaglia', d: 144.65, p: -1, u: -152, av: true, cars: set('rossa', 25.9, 24.9, 6, 7.5) },
 ];
-TRAINS[10].d = 19.95; TRAINS[10].p = -1;                                     // the eastern stub: the track north of its first platform
+TRAINS[10].d = 20.55; TRAINS[10].p = -1; TRAINS[10].u = 303;                  // the eastern stub: the track north of its first platform, where it is laid
 
 
 export async function add(ctx) {
