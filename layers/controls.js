@@ -60,7 +60,7 @@ export async function add(ctx) {
       <div class="menu-field"><span>Suono</span><button id="menu-sound" aria-pressed="true">On</button></div>
       <div class="menu-field"><span>Qualità grafica</span><div id="menu-quality" role="group" aria-label="Qualità grafica"><button data-q="3">Elevata</button><button data-q="2">Alta</button><button data-q="1">Media</button><button data-q="0">Bassa</button></div></div>
       <div class="menu-field"><span title="Colore da film, con qualità Elevata">Bologna Cinematic</span><div id="menu-cinema" role="group" aria-label="Bologna Cinematic"><button data-c="1">On</button><button data-c="0">Off</button></div></div>
-      <div class="menu-field"><span title="Quanti punti dello schermo vengono disegnati: meno è più veloce, più sfocato">Risoluzione</span><div id="menu-res" role="group" aria-label="Risoluzione"><button data-r="0">Predefinita</button><button data-r="-70" title="Più veloce: disegna al 70% e ingrandisce tenendo i bordi nitidi">Nitida veloce</button><button data-r="100">100%</button><button data-r="80">80%</button><button data-r="65">65%</button><button data-r="50">50%</button></div></div>
+      <div class="menu-field"><span title="Quanti pixel vengono disegnati (larghezza × altezza della finestra): meno è più veloce, più sfocato">Risoluzione</span><div id="menu-res" role="group" aria-label="Risoluzione"><button data-r="0"></button><button data-r="-70" title="Più veloce: disegna al 70% e ingrandisce tenendo i bordi nitidi">Nitida veloce</button><button data-r="100"></button><button data-r="80"></button><button data-r="65"></button><button data-r="50"></button></div></div>
       <div class="menu-field"><span>Densità di veicoli e persone</span><div id="menu-density" role="group" aria-label="Densità di veicoli e persone"><button data-d="0">Bassa</button><button data-d="1">Media</button><button data-d="2">Alta</button><button data-d="3">Elevata</button></div></div>
       <div class="menu-field"><span>Mappa</span><div id="menu-modes" role="group" aria-label="Mappa"><button data-m="fly">Apri la mappa (M)</button></div></div>
       <h3>Vai a</h3>
@@ -467,8 +467,20 @@ export async function add(ctx) {
   // resolution: percent of the screen's own pixels, 0 = whatever the quality level asks for, -70 = «Nitida veloce»: the city
   // drawn at 70% of that and enlarged by lib/upscale.js (without «Elevata», just the smaller picture) («Elevata» draws a little coarser and shades each pixel better)
   let res = 0; try { res = +localStorage.getItem('bologna-res') || 0; } catch {}
+  const usualRatio = q => Math.min(devicePixelRatio, q === 3 && !touch ? 1.6 : q >= 2 ? (touch ? 1.5 : 2) : q === 1 ? 1.25 : 1);
+  // the buttons say the pixels actually drawn, biggest first; the quality level's own size is marked, and not listed twice
+  function labelRes() {
+    const usual = usualRatio(ctx.fine ? 3 : ctx.quality), px = k => `${Math.floor(innerWidth * k)} × ${Math.floor(innerHeight * k)}`, same = r => Math.abs(devicePixelRatio * r / 100 - usual) < .01;
+    for (const b of menu.querySelectorAll('#menu-res [data-r]')) {
+      const r = +b.dataset.r, k = r > 0 ? devicePixelRatio * r / 100 : usual;
+      if (r >= 0) { b.textContent = r ? px(k) : `${px(k)} (consigliata)`; b.style.order = String(-Math.round(k * 100)); b.hidden = r > 0 && same(r); }
+      else b.style.order = '1';
+      b.setAttribute('aria-pressed', String(r === res || r === 0 && res > 0 && same(res)));
+    }
+  }
+  addEventListener('resize', () => labelRes());
   function sharpen(q) {
-    const usual = Math.min(devicePixelRatio, q === 3 && !touch ? 1.6 : q >= 2 ? (touch ? 1.5 : 2) : q === 1 ? 1.25 : 1);
+    const usual = usualRatio(q);
     ctx.upscale = res < 0 && q === 3 ? -res / 100 : 1;
     renderer.setPixelRatio(res > 0 ? devicePixelRatio * res / 100 : res < 0 && q !== 3 ? usual * -res / 100 : usual); dispatchEvent(new Event('resize'));
   }
@@ -494,7 +506,7 @@ export async function add(ctx) {
     menu.querySelectorAll('#menu-modes [data-m]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.m === ctx.mode)));
     menu.querySelectorAll('#menu-quality [data-q]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.q === (ctx.fine ? 3 : ctx.quality))));
     { const on = !!(ctx.fine && ctx.cinematic); menu.querySelectorAll('#menu-cinema [data-c]').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.c === '1') === on))); }
-    menu.querySelectorAll('#menu-res [data-r]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.r === res)));
+    labelRes();
     menu.querySelectorAll('#menu-density [data-d]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.d === ctx.density)));
   }
   // The changelog (CHANGELOG.json, written at every push: tools/changelog.mjs); its first entry is the version being played
