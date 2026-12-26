@@ -1,0 +1,39 @@
+// node test/run.mjs — loads the game headless from a server of its own and checks the main things. Exit code 1 if any fails.
+// URL=http://127.0.0.1:8017/ node test/run.mjs checks a server already running instead.
+import { spawn } from 'node:child_process';
+import { createServer } from 'node:net';
+import { fileURLToPath } from 'node:url';
+import { open } from './chrome.mjs';
+
+const root = fileURLToPath(new URL('..', import.meta.url));
+const IGNORE = [/tobacconists placed/];      // said on purpose at every load
+let server = null, url = process.env.URL;
+if (!url) {      // a free port: a server left running elsewhere would serve another copy
+  const port = await new Promise(r => { const s = createServer().listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => r(p)); }); });
+  server = spawn('python3', ['tools/serve.py'], { cwd: root, env: { ...process.env, PORT: port }, stdio: 'ignore' }); process.on('exit', () => server.kill());
+  url = `http://127.0.0.1:${port}/`; await new Promise(r => setTimeout(r, 800));
+}
+let failed = 0; const check = (name, ok, note = '') => { if (!ok) failed++; console.log(`${ok ? 'ok  ' : 'NO  '} ${name}${note ? ` (${note})` : ''}`); };
+const g = await open(url, { size: '900,600' });
+try {
+  await g.until('window.bologna && bologna.farReady');
+  check('il gioco si carica', true);
+  await g.evaluate(`(()=>{ const b = bologna; b.setTime(11); b.placePlayer(325, -494, -2.11); window.sleep = ms => new Promise(r => setTimeout(r, ms)); return 1; })()`);
+  await new Promise(r => setTimeout(r, 8000));
+  const run = async (name, code) => { try { const r = await g.evaluate(`(async()=>{ const b = bologna; ${code} })()`); check(name, r.ok, r.note); } catch (e) { check(name, false, e.message.split('\n')[0]); } };
+  await run('i layer principali ci sono', `const want = ['people','traffic','transit','props','carry','weapons','audio','indoorProps','lights','terrain'];
+    const miss = want.filter(k => !b[k]); return { ok: !miss.length, note: miss.join(', ') };`);
+  await run('passanti e traffico', `return { ok: b.people.list.length > 20 && b.traffic.cars.length > 5, note: b.people.list.length + ' persone, ' + b.traffic.cars.length + ' veicoli' };`);
+  await run('si cammina', `b.placePlayer(20, 20, 0); await sleep(1500); const x = b.player.x, z = b.player.z; dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyW', key: 'w' })); await sleep(900); dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyW', key: 'w' }));
+    const d = Math.hypot(b.player.x - x, b.player.z - z); return { ok: d > .5, note: d.toFixed(1) + ' m' };`);
+  await run('il calcio fa volare un paletto', `const p = b.indoorProps.props.filter(p => p.mass === 35).sort((a, c) => Math.hypot(a.at.x - 325, a.at.z + 494) - Math.hypot(c.at.x - 325, c.at.z + 494))[0];
+    b.placePlayer(p.at.x, p.at.z + 1.1, 0); await sleep(1500); const x = p.at.x, z = p.at.z; b.carry.boot(0, 2.6); await sleep(1500); const d = Math.hypot(p.at.x - x, p.at.z - z); return { ok: d > 1, note: d.toFixed(1) + ' m' };`);
+  await run('chi è a terra vola con un calcio', `const h = b.people.spawn({ x: b.player.x, z: b.player.z - 3, yaw: 0, age: 1 }); if (!h) return { ok: false, note: 'nessun posto libero' };
+    await sleep(300); b.people.knock(h.person, .1, -.1); await sleep(2500); const p = h.person, x = p.x, z = p.z; b.placePlayer(x, z + 1, 0); const n = b.people.boot(x, z + 1, 0, -1, 8, 4, 2); await sleep(1500); const d = Math.hypot(p.x - x, p.z - z); return { ok: n > 0 && d > 1, note: d.toFixed(1) + ' m' };`);
+  await run('bus e tram si ammaccano', `const v = b.transit.list[0]; if (!v) return { ok: false, note: 'nessun mezzo' }; const s = v.sec[0]; return { ok: b.transit.dent(v, s.x + 1.3, s.z, 9, 1.2) };`);
+  await run('la mappa si apre e si chiude', `const key = () => dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyM', key: 'm', bubbles: true })); key(); await sleep(600); const fly = b.mode; key(); await sleep(600); return { ok: fly === 'fly' && b.mode === 'walk', note: fly + ' -> ' + b.mode };`);
+  const errors = g.errors.filter(e => !IGNORE.some(r => r.test(e)));
+  check('console senza errori né avvisi', !errors.length, errors.slice(0, 5).join(' | '));
+} catch (e) { check('il gioco si carica', false, e.message + ' ' + g.errors.slice(0, 3).join(' | ')); }
+await g.close(); server?.kill();
+console.log(failed ? `\n${failed} prove fallite` : '\ntutto a posto'); process.exit(failed ? 1 : 0);

@@ -130,22 +130,13 @@ Apri `http://127.0.0.1:8150/`, verifica la console (nessun errore) e poi allinea
 rsync -a /tmp/bologna-stage/ ~/bologna-3d/
 ```
 
-### 3. Test automatici (opzionale, consigliato)
+### 3. Prove automatiche
 
-Con [Playwright](https://playwright.dev/) e Chrome installati si può caricare la pagina in headless, pilotare la simulazione e fotografare il risultato:
-
-```js
-import { chromium } from 'playwright';
-const b = await chromium.launch({ channel: 'chrome', headless: true });
-const p = await b.newPage({ viewport: { width: 1280, height: 760 } });
-p.on('pageerror', e => console.log('PAGEERROR', e.message));
-p.on('console', m => m.type() === 'error' && console.log('ERR', m.text()));
-await p.goto('http://127.0.0.1:8150/');
-await p.waitForFunction(() => window.bologna && bologna.farReady, null, { timeout: 120000 });
-// bologna espone ctx (es. bologna.traffic, bologna.people, bologna.setTime(23) ...)
-await p.screenshot({ path: 'shot.png' });
-await b.close();
+```sh
+node test/run.mjs
 ```
+
+Serve Node 22 o più recente, Python 3 e Google Chrome (altro percorso: variabile `CHROME`); niente pacchetti da installare. Avvia un server suo su una porta libera, carica il gioco in Chrome senza finestra e controlla: caricamento, layer presenti, console senza errori né avvisi e le funzioni principali (camminare, calci, mezzi, mappa, armi). Stampa `ok` / `NO` per ogni voce ed esce con 1 se qualcosa non va. Con `URL=http://127.0.0.1:8017/ node test/run.mjs` usa un server già acceso. `test/chrome.mjs` è il piccolo pilota di Chrome, riusabile per prove mirate (`open`, `evaluate`, `until`).
 
 ### 4. Rigenerare i dati (solo se servono nuovi dati OSM o del terreno)
 
