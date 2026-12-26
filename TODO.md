@@ -12,7 +12,7 @@ Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/b
 - [~] Oggetti rotti coerenti dopo lo scaricamento della zona: balconi, tende e insegne staccati restano staccati (`layers/buildings.js`); arredi spostati tornano a posto solo lontano e fuori vista (`layers/streetlife.js`, `lib/indoor.js`, `layers/mend.js`).
 - [~] Prove automatiche: `node test/run.mjs` (`test/`, documentate in `README.md`).
 - [~] Ruota delle armi: tieni premuto `Tab` (`lib/radio-wheel.js`, `layers/weapons.js`).
-- [ ] Cicalino della retromarcia per furgoni e camion.
+- [~] Cicalino della retromarcia per furgoni e camion (`lib/reverse-beep.js`).
 
 ## Cani e guinzagli (branch feat/cani-guinzagli)
 
