@@ -21,9 +21,11 @@ h1{font-size:24px;margin:0 0 4px}p{margin:0 0 18px;color:#cbbba4}h2{font-size:16
 </main>
 <script>
 const V = [['moline', 'Via delle Moline'], ['stefano', 'Portico e mattoni'], ['pratello', 'Via del Pratello'], ['clavature', 'Via Clavature'], ['zamboni', 'Piazza Verdi'], ['maggiore', 'Piazza Maggiore'], ['sunset', 'Piazza Verdi al tramonto'], ['nightm', 'Via delle Moline di notte'],
-  ['boom', 'Distruzione: esplosione', 1], ['fumo', 'Distruzione: un attimo dopo'], ['fuoco', 'Distruzione: incendio di notte'], ['breccia', 'Distruzione: il muro prima e dopo il colpo', 2], ['macerie', 'Distruzione: dentro la breccia']];
+  ['boom', 'Distruzione: esplosione', 1], ['fumo', 'Distruzione: un attimo dopo'], ['fuoco', 'Distruzione: incendio di notte'], ['breccia', 'Distruzione: il muro prima e dopo il colpo', 2], ['macerie', 'Distruzione: dentro la breccia'],
+  ['prato', 'Verde: Giardini Margherita', 3], ['montagnola', 'Verde: Montagnola'], ['viale', 'Verde: viale alberato'], ['albero', 'Verde: tronco, radici, foglie cadute'], ['vasi', 'Verde: vasi e fioriere'], ['siepe', 'Verde: un cespuglio'],
+  ['nettuno', 'Acqua: Fontana del Nettuno'], ['canale', 'Acqua: canale di via Riva di Reno'], ['laghetto', 'Acqua: laghetto dei Giardini'], ['pioggia', 'Acqua: sotto la pioggia']];
 for (const [id, name, note] of V) {
-  if (note) { const t = document.createElement('p'); t.style.marginTop = '48px'; t.textContent = note === 1 ? 'Esplosioni, fuoco e brecce valgono in tutte le qualità. A sinistra com’erano ieri sera, a destra ora.' : 'Il primo confronto è il muro intatto e lo stesso muro sfondato.'; document.getElementById('list').append(t); }
+  if (note) { const t = document.createElement('p'); t.style.marginTop = '48px'; t.textContent = note === 3 ? 'Vegetazione e acqua. A sinistra la versione di inizio notte, a destra ora, in «Elevata».' : note === 1 ? 'Esplosioni, fuoco e brecce valgono in tutte le qualità. A sinistra com’erano ieri sera, a destra ora.' : 'Il primo confronto è il muro intatto e lo stesso muro sfondato.'; document.getElementById('list').append(t); }
   const h = document.createElement('h2'); h.textContent = name;
   const b = document.createElement('div'); b.className = 'p';
   b.innerHTML = `<img src="${id}-prima.jpg" alt="${name}, prima"><img class="d" src="${id}-dopo.jpg" alt="${name}, dopo"><i></i><span class="a">prima</span><span class="b">dopo</span><input type="range" min="0" max="100" value="50" aria-label="${name}: confronto">`;

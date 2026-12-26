@@ -75,3 +75,30 @@ Prima/dopo in fondo a `piani/grafica-notte/index.html`.
 
 ## Prestazioni in movimento: da controllare
 Col gioco che gira, in Chrome senza finestra e con Zen aperto, sono 30-40 ms per fotogramma sia prima sia dopo la notte: non posso garantire i 60 fps. `main.js` spegne «Elevata» da sola sopra i 26 ms di media (codice non toccato). Se sul tuo schermo si spegne, dimmi in quale punto.
+
+## Blocco 3: vegetazione, acqua, liquidi
+
+Fatto:
+
+- **Erba in 3D** nei prati (`layers/grass.js`): ciuffi intorno a chi cammina (24 m in Elevata, 15 in Alta; niente in Media, Bassa e telefoni), vento, controluce. Non cresce su strade, vialetti, edifici, acqua, campi e terra battuta.
+- **Alberi**: radici, rami che si biforcano, corteccia a solchi (a chiazze sui platani), muschio al piede, luce tra le foglie, foglie cadute attorno. Specie, collisioni e abbattimento come prima.
+- **Vasi, fioriere, cespugli, siepi**: foglie, steli, fiori a cinque petali, terriccio.
+- **Fontana del Nettuno** (`layers/fountain.js`): vasca con onde, riflessi, fondo con caustiche; getti dalle Nereidi, dai delfini e dai mascheroni, con schizzi.
+- **Canali e laghetti**: corrente, increspature, riflesso di cielo e case, sole; cerchi con la pioggia.
+
+Misure (M4, Chrome senza finestra, DPR 2): sul prato, sul canale e al Nettuno le differenze prima/dopo stanno dentro il rumore (±3 ms; un primo giro sul prato dava +9 ms, non confermato da due ripetizioni). L'erba, quando si ridistribuisce (ogni 2,5 m), costa 1,7 ms di CPU in media, 5,7 la prima volta: un poco sopra il budget di 1,5 ms in quel fotogramma.
+
+Non fatto:
+
+- Edera e rampicanti: non so su quali muri ci siano davvero, non li ho inventati.
+- Rifrazione vera, sponde bagnate, schiuma contro gli ostacoli nei canali: i canali sono poligoni piatti senza sponde.
+- Reazione dell'acqua a oggetti e persone che ci cadono dentro (i canali si attraversano ancora a piedi).
+- Bevande, sangue, pozzanghere: esistevano già (bicchieri con livello e schiuma, sangue fluido, pozze con anelli) e non li ho toccati.
+- Il canale delle Moline / via Piella nel modello è coperto dagli edifici: non ho toccato la mappa.
+
+Non verificato: telefono, Firefox/Zen, neve sull'erba, guida dentro i parchi, Nettuno di notte.
+
+Trovato per strada, non toccato: al laghetto dei Giardini un edificio generico e un albero stanno sull'acqua (dati della mappa).
+
+La prova «qualità Elevata» di `test/run.mjs` fallisce a volte a macchina carica, perché il gioco spegne da solo Elevata sopra i 26 ms di media.
+
