@@ -21,8 +21,10 @@ export async function add(ctx) {
   // Clouds are soft, so they are computed in a small map of the whole sky a few times per second instead of for every pixel
   const NOISE = `float h(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
 float n(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }`;
-  const cloudMap = new THREE.WebGLRenderTarget(ctx.touch ? 512 : 1024, ctx.touch ? 512 : 1024, { depthBuffer: false }); u.clouds = { value: cloudMap.texture };
-  const cloudScene = new THREE.Scene(), cloudCam = new THREE.Camera(), cloudQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, toneMapped: false, uniforms: { sun: u.sun, time: u.time, wxCover: u.wxCover },
+  // Two maps: the one on screen, and the next one, filled a strip per frame and swapped in when whole (all at once it was a hitch 8 times a second)
+  const SIZE = ctx.touch ? 512 : 1024, STRIPS = 8, cloudMaps = [0, 1].map(() => new THREE.WebGLRenderTarget(SIZE, SIZE, { depthBuffer: false })), cloudTime = { value: 0 };
+  u.clouds = { value: cloudMaps[0].texture };
+  const cloudScene = new THREE.Scene(), cloudCam = new THREE.Camera(), cloudQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, toneMapped: false, uniforms: { sun: u.sun, time: cloudTime, wxCover: u.wxCover },
     vertexShader: 'varying vec2 v; void main(){ v = position.xy; gl_Position = vec4(position.xy,0.,1.); }',
     fragmentShader: `uniform vec3 sun; uniform float time, wxCover; varying vec2 v; ${NOISE}
 const mat2 R=mat2(.8,.6,-.6,.8);
@@ -30,7 +32,7 @@ float fbm(vec2 p){ float a=n(p)*.5; p=R*p*2.07+3.; a+=n(p)*.25; p=R*p*2.1+9.; a+
 void main(){ float k=dot(v,v), y=(1.-k)/(1.+k); if(y<=0.){ gl_FragColor=vec4(0.); return; } vec2 q=2.*v/(1.+k)/(y+.16)*1.35+vec2(time*.004,time*.0017); q+=.35*n(q*.7);
  float a=fbm(q), b=fbm(q+normalize(sun.xz+1e-4)*.16);                                     // compare with the density towards the sun: which side is lit
  gl_FragColor=vec4(smoothstep(.44-wxCover,.74-wxCover,a), clamp(.55+(a-b)*4.,0.,1.), 0., 1.); }` }));
-  cloudQuad.material.userData.noTerrain = true; cloudQuad.frustumCulled = false; cloudScene.add(cloudQuad); let cloudT = 1;
+  cloudQuad.material.userData.noTerrain = true; cloudQuad.frustumCulled = false; cloudScene.add(cloudQuad);
   const dome = new THREE.Mesh(new THREE.SphereGeometry(4500, 32, 20), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, depthTest: false, uniforms: u,
     vertexShader: 'varying vec3 d; void main(){ d = position; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }',
     fragmentShader: `uniform vec3 haze,zen,hor,opp,sunC,sun,moon; uniform sampler2D clouds; uniform float night,time,low,wxOver,wxFog,wxFlash; uniform vec3 wxHor,wxZen; varying vec3 d;
@@ -96,6 +98,14 @@ void main(){ vec3 r=normalize(d); float y=max(r.y,0.); vec2 az=normalize(sun.xz+
     renderer.toneMappingExposure = (1.05 + .12 * night) * (ctx.fine && ctx.cinematic && ctx.gradeExposure || 1);
     ctx.weatherLight?.(sun, hemi);
   };
+  let strip = 0, next = 1, first = true;
+  const paintClouds = (map, y, h) => { const t = renderer.getRenderTarget(); map.scissorTest = true; map.scissor.set(0, y, SIZE, h); renderer.setRenderTarget(map); renderer.render(cloudScene, cloudCam); renderer.setRenderTarget(t); };
+  function drawClouds() {
+    if (first) { first = false; cloudTime.value = u.time.value; paintClouds(cloudMaps[0], 0, SIZE); return; }
+    if (!strip) cloudTime.value = u.time.value;      // one instant for the whole map, or the strips would not meet
+    paintClouds(cloudMaps[next], strip * SIZE / STRIPS, SIZE / STRIPS);
+    if (++strip === STRIPS) { strip = 0; u.clouds.value = cloudMaps[next].texture; next = 1 - next; }
+  }
   ctx.setTime(9.5);
   const f = new THREE.Vector3(), c = new THREE.Vector3(), used = new THREE.Vector3(); let X = 1e9, Z = 0, HS = 0, area = 120; const LX = new THREE.Vector3(), LY = new THREE.Vector3();
   return (dt, now) => {
@@ -103,7 +113,7 @@ void main(){ vec3 r=normalize(d); float y=max(r.y,0.); vec2 az=normalize(sun.xz+
     if (ctx.clock.playing && !ctx.clock.held) advanceClock(dt);
     const high = ctx.mode === 'walk' ? ctx.viewHigh || 0 : camera.position.y, dusk = u.low.value; scene.fog.near = 200 + high * 1.5; scene.fog.far = (5000 - 1500 * dusk) + high * 5;
     dome.position.copy(camera.position); u.time.value = now % 5000; env.update(dt);
-    if ((cloudT += dt) > .12) { cloudT = 0; const t = renderer.getRenderTarget(); renderer.setRenderTarget(cloudMap); renderer.render(cloudScene, cloudCam); renderer.setRenderTarget(t); }
+    drawClouds();
     camera.getWorldDirection(f);
     { const l = Math.hypot(f.x, f.z) * Math.hypot(dir.x, dir.z) + 1e-5; scene.fog.color.copy(u.opp.value).lerp(u.hor.value, smoothstep(.5 + .5 * (f.x * dir.x + f.z * dir.z) / l, .25, 1)); const g = uniforms.uNight.value, k = scene.fog.color; k.r += .085 * g; k.g += .05 * g; k.b += .026 * g; u.haze.value.copy(k); }   // haze has the colour of the sky behind it
     // Aim the shadow area at what the camera sees; redraw it only when that changes, or when the sun has moved
