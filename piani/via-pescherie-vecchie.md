@@ -67,6 +67,24 @@ Riferimento fuori dal repository (`scratchpad/shots/`), da cancellare a lavoro f
   Probabilmente muro fantasma o facciata senza texture sotto i palazzi nuovi.
 - **Le vie sono davvero strette** (3–4 m): si vedono bene muro a muro; la prima persona va stretta.
 
+## 2c. Cosa si vede nella via vera (Google Maps, foto sferica ago. 2019 e foto utente ott. 2016, guardate a mano il 26/12/2026)
+
+Solo due viste e un tratto (Pescherie Vecchie verso est, 90–110 m). **V** per ciò che si vede; **S** per ogni estensione ad altri tratti.
+Nessun nome di persona annotato; le immagini restano fuori dal repository.
+
+- **Pavimento:** grandi lastre grigie irregolari, giunti larghi e profondi, superficie consumata (diverso dalle lastre regolari del gioco).
+- **Muri:** intonaco rosso mattone e arancio, ocra; bugnato e zoccolo in pietra scura; persiane marroni o verdi.
+- **Tende:** teli inclinati rossi/bordeaux e marroni sporgenti sopra i banchi, quasi a toccare il lato opposto; un telo a righe chiare.
+- **Lampade:** lanterne su braccio di ferro battuto, a metà altezza dei piani, in coppia sui due lati.
+- **Banchi della frutta:** cassette inclinate in legno scuro con cartellini scritti a mano e prezzi, frutta in file (pomodori, uva, pesche, verdure a foglia), in tre o quattro livelli, spesso aperti fin sotto le tende.
+- **Dehors:** tavoli alti in legno scuro con sgabelli alti addossati al muro, per tutta la lunghezza (non sedie basse).
+- **Insegne:** cartelli rettangolari scuri a bandiera («Pizza al taglio» sull'angolo con l'arco), scritte bianche; serrande metalliche chiare nei negozi chiusi.
+- **Arco in fondo:** un arco in muratura attraversa la via sopra la strada verso Drapperie (si vede in lontananza); **S** il passaggio è sotto un palazzo ponte, da verificare con una vista da Drapperie.
+- **Gente:** molta; gruppi fermi davanti ai banchi, turisti con lo zaino; la via a tratti si riduce a un corridoio di circa 1,5–2 m fra banchi e dehors.
+- **Salumi:** vetrine con prosciutti e culatelli appesi e lavagne di menu all'esterno (viste in anteprima, non per tratto).
+
+**Cose del gioco che non corrispondono:** lastre troppo regolari e chiare; sedie basse al posto degli sgabelli alti; tende troppo piccole e corte; insegne «Orologeria» e simili.
+
 ## 3. Raccolta (stato)
 
 | Fonte | Stato |
@@ -76,7 +94,7 @@ Riferimento fuori dal repository (`scratchpad/shots/`), da cancellare a lavoro f
 | Bologna Welcome, AUSL, guida «botteghe storiche» della Città metropolitana | **letti i risultati di ricerca**, non le pagine intere |
 | Wikipedia / Commons | nessuna categoria dedicata a Pescherie Vecchie; da cercare «Quadrilatero» e «Mercato di Mezzo» (foto CC BY-SA, solo riferimento) |
 | Mapillary | **da fare** (Chrome dell'utente) |
-| Street View | **a mano dall'utente**: poche viste per tratto (vedi domande) |
+| Street View / foto utenti su Google Maps | **fatto in parte** (Pescherie Vecchie, 2 viste, 26/12/2026): sezione 2c; il resto: Drapperie, Clavature, Orefici, Mercato di Mezzo |
 
 
 Ogni dato non OSM va marcato V solo con fonte e data dello scatto; per ora i colori, le insegne e gli interni sono **S**.
