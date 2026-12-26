@@ -2,7 +2,7 @@
 
 ## Decisioni dell'utente (26/12/2026, risposte alle domande del punto 13)
 
-1. **Mercato di Mezzo: tutto**, anche i piani superiori (tre livelli).
+1. **Mercato di Mezzo: solo il piano terra** (26/12/2026, dopo la prima risposta «tutto»): i tre livelli vengono solo dal comunicato AUSL e nelle foto viste c'è solo il piano terra; se i piani alti non si trovano in foto, non si fanno.
 2. **Locali visitabili:** la lista del punto 7 va bene, **con i nomi cambiati** (tabella del punto 8, già corretta dall'utente).
 3. **Orari: quelli veri** (mercato e negozi come nella realtà, non inventati).
 4. **Portici: quelli reali**, come sono davvero (non solo quelli dei dati OSM: da verificare in foto e dal Comune).
@@ -105,6 +105,26 @@ Sei viste in più, una o due per via. Nessun nome di persona annotato; immagini 
 **Da aggiungere in gioco (nuovo rispetto al piano):** stelle del jazz nel pavimento di Orefici (come targhe a terra, calpestabili); portone ad arco con battenti ad anello a Drapperie;
 tende verdi su Drapperie e rosse su Pescherie; sporti in legno sui palazzi di Clavature; lucernario di vetro nel Mercato di Mezzo; sgabelli alti nei banconi.
 
+## 2e. Viste di Street View mandate dall'utente (Google Street View ufficiale, lug. 2018 e ott. 2024)
+
+Cinque schermate incollate in chat dall'utente il 26/12/2026; riferimento fuori dal repository.
+
+- **5 Via Drapperie (ott. 2024):** parete in intonaco **giallo senape** scrostato; **portale monumentale ad arco** con una cornice di pietra a **fascia decorata** (motivo a rilievo continuo); dentro un
+  **androne con volte a crociera bianche** e pareti arancio, usato come **fioraio** (fiori e piante che escono sulla strada, due o tre gradini); a sinistra una **targa tonda scura** sul muro
+  (testo illeggibile: **non inventarlo**, solo una targa generica) e un banco di verdure (porri, peperoni, carciofi); scaffale verde con fiori a destra; tenda verde; lampada con faretto fissata al muro.
+- **10 Via Drapperie (lug. 2018):** via di circa 3,5 m, **lastre grigio-blu**; **lampione a braccio di ferro battuto molto lavorato**; vetrine con intonaco arancio e tende verdi e rosse; a destra un palazzo con
+  **grandi sporti ad arco in muratura** (barbacani) sopra il negozio; scritte moderne sulle vetrine.
+- **3 Via Pescherie Vecchie (ott. 2024), angolo con Vicolo Ranocchi:** intonaco **salmone/terracotta scrostato**, con **tag bassi** sul muro; **cartello ovale nero «PIZZA AL TAGLIO»** con freccia, a bandiera su braccio di
+  ferro; insegna rossa «PANE & PASTA» con lettere dorate; **targa bianca «VICOLO RANOCCHI»** con numero blu; **persiane verdi**; **tavoli alti** con **sgabelli alti** di legno e metallo bianco; pavimento a
+  lastre/ciottoli irregolari rossastri; cavalletto con foto di tortelli; molta gente.
+- **1 Vicolo Ranocchi (ott. 2024):** vicolo di circa 3 m, **pavimento rosso a mattoni/pietra irregolare**; **tenda a bracci bordeaux molto grande**; tavoli di legno con tovaglie a quadretti rossi e sgabelli; insegna
+  scura con lettere arancio corsive; porte a vetri con scaffali illuminati; lavagna del menu; cartelli a bandiera su ferro battuto.
+- **Vicolo Ranocchi, locale con salumeria (ott. 2024):** banco vetrato con **formaggi** (forme), **cestini e salumi appesi**, bottiglie, un'**affettatrice rossa d'epoca** in vetrina; **festoni di verde e lucine** a
+  sfera sotto la tenda; lavagne; tavoli alti e sgabelli bianchi.
+
+**Cosa cambia nel piano:** il Vicolo Ranocchi diventa una **mini-zona di dehors** (tende bordeaux, tavoli a quadretti, lucine) e va fatta con cura; i pavimenti sono **diversi per via** (rossastro in Ranocchi, grigio-blu in
+Drapperie); le insegne vere si fanno **ovali a bandiera**; l'androne di Drapperie 5 (fioraio) è una **cavità con volte** da modellare; targa tonda: solo generica.
+
 ## 3. Raccolta (stato)
 
 | Fonte | Stato |
@@ -114,7 +134,7 @@ tende verdi su Drapperie e rosse su Pescherie; sporti in legno sui palazzi di Cl
 | Bologna Welcome, AUSL, guida «botteghe storiche» della Città metropolitana | **letti i risultati di ricerca**, non le pagine intere |
 | Wikipedia / Commons | nessuna categoria dedicata a Pescherie Vecchie; da cercare «Quadrilatero» e «Mercato di Mezzo» (foto CC BY-SA, solo riferimento) |
 | Mapillary | **da fare** (Chrome dell'utente) |
-| Street View / foto utenti su Google Maps | **fatto** il 26/12/2026: Pescherie (2 viste, sezione 2c), Drapperie, Clavature, Orefici, Mercato di Mezzo (sezione 2d). Mancano: l'arco fra Pescherie e Drapperie, Vicolo Ranocchi, l'interno dei piani alti del Mercato di Mezzo |
+| Street View / foto utenti su Google Maps | **fatto** il 26/12/2026: Pescherie (2 viste, sezione 2c), Drapperie, Clavature, Orefici, Mercato di Mezzo (sezione 2d). Sezione 2e: viste mandate dall'utente (Drapperie 5 e 10, Pescherie 3, Ranocchi). Mancano: l'arco fra Pescherie e Drapperie; i piani alti del Mercato di Mezzo non si fanno |
 
 
 Ogni dato non OSM va marcato V solo con fonte e data dello scatto; per ora i colori, le insegne e gli interni sono **S**.
@@ -159,7 +179,7 @@ Per il resto: **non ricalcare** le facciate, ma partire dai footprint OSM veri, 
 
 2. **Il mercato all'aperto.** Banchi di frutta e verdura (cassette, teli a righe, cartellini, bilance), banche del pesce (ghiaccio, vassoi, spigole, cozze, cartellini), carrelli; solo nelle ore giuste (6:30–14:00 e qualche banco il pomeriggio).
 
-3. **Mercato di Mezzo.** Interno al piano terra con i chioschi del cibo (tipi: pasta fresca, pesce fritto, salumi e formaggi, pizza, vino); salire al piano superiore **dopo**.
+3. **Mercato di Mezzo.** Interno al piano terra con i chioschi del cibo (tipi: pasta fresca, pesce fritto, salumi e formaggi, pizza, vino); **solo piano terra** (decisione dell'utente).
 
 4. **Salumerie, gastronomie, panifici e bar** con banco, vetrina rompibile, vetrinette.
 
