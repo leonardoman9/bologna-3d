@@ -133,5 +133,16 @@ Domande per te: (a) la facciata va schiarita come nella vista di ago 2026? (b) v
 Fatto: selciato e isola centrale, aiuola rialzata con i gradoni, ruota di bronzo (indistruttibile), 10 pennoni e paletti (si
 abbattono), pensiline bordeaux (le fermate e le due file lunghe, si rompono), scritta TAXI, stallo bici spostato, busto
 tolto, facciata (scritta tolta, stemma inventato, lanterne), «Burger Kong».
-Non fatto: lampioni alti a disco, cartelli stradali, totem dei biglietti, defibrillatore. La facciata non è stata schiarita.
+Aggiunti in un secondo giro: quattro lampioni alti a disco (cadono come quelli della città), cartelli (parcheggio, dare
+precedenza, attraversamenti), biglietterie automatiche («Aerobuss», «Tperr»), defibrillatore, idrante, due pali con
+telecamere e cartello, paletti e biciclette sul cordolo sud dell'isola (`lib/piazzale-things.js`). Le strisce pedonali
+c'erano già (dai dati). Posizioni di lampioni, cartelli, bici e totem: supposte.
+Non fatto: rastrelliere (nessuna in OSM né nelle foto), facciata non schiarita.
+
+## Passaggio verso piazza XX Settembre (senza nome nel gioco)
+Fonti: OpenStreetMap (ways 1171562891, 148828923), una foto di cronaca del 2024 (solo riferimento, fuori dal repo,
+cancellata). **V**: pavimento in mattoni a fasce curve colorate, struttura d'acciaio scuro con ballatoio a doghe al primo
+piano, scale, tende rossicce sui negozi, fioriere, dehors. **S**: quante scale e dove, i due lati lunghi, il colore dei muri.
+Il ballatoio non è percorribile oltre il pianerottolo (alloggi privati, cancello): il pavimento del gioco ha una sola quota
+per punto e sotto il ballatoio si cammina (`layers/stazione-passaggio.js`).
 

@@ -63,7 +63,9 @@
     "Stazione: i palazzi ferroviari lungo viale Pietramellara e i binari non sono più scatole bianche, e hanno le loro insegne",
     "Stazione Centrale: le scale mobili si muovono e portano te e i viaggiatori (Kiss&Ride, sala Alta Velocità, binari AV, via de’ Carracci, sottopassaggi): ci puoi camminare sopra, anche contromano",
     "Stazione Centrale: gli ascensori funzionano, li chiami con E, entri e scegli il piano (atrio, binari, sottopassaggi, via de’ Carracci, Kiss&Ride, Alta Velocità)",
-    "Stazione Centrale: le esplosioni portano via i parapetti di vetro fra le scale mobili"
+    "Stazione Centrale: le esplosioni portano via i parapetti di vetro fra le scale mobili",
+    "Stazione: dietro il piazzale il passaggio verso piazza XX Settembre è ora come quello vero, con il pavimento a onde colorate, le scale e i ballatoi d’acciaio",
+    "Piazzale della stazione: lampioni alti, cartelli, biglietterie automatiche, defibrillatore, idrante, telecamere e biciclette sul cordolo"
   ],
   "fixes": [
     "La radio delle auto si sente arrivare dall’auto (da destra o da sinistra) e si perde prima allontanandosi",

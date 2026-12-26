@@ -32,7 +32,7 @@ Da aggiungere al loro posto se finiti:
 
 - Treni guidabili: si sale in cabina e si guida sui binari veri **(in lavorazione, andrebbe subito dopo la prima riga)**
 - Stazione: scale mobili in movimento e ascensori che si usano **(fatto, da collaudare)**
-- Passaggio fra piazza XX Settembre e viale Pietramellara, lampioni e arredi del piazzale **(in lavorazione)**
+- Passaggio fra piazza XX Settembre e viale Pietramellara, lampioni e arredi del piazzale **(fatto, da collaudare)**
 
 ## Correzioni
 
