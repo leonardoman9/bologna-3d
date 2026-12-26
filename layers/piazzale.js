@@ -81,6 +81,6 @@ export async function add(ctx) {
   const group = new THREE.Group(); group.name = 'piazzale'; scene.add(group);
   group.add(bed(placeMaterial(uniforms)), wheel());
   { const [x, z] = at(WHEEL.u, WHEEL.d); for (const s of [-1, 0, 1]) geo.addPost?.(x + s * .78, z + s * .146, .55); }
-  geo.addSurface?.((x, z) => { const [u, d] = local(x, z); if (!inBed(u, d)) return; return inBed(u, d, .9) ? BED.top : .17; });
+  geo.addSurface?.((x, z) => { const [u, d] = local(x, z); if (!inBed(u, d)) return 0; return inBed(u, d, .9) ? BED.top : .17; });
   ctx.shadowsDirty = true;
 }
