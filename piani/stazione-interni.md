@@ -101,7 +101,7 @@ In tutti: mappa (`lib/visitabili.js`), `TODO.md`, changelog, prova di distruzion
 Quale: la corte-passaggio dentro l'isolato fra il viale e la piazza, `u` 80…100, `d` -103…-157 (OSM: area pedonale 1171562891,
 raccordo 1375338736; in OSM un nome ce l'ha, ma non va usato). Accanto, a `u` 105…115, corre un portico pedonale senza nome
 dal viale alla piazza (ways 1177654485, 1171562884): va tenuto percorribile. **S:** che sia questo il «passaggio» richiesto
-(è l'unico attraversamento trovato fra i due); confermare con l'utente.
+(è l'unico attraversamento trovato fra i due). **Confermato dall'utente il 26/12.**
 
 | | Vero | Nel gioco oggi |
 |---|---|---|
