@@ -1,0 +1,140 @@
+{
+  "scenario": "Piazza Maggiore, Chrome headless ANGLE Metal Apple M4, 1024x570, qualità 2 e densità 3, 6 s per ora di gioco",
+  "baselineRevision": "f5fe170",
+  "baseline": {
+    "metrics": [
+      {
+        "hour": 11,
+        "fps": 56.512199986702996,
+        "low1": 23.980815347721403,
+        "p99ms": 33.400000000001455,
+        "quality": 2,
+        "density": 3,
+        "people": 782,
+        "drawn": 349,
+        "peopleCalls": 62,
+        "peopleTriangles": 657312,
+        "calls": 803,
+        "triangles": 4156142,
+        "textures": 300,
+        "geometries": 1457,
+        "resolution": [
+          1024,
+          570
+        ],
+        "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)"
+      },
+      {
+        "hour": 23,
+        "fps": 44.2551216601472,
+        "low1": 29.94011976047774,
+        "p99ms": 33.400000000001455,
+        "quality": 2,
+        "density": 3,
+        "people": 841,
+        "drawn": 331,
+        "peopleCalls": 64,
+        "peopleTriangles": 647647,
+        "calls": 810,
+        "triangles": 4104970,
+        "textures": 316,
+        "geometries": 1484,
+        "resolution": [
+          1024,
+          570
+        ],
+        "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)"
+      }
+    ],
+    "trace": {
+      "walked": 4.730049987654411,
+      "gait": 0.9999999999999976,
+      "finite": true,
+      "fall": "fall",
+      "recovered": "return",
+      "recoveredFinite": true,
+      "photo": true,
+      "playerAge": 2
+    },
+    "errors": []
+  },
+  "after": {
+    "metrics": [
+      {
+        "hour": 11,
+        "fps": 60.002659397646454,
+        "low1": 59.52380952380888,
+        "p99ms": 16.799999999999272,
+        "quality": 2,
+        "density": 3,
+        "people": 783,
+        "drawn": 332,
+        "peopleCalls": 65,
+        "peopleTriangles": 294860,
+        "calls": 800,
+        "triangles": 3627275,
+        "textures": 294,
+        "geometries": 1488,
+        "resolution": [
+          1024,
+          570
+        ],
+        "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)"
+      },
+      {
+        "hour": 23,
+        "fps": 60.00265939764642,
+        "low1": 59.523809523799216,
+        "p99ms": 16.80000000000291,
+        "quality": 2,
+        "density": 3,
+        "people": 841,
+        "drawn": 320,
+        "peopleCalls": 73,
+        "peopleTriangles": 362520,
+        "calls": 806,
+        "triangles": 3640135,
+        "textures": 298,
+        "geometries": 1512,
+        "resolution": [
+          1024,
+          570
+        ],
+        "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)"
+      }
+    ],
+    "trace": {
+      "walked": 4.360501624269357,
+      "gait": 0.9999999999999611,
+      "finite": true,
+      "fall": "fall",
+      "recovered": "return",
+      "recoveredFinite": true,
+      "photo": true,
+      "playerAge": 1,
+      "recoveredEventually": true,
+      "interactions": {
+        "pram": {
+          "finite": true,
+          "poseFinite": true,
+          "lock": true
+        },
+        "bike": {
+          "finite": true,
+          "poseFinite": true,
+          "lock": true
+        },
+        "trolley": {
+          "finite": true,
+          "poseFinite": true,
+          "lock": true
+        },
+        "drink": true,
+        "sit": true,
+        "vehicleContact": true
+      }
+    },
+    "errors": []
+  },
+  "note": "Capture before final wrist-roll adjustment; no GPU timer or full Retina test. Other local rendering workloads varied during earlier attempts."
+}

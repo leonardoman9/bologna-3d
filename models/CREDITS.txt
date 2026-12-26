@@ -106,3 +106,6 @@ Fonte: https://vinish.dev/free-3d-models/dogs — https://creativecommons.org/li
 - "Dachshund" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0 — https://vinish-models.pages.dev/dogs/dachshund.glb
 - "Corgi" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0 — https://vinish-models.pages.dev/dogs/corgi.glb
 - "French Bulldog" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0 — https://vinish-models.pages.dev/dogs/french-bulldog.glb
+
+Gait animation (lib/gait-data.js): CMU Graphics Lab Motion Capture Database (https://mocap.cs.cmu.edu/), trials 07_01, 07_04 and 09_11, BVH conversion by Bruce Hahne (https://github.com/una-dinosauria/cmu-mocap); free to use; NSF EIA-0196217. Adapted into symmetric shoulder/elbow Fourier cycles by tools/bake-gait.mjs.
+Runtime fourth distant LOD for the same Rocketbox avatars: spatial clustering constrained by texture region and bone assignment, lib/people-lod.js. Original GLBs and textures retained.

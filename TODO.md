@@ -2,6 +2,15 @@
 
 Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/bologna-3d`), quelle `[~]` sono in stage e vanno testate/pubblicate.
 
+## Revisione personaggi AAA (26/12, ramo personaggi-realisme)
+
+- [~] Audit dei sistemi e delle licenze, registrato in `piani/revisione-personaggi.md`.
+- [~] Primo blocco: andature condivise e braccia CMU (camminata lenta, normale, corsa), appoggio differenziato dei piedi sui gradini, prima persona laterale/indietro e atterraggio, transizione alla fisica da posa e corporatura effettive, rialzata, gesti, materiali dei personaggi vicini, LOD prioritario, quarto LOD derivato dagli avatar e budget geometrico, correzioni di presa e piano dei props. Test headless a densità 3, qualità 2, 1024×570: 60 FPS giorno/notte, 783/841 persone; rapporto prima/dopo in `piani/revisione-personaggi-benchmark.json`, verifica Retina ancora aperta. File: `lib/{people-gait,gait-data,people-ik,people-lod,people-shader,people-view,people-pose,people-look,people-avatars,ragdoll,getup,fp-fight,people-props,held-phone,riders}.js`, `layers/{people,firstperson,controls}.js`, `tools/bake-gait.mjs`, `test/{gait,people-motion}.mjs`.
+- [ ] Pool limitato di rig più completi e asset facciali (occhi, mandibola, denti, espressioni, dita), abiti e capelli con movimento secondario. Verifica modelli di alta qualità e licenze.
+- [ ] Completare IK tridimensionale, vault, scavalcata, scale, salto e atterraggio; terza persona attiva, animazioni integrali in combattimento, hitbox e parate.
+- [ ] Validare e completare interazioni con armi, cibo, sigarette, sedili, porte, oggetti, trasporto in spalla, trascinamento, bici, moto, auto e mezzi pubblici, panico e affaticamento.
+- [ ] Prove comparative complete, video di tutti gli scenari, benchmark in finestra Retina e verifica del proprietario prima della promozione a `main`. PR verso `develop` per ogni blocco.
+
 ## Notte del 26/12 (ramo notte-26-12)
 
 `[x]` sotto = pubblicato fino alla 0.2.0; `[~]` = fatto ma non ancora pubblicato.

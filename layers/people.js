@@ -1,3 +1,4 @@
+import { gaitFoot, gaitStride } from '../lib/people-gait.js';
 import { DailyRhythm, schoolHours } from '../lib/daily-rhythm.js';
 // Pedestrians: they live on the walking network around the player (lib/crowd-nav.js), as many as the place and the hour
 // call for (lib/crowd-density.js), and are drawn by lib/people-view.js. Vehicles belong to other layers; we meet them in ctx.movers.
@@ -51,10 +52,26 @@ export async function add(ctx) {
 
   function take(why, opt) {
     if (!free.length) return null; const p = pool[free.pop()]; p.dog = null; p.on = true; health.reset(p); p.brolly = false; p.opt = opt; p.reactive = false; p.student = false; p.school = null; p.schoolFlow = 0; p.lead = p.group = p.link = p.next = p.prev = p.face = p.seat = p.resolve = p.path = null; p.seed = R(); p.why = why; p.dog = null; p.way = 0; p.roll = 0; p.jolt = 0; p.flinch = 0; p.react = null; p.row[58] = 0; p.daze = 0; p.struck = false; p.blows = 0; p.blowAt = -99; p.poseMix = null; p.fleeT = 0; p.angry = null; p.ejected = false; p.double = p.quick = false; p.fallYaw = undefined; p.wantYaw = null; p.lockPose = false; p.partner = false; p.play = false; p.turning = false; p.fy = undefined; p.sipT = undefined; p.up = null; p.over = null; p.state = 'walk'; p.mode = null; p.home = p.ghost = p.back = null; p.t = 0; p.hold = 0; p.go = false; p.lat = clamp(.45 + (R() - .5) * 1.2, -.9, .95);
-    p.held = false; p.posed = false; p.phase = R(); p.walkA = 0; p.vx = p.vz = p.avx = p.avz = 0; p.y = 0; p.fade = 0; p.fadeTo = 1; p.fadeV = 1.2; p.lookT = 0; p.look = null; p.hurry = 0; p.gest = 0; p.stuckT = 0; p.sx = p.sz = 1e9; p.stuckN = 0; p.goalX = p.goalZ = 0; p.brake = 1; p.tick = p.id & 3; p.script = false; p.hidden = false; p.spin = 0; p.base = POSE.stand; p.idleN = 0; p.phoneT = 0; p.sp = 0; p.blend = 7;
+    p.held = false; p.posed = false; p.phase = R(); p.walkA = 0; p.C = .6; p.run = 0; p.lod = 2; p.footL = p.footR = 0; p.row[ROW.footFloor] = 0; p.vx = p.vz = p.avx = p.avz = 0; p.y = 0; p.fade = 0; p.fadeTo = 1; p.fadeV = 1.2; p.lookT = 0; p.look = null; p.hurry = 0; p.gest = 0; p.stuckT = 0; p.sx = p.sz = 1e9; p.stuckN = 0; p.goalX = p.goalZ = 0; p.brake = 1; p.tick = p.id & 3; p.script = false; p.hidden = false; p.spin = 0; p.base = POSE.stand; p.idleN = 0; p.phoneT = 0; p.sp = 0; p.blend = 7;
     dress(p, data, R, why, hour, opt); p.pose.set(POSE.stand); p.crowd = !opt?.script; if (p.crowd) crowd++; act.push(p); p.ai = act.length - 1; stats.spawned++; return p;
   }
   function place(p, x, z, yaw) { p.x = x; p.z = z; p.yaw = yaw; p.fl = undefined; movers.add(p); if (geo.height) ground(p); }
+  const footSample = new Float32Array(3);
+  // The shader drapes terrain already. Only sample raised floors and treads here,
+  // independently for each near foot, after the root's floor has been resolved.
+  function footFloors(p, dt) {
+    const c = Math.cos(p.yaw), s = Math.sin(p.yaw), scale = p.scale, base = p.fl || 0;
+    for (let side = 0; side < 2; side++) {
+      gaitFoot(p.phase + side * .5, p.C, p.run, footSample);
+      const x = (side === 0 ? -.10 : .10) * scale, z = -footSample[0] * scale;
+      const wx = p.x + c * x + s * z, wz = p.z - s * x + c * z;
+      const floor = geo.floorFor ? geo.floorFor(p, wx, wz) : geo.floor(wx, wz);
+      const offset = clamp((floor - base) / scale, -.24, .24);
+      const key = side === 0 ? 'footL' : 'footR';
+      p[key] += (offset - p[key]) * (1 - Math.exp(-dt * 22));
+    }
+    p.row[ROW.footFloor] = (Math.round(p.footL / .004) + 128) * 256 + Math.round(p.footR / .004) + 128;
+  }
   function ground(p) { const height = (x,z) => geo.height(x,z) + ((geo.floorFor ? geo.floorFor(p, x, z) : geo.floor?.(x,z)) || 0); const h = height(p.x, p.z); p.row[ROW.ground] = h; const g = geo.height(p.x, p.z), flat = h - g; p.row[ROW.slopeX] = (flat ? geo.height(p.x + 1, p.z) - g : height(p.x + 1, p.z) - h); p.row[ROW.slopeZ] = (flat ? geo.height(p.x, p.z + 1) - g : height(p.x, p.z + 1) - h); }
   // Steps and raised floors: feet stand on the highest tread under them, never inside it; going up or down is smoothed
   function rise(p, dt) { const s = -Math.sin(p.yaw) * .2, c = -Math.cos(p.yaw) * .2, F = (x, z) => geo.floorFor ? geo.floorFor(p, x, z) : geo.floor(x, z), f = Math.max(F(p.x, p.z), F(p.x + s, p.z + c), F(p.x - s, p.z - c)); p.fl = p.fl === undefined || Math.abs(f - p.fl) > .9 ? f : p.fl + (f - p.fl) * Math.min(1, dt * 11); if (Math.abs(f - p.fl) < .002) p.fl = f; }
@@ -410,7 +427,7 @@ export async function add(ctx) {
     // facing and gait
     const dx = p.x - px, dz = p.z - pz, sp = dt > 0 ? Math.hypot(dx, dz) / dt : 0; p.sp += (sp - p.sp) * Math.min(1, dt * 12); if (p.state === 'fall') return; if (wantYaw === null && p.sp > .18 && Math.hypot(p.vx, p.vz) > .15) wantYaw = yawTo(p.vx, p.vz); if (wantYaw === null && p.wantYaw != null) wantYaw = p.wantYaw;
     let turn = 0; if (wantYaw !== null) { const e = wrap(wantYaw - p.yaw); if (Math.abs(e) > (p.sp > .3 ? .01 : .12) || p.turning) { p.turning = Math.abs(e) > .03; turn = clamp(e * 6, -4.2, 4.2) * dt; p.yaw = wrap(p.yaw + turn); } }
-    const s = p.sp / p.scale, run = smooth(1.9, 2.6, s), C = (.52 + .55 * Math.min(s, 2.2)) * (1 - run) + (1.15 + .38 * s) * run, spin = Math.abs(turn) * .22; p.phase = (p.phase + (dt * s) / C + (p.sp < .25 ? spin : 0)) % 1; const tgtA = p.sp > .10 ? 1 : spin > .004 ? .55 : 0; p.walkA += (tgtA - p.walkA) * Math.min(1, dt * (tgtA ? 9 : 5)); p.C = C; p.run = run;
+    const s = p.sp / p.scale, run = smooth(1.9, 2.6, s), targetC = gaitStride(s, .93 + .14 * p.seed), C = p.C + (targetC - p.C) * (1 - Math.exp(-dt * 8)), spin = Math.abs(turn) * .22; p.phase = (p.phase + Math.hypot(dx, dz) / (p.scale * C) + (p.sp < .25 ? spin : 0)) % 1; const tgtA = p.sp > .10 ? 1 : spin > .004 ? .55 : 0; p.walkA += (tgtA - p.walkA) * Math.min(1, dt * (tgtA ? 9 : 5)); p.C = C; p.run = run;
   }
   const nearChat = p => { const g = p.group; return g && Math.hypot(p.x - g.x, p.z - g.z) < g.r + .12; };
   // Two bodies cannot share a place. Fast ones pass their momentum on (and may take the other person down), slow ones just
@@ -546,9 +563,13 @@ export async function add(ctx) {
   // ---- drawing: pose blending for everybody, then level of detail by distance
   const camF = ctx.camera.position.clone(), dogOwners = [];
   const nearestDog = (a, b) => a.dogDistance - b.dogDistance;
+  // Prioritise the characters occupying the most pixels, with a small hysteresis
+  // so equal-distance walkers do not exchange their LOD on every frame.
+  const visiblePeople = [];
+  const nearestPerson = (a, b) => a.lodDistance - b.lodDistance;
   function show(dt, now) {
     ctx.camera.getWorldDirection(camF); const c = ctx.camera, h = Math.hypot(camF.x, camF.z) || 1e-6, tanV = Math.tan(c.fov * Math.PI / 360), halfDiag = Math.atan(tanV * Math.hypot(1, c.aspect)), cosD = Math.cos(Math.min(1.5, halfDiag + .06)); fwdX = camF.x / h; fwdZ = camF.z / h; cosFov = Math.cos(Math.min(1.5, Math.atan(tanV * c.aspect) + .16)); high = ctx.mode === 'fly';
-    ox = Math.round(ctx.focus.x / 64) * 64; oz = Math.round(ctx.focus.z / 64) * 64; view.begin(ox, oz); props.begin(ox, oz); dogOwners.length = 0;
+    ox = Math.round(ctx.focus.x / 64) * 64; oz = Math.round(ctx.focus.z / 64) * 64; view.begin(ox, oz); props.begin(ox, oz); dogOwners.length = 0; visiblePeople.length = 0;
     const Q = ctx.quality, n0 = Q > 1 ? 11 : Q ? 6 : 0, n1 = Q > 1 ? 34 : Q ? 22 : 12, sun = Q > 1 && (ctx.lightDir?.y ?? 1) > .03; let near = 0, mid = 0; drawn = 0;
     for (let i = act.length - 1; i >= 0; i--) {
       const p = act[i], r = p.row; if (p.fade !== p.fadeTo) p.fade = p.fadeTo > p.fade ? Math.min(p.fadeTo, p.fade + dt * p.fadeV) : Math.max(p.fadeTo, p.fade - dt * p.fadeV); if (p.fade <= 0 && p.fadeTo === 0 && !p.hidden) { drop(p); continue; } if (p.fade <= 0) continue;
@@ -564,7 +585,40 @@ export async function add(ctx) {
       if (p.prop === 'dog' && d < 90) { p.dogDistance = d; p.dogVisible = see; dogOwners.push(p); }
       if (!see || d > FAR + 25) continue; drawn++;
       if (geo.floor && !p.held && (d < 40 || p.fl === undefined || ((frame + p.id) & 7) === 0)) rise(p, d < 40 ? dt : dt * 8); r[ROW.floor] = p.fl || 0; r[0] = p.x - ox; r[1] = p.y + (p.fl || 0); r[2] = p.z - oz; r[3] = p.yaw; r[4] = p.phase; r[5] = p.walkA; r[6] = p.C || .6; r[10] = p.run || 0; r[11] = Math.min(p.fade, high ? 1 : smooth(FAR + 6, FAR - 14, d)); if (geo.height && (p.held || ((frame + p.id) & 7) === 0)) ground(p);
-      const lod = d < n0 && near < 14 ? (near++, 0) : d < n1 && mid < 48 ? (mid++, 1) : 2; view.draw(p.id, p.outfit, lod, sun && d < 55); if (p.prop && p.prop !== 'dog') props.put(p, d, dt); }
+      if (d < 18 && geo.floor && p.walkA > .1 && !p.rag && !p.up && !p.posed && !p.react && p.y < .05) footFloors(p, dt);
+      else { p.footL = p.footR = 0; r[ROW.footFloor] = 0; }
+      p.drawDistance = d;
+      p.lodDistance = d / p.scale - (p.lod === 0 ? 1 : p.lod === 1 ? .5 : 0);
+      visiblePeople.push(p);
+      if (p.prop && p.prop !== 'dog') props.put(p, d, dt);
+    }
+    visiblePeople.sort(nearestPerson);
+    // Reserve the lowest mesh for everybody before spending the triangle budget
+    // on close detail. Crowds remain intact even when the square is full.
+    const budget = Q > 1 ? 250000 : Q ? 150000 : 85000, closeMin = Q > 1 ? 6 : 3, midMin = Q > 1 ? 14 : 7;
+    let triangles = 0;
+    for (const p of visiblePeople) {
+      p.drawShadow = sun && p.drawDistance < 25;
+      p.lowLod = p.drawDistance > (Q > 1 ? 45 : 30) - (p.lod === 3 ? 5 : 0) ? 3 : 2;
+      p.baseTriangles = view.lod[p.lowLod][p.outfit].geometry.index.count / 3 + 2;
+      p.shadowTriangles = view.shadows[view.shape[p.outfit]].geometry.index.count / 3;
+      triangles += p.baseTriangles + (p.drawShadow ? p.shadowTriangles : 0);
+    }
+    for (const p of visiblePeople) {
+      const d = p.drawDistance, prior = p.lod, low = p.baseTriangles - 2;
+      const hiCost = view.lod[0][p.outfit].geometry.index.count / 3 - low;
+      const midCost = view.lod[1][p.outfit].geometry.index.count / 3 - low;
+      p.lod = p.lowLod;
+      if (d < n0 + (prior === 0 ? 1 : 0) && near < 14 && (d < closeMin + (prior === 0 ? 1 : 0) || triangles + hiCost <= budget)) {
+        near++; triangles += hiCost; p.lod = 0;
+      } else if (d < n1 + (prior < 2 ? 1 : 0) && mid < 48 && (d < midMin + (prior < 2 ? 1 : 0) || triangles + midCost <= budget)) {
+        mid++; triangles += midCost; p.lod = 1;
+      }
+      if (!p.drawShadow && sun && d < 55 && triangles + p.shadowTriangles <= budget) {
+        p.drawShadow = true; triangles += p.shadowTriangles;
+      }
+      view.draw(p.id, p.outfit, p.lod, p.drawShadow);
+    }
     props.flee(dt); dogOwners.sort(nearestDog); for (const p of dogOwners) props.put(p, p.dogDistance, dt, p.dogVisible);
     props.dogHits();
     spill.update(dt); for (const it of spill.items) if (it.age > 90) { spill.remove(it); break; }
@@ -623,7 +677,7 @@ export async function add(ctx) {
   function handle(p) {
     return { get x() { return p.x; }, get z() { return p.z; }, get alive() { return p.on; }, person: p,
       walkTo(x, z) { if (!p.on) return Promise.resolve(); p.resolve?.(); p.lockPose = false; p.wantYaw = null; const w = []; if (nav.blocked(p.x, p.z, x, z)) { const ok = n => n.L.length && nav.connected(n), a = nav.nearest(p.x, p.z, 14, n => ok(n) && !nav.blocked(p.x, p.z, n.x, n.z)), b = nav.nearest(x, z, 14, n => ok(n) && !nav.blocked(x, z, n.x, n.z)), r = a && b && nav.route(a, b); if (r) for (const n of r) w.push(n.x, n.z); } w.push(x, z); p.path = w; p.pi = 0; if (p.home) p.home.go = true; else { p.state = 'script'; p.t = 8 + Math.hypot(x - p.x, z - p.z) * 2; } return new Promise(r => { p.resolve = r; }); },
-      setPose(n) { if (!p.on || p.dead && !p.home) return; if (n === 'fall') { knock(p, p.vx, p.vz); return; } if (n === 'shoot') { flag(p, PART.phone, 0); p.idle = POSE.shoot; } if (n === 'crouch') p.idle = POSE.crouch; const pose = n === 'stand' ? p.idle : n === 'sit' ? POSE.sit : n === 'walk' ? POSE.stand : POSE[n] || p.idle, h = p.home; if (h) { h.lock = n === 'sit'; h.gest = 0; h.base = pose; return; } p.lockPose = n === 'sit'; p.gest = 0; p.state = 'script'; p.base = pose; },
+      setPose(n) { if (!p.on || p.dead && !p.home) return; if (n === 'fall') { knock(p, p.vx, p.vz); return; } if (n === 'shoot') { flag(p, PART.phone, 0); p.idle = POSE.shoot; } if (n === 'crouch') p.idle = POSE.crouch; const pose = n === 'stand' ? p.idle : n === 'sit' ? POSE.sit : n === 'walk' ? POSE.stand : POSE[n] || p.idle, h = p.home; if (h) { h.lock = n !== 'stand' && n !== 'walk'; h.gest = 0; h.base = pose; return; } p.lockPose = n !== 'stand' && n !== 'walk'; p.gest = 0; p.state = 'script'; p.base = pose; },
       set(x, z, yaw, y = 0) { if (!p.on) return; const h = p.home; if (h) { h.x = x; h.z = z; h.y = y; if (yaw !== undefined) h.yaw = h.wantYaw = yaw; return; } if (p.dead) return; p.x = x; p.z = z; p.y = y; if (yaw !== undefined) { p.yaw = yaw; p.wantYaw = yaw; } p.vx = p.vz = 0; movers.update(p); },       // carry a passenger along
       face(yaw) { if (p.home) p.home.wantYaw = yaw; else p.wantYaw = yaw; }, show(v) { if (!v && p.dead && health.near(p)) return; p.hidden = !v; p.fadeTo = v ? 1 : 0; p.fadeV = 4; }, remove() { if (!p.on) return; if (p.dead && health.near(p)) { p.orphan = true; return; } p.hidden = false; if (p.fade > .05 && !hiddenAt(p.x, p.z)) { p.fadeTo = 0; p.fadeV = 2.5; } else drop(p); },
       release() { if (!p.on) return; p.script = false; p.home = null; if (p.dead) return; p.crowd = true; crowd++; p.wantYaw = null; if (p.state !== 'fall' && p.state !== 'dodge') rejoin(p); } };                       // done with this person: they walk away and join the crowd
@@ -634,7 +688,7 @@ export async function add(ctx) {
       const p = take(why, { plain: 1, age, student }); if (!p) return null;
       p.prop = null; place(p, x, z, yaw); p.yaw = yaw; p.wantYaw = yaw; reveal(p, x, z); p.fadeV = hiddenAt(x, z) ? 5 : 1.5; rejoin(p); return handle(p);
     }
-    const p = take(why, { script: 1, plain: 1, age: age ?? (seed !== undefined && seed % 1 < .12 ? 2 : undefined), student }); if (!p) return null; if (me) asPlayer(p, p.row, ROW); p.script = true; p.reactive = reactive !== false; p.prop = null; p.state = 'script'; const r = R(); p.idle = r < .3 ? POSE.hipL : r < .55 ? POSE.hipR : r < .7 ? POSE.pockets : r < .8 ? POSE.crossed : POSE.phone; if (p.idle === POSE.phone) flag(p, PART.phone, 1); p.base = p.idle; p.pose.set(p.base); place(p, x, z, yaw); p.wantYaw = yaw; p.fadeV = hiddenAt(x, z) ? 5 : 1.5; return handle(p);
+    const p = take(why, { script: 1, plain: 1, age: age ?? (seed !== undefined && seed % 1 < .12 ? 2 : undefined), student }); if (!p) return null; if (me) asPlayer(p, p.row, ROW); p.script = true; p.reactive = reactive !== false; p.prop = null; p.state = 'script'; const r = R(); p.idle = me ? POSE.stand : r < .3 ? POSE.hipL : r < .55 ? POSE.hipR : r < .7 ? POSE.pockets : r < .8 ? POSE.crossed : POSE.phone; if (p.idle === POSE.phone) flag(p, PART.phone, 1); p.base = p.idle; p.pose.set(p.base); place(p, x, z, yaw); p.wantYaw = yaw; p.fadeV = hiddenAt(x, z) ? 5 : 1.5; return handle(p);
   }
   // A little circle of people standing and talking around (x, z): same chat state, gestures, turn-taking and panic as the crowd's own groups.
   function spawnGroup({ x, z, yaw = 0, seed, size = 3, why = 2, age = 1, student = true, radius } = {}) {
