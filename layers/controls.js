@@ -159,6 +159,7 @@ export async function add(ctx) {
     const at = !mv.leg || name === 'highkick' ? pitch : Math.min(pitch, name === 'lowkick' ? -.6 : -.3);
     const power = fight.state.power, times = 1 + Math.round((power - 1) * 1.5);      // a wound-up blow counts for several
     ctx.blowBonus = fight.state.bonus * power; ctx.blowPower = power;
+    if (mv.leg && name !== 'highkick') ctx.carry?.boot?.(yaw, power);      // what lies about is sent flying
     const person = ctx.people.punch(yaw, pitch, name); ctx.blowBonus = ctx.blowPower = 1; fight.state.struck = person;
     if (person) { rebound((power - 1) * 1.2); return fight.connect(mv.daze * power, side); }
     let hit = punchSurface(ctx, yaw, at); if (!hit && name === 'lowkick') hit = punchSurface(ctx, yaw, Math.min(pitch, -.3));
@@ -187,7 +188,7 @@ export async function add(ctx) {
   function kick(power = 1) {
     if (ctx.carry?.holding || ctx.weapons?.armed || !afoot() || !ctx.people?.punch) return;
     if (drop) return;
-    if (airborne() && !vault && lift > .12) return dropkick();      // in the air: both feet
+    if (airborne() && !vault && lift > .12) return dropkick(power);      // in the air: both feet
     takenHands(); fight.press({ kick: true, power });
   }
   // ---- blows are wound up while the button is held and given when it is let go: a quick click is the ordinary blow
@@ -215,17 +216,20 @@ export async function add(ctx) {
   }
   // ---- the dropkick: the jump carries on along the way one looks, at the speed one had (lib/dropkick.js)
   let drop = null;
-  function dropkick() {
-    const v = Math.max(4.5, Math.min(11, Math.hypot(vel.x, vel.z) + 1.5));
+  function dropkick(power = 1) {      // wound up on the ground and let go in the air, it flies farther and hits harder
+    const v = Math.max(4.5, Math.min(11, Math.hypot(vel.x, vel.z) + 1.5)) * (1 + (power - 1) * .2);
     fight.cancel(); crouched = false; slide = momentum = null;
-    drop = Dropkick.start(-Math.sin(yaw), -Math.cos(yaw), v);
-    rise = Math.max(rise, 1.6);
+    drop = Dropkick.start(-Math.sin(yaw), -Math.cos(yaw), v); drop.power = power;
+    rise = Math.max(rise, 1.6 + (power - 1) * .35);
     ctx.audio?.play?.('swingHeavy'); ctx.audio?.play?.('effort', 1);
   }
   // the feet have reached something: once, whoever is there, else whatever is there
   function dropStrike(blocked) {
     if (drop.phase !== 'fly' || drop.hit || drop.t < .1) return;
-    if (ctx.people?.dropkick?.(drop.ux, drop.uz)) { drop.hit = true; drop.v *= .2; fight.connect(2.4, 1); return; }
+    const power = drop.power || 1;
+    if (!drop.booted && drop.t > .2) drop.booted = ctx.carry?.boot?.(drop.yaw, power) > 0;
+    ctx.blowPower = power; const felled = ctx.people?.dropkick?.(drop.ux, drop.uz); ctx.blowPower = 1;
+    if (felled) { drop.hit = true; drop.v *= .2; fight.connect(2.4 * power, 1); return; }
     // looking for objects walks the whole scene: only a couple of times, and on running into something
     if (!blocked && !(drop.probes < 2 && drop.t > (drop.probes ? .36 : .2))) return;
     drop.probes++;
@@ -233,9 +237,9 @@ export async function add(ctx) {
     if (ctx.people?.punch?.(drop.yaw, -.1, 'highkick')) drop.hit = true;      // pigeons, and the figures other layers own
     else if ((hit = punchSurface(ctx, drop.yaw, -.35)) && hit.t < 1.45) {
       drop.hit = true; ctx.punched = hit; punchSound(ctx, hit); ctx.audio?.play?.('hitKick', 1, { x: hit.x, z: hit.z });
-      for (let i = 0; i < 3; i++) ctx.colonne?.punch?.(hit);
+      for (let i = 0; i < Math.round(3 * power); i++) ctx.colonne?.punch?.(hit);
       glazing.punch(hit);
-      if (hit.vehicle) for (let i = 0; i < 2; i++) fists.punch({ ...hit.vehicle, x: hit.x, y: hit.y, z: hit.z, shove: true });
+      if (hit.vehicle) for (let i = 0; i < Math.round(2 * power); i++) fists.punch({ ...hit.vehicle, x: hit.x, y: hit.y, z: hit.z, shove: true });
       if (hit.bike && hit.bike.state === 0) ctx.props?.knock?.(hit.bike, drop.ux * 4, drop.uz * 4, 0, .6);
     }
     if (drop.hit) { drop.v = hit ? 0 : drop.v * .2; fight.connect(2.4, 1); }

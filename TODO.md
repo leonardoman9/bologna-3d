@@ -5,9 +5,9 @@ Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/b
 ## Notte del 26/12 (ramo notte-26-12)
 
 - [~] Fps in via delle Moline la sera: le cose piccole lontane (Porta Europa, treni, stazione) non si disegnano più (`lib/far-cull.js`); paletti e lampioni della via istanziati (`layers/moline.js`). Da via delle Moline le draw call passano da circa 1070 a 700. Il calo a 47-50 fps non si riproduce nel Chrome senza schermo: da confermare sul Mac di Leonardo.
-- [ ] Niente più cose «immortali»: bus, tram, personaggi fissi e scriptati reagiscono a pugni, calci, auto, razzi e crolli.
-- [ ] Calci (specie caricati): props, corpi a terra e tutto ciò che ha fisica volano via.
-- [ ] Dropkick influenzato dalla carica del colpo.
+- [~] Niente più cose «immortali»: bus e tram si ammaccano sotto pugni e calci (razzi, auto e crolli già li colpivano); passeggeri alle fermate tutti veri (tolte le sagome intoccabili); le comparse di sotterranei, cinema e stazione cadono anche per razzi e colpi forti. Restano fermi per scelta: bambini, luoghi della memoria, treni in sosta, statue.
+- [~] Calci (specie caricati): props, corpi a terra, arredi, oggetti caduti e tutto ciò che ha fisica volano via (`ctx.carry.boot`).
+- [~] Dropkick caricato: tieni premuto il destro a terra, salta e rilascia in aria: va più lontano, colpisce più persone e più forte.
 - [~] Fruscio di sintonia quando si cambia stazione in auto (`lib/car-radio.js`).
 - [ ] Oggetti rotti coerenti dopo lo scaricamento della zona; tornano sani solo fuori vista.
 - [ ] Prove automatiche in `test/` con un solo comando.

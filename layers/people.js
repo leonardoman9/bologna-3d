@@ -261,20 +261,20 @@ export async function add(ctx) {
   // Returns how many were hit.
   function dropkick(ux, uz) {
     if (ctx.mode !== 'walk' || ctx.driver && (ctx.driver.kind !== 'walk' || ctx.driver.seated)) return 0;
-    const P = ctx.player; let hit = 0;
+    const P = ctx.player, power = ctx.blowPower || 1, k = 1 + (power - 1) * .5; let hit = 0;      // a wound-up one throws them farther
     for (const p of act) {
-      if (hit >= 2 || p.hidden || p.held || p.fade < .3 || p.age === 0 || p.state === 'fall' || Math.abs(p.x - P.x) > 2 || Math.abs(p.z - P.z) > 2) continue;
+      if (hit >= (power > 1.8 ? 4 : 2) || p.hidden || p.held || p.fade < .3 || p.age === 0 || p.state === 'fall' || Math.abs(p.x - P.x) > 2 || Math.abs(p.z - P.z) > 2) continue;
       const ax = p.x - P.x, az = p.z - P.z, d = Math.hypot(ax, az) || .01, high = (p.fl || 0) + p.y - (P.floor || 0) - (P.lift || 0);
       if (d > 2 || (ax * ux + az * uz) / d < (d < .7 ? .15 : .6) || high > .9 || high < -2.2 || walled(p.x, p.z)) continue;
-      hit++; stats.punched++; const damage = 34 * (.85 + R() * .3);
+      hit++; stats.punched++; const damage = 34 * (.85 + R() * .3) * k;
       dropBrolly(p, ux * 3, uz * 3); p.struck = true; p.daze = 0;
-      knock(p, ux * 6, uz * 6, 0, { h: 1.15, spread: .4, base: .4, up: 1.2, max: 7 });
+      knock(p, ux * 6 * k, uz * 6 * k, 0, { h: 1.15, spread: .4, base: .4, up: 1.2 + (power - 1) * 1.9, max: 7 * k });
       health.hurt(p, damage, ux, uz, 1.25, 'fist'); p.lie = 35 + R() * 25;      // one is enough: out cold
       ctx.audio?.play?.('highKick', 1, p); ctx.audio?.play?.('hitKick', 1, p);
       bus.emit('pedhit', { x: p.x, z: p.z, vx: ux, vz: uz, woman: p.woman, age: p.age, fist: true });
       for (const q of act) { if (q === p || q.react || q.state === 'fall' || Math.hypot(q.x - p.x, q.z - p.z) > 8) continue; watch(q, P.x, P.z, 2 + R() * 2); if (R() < .5) flee(q, P.x, P.z, 2 + R() * 2, 2.6); }
     }
-    if (!hit && props.strikeAhead(P.x, P.z, Math.atan2(-ux, -uz), 2, 7, 3)) hit = 1;
+    if (!hit && props.strikeAhead(P.x, P.z, Math.atan2(-ux, -uz), 2, 7 * k, 3 * k)) hit = 1;
     if (!hit) { const v = aimRider(ctx, Math.atan2(-ux, -uz), -.2, 1.7); if (v) { unhorse(ctx, v); ctx.audio?.play?.('hitHeavy', 1, v); hit = 1; } }
     return hit;
   }
@@ -317,10 +317,23 @@ export async function add(ctx) {
   // the rest jumps with it.
   function strikeDown(p, a, fx, fz, damage, power = 1) {
     health.hurt(p, damage, fx, fz, .25, 'fist');
+    if (performance.now() - (p.bootAt || -1e9) < 150) return;      // already sent flying by this very kick
     p.up = null; p.still = false; p.roll = 0; p.fy = undefined; p.t = 0;
     if (!p.rag && !dolls.start(p, 0, 0, { h: .5, spread: .5, base: 0 })) { p.t = .3; return; }      // no ragdoll to spare
     p.rag.lying = true; dolls.jab(p, a.x, a.y - (p.fl || 0), a.z, fx * 2.6 * power, -3.5 * power, fz * 2.6 * power, 1.3 * power);
     if (!p.dead) { p.lie = 1 + R() * .8 + (100 - p.hp) / 45; if (R() < .5) bus.emit('pedhit', { x: p.x, z: p.z, vx: fx, vz: fz, woman: p.woman, age: p.age }); }
+  }
+  // A kick at whoever is already on the ground, dead or alive: they leave it, going (ux, uz) at v m/s and up m/s
+  function boot(x, z, ux, uz, v, up, reach) {
+    let n = 0;
+    for (const p of act) {
+      if (p.state !== 'fall' && !p.dead || !p.on || p.held || p.hidden || p.age === 0 || Math.abs(p.x - x) > reach + 1 || Math.abs(p.z - z) > reach + 1) continue;
+      const dx = p.x - x, dz = p.z - z, d = Math.hypot(dx, dz); if (d > reach + .5 || d > .6 && (dx * ux + dz * uz) / d < .4) continue;
+      if (!p.rag && !dolls.start(p, 0, 0, { h: .2, spread: .6, base: 0 })) continue;
+      dolls.fling(p, ux * v, up, uz * v); p.state = 'fall'; p.up = null; p.still = false; p.t = 0; p.vx = ux * v; p.vz = uz * v; p.force = v; p.lie = Math.max(p.lie || 0, 1 + R()); p.bootAt = performance.now(); n++;
+      health.hurt(p, v * 2, ux, uz, .25, 'fist');
+    }
+    return n;
   }
   function flee(p, x, z, t, v) { if (p.state === 'fall' || p.state === 'dodge' || (p.script && !p.reactive) || p.dead) return; if (p.script) disturb(p); const dx = p.x - x, dz = p.z - z, d = Math.hypot(dx, dz) || 1; if (p.state !== 'walk' && p.state !== 'follow') { solo(p); rejoin(p); } p.fx = dx/d; p.fz = dz/d; p.fleeT = t; p.fv = p.age === 2 ? Math.min(v, 1.9) : v * (.85 + p.seed * .3); p.goalX = p.fx; p.goalZ = p.fz; if (!p.prop) p.base = POSE.stand; p.phoneT = 0; p.next = p.link?.x ? p.next : null;
     if (p.link && !p.link.x && p.link.dx * p.fx + p.link.dz * p.fz < -.2) for (const q of p.link.b.L) if (q.b === p.link.a) { p.prev = p.link; p.link = q; p.next = null; break; } bus.emit('fear', p); }
@@ -647,7 +660,7 @@ export async function add(ctx) {
   // For tests: 0 not on a roadway, 1 crossing it, 2 along the edge of a street without pavement, 3 where nobody should be
   const whereRoad = p => { if (nav.road(p.x, p.z) > -.05) return 0; const q = p.lead || p, l = q.link, m = q.prev, n = q.next; if (!l || p.state === 'dodge' || p.state === 'fall' || p.state === 'rejoin') return 1; if (l.x || m?.x || n?.x && q.go) return 1; const e = k => k && (k.a.t === 3 || k.b.t === 3); return e(l) || e(m) || e(n) ? 2 : 3; };
   const health = new Health({ ctx, blood, act, dolls, stats, K, POSE, R, hiddenAt, knock, resume, drop, rejoin, movers, scare, panic, flee, flag, PART, nocrowd: p => { if (p.crowd) { p.crowd = false; crowd--; } } });
-  ctx.people = { blow, spawn, spawnGroup, drop, aimPunch, aimZone, dropkick, hurt: (p, amount, dx, dz, h, how) => health.hurt(p, amount, dx, dz, h, how), blood, whereRoad, punch, hitByVehicle, panic, hold: takeUp, stay, joints: placeJoints, posed, figure, letGo, motion: (p, out) => dolls.motion(p, out), slow: (p, k) => { if (p.rag) dolls.slow(p, k); }, get count() { return act.length; }, get drawn() { return drawn; }, get want() { return want; }, list: act, nav, view, stats, POSE, flag, PART, knock, update, take, place, pool,
+  ctx.people = { boot, blow, spawn, spawnGroup, drop, aimPunch, aimZone, dropkick, hurt: (p, amount, dx, dz, h, how) => health.hurt(p, amount, dx, dz, h, how), blood, whereRoad, punch, hitByVehicle, panic, hold: takeUp, stay, joints: placeJoints, posed, figure, letGo, motion: (p, out) => dolls.motion(p, out), slow: (p, k) => { if (p.rag) dolls.slow(p, k); }, get count() { return act.length; }, get drawn() { return drawn; }, get want() { return want; }, list: act, nav, view, stats, POSE, flag, PART, knock, update, take, place, pool,
     audit() { let walls = 0, posts = 0, road = 0, edge = 0, crossing = 0, stuck = 0; for (const p of act) { if (geo.inBuilding(p.x, p.z)) walls++; if (!p.seat && nav.post(p.x, p.z, 1) < .05) posts++; const w = whereRoad(p); if (w === 1) crossing++; else if (w === 2) edge++; else if (w === 3) road++; if (p.stuckN > 2) stuck++; } return { n: act.length, walls, posts, road, edge, crossing, stuck, want: Math.round(want), tris: Math.round(view.tris), calls: view.calls + props.calls, nodes: nav.nodes }; } };
   // Wake people up behind the loading screen
   hour = ctx.time ?? 12; dens.setHour(hour); fresh = 3; lastX = ctx.focus.x; lastZ = ctx.focus.z; const T0 = performance.now(); while (performance.now() - T0 < 2500 && !nav.run(ctx.focus.x, ctx.focus.z, 30)) await new Promise(r => setTimeout(r, 0));
