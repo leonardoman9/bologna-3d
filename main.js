@@ -7,6 +7,7 @@ import { Movers, Bus } from './lib/shared.js';
 import { cacheUniforms } from './lib/gl-cache.js';
 import { farCull } from './lib/far-cull.js';
 import { breachSwitch } from './lib/breach-switch.js';
+import { onAirCard } from './lib/on-air.js';
 import { texRelease } from './lib/tex-release.js';
 
 const $ = id => document.getElementById(id);
@@ -19,8 +20,14 @@ const LAYERS = [
   ['landmarks', 'Leaning the towers'], ['terrain', 'Raising the hills', 1], ['bridge', 'Crossing the rails', 1], ['shoah', 'Remembering', 1], ['stazione', 'Opening the station', 1], ['stazione-plessi', 'Raising the signal towers', 1], ['piazzale', 'Paving the station square', 1], ['autostazione', 'Opening the coach station', 1], ['galleria', 'Opening Galleria Accursio', 1], ['labas', 'Opening Làbas', 1], ['binari', 'Laying the platforms', 1], ['stalingrado', 'Raising the Stalingrado bridge', 1], ['galliera', 'Laying the floor of Porta Galliera', 1], ['treni', 'Calling the trains in', 1], ['montagnola', 'Climbing the Montagnola', 1], ['trees', 'Planting the trees'], ['grass', 'Sowing the lawns', 1], ['fountain', 'Turning on the fountain', 1], ['signs', 'Hanging the street signs'], ['vie', 'Painting the shop signs', 1],
   ['controls', 'Opening the city'], ['stream', 'Opening the city'], ['carry', 'Rolling up the sleeves', 1],
   // living city: each of these may be missing; a failure here never stops the map
-  ['mend', 'Tidying up', 1], ['physics', 'Giving things weight', 1], ['streetlife', 'Setting out the benches', 1], ['caffe', 'Laying the café tables', 1], ['buskers', 'Tuning the instruments', 1], ['people', 'Waking people up', 1], ['traffic', 'Starting the engines', 1], ['transit', 'Calling the buses', 1], ['spawner', 'Opening the garage', 1], ['loose', 'Leaving things where they fall', 1], ['effects', 'Lighting the lamps', 1], ['navigation', 'Finding the way', 1], ['tobacco', 'Opening the tobacconists', 1], ['food', 'Setting the tables', 1], ['nightlife', 'Waking up the night', 1], ['scuderia', 'Opening La Scuderia', 1], ['graffiti', 'Painting the university walls', 1], ['freud', 'Opening Bar Freud', 1], ['giannino', 'Churning the gelato', 1], ['unibostore', 'Opening the university store', 1], ['unione', 'Opening the study rooms', 1], ['paleotti', 'Opening Palazzo Paleotti', 1], ['bigiavi', 'Opening the Bigiavi library', 1], ['maurizio', 'Opening Bar Maurizio', 1], ['moline', 'Painting Via delle Moline', 1], ['moline-locali', 'Opening the doors of Via delle Moline', 1], ['potatato', 'Frying the potatoes', 1], ['pizzamafia', 'Firing the pizza oven', 1], ['studentlife', 'Filling the university streets', 1], ['rave', 'Plugging in the speakers', 1], ['natale', 'Setting up the Christmas market', 1], ['sanpetronio', 'Opening San Petronio', 1], ['modernissimo', 'Raising the curtain', 1], ['portaeuropa', 'Raising Porta Europa', 1], ['destruction', 'Preparing physical damage', 1], ['breach', 'Checking the masonry', 1], ['felling', 'Rooting the trees', 1], ['colonne', 'Propping up the porticoes', 1], ['fire', 'Checking the extinguishers', 1], ['audio', 'Listening to the city', 1], ['church-bells', 'Winding the church clocks', 1], ['bikeshare', 'Setting out the RideBolo bikes', 1], ['phone', 'Switching on the phone', 1], ['poimenu', 'Marking the points of interest', 1], ['maplabels', 'Labelling the map', 1], ['streetnow', 'Reading the street sign', 1], ['minimap', 'Drawing the minimap', 1], ['weather', 'Watching the sky', 1], ['salaborsa', 'Opening the library', 1], ['sit', 'Pulling up a chair', 1], ['asinelli', 'Climbing the Asinelli', 1], ['towers', 'Testing the foundations', 1], ['weapons', 'Loading the bazooka', 1], ['firstperson', 'Looking down at oneself', 1], ['pigeons', 'Releasing the pigeons', 1],
+  ['mend', 'Tidying up', 1], ['physics', 'Giving things weight', 1], ['streetlife', 'Setting out the benches', 1], ['caffe', 'Laying the café tables', 1], ['buskers', 'Tuning the instruments', 1], ['people', 'Waking people up', 1], ['traffic', 'Starting the engines', 1], ['transit', 'Calling the buses', 1], ['spawner', 'Opening the garage', 1], ['loose', 'Leaving things where they fall', 1], ['effects', 'Lighting the lamps', 1], ['navigation', 'Finding the way', 1], ['tobacco', 'Opening the tobacconists', 1], ['food', 'Setting the tables', 1], ['nightlife', 'Waking up the night', 1], ['scuderia', 'Opening La Scuderia', 1], ['graffiti', 'Painting the university walls', 1], ['freud', 'Opening Bar Freud', 1], ['giannino', 'Churning the gelato', 1], ['unibostore', 'Opening the university store', 1], ['unione', 'Opening the study rooms', 1], ['paleotti', 'Opening Palazzo Paleotti', 1], ['bigiavi', 'Opening the Bigiavi library', 1], ['maurizio', 'Opening Bar Maurizio', 1], ['moline', 'Painting Via delle Moline', 1], ['quadrilatero', 'Painting the Quadrilatero', 1], ['quadrilatero-locali', 'Opening the doors of the Quadrilatero', 1], ['quadrilatero-locali2', 'Opening more doors (Ranocchi, Pescherie)', 1], ['quadrilatero-locali3', 'Opening more doors (Orefici, Clavature)', 1], ['quadrilatero-vita', 'Filling the Quadrilatero with life', 1], ['moline-locali', 'Opening the doors of Via delle Moline', 1], ['potatato', 'Frying the potatoes', 1], ['pizzamafia', 'Firing the pizza oven', 1], ['studentlife', 'Filling the university streets', 1], ['rave', 'Plugging in the speakers', 1], ['natale', 'Setting up the Christmas market', 1], ['sanpetronio', 'Opening San Petronio', 1], ['modernissimo', 'Raising the curtain', 1], ['portaeuropa', 'Raising Porta Europa', 1], ['destruction', 'Preparing physical damage', 1], ['breach', 'Checking the masonry', 1], ['felling', 'Rooting the trees', 1], ['colonne', 'Propping up the porticoes', 1], ['fire', 'Checking the extinguishers', 1], ['audio', 'Listening to the city', 1], ['church-bells', 'Winding the church clocks', 1], ['bikeshare', 'Setting out the RideBolo bikes', 1], ['phone', 'Switching on the phone', 1], ['poimenu', 'Marking the points of interest', 1], ['maplabels', 'Labelling the map', 1], ['streetnow', 'Reading the street sign', 1], ['minimap', 'Drawing the minimap', 1], ['weather', 'Watching the sky', 1], ['salaborsa', 'Opening the library', 1], ['sit', 'Pulling up a chair', 1], ['asinelli', 'Climbing the Asinelli', 1], ['towers', 'Testing the foundations', 1], ['weapons', 'Loading the bazooka', 1], ['firstperson', 'Looking down at oneself', 1], ['pigeons', 'Releasing the pigeons', 1],
 ];
+
+// ?zona=stazione (for whoever works on one place): only what that place needs, no far city, the player put there. Loads
+// faster. The whole game is what is tested before publishing
+const ZONES = {
+  stazione: { at: [28.3, -1321.8, -.184], reach: 220, layers: 'sky streets buildings landmarks terrain bridge shoah stazione piazzale autostazione binari stalingrado galliera treni trees signs controls stream carry mend physics streetlife people traffic transit spawner loose effects navigation destruction breach felling colonne fire audio phone poimenu maplabels streetnow minimap weather sit weapons firstperson' },
+};
 
 async function start() {
   const renderer = new THREE.WebGLRenderer({ canvas: $('view'), antialias: true, stencil: true, powerPreference: 'high-performance' });
@@ -53,6 +60,7 @@ async function start() {
     movers: new Movers(), bus: new Bus(), quality: touch ? 0 : 2,       // 0 phone, 1 slow computer, 2 normal
     density: 3,                              // 0 bassa, 1 media, 2 alta, 3 elevata (Impostazioni); starts at the highest
     player: { x: 0, z: 0, yaw: 0, lift: 0, speed: 0 }, driver: null, actions: [],
+    zone: ZONES[new URLSearchParams(location.search).get('zona')] || null,
   };
   ctx.geo.add(landmarks);
   // Must come before the layers: it teaches every shader the height of the ground. Without it the city is simply flat.
@@ -72,17 +80,21 @@ async function start() {
   const live = new Set(), hidden = new Set();
   let sky = null;      // the one thing that still answers while the game is paused: the menu's time slider
   const note = from => { for (let k = from; k < scene.children.length; k++) live.add(scene.children[k]); };      // what a live layer adds to the scene
-  for (let i = 0; i < LAYERS.length; i++) {
-    const [name, msg, optional] = LAYERS[i];
-    progress(0.2 + 0.75 * i / LAYERS.length, msg + '…'); await paint();
+  const wanted = ctx.zone ? LAYERS.filter(l => ctx.zone.layers.split(' ').includes(l[0])) : LAYERS;
+  for (let i = 0; i < wanted.length; i++) {
+    const [name, msg, optional] = wanted[i];
+    progress(0.2 + 0.75 * i / wanted.length, msg + '…'); await paint();
+    const began = performance.now();
     try {
       const mod = await import(`./layers/${name}.js`), before = scene.children.length, update = await mod.add(ctx), alive = LIVE.has(name);
       if (alive) note(before);
       if (name === 'sky') sky = update;
+      if (name === 'controls' && ctx.zone) ctx.placePlayer(...ctx.zone.at);
       if (update) updates.push(guard(name, alive ? (dt, t) => { if (ctx.mode === 'fly') return; const n = scene.children.length; update(dt, t); note(n); }
         : name === 'sky' ? (dt, t) => update(ctx.mode === 'fly' ? 0 : dt, t) : update));      // the clock stops too
     }
     catch (e) { if (!optional) throw e; console.warn(`layer ${name} skipped:`, e.message); }
+    (ctx.loadTimes ||= {})[name] = Math.round(performance.now() - began);
   }
   progress(1, 'Ready');
   const cull = guard('far-cull', farCull(ctx)), release = guard('tex-release', texRelease(ctx));
@@ -107,6 +119,7 @@ async function start() {
   ctx.loaded?.();
   devTag();
   setTimeout(() => $('loading').remove(), 700);
+  onAirCard(ctx);
   window.bologna = ctx;                      // handy for testing in the console
   // ?perf=PORT: the benchmark of tools/perf.mjs, in whatever browser opens the address
   if (location.hostname === '127.0.0.1' && /[?&]perf=\d/.test(location.search)) import('./tools/perf-page.js').catch(e => console.error(e));

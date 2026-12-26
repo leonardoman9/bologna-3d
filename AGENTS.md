@@ -69,6 +69,13 @@ Il menu del gioco mostra `CHANGELOG.json`.
 
 **Controlli.** In un clone nuovo: `git config core.hooksPath .githooks`. L'hook e la GitHub Action `changelog` bloccano o segnalano: verso `develop` senza righe nuove; verso `main` senza una versione nuova o con righe ancora in `CHANGELOG-next.json`.
 
+### Provare in fretta (mentre si lavora)
+
+- **Browser sempre aperto:** `node tools/vivo.mjs [--zona stazione] [--shot foto.jpg] 'return bologna.player'` (o un file `.js`, corpo di una funzione async con `b` e `sleep`). Il gioco si carica una volta; i comandi dopo rispondono in mezzo secondo; se il codice cambia si ricarica da sé. Ognuno il suo, per copia del progetto; a fine lavoro `node tools/vivo.mjs stop`.
+- **Solo la zona** (`?zona=stazione`, voci in `main.js` → `ZONES`): niente vista lontana né luoghi altrui, giocatore già sul posto. Carica in circa 10 s invece di 24. Per una zona nuova si aggiunge una voce.
+- **Senza browser:** `node test/piani.mjs` (10 s): scale percorribili e piani raggiungibili sotto terra. Non vede ciò che è disegnato.
+- **Prima di consegnare** restano obbligatori `node test/run.mjs` (gioco intero) e guardare le immagini.
+
 ## 4. Regole del progetto
 
 - **Ricreare una via:** si segue la skill `.claude/skills/decora-via/SKILL.md`: prima il piano in `piani/`, approvato dall'utente, poi il codice.
@@ -76,6 +83,7 @@ Il menu del gioco mostra `CHANGELOG.json`.
 - **Tutto si rompe, ovunque, con la stessa fisica (principio dell'utente):** ogni oggetto di ogni luogo del mondo, esistente o futuro, fuori, dentro e sottoterra, è il più possibile distruttibile, senza bug (niente pezzi sospesi, muri invisibili o cadute nel vuoto). Si usano i sistemi comuni, mai una fisica scritta per un luogo solo: `registerProp` e `carveProps` (`lib/indoor.js`), arredi di strada (`layers/streetlife.js`), vetri (`lib/panes.js`), sfondamenti (`lib/breach.js`). Resta intatto solo ciò che regge altro: non esistono zone protette, anche i memoriali si rompono come il resto.
 - **Crediti obbligatori:** ogni modello, suono, texture, animazione o libreria che entra nel repo va documentato nello stesso commit, con autore, fonte (URL), licenza e modifiche fatte: in `CREDITS.md` (suoni anche in `sounds/CREDITS.txt`, modelli in `models/CREDITS.txt`), nel pannello Crediti del gioco (`layers/controls.js`) se la licenza chiede l'attribuzione, e il file di licenza in `vendor/` per le librerie. Solo licenze che permettono la redistribuzione (CC0, CC BY, MIT, Apache, pubblico dominio); se la licenza non è chiara, non si usa.
 - **Nessuna dipendenza esterna**: solo Three.js in `vendor/`, librerie locali e campioni in `sounds/`; niente CDN o asset remoti a runtime. Unica eccezione, voluta dal proprietario: i meme dell'app «Scroll», che stanno nel suo repo `italypilled-memes` (GitHub Pages) e si caricano solo aprendo l'app; e le radio di Bologna di `lib/radio-stations.js` (app «Radio» e autoradio), ascoltate dai loro server solo mentre suonano.
+- **Insegne e cartelli** (regola dell'utente, 26/12/2026): mai testo piatto su fondo piatto; ogni insegna ha carattere, colori, fondo, cornice e disegni propri, copiati dallo stile vero (poi nome storpiato). Vedi `.claude/skills/decora-via/SKILL.md` e `lib/quadrilatero-sign.js`.
 - **Grafica procedurale** e di qualità: niente modellini rozzi/sbrigativi; l'utente rifiuta i modelli brutti. I monumenti devono stare sui footprint OSM reali e non duplicare edifici generici.
 - **Layer opzionali:** ogni layer in `layers/` esporta `async add(ctx)` e può restituire `update(dt, now)`; se un layer “vivo” fallisce, la mappa deve continuare a funzionare. Usa `ctx.x?.y`.
 - **Terreno:** i layer lavorano in coordinate piatte (`y` = altezza dal suolo locale); `lib/terrain.js` alza gli shader. Materiali camera-attached/particelle: `material.userData.noTerrain = true`.

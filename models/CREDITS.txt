@@ -120,3 +120,7 @@ trains/rock-cab.glb, trains/rock-coach.glb: made for this game (tools/blender/tr
 "Simple Italian Train 3D model" (ALn 663) by pasticcia (https://sketchfab.com/pasticciona), CC BY 4.0
 (http://creativecommons.org/licenses/by/4.0/). Changed: textures reduced to 512 px, only the colour maps kept, compressed.
 trains/aln663.glb: https://sketchfab.com/3d-models/simple-italian-train-3d-model-2ce6f009744b4807a25ef5f7b4e36b8b
+
+magnum.glb — “GameReady: Colt Python Revolver” by HYQQM, https://sketchfab.com/3d-models/gameready-colt-python-revolver-3def6e3980e64dfa832f298004ce1b94 — CC BY 4.0, https://creativecommons.org/licenses/by/4.0/; adapted and compressed by SuperactiveGames (https://superactivegames.com/legal/lisanslar); materials replaced at runtime.
+weapons/fps-arms/ — “FPS pistol animations” by Cransh, https://sketchfab.com/3d-models/fps-pistol-animations-0d7a343dcb6f401197a73c91aee93f6d — CC BY 4.0, https://creativecommons.org/licenses/by/4.0/; source copy https://github.com/xssl9/ZERO_FRAME/tree/main/assets/weapons/pistol; materials converted, texture resized, gun hidden and animation adapted.
+
