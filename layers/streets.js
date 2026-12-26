@@ -1,3 +1,4 @@
+import { surfaced, SF } from '../lib/surfaces.js';
 import * as THREE from 'three';
 import { local } from '../lib/bridge-plan.js';
 import { local as span, BRIDGE as SPAN } from '../lib/stalingrado-plan.js';
@@ -62,9 +63,10 @@ float h2(vec2 p){ p = fract(p*vec2(123.34,456.21)); p += dot(p,p+45.32); return 
 float n2(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y); }
 vec3 slabs(vec3 c, vec2 p, vec2 sz, float amt){ float row=floor(p.y/sz.y); vec2 q=vec2(p.x/sz.x+.5*mod(row,2.),p.y/sz.y), f=abs(fract(q)-.5), w=fwidth(p)/sz;
   float fade=clamp(1.3-max(w.x,w.y)*2.2,0.,1.); vec2 j=smoothstep(.5-.018/sz-w,vec2(.5),f); float t=h2(floor(q));
+  sfBump=fade*((vec2(t,fract(t*7.31))-.5).x*(q.x-floor(q.x)-.5)*.006 + (fract(t*7.31)-.5)*(fract(q.y)-.5)*.006 - .005*max(j.x,j.y));      // each slab sits a little askew, the joints are sunk
   return c*(1.+fade*((t-.5)*amt + (t>.93?-.16:0.) - max(j.x,j.y)*.34)); }
 vec3 pebbles(vec3 c, vec2 p, float sz){ vec2 q=p/sz, i=floor(q), f=fract(q); if(max(fwidth(q.x),fwidth(q.y))>.78) return c*.86; float d=9., id=0.; for(int y=-1;y<2;y++) for(int x=-1;x<2;x++){ vec2 g=vec2(float(x),float(y)); float h=h2(i+g); vec2 o=g+.5+(vec2(h,fract(h*57.))-.5)*.55-f; float e=dot(o,o); if(e<d){ d=e; id=fract(h*91.); } }
-  float w=max(fwidth(q.x),fwidth(q.y)), fade=clamp(1.4-w*1.8,0.,1.); return c*mix(.86,(.62+.5*smoothstep(.42,.05,d))*(.78+.44*id),fade); }
+  float w=max(fwidth(q.x),fwidth(q.y)), fade=clamp(1.4-w*1.8,0.,1.); sfBump=fade*sz*.16*smoothstep(.52,.08,d); return c*mix(.86,(.62+.5*smoothstep(.42,.05,d))*(.78+.44*id),fade); }
 float crack(vec2 p){ vec2 q=p*.55+vec2(n2(p*1.3)+n2(p*6.)*.25,n2(p*1.3+7.)+n2(p*6.+3.)*.25)*.8; float w=fwidth(p.x)+fwidth(p.y), v=n2(q)-.5, d=abs(v)/max(fwidth(v),1e-5)*w; return smoothstep(.016+w*.7,.004,d)*smoothstep(.55,.75,n2(p*.09+31.))*clamp(1.2-w*9.,0.,1.); }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
 { float k=floor(vK+.5); vec2 r=mat2(.978,-.206,.206,.978)*vP; bool own=vU.z>.01; vec2 q=own?vU.xy:r; float big=n2(vP*.13), px=fwidth(vP.x)+fwidth(vP.y), sm=px<1.5?n2(vP*1.7):.5; vec3 c;   // px: metres of ground under one pixel; detail finer than that is not worth computing
@@ -104,7 +106,16 @@ float crack(vec2 p){ vec2 q=p*.55+vec2(n2(p*1.3)+n2(p*6.)*.25,n2(p*1.3+7.)+n2(p*
     float r2=smoothstep(.075+wx,.075-wx,abs(x-.7525)), r1=smoothstep(.034+wx,.034-wx,abs(x-.7525)); c=mix(c,vec3(.16,.095,.06),r2*min(1.,.15/wx)); c=mix(c,vec3(.60,.61,.63),r1*min(1.,.07/wx+.12)); if (vU.z<.0) discard; }
   else { vec2 a=abs(vU.xy)-vec2(30.,21.); float e=-max(a.x,a.y); vec2 g=abs(mod(vU.xy+vec2(5.,5.25),vec2(10.,10.5))-vec2(5.,5.25)); float band=step(min(g.x,g.y),.55); c=slabs(mix(vec3(.46,.31,.265),vec3(.44,.425,.40),max(band,step(e,1.7))),vU.xy,vec2(1.05,.55),.2);
     float w=fwidth(e); c=mix(c,vec3(.52,.49,.45),smoothstep(.42+w,.42,e)); c*=mix(.35,1.,smoothstep(.05,.07+w,e)); }
+  if(sfOn>.5) {      // the grain of the real material under the colour and the laying drawn above
+    float layer=${SF.STONE}., m=1.7, amount=.6, relief=.55;
+    if(k>.5&&k<1.5){ layer=${SF.ASPHALT}.; m=2.4; amount=.8; relief=.9; }
+    else if((k>2.5&&k<3.5)||(k>5.5&&k<8.5)){ layer=${SF.GRASS}.; m=1.8; amount=.85; relief=1.; }
+    else if(k>9.5&&k<11.5){ layer=${SF.GRAVEL}.; m=1.6; amount=.8; relief=1.; }
+    else if(k>8.5&&k<9.5) layer=-1.;
+    if(layer>=0.) c*=sfPut(layer,vP/m,dFdx(vP)/m,dFdy(vP)/m,amount,relief,0.);
+  }
   diffuseColor.rgb=c*(.85+.3*big); }`);
+    surfaced(s);
   };
   return m;
 }
