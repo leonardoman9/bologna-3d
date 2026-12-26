@@ -148,7 +148,7 @@ export async function add(ctx) {
   await make([K => shops(K, inner)], inside, west, { shadow: false, y: palace });
   const furniture = furnish(ctx, ROOMS.filter(R => R.id !== 'edicola'), baseOf);
   // the places one can walk into, starred on the maps
-  for (const [name, u, d, sub] of [['Caffè del Piazzale', -41.8, -50, 'Bologna Centrale'], ['Burger King', 80.6, -50, 'Piazza delle Medaglie d\'Oro'], ['Atrio Ovest · biglietteria', -82.5, -12, 'Bologna Centrale'], ['Stazione Ovest · atrio', -40, -26.9, 'Piazzale Ovest'], ['Piazzale Est · biglietteria', 272, -13, 'via Iacopo Barozzi'],
+  for (const [name, u, d, sub] of [['Caffè del Piazzale', -41.8, -50, 'Bologna Centrale'], ['Burger Kong', 80.6, -50, 'Piazza delle Medaglie d\'Oro'], ['Atrio Ovest · biglietteria', -82.5, -12, 'Bologna Centrale'], ['Stazione Ovest · atrio', -40, -26.9, 'Piazzale Ovest'], ['Piazzale Est · biglietteria', 272, -13, 'via Iacopo Barozzi'],
     ['Sala d\'attesa Ovest', -82.5, 15.5, 'Bologna Centrale'], ['Polizia Ferroviaria', -96.4, 1.7, 'Bologna Centrale'], ['Bagni e deposito bagagli', -68.6, 1.7, 'Bologna Centrale']]) { const [x, z] = at(u, d); registerVisitable(ctx, { name, x, z, yaw: -.18, sub }); }
   stationProps(ctx, rooms);      // benches and seats of the hall and the waiting room are loose
   const triangles = [group, rooms].map(g => g.children.reduce((n, m) => n + m.geometry.index.count/3, 0));
@@ -186,7 +186,6 @@ export async function add(ctx) {
   const glass = new THREE.MeshStandardMaterial({ color: '#bcd4d8', transparent: true, opacity: .14, roughness: .1, side: THREE.DoubleSide, depthWrite: false });
   { const w = ROOM.breach[1] - ROOM.breach[0] + .8, g = new THREE.PlaneGeometry(w, 4.75); g.translate((ROOM.breach[0] + ROOM.breach[1])/2, 2.37, -(ROOM.d1 - .2)); g.rotateY(ROT); g.translate(front.x, 0, front.y); rooms.add(lift(new THREE.Mesh(g, glass))); }
   // signs
-  panel(10.5, .8, W/2, 7.35, -PORCH - .26, art.sign('BOLOGNA CENTRALE', { bg: '#b7ab96', fg: '#2b2721', w: 1024, h: 80, font: 60 }), { glow: .1 });
   panel(3.4, .42, ROOM.front, 4.04, WINGS.d - 3.16, art.sign("SALA D'ATTESA"), { glow: .5 });
   panel(3.2, .42, ROOM.back, 4.4, ROOM.d1 + .06, art.sign("SALA D'ATTESA"), { turn: back, glow: .5 });
   panel(2.6, .34, ROOM.back, 4.4, ROOM.d1 - .47, art.sign('BINARIO 1  →', {}), { parent: rooms, glow: .5 });
