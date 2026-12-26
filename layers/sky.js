@@ -93,7 +93,7 @@ void main(){ vec3 r=normalize(d); float y=max(r.y,0.); vec2 az=normalize(sun.xz+
     ctx.lightDir.copy(moonlit ? moon : dir); ctx.lightDir.y = Math.max(ctx.lightDir.y, .05); ctx.lightDir.normalize();
     hemi.color.copy(NIGHT_UP).lerp(DUSK_UP, low * .8).lerp(DAY_UP, day); hemi.groundColor.copy(NIGHT_LO).lerp(DAY_LO, day); hemi.intensity = 1.3 + .95 * day + .95 * low * (1 - day);
     if (ctx.fine) { sun.intensity *= 1.18; hemi.intensity *= 1 - .24 * day; }      // «Elevata»: less flat, the sun models the walls
-    renderer.toneMappingExposure = 1.05 + .12 * night;
+    renderer.toneMappingExposure = (1.05 + .12 * night) * (ctx.fine && ctx.cinematic && ctx.gradeExposure || 1);
     ctx.weatherLight?.(sun, hemi);
   };
   ctx.setTime(9.5);
