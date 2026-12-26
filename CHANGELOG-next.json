@@ -12,7 +12,6 @@
     "Stazione: si rompe tutto, dai sottopassaggi alla facciata: cartelli, tabelloni, lampade, banconi, fioriere, lanterne, orologi, bandiere e i parapetti di vetro fra le scale mobili; anche pugni e calci sfondano i muri sotterranei e staccano i parapetti",
     "Stazione sotterranea: negozi, biglietterie automatiche, obliteratrici, distributori, cestini e code di viaggiatori nella sala Alta Velocità, sui binari e nei sottopassaggi",
     "Sotto la stazione: cartelli gialli e blu, numeri dei binari, tabelloni con orologio sulle banchine AV, granito alle pareti",
-    "Tabelloni e annunci con gli orari, le destinazioni e i binari dei treni che ci sono davvero; di notte girano meno treni",
     "Binario 1 rifatto: tettoia a capriate con lucernario, vetrine dei negozi, lampioni a muro e cassette della posta",
     "Stazione: banchine rialzate sopra i binari, con rampe alle estremità, e manifesti nei sottopassaggi",
     "Stazione: i palazzi ferroviari lungo viale Pietramellara e i binari non sono più scatole bianche, e hanno le loro insegne",
@@ -66,7 +65,8 @@
     "Stelle della Strada del Jazz nel pavimento di via degli Orefici",
     "Non ci sono più zone indistruttibili: anche i luoghi della memoria si rompono come il resto",
     "Tre radio in più sul telefono e in auto: Radio Onda Rossa, Radio Onda d’Urto e Radio Sherwood (Onda Rossa in auto si sente senza l’effetto ovattato)",
-    "Munizioni non più infinite in questa versione pre pre alpha: 200 colpi di Magnum e 200 razzi di bazooka"
+    "Munizioni non più infinite in questa versione pre pre alpha: 200 colpi di Magnum e 200 razzi di bazooka",
+    "Tabelloni con gli orari, le destinazioni e i binari dei treni che ci sono davvero; di notte girano meno treni"
   ],
   "fixes": [
     "Stazione: nei sottopassaggi, al Kiss&Ride, nella sala e sulle banchine AV i razzi sfondano muri e soffitti, spezzano pilastri e colonne, staccano cartelli e lasciano macerie; pavimenti e scale restano",
@@ -106,7 +106,6 @@
     "I taxi sono bianchi, come a Bologna",
     "Stazione: nelle trincee aperte si vede sempre il cielo, e dai buchi sfondati sotto terra si vede il buio",
     "Stazione: i numeri dei binari AV non stanno più in mezzo alle scale mobili, e l’atrio del piazzale Est di notte non è più bianco abbagliante",
-    "Guidando un treno le notifiche non coprono più la barra dei tasti",
     "La radio delle auto si sente arrivare dall’auto (da destra o da sinistra) e si perde prima allontanandosi",
     "Le auto vicine tra loro hanno stazioni radio diverse",
     "Meno rallentamenti in via delle Moline e in centro: non si disegna più ciò che è troppo lontano per vedersi",
@@ -142,6 +141,8 @@
     "I piccioni lontani o alle spalle pesano meno",
     "Più fluido in centro e in stazione: i palazzi lontani si disegnano a blocchi invece che uno a uno",
     "Più fluido in Piazza Nettuno e in stazione: corone, targhe e luci piccole si disegnano insieme",
-    "Più fluido sui binari: i treni alle spalle non si disegnano più"
+    "Più fluido sui binari: i treni alle spalle non si disegnano più",
+    "Stazione: aprendo l’ascensore dell’atrio non compare più un muro, e accanto agli ascensori dei binari nel sottopassaggio non resta più una fessura",
+    "Niente più notifiche dei treni (annunci e avvisi di guida)"
   ]
 }
