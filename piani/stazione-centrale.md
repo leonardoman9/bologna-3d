@@ -105,3 +105,20 @@ People Mover/Marconi Express (voce a sé in TODO), interno del parcheggio P1 (so
 - Confronto foto/gioco dalla stessa inquadratura.
 - `node tools/perf.mjs` prima e dopo, stessa sessione, sul piazzale e sulle banchine.
 - Si pubblica su `main` solo se lo chiedi; alla fine ti dico cosa provare su `http://127.0.0.1:8017/`.
+
+## Coda di lavoro (26/12): a subagent, poi un solo collaudo finale
+
+Regole del proprietario: al massimo **due** agenti insieme (il Mac è lento), un blocco a testa in una copia propria, poi si
+unisce e si controlla. Nessuna prova chiesta al proprietario fino alla fine: collauda tutto insieme.
+
+1. In corso: distruzione della struttura sotterranea (`stazione-rotture`) · glitch di scale e piani (`stazione-glitch`).
+2. Dopo il secondo: atrio e cortile della lapide dalle foto del proprietario (`stazione-atrio`).
+3. Scale mobili e ascensori usabili.
+4. Ingresso di via de' Carracci.
+5. Sala e banchine AV (arredi).
+6. Sottopassaggi e Kiss&Ride (arredi, segnaletica, folla).
+7. Edifici esterni della stazione.
+8. Passaggio piazza XX Settembre – viale Pietramellara (senza nome).
+9. Piazzale: lampioni alti, cartelli, totem biglietti, defibrillatore.
+10. Treni: carrozze collegate, salita e discesa, tabelloni e annunci, meno treni di notte, AV in movimento, vagone sospeso al binario 3 da controllare.
+11. Passata finale: unire `origin/develop`, `tools/perf.mjs`, percorsi giorno e notte, crediti, changelog, mappa, `node test/run.mjs`.
