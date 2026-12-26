@@ -43,7 +43,8 @@
     "Anche le bandiere sulla facciata della stazione seguono il vento",
     "Binario 1 rifatto: tettoia a capriate con lucernario, vetrine dei negozi, lampioni a muro e cassette della posta",
     "Atrio della stazione: marmo giallo, biglietterie automatiche, chioschi Itallo e Trenitaglia, tabacchi e percorso tattile",
-    "Non ci sono più zone indistruttibili: anche i luoghi della memoria si rompono come il resto"
+    "Non ci sono più zone indistruttibili: anche i luoghi della memoria si rompono come il resto",
+    "L’atrio di Bologna Centrale rifatto come quello vero: scala del sottopasso al suo posto con lampadario, biglietteria vetrata, tabelloni, desk Itallo, tabaccheria, ascensore e percorso tattile"
   ],
   "fixes": [
     "La radio delle auto si sente arrivare dall’auto (da destra o da sinistra) e si perde prima allontanandosi",
@@ -89,6 +90,7 @@
     "Stazione: camminando sotto l’insegna in cima a una scala o sotto l’arco di una rampa non li si butta più giù",
     "Stazione: la scala dall’atrio non ha più un muro di mattoni davanti all’uscita",
     "Stazione: sulle banchine basse nessuno resta più sospeso a mezz’aria, e non ci sono più tabelloni delle partenze doppi",
-    "Stazione: scendendo a piedi le rampe del Kiss&Ride il terreno non copre più la trincea"
+    "Stazione: scendendo a piedi le rampe del Kiss&Ride il terreno non copre più la trincea",
+    "Piazzale della stazione: l’ala ovest ha il muro liscio sopra la pensilina, le lampade e le insegne dei negozi"
   ]
 }

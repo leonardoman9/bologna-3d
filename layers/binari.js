@@ -111,7 +111,7 @@ export async function add(ctx) {
   // in the hall itself, where it would stand as a wall in front of the doors
   { const I = new Bake(T), S = P.OVEST_STAIR;
     I.quad('b', [S.a0, 4.2, S.b0 - 1], [S.a1 + 2, 4.2, S.b0 - 1], [S.a1 + 2, 4.2, S.b1 + 1], [S.a0, 4.2, S.b1 + 1], '#e9e0cb'); I.wallD('b', S.a1 + 2, S.b0 - 1, S.b1 + 1, 0, 4.2, '#e6dcc6');
-    { const F = P.FROM_HALL; I.quad('b', [F.a1 + 1.5, 0, F.b0 - .6], [F.a1 + 1.5, 0, F.b1 + .6], [F.a1 + 1.5, 3, F.b1 + .6], [F.a1 + 1.5, 3, F.b0 - .6], '#c9a366'); }
+    { const F = P.FROM_HALL; I.quad('b', [F.a1 + 1.5, 0, F.b0 - .6], [F.a1 + 1.5, 0, F.b1 + .6], [F.a1 + 1.5, 4.6, F.b1 + .6], [F.a1 + 1.5, 4.6, F.b0 - .6], '#cfae74'); }
     for (const m of I.meshes(() => basic({ side: THREE.DoubleSide }))) { fixed(m); m.renderOrder = 814; m.layers.set(UNDER); zones.under.add(m); } }
   const reset = portalDepthReset(scene); reset.material.stencilRef = 5; reset.renderOrder = 813; reset.visible = false;
   ctx.shadowsDirty = true;

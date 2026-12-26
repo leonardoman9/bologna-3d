@@ -14,8 +14,9 @@ import { ovestOutside, ovestInside, gallery } from '../lib/station-ovest.js';
 import { OVEST_STAIR } from '../lib/binari-plan.js';
 import { EST, TOWER, STEPS, estLevel, estOutside, estInside, waterTower } from '../lib/station-est.js';
 import * as art from '../lib/station-art.js';
-import { BOOTHS } from '../lib/station-inside.js';
+import { OFFICE, ITALO, TOTEM, PROMO } from '../lib/station-inside.js';
 import * as breakable from '../lib/station-breakables.js';
+import { carveProps } from '../lib/indoor.js';
 import { facadeFlags } from '../lib/station-flags.js';
 
 // ---- the map's own buildings on this ground: kept for the maps (outline) but sunk out of sight and not solid
@@ -45,9 +46,10 @@ function solids(geo) {
   for (const [u, d] of [[0, .05], [.6, .6]]) { wall(u, d, u, HALL_STAIR.d0); wall(u, HALL_STAIR.d1, u, DEPTH - d); }      // the door to the underpass stair
   for (const u of [...front.map(f => f[0])]) for (const s of [-1.3, 1.3]) wall(u + s, .05, u + s, .6);
   for (const u of BACK_DOORS) for (const s of [-1.25, 1.25]) wall(u + s, DEPTH - .6, u + s, DEPTH - .05);
-  for (const u of [W/2 - 7.9, W/2 + 7.9]) { geo.addPost(...at(u, 9.5), .7); for (const d of [8.3, 10.7]) for (const x of [-.8, 0, .8]) geo.addPost(...at(u + x, d), .35); }
-  for (let d = 3.4; d < DEPTH - 3; d += 1.2) geo.addPost(...at(.95, d), .45);
-  for (let i = 0; i < 5; i++) geo.addPost(...at(W - .9, DEPTH - .6 - 3.5 - i*2.7), .55);
+  // the ticket office's counters, the Itallo desk, the tobacconist's counter and fridges (all loose: the walls go with them)
+  { for (const [p, q] of OFFICE.panes) { const n = Math.max(1, Math.round((q - p)/1.3)), w = (q - p)/n; for (let i = 0; i < n; i++) wall(OFFICE.u, p + i*w + .03, OFFICE.u, p + (i + 1)*w - .03); }
+    const [u0, u1, p, q] = ITALO; wall(u0 + .1, p + .15, u1 - .1, p + .15); wall(u0 + .2, p + .5, u0 + .2, q - .35); wall(u1 - .2, p + .5, u1 - .2, q - .35);
+    wall(1.9, 14.65, 1.9, 16.4); wall(1.8, 16.8, 1.8, 17.45); wall(1.8, 17.6, 1.8, 18.25); }
   for (const u of COLUMNS) geo.addPost(...at(u, -PORCH + .45), .46);
   // waiting room
   const R = ROOM, door = [[R.front, 2.2]], rear = [[R.back, 2.0]];
@@ -99,6 +101,7 @@ function solids(geo) {
   for (const [u, d, r] of shopPosts()) geo.addPost(...at(u, d), r);
   for (let u = PLATFORM.u0 + 1.2; u < PLATFORM.u1; u += 10) geo.addPost(...at(u, PLATFORM.d0 + 6.1), .15);
 }
+const OFFICE_RUN = DEPTH - 1.4;
 const inHall = (u, d) => u > 0 && u < W && d > .02 && d < DEPTH - .02;
 const inRoom = (u, d) => u > ROOM.u0 && u < ROOM.u1 && d > ROOM.d0 && d < ROOM.d1;
 
@@ -192,9 +195,33 @@ export async function add(ctx) {
   // the plaque on the facade of the west wing (glass, outside) and the one beside the breach (marble, inside)
   panel(1.9, 2.05, -15.45, 2.55, WINGS.d - .06, art.plaque(true), { glow: .12, rough: .35 });
   panel(2.2, 2.36, ROOM.plaque, 2.38, ROOM.d1 - .42 - .045, art.plaque(false), { parent: rooms });
-  // the booths of the hall, named on both fronts
-  [['Itallo · biglietti', '#8a1030'], ['Trenitaglia', '#2e6b5a'], ['Tabacchi', '#20304a']].forEach(([t, bg], i) => { const [u0, u1, d0, d1] = BOOTHS[i], map = art.sign(t, { bg, w: 384 });
-    panel(1.9, .44, (u0 + u1) / 2, 2.5, d0 - .12, map, { parent: rooms, glow: .5 }); panel(1.9, .44, (u0 + u1) / 2, 2.5, d1 + .12, map, { parent: rooms, turn: back, glow: .5 }); });
+  // the signs of the entrance hall, the shop signs under the wing's canopy: one picture, one mesh per group
+  const atlas = art.hallAtlas(), signs = (list, parent) => {
+    const pos = [], nor = [], uv = [], idx = [], specs = [];
+    for (const [name, w, h, u, y, d, turn] of list) {
+      const [x0, y0, x1, y1] = atlas.uv[name], n = pos.length / 3, c = Math.cos(turn), s = Math.sin(turn), [ax, az] = at(u, d), [bx, bz] = at(u + s, d - c);
+      for (const [dx, dy, tu, tv] of [[-w/2, -h/2, x0, y0], [w/2, -h/2, x1, y0], [w/2, h/2, x1, y1], [-w/2, h/2, x0, y1]]) { const [x, z] = at(u + dx * c, d + dx * s); pos.push(x, y + dy, z); nor.push(bx - ax, 0, bz - az); uv.push(tu, tv); }
+      idx.push(n, n + 1, n + 2, n, n + 2, n + 3);
+      const flat = Math.abs(c) > .5;
+      specs.push({ at: [ax, az], yaw: ROT, y: [y - h/2 - .01, y + h/2 + .01], half: flat ? [w/2 + .01, .02] : [.02, w/2 + .01], mass: 5, floor: 0 });
+    }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
+    const holder = new THREE.Group(), mesh = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: atlas.texture, roughness: .6, emissive: '#ffffff', emissiveMap: atlas.texture, emissiveIntensity: .45 })); lift(mesh); holder.add(mesh); parent.add(holder); return [holder, specs];
+  };
+  const turnW = Math.PI / 2, turnE = -Math.PI / 2, S = HALL_STAIR, mid = (S.d0 + S.d1) / 2;
+  const hallSigns = signs([
+    ['binari', 2.6, .42, .83, 3.45, mid, turnW], ['directions', 3.3, .92, S.a0 + .06, 1.5, mid, turnW],
+    ['screen', 4.6, 2.3, .66, 5.45, 6.4, turnW], ['banner', 4.2, 1.35, .66, 4.55, 14.6, turnW],
+    ['servizi', 2.2, .9, .66, 3.5, 13.1, turnW], ['lift', 1.3, .3, .78, 2.75, 13.05, turnW], ['estintore', .46, .56, .66, 2.45, 11.34, turnW],
+    ['notice', .62, .42, .66, 1.9, 5.85, turnW], ['rules', .5, .66, .66, 1.3, 5.75, turnW], ['tabacchi', 3.6, .55, .78, 2.95, 16.35, turnW], ['tsign', .7, .7, .66, 3.75, 15, turnW],
+    ['office', OFFICE_RUN, .58, OFFICE.u - .15, 3.03, DEPTH / 2, turnE], ['gate', 2.3, .3, OFFICE.u - .78, 2.775, (OFFICE.entries[0][0] + OFFICE.entries[0][1]) / 2, turnE],
+    ...[[0, -1, 0], [0, 1, Math.PI]].map(([, k, t]) => ['italo', 2.6, .4, (ITALO[0] + ITALO[1]) / 2, 2.54, k < 0 ? ITALO[2] - .03 : ITALO[3] + .03, t]),
+    ['italo', 2.1, .4, ITALO[0] - .03, 2.54, (ITALO[2] + ITALO[3]) / 2, turnE], ['italo', 2.1, .4, ITALO[1] + .03, 2.54, (ITALO[2] + ITALO[3]) / 2, turnW],
+    ['totem', .8, 1.9, TOTEM[0], 1.45, TOTEM[1] - .07, 0], ['totem', .8, 1.9, TOTEM[0], 1.45, TOTEM[1] + .07, Math.PI],
+    ['promo', .88, 1.9, PROMO[0], 1.05, PROMO[1] + .06, Math.PI], ['promo', .88, 1.9, PROMO[0], 1.05, PROMO[1] - .06, 0],
+    ['ovest', 2.7, .36, (AXES[1] + AXES[2]) / 2, 4.62, DEPTH - .82, 0], ['est', 2.7, .36, (AXES[6] + AXES[7]) / 2, 4.62, DEPTH - .82, 0],
+  ], rooms);
+  const wingSigns = signs([...[-30, -26].map(u => ['kika', 1.7, .42, u, 3.3, WINGS.d - .02, 0]), ...[-6, -2].map(u => ['cafe', 1.7, .42, u, 3.3, WINGS.d - .02, 0])], group);
   // the breach is closed by a pane of glass
   const glass = new THREE.MeshStandardMaterial({ color: '#bcd4d8', transparent: true, opacity: .14, roughness: .1, side: THREE.DoubleSide, depthWrite: false });
   { const w = ROOM.breach[1] - ROOM.breach[0] + .8, g = new THREE.PlaneGeometry(w, 4.75); g.translate((ROOM.breach[0] + ROOM.breach[1])/2, 2.37, -(ROOM.d1 - .2)); g.rotateY(ROT); g.translate(front.x, 0, front.y); rooms.add(lift(new THREE.Mesh(g, glass))); }
@@ -202,11 +229,9 @@ export async function add(ctx) {
   panel(3.4, .42, ROOM.front, 4.04, WINGS.d - 3.16, art.sign("SALA D'ATTESA"), { glow: .5 });
   panel(3.2, .42, ROOM.back, 4.4, ROOM.d1 + .06, art.sign("SALA D'ATTESA"), { turn: back, glow: .5 });
   panel(2.6, .34, ROOM.back, 4.4, ROOM.d1 - .47, art.sign('BINARIO 1  →', {}), { parent: rooms, glow: .5 });
-  panel(5.6, .52, .99, 3.15, DEPTH/2, art.sign('BIGLIETTERIA', { w: 640, h: 64, font: 46 }), { turn: Math.PI/2, parent: rooms, glow: .5 });
-  for (const [u, t] of [[BACK_DOORS[0], '←  PIAZZALE OVEST'], [BACK_DOORS[4], 'PIAZZALE EST  →']]) panel(3, .38, u, 4.82, DEPTH - .8, art.sign(t), { parent: rooms, glow: .5 });
-  panel(3, .38, BACK_DOORS[2], 4.82, DEPTH - .8, art.sign('AI BINARI'), { parent: rooms, glow: .5 });
-  const boards = ['ARRIVI', 'ARRIVI', 'PARTENZE', 'PARTENZE'].map((t, i) => art.board(t + (i % 2 ? ' ' : '')));
-  boards.forEach((b, i) => panel(4.5, 1.72, W/2 - 7 + i*4.66, 5.98, DEPTH - .62 - .18, b, { parent: rooms, glow: .9 }));
+  // the departure and arrival boards: one band right across the platform wall
+  const boards = [art.board('ARRIVI'), art.board('PARTENZE ')];
+  for (let i = 0; i < 6; i++) panel(5.3, 1.9, 3.5 + i*5.36, 6.08, DEPTH - .62 - .18, boards[i < 3 ? 0 : 1], { parent: rooms, glow: .9 });
   const digital = art.digital(); panel(3.1, 1.16, W/2, 8.7, -PORCH - .09, digital, { glow: .9, keep: true });      // goes with its housing
   panel(4, .5, 6, 3.9, PLATFORM.d0 + 7.6, art.sign('Bologna Centrale', { font: 56 }), { side: THREE.DoubleSide });
   panel(1.1, 1.1, 14, 3.6, PLATFORM.d0 + 7.6, art.sign('1', { w: 96, h: 96, font: 70 }), { side: THREE.DoubleSide });
@@ -214,7 +239,6 @@ export async function add(ctx) {
     if (pav) panel(5.2, .55, mu, 5.85, R.d0 - .24, art.sign(R.sign, { bg: '#5c1f1a' }), { glow: .5 });
     else { panel(4.8, .5, R.back[0] + 2, 5.75, R.d1 + .22, art.sign(R.sign, { bg: '#5c1f1a' }), { turn: back, glow: .5 }); }
     panel(3.2, .4, pav ? mu : mu - 3, 4.45, R.d1 - .53, art.sign(R.sign, { bg: '#5c1f1a' }), { parent: rooms, glow: .5 }); }
-  panel(3, .42, .7, 3.45, (HALL_STAIR.d0 + HALL_STAIR.d1) / 2, art.sign('Binari · Sottopassaggio  ▼', { bg: '#143c8c' }), { turn: Math.PI / 2, parent: rooms, glow: .5 });
   // the signs of the western rooms and the front pavilions, over their doors
   for (const R of ROOMS) if (R.kind) { const y = baseOf(R), burger = R.kind === 'burger', sign = art.sign(R.sign, { bg: burger ? '#d62300' : '#5c1f1a', fg: burger ? '#fff3da' : undefined, w: 768, h: 64, font: 42 }), mu = (R.u0 + R.u1) / 2;
     const hang = (w, h, u, yy, d, turn) => { const m = panel(w, h, u, yy, d, sign, { parent: west, glow: .6, turn }); lift(m, y); };
@@ -263,6 +287,7 @@ export async function add(ctx) {
     breakable.shopfronts(ctx, shops, SHOPFRONTS); }
   facadeFlags(ctx, group, base);
   breakable.inside(ctx, rooms);
+  for (const [holder, specs] of [hallSigns, wingSigns]) carveProps(ctx, holder, specs);
   breakable.shops(ctx, west, ROOMS.filter(R => R.kind));
   breakable.ovest(ctx, west);
   breakable.est(ctx, east);
@@ -276,14 +301,15 @@ export async function add(ctx) {
     if (R.id === 'edicola') { put(b - .8, (c + e)/2, -1, 0); put(a + 3, (c + e)/2 - 1.1, 0, 1); put(a + 10.2, (c + e)/2 + 1.1, 0, -1); }
     else { put(mu - 1.5, e - .6, 0, -1); put(mu + 1.6, e - 2.5, 0, 1); put(mu - .4, e - 2.5, .4, 1); put(a + 1.65, c + 2.6, 1, 0, true); put(a + 3.15, c + 2.6, -1, 0, true); put(b - 1.65, c + 6.2, -1, 0, true); } }
   for (const [u, d, du, dd] of [[-57, -34.6, 0, -1], [-55.6, -34.4, 0, -1], [-44, -32, 1, .3], [-43.1, -32.3, -1, -.2], [-51, -24, -1, 0], [-36, -31, 1, 0], [-60, -30, -1, 0]]) put(u, d, du, dd);
-  // the entrance hall: travellers under the boards, others in pairs or on the benches (the city's crowd never comes in)
-  for (const [du, d, lu, ld] of [[-7.6, 14.2, 0, 1], [-6.7, 14.6, .2, 1], [-2.4, 13.4, 0, 1], [1.9, 15.1, -.1, 1], [2.9, 14.7, 0, 1], [7.3, 13.8, 0, 1], [-11.5, 5.2, 1, .3], [-10.5, 5.5, -1, -.3], [4.6, 6.1, 0, -1], [11.8, 6.8, -1, .4], [-3.8, 4.3, .5, 1], [13.2, 12.6, -.6, 1]]) put(W/2 + du, d, lu, ld);
-  for (const [du, d, way] of [[-8.65, 10.725, 1], [-7.15, 10.725, 1], [7.9, 8.275, -1], [8.65, 10.725, 1]]) put(W/2 + du, d, 0, way, true);
+  // the entrance hall: travellers under the boards and at the machines, clerks in the ticket office and at the desks
+  for (const [u, d, lu, ld, sit] of [[12, 15.6, 0, 1], [12.8, 15.9, .2, 1], [22.4, 14.8, 0, 1], [21.6, 16.1, -.1, 1], [26.6, 14.2, 0, 1], [9.4, 17, 0, 1], [25.2, 2, 0, -1], [13.3, 2, 0, -1], [8, 5, 1, .3], [9, 5.3, -1, -.3],
+    [24.5, 6, 0, -1], [31.9, 4.6, 1, 0], [32, 10, 1, 0], [32.1, 16.2, 1, 0], [15, 10.2, 0, 1], [23.6, 11.5, 0, -1], [2.7, 15.4, -1, 0], [34.6, 4.8, 1, 0], [34.6, 10, 1, 0]]) put(u, d, lu, ld, sit);
+  for (const d of [2.2, 4.8, 10, 16.3]) put(36.6, d, -1, 0);
+  put(15, 12.2, 0, -1); put(1.35, 15.8, 1, 0);
   const crowd = figures(ctx, folk, base, at, 0);
-  // seats for the walker (lib/sit.js): the two long benches of the hall on each side, the red seats of the waiting room
+  // seats for the walker (lib/sit.js): the red seats of the waiting room
   { const S = sitting(ctx), venue = S.venue({ name: 'Bologna Centrale' }), all = [];
     const put = (u, d, du, dd) => { const [x, z] = at(u, d); all.push({ x, z, h: .48, yaw: facing(du, dd), floor: base, venue, taken: () => folk.some(f => f.sit && Math.hypot(f.u - u, f.d - d) < .5) }); };
-    for (const u of [W/2 - 7.9, W/2 + 7.9]) for (const [d, way] of [[10.725, 1], [8.275, -1]]) for (const k of [-.75, 0, .75]) put(u + k, d, 0, way);
     for (const [u, s] of [[ROOM.u0 + .67, 1], [ROOM.u1 - .67, -1]]) for (let d = ROOM.d0 + .42 + 2; d < ROOM.d1 - .42 - 3.6; d += .68) put(u, d + .29, s, 0);
     S.add((x, z, feet, push) => { for (const q of all) if (Math.abs(x - q.x) < 4 && Math.abs(z - q.z) < 4) push(q); });
   }

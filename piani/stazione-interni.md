@@ -54,6 +54,21 @@ lampade viola. Banchine vere lunghe circa 400 m o più (stazione 642 m, V), nel 
 **Ovunque.** Le scale mobili **non esistono** (tutte scale fisse) e **nessun ascensore è usabile**: la stazione dichiara
 entrambi (V Wikipedia).
 
+## 2 bis. Atrio e facciata dalle foto dell'utente (Street View, luglio/maggio 2016; solo riferimento)
+
+| Foto | Cosa mostra |
+|---|---|
+| 3, 4 (da sud-est verso nord-ovest) | parete ovest, da sud: porta a doghe con sopraluce, scala del sottopasso, ascensore, tabaccheria; schermo blu in alto; desk Italo; fasce rosse e percorso giallo |
+| 5 (verso nord) | tabelloni in un'unica fascia sopra le porte ad arco, «Piazzale Ovest / Est», totem blu, biglietteria a destra |
+| 6 (verso est) | biglietteria vetrata con montanti d'acciaio fino al soffitto, fascia rossa, marmo dietro; porte del piazzale a destra |
+| 8 (verso sud-est) | porte alte con sopraluce ad arco in portali di marmo verde, biglietterie automatiche fra una e l'altra |
+| 9 | scala nel telaio d'acciaio, lampadario, marmo venato, corrimano, cartello giallo; defibrillatore, estintore, ascensore |
+| 10 (piazzale) | rientranza dell'ala ovest: muro liscio sopra la pensilina, lampade sotto, due vetrine Kiko a sinistra e due caffè a destra |
+
+Pianta usata (u, d): porte del piazzale a d 0,6; porte dei binari a d 18,4; scala u 0,6 → −9, d 7,2–10,6; ascensore d 12,1–14;
+tabaccheria d 14,5–18,3; porta a doghe d 2,4–5,2; fronte della biglietteria a u 33,4; desk Italo u 13,6–16,4, d 11–13,2.
+**Supposto:** tutte le misure (ricavate in prospettiva), larghezza della scala, interno della biglietteria, ascensore chiuso.
+
 ## 3. Nomi nel gioco
 
 Farmacia della Stazione → «Farmacia Stazionale» · ForeXchange → «ForeXcambio» · KFC → «KFG» · ODStore → «ODStorie» ·
