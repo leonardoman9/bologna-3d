@@ -2,6 +2,7 @@
 // them, the marble floor seen through with caustics) and the jets from the Nereids' breasts, the dolphins and the masks.
 // The stone and the bronze are drawn by lib/places-maggiore.js; the numbers here follow its basin (water at 1.42 m).
 import * as THREE from 'three';
+import { surf } from '../lib/weather-surface.js';
 
 const CX = -26.9, CZ = -51.7, ROT = .2075, TOP = 1.45, G = 9.81, HITS = 16;
 const C = Math.cos(ROT), S = Math.sin(ROT), world = (u, v) => [CX + u * C - v * S, CZ + u * S + v * C];
@@ -31,7 +32,7 @@ export async function add(ctx) {
   }
   while (hits.length < HITS) hits.push(hits[hits.length % jets.length].clone());
 
-  const shared = { uTime: { value: 0 }, uNight: ctx.uniforms.uNight, uSun: { value: new THREE.Vector3(0, 1, 0) }, uSky: { value: new THREE.Color() }, uHits: { value: hits } };
+  const shared = { uTime: { value: 0 }, uRain: { value: 0 }, uNight: ctx.uniforms.uNight, uSun: { value: new THREE.Vector3(0, 1, 0) }, uSky: { value: new THREE.Color() }, uHits: { value: hits } };
   const drops = new THREE.InstancedBufferGeometry(); drops.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); drops.setIndex([0, 1, 2, 0, 2, 3]);
   drops.setAttribute('iP', new THREE.InstancedBufferAttribute(new Float32Array(P0), 3)); drops.setAttribute('iV', new THREE.InstancedBufferAttribute(new Float32Array(V), 3)); drops.setAttribute('iD', new THREE.InstancedBufferAttribute(new Float32Array(D), 4));
   drops.setAttribute('aGround', new THREE.InstancedBufferAttribute(new Float32Array(D.length / 4).fill(level), 1)); drops.instanceCount = D.length / 4;
@@ -62,7 +63,7 @@ void main(){ float a = smoothstep(1., .2, abs(vU.x)) * smoothstep(1., .35, abs(v
 varying vec3 vW, vEye;
 void main(){ vec3 transformed = position; vW = position;
 #include <project_vertex>
-  vEye = -mvPosition.xyz; }`, fragmentShader: `uniform float uTime, uNight; uniform vec3 uSun, uSky; uniform vec2 uHits[${HITS}]; varying vec3 vW, vEye;
+  vEye = -mvPosition.xyz; }`, fragmentShader: `uniform float uTime, uNight, uRain; uniform vec3 uSun, uSky; uniform vec2 uHits[${HITS}]; varying vec3 vW, vEye;
 float wh(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float wn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(wh(i), wh(i+vec2(1,0)), f.x), mix(wh(i+vec2(0,1)), wh(i+vec2(1,1)), f.x), f.y); }
 void main(){
@@ -71,6 +72,8 @@ void main(){
   vec2 q = p * 5.5; float e = .12, t = uTime * .6;
   float h0 = wn(q + t) + wn(q * 2.3 - t * 1.4) * .5;
   g += vec2(wn(q + vec2(e, 0.) + t) + wn((q + vec2(e, 0.)) * 2.3 - t * 1.4) * .5 - h0, wn(q + vec2(0., e) + t) + wn((q + vec2(0., e)) * 2.3 - t * 1.4) * .5 - h0) * .55;
+  if (uRain > .02) for (int i = 0; i < 3; i++) { vec2 c = p * (3. + float(i)) + float(i) * 17.3, id = floor(c); float k = wh(id), age = fract(uTime * (1.2 + k * .6) + k * 9.);
+    vec2 d = fract(c) - .5; float r = length(d); g += d / (r + .02) * (1. - smoothstep(0., .08, abs(r - age * .45))) * (1. - age) * step(1. - uRain, fract(k * 7.3)) * .6; }
   // the direction to the eye is taken from view space: the water is written in flat coordinates, the camera is raised
   vec3 n = normalize(vec3(-g.x, 1., -g.y)), V = normalize((vec4(vEye, 0.) * viewMatrix).xyz);
   vec3 Rf = reflect(-V, n); float F = .02 + .98 * pow(1. - saturate(dot(n, V)), 5.);
@@ -90,7 +93,7 @@ void main(){
   spray.renderOrder = 8;
   return (dt, now) => {
     const near = Math.hypot(camera.position.x - CX, camera.position.z - CZ) < 190 && camera.position.y < 160; surface.visible = spray.visible = near; if (!near) return;
-    shared.uTime.value = now % 3600; if (ctx.sunDir) shared.uSun.value.copy(ctx.sunDir);
+    shared.uTime.value = now % 3600; shared.uRain.value = surf.b[3]; if (ctx.sunDir) shared.uSun.value.copy(ctx.sunDir);
     if (scene.fog) shared.uSky.value.copy(scene.fog.color);
   };
 }

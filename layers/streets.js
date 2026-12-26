@@ -120,6 +120,9 @@ float crack(vec2 p){ vec2 q=p*.55+vec2(n2(p*1.3)+n2(p*6.)*.25,n2(p*1.3+7.)+n2(p*
     s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', `if (vK > 8.5 && vK < 9.5) {
   float t = wxA.w, px = fwidth(vP.x) + fwidth(vP.y), e = .09; vec2 a = vP * 1.6 + vec2(-.28, .42) * t, b = vP * 4.3 + vec2(.1, .75) * t;
   float h0 = n2(a) + n2(b) * .45; vec2 g = vec2(n2(a + vec2(e, 0.)) + n2(b + vec2(e, 0.)) * .45 - h0, n2(a + vec2(0., e)) + n2(b + vec2(0., e)) * .45 - h0) * (.9 * clamp(1.3 - px * 2.5, .12, 1.));
+  // rain: rings opening where the drops hit
+  if (wxB.w > .02 && px < .09) for (int i = 0; i < 3; i++) { vec2 q = vP * (2.1 + float(i) * .8) + float(i) * 17.3, id = floor(q); float k = h2(id), age = fract(t * (1.2 + k * .6) + k * 9.);
+    vec2 d = fract(q) - .5 - (vec2(h2(id + 3.), h2(id + 9.)) - .5) * .4; float r = length(d), w = (1. - smoothstep(0., .07, abs(r - age * .45))) * (1. - age) * step(1. - wxB.w, fract(k * 7.3) * .999 + .001); g += d / (r + .02) * w * .55; }
   vec3 N = normalize(vec3(-g.x, 1., -g.y)), E = normalize(vViewPosition * mat3(viewMatrix)), R = reflect(-E, N); R.y = abs(R.y);
   float F = .025 + .975 * pow(1. - clamp(dot(N, E), 0., 1.), 4.);
   vec3 sky = mix(wxHor, wxZen, pow(clamp(R.y, 0., 1.), .5)), fronts = wxHor * vec3(.55, .34, .22) * (.55 + .9 * n2(vec2(atan(R.z, R.x) * 9., 1.)));
