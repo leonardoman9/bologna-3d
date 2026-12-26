@@ -2,7 +2,7 @@
 // blocks of the map, with the entrance hall, the memorial waiting room and platform 1. Plan in lib/station-plan.js.
 import { sitting } from '../lib/sit.js';
 import * as THREE from 'three';
-import { Kit, Ground, placeMaterial, groundMaterial, col } from '../lib/places-kit.js';
+import { Kit, Ground, placeMaterial, groundMaterial, col, GLASS } from '../lib/places-kit.js';
 import { at, local, ROT, WIDTH as W, DEPTH, AXES, COLUMNS, PORCH, HALL, BACK_DOORS, WINGS, PAVILIONS, PAV, ROOM, PLATFORM, REPLACED, ROOMS, unbuild, HALL_STAIR, HOUSES, PALACE, rebuilt, OVEST, GALLERY, OVEST_EXT } from '../lib/station-plan.js';
 import { face as frame, central, wings, pavilions, house, court, palaceRoof, shelter } from '../lib/station-model.js';
 import { hall, waitingRoom, shops, shopPosts } from '../lib/station-inside.js';
@@ -14,6 +14,7 @@ import { ovestOutside, ovestInside, gallery } from '../lib/station-ovest.js';
 import { OVEST_STAIR } from '../lib/binari-plan.js';
 import { EST, TOWER, STEPS, estLevel, estOutside, estInside, waterTower } from '../lib/station-est.js';
 import * as art from '../lib/station-art.js';
+import * as breakable from '../lib/station-breakables.js';
 
 // ---- the map's own buildings on this ground: kept for the maps (outline) but sunk out of sight and not solid
 function replace(ctx) {
@@ -81,10 +82,12 @@ function solids(geo) {
     // no solid box over the hall: whatever stands in geo.solid stops the walker as a wall would, and shut all five doors
   }
   // the stall and the planters of the forecourt
-  block(-76, -72.6, -28.2, -25.6); for (const u of [-93, -83]) block(u, u + 3.2, -26.2, -25.3);
+  // (loose things, lib/station-breakables.js: their walls go when they do, so no solid box under them)
+  const fence = (u0, u1, d0, d1) => { wall(u0, d0, u1, d0); wall(u1, d0, u1, d1); wall(u1, d1, u0, d1); wall(u0, d1, u0, d0); };
+  fence(-76, -72.6, -28.2, -25.6); for (const u of [-93, -83]) fence(u, u + 3.2, -26.2, -25.3);
   // Piazzale Est: the entrance building with its doorways, the ticket counter, the water tower
   { const E = EST; run(E.d0, E.u0, E.u1, [E.front]); run(E.d1, E.u0, E.u1, E.back);
-    wall(E.u0, E.d0, E.u0, E.d1); wall(E.u1, E.d0, E.u1, E.d1); block(E.u0 + 2.3, E.u0 + 3.35, E.d0 + 3.4, E.d0 + 12.6);
+    wall(E.u0, E.d0, E.u0, E.d1); wall(E.u1, E.d0, E.u1, E.d1); fence(E.u0 + 2.3, E.u0 + 3.35, E.d0 + 3.4, E.d0 + 12.6);
     const ring = Array.from({ length: 14 }, (_, i) => { const a = i / 14 * Math.PI * 2; return at(TOWER.u + Math.cos(a) * TOWER.r, TOWER.d + Math.sin(a) * TOWER.r); }); ring.forEach((p, i) => geo.addWall(p, ring[(i + 1) % 14]));
     for (const u of [STEPS.u0 + .12, STEPS.u1 - .12]) wall(u, STEPS.d0, u, STEPS.d1); }
   // the railing round the stair down to the western underpass: open only at its head, towards the doors
@@ -123,6 +126,7 @@ export async function add(ctx) {
   const outside = placeMaterial(uniforms), inside = placeMaterial(uniforms), compile = inside.onBeforeCompile;
   inside.onBeforeCompile = s => { compile(s); s.fragmentShader = s.fragmentShader.replace('gGlow * uNight;', 'gGlow * uNight + diffuseColor.rgb * (.20 + .30 * uNight);'); };      // the rooms have their lamps on day and night
   inside.customProgramCacheKey = () => 'station-inside';
+  outside.userData.kitGlass = inside.userData.kitGlass = GLASS;      // a fist cracks their windows (lib/panes.js)
   const group = new THREE.Group(), rooms = new THREE.Group(); scene.add(group, rooms); group.name = rooms.name = 'stazione';
   const make = async (parts, material, parent, { fixed = true, shadow = true, y = base } = {}) => {
     const K = new Kit(false); K.at(...at(W/2, DEPTH/2));
@@ -135,7 +139,8 @@ export async function add(ctx) {
   await make([K => shelter(K, PLATFORM)], outside, group, { fixed: false });
   await make([hall, waitingRoom, K => shops(K, ROOMS.filter(R => !R.kind))], inside, rooms, { shadow: false });
   const west = new THREE.Group(); scene.add(west); west.name = 'stazione';
-  { const E = EST, y = estLevel(H, at), east = new THREE.Group(); scene.add(east); east.name = 'stazione'; estY = y;
+  let east;
+  { const E = EST, y = estLevel(H, at); east = new THREE.Group(); scene.add(east); east.name = 'stazione'; estY = y;
     await make([K => estOutside(K, y - H(...at(274, STEPS.d1)))], outside, east, { y }); await make([estInside], inside, east, { shadow: false, y }); await make([waterTower], outside, east, { y: level(TOWER.u - 4, TOWER.u + 4, TOWER.d - 4, TOWER.d + 4) }); }
   await make([ovestOutside], outside, west); await make([ovestInside], inside, west, { shadow: false });
   await make([gallery], outside, west, { fixed: false });
@@ -154,10 +159,12 @@ export async function add(ctx) {
   const triangles = [group, rooms].map(g => g.children.reduce((n, m) => n + m.geometry.index.count/3, 0));
   // ---- painted pieces, in the frame of the facade: x = u, y, z = -d
   const front = new THREE.Vector2(...at(0, 0));
-  const panel = (w, h, u, y, d, map, { turn = 0, parent = group, glow = .25, rough = .8, side = THREE.FrontSide, opacity = 1 } = {}) => {
+  // (`keep`: a place of memory, or carried by something else; every other panel can be knocked off)
+  const painted = [];
+  const panel = (w, h, u, y, d, map, { turn = 0, parent = group, glow = .25, rough = .8, side = THREE.FrontSide, opacity = 1, keep = false } = {}) => {
     const material = new THREE.MeshStandardMaterial({ map, roughness: rough, metalness: 0, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: glow, side, transparent: opacity < 1, opacity });
     const g = new THREE.PlaneGeometry(w, h); if (turn) g.rotateY(turn); g.translate(u, y, -d); g.rotateY(ROT); g.translate(front.x, 0, front.y);
-    const mesh = new THREE.Mesh(g, material); lift(mesh); parent.add(mesh); return mesh;
+    const mesh = new THREE.Mesh(g, material); lift(mesh); parent.add(mesh); if (!keep) painted.push(mesh); return mesh;
   };
   const back = Math.PI;
   // Piazzale Est: the white board over the door, and inside the names and the trains
@@ -180,21 +187,21 @@ export async function add(ctx) {
     for (const u of [-56.5, -48.9, -41.3]) panel(2.8, .4, u, 3.6, OVEST.d0 + .62, art.sign(u < -50 ? 'Itallo · biglietti' : 'VYTTA', { bg: u < -50 ? '#8a1030' : '#15120f', fg: '#f3e6c4' }), { turn: back, parent: west, glow: .5 });
     for (const s of [-1, 1]) panel(3.6, .55, GALLERY.u0 + 1.5 + s * .03, 3.9, -26.6, art.sign('Piazzale ovest', { bg: '#143c8c' }), { turn: s * Math.PI / 2, parent: west, glow: .4 }); }
   // the plaque on the facade of the west wing (glass, outside) and the one beside the breach (marble, inside)
-  panel(1.9, 2.05, -15.45, 2.55, WINGS.d - .06, art.plaque(true), { glow: .12, rough: .35 });
-  panel(2.2, 2.36, ROOM.plaque, 2.38, ROOM.d1 - .42 - .045, art.plaque(false), { parent: rooms });
+  panel(1.9, 2.05, -15.45, 2.55, WINGS.d - .06, art.plaque(true), { glow: .12, rough: .35, keep: true });
+  panel(2.2, 2.36, ROOM.plaque, 2.38, ROOM.d1 - .42 - .045, art.plaque(false), { parent: rooms, keep: true });
   // the breach is closed by a pane of glass
   const glass = new THREE.MeshStandardMaterial({ color: '#bcd4d8', transparent: true, opacity: .14, roughness: .1, side: THREE.DoubleSide, depthWrite: false });
   { const w = ROOM.breach[1] - ROOM.breach[0] + .8, g = new THREE.PlaneGeometry(w, 4.75); g.translate((ROOM.breach[0] + ROOM.breach[1])/2, 2.37, -(ROOM.d1 - .2)); g.rotateY(ROT); g.translate(front.x, 0, front.y); rooms.add(lift(new THREE.Mesh(g, glass))); }
   // signs
-  panel(3.4, .42, ROOM.front, 4.04, WINGS.d - 3.16, art.sign("SALA D'ATTESA"), { glow: .5 });
-  panel(3.2, .42, ROOM.back, 4.4, ROOM.d1 + .06, art.sign("SALA D'ATTESA"), { turn: back, glow: .5 });
-  panel(2.6, .34, ROOM.back, 4.4, ROOM.d1 - .47, art.sign('BINARIO 1  →', {}), { parent: rooms, glow: .5 });
+  panel(3.4, .42, ROOM.front, 4.04, WINGS.d - 3.16, art.sign("SALA D'ATTESA"), { glow: .5, keep: true });
+  panel(3.2, .42, ROOM.back, 4.4, ROOM.d1 + .06, art.sign("SALA D'ATTESA"), { turn: back, glow: .5, keep: true });
+  panel(2.6, .34, ROOM.back, 4.4, ROOM.d1 - .47, art.sign('BINARIO 1  →', {}), { parent: rooms, glow: .5, keep: true });
   panel(5.6, .52, .99, 3.15, DEPTH/2, art.sign('BIGLIETTERIA', { w: 640, h: 64, font: 46 }), { turn: Math.PI/2, parent: rooms, glow: .5 });
   for (const [u, t] of [[BACK_DOORS[0], '←  PIAZZALE OVEST'], [BACK_DOORS[4], 'PIAZZALE EST  →']]) panel(3, .38, u, 4.82, DEPTH - .8, art.sign(t), { parent: rooms, glow: .5 });
   panel(3, .38, BACK_DOORS[2], 4.82, DEPTH - .8, art.sign('AI BINARI'), { parent: rooms, glow: .5 });
   const boards = ['ARRIVI', 'ARRIVI', 'PARTENZE', 'PARTENZE'].map((t, i) => art.board(t + (i % 2 ? ' ' : '')));
   boards.forEach((b, i) => panel(4.5, 1.72, W/2 - 7 + i*4.66, 5.98, DEPTH - .62 - .18, b, { parent: rooms, glow: .9 }));
-  const digital = art.digital(); panel(3.1, 1.16, W/2, 8.7, -PORCH - .09, digital, { glow: .9 });
+  const digital = art.digital(); panel(3.1, 1.16, W/2, 8.7, -PORCH - .09, digital, { glow: .9, keep: true });      // goes with its housing
   panel(4, .5, 6, 3.9, PLATFORM.d0 + 7.6, art.sign('Bologna Centrale', { font: 56 }), { side: THREE.DoubleSide });
   panel(1.1, 1.1, 14, 3.6, PLATFORM.d0 + 7.6, art.sign('1', { w: 96, h: 96, font: 70 }), { side: THREE.DoubleSide });
   for (const R of ROOMS.filter(R => !R.kind)) { const mu = (R.u0 + R.u1) / 2, pav = R.d1 < 0;
@@ -224,6 +231,7 @@ export async function add(ctx) {
   for (const u of [-.12, W + .12]) { const g = new THREE.CircleGeometry(.6, 32); g.translate(u, 14, .735); g.rotateY(ROT); g.translate(front.x, 0, front.y); group.add(lift(new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: face, emissive: '#ffffff', emissiveMap: face, emissiveIntensity: .28, roughness: .5 })))); }
   const stopped = [hand(.36, .06, -.12), hand(.55, .04, -.12)], live = [hand(.36, .06, W + .12), hand(.55, .04, W + .12)];
   turn(stopped, 10*60 + 25);
+  const hands = { stop: false };
   // ---- the pavements: platform 1 with its yellow line, and the paving before the doors
   const G = new Ground();
   for (let u = PLATFORM.u0; u < PLATFORM.u1; u += 10) {
@@ -233,6 +241,13 @@ export async function add(ctx) {
   for (let u = GALLERY.u0; u < GALLERY.u1 - .1; u += 6.08) G.poly([[at(u, GALLERY.d0), at(u + 6.08, GALLERY.d0), at(u + 6.08, GALLERY.d1), at(u, GALLERY.d1)]], 1, '#aaa49a');
   for (let u = 0; u < W - 1; u += 6.4) G.poly([[at(u, -PORCH - .9), at(Math.min(W, u + 6.4), -PORCH - .9), at(Math.min(W, u + 6.4), 0), at(u, 0)]], 1, '#b7aa98');
   const paving = new THREE.Mesh(G.geometry(), groundMaterial(uniforms)); paving.renderOrder = -6.4; paving.receiveShadow = true; scene.add(paving); ctx.terrain?.adopt(paving);
+  // ---- everything that hangs or stands on the masonry comes off it; the rooms built apart at their own levels too
+  breakable.panels(ctx, painted);
+  breakable.facade(ctx, group, { base, H, hands, roof: PLATFORM.roof });
+  breakable.inside(ctx, rooms);
+  breakable.shops(ctx, west, ROOMS.filter(R => R.kind));
+  breakable.ovest(ctx, west);
+  breakable.est(ctx, east);
   ctx.shadowsDirty = true;
   // ---- per frame: only the clock, a repaint when the minute changes, and the rooms switched off when far away
   const [cx, cz] = at(W/2, DEPTH/2); let minute = -1, lit = false;
@@ -260,7 +275,7 @@ export async function add(ctx) {
     rooms.visible = dist < 160; furniture(.016);
     crowd.update(c.x, c.z, .03, dist < 120);
     const m = Math.floor((((ctx.time % 24) + 24) % 24)*60);
-    if (m !== minute && dist < 250) { minute = m; turn(live, m); digital.paint(m); for (const b of boards) b.paint(m); for (const b of O_boards) b.paint(m); }
+    if (m !== minute && dist < 250) { minute = m; if (!hands.stop) turn(live, m); digital.paint(m); for (const b of boards) b.paint(m); for (const b of O_boards) b.paint(m); }
     if (!lit && ctx.lights) { lit = true;
       for (const u of [AXES[1], AXES[3], AXES[5], AXES[7]]) { const [x, z] = at(u, -2.6); ctx.lights.add({ x, y: 6.2, z, color: '#ffd29a', intensity: 1.1, radius: 11, night: true }); }
       for (const [u, d] of [[W/2 - 9, 9], [W/2 + 9, 9], [-40, -27], [-55, -27], [263, -13], [279, -13], [(ROOM.u0 + ROOM.u1)/2, 12], ...ROOMS.map(R => [(R.u0 + R.u1)/2, (R.d0 + R.d1)/2])]) { const [x, z] = at(u, d); ctx.lights.add({ x, y: 4.8, z, color: '#ffe3bc', intensity: .8, radius: 10, night: true }); }

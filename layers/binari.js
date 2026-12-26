@@ -16,6 +16,7 @@ import { stationCrowd } from '../lib/station-crowd.js';
 import { taxiRank } from '../lib/taxi-rank.js';
 import { portalDepthReset } from '../lib/interior.js';
 import { binariProps } from '../lib/indoor-places.js';
+import { carveProps, indoorProps } from '../lib/indoor.js';
 import * as P from '../lib/binari-plan.js';
 import { drive } from '../lib/binari-drive.js';
 import { boxes } from '../lib/driving.js';
@@ -60,17 +61,21 @@ export async function add(ctx) {
   const fixed = mesh => { const g = mesh.geometry; g.setAttribute('aGround', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count).fill(4096 + base), 1)); mesh.frustumCulled = false; return mesh; };
   const basic = o => new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, ...o });
   const signMat = basic({ map: signs.tex, toneMapped: false }), made = new Map();
-  const inMat = (key, map) => { if (key === 'signs') return signMat; let m = made.get(key); if (!m) made.set(key, m = bakedRoom(basic({ map, side: THREE.DoubleSide }), 1.2, .38, 1.15)); return m; };
+  const inMat = (key, map) => { if (key === 'signs') return signMat; let m = made.get(key); if (!m) { made.set(key, m = bakedRoom(basic({ map, side: THREE.DoubleSide }), 1.2, .38, 1.15)); if (key === 'glass') m.userData.decal = true; } return m; };
+  // what can be knocked off, level by level; carved once everything is drawn
+  const loose = new Map(), more = (g, list) => (loose.get(g) || loose.set(g, []).get(g)).push(...list);
   for (const [name, maker] of [['under', underpasses], ['kiss', kissAndRide], ['hall', hall], ['av', altaVelocita]]) {
     const g = frame(scene, 'binari-' + name); zones[name] = g;
     const made = maker(T, signs); if (name === 'kiss') cars.meshes(made);
+    more(g, made.loose);
     for (const m of made.meshes(inMat)) { fixed(m); m.renderOrder = 814; m.layers.enable(UNDER); g.add(m); }
     g.visible = false; await pause();
   }
   // ---- the platforms
   const up = frame(scene, 'binari-platforms'), lamps = new Map(), glow = new THREE.Color();
   const [B, L] = build(T, signs); cars.surface(B, signs);
-  const lambert = (key, map) => { if (key === 'signs') return signMat; return new THREE.MeshLambertMaterial({ map, vertexColors: true, side: THREE.DoubleSide, ...(key === 'glass' ? { transparent: true, opacity: .4, depthWrite: false } : {}) }); };
+  more(up, B.loose); more(up, L.loose);
+  const lambert = (key, map) => { if (key === 'signs') return signMat; return new THREE.MeshLambertMaterial({ userData: key === 'glass' ? { decal: true } : {}, map, vertexColors: true, side: THREE.DoubleSide, ...(key === 'glass' ? { transparent: true, opacity: .4, depthWrite: false } : {}) }); };
   for (const m of B.meshes(lambert)) { m.receiveShadow = true; up.add(m); }
   for (const m of L.meshes((key, map) => { const mat = basic({ map, fog: true }); lamps.set(key, mat); return mat; })) up.add(m);
 
@@ -82,7 +87,9 @@ export async function add(ctx) {
     for (const [u, y, d, along, w, hang] of list) { const h = w / 2, o = { uv: [0, 0, 1, 1], glow: true };
       if (along === 'u') { S.quad('b', [u - w / 2, y, d - .08], [u + w / 2, y, d - .08], [u + w / 2, y + h, d - .08], [u - w / 2, y + h, d - .08], '#fff', o); S.quad('b', [u + w / 2, y, d + .08], [u - w / 2, y, d + .08], [u - w / 2, y + h, d + .08], [u + w / 2, y + h, d + .08], '#fff', o); }
       else { S.quad('b', [u - .08, y, d + w / 2], [u - .08, y, d - w / 2], [u - .08, y + h, d - w / 2], [u - .08, y + h, d + w / 2], '#fff', o); S.quad('b', [u + .08, y, d - w / 2], [u + .08, y, d + w / 2], [u + .08, y + h, d + w / 2], [u + .08, y + h, d - w / 2], '#fff', o); }
-      S.rod('rod', [u, y + h, d], [u, hang ?? y + h + .45, d], .05, '#44484d'); }
+      S.rod('rod', [u, y + h, d], [u, hang ?? y + h + .45, d], .05, '#44484d');
+      const a = along === 'u' ? h + .02 : .12, b = along === 'u' ? .12 : h + .02; S.prop(u - a, u + a, y - .01, (hang ?? y + h + .45) + .01, d - b, d + b, { mass: 25, floor: under ? parent === zones.under ? U : parent === zones.hall ? H_ : A : platformY(u, d) }); }
+    more(parent, S.loose);
     for (const m of S.meshes(key => key === 'b' ? basic({ map: texture, toneMapped: false }) : basic({}))) { if (under) { fixed(m); m.renderOrder = 814; m.layers.enable(UNDER); } parent.add(m); }
   };
   boards(BOARDS.map(b => [b.u, 2.9, b.p.c, 'd', 2.4]), board, up, false);
@@ -107,7 +114,12 @@ export async function add(ctx) {
   ctx.shadowsDirty = true;
   // the benches are loose (lib/indoor.js): they no longer stop the walker as fixed blocks
   for (const [u, d] of [...P.HALL_BENCHES, ...P.AV_BENCHES]) { const i = P.BLOCKS.findIndex(b => Math.abs((b[0] + b[1]) / 2 - u) < .01 && Math.abs((b[2] + b[3]) / 2 - d) < .01); if (i >= 0) P.BLOCKS.splice(i, 1); }
-  binariProps(ctx, zones, up, P, BENCHES, (x, z, f) => canStand(...local(x, z), f - base, .3));
+  const room = (x, z, f) => canStand(...local(x, z), f - base, .3);
+  binariProps(ctx, zones, up, P, BENCHES, room);
+  // (below the street the map's walls are not there: what stands on a floor there stays where one can stand)
+  for (const [g, list] of loose) carveProps(ctx, g, g === up ? list : list.map(s => s.solid || s.y[0] - s.floor > .3 ? { ...s, walls: false } : { ...s, walls: false, room }));
+  // a seat knocked over is no longer offered
+  const gone = (x, z, floor) => indoorProps(ctx).props.some(p => p.moved && Math.abs(p.x - x) < 1.4 && Math.abs(p.z - z) < 1.4 && Math.abs(p.floor - floor) < 1);
 
   // ---- people waiting down below
   const F = [];
@@ -128,7 +140,7 @@ export async function add(ctx) {
     for (const b of BENCHES) { bench(b.u, b.d, b.y, 1); bench(b.u, b.d - .6, b.y, -1); }
     for (const [u, d] of P.HALL_BENCHES) { bench(u, d, P.LEVEL.hall, 1); bench(u, d - .6, P.LEVEL.hall, -1); }
     for (const [u, d, f] of P.AV_BENCHES) bench(u, d, P.LEVEL.av, f);
-    S.add((x, z, feet, push) => { for (const q of all) if (Math.abs(x - q.x) < 3 && Math.abs(z - q.z) < 3) push(q); });
+    S.add((x, z, feet, push) => { for (const q of all) if (Math.abs(x - q.x) < 3 && Math.abs(z - q.z) < 3 && !gone(q.x, q.z, q.floor)) push(q); });
   }
   scene.traverse(o => { if (o.isLight) o.layers.enable(UNDER); });
 
