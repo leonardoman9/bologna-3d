@@ -42,6 +42,7 @@
     "Meno scatti: le nuvole si ricalcolano un pezzo alla volta invece che tutte insieme",
     "Di notte la mappa delle luci ricopia solo le zone sotto le luci in movimento",
     "Meno memoria sprecata a ogni frame nei pavimenti dei treni, nel traffico e nei pedoni",
-    "Le ombre vicine non fanno più una seconda lettura inutile su ogni pixel"
+    "Le ombre vicine non fanno più una seconda lettura inutile su ogni pixel",
+    "Gli oggetti vicini si disegnano per primi: meno pixel colorati a vuoto, fino a circa 3 ms in meno a frame"
   ]
 }

@@ -30,6 +30,9 @@ async function start() {
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.toneMapping = THREE.NeutralToneMapping;
+  // Near things first, so that what they hide is never shaded (three's own order goes by material: most of a street was
+  // painted two or three times over). Same picture; renderOrder still comes first for whatever has to be drawn in turn.
+  renderer.setOpaqueSort((a, b) => a.groupOrder - b.groupOrder || a.renderOrder - b.renderOrder || a.z - b.z || a.id - b.id);
 
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(62, 1, 0.2, 20000);
