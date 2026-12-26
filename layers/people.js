@@ -556,14 +556,14 @@ export async function add(ctx) {
     const Q = ctx.quality, n0 = Q > 1 ? 11 : Q ? 6 : 0, n1 = Q > 1 ? 34 : Q ? 22 : 12, sun = Q > 1 && (ctx.lightDir?.y ?? 1) > .03; let near = 0, mid = 0; drawn = 0;
     for (let i = act.length - 1; i >= 0; i--) {
       const p = act[i], r = p.row; if (p.fade !== p.fadeTo) p.fade = p.fadeTo > p.fade ? Math.min(p.fadeTo, p.fade + dt * p.fadeV) : Math.max(p.fadeTo, p.fade - dt * p.fadeV); if (p.fade <= 0 && p.fadeTo === 0 && !p.hidden) { drop(p); continue; } if (p.fade <= 0) continue;
-      const dx = p.x - cam.x, dy = .9 + p.y - cam.y, dz = p.z - cam.z, d = Math.sqrt(dx*dx + dy*dy + dz*dz), see = d < 3 || (dx*camF.x + dy*camF.y + dz*camF.z) / d > cosD - 1.4 / d; const settle = d > 45 && ((frame + p.id) & 3) !== 0;
+      const dx = p.x - cam.x, dy = .9 + p.y - cam.y, dz = p.z - cam.z, d = Math.sqrt(dx*dx + dy*dy + dz*dz), see = d < 3 || (dx*camF.x + dy*camF.y + dz*camF.z) / d > cosD - 1.4 / d; const rare = d > 45 || !see && d > 6, settle = rare && ((frame + p.id) & 3) !== 0;      // far off or out of view: posed one frame in four
       if (!p.rag && !p.up && !p.still && (r[56] || r[57])) { for (const j of [56, 57]) r[j] = Math.abs(r[j]) < .02 ? 0 : r[j] * .8; }
       if (!settle && !p.rag && !p.up && !p.still && !p.posed && !p.react) { tgt.set(p.poseMix && p.state === 'sit' ? mixSit(p) : p.base); if (p.brolly) { tgt[K.aRp] = .5; tgt[K.aRo] = .04; tgt[K.aRt] = .3; tgt[K.aRe] = 1.9; tgt[K.swR] = 0; } if (d < 45 || p.gest === 3) gesture(tgt, p.gest, now, p.seed, 1); if (p.lookT > 0 && p.look) { p.lookT -= dt * (d > 45 ? 4 : 1); const a = wrap(yawTo(p.look[0] - p.x, p.look[1] - p.z) - p.yaw); tgt[K.turn] = clamp(a, -1.15, 1.15); tgt[K.twist] += clamp(a, -1.6, 1.6) * .22; tgt[K.nod] *= .3; } if (p.jolt > 0) { p.jolt -= dt; tgt.set(POSE.startle); }
         if (p.flinch > 0) { p.flinch -= dt; const f = Math.max(0, p.flinch / .45), k = f > .75 ? (1 - f) * 4 : f / .75, side = p.flinchSide;
           if (p.flinchY > 1.35) { tgt[K.nod] -= .8 * k; tgt[K.pitch] -= .3 * k; tgt[K.twist] += .55 * side * k; }      // the head snaps back
           else { tgt[K.pitch] += .6 * k; tgt[K.nod] += .35 * k; tgt[K.twist] += .3 * side * k; tgt[K.aRp] += .5 * k; tgt[K.aLp] += .5 * k; tgt[K.aRe] += .9 * k; tgt[K.aLe] += .9 * k; }      // doubled over, arms to the body
           if (f > .5) { const x = p.x + p.kx * dt * 1.5, z = p.z + p.kz * dt * 1.5; if (!geo.free || geo.free(x, z, .22)) { p.x = x; p.z = z; } } }
-        if (p.roll) tgt[K.side] = 0; const k = Math.min(1, dt * p.blend * (d > 45 ? 4 : 1)), q = p.pose; for (let j = 0; j < 30; j++) q[j] += (tgt[j] - q[j]) * k; if (p.roll) q[K.side] = p.roll; else if (q[K.side] > 3) q[K.side] = 0; }
+        if (p.roll) tgt[K.side] = 0; const k = Math.min(1, dt * p.blend * (rare ? 4 : 1)), q = p.pose; for (let j = 0; j < 30; j++) q[j] += (tgt[j] - q[j]) * k; if (p.roll) q[K.side] = p.roll; else if (q[K.side] > 3) q[K.side] = 0; }
       if (p.prop === 'dog' && d < 90) props.release(p, dt);
       if (p.prop === 'dog' && d < 90) { p.dogDistance = d; p.dogVisible = see; dogOwners.push(p); }
       if (!see || d > FAR + 25) continue; drawn++;
