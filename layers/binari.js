@@ -47,10 +47,10 @@ export async function add(ctx) {
   { const previous = ctx.sift, ours = ring => { let x = 0, z = 0; for (const p of ring) { x += p[0]; z += p[1]; } const [u, d] = local(x / ring.length, z / ring.length); return u > -440 && u < 470 && d > -36 && d < 106 && (d > 27.5 || d < 12 || u < -100 || u > 240); };
     ctx.sift = (name, data) => { if (previous) data = previous(name, data); if (name.startsWith('t/')) for (const v of Object.values(data)) v.b = v.b.map(b => { const xs = b.p[0].map(q => q[0]), zs = b.p[0].map(q => q[1]);
         return av((Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...zs) + Math.max(...zs)) / 2) ? { ...b, k: 'roof', h: -1.5, gf: undefined, mer: undefined, pal: undefined } : b.k === 'roof' && ours(b.p[0]) ? { ...b, h: -1.5 } : b; });
-      else if (name === 'lamps') {                              // no street lamp stands on a platform: those are put away, far under the west wing
-        const l = data.lamps, away = at(-6, 12);
-        for (let j = 0; j < l.length; j += 7) { const [u, d] = local(l[j + 1] / 10, l[j + 2] / 10);
-          if (onStation(u, d) || P.driveAt(u, d, 1.5)?.s[5]) { l[j + 1] = Math.round(away[0] * 10); l[j + 2] = Math.round(away[1] * 10); l[j + 4] = -600; } } }
+      else if (name === 'lamps') {                              // no street lamp stands on a platform or in a ramp
+        const l = data.lamps, keep = [];
+        for (let j = 0; j < l.length; j += 7) { const [u, d] = local(l[j + 1] / 10, l[j + 2] / 10); if (!onStation(u, d) && !P.driveAt(u, d, 1.5)?.s[5]) keep.push(...l.slice(j, j + 7)); }
+        data = { ...data, lamps: keep }; }
       return data; }; }
   // platforms, the glazed entrance: nothing of the street belongs there
   function onStation(u, d) { const E = P.ENTRANCE; return PLATFORMS.some(p => u > p.u0 - 3 && u < p.u1 + 3 && Math.abs(d - p.c) < p.w / 2 + 1.5) || (u > -240 && u < 205 && d > 18.5 && d < 30) || (u > FENCE && u < E.u1 && d > E.d0 && d < E.d1 + 2); }
