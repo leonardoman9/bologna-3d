@@ -129,7 +129,7 @@ L'obiettivo è 45–60 fps e **non è ancora raggiunto**: in Piazza Maggiore un 
 **Texture e memoria**
 - Quasi tutta la memoria delle texture (circa 750 MB al massimo) viene da **canvas disegnati dal gioco**, non da file.
 - Dimensione pari a ciò che si vede: 512 di norma, 2048 solo se serve davvero da vicino. Scritte e insegne piccole in un atlante comune.
-- Per un locale nuovo, disegnare le texture quando il giocatore si avvicina, non all'avvio, e prevedere di liberarle.
+- Le texture non usate per una ventina di secondi vengono tolte dalla scheda grafica (`lib/tex-release.js`) e ricaricate da sole: **non svuotare né rimpicciolire il canvas dopo il caricamento**. Per un locale nuovo, meglio disegnarle quando il giocatore si avvicina, non all'avvio.
 
 **CPU**
 - Nessuna allocazione per frame: niente `const [a, b] = f()` o funzioni interne che catturano numeri che cambiano, nei cicli caldi.

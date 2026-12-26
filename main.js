@@ -6,6 +6,7 @@ import { loadTerrain } from './lib/terrain.js';
 import { Movers, Bus } from './lib/shared.js';
 import { cacheUniforms } from './lib/gl-cache.js';
 import { farCull } from './lib/far-cull.js';
+import { texRelease } from './lib/tex-release.js';
 
 const $ = id => document.getElementById(id);
 const progress = (f, msg) => { $('bar').style.width = `${f * 100}%`; $('loadmsg').textContent = msg; };
@@ -83,7 +84,7 @@ async function start() {
     catch (e) { if (!optional) throw e; console.warn(`layer ${name} skipped:`, e.message); }
   }
   progress(1, 'Ready');
-  const cull = guard('far-cull', farCull(ctx));
+  const cull = guard('far-cull', farCull(ctx)), release = guard('tex-release', texRelease(ctx));
 
   let last = performance.now();
   renderer.setAnimationLoop(now => {
@@ -93,7 +94,7 @@ async function start() {
     if (!ctx.frozen && !ctx.paused) for (const u of updates) u(dt, now / 1000); else if (ctx.paused) sky?.(0, now / 1000);
     if (ctx.mode === 'fly') { for (const o of live) if (o.visible) { o.visible = false; hidden.add(o); } }
     // Layers think in flat coordinates; only while drawing are the camera and the sun raised to the real ground
-    cull();
+    cull(); release(dt);
     const drawing = ctx.prof ? performance.now() : 0;
     ctx.terrain?.before(ctx);
     try { ctx.render ? ctx.render() : ctx.drawScene ? ctx.drawScene() : renderer.render(scene, camera); }
