@@ -19,7 +19,7 @@ let seed = 3; const R = () => (seed = (seed*16807) % 2147483647)/2147483647;
 
 export async function add(ctx) {
   const { geo, scene } = ctx; if (!geo.height) return;
-  const M = materials(ctx.uniforms), root = new THREE.Group(), loose = new THREE.Group(); root.name = 'Porta Europa'; scene.add(root, loose);
+  const M = materials(ctx.uniforms), root = new THREE.Group(), loose = new THREE.Group(); root.name = loose.name = 'Porta Europa'; scene.add(root, loose);
   const B = new Build(M), wait = () => new Promise(r => setTimeout(r, 0));
 
   // ================= who is up and who is under

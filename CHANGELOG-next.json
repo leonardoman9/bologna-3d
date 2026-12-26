@@ -2,6 +2,7 @@
   "features": [],
   "fixes": [
     "La radio delle auto si sente arrivare dall’auto (da destra o da sinistra) e si perde prima allontanandosi",
-    "Le auto vicine tra loro hanno stazioni radio diverse"
+    "Le auto vicine tra loro hanno stazioni radio diverse",
+    "Meno rallentamenti in via delle Moline e in centro: non si disegna più ciò che è troppo lontano per vedersi"
   ]
 }

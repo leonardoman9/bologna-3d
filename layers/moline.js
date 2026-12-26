@@ -4,7 +4,8 @@
 import * as THREE from 'three';
 import { sheet } from '../lib/luoghi-kit.js';
 import { builder, counterPanel } from '../lib/verdi-kit.js';
-import { registerProp } from '../lib/indoor.js';
+import { carveProps } from '../lib/indoor.js';
+import { merge } from '../lib/merge.js';
 import { wall } from '../lib/graffiti-styles.js';
 import { face, taken, PLACES } from '../lib/moline-plan.js';
 import { T } from '../lib/vehicles.js';
@@ -212,19 +213,24 @@ export async function add(ctx) {
   (ctx.menders ||= []).push(far => { if (hurt.size && far(350, -480)) { for (const [a, p] of hurt) { a.array.set(p); a.needsUpdate = true; } hurt.clear(); } });
 
   // ---------------------------------------------------------------- bollards along the narrow first stretch: run into them and they go
-  { const iron = new THREE.MeshStandardMaterial({ color: '#26252a', roughness: .6 }), brass = new THREE.MeshStandardMaterial({ color: '#d9a62a', roughness: .5 });
-    const shaft = new THREE.CylinderGeometry(.06, .08, .9, 10).translate(0, .45, 0), knob = new THREE.SphereGeometry(.085, 10, 8).translate(0, .93, 0), band = new THREE.CylinderGeometry(.068, .068, .07, 10).translate(0, .78, 0);
-    for (const [name, from, to] of [['sw2', 2, 10], ['sw3', 1, 16], ['ne1', 3, 13], ['ne3', 1.5, 7.5]]) { const f = face(name);
-      for (let m = from; m < Math.min(to, f.L - .3); m += 2.6) { const [x, z] = f.F.at(f.at(m), 1.25), o = new THREE.Group(); o.position.set(x, 0, z);
-        o.add(new THREE.Mesh(shaft, iron), new THREE.Mesh(knob, iron), new THREE.Mesh(band, brass)); ctx.scene.add(o); registerProp(ctx, o, { mass: 35, walls: false }); } } }
+  // one instanced mesh per material: they were fifty-odd draw calls, a mesh per piece
+  const painted = (parts) => merge(parts.map(([geo, color]) => { const g = geo.toNonIndexed(), c = new THREE.Color(color), a = new Float32Array(g.attributes.position.count * 3); for (let i = 0; i < a.length; i += 3) c.toArray(a, i); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g; }));
+  const street = new THREE.Group(); ctx.scene.add(street);
+  const stand = (geo, material, spots) => { const m = new THREE.InstancedMesh(geo, material, spots.length), at = new THREE.Matrix4(); spots.forEach(([x, z], i) => m.setMatrixAt(i, at.makeTranslation(x, 0, z))); street.add(m); return m; };
+  const metal = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .6 });
+  { const bollard = painted([[new THREE.CylinderGeometry(.06, .08, .9, 10).translate(0, .45, 0), '#26252a'], [new THREE.SphereGeometry(.085, 10, 8).translate(0, .93, 0), '#26252a'], [new THREE.CylinderGeometry(.068, .068, .07, 10).translate(0, .78, 0), '#d9a62a']]), spots = [];
+    for (const [name, from, to] of [['sw2', 2, 10], ['sw3', 1, 16], ['ne1', 3, 13], ['ne3', 1.5, 7.5]]) { const f = face(name); for (let m = from; m < Math.min(to, f.L - .3); m += 2.6) spots.push(f.F.at(f.at(m), 1.25)); }
+    const posts = stand(bollard, metal, spots);
+    carveProps(ctx, street, spots.map((_, i) => ({ instances: [[posts, i]], mass: 35, walls: false }))); }
 
   // ---------------------------------------------------------------- the five-globe lamp posts of the first stretch: physical
-  { const iron = new THREE.MeshStandardMaterial({ color: '#232226', roughness: .6 }), glass = new THREE.MeshStandardMaterial({ color: '#f4ead2', emissive: '#ffcf80', emissiveIntensity: .25, roughness: .3 });
-    const post = new THREE.CylinderGeometry(.055, .1, 3.8, 10).translate(0, 1.9, 0), arm = new THREE.BoxGeometry(.9, .05, .05).translate(0, 3.55, 0), arm2 = new THREE.BoxGeometry(.05, .05, .9).translate(0, 3.55, 0), globe = new THREE.SphereGeometry(.14, 12, 10);
-    for (const [name, m] of [['ne1', 8], ['ne3', 4]]) { const f = face(name), [x, z] = f.F.at(f.at(m), 1.1), o = new THREE.Group(); o.position.set(x, 0, z);
-      o.add(new THREE.Mesh(post, iron), new THREE.Mesh(arm, iron), new THREE.Mesh(arm2, iron));
-      for (const [gx, gy, gz] of [[0, 3.95, 0], [-.45, 3.68, 0], [.45, 3.68, 0], [0, 3.68, -.45], [0, 3.68, .45]]) { const g = new THREE.Mesh(globe, glass); g.position.set(gx, gy, gz); o.add(g); }
-      ctx.scene.add(o); registerProp(ctx, o, { mass: 220, walls: false }); ctx.lights?.add?.({ x, y: 3.7, z, color: '#ffd9a0', intensity: 1.3, radius: 9, night: true, glow: .8 }); } }
+  { const glass = new THREE.MeshStandardMaterial({ color: '#f4ead2', emissive: '#ffcf80', emissiveIntensity: .25, roughness: .3 });
+    const post = painted([[new THREE.CylinderGeometry(.055, .1, 3.8, 10).translate(0, 1.9, 0), '#232226'], [new THREE.BoxGeometry(.9, .05, .05).translate(0, 3.55, 0), '#232226'], [new THREE.BoxGeometry(.05, .05, .9).translate(0, 3.55, 0), '#232226']]);
+    const globes = merge([[0, 3.95, 0], [-.45, 3.68, 0], [.45, 3.68, 0], [0, 3.68, -.45], [0, 3.68, .45]].map(([x, y, z]) => new THREE.SphereGeometry(.14, 12, 10).translate(x, y, z).toNonIndexed()));
+    const spots = [['ne1', 8], ['ne3', 4]].map(([name, m]) => { const f = face(name); return f.F.at(f.at(m), 1.1); });
+    const poles = stand(post, metal, spots), lit = stand(globes, glass, spots);
+    carveProps(ctx, street, spots.map((_, i) => ({ instances: [[poles, i], [lit, i]], mass: 220, walls: false })));
+    for (const [x, z] of spots) ctx.lights?.add?.({ x, y: 3.7, z, color: '#ffd9a0', intensity: 1.3, radius: 9, night: true, glow: .8 }); }
 
   // ---------------------------------------------------------------- counters on the street: order from the pavement
   { const panel = counterPanel(ctx), act = { label: '', dist: 0, run: () => {} };

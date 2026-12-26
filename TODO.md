@@ -2,6 +2,18 @@
 
 Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/bologna-3d`), quelle `[~]` sono in stage e vanno testate/pubblicate.
 
+## Notte del 26/12 (ramo notte-26-12)
+
+- [~] Fps in via delle Moline la sera: le cose piccole lontane (Porta Europa, treni, stazione) non si disegnano più (`lib/far-cull.js`); paletti e lampioni della via istanziati (`layers/moline.js`). Da via delle Moline le draw call passano da circa 1070 a 700. Il calo a 47-50 fps non si riproduce nel Chrome senza schermo: da confermare sul Mac di Leonardo.
+- [ ] Niente più cose «immortali»: bus, tram, personaggi fissi e scriptati reagiscono a pugni, calci, auto, razzi e crolli.
+- [ ] Calci (specie caricati): props, corpi a terra e tutto ciò che ha fisica volano via.
+- [ ] Dropkick influenzato dalla carica del colpo.
+- [ ] Fruscio di sintonia quando si cambia stazione in auto.
+- [ ] Oggetti rotti coerenti dopo lo scaricamento della zona; tornano sani solo fuori vista.
+- [ ] Prove automatiche in `test/` con un solo comando.
+- [ ] Ruota delle armi (`lib/radio-wheel.js`).
+- [ ] Cicalino della retromarcia per furgoni e camion.
+
 ## Cani e guinzagli (branch feat/cani-guinzagli)
 
 - [~] Otto razze animate Vinish.Dev (CC BY 4.0), LOD con massimo 8 rig, guinzaglio fisico Verlet a 16 nodi. Verificati in Chrome headless a Piazza Maggiore e in scena isolata: otto razze, sei clip, caduta, riciclo, nessun errore nuovo, 58 FPS in Piazza Maggiore (1000×650). Da provare a mano: camminare accanto ai cani, correre, osservare il guinzaglio teso e morbido su pendenze e durante investimenti, prestazioni su telefono. Limiti: collisione del guinzaglio con terreno, fallback procedurale mentre si carica il GLB o si supera il budget. File: `lib/{people-dogs,leash,people-props}.js`, `layers/{people,controls}.js`, `models/dogs/`, `CREDITS.md`, `models/CREDITS.txt`.
