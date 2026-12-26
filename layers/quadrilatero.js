@@ -30,14 +30,14 @@ const paste = (g, w, h, list) => { if (!photos.naturalWidth) return; for (const 
 const WORDS = [[], ['NO TAV'], ['AULA LIBERA'], ['ACAB'], [], ['LIBERI TUTTI'], [], ['SMASH'], ['BO'], []];
 function atlas(names) {
   const E = {}, R = n => () => (n = (n * 75 + 74) % 65537) / 65537;
-  const sign = (name, kind) => { const [bg, ink, font] = LOOK[kind] || LOOK.shop; return [512, 100, bg, (g, w, h, text) => { g.strokeStyle = ink; g.globalAlpha = .5; g.lineWidth = 3; g.strokeRect(8, 8, w - 16, h - 16); g.globalAlpha = 1;
-    const px = Math.max(26, Math.min(54, 640 / Math.max(8, name.length))); text(name, w / 2, h / 2 + 2, px, ink, font, kind === 'cloth' || kind === 'shop' ? 700 : 600, w - 28); }]; };
+  const sign = (name, kind) => { const [bg, ink, font] = LOOK[kind] || LOOK.shop; return [448, 88, bg, (g, w, h, text) => { g.strokeStyle = ink; g.globalAlpha = .5; g.lineWidth = 3; g.strokeRect(8, 8, w - 16, h - 16); g.globalAlpha = 1;
+    const px = Math.max(23, Math.min(46, 560 / Math.max(8, name.length))); text(name, w / 2, h / 2 + 2, px, ink, font, kind === 'cloth' || kind === 'shop' ? 700 : 600, w - 28); }]; };
   for (const [name, kind] of names) E['s:' + name] = sign(name, kind);
   const slats = (g, w, h, base, dark) => { g.fillStyle = base; g.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 14) { g.fillStyle = dark; g.fillRect(0, y + 10, w, 3); g.fillStyle = '#ffffff22'; g.fillRect(0, y, w, 2); } };
   const BASES = [['#8a8c8e', '#5f6062'], ['#76777a', '#555658'], ['#9a9a94', '#6f6f69'], ['#7d2d27', '#5d201c'], ['#b9b2a4', '#8f897e'], ['#3f5a46', '#2c4033'], ['#6f6a62', '#4d4943'], ['#a49a8a', '#7a7164'], ['#58606a', '#3e444c'], ['#8c7a58', '#675837'], ['#77787a', '#57585a'], ['#91857a', '#6c625a']];
   const KEYS = Object.keys(PIECES), shutter = (i) => { const [base, dark] = BASES[i], r = R(i * 977 + 13), dense = .15 + r() * .85, n = r() < .35 ? 0 : r() < .6 ? 1 : 2, pieces = [];
       for (let k = 0; k < n; k++) pieces.push([KEYS[Math.floor(r() * KEYS.length)], .2 + r() * .6, .3 + r() * .5, .35 + r() * .55, r() < .5]);
-      return [384, 448, null, (g, w, h) => { slats(g, w, h, base, dark); tags(g, w, h, i * 131 + 7, { dense, words: WORDS[i % WORDS.length], big: r() < .3 }); paste(g, w, h, pieces); g.globalAlpha = .4; g.fillStyle = dark; for (let y = 10; y < h; y += 14) g.fillRect(0, y, w, 3); g.globalAlpha = 1; }]; };
+      return [288, 336, null, (g, w, h) => { slats(g, w, h, base, dark); tags(g, w, h, i * 131 + 7, { dense, words: WORDS[i % WORDS.length], big: r() < .3 }); paste(g, w, h, pieces); g.globalAlpha = .4; g.fillStyle = dark; for (let y = 10; y < h; y += 14) g.fillRect(0, y, w, 3); g.globalAlpha = 1; }]; };
   for (let i = 0; i < 12; i++) E['sh' + i] = shutter(i);
   Object.assign(E, {
     mesh: [256, 320, '#2b2623', (g, w, h) => { g.strokeStyle = '#a9a7a2'; g.lineWidth = 2.5; for (let x = 0; x <= w; x += 22) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); } for (let y = 0; y <= h; y += 22) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); } }],
@@ -65,8 +65,10 @@ function atlas(names) {
     else { g.fillStyle = '#ffe9b022'; g.fillRect(0, 0, w, 90); for (let x = 30; x < w - 40; x += 70) { g.fillStyle = '#6a4a2c'; g.fillRect(x, 130, 46, 70); g.fillStyle = '#ffd98a66'; g.fillRect(x + 4, 134, 38, 22); } }
     const l = g.createLinearGradient(0, 0, w, h); l.addColorStop(.35, '#ffffff00'); l.addColorStop(.5, '#dff0ff30'); l.addColorStop(.65, '#ffffff00'); g.fillStyle = l; g.fillRect(0, 0, w, h); }];
   Object.assign(E, { goodsDeli: goods('deli', 12), goodsCrates: goods('crates', 5), goodsFish: goods('fish', 3), goodsBread: goods('bread', 9), goodsClothes: goods('clothes', 77), goodsBottles: goods('bottles', 501), goodsDark: goods('dark', 1), goodsBooks: goods('books', 31) });
-  return sheet(E, 4096);
+  return sheet(E, 3072);
 }
+
+export const _atlas = atlas;      // for the atlas test page
 
 export async function add(ctx) {
   await photos.decode().catch(() => console.warn('quadrilatero: graffiti photos missing'));
