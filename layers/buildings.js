@@ -6,6 +6,7 @@ import { inPoly } from '../lib/geo.js';
 import { fallings } from '../lib/falling.js';
 import { heights, buildPortico } from '../lib/portico.js';
 import { trimBuilding, closed, boardMaterial, boards } from '../lib/portico-trim.js';
+import { detailBuilding } from '../lib/facade-detail.js';
 const col = a => a.map(h => new THREE.Color(h));
 const OLD = col(['#cf8160', '#dca06c', '#c9735a', '#e0b77e', '#c27a5e', '#e3c090', '#d68f6c', '#dcab7a', '#cb8468', '#e6cda3', '#bf6a54', '#dfc4a0']);
 const NEW = col(['#dfc9a6', '#d9b48c', '#c98d6d', '#e6d9c2', '#cfa27c', '#d8cdb9', '#c47d62', '#e3c79a', '#bfb5a4', '#d39f7f', '#e9dfcd', '#b98a70']);
@@ -57,7 +58,7 @@ export async function add(ctx) {
     }
     flush(); yield;
     for (const c of e.cells.values()) { if (c.paint.idx.length) g.add(c.far = mesh(c.paint, ctx.facade)); c.paint = null; c.g = g; cells.add(c); }
-    const off = e.off; e.off = () => { off?.(); for (const c of e.cells.values()) { cells.delete(c); c.state = -1; c.lamps?.forEach(l => l.remove?.()); } };
+    const off = e.off; e.off = () => { off?.(); for (const c of e.cells.values()) { cells.delete(c); c.state = -1; dropDetail(c); c.lamps?.forEach(l => l.remove?.()); } };
   });
   // Is this spot in front of a wall really open air, or covered by the house next door?
   const free = (x, z, b) => { for (const o of ctx.geo.solid.near(x, z)) if (o !== b && o.h > 2.5 && inPoly(x, z, o.p)) return false; return true; };
@@ -76,6 +77,14 @@ export async function add(ctx) {
     for (const q of hang) if (fallen.has(keyOf(q))) strip(q);
     ctx.onFine?.(c);      // columns broken earlier stay broken (layers/colonne.js)
   }
+  // «Elevata», the cells within a few steps: sills, shutters and rafters (lib/facade-detail.js), a mesh of their own
+  function* detail(c) {
+    const B = new MeshBuilder(); let n = 0;
+    for (const b of c.list) { detailBuilding(B, b, b.col ? own(b.col) : b.gf?.look ? BENTIVOGLIO : wallOf(b.pal ? 4 : b.st, b.r), free); if (++n % 2 === 0) yield; }
+    if (c.state < 0 || !c.fine || !B.idx.length) { c.detailing = false; return; }
+    c.detail = mesh(B, ctx.facade); c.g.add(c.detail); c.detailing = false; if (c.d < 24) ctx.shadowsDirty = true;
+  }
+  const dropDetail = c => { if (!c.detail) return; c.g.remove(c.detail); c.detail.geometry.dispose(); c.detail = null; };
   const NEAR = ctx.touch ? 70 : 150, jobs = []; let tick = 0;
   ctx.porticoCells = cells;
   // what has come off a wall stays off when its cell is drawn again (it is put back only far out of sight)
@@ -94,11 +103,12 @@ export async function add(ctx) {
     }
     return n;
   } };
-  const drop = c => { c.g.remove(c.fine); c.fine.traverse(o => o.geometry?.dispose()); c.fine = null; c.parts = c.mesh = c.hang = null; c.state = 0; ctx.onFine?.(c); if (c.far) c.far.visible = true; c.lamps?.forEach(l => l.remove?.()); c.lamps = null; };
+  const drop = c => { dropDetail(c); c.g.remove(c.fine); c.fine.traverse(o => o.geometry?.dispose()); c.fine = null; c.parts = c.mesh = c.hang = null; c.state = 0; ctx.onFine?.(c); if (c.far) c.far.visible = true; c.lamps?.forEach(l => l.remove?.()); c.lamps = null; };
   const update = dt => {
     if ((tick += dt) > .2) { tick = 0; const p = ctx.camera.position, R = ctx.quality < 2 ? Math.min(NEAR, 90) : NEAR;
       for (const c of cells) { c.d = Math.hypot(Math.max(c.x0 - p.x, 0, p.x - c.x1), p.y > 60 ? p.y - 60 : 0, Math.max(c.z0 - p.z, 0, p.z - c.z1));
-        if (c.state === 0 && c.d < R) { c.state = 1; jobs.push({ c, it: fine(c) }); } else if (c.state === 2 && c.d > R + 60) drop(c); }
+        if (c.state === 0 && c.d < R) { c.state = 1; jobs.push({ c, it: fine(c) }); } else if (c.state === 2 && c.d > R + 60) drop(c);
+        if (ctx.fine && c.state === 2 && c.d < 45 && !c.detail && !c.detailing) { c.detailing = true; jobs.push({ c, it: detail(c) }); } else if (c.detail && (!ctx.fine || c.d > 75)) dropDetail(c); }
       if (jobs.length > 1) { const first = jobs[0]; jobs.sort((a, b) => a.c.d - b.c.d); if (first.on && jobs[0] !== first) { jobs.splice(jobs.indexOf(first), 1); jobs.unshift(first); } } }
     const t = performance.now(); while (jobs.length && performance.now() - t < 2.5) { const j = jobs[0]; j.on = true; if (j.c.state < 0 || j.it.next().done) jobs.shift(); }
   };
