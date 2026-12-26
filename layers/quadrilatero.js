@@ -103,8 +103,8 @@ export async function add(ctx) {
     const used = shops.map(s => [s.m - s.w / 2, s.m + s.w / 2]);
     const fills = []; { let u = 0; for (const [a, c] of [...used.sort((p, q) => p[0] - q[0]), [L, L]]) { if (a - u > 1.8) fills.push([u, a]); u = Math.max(u, c); } }
     const units = [];
-    for (const [a, c] of fills) { let m = a + 1.1, i = 0; while (m + 1 < c) { const door = hash(f.a[0], m) < .7, w = door ? 1.5 : 2.4 + hash(m, f.a[1]) * .6; if (m + w / 2 > c) break;
-      units.push({ portone: hash(m, f.a[0]) < .5, type: door ? 'door' : 'shutter', m: m + w / 2 - .1, w, tex: 'sh' + Math.floor(hash(m, f.a[1], f.a[0]) * 12) }); m += w + .35 + hash(f.a[0], m) * .9; i++; } }
+    for (const [a, c] of fills) { let m = a + 1.1, i = 0; while (m + 1 < c) { const q = hash(f.a[0], m), door = q < .55, w = door ? 1.5 : 2.4 + hash(m, f.a[1]) * .6; if (m + w / 2 > c) break;
+      units.push({ portone: hash(m, f.a[0]) < .5, type: door ? 'door' : q < .85 ? 'glass' : 'shutter', goods: 'goodsDark', frame: '#2a2b2e', m: m + w / 2 - .1, w, tex: 'sh' + Math.floor(hash(m, f.a[1], f.a[0]) * 12) }); m += w + .35 + hash(f.a[0], m) * .9; i++; } }
     on(S.b, f, k => {
       k.box(L + .1, top + .3, .03, 0, (top - .3) / 2, z - .02, wallC, 0, 0, 0, 'wall');
       k.box(L + .1, .55, .05, 0, .2, z, PLINTH); k.box(L + .1, .14, .14, 0, top + .04, z + .02, STONE);
