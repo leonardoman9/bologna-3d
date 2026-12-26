@@ -9,7 +9,7 @@ import { addLightRoom, roomInPass, bakedRoom } from '../lib/rooms.js';
 import * as P from '../lib/salaborsa-plan.js';
 import * as art from '../lib/salaborsa-art.js';
 import * as indoor from '../lib/indoor.js';
-import { addRoom } from '../lib/openings.js';
+import { addRoom, merge } from '../lib/openings.js';
 import { Bake, litMaterial } from '../lib/salaborsa-kit.js';
 import { build, light } from '../lib/salaborsa-model.js';
 import { KINDS, furniture } from '../lib/salaborsa-furniture.js';
@@ -72,7 +72,7 @@ export async function add(ctx) {
   plane(art.sign('3', { w: 96, h: 96, bg: '#f0ede4', fg: '#222', font: 66 }), .26, .26, P.DOOR_U + 1.75, P.STEP + 2.6, .03);
   // two glazed leaves; open they swing into the dark of the passage
   const glassDoor = lam('#8fa5a3', { transparent: true, opacity: .22, depthWrite: false }), frame = lam('#2b2620');
-  const leaves = [-1, 1].map(s => { const g = new THREE.Group(); g.position.set(s * 1, P.STEP, -.12); out.add(g);
+  const leaves = [-1, 1].map(s => { const g = new THREE.Group(); g.position.set(s * 1, P.STEP, -.12); g.userData.own = true; out.add(g);
     const piece = (mat, w, h, d, x, y) => { const m = new THREE.Mesh(fixed(new THREE.BoxGeometry(w, h, d), H0), mat); m.position.set(-s * x, y, 0); g.add(m); };
     piece(glassDoor, .92, 2.6, .02, .5, 1.42); for (const x of [.04, .96]) piece(frame, .08, 2.75, .07, x, 1.4); for (const y of [.06, 1.1, 2.72]) piece(frame, .98, .1, .07, .5, y); piece(lam('#c9a14a'), .04, .4, .1, .86, 1.15); return g; });
   box(frame, 2, .1, .1, P.DOOR_U, P.STEP + 2.82, -.12); box(glassDoor, 1.95, .6, .03, P.DOOR_U, P.STEP + 3.15, -.14);
@@ -85,11 +85,11 @@ export async function add(ctx) {
   }
   plane(art.inscription(), 13.9, .87, 11.55, 4.52, .03, { transparent: true, alphaTest: .3 });
   // wreaths with their ribbons, laid on stands below the panels
-  const leaf = lam('#2f5230'), flower = [lam('#e9e4d8'), lam('#b3262c')];
+  const leaf = lam('#2f5230'), flower = [lam('#e9e4d8'), lam('#b3262c')], ribbons = [['#1f7a45', -.12], ['#f0ede4', 0], ['#bc2a30', .12]].map(([c, d]) => [lam(c), d]);
   for (const [u, y] of [[8.25, 1.02], [11.5, .95]]) {
     add3(new THREE.TorusGeometry(.42, .13, 6, 18), leaf, u, y, .42);
     for (let k = 0; k < 9; k++) add3(new THREE.SphereGeometry(.055, 5, 4), flower[k % 2], u + Math.cos(k * .7) * .42, y + Math.sin(k * .7) * .42, .55);
-    [['#1f7a45', -.12], ['#f0ede4', 0], ['#bc2a30', .12]].forEach(([c, d]) => { const m = box(lam(c), .1, .75, .02, u + .12 + d, y - .3, .57); m.rotation.z = .5; });
+    ribbons.forEach(([c, d]) => { const m = box(c, .1, .75, .02, u + .12 + d, y - .3, .57); m.rotation.z = .5; });
     for (const s of [-.25, .25]) { const m = box(bronze, .03, y, .03, u + s, y / 2, .5); m.rotation.z = s * .5; }
     geo.addPost(...front(u, .45), .35);
   }
@@ -97,6 +97,7 @@ export async function add(ctx) {
   const plaques = [[2.7, 2.85, 2.9, 1.45, 'ALLE VITTIME DELLE STRAGI FASCISTE\nITALICUS 1974 · 2 AGOSTO 1980 · RAPIDO 904 1984', 7], [20, 2.75, 1.65, 1.8, 'BOLOGNA\nAI SUOI CADUTI', 11], [27.9, 2.75, 3.7, 1.5, 'MEDAGLIA D’ORO AL VALOR MILITARE\nALLA CITTÀ DI BOLOGNA', 6], [37.3, 3.55, 5, 3.1, 'BOLLETTINO DELLA VITTORIA\n4 NOVEMBRE 1918', 16]];
   for (const [u, y, w, h, title, lines] of plaques) { box(marbleW, w + .1, h + .1, .08, u, y, .04); plane(art.plaque(title, lines, 768, Math.round(768 * h / w)), w, h, u, y, .086); }
   geo.addFloor?.(P.FA, P.FB, 12.5, 33.5, 0, 1.94, w => w < 1.1 ? P.STEP : w < 1.52 ? .3 : .15);
+  merge(out);      // eighty little pieces (wreaths, flowers, ribbons) drawn as one per material
 
   // ================================================================ the way out on Via Ugo Bassi
   const drop = (geo.height?.(...north(P.EXIT_U, 1)) ?? 0) - LEVEL, H1 = LEVEL + drop;

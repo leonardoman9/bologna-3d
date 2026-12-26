@@ -1,6 +1,7 @@
 // Memoriale della Shoah (SET Architects, 2016) and its square at the north end of the Matteotti bridge. Measured from the architects' own plan and sections:
 // two blocks of weathering steel 10 m high and long, five by seven cells each, with a path between them that narrows from 1.60 to 0.80 m; two stone walls, two flights of steps.
 import * as THREE from 'three';
+import { merge } from '../lib/openings.js';
 import { Kit, placeMaterial, STONE, METAL, CONCRETE, ROUGH } from '../lib/places-kit.js';
 import { at, square, SQUARE as S } from '../lib/shoah-plan.js';
 export async function add(ctx) {
@@ -40,7 +41,8 @@ export async function add(ctx) {
   K.world(); { const n = 34; for (let i = 0; i < n; i++) for (let j = 0; j < 6; j++) { const l0 = 10*i/n, l1 = 10*(i+1)/n, g = (l, k) => -(.4+.4*l/10) + 2*(.4+.4*l/10)*k/6, h = (l, k) => P + .025 + .03*Math.abs(Math.sin(l*37.1 + k*12.7)), v = (l, k) => { const p = W(l, g(l, k)); return [p[0], h(l, k), p[1]]; }, c = ['#3a3936', '#45433f', '#33322f', '#4e4b46'][Math.floor(R()*4)]; K.quad(v(l0, j+1), v(l1, j+1), v(l1, j), v(l0, j), ROUGH, c); K.quad(v(l0, j), v(l1, j), v(l1, j+1), v(l0, j+1), ROUGH, c); } }
   const g = K.geometry(); g.deleteAttribute('aAnchor'); g.setAttribute('aGround', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count).fill(4096), 1));
   const m = placeMaterial(ctx.uniforms), o = new THREE.Mesh(g, m); o.name = 'Memoriale della Shoah'; o.castShadow = o.receiveShadow = true; o.position.set(...[K.O?.x || 0, 0, K.O?.z || 0]); scene.add(o);
-  const strips = []; for (const s of [-1, 1]) for (let l = 1; l < 10; l += 2) { const q = W(l, s*(.28 + .4*l/10)), b = new THREE.BoxGeometry(.05, .02, .42); b.rotateY(Math.atan2(ax[0], ax[1])); b.translate(q[0], P + .07, q[1]); b.setAttribute('aGround', new THREE.Float32BufferAttribute(new Float32Array(b.attributes.position.count).fill(4096), 1)); const k = new THREE.Mesh(b, strips.m ||= new THREE.MeshBasicMaterial({ color: '#8a8478' })); strips.push(k); scene.add(k); }
+  const strips = new THREE.Group(); for (const s of [-1, 1]) for (let l = 1; l < 10; l += 2) { const q = W(l, s*(.28 + .4*l/10)), b = new THREE.BoxGeometry(.05, .02, .42); b.rotateY(Math.atan2(ax[0], ax[1])); b.translate(q[0], P + .07, q[1]); b.setAttribute('aGround', new THREE.Float32BufferAttribute(new Float32Array(b.attributes.position.count).fill(4096), 1)); strips.add(new THREE.Mesh(b, strips.m ||= new THREE.MeshBasicMaterial({ color: '#8a8478' }))); }
+  scene.add(strips); merge(strips);      // the ten strips as one
   let lights = null; const light = () => [1.2, 3.6, 6.2, 8.8].map(l => { const q = W(l, 0); return ctx.lights.add({ x: q[0], y: P - geo.height(...q) + .6, z: q[1], color: '#ffb060', intensity: 3.2, radius: 8, night: true, glow: 0 }); });
   geo.addSurface?.((x, z) => { const [u, w] = S.local(x, z); return u > 166.8 && u < 217 && w > -59 && w < -14.6 ? square(u, w) - geo.height(x, z) : 0; });
   return () => { if (!lights && ctx.lights?.add) lights = light(); o.visible = Math.hypot(ctx.focus.x - 214, ctx.focus.z + 1421) < 1500; const n = ctx.uniforms?.uNight?.value ?? 0; strips.m.color.setRGB(.5 + n*2.2, .47 + n*1.4, .42 + n*.5); };

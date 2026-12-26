@@ -140,6 +140,7 @@
     "Più fluido in mezzo alla folla: chi è lontano o alle spalle si aggiorna meno spesso",
     "Più fluido dove il traffico è tanto, come in stazione: i veicoli lontani o alle spalle si calcolano meno spesso",
     "I piccioni lontani o alle spalle pesano meno",
-    "Più fluido in centro e in stazione: i palazzi lontani si disegnano a blocchi invece che uno a uno"
+    "Più fluido in centro e in stazione: i palazzi lontani si disegnano a blocchi invece che uno a uno",
+    "Più fluido in Piazza Nettuno e in stazione: corone, targhe e luci piccole si disegnano insieme"
   ]
 }
