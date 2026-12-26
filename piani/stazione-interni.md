@@ -144,3 +144,21 @@ Serve: foto dell'utente dei due imbocchi.
 - Street View a mano (o foto tue) per: fascia e ingresso di via de' Carracci, Piazzale Est dentro, cabine e parcheggi.
 - Quali negozi sono ancora aperti (OSM può essere indietro).
 - Il resto del blocco 5 (carrozze collegate, gente che sale e scende, annunci, AV in movimento) resta a parte.
+
+## 8. Blocco 7c, via de' Carracci (26/12, ramo `stazione-carracci`)
+
+Fonti: OpenStreetMap (way 447910981 e mappatura interna); foto di strada di Panoramax (febbraio 2025, CC BY-SA 4.0) e di
+Wikimedia Commons, solo riferimento e fuori dal repo; nota stampa del Comune di Bologna (8/6/2013).
+
+**Verificato (V):** impronta e porte a u -67, -45, -14; pensilina curva color antracite che continua a ovest; fascia di
+griglie e teste di colonne tonde sopra il vetro; porte scorrevoli bianche, porta «solo per emergenza»; scritta grande sul
+vetro; fila di quadratini bianchi; marciapiede scuro con guida chiara a righe, canalina e paletti con fascia gialla; schermo
+bianco traforato a ovest; colonnine rosse di aiuto, colonne bianche dentro; cestino verde per i mozziconi.
+
+**Supposto (S):** misure in altezza; disposizione dentro (biglietterie, distributori, panche, tabellone, defibrillatore,
+estintori, nastro rosso); nessun bar, perché nelle foto non se ne vede.
+
+**Diverso dal vero:** l'atrio è profondo 17 m invece di 14 (la scala per il Kiss&Ride parte da d 142,5); il fronte è a d 159
+(la strada del gioco è più larga); il logo delle ferrovie è un disegno nostro; mancano le seconde scale mobili, le scale
+esterne verso il sottopasso, il Marconi Express sopraelevato e i tornelli. Dalla scala, guardando in su, resta la fascia grigia
+all'imbocco che c'era già prima.
