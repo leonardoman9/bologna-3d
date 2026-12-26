@@ -1,10 +1,49 @@
 import * as THREE from 'three';
 import { SUB } from '../lib/tiles.js';
 import { drape } from '../lib/terrain.js';
+// The far walls of nine tiles are drawn as one mesh: one draw call instead of nine. The tile whose detailed version is on show
+// drops out of it by having its triangles collapsed, and comes back when the detail goes.
+const BLOCK = 3;
+function farWalls(scene) {
+  const parts = new Map();
+  function show(k, on) {
+    const p = parts.get(k); if (!p || p.on === on) return; p.on = on;
+    if (on) p.index.array.set(p.own, p.at); else p.index.array.fill(0, p.at, p.at + p.own.length);
+    p.index.addUpdateRange(p.at, p.own.length); p.index.needsUpdate = true;
+  }
+  function* join(far) {
+    const blocks = new Map();
+    for (const [k, g] of far) { const [i, j] = k.split(',').map(Number), mesh = g.children.find(o => o.isMesh && !o.isInstancedMesh); if (!mesh) continue;
+      const id = Math.floor(i / BLOCK) + ',' + Math.floor(j / BLOCK); (blocks.get(id) || blocks.set(id, []).get(id)).push({ k, g, mesh }); }
+    for (const [id, list] of blocks) {
+      if (list.length < 2) continue;
+      const [bi, bj] = id.split(',').map(Number), ox = bi * BLOCK * SUB, oz = bj * BLOCK * SUB;
+      let V = 0, I = 0; for (const q of list) { V += q.mesh.geometry.attributes.position.count; I += q.mesh.geometry.index.count; }
+      const out = new THREE.BufferGeometry(), index = new THREE.BufferAttribute(new Uint32Array(I), 1);
+      for (const name in list[0].mesh.geometry.attributes) { const a = list[0].mesh.geometry.attributes[name]; out.setAttribute(name, new THREE.BufferAttribute(new a.array.constructor(V * a.itemSize), a.itemSize, a.normalized)); }
+      out.setIndex(index);
+      let v = 0, at = 0; const own = [];
+      for (const { k, g, mesh } of list) {
+        const G = mesh.geometry, n = G.attributes.position.count;
+        for (const name in out.attributes) if (G.attributes[name]) out.attributes[name].array.set(G.attributes[name].array, v * out.attributes[name].itemSize);
+        const P = out.attributes.position.array; for (let i = v; i < v + n; i++) { P[i * 3] += g.position.x - ox; P[i * 3 + 2] += g.position.z - oz; }
+        const mine = Uint32Array.from(G.index.array, q => q + v); index.array.set(mine, at); own.push([k, { index, at, own: mine, on: true }]);
+        v += n; at += mine.length;
+      }
+      out.computeBoundingSphere();
+      const M = new THREE.Mesh(out, list[0].mesh.material); M.position.set(ox, 0, oz); M.castShadow = M.receiveShadow = true; M.renderOrder = .5;      // after what stands in front of it
+      M.updateMatrixWorld(); scene.add(M);
+      for (const { g, mesh } of list) { g.remove(mesh); mesh.geometry.dispose(); }
+      for (const [k, p] of own) { parts.set(k, p); if (!far.get(k).visible) show(k, false); }
+      yield;
+    }
+  }
+  return { show, join };
+}
 // Full detail near the focus, simplified city everywhere else. Work is spread over frames to keep movement smooth.
 export async function add(ctx) {
   const { scene, tiles, camera } = ctx;
-  const near = new Map(), far = new Map(), jobs = [];
+  const near = new Map(), far = new Map(), jobs = [], walls = farWalls(scene);
   const dist = (k, p) => { const [i, j] = k.split(',').map(Number), dx = Math.max(i*SUB - p.x, 0, p.x - (i+1)*SUB), dz = Math.max(j*SUB - p.z, 0, p.z - (j+1)*SUB); return Math.hypot(dx, dz); };
   const drop = g => { scene.remove(g); g.traverse(o => { if (o.isInstancedMesh) o.dispose(); else if (o.geometry) o.geometry.dispose(); }); };
   function* build(k, e) {                    // detailed tile
@@ -25,18 +64,20 @@ export async function add(ctx) {
       if (!current()) { e.off?.(); e.off = null; drop(g); }
     }
     if (!current()) return;
-    scene.add(g); e.ready = true; const F = far.get(k); if (F) F.visible = false; ctx.shadowsDirty = true;
+    scene.add(g); e.ready = true; showFar(k, false); ctx.shadowsDirty = true;
   }
+  const showFar = (k, on) => { const F = far.get(k); if (F) F.visible = on; walls.show(k, on); };
   function* buildFar(d) {
     const order = Object.keys(d).sort((a, b) => dist(a, ctx.focus) - dist(b, ctx.focus));
     for (const k of order) { const [i, j] = k.split(',').map(Number), g = new THREE.Group(); g.position.set(i*SUB, 0, j*SUB); g.userData.k = k;
       for (const f of ctx.far) yield* f(d[k], g); if (!g.children.length) continue; g.updateMatrixWorld(); ctx.terrain?.settle(g, i*SUB, j*SUB); far.set(k, g); g.visible = !near.get(k)?.ready; scene.add(g); delete d[k]; }
+    yield* walls.join(far);
     ctx.shadowsDirty = true; ctx.farReady = true;
   }
   const run = ms => { const t = performance.now(); while (jobs.length && performance.now() - t < ms) if (jobs[0].next().done) jobs.shift(); ctx.busy = jobs.length > 0; };
   function plan() {
     const p = ctx.focus, h = camera.position.y, r = ctx.mode === 'walk' ? (ctx.zone?.reach ?? (ctx.viewHigh ? 520 : 330)) : h > 900 ? -1 : 450;
-    for (const [k, e] of near) if (dist(k, p) > Math.max(r, 330) + 420) { near.delete(k); if (e.ready) { e.off?.(); e.off = null; drop(e.g); const F = far.get(k); if (F) F.visible = true; ctx.shadowsDirty = true; } }
+    for (const [k, e] of near) if (dist(k, p) > Math.max(r, 330) + 420) { near.delete(k); if (e.ready) { e.off?.(); e.off = null; drop(e.g); showFar(k, true); ctx.shadowsDirty = true; } }
     if (r < 0) return; const want = [];
     for (let i = Math.floor((p.x-r)/SUB); i <= Math.floor((p.x+r)/SUB); i++) for (let j = Math.floor((p.z-r)/SUB); j <= Math.floor((p.z+r)/SUB); j++) { const k = i+','+j; if (dist(k, p) <= r && !near.has(k)) want.push(k); }
     want.sort((a, b) => dist(a, p) - dist(b, p));

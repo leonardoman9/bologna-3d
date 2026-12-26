@@ -139,6 +139,7 @@
     "Il riquadro della radio mostra il nome della stazione anche quando non trasmette titolo e artista",
     "Più fluido in mezzo alla folla: chi è lontano o alle spalle si aggiorna meno spesso",
     "Più fluido dove il traffico è tanto, come in stazione: i veicoli lontani o alle spalle si calcolano meno spesso",
-    "I piccioni lontani o alle spalle pesano meno"
+    "I piccioni lontani o alle spalle pesano meno",
+    "Più fluido in centro e in stazione: i palazzi lontani si disegnano a blocchi invece che uno a uno"
   ]
 }
