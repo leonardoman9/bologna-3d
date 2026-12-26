@@ -12,6 +12,8 @@ Piano approvato in `piani/stazione-centrale.md`: blocchi pubblicabili, ognuno co
 - [~] 3. Tutti i binari sul tracciato vero, con scambi, pali e filo (`tools/build-rail.mjs`, `data/rail.json`, `lib/rail-net.js`).
 - [~] 4. Treni: modelli scaricati dove ci sono (Vinish.Dev CC BY, ALn 663 di pasticcia), preferiti ai modelli fatti in casa (richiesta del 26/12); Rokk e Vivalta a due piani in Blender (`lib/train-models.js`, `models/trains/`).
 - [~] 5. Treni rifatti, partono e arrivano, si viaggia a bordo (`lib/train-run.js`). Da fare: carrozze collegate, tutte aperte, gente che sale e scende, annunci e tabelloni, meno treni di notte, AV in movimento, interno del Rokk allineato alla nuova carrozzeria.
+- [~] Prova del 26/12: banchine rialzate (`lib/binari-surface.js`), ruote del Rokk/Vivalta (`tools/blender/train-rock.py`), tetto, passeggeri sui sedili veri (`lib/train-models.js`, `lib/binari-people.js`), manifesti e foglio dei cartelli pieno (`lib/binari-kit.js`), città visibile sulle rampe aperte (`layers/binari.js`), sgommate e pezzi alla quota della rampa (`lib/vehicle-fx.js`).
+- [ ] Kiss&Ride: altri piani invisibili o quote sbagliate da localizzare con l'utente; binari sotto la carrozzeria del Rokk visti dal piano di sopra.
 - [ ] 6. Piazza delle Medaglie d'Oro e facciata.
 - [ ] 7. Piani interni.
 - [ ] 8. Passata finale (percorsi, prestazioni, crediti, mappa). «Burger King» diventa «Burger Kong».

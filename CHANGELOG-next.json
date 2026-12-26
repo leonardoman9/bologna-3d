@@ -35,7 +35,8 @@
     "Stazione: i taxi fanno la fila vera, al Kiss&Ride e nel piazzale: caricano i passanti, partono e ne arrivano di nuovi",
     "Stazione: tutti i binari veri, con scambi, pali e linea aerea",
     "Stazione: treni rifatti con modelli veri (Frecciarosa, carrozze, Popp, locomotive, Rokk a due piani e l’automotrice ALn 663), con i gradini per salire",
-    "Stazione: i treni in superficie partono e arrivano, aprono e chiudono le porte, e a bordo si viaggia; chi sta sul binario viene buttato di lato"
+    "Stazione: i treni in superficie partono e arrivano, aprono e chiudono le porte, e a bordo si viaggia; chi sta sul binario viene buttato di lato",
+    "Stazione: banchine rialzate sopra i binari, con rampe alle estremità, e manifesti nei sottopassaggi"
   ],
   "fixes": [
     "La radio delle auto si sente arrivare dall’auto (da destra o da sinistra) e si perde prima allontanandosi",
@@ -60,6 +61,9 @@
     "Il gioco è più fluido, soprattutto con la pioggia: il controllo dei muri sfondati ora si fa solo quando c'è davvero un varco",
     "Il gioco è molto più fluido: il terreno non cerca più crateri quando non ce ne sono",
     "Kiss&Ride: le auto escono a est in galleria fino a via Sebastiano Serlio; la rampa di via de’ Carracci è quella dei taxi",
-    "I taxi sono bianchi, come a Bologna"
+    "I taxi sono bianchi, come a Bologna",
+    "Stazione: sulle rampe aperte del Kiss&Ride la città non sparisce più, e i cartelli «Uscita TAXI» e «Kiss & Ride» si leggono",
+    "Le sgommate e i pezzi che si staccano sulle rampe restano sulla rampa, non in aria al livello della strada",
+    "Treni: i passeggeri siedono sui sedili e partono col treno, saltando non si buca il tetto, le carrozze a due piani mostrano le ruote"
   ]
 }

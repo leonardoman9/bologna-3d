@@ -1,6 +1,6 @@
 # The Rokk (double-deck regional train, after the Hitachi ETR 421/521), modelled from scratch for this game.
 #   blender -b -P tools/blender/train-rock.py -- models/trains [preview-folder]
-# A car's frame, as in lib/trains.js: x along it, y = 0 its floor, the rail at -0.36. In Blender z is up and y across
+# A car's frame, as in lib/trains.js: x along it, y = 0 its floor, the rail at -0.6. In Blender z is up and y across
 # (the glTF export turns it into the game's frame). Openings (windows, doors) match openCoach() in lib/trains.js.
 # Materials: flat colours; "Glass" is see-through, "Lamp*" glow. Objects named Door_* slide, Pantograph stands apart.
 import bpy, sys, math, os
@@ -280,6 +280,7 @@ def car(kind, L):
         text('Rokk', x1 - 5.3, 1.35, .5, 'Yellow'); text('TPERR', x1 - 5.3, .95, .2, 'White'); text('ETR 421-007', x1 - 5.3, .76, .12, 'White')
     else:
         text('Rokk', 0, 1.72, .26, 'Yellow'); text('TPERR', -3.2, 1.74, .2, 'White')
+    bog.v = [(x, y, z - .24) for x, y, z in bog.v]      # the floor stands 60 cm over the rail: the wheels show below it
     bog.v = [(x, y, min(z, -.02) if abs(y) < 1.0 else z) for x, y, z in bog.v]
     body.make(); glass.make(); bog.make()
     if not cab:                                 # the pantograph, raised to the wire (5.55 m over the rail)
@@ -307,8 +308,8 @@ for kind, L, name in (('cab', 27.8, 'rock-cab'), ('coach', 26.8, 'rock-coach')):
 if PREVIEW:
     build('cab', 27.8)
     scene = bpy.context.scene
-    g = Mesh('Ground'); mat('Ground', '#77736b', rough=1); g.face([(-60, -60, -.36), (60, -60, -.36), (60, 60, -.36), (-60, 60, -.36)], 'Ground')
-    for y in (-.75, .75): g.box(-40, 40, y - .04, y + .04, -.36, -.3, 'Steel')
+    g = Mesh('Ground'); mat('Ground', '#77736b', rough=1); g.face([(-60, -60, -.6), (60, -60, -.6), (60, 60, -.6), (-60, 60, -.6)], 'Ground')
+    for y in (-.75, .75): g.box(-40, 40, y - .04, y + .04, -.6, -.54, 'Steel')
     g.make()
     sun = bpy.data.lights.new('s', 'SUN'); sun.energy = 3; o = bpy.data.objects.new('s', sun); scene.collection.objects.link(o); o.rotation_euler = (.75, .2, .7)
     wd = bpy.data.worlds.new('w'); scene.world = wd; wd.use_nodes = True; bg = wd.node_tree.nodes['Background']; bg.inputs['Color'].default_value = (.45, .6, .85, 1); bg.inputs['Strength'].default_value = .75

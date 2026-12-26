@@ -10,7 +10,7 @@ import * as THREE from 'three';
 import { bakedRoom } from '../lib/rooms.js';
 import { textures, Signs, departures, frame, Bake } from '../lib/binari-kit.js';
 import { underpasses, kissAndRide, hall, altaVelocita } from '../lib/binari-under.js';
-import { build, solids, PLATFORMS, BENCHES, BOARDS } from '../lib/binari-surface.js';
+import { build, solids, platformY, PLATFORMS, BENCHES, BOARDS } from '../lib/binari-surface.js';
 import { figures } from '../lib/binari-people.js';
 import { stationCrowd } from '../lib/station-crowd.js';
 import { taxiRank } from '../lib/taxi-rank.js';
@@ -32,7 +32,7 @@ export async function add(ctx) {
   const base = ctx.station?.base ?? H(...at(19, 9)) + .03, mouths = STAIRS.filter(S => S.surf);
   for (const S of mouths) S.f = footprint(S);          // kept: looked at every frame
   for (const S of mouths) { const [u0, u1, d0, d1] = S.f; addPit(geo, [at(u0, d0), at(u1, d0), at(u1, d1), at(u0, d1)]); }
-  for (const S of mouths) if (!S.indoor) S.y1 = H(...at(...(S.axis === 'u' ? [S.a1, (S.b0 + S.b1) / 2] : [(S.b0 + S.b1) / 2, S.a1]))) + (S.street || S.platform === FIRST ? 0 : .3) - base;
+  for (const S of mouths) if (!S.indoor) S.y1 = H(...at(...(S.axis === 'u' ? [S.a1, (S.b0 + S.b1) / 2] : [(S.b0 + S.b1) / 2, S.a1]))) + (S.street || S.platform === FIRST ? 0 : LEVEL.top) - base;
 
   // the block of the map on via de' Carracci gives way to the glazed entrance, seen and walked
   const av = (x, z) => { const [u, d] = local(x, z), E = P.ENTRANCE; return u > E.u0 - 4 && u < E.u1 + 6 && d > E.d0 - 3 && d < E.d1 + 2; };
@@ -50,7 +50,7 @@ export async function add(ctx) {
   function onStation(u, d) { const E = P.ENTRANCE; return PLATFORMS.some(p => u > p.u0 - 3 && u < p.u1 + 3 && Math.abs(d - p.c) < p.w / 2 + 1.5) || (u > -240 && u < 205 && d > 18.5 && d < 30) || (u > E.u0 && u < E.u1 && d > E.d0 && d < E.d1 + 2); }
 
   solids(geo, at);
-  geo.addSurface?.((x, z) => { const [u, d] = local(x, z); for (const p of PLATFORMS) if (u > p.u0 && u < p.u1 && Math.abs(d - p.c) < p.w / 2) return .3; return 0; });
+  geo.addSurface?.((x, z) => { const [u, d] = local(x, z); return platformY(u, d); });
 
   const cars = drive(ctx, base, mouths); for (const [x, d] of cars.columns) P.block(x, d, .8, .8, K);
   // the map's blocks give way to the trenches of the ramps too
@@ -85,7 +85,7 @@ export async function add(ctx) {
       S.rod('rod', [u, y + h, d], [u, hang ?? y + h + .45, d], .05, '#44484d'); }
     for (const m of S.meshes(key => key === 'b' ? basic({ map: texture, toneMapped: false }) : basic({}))) { if (under) { fixed(m); m.renderOrder = 814; m.layers.enable(UNDER); } parent.add(m); }
   };
-  boards(BOARDS.map(b => [b.u, 2.55, b.p.c, 'd', 2.4]), board, up, false);
+  boards(BOARDS.map(b => [b.u, 2.9, b.p.c, 'd', 2.4]), board, up, false);
   boards([[-12, U + 1.9, 36, 'u', 1.6], [-97, U + 1.9, 36, 'u', 1.6]], board, zones.under, true);
   boards([[-80, H_ + 2.7, 128, 'u', 4.4], [-30, H_ + 2.7, 140, 'd', 4.4], [-115, H_ + 2.7, 135, 'd', 4.4]], boardAV, zones.hall, true);
   { const l = []; for (let u = P.AV.u0 + 44; u < P.AV.u1 - 10; u += 40) for (const c of [124, 138.5]) l.push([u, A + 2.9, c, 'd', 2, A + P.AV.h]); boards(l, boardAV, zones.av, true); }
@@ -93,7 +93,7 @@ export async function add(ctx) {
   // ---- the hole in the paving: a stencil over each stairwell, then the depth behind it is cleared
   const maskMat = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, stencilWrite: true, stencilRef: 5, stencilFunc: THREE.AlwaysStencilFunc, stencilZPass: THREE.ReplaceStencilOp, side: THREE.DoubleSide });
   const M = new Bake(T);
-  for (const S of mouths) { if (S.indoor) continue; const [u0, u1, d0, d1] = footprint(S); M.floor('m', u0, u1, d0, d1, (S.street ? 0 : S.platform === FIRST ? 0 : .3) + .012, '#000'); }
+  for (const S of mouths) { if (S.indoor) continue; const [u0, u1, d0, d1] = footprint(S); M.floor('m', u0, u1, d0, d1, (S.street ? 0 : S.platform === FIRST ? 0 : LEVEL.top) + .012, '#000'); }
   cars.mask(M);
   const mask = new THREE.Group(); up.add(mask);
   for (const m of M.meshes(() => maskMat)) { m.renderOrder = 812.4; mask.add(m); }
@@ -215,7 +215,10 @@ export async function add(ctx) {
     if (deep && !below) { below = true; layers = camera.layers.mask; background = scene.background; far = camera.far; }
     // on a ramp, with the eye still above the street, it is seen through the hole in the paving like any stairwell
     const ramp = !!P.driveAt(lu, ld, 70)?.s[5] || !!P.driveAt(...local(pl.x, pl.z), 3)?.s[5], whole = under && (deep || !ramp);
-    if (deep) { camera.layers.set(UNDER); scene.background = y > -6 ? sky.setRGB(.55, .68, .85).multiplyScalar(1 - .9 * ctx.uniforms.uNight.value) : sky.setRGB(.05, .05, .055); if (camera.far !== 420) { camera.far = 420; camera.updateProjectionMatrix(); } }
+    // in an open trench there is still the sky and the city overhead: they are drawn first, the trench over them
+    const open = deep && y > -6 && !!P.driveAt(lu, ld, .5)?.s[5];
+    if (open) { camera.layers.mask = layers; camera.layers.enable(UNDER); scene.background = background; if (camera.far !== far) { camera.far = far; camera.updateProjectionMatrix(); } }
+    else if (deep) { camera.layers.set(UNDER); scene.background = y > -6 ? sky.setRGB(.55, .68, .85).multiplyScalar(1 - .9 * ctx.uniforms.uNight.value) : sky.setRGB(.05, .05, .055); if (camera.far !== 420) { camera.far = 420; camera.updateProjectionMatrix(); } }
     else surface();
     let near = !whole && ramp; if (!whole) for (const S of mouths) { const f = S.f; if (lu > f[0] - 45 && lu < f[1] + 45 && ld > f[2] - 45 && ld < f[3] + 45) { near = true; break; } }
     mask.visible = !whole && near; reset.visible = whole || near; reset.material.stencilFunc = whole ? THREE.AlwaysStencilFunc : THREE.EqualStencilFunc;

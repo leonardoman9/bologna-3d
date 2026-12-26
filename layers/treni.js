@@ -14,13 +14,16 @@ import { trainRun } from '../lib/train-run.js';
 import { trainModels, modelFor } from '../lib/train-models.js';
 import { trainBodies, shutCar } from '../lib/train-body.js';
 
-const UNDER = 2, FLOOR = .36, RAIL = .17, PLATFORM = .3, AVF = LEVEL.av + .05, AVDROP = AVF - (LEVEL.pit + .28);
+// (the low floor of a double-decker is 60 cm over the rail, about the height of the platform)
+const UNDER = 2, RAIL = .17, FLOOR = RAIL + .6, PLATFORM = LEVEL.top, AVF = LEVEL.av + .05, AVDROP = AVF - (LEVEL.pit + .28);
 // what the walker needs to know of a modelled coach: its doors on one side, its seats, how wide it is inside
 function hollow(q, side) {
   const doors = []; for (const d of q.doors) if (d.side === side) { const e = doors.find(x => Math.abs(x - d.x) < 1); if (e === undefined) doors.push(d.x); else doors[doors.indexOf(e)] = (e + d.x) / 2; }
-  const iw = q.width / 2 - .16, seats = [], inner = doors.length > 1 ? [Math.min(...doors) + 1.3, Math.max(...doors) - 1.3] : [-q.length / 2 + 3, q.length / 2 - 3];
-  for (let x = inner[0] + .4, i = 0; x < inner[1] - .3; x += 1.15, i++) for (const z of [-iw + .28, -iw + .78, iw - .78, iw - .28]) seats.push({ x, z, f: i % 2 ? -1 : 1, y: 0 });
-  return { iw, doors, seats, rows: [inner[0], inner[1]], aisle: .36, deck: null };
+  // the seats drawn in the model: the aisle is what they leave in the middle
+  const iw = q.width / 2 - .16, seats = q.seats.map(s => ({ x: s.x, z: s.z, f: s.f, y: s.h - .48 }));
+  const inner = seats.length ? [Math.min(...seats.map(s => s.x)) - .5, Math.max(...seats.map(s => s.x)) + .5] : [-q.length / 2 + 3, q.length / 2 - 3];
+  const aisle = seats.length ? Math.min(...q.seats.map(s => Math.abs(s.z) - s.w / 2)) : .36;
+  return { iw, doors, seats, rows: inner, aisle, deck: null };
 }
 // ---- what stands where: [livery, length, kind, nose]; `n` repeats
 const coaches = (l, len, n) => Array.from({ length: n }, () => [l, len, 'coach', 0]);
@@ -58,7 +61,7 @@ export async function add(ctx) {
   // where a car's own y = 0 (the rail for the modelled ones) and its floor stand: the double-deckers keep the low floor
   // of their walkable coach, the single-deckers have the real one, up steps from the platform
   const heights = (liv, kind, av) => { const f = stock.info[modelFor(liv, kind)].floor;
-    return twoFloors(liv) ? { base: av ? AVF - f : 0, floor: av ? AVF : FLOOR, drop: FLOOR } : { base: av ? AVF - f : RAIL, floor: av ? AVF : RAIL + f, drop: av ? AVDROP : f }; };
+    return twoFloors(liv) ? { base: av ? AVF - f : RAIL, floor: av ? AVF : FLOOR, drop: FLOOR } : { base: av ? AVF - f : RAIL, floor: av ? AVF : RAIL + f, drop: av ? AVDROP : f }; };
 
   // ---- lay the trains out: every car its place; one coach of each is hollow
   const cars = [], opens = [], walls = (u0, d0, u1, d1) => { const w = geo.addWall(at(u0, d0), at(u1, d1)); cars.at(-1) && into.push(w); return w; };
@@ -145,7 +148,7 @@ export async function add(ctx) {
     const mid = U(0); [c.cx, c.cz] = at(mid, c.d); c.doors = doors;
   }
   const yawOf = du => { const [x, z] = at(du, 0), o = at(0, 0); return Math.atan2(o[0] - x, o[1] - z); };
-  const crowd = figures(ctx, people.map(q => { const [x, z] = at(q.u, q.d); return { u: q.u, d: q.d, y: H(x, z) + q.c.floor + .02 + q.y, yaw: yawOf(q.du), sit: true }; }), 0, at, 0);
+  const crowd = figures(ctx, people.map(q => { const [x, z] = at(q.u, q.d); return { u: q.u, d: q.d, y: H(x, z) + q.c.floor + .02 + q.y, yaw: yawOf(q.du), sit: true }; }), 0, at, 0, true);
   const crowdAv = figures(ctx, under.map(q => ({ u: q.u, d: q.d, y: AVF + .02, yaw: yawOf(q.du), sit: true })), base, at, UNDER);
 
   // ---- on the map: the trains one can board (one mark for each place to go looking)
@@ -176,8 +179,8 @@ export async function add(ctx) {
 
   const aboard = decks(ctx, double), bodies = trainBodies(ctx, { TRAINS, cars, place, deep, root }); ctx.decks = aboard;
   // the passengers of the surface coaches ride with them
-  people.forEach((q, i) => { const f = crowd.list?.[i]; if (f) { f.of = { c: q.c, du: q.u - q.c.u, dd: q.d - q.c.d }; f.lift = Math.max(0, q.c.floor + .02 + q.y); } });
-  const runs = await trainRun(ctx, { TRAINS, cars, seats: all, people: crowd.list || [], bodies });
+  const riders = people.map((q, i) => ({ i, c: q.c, du: q.u - q.c.u, dd: q.d - q.c.d, lift: q.c.floor + .02 + q.y }));
+  const runs = await trainRun(ctx, { TRAINS, cars, seats: all, people: riders, move: crowd.move, bodies });
   // ---- per frame: which car is drawn how
   let tick = 1;
   const update = dt => {
