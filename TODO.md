@@ -4,6 +4,7 @@ Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/b
 
 ## Piazza delle Medaglie d'Oro (blocco 6)
 - [ ] **Piani veri nel motore** (fix definitivo di pavimenti invisibili, razzi e scoppi sotto terra; richiesta 26/12): (1) una sola funzione per i pavimenti che tiene conto dell'altezza e delle aperture (`geo.floor(x, z, y)`), ogni sotterraneo dichiara piani e buchi; (2) muri e soffitti con un'altezza; (3) camminata, salti, persone, veicoli, razzi, esplosioni e oggetti usano quella, e spariscono i casi speciali (`ctx.underground`, `deep`, `geo.openings`, il driver a parte di `layers/binari.js`). Ramo a sé, un sistema alla volta, test prima. Ore di lavoro.
+- [ ] **Rampa di via Serlio** (26/12): il terreno lì scende di circa 3 m; scendendo, sopra l’imbocco lontano della galleria restano una striscia di terra e una di cielo (`lib/binari-drive.js`: la faccia sopra l’imbocco non arriva al terreno).
 - [~] Selciato, aiuola con il memoriale della ruota, pennoni, pensiline, paletti, taxi, facciata (`layers/piazzale.js`, `lib/piazzale-plan.js`, `layers/stazione.js`). Mancano lampioni alti, cartelli, totem, defibrillatore (`piani/via-piazza-medaglie-d-oro.md`).
 
 ## Stazione, blocco 7: interni e tutti gli edifici (richiesta del 26/12: «tutti gli interni fatti bene e tutti i plessi sensati come nella realtà»)

@@ -31,7 +31,8 @@ const yawFace = (du, dd) => Math.atan2(-(du * AXIS_U[0] + dd * AXIS_D[0]), -(du 
 export async function add(ctx) {
   const { scene, geo, camera, renderer } = ctx, H = geo.height ? (x, z) => geo.height(x, z) : () => 0;
   const base = ctx.station?.base ?? H(...at(19, 9)) + .03, mouths = STAIRS.filter(S => S.surf);
-  for (const S of mouths) S.f = footprint(S);          // kept: looked at every frame
+  for (const S of mouths) { S.f = footprint(S); S.lid = S.indoor ? .03 : S.street || S.platform === FIRST ? 0 : LEVEL.top;
+    const m = (S.b0 + S.b1) / 2; S.ends = [S.a0, S.a1].map(a => H(...at(...(S.axis === 'u' ? [a, m] : [m, a])))); }          // kept: looked at every frame
   for (const S of mouths) { const [u0, u1, d0, d1] = S.f; addPit(geo, [at(u0, d0), at(u1, d0), at(u1, d1), at(u0, d1)]); }
   for (const S of mouths) if (!S.indoor) S.y1 = H(...at(...(S.axis === 'u' ? [S.a1, (S.b0 + S.b1) / 2] : [(S.b0 + S.b1) / 2, S.a1]))) + (S.street || S.platform === FIRST ? 0 : LEVEL.top) - base;
 
@@ -100,15 +101,16 @@ export async function add(ctx) {
   // ---- the hole in the paving: a stencil over each stairwell, then the depth behind it is cleared
   const maskMat = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, stencilWrite: true, stencilRef: 5, stencilFunc: THREE.AlwaysStencilFunc, stencilZPass: THREE.ReplaceStencilOp, side: THREE.DoubleSide });
   const M = new Bake(T);
-  for (const S of mouths) { if (S.indoor) continue; const [u0, u1, d0, d1] = footprint(S); M.floor('m', u0, u1, d0, d1, (S.street ? 0 : S.platform === FIRST ? 0 : LEVEL.top) + .012, '#000'); }
+  for (const S of mouths) { if (S.indoor) continue; const [u0, u1, d0, d1] = footprint(S); M.floor('m', u0, u1, d0, d1, S.lid + .012, '#000'); }
   cars.mask(M);
   const mask = new THREE.Group(); up.add(mask);
   for (const m of M.meshes(() => maskMat)) { m.renderOrder = 812.4; mask.add(m); }
   { const I = new Bake(T); for (const S of [P.FROM_HALL, P.OVEST_STAIR]) { const f = footprint(S); I.floor('m', f[0], f[1], f[2], f[3], .03, '#000'); } for (const m of I.meshes(() => maskMat)) { fixed(m); m.renderOrder = 812.4; mask.add(m); } }
-  // the hall of Piazzale Ovest as seen from the foot of its stair: only from below (the layer the eye has there), never
+  // the halls of Piazzale Ovest and of the entrance as seen from the foot of their stairs: only from below (the layer the eye has there), never
   // in the hall itself, where it would stand as a wall in front of the doors
   { const I = new Bake(T), S = P.OVEST_STAIR;
     I.quad('b', [S.a0, 4.2, S.b0 - 1], [S.a1 + 2, 4.2, S.b0 - 1], [S.a1 + 2, 4.2, S.b1 + 1], [S.a0, 4.2, S.b1 + 1], '#e9e0cb'); I.wallD('b', S.a1 + 2, S.b0 - 1, S.b1 + 1, 0, 4.2, '#e6dcc6');
+    { const F = P.FROM_HALL; I.quad('b', [F.a1 + 1.5, 0, F.b0 - .6], [F.a1 + 1.5, 0, F.b1 + .6], [F.a1 + 1.5, 3, F.b1 + .6], [F.a1 + 1.5, 3, F.b0 - .6], '#c9a366'); }
     for (const m of I.meshes(() => basic({ side: THREE.DoubleSide }))) { fixed(m); m.renderOrder = 814; m.layers.set(UNDER); zones.under.add(m); } }
   const reset = portalDepthReset(scene); reset.material.stencilRef = 5; reset.renderOrder = 813; reset.visible = false;
   ctx.shadowsDirty = true;
@@ -164,6 +166,22 @@ export async function add(ctx) {
   const surface = () => { if (!below) return; below = false; camera.layers.mask = layers; scene.background = background; if (camera.far !== far) { camera.far = far; camera.updateProjectionMatrix(); } };
   const near = [], body = { x: 0, z: 0, yaw: 0, hw: .28, hl: .28 }, hit = { d: 0, nx: 0, nz: 0, x: 0, z: 0 };
   const carAt = (a, b) => { [body.x, body.z] = at(a, b); body.yaw = 0; return y > -9 && y < -.6 && ctx.movers?.near(body.x, body.z, 6, near).some(m => m.ref?.deep && boxes(body, m, hit)); };
+  // the opening one is in or under, and how high its lid is over the ground here (the quad that marks it is flat between
+  // its ends, the ground is not; indoors it is the floor of the hall)
+  // (an open trench counts as one, its lid just over the ground)
+  const TRENCH = { trench: true, lid: .06 };
+  const mouthAt = (a, b) => mouths.find(S => a > S.f[0] - .5 && a < S.f[1] + .5 && b > S.f[2] - .5 && b < S.f[3] + .5) || (P.driveAt(a, b, .5)?.s[5] ? TRENCH : null);
+  const lidOver = (S, a, b, x, z) => { if (S.trench) return S.lid; const t = Math.max(0, Math.min(1, ((S.axis === 'u' ? a : b) - S.a0) / (S.a1 - S.a0))); return (S.indoor ? base : S.ends[0] + (S.ends[1] - S.ends[0]) * t) + S.lid - H(x, z); };
+  // the eye crossing that lid (called once it has been placed, so that nothing lags a frame behind it): never right on
+  // it, the near plane drawn in so that the quad is not cut away, and underground drawn inside or outside the opening
+  const eyeAtLid = () => {
+    const S = mouthAt(u, d), c = camera.position; let close = false;
+    if (S) { const lid = lidOver(S, u, d, c.x, c.z); close = Math.abs(c.y - lid) < .25;
+      if (close && Math.abs(c.y - lid) < .08) c.y = lid + (c.y < lid ? -.08 : .08);
+      const m = reset.material; if (reset.visible && m.stencilFunc !== THREE.AlwaysStencilFunc && (!S.indoor || c.y >= lid)) { const through = c.y < lid; m.stencilFunc = through ? THREE.NotEqualStencilFunc : THREE.EqualStencilFunc; maskMat.depthTest = !through; mask.visible = true; } }
+    driver.near = close ? .04 : undefined;      // (layers/controls.js applies it, every frame)
+    if (camera.near !== (driver.near ?? .2)) { camera.near = driver.near ?? .2; camera.updateProjectionMatrix(); }
+  };
   const driver = {
     kind: 'walk', leave, key: code => { if (code === 'KeyE') ctx.traffic?.pickDown(); },
     update(dt, input) {
@@ -181,6 +199,7 @@ export async function add(ctx) {
       if (fall !== null) { fall += 12.5 * dt; ey = Math.max(y, ey - fall * dt); if (ey === y) fall = null; }      // jumped in over an edge
       else ey = Math.abs(y - ey) > 2 ? y : ey + (y - ey) * Math.min(1, dt * 12);      // the step off a platform is eased
       camera.position.set(x, base - H(x, z) + ey + EYE + Math.sin(bob) * .025, z); camera.rotation.set(input.pitch, input.yaw, 0, 'YXZ');
+      eyeAtLid();
     },
   };
   function enter(a, b, c) {
@@ -239,23 +258,32 @@ export async function add(ctx) {
     const [lu, ld] = local(c.x, c.z), ride = !['walk', 'seat'].includes(ctx.driver?.kind) && ctx.traffic?.driving.v?.deep && !ctx.traffic.driving.v.cinema, under = inside && walking || !!ride;
     if (ride) y = geo.vfloor(ctx.traffic.driving.v, pl.x, pl.z) + H(pl.x, pl.z) - base;
     // eye below the street: the city cannot be seen, draw only the station
-    const deep = under && c.y < -.15;
+    const mouth = under ? mouthAt(lu, ld) : null, lid = mouth ? lidOver(mouth, lu, ld, c.x, c.z) : 0;
+    // (a stair inside a building is "below" until the eye is over the floor of its hall, which stands above the ground)
+    const deep = under && (c.y < -.15 || !!mouth?.indoor && c.y < lid);
     ctx.deep = deep;
     if (deep && !below) { below = true; layers = camera.layers.mask; background = scene.background; far = camera.far; }
     // on a ramp, with the eye still above the street, it is seen through the hole in the paving like any stairwell
-    const ramp = !!P.driveAt(lu, ld, 70)?.s[5] || !!P.driveAt(...local(pl.x, pl.z), 3)?.s[5], whole = under && (deep || !ramp);
+    const ramp = !!P.driveAt(lu, ld, 70)?.s[5] || !!P.driveAt(...local(pl.x, pl.z), 3)?.s[5];
     // in an open trench there is still the sky and the city overhead: they are drawn first, the trench over them
-    const open = deep && y > -6 && (!!P.driveAt(lu, ld, .5)?.s[5]
-      // (and on a flight of stairs out in the open: looking up one sees the roofs and the city, not a blank lid)
-      || mouths.some(S => !S.indoor && lu > S.f[0] - .5 && lu < S.f[1] + .5 && ld > S.f[2] - .5 && ld < S.f[3] + .5));
+    // (and on a flight of stairs out in the open: looking up one sees the roofs and the city, not a blank lid)
+    const open = deep && y > -6 && !!mouth && !mouth.indoor;
+    // with the city drawn too and the eye below the lid of the opening, what is underground goes over everything except
+    // what is seen through the openings: otherwise other stairs and passages show across the platforms
+    const through = open || under && !deep && !!mouth && c.y < lid;
+    // with the eye over the lid it is the other way round: underground only through the openings
+    const above = under && !deep && (mouth ? c.y >= lid : ramp);
+    const whole = under && !through && !above;
     if (open) { camera.layers.mask = layers; camera.layers.enable(UNDER); scene.background = background; if (camera.far !== far) { camera.far = far; camera.updateProjectionMatrix(); } }
     else if (deep) { camera.layers.set(UNDER); scene.background = y > -6 ? sky.setRGB(.55, .68, .85).multiplyScalar(1 - .9 * ctx.uniforms.uNight.value) : sky.setRGB(.05, .05, .055); if (camera.far !== 420) { camera.far = 420; camera.updateProjectionMatrix(); } }
     else surface();
-    let near = !whole && ramp; if (!whole) for (const S of mouths) { const f = S.f; if (lu > f[0] - 45 && lu < f[1] + 45 && ld > f[2] - 45 && ld < f[3] + 45) { near = true; break; } }
-    mask.visible = !whole && near; reset.visible = whole || near; reset.material.stencilFunc = whole ? THREE.AlwaysStencilFunc : THREE.EqualStencilFunc;
-    zones.under.visible = whole ? y > -9.5 : near;
-    zones.kiss.visible = whole ? y > -16 && y < -.5 || y > -.5 && (Math.abs(d - 150) < 20 || !!P.driveAt(lu, ld, 6)) : ramp || near && Math.abs(ld - 150) < 60 && Math.abs(lu + 40) < 60;
-    zones.hall.visible = whole && y < -5; zones.av.visible = whole && y < -12;
+    const all = whole || through;          // drawn as from inside
+    let near = !all && ramp; if (!all) for (const S of mouths) { const f = S.f; if (lu > f[0] - 45 && lu < f[1] + 45 && ld > f[2] - 45 && ld < f[3] + 45) { near = true; break; } }
+    mask.visible = through || near; maskMat.depthTest = !through; reset.visible = all || near;
+    reset.material.stencilFunc = whole ? THREE.AlwaysStencilFunc : through ? THREE.NotEqualStencilFunc : THREE.EqualStencilFunc;
+    zones.under.visible = all ? y > -9.5 : near;
+    zones.kiss.visible = all ? y > -16 && y < -.5 || y > -.5 && (Math.abs(d - 150) < 20 || !!P.driveAt(lu, ld, 6)) : ramp || near && Math.abs(ld - 150) < 60 && Math.abs(lu + 40) < 60;
+    zones.hall.visible = all && y < -5; zones.av.visible = all && y < -12;
     up.visible = Math.hypot(Math.max(-430 - lu, 0, lu - 450), Math.max(-30 - ld, 0, ld - 100)) < 900;
     const night = ctx.uniforms.uNight.value; if (night !== lit) { lit = night; lamps.get('plain')?.color.setScalar(.6 + .4 * night); lamps.get('speck')?.color.setScalar(1 - .68 * night); }
     const m = Math.floor((((ctx.time % 24) + 24) % 24) * 60); board.paint(m); boardAV.paint(m);
