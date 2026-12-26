@@ -227,7 +227,7 @@ export async function add(ctx) {
   function dropStrike(blocked) {
     if (drop.phase !== 'fly' || drop.hit || drop.t < .1) return;
     const power = drop.power || 1;
-    if (!drop.booted && drop.t > .2) drop.booted = ctx.carry?.boot?.(drop.yaw, power) > 0;
+    if (!drop.booted && drop.t > .3) { drop.booted = true; ctx.carry?.boot?.(drop.yaw, power); }
     ctx.blowPower = power; const felled = ctx.people?.dropkick?.(drop.ux, drop.uz); ctx.blowPower = 1;
     if (felled) { drop.hit = true; drop.v *= .2; fight.connect(2.4 * power, 1); return; }
     // looking for objects walks the whole scene: only a couple of times, and on running into something

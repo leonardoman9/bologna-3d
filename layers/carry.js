@@ -14,6 +14,7 @@ import { damageVehicle, hooks } from '../lib/vehicle-damage.js';
 import { K } from '../lib/people-pose.js';
 import { Shoulder } from '../lib/shoulder.js';
 import { materialFor, materialForHint, bodyMaterial } from '../lib/prop-audio.js';
+import { isProtected } from '../lib/protected.js';
 
 const DROPPED = { umbrella: 'l’ombrello', shopping: 'la borsa della spesa', handbag: 'la borsetta', phone: 'il telefono', camera: 'la macchina fotografica', drink: 'il bicchiere', cap: 'il cappello', sunhat: 'il cappello', trolley: 'il trolley' };
 const EYE = 1.7, THROW = 1800;          // joules an arm puts into a throw
@@ -168,9 +169,10 @@ export async function add(ctx) {
   // the street and of rooms. power: 1 a plain kick, up to 2.6 wound up all the way.
   const booted = [], lying = [];
   function boot(yaw, power = 1) {
+    if (isProtected(ctx.player.x, ctx.player.z, 2)) return 0;      // places of remembrance stay as they are
     look();
     const P = ctx.player, ux = -Math.sin(yaw), uz = -Math.cos(yaw), reach = 1.5 + (power - 1) * .25;
-    const ahead = (x, z, size = 0) => { const dx = x - P.x, dz = z - P.z, d = Math.hypot(dx, dz); return d < reach + size && (d < .5 + size || (dx * ux + dz * uz) / d > .5); };
+    const ahead = (x, z, size = 0) => { const dx = x - P.x, dz = z - P.z, d = Math.hypot(dx, dz); return !isProtected(x, z, .5) && d < reach + size && (d < .5 + size || (dx * ux + dz * uz) / d > .5); };
     const send = h => {
       if (!h || h.mass > 400) return; const k = clamp(30 / (h.mass + 15), .2, 1.15), v = (3.2 + 3.8 * (power - 1)) * k;
       h.free(ux * v + (Math.random() - .5), (1.7 + 2 * (power - 1)) * k, uz * v + (Math.random() - .5), 3 + 4 * power); booted.push(h);
