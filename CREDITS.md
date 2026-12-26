@@ -114,4 +114,3 @@ Texture fotografiche di [ambientCG](https://ambientcg.com) (Lennart Demes), lice
 
 - Magnum: “GameReady: Colt Python Revolver” by [HYQQM](https://sketchfab.com/3d-models/gameready-colt-python-revolver-3def6e3980e64dfa832f298004ce1b94), CC BY 4.0; adapted by [SuperactiveGames](https://superactivegames.com/legal/lisanslar), materials replaced at runtime.
 
-- Magnum reload cylinder motion: [Quaternius Animated Guns Pack](https://quaternius.com/packs/animatedguns.html), CC0 1.0, glTF conversion by [codepawl](https://huggingface.co/datasets/codepawl/quaternius-glb); retargeted to the Magnum.
