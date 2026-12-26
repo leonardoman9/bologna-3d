@@ -53,7 +53,7 @@ function atlas(names) {
     tag: [64, 64, '#efedea', (g, w, h, text) => text('€', w / 2, h / 2, 40, '#a1201a', SANS)],
   });
   const hsl = (a, s, l) => `hsl(${a},${s}%,${l}%)`;
-  const goods = (kind, seed) => [256, 256, '#241d19', (g, w, h) => { const r = R(seed); g.fillStyle = hsl(30, 20, 20); g.fillRect(0, 0, w, h);
+  const goods = (kind, seed) => [256, 256, '#241d19', (g, w, h) => { const r = R(seed); g.fillStyle = hsl(34, 38, 34); g.fillRect(0, 0, w, h); const lg = g.createRadialGradient(w / 2, h * .2, 10, w / 2, h * .2, w); lg.addColorStop(0, '#fff2c8aa'); lg.addColorStop(1, '#fff2c800'); g.fillStyle = lg; g.fillRect(0, 0, w, h);
     if (kind === 'deli') { for (const y of [90, 170]) { g.fillStyle = '#6a4a2c'; g.fillRect(8, y, w - 16, 5); for (let x = 24; x < w - 30; x += 40 + r() * 10) { g.fillStyle = hsl(40 + r() * 10, 70, 60); g.beginPath(); g.ellipse(x, y - 12, 18, 12, 0, 0, 7); g.fill(); } }
       for (let x = 30; x < w - 20; x += 36 + r() * 12) { g.strokeStyle = '#d8c8a0'; g.lineWidth = 2; g.beginPath(); g.moveTo(x, 0); g.lineTo(x, 22); g.stroke(); g.fillStyle = hsl(8 + r() * 14, 55, 28 + r() * 10); g.beginPath(); g.ellipse(x, 52, 11, 26 + r() * 10, 0, 0, 7); g.fill(); } }
     else if (kind === 'crates') { for (let a = 0; a < 3; a++) for (let c = 0; c < 3; c++) { const x = 10 + c * 80, y = 70 + a * 62, hue = [8, 36, 95, 52, 120, 300][(a * 3 + c + seed) % 6]; g.fillStyle = '#9a7248'; g.fillRect(x, y + 20, 74, 28); for (let i = 0; i < 16; i++) { g.fillStyle = hsl(hue + r() * 20 - 10, 70, 35 + r() * 25); g.beginPath(); g.arc(x + 10 + (i % 8) * 8, y + 18 - (i >> 3) * 6, 6, 0, 7); g.fill(); } } }
@@ -85,7 +85,7 @@ export async function add(ctx) {
   const surround = (k, x, w, h, z, c = STONE) => { for (const s of [-1, 1]) k.box(.13, h, .07, x + s * (w / 2 + .065), h / 2, z, c); k.box(w + .3, .14, .09, x, h + .07, z + .005, c); k.box(w + .16, .07, .2, x, .035, z + .04, PLINTH); };
   function archTop(k, x, w, y, z, c) { const r = w / 2; k.card('fan', w, r, x, y + r / 2, z + .012); k.shape(new THREE.TorusGeometry(r + .07, .08, 6, 20, Math.PI), x, y, z, c); }
   const UNIT = {
-    door(k, x, w, o, z) { k.card('door', w, 2.5, x, 1.25, z + .012); surround(k, x, w, 2.5, z); archTop(k, x, w, 2.56, z + .02, STONE); },
+    door(k, x, w, o, z) { k.card(o.portone ? 'portone' : 'door', w, 2.5, x, 1.25, z + .012); surround(k, x, w, 2.5, z); archTop(k, x, w, 2.56, z + .02, STONE); },
     shutter(k, x, w, o, z) { k.card(o.tex || 'sh0', w, 2.85, x, 1.425, z + .012); surround(k, x, w, 2.85, z); k.box(w + .1, .2, .12, x, 2.78, z + .03, '#4c4d50'); },
     glass(k, x, w, o, z) { const fr = o.frame || '#2a2b2e'; k.card(o.goods || 'goodsDark', w, 2.3, x, 1.55, z + .008); k.box(w, .4, .05, x, .2, z + .01, fr); for (const e of [x - w / 2, x, x + w / 2]) k.box(.07, 2.85, .08, e, 1.42, z + .03, fr); for (const y of [.4, 2.7]) k.box(w, .07, .08, x, y, z + .03, fr); k.glass(w, 2.4, .02, x, 1.55, z + .04); },
   };
@@ -101,8 +101,8 @@ export async function add(ctx) {
     const used = shops.map(s => [s.m - s.w / 2, s.m + s.w / 2]);
     const fills = []; { let u = 0; for (const [a, c] of [...used.sort((p, q) => p[0] - q[0]), [L, L]]) { if (a - u > 1.8) fills.push([u, a]); u = Math.max(u, c); } }
     const units = [];
-    for (const [a, c] of fills) { let m = a + 1.1, i = 0; while (m + 1 < c) { const w = (i + Math.floor(hash(f.a[0], m) * 3)) % 3 === 0 ? 1.5 : 2.4 + hash(m, f.a[1]) * .6; if (m + w / 2 > c) break;
-      units.push({ type: w === 1.5 ? 'door' : 'shutter', m: m + w / 2 - .1, w, tex: 'sh' + Math.floor(hash(m, f.a[1], f.a[0]) * 12) }); m += w + .35 + hash(f.a[0], m) * .9; i++; } }
+    for (const [a, c] of fills) { let m = a + 1.1, i = 0; while (m + 1 < c) { const door = hash(f.a[0], m) < .7, w = door ? 1.5 : 2.4 + hash(m, f.a[1]) * .6; if (m + w / 2 > c) break;
+      units.push({ portone: hash(m, f.a[0]) < .5, type: door ? 'door' : 'shutter', m: m + w / 2 - .1, w, tex: 'sh' + Math.floor(hash(m, f.a[1], f.a[0]) * 12) }); m += w + .35 + hash(f.a[0], m) * .9; i++; } }
     on(S.b, f, k => {
       k.box(L + .1, top + .3, .03, 0, (top - .3) / 2, z - .02, wallC, 0, 0, 0, 'wall');
       k.box(L + .1, .55, .05, 0, .2, z, PLINTH); k.box(L + .1, .14, .14, 0, top + .04, z + .02, STONE);
@@ -199,7 +199,7 @@ export async function add(ctx) {
   ctx.bus?.on('crash', e => { if (e.wall && (e.mass || 0) * (e.speed || 0) >= 4000) strip(e.x, 1.2, e.z, 2); });
   (ctx.menders ||= []).push(far => { if (hurt.size && far(130, 30)) { for (const [a, p] of hurt) { a.array.set(p); a.needsUpdate = true; } hurt.clear(); } });
 
-  ctx.quadrilatero = { list, stalls };
+  ctx.quadrilatero = { list, stalls, state: () => ({ hour: hourNow(), A: a, B: b, built, dayA: day.A.map(g => g.visible), nightA: night.A.map(g => g.visible) }) };
   }
   // the map's own buildings are what the fronts hang on: draw only once they stand (and only when someone is near)
   const probe = () => { const f = list[0]; return !!ctx.geo.inBuilding?.((f.a[0] + f.b[0]) / 2 - f.n[0] * .6, (f.a[1] + f.b[1]) / 2 - f.n[1] * .6); };
