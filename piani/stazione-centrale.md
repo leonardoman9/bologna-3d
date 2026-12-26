@@ -123,3 +123,9 @@ unisce e si controlla. Nessuna prova chiesta al proprietario fino alla fine: col
 10. Treni: carrozze collegate, salita e discesa, tabelloni e annunci, meno treni di notte, AV in movimento, vagone sospeso al binario 3 da controllare.
 11. **Treni guidabili** (richiesta 26/12, cambia la scelta «arrivano e partono, non guidabili»): si sale in cabina e si guida sui binari veri (accelera, frena, scambi, fermate, porte, fischio), con gli altri treni che restano in servizio. Dopo il blocco 10.
 12. Passata finale: unire `origin/develop`, `tools/perf.mjs`, percorsi giorno e notte, crediti, changelog, mappa, `node test/run.mjs`.
+
+### Rimasti dai blocchi fatti (per la passata finale)
+Pugni e calci non rompono la struttura sotterranea · le auto esplose sotto terra rompono un muro solo da vicinissimo ·
+interno delle colonne spezzate vuoto · striscia di cielo sopra la galleria verso via Serlio · scale sotterranee dell'atrio
+non in marmo sotto il livello del pavimento · vetrine sotto la pensilina ovest non entrabili · lapidi della facciata da
+confrontare · il test delle scale può fallire col Mac molto carico.
