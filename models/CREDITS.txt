@@ -106,3 +106,13 @@ Fonte: https://vinish.dev/free-3d-models/dogs — https://creativecommons.org/li
 - "Dachshund" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0 — https://vinish-models.pages.dev/dogs/dachshund.glb
 - "Corgi" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0 — https://vinish-models.pages.dev/dogs/corgi.glb
 - "French Bulldog" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0 — https://vinish-models.pages.dev/dogs/french-bulldog.glb
+
+Trains, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), by Vinish.Dev. Source: https://vinish.dev/free-3d-models/trains
+Changed: fewer triangles, textures replaced by flat colours, compressed by tools/build-vehicles.mjs; repainted in Italian
+colours and adapted to the station in game.
+trains/high-speed-train.glb: https://vinish-models.pages.dev/trains/high-speed-train.glb
+trains/passenger-coach.glb: https://vinish-models.pages.dev/trains/passenger-coach.glb
+trains/commuter-train.glb: https://vinish-models.pages.dev/trains/commuter-train.glb
+trains/electric-locomotive.glb: https://vinish-models.pages.dev/trains/electric-locomotive.glb
+
+trains/rock-cab.glb, trains/rock-coach.glb: made for this game (tools/blender/train-rock.py), no third-party material.
