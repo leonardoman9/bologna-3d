@@ -128,7 +128,7 @@ export async function add(ctx) {
     for (const [d, [a, b]] of tracks) { const n = Math.ceil((b - a) / 6); for (let i = 0; i < n; i++) { const p = a + (b - a) * i / n, q = a + (b - a) * (i + 1) / n;
           S.quad([p, .012, -d + 1.5], [q, .012, -d + 1.5], [q, .012, -d - 1.5], [p, .012, -d - 1.5], '#6d655c'); for (const s of [-.75, .75]) S.box(p, q, .012, .1, -d + s - .04, -d + s + .04, '#8a7a6c'); }
         for (let p = a; p < b; p += 1.3) S.quad([p, .02, -d + 1.25], [p + .24, .02, -d + 1.25], [p + .24, .02, -d - 1.25], [p, .02, -d - 1.25], '#98938a'); }
-    const g = S.geometry(0); g.rotateY(ROT); const [x, z] = at(0, 0); g.translate(x, 0, z); const m = new THREE.Mesh(g, paint); m.receiveShadow = true; m.frustumCulled = false; root.add(m); }
+    const g = S.geometry(0); g.rotateY(ROT); const [x, z] = at(0, 0); g.translate(x, 0, z); const m = new THREE.Mesh(g, paint); m.receiveShadow = true; root.add(m); }
   ctx.shadowsDirty = true;
 
   // ---- sitting down (lib/sit.js): every empty seat of the open coaches

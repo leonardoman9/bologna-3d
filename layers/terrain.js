@@ -49,8 +49,8 @@ export async function add(ctx) {
     local.setAttribute('aStep', new THREE.Float32BufferAttribute(new Float32Array(n).fill(L.s), 1));
     local.setAttribute('aKind', new THREE.Float32BufferAttribute(new Float32Array(n).fill(7), 1));
     local.setAttribute('aUv', new THREE.Float32BufferAttribute(new Float32Array(n * 3), 3));
-    const groundLocal = new THREE.Mesh(local, plane.material); groundLocal.renderOrder = KEEP + .1; groundLocal.frustumCulled = false; groundLocal.receiveShadow = true;
-    const depthLocal = new THREE.Mesh(local, deep); depthLocal.renderOrder = KEEP - .5; depthLocal.frustumCulled = false;
+    const groundLocal = new THREE.Mesh(local, plane.material); groundLocal.renderOrder = KEEP + .1; groundLocal.receiveShadow = true;
+    const depthLocal = new THREE.Mesh(local, deep); depthLocal.renderOrder = KEEP - .5;
     scene.add(groundLocal, depthLocal);
   }
 
