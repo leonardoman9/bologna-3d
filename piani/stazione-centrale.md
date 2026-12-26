@@ -134,3 +134,8 @@ confrontare · pugni e calci non rompono le balaustre delle scale mobili · deci
 Prestazioni CPU (TODO, sezione «Prestazioni»): persone, traffico e piccioni lontani o fuori vista aggiornati meno spesso;
 interni e dettagli non visibili non disegnati, per zone; unione degli oggetti (prima una prova piccola). Misure prima e dopo
 con `tools/perf.mjs` a Mac fermo (nessun agente al lavoro). Ramo a sé, niente pubblicazione su `main`.
+
+### Stato al 26/12, 20:00 (limite d'uso raggiunto, lavoro fermato)
+- Uniti su `stazione-centrale`: distruzione sotterranea, glitch scale, atrio, edifici esterni, scale mobili e ascensori, piazzale e passaggio.
+- A metà, fermi nelle loro copie (non uniti, forse non committati): `../stazione-carracci`, `../stazione-av`.
+- Da fare: rifiniture treni (`../stazione-treni`, creata e vuota), treni guidabili, passata finale, poi prestazioni CPU.
