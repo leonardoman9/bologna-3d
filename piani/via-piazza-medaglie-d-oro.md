@@ -128,3 +128,10 @@ Porfido a ventagli (canvas 512, ripetuto), marmo bianco venato per i gradoni, as
 4. **Facciata e nomi** (scritta, stemma, lanterne, Burger Kong) — 15 min.
 
 Domande per te: (a) la facciata va schiarita come nella vista di ago 2026? (b) va bene togliere la scritta «BOLOGNA CENTRALE» dal cornicione, che nella realtà non c'è?
+
+## Stato (26/12/2026)
+Fatto: selciato e isola centrale, aiuola rialzata con i gradoni, ruota di bronzo (indistruttibile), 10 pennoni e paletti (si
+abbattono), pensiline bordeaux (le fermate e le due file lunghe, si rompono), scritta TAXI, stallo bici spostato, busto
+tolto, facciata (scritta tolta, stemma inventato, lanterne), «Burger Kong».
+Non fatto: lampioni alti a disco, cartelli stradali, totem dei biglietti, defibrillatore. La facciata non è stata schiarita.
+

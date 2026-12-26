@@ -2,6 +2,9 @@
 
 Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/bologna-3d`), quelle `[~]` sono in stage e vanno testate/pubblicate.
 
+## Piazza delle Medaglie d'Oro (blocco 6)
+- [~] Selciato, aiuola con il memoriale della ruota, pennoni, pensiline, paletti, taxi, facciata (`layers/piazzale.js`, `lib/piazzale-plan.js`, `layers/stazione.js`). Mancano lampioni alti, cartelli, totem, defibrillatore (`piani/via-piazza-medaglie-d-oro.md`).
+
 ## Richiesta del 26/12: tutto distruttibile (stazione)
 - [ ] Ogni oggetto della stazione si rompe (piazzale, facciata, atrio, sottopassaggi, Kiss&Ride, AV, banchine, treni, Carracci, piazzali Ovest ed Est), senza bug; restano intatti solo ciò che regge i piani e i luoghi della memoria. Principio scritto in `decora-via`.
 

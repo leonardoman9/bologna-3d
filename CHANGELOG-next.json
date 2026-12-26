@@ -36,7 +36,8 @@
     "Stazione: tutti i binari veri, con scambi, pali e linea aerea",
     "Stazione: treni rifatti con modelli veri (Frecciarosa, carrozze, Popp, locomotive, Rokk a due piani e l’automotrice ALn 663), con i gradini per salire",
     "Stazione: i treni in superficie partono e arrivano, aprono e chiudono le porte, e a bordo si viaggia; chi sta sul binario viene buttato di lato",
-    "Stazione: banchine rialzate sopra i binari, con rampe alle estremità, e manifesti nei sottopassaggi"
+    "Stazione: banchine rialzate sopra i binari, con rampe alle estremità, e manifesti nei sottopassaggi",
+    "Piazza delle Medaglie d’Oro rifatta: selciato, aiuola con la ruota di bronzo, pennoni, pensiline bordeaux, fila dei taxi; pennoni, paletti e pensiline si abbattono"
   ],
   "fixes": [
     "La radio delle auto si sente arrivare dall’auto (da destra o da sinistra) e si perde prima allontanandosi",
@@ -65,6 +66,7 @@
     "Stazione: sulle rampe aperte del Kiss&Ride la città non sparisce più, e i cartelli «Uscita TAXI» e «Kiss & Ride» si leggono",
     "Le sgommate e i pezzi che si staccano sulle rampe restano sulla rampa, non in aria al livello della strada",
     "Treni: i passeggeri siedono sui sedili e partono col treno, saltando non si buca il tetto, le carrozze a due piani mostrano le ruote",
-    "Stazione: parete chiusa dietro le scale dei treni a due piani, niente più carrozze sospese viste da lontano, terreno spianato all’uscita taxi di via de’ Carracci"
+    "Stazione: parete chiusa dietro le scale dei treni a due piani, niente più carrozze sospese viste da lontano, terreno spianato all’uscita taxi di via de’ Carracci",
+    "Davanti alla stazione ora si rompono anche paletti e pensiline fuori dal portico"
   ]
 }
