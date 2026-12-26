@@ -64,11 +64,14 @@ export async function add(ctx) {
   { const MENU = n => ({ pasta: [['Tortellini in brodo', 9, 'tagliere'], ['Tagliatelle al ragù', 9, 'piadina'], ['Lasagne', 9, 'panino'], ['Acqua', 1.5, 'acqua']],
       salumi: [['Tagliere misto', 12, 'tagliere'], ['Panino con mortadella', 6, 'panino'], ['Piadina', 6.5, 'piadina'], ['Vino della casa', 4, 'vino']], pesce: [['Frittura mista', 11, 'tagliere'], ['Cartoccio di calamari', 8, 'panino'], ['Birra', 5, 'birra'], ['Acqua', 1.5, 'acqua']],
       vino: [['Pizza al taglio', 4, 'piadina'], ['Lambrusco', 4, 'vino'], ['Spritz', 5, 'spritz'], ['Birra', 5, 'birra'], ['Caffè', 1.4, 'caffe']] })[n];
-    const v = place('Mercato di Mezzo', { title: 'Mercato di Mezzo', sub: 'Via Clavature 12', half: 3.3, depth: 11, H: 5, plaster: '#8a5a44', brick: true, frame: '#2a1a14', sign: 'mercato', signW: 5.4, signY: 3.4, walls: '#d9cdb4', floor: ['#cbb89a', '#d3c2a4', '#c3b08e'], ceiling: null, open: open(9, 24.5), lamp: .5, light: 'hall', doorW: 2.4, doorX: 0, windows: [[-3, -1.5, .6, 2.9], [1.5, 3, .6, 2.9]] });
+    const v = place('Mercato di Mezzo', { title: 'Mercato di Mezzo', sub: 'Via Clavature 12', half: 3.3, depth: 11, H: 5, plaster: '#8a5a44', brick: true, frame: '#2a1a14', sign: 'mercato', signW: 5.4, signY: 3.4, walls: '#d9cdb4', floor: ['#cbb89a', '#d3c2a4', '#c3b08e'], ceiling: '#e6e1d4', open: open(9, 24.5), lamp: .5, light: 'hall', doorW: 2.4, doorX: 0, windows: [[-3, -1.5, .6, 2.9], [1.5, 3, .6, 2.9]] });
     if (v) { const b = v.b, D = 11, X = 3.3, Hh = 5;
-      // the roof: steel ribs and glass panes, with a lantern in the middle
-      for (let z = -.6; z > -D; z -= 1.5) { b.box(X * 2, .08, .1, 0, Hh + .1, z, '#2a2c2e'); for (const sd of [-1, 1]) b.box(.08, .9, .1, sd * (X - .1), Hh - .45, z, '#2a2c2e'); }
-      b.glass(X * 2, .04, D - .5, 0, Hh + .2, -D / 2, '#cfe6ee'); for (const sd of [-1, 1]) b.box(.1, .12, D - .4, sd * X * .35, Hh + .15, -D / 2, '#2a2c2e');
+      // the roof: a solid ceiling (the city's own roofs are only seen from outside, so an open top would show nothing) with steel
+      // arches under it and long skylight panels lit like the sky between the ribs
+      for (let z = -.6; z > -D; z -= 1.5) { for (let k = 0; k < 8; k++) { const a0 = Math.PI * k / 8, a1 = Math.PI * (k + 1) / 8, x0 = -Math.cos(a0) * X, y0 = Hh - .1 - (1 - Math.sin(a0)) * .0 + Math.sin(a0) * .55, x1 = -Math.cos(a1) * X, y1 = Hh - .1 + Math.sin(a1) * .55;
+          b.box(Math.hypot(x1 - x0, y1 - y0) + .04, .09, .12, (x0 + x1) / 2, (y0 + y1) / 2 - .05, z, '#2a2c2e', 0, Math.atan2(y1 - y0, x1 - x0)); }
+        for (const sd of [-1, 1]) b.box(.08, .9, .12, sd * (X - .1), Hh - .55, z, '#2a2c2e'); }
+      for (let z = -.6; z > -D + .8; z -= 1.5) for (const x of [-1.6, 0, 1.6]) b.glow(1.2, .02, 1.1, x, Hh - .02, z - .75, '#d8e6f0');
       // the counters on the back wall: four kiosks, each with its own board and hanging goods
       const KS = [['pasta', 'Pasta fresca', -2.4, '#efe2c2', '#c4402a'], ['salumi', 'Salumi e formaggi', -.8, '#3a2018', '#d9a53a'], ['pesce', 'Pesce fritto', .8, '#dfeaf0', '#1f3f5c'], ['vino', 'Pizza e vino', 2.4, '#241c18', '#e8c66a']];
       for (const [id, title, x, c1, c2] of KS) { counter(v, { x, w: 1.4, z: -D + 1.15, menu: MENU(id), title: 'Mercato di Mezzo · ' + title, colour: c1, top: c2, glass: true }); b.card(id, .9, 1.12, x, 2.3, -D + .06); b.box(1.5, .06, .5, x, 3.3, -D + .35, c2); }
