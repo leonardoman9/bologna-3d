@@ -25,7 +25,7 @@ try {
     if (name === 'auto') { await g.evaluate(`(()=>{ const b = bologna, P = b.player, v = [...b.traffic.cars].sort((a, c) => Math.hypot(a.x - P.x, a.z - P.z) - Math.hypot(c.x - P.x, c.z - P.z))[0];
       b.placePlayer(v.x + Math.sin(v.yaw + .5) * 5.5, v.z + Math.cos(v.yaw + .5) * 5.5, v.yaw + .5); })()`); await sleep(2500); }
     const r = await g.evaluate(`(()=>{ const b = bologna, R = b.renderer, gl = R.getContext(), px = new Uint8Array(4); b.frozen = true;
-      const draw = () => { b.terrain?.before(b); try { b.render ? b.render() : R.render(b.scene, b.camera); } finally { b.terrain?.after(b); } gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); };
+      const draw = () => { b.terrain?.before(b); try { b.render ? b.render() : b.drawScene ? b.drawScene() : R.render(b.scene, b.camera); } finally { b.terrain?.after(b); } gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); };
       for (let i = 0; i < 20; i++) draw(); const calls = R.info.render.calls, T = []; for (let i = 0; i < 60; i++) { const t = performance.now(); draw(); T.push(performance.now() - t); }
       T.sort((a, c) => a - c); return { ms: T[30], calls }; })()`);
     const shot = await g.send('Page.captureScreenshot', { format: 'jpeg', quality: 85 });

@@ -94,7 +94,7 @@ async function start() {
     // Layers think in flat coordinates; only while drawing are the camera and the sun raised to the real ground
     cull();
     ctx.terrain?.before(ctx);
-    try { ctx.render ? ctx.render() : renderer.render(scene, camera); }
+    try { ctx.render ? ctx.render() : ctx.drawScene ? ctx.drawScene() : renderer.render(scene, camera); }
     finally { ctx.terrain?.after(ctx); }
   });
   $('loading').classList.add('done');
