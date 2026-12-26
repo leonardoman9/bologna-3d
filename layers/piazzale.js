@@ -5,18 +5,31 @@
 import * as THREE from 'three';
 import { Kit, Ground, placeMaterial, groundMaterial } from '../lib/places-kit.js';
 import { SUB } from '../lib/tiles.js';
-import { BED, WHEEL, FLAGS, BOLLARDS, inSquare, at, local } from '../lib/piazzale-plan.js';
+import { BED, WHEEL, FLAGS, BOLLARDS, LAMPS, SIGNS, BIKES, inSquare, at, local } from '../lib/piazzale-plan.js';
+import { things } from '../lib/piazzale-things.js';
 
 const RINGS = [[1, .17], [.9, BED.top]];          // the two white marble steps: [size, height]
 const inBed = (u, d, k = 1) => ((u - BED.u) / (BED.ru * k)) ** 2 + ((d - BED.d) / (BED.rd * k)) ** 2 < 1;
 const oval = (k, n = 48) => Array.from({ length: n }, (_, i) => at(BED.u + Math.cos(i / n * 6.2832) * BED.ru * k, BED.d + Math.sin(i / n * 6.2832) * BED.rd * k));
 
+// the tall disc lamps join the city's street lamps (they light up and fall like the others). The list is read by cells of
+// 250 m, each one a run of neighbours: every new lamp goes right after one of its own cell
+function withLamps(list) {
+  const out = list.slice(), cell = (x, z) => `${Math.floor(x / 2500)},${Math.floor(z / 2500)}`;
+  for (const [u, d] of LAMPS) {
+    const [x, z] = at(u, d).map(v => Math.round(v * 10)), key = cell(x, z);
+    let j = out.length - 7; while (j >= 0 && cell(out[j + 1], out[j + 2]) !== key) j -= 7;
+    out.splice(j < 0 ? out.length : j + 7, 0, 5, x, z, 0, 120, 0, 0);
+  }
+  return out;
+}
 // the furniture of the square goes into the tiles before the street layer reads them; the old stand-in bust goes
 function furnish(ctx) {
   const add = [...FLAGS.map(([u, d, v]) => ['flagpole', u, d, v]), ...BOLLARDS.map(([u, d]) => ['bollard', u, d, 0])].map(([type, u, d, v]) => { const [x, z] = at(u, d); return { type, x, z, v, i: Math.floor(x / SUB), j: Math.floor(z / SUB) }; });
   const previous = ctx.sift;
   ctx.sift = (name, data) => {
     if (previous) data = previous(name, data);
+    if (name === 'lamps' && data) data = { ...data, lamps: withLamps(data.lamps) };
     if (name.startsWith('props/') && data) for (const [key, tile] of Object.entries(data)) {
       if (!key.includes(',') || tile.piazzale) continue; const [i, j] = key.split(',').map(Number), p = tile.p; if (!p) continue; tile.piazzale = true;
       if (p.statue) p.statue = p.statue.filter((_, q) => { const s = q - q % 4; return !inSquare(i * SUB + p.statue[s] / 100, j * SUB + p.statue[s + 1] / 100); });
@@ -62,6 +75,11 @@ function wheel() {
 export async function add(ctx) {
   const { scene, geo, uniforms } = ctx;
   furnish(ctx);
+  // road signs and the bicycles left along the island's kerb are the street's own furniture; a sign faces (fu, fd)
+  { const facing = (fu, fd) => { const [x, z] = at(fu, fd), [ox, oz] = at(0, 0); return Math.atan2(ox - x, oz - z); }, seeds = ctx.propSeeds ||= [];
+    for (const [u, d, v, fu, fd] of SIGNS) { const [x, z] = at(u, d); seeds.push({ type: 'sign', x, z, v, yaw: facing(fu, fd) }); }
+    for (const [u, d, k] of BIKES) { const [x, z] = at(u, d); seeds.push({ type: 'bike', x, z, v: k, yaw: facing(.25, 1) }); } }
+  things(ctx);
   // ---- paving, under the roads (-8) and over the bare ground of the city (-12); the four corner beds stay grass
   const land = await ctx.json('land').catch(() => []), beds = land.filter(l => !l.w && l.k === 3 && l.p[0].every(([x, z]) => inSquare(x, z))).filter(l => !l.p[0].every(([x, z]) => inBed(...local(x, z), 1.05)));
   const G = new Ground().turn(...at(0, 0), -Math.atan2(.1832, .983)), box = (u0, d0, u1, d1) => [at(u0, d0), at(u1, d0), at(u1, d1), at(u0, d1)];
