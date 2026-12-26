@@ -5,6 +5,7 @@ Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/b
 ## Radio del telefono (richiesta del 26/12)
 
 - [~] N e ruota delle radio (fatto, da provare): anche a piedi e sui mezzi aperti; niente barra in alto per la radio (resta per la musica); auricolari al personaggio anche con la radio.
+- [~] Titolo e artista in onda in basso a destra, per le radio che li pubblicano (Neu Radio, Città Fujiko; San Luchino non li lascia leggere al browser).
 
 ## Prestazioni: 45–60 fps (richiesta del 26/12, MacBook Air 13" M4 16 GB)
 

@@ -7,6 +7,7 @@ import { Movers, Bus } from './lib/shared.js';
 import { cacheUniforms } from './lib/gl-cache.js';
 import { farCull } from './lib/far-cull.js';
 import { breachSwitch } from './lib/breach-switch.js';
+import { onAirCard } from './lib/on-air.js';
 import { texRelease } from './lib/tex-release.js';
 
 const $ = id => document.getElementById(id);
@@ -107,6 +108,7 @@ async function start() {
   ctx.loaded?.();
   devTag();
   setTimeout(() => $('loading').remove(), 700);
+  onAirCard(ctx);
   window.bologna = ctx;                      // handy for testing in the console
   // ?perf=PORT: the benchmark of tools/perf.mjs, in whatever browser opens the address
   if (location.hostname === '127.0.0.1' && /[?&]perf=\d/.test(location.search)) import('./tools/perf-page.js').catch(e => console.error(e));
