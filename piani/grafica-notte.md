@@ -48,3 +48,30 @@ Le misure oscillano di parecchi ms. «Alta» sembra salita di circa 2 ms: da ric
 | Effetti | 1 | 1 | blocco 2 |
 | Interfaccia | 2 | 2 | non toccata |
 | Prove di prestazioni | 2 | 2 | tempi prima e dopo, niente misura sul tuo schermo |
+
+## Blocco 2: distruzione (vale in tutte le qualità)
+Prima/dopo in fondo a `piani/grafica-notte/index.html`.
+
+**Fatto**
+- Esplosioni: lampo, sfera di fuoco a lobi illuminata dal sole che diventa fumo, polvere radente, onda d'urto, scintille, faville, schegge, luce sul selciato, bruciatura a raggiera, fumo che resta.
+- Fuoco: lingue di fiamma, braci che salgono, bagliore tremolante a terra (anche di giorno), fumo residuo dopo lo spegnimento.
+- Macerie: quattro forme spezzate con grana e polvere, al posto del cubo unico (brecce, colonne, alberi, arredi).
+- Brecce e stanze: grana vera di mattone, intonaco, piastrelle e legno (solo «Elevata»).
+
+**Non fatto**
+- Interni: la luce delle stanze (`lib/rooms.js`) è quella di prima; non ho rivisto portoni, pioggia e infiltrazioni di luce.
+- Danni su veicoli, persone, colonne e alberi: restano quelli di prima (cambiano solo schegge e fumo).
+- Fuliggine intorno alle brecce; ombre delle macerie.
+
+**Non verificato**
+- Il razzo del bazooka contro un muro e contro terra: ho provato l'auto che esplode e il colpo diretto al muro.
+- Pioggia su fuoco e fumo; telefono.
+
+**Tempi** (`node tools/bench-graphics.mjs cartella alta|elevata`, ora con la vista «disastro»: 2 esplosioni e 2 incendi)
+| piazza Verdi | calma | disastro |
+|---|---|---|
+| Alta 11 / 22 | 23.7 / 20.2 | 30.1 / 27.0 |
+| Elevata 11 / 22 | 29.7 / 27.4 | 30.4 / 26.5 |
+
+## Prestazioni in movimento: da controllare
+Col gioco che gira, in Chrome senza finestra e con Zen aperto, sono 30-40 ms per fotogramma sia prima sia dopo la notte: non posso garantire i 60 fps. `main.js` spegne «Elevata» da sola sopra i 26 ms di media (codice non toccato). Se sul tuo schermo si spegne, dimmi in quale punto.
