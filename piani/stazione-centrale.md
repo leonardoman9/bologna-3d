@@ -121,7 +121,7 @@ unisce e si controlla. Nessuna prova chiesta al proprietario fino alla fine: col
 8. Passaggio piazza XX Settembre – viale Pietramellara (senza nome).
 9. Piazzale: lampioni alti, cartelli, totem biglietti, defibrillatore.
 10. Treni: carrozze collegate, salita e discesa, tabelloni e annunci, meno treni di notte, AV in movimento, vagone sospeso al binario 3 da controllare.
-11. **Treni guidabili** (richiesta 26/12, cambia la scelta «arrivano e partono, non guidabili»): si sale in cabina e si guida sui binari veri (accelera, frena, scambi, fermate, porte, fischio), con gli altri treni che restano in servizio. Dopo il blocco 10.
+11. **Treni guidabili** (richiesta 26/12, cambia la scelta «arrivano e partono, non guidabili»): si sale in cabina e si guida sui binari veri (accelera, frena, scambi, fermate, porte, fischio), con gli altri treni che restano in servizio. Dopo il blocco 10. **Fatto** nel ramo `stazione-guida` (26/12): vedi `lib/train-drive.js`.
 12. Passata finale: unire `origin/develop`, `tools/perf.mjs`, percorsi giorno e notte, crediti, changelog, mappa, `node test/run.mjs`.
 
 ### Rimasti dai blocchi fatti (per la passata finale)

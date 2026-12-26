@@ -8,7 +8,9 @@ import { LIVERY, Shape, car, openCoach } from '../lib/trains.js';
 import { at, local as toStation, ROT } from '../lib/station-plan.js';
 import { LEVEL, floorArea, PIT_HOLES } from '../lib/binari-plan.js';
 import { registerVisitable } from '../lib/visitabili.js';
-import { decks, toWorld, doorsOpen } from '../lib/train-deck.js';
+import { decks, toWorld, toLocal, doorsOpen } from '../lib/train-deck.js';
+import { platformY } from '../lib/binari-surface.js';
+import { trainDrive } from '../lib/train-drive.js';
 import { railNet } from '../lib/rail-net.js';
 import { trainRun } from '../lib/train-run.js';
 import { trainModels, modelFor, INSIDE } from '../lib/train-models.js';
@@ -103,7 +105,9 @@ export async function add(ctx) {
   const inner = new Map();
   for (const c of cars) {
     let into = c.walls = [];
-    const wall = (u0, d0, u1, d1) => { const w = geo.addWall(at(u0, d0), at(u1, d1)); into.push(w); return w; };
+    // each wall remembers where it is on its car, to go with it
+    const hold = w => { const [ax, az] = toLocal(c, w.a[0], w.a[1]), [bx, bz] = toLocal(c, w.b[0], w.b[1]); w.local = [ax, az, bx, bz]; return w; };
+    const wall = (u0, d0, u1, d1) => { const w = hold(geo.addWall(at(u0, d0), at(u1, d1))); into.push(w); return w; };
     if (!c.walkable) { if (!c.av) shutCar(wall, c, LIVERY[c.liv].w / 2); continue; }
     const q = stock.get(c.liv, c.kind, c.ends), kind = modelFor(c.liv, c.kind), spec = INSIDE[kind], cab = c.kind === 'cab';
     let o;
@@ -122,22 +126,19 @@ export async function add(ctx) {
     }
     const p = c.t.p, dp = c.d + p * W, dq = c.d - p * W, lowU = c.flip ? c.front : c.back, highU = c.flip ? c.back : c.front;
     const u0 = c.u - c.L / 2 + (lowU ? 0 : .3), u1 = c.u + c.L / 2 - (highU ? 0 : .3), doors = o.doors.map(lx => c.u + lx * (c.flip ? -1 : 1)).sort((a, b) => a - b);
-    c.doorsU = doors; wall(u0, dq, u1, dq); let a = u0; for (const d of doors) { wall(a, dp, d - .66, dp); a = d + .66; } wall(a, dp, u1, dp);
-    c.gates = doors.map(d => { const w = geo.addWall(at(d - .66, dp), at(d + .66, dp)); w.off = true; return w; });      // the shut doors
+    wall(u0, dq, u1, dq); let a = u0; for (const d of doors) { wall(a, dp, d - .66, dp); a = d + .66; } wall(a, dp, u1, dp);
+    c.gates = doors.map(d => { const w = hold(geo.addWall(at(d - .66, dp), at(d + .66, dp))); w.off = true; return w; });      // the shut doors
     if (!lowU) wall(u0, c.d - W, u0, c.d + W); if (!highU) wall(u1, c.d - W, u1, c.d + W);
   }
-  // the floors one steps on from the platform (further in, lib/train-deck.js takes over)
-  const standing = TRAINS.filter(t => !t.av).map(t => ({ t, own: walk.filter(c => c.t === t) }));
+  // the floors one steps on from outside (further in, lib/train-deck.js takes over), wherever the car now stands
+  const stepped = walk.filter(c => !c.av);
   geo.addSurface?.((X, Z) => {
-    const [u, d] = local(X, Z);
-    for (const { t, own } of standing) {
-      if (Math.abs(d - t.d) > 3 || u < t.u || u > t.u + t.len) continue;
-      for (const c of own) {
-        if (Math.abs(u - c.u) > c.L / 2 || c.run.off !== 0 || !doorsOpen(c)) continue;
-        const across = (d - c.d) * t.p; if (Math.abs(d - c.d) < c.w.iw) return u - c.u > -c.L / 2 + .3 && u - c.u < c.L / 2 - .3 ? c.floor : 0;
-        if (across > 0 && across < c.w.hw + .75) for (const du of c.doorsU) if (Math.abs(u - du) < .7) return PLATFORM + (c.floor - PLATFORM) * Math.min(1, (c.w.hw + .75 - across) / (c.w.hw + .75 - c.w.iw));
-        return 0;
-      }
+    for (let i = 0; i < stepped.length; i++) {
+      const c = stepped[i], dx = X - c.x, dz = Z - c.z, r = c.L / 2 + 3; if (dx > r || dx < -r || dz > r || dz < -r || !doorsOpen(c) || c.run.off !== 0 && !c.run.manual) continue;
+      const cs = Math.cos(c.turn), sn = Math.sin(c.turn), x = dx * cs - dz * sn, z = dx * sn + dz * cs; if (x > c.L / 2 || x < -c.L / 2 || Math.abs(z) > c.w.hw + .75) continue;
+      if (Math.abs(z) < c.w.iw) return x > -c.L / 2 + .3 && x < c.L / 2 - .3 ? c.floor : 0;
+      if (z * c.side > 0) for (let k = 0; k < c.w.doors.length; k++) if (Math.abs(x - c.w.doors[k]) < .7) { const q = local(X, Z), from = c.run.off === 0 ? PLATFORM : platformY(q[0], q[1]); return from + (c.floor - from) * Math.min(1, (c.w.hw + .75 - Math.abs(z)) / (c.w.hw + .75 - c.w.iw)); }
+      return 0;
     }
     return 0;
   });
@@ -202,17 +203,19 @@ export async function add(ctx) {
   const aboard = decks(ctx, walk); ctx.decks = aboard;
   const people = trainPeople(ctx, { runs: runs.runs, cars: walk, base });
   const board = trainBoard(ctx, runs);
+  const drive = await trainDrive(ctx, { trains: runs, cars, bodies, deck: aboard, root, deep, base, moved });
+  ctx.trainDrive = drive;
 
   // ---- per frame: which car is drawn how
   const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), Q2 = new THREE.Quaternion(), P = new THREE.Vector3(), ONE = new THREE.Vector3(1, 1, 1), UP = new THREE.Vector3(0, 1, 0), X = new THREE.Vector3(1, 0, 0);
   const put = (mesh, k, c, open) => { mesh.setMatrixAt(k, M); if (open !== undefined) { const a = mesh.geometry.attributes.iOpen.array; a[k * 2] = c.side < 0 ? open : 0; a[k * 2 + 1] = c.side > 0 ? open : 0; } };
   function draw(p) {
-    const near = [30, 45, 70, 110][ctx.quality] ?? 70, mine = aboard.inside?.coach?.run ?? ctx.sit?.current?.seat.of?.c.run;
+    const near = [30, 45, 70, 110][ctx.quality] ?? 70, mine = drive.run ?? aboard.inside?.coach?.run ?? ctx.sit?.current?.seat.of?.c.run;
     for (const e of kinds.values()) { e.k = 0; e.ks = 0; e.kd = 0; }
     for (const c of cars) {
       const d = Math.hypot(c.x - p.x, c.z - p.z);
       c.hidden = c.run.phase === 'away' && c.run !== mine && d > 200;
-      if (c.hidden || d > 1500) continue;
+      if (c.hidden || c.ghost || d > 1500) continue;      // (ghost: the car whose cab the player is looking out of)
       const far = d >= near && c.run !== mine, e = far ? c.farKind : c.nearKind, y = far ? c.floor : c.base;
       Q.setFromAxisAngle(UP, c.turn); if (c.roll) Q.multiply(Q2.setFromAxisAngle(X, c.roll));
       M.compose(P.set(c.x, y, c.z), Q, ONE);
@@ -228,7 +231,7 @@ export async function add(ctx) {
     for (const e of kinds.values()) { for (const m of e.body) show(m, e.k); show(e.extra, e.k); show(e.see, e.ks); show(e.dark, e.kd); }
   }
   const update = dt => {
-    const moving = runs.update(dt); aboard.update(); if (bodies.update(dt) || moving) tick = 1;
+    const moving = runs.update(dt) | drive.update(dt); aboard.update(); if (bodies.update(dt) || moving) tick = 1;
     const p = camera.position, st = ctx.binari?.state, belowNow = p.y < -3 && !!st?.inside || !!ctx.sit?.current?.seat.av;
     root.visible = !belowNow; deep.visible = belowNow;
     people.update(dt, belowNow);
@@ -236,7 +239,7 @@ export async function add(ctx) {
     rails.update(p); draw(p);
     const night = uniforms.uNight.value; glass.color.setScalar(1 + night * 5); dark.color.setScalar(1 + night * 5);
   };
-  ctx.trains = { run: runs, departures: board.rows, platform: board.number, people, rails: rails.stats, list: TRAINS, cars, walk, vehicles: bodies.vehicles, board: aboard.board, get aboard() { return aboard.inside; }, get sitting() { return !!ctx.sit?.current?.seat.train; } };
+  ctx.trains = { run: runs, drive, departures: board.rows, platform: board.number, people, rails: rails.stats, list: TRAINS, cars, walk, vehicles: bodies.vehicles, board: aboard.board, get aboard() { return aboard.inside; }, get sitting() { return !!ctx.sit?.current?.seat.train; } };
   // the underground camera sees only its own layer, so it must be asked every frame
   return update;
 }

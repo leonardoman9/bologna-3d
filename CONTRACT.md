@@ -58,6 +58,9 @@ zones, memorials break like everything else.
 - `post.snap` is shared: a layer that listens to `crash` must check that the object is its own.
 - Check a new place with `tools/check-steps.js` (from the browser console): it lists drawn steps `geo.floor` does not know.
 
+# Trains
+`ctx.trains.run` (lib/train-run.js) is the timetable; `ctx.trains.drive` (lib/train-drive.js) the trains at the player's hands: `take(run, end)` (end: -1 western cab, 1 eastern), `exit()`, `run`, `held`. While driving `ctx.driver.kind === 'train'`. A train's walls go with it (`geo.moveWall(wall, ax, az, bx, bz)`): nothing may remember where one was. Cars are `ctx.trains.cars` with `x, z, turn` of this frame.
+
 # Terrain (hills)
 
 The terrain layer adds real elevation. Everybody else keeps working in flat coordinates: **y = height above the local ground**.
