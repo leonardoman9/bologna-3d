@@ -1,4 +1,5 @@
 import { devTag } from './lib/dev-tag.js';
+import { notify } from './lib/notify.js';
 import * as THREE from 'three';
 import { Geo } from './lib/geo.js';
 import { Tiles } from './lib/tiles.js';
@@ -82,10 +83,17 @@ async function start() {
   progress(1, 'Ready');
   const cull = guard('far-cull', farCull(ctx));
 
-  let last = performance.now(), slow = 0, seen = 0;
+  let last = performance.now(), slow = 0, seen = 0, wasFine = false, settle = last + 8000;      // no judging while the city is still coming in
   renderer.setAnimationLoop(now => {
     // On slow devices, lower the resolution step by step until movement is smooth
-    if (now - last < 400) { slow += now - last; if (++seen === 60) { if (slow / 60 > 26 && !ctx.busy && ctx.fine) ctx.setFine(false); else if (slow / 60 > 26 && !ctx.busy && renderer.getPixelRatio() > 0.8) { renderer.setPixelRatio(Math.max(0.75, renderer.getPixelRatio() * 0.8)); if (renderer.getPixelRatio() < 1.3) ctx.quality = Math.min(ctx.quality, 1); resize(); } slow = seen = 0; } }
+    if (ctx.fine !== wasFine) { wasFine = ctx.fine; settle = Math.max(settle, now + 5000); }      // «Elevata» just switched on: shaders and targets are being made
+    if (now < settle || ctx.paused) slow = seen = 0;
+    else if (now - last < 400) { slow += now - last; if (++seen === 60) { const late = slow / 60 > 26 && !ctx.busy, ratio = renderer.getPixelRatio();
+      // «Elevata» (with «Bologna Cinematic») first draws coarser; only if that is not enough it goes off, and says so
+      if (late && ctx.fine && ratio > 1.1) { renderer.setPixelRatio(Math.max(1.05, ratio * .82)); resize(); }
+      else if (late && ctx.fine) { ctx.setFine(false); notify({ app: 'Grafica', icon: '🐢', title: 'Elevata spenta', text: 'Il gioco andava a scatti: con lei anche Bologna Cinematic. Si riaccendono dal menu.' }); }
+      else if (late && ratio > 0.8) { renderer.setPixelRatio(Math.max(0.75, ratio * 0.8)); if (renderer.getPixelRatio() < 1.3) ctx.quality = Math.min(ctx.quality, 1); resize(); }
+      slow = seen = 0; } }
     const dt = Math.min((now - last) / 1000, 0.1); last = now;
     if (ctx.mode !== 'fly' && hidden.size) { for (const o of hidden) o.visible = true; hidden.clear(); }
     // stopped with the menu (paused) or with the wheel of radios (frozen): the picture stays as it is
