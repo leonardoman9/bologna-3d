@@ -91,12 +91,23 @@ prima di farla, la si annota qui sotto, in «Lezioni», con la data, la via e la
 Se è generale (vale per altre vie), la si porta anche nel passo giusto qui sopra o nella lista dei rischi, così la volta
 dopo è nel piano. Non si cancellano lezioni: si accorpano le doppie. Prima di scrivere un piano nuovo, rileggerle tutte.
 
+## Insegne e cartelli (regola fissa, 2026-12-26, Quadrilatero)
+- **Mai una scritta piatta su fondo piatto.** Ogni insegna, targa, lavagna e menu ha: un **carattere diverso** (serif, sans, corsivo, a mano, stretto, largo, maiuscolo, maiuscoletto), **colori diversi**, **fondi diversi** (legno, righe, piastrelle, marmo, metallo, assi, losanghe, intonaco scrostato), **cornici diverse**, **disegni** coerenti con ciò che si vende (pane, pesce, formaggio, bottiglia, forchetta, libro, gioiello, fiore…), scritte in rilievo con ombra, usura e colature.
+- **Prima si copia lo stile vero** (colori della fascia, tipo di lettera, righe, medaglione) da foto o Street View, poi si storpia il nome. Ciò che non si è visto si marca «supposto» nel piano e si dice all'utente.
+- Lavagne: gesso scritto a mano con prezzi e puntini; cartelli dipinti con punti di guida. Ogni nome ha il suo aspetto (si decide dal nome, non a caso).
+- Strumento riusabile: `lib/quadrilatero-sign.js` (`signEntry`, `boardEntry`), stili veri in `lib/quadrilatero-styles.js`.
+- Le insegne non devono finire coperte da tende o sporgenze: tende sotto, insegna sopra.
+
 ## Sempre
 - Fedeltà prima di tutto: proporzioni e disposizione, poi materiali, poi dettagli.
 - Niente lapidi o targhe inventate, niente ritratti di persone reali, niente loghi ricalcati dalle immagini.
 
 ## Lezioni (ciò che l'analisi non aveva previsto)
 Formato: `- AAAA-MM-GG, via: cosa ha chiesto l'utente → cosa controllare in analisi`
+- 2026-12-26, Quadrilatero: «le insegne devono copiare lo stile vero, non essere generiche; font, colori, sfondi, disegni diversi» → raccogliere in analisi la foto di ogni insegna (anche solo i 20 negozi più visibili) e scrivere nel piano lo stile per ciascuna; ogni cartello e lavagna ha un aspetto proprio.
+- 2026-12-26, Quadrilatero: «tavolini e sedie attaccati non mi piacciono» → ogni arredo è un modello separato e fisico (tavolo, sedia, sgabello), mai fusi in un solo pezzo.
+- 2026-12-26, Quadrilatero: «i commessi sono compenetrati» → in analisi disegnare la pianta di ogni locale con ingombri (forno, banco, scaffali) e controllare che commesso e clienti stiano fuori da ogni mobile; le tende non coprono le insegne.
+- 2026-12-26, Quadrilatero: un difetto già presente (cielo visibile dal passaggio dei Banchi) emerge solo dalla nuova via → guardare in analisi anche i palazzi storici già fatti che la via attraversa.
 - 2026-12-25, in generale: chiesta la distruttibilità → ragionarla nel piano per ogni cosa aggiunta (punto 8).
 - 2026-12-25, via delle Moline: «i graffiti sono troppo banali, non in stile writer» → guardare i muri veri da vicino e scrivere nel piano quali tipi di graffito ci sono, dove e quanto fitti.
 - 2026-12-25, via delle Moline: «i nomi dei locali vanno modificati come tutti quelli del gioco» → mettere nel piano la tabella dei nomi storpiati.

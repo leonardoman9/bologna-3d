@@ -29,15 +29,12 @@ const paste = (g, w, h, list) => { if (!photos.naturalWidth) return; for (const 
   g.save(); g.translate(Math.max(0, Math.min(w - dw, cx * w - dw / 2)) + (flip ? dw : 0), Math.max(0, Math.min(h - dh, cy * h - dh / 2))); if (flip) g.scale(-1, 1); g.drawImage(photos, sx, sy, sw, sh, 0, 0, dw, dh); g.restore(); } };
 const WORDS = [[], ['NO TAV'], ['AULA LIBERA'], ['ACAB'], [], ['LIBERI TUTTI'], [], ['SMASH'], ['BO'], []];
 import { STYLE, SCRIPT } from '../lib/quadrilatero-styles.js';
+import { signEntry } from '../lib/quadrilatero-sign.js';
 
 function atlas(names) {
   const E = {}, R = n => () => (n = (n * 75 + 74) % 65537) / 65537;
   const sign = (name, kind) => { const st = STYLE[name], [bg, ink, font] = st || LOOK[kind] || LOOK.shop;
-    if (st?.[3]) return [448, 88, bg, (g, w, h, text) => { g.strokeStyle = ink; g.globalAlpha = .45; g.lineWidth = 3; g.strokeRect(7, 7, w - 14, h - 14); g.globalAlpha = 1; const [a, c] = st[3], x0 = st[4] ? w / 2 + 22 : w / 2, fam = font.replace('#italic', ''), wt = font.includes('#italic') ? 'italic 700' : 700;
-      if (st[4]) { g.strokeStyle = ink; g.lineWidth = 3; g.beginPath(); g.arc(44, h / 2, 26, 0, 7); g.stroke(); g.beginPath(); g.arc(44, h / 2, 17, 0, 7); g.stroke(); }
-      if (c) { text(a, x0, h * .38, Math.min(40, 460 / Math.max(6, a.length)), ink, fam, wt, w - 60); text(c, x0, h * .76, 19, ink, SANS, 500, w - 70); } else text(a, x0, h / 2 + 2, Math.min(44, 520 / Math.max(6, a.length)), ink, fam, wt, w - 40); }];
-    return [448, 88, bg, (g, w, h, text) => { g.strokeStyle = ink; g.globalAlpha = .5; g.lineWidth = 3; g.strokeRect(8, 8, w - 16, h - 16); g.globalAlpha = 1;
-    const px = Math.max(23, Math.min(46, 560 / Math.max(8, name.length))); text(name, w / 2, h / 2 + 2, px, ink, font, kind === 'cloth' || kind === 'shop' ? 700 : 600, w - 28); }]; };
+    return signEntry([448, 88], { bg, ink, font, lines: st?.[3] || [name], medal: !!st?.[4], seed: 11, kind, exact: !!st }); };
   for (const [name, kind] of names) E['s:' + name] = sign(name, kind);
   const slats = (g, w, h, base, dark) => { g.fillStyle = base; g.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 14) { g.fillStyle = dark; g.fillRect(0, y + 10, w, 3); g.fillStyle = '#ffffff22'; g.fillRect(0, y, w, 2); } };
   const BASES = [['#8a8c8e', '#5f6062'], ['#76777a', '#555658'], ['#9a9a94', '#6f6f69'], ['#7d2d27', '#5d201c'], ['#b9b2a4', '#8f897e'], ['#3f5a46', '#2c4033'], ['#6f6a62', '#4d4943'], ['#a49a8a', '#7a7164'], ['#58606a', '#3e444c'], ['#8c7a58', '#675837'], ['#77787a', '#57585a'], ['#91857a', '#6c625a']];
@@ -101,7 +98,7 @@ export async function add(ctx) {
     shutter(k, x, w, o, z) { k.card(o.tex || 'sh0', w, 2.85, x, 1.425, z + .012); surround(k, x, w, 2.85, z); k.box(w + .1, .2, .12, x, 2.78, z + .03, '#4c4d50'); },
     glass(k, x, w, o, z) { const fr = o.frame || '#2a2b2e'; k.card(o.goods || 'goodsDark', w, 2.3, x, 1.55, z + .008); k.box(w, .4, .05, x, .2, z + .01, fr); for (const e of [x - w / 2, x, x + w / 2]) k.box(.07, 2.85, .08, e, 1.42, z + .03, fr); for (const y of [.4, 2.7]) k.box(w, .07, .08, x, y, z + .03, fr); k.glass(w, 2.4, .02, x, 1.55, z + .04); },
   };
-  const awning = (k, x, w, z, c, drop = 1.7, y = 3.05) => { k.box(w + .5, .05, drop, x, y - drop * .1, z + drop / 2, c, 0, 0, .22); k.box(w + .5, .2, .03, x, y - drop * .22 - .1, z + drop, c); for (const s of [-1, 1]) k.box(.03, .6, .03, x + s * (w / 2 + .2), y - .35, z + drop * .95, IRON); };
+  const awning = (k, x, w, z, c, drop = 1.7, y = 2.8) => { k.box(w + .5, .05, drop, x, y - drop * .1, z + drop / 2, c, 0, 0, .22); k.box(w + .5, .2, .03, x, y - drop * .22 - .1, z + drop, c); for (const s of [-1, 1]) k.box(.03, .6, .03, x + s * (w / 2 + .2), y - .35, z + drop * .95, IRON); };
 
   const palFor = f => { const b = ctx.geo.inBuilding?.(f.a[0] + (f.b[0] - f.a[0]) / 2 - f.n[0] * .6, f.a[1] + (f.b[1] - f.a[1]) / 2 - f.n[1] * .6); return b?.col || PALETTE[f.street][Math.floor(hash(f.a[0], f.a[1]) * PALETTE[f.street].length)]; };
   const placed = [];       // things standing in the street, so that a lane is never shut from wall to wall
@@ -126,7 +123,7 @@ export async function add(ctx) {
       const x = f.at(s.m), late = LATE.has(s.kind), dayK = late ? S.dayB : S.dayA, nightK = late ? S.nightB : S.nightA, w = s.w, goods = GOODS[s.kind] || 'goodsDark', o = { goods, tex: 'sh' + Math.floor(hash(s.m, f.a[0], i + 3) * 12), frame: s.kind === 'green' ? '#2f4a34' : s.kind === 'bar' || s.kind === 'rest' ? '#1c1a18' : '#2a2b2e' };
       on(dayK, f, k => UNIT.glass(k, x, w, o, z)); on(nightK, f, k => UNIT.shutter(k, x, w, o, z));
       if (s.name === 'Pizza al Taglio') { on(S.b, f, k => { const bx = x + w / 2 + .1; k.box(.03, .03, .85, bx, 3.45, .5, IRON); for (const side of [-1, 1]) k.card('oval', .95, .48, bx + side * .03, 3.1, .62, side * Math.PI / 2); }); return; }
-      on(S.b, f, k => { const [, , pw, ph] = art.regions['s:' + s.name], sw = Math.min(w + .4, 3.4), sh = sw * ph / pw; k.box(sw + .08, sh + .08, .06, x, 3.2, z + .06, '#1d1a18'); k.card('s:' + s.name, sw, sh, x, 3.2, z + .1); });
+      on(S.b, f, k => { const [, , pw, ph] = art.regions['s:' + s.name], sw = Math.min(w + .4, 3.4), sh = sw * ph / pw; k.box(sw + .08, sh + .08, .06, x, 3.42, z + .06, '#1d1a18'); k.card('s:' + s.name, sw, sh, x, 3.42, z + .1); });
       const pal = AWNING[f.street], ac = pal[Math.floor(hash(s.m, f.a[0]) * pal.length)];
       if (AWN.has(s.kind) && L > 2.6) on(S.b, f, k => awning(k, x, w, z, ac));
       // the stalls and tables in front, only where the lane is wide enough

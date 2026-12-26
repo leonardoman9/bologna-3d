@@ -2,13 +2,14 @@
 // (Vicolo Ranocchi), Zerocinquantotto (Via Pescherie Vecchie) and Raviolame vario (Via Drapperie). Same pattern as
 // layers/quadrilatero-locali.js; fronts and rooms after Street View and published photographs, names bent, people ours.
 import { venue, sheet } from '../lib/luoghi-kit.js';
+import { signEntry, boardEntry } from '../lib/quadrilatero-sign.js';
 import { faces, assign } from '../lib/quadrilatero-plan.js';
 
 const SERIF = 'Palatino,"Book Antiqua",Georgia,serif', SANS = '"Gill Sans",Optima,Helvetica,sans-serif', SCRIPT = '"Brush Script MT","Snell Roundhand",cursive';
 const WOOD = '#8a5428', WOOD_D = '#3e2616', STEEL = '#c9ccd0', STONE = '#cdbfa4', DARK = '#1b1a1d', BORDEAUX = '#6a1a24', RED = '#b3262e';
 
 const frame = (g, w, h, fg) => { g.strokeStyle = fg; g.globalAlpha = .5; g.lineWidth = 4; g.strokeRect(9, 9, w - 18, h - 18); g.globalAlpha = 1; };
-const board = (title, rows, bg, fg) => [320, 400, bg, (g, w, h, text) => { text(title, w / 2, 34, 30, fg, SERIF); rows.forEach((r, i) => text(r, w / 2, 90 + i * 34, 21, fg, SANS, 500)); }];
+const board = (title, rows, bg = '#1e211d', fg = '#e9e6da') => boardEntry([320, 400], title, rows, bg, fg);
 function atlas() {
   return sheet({
     sale: [640, 130, '#2c1a14', (g, w, h, text) => { frame(g, w, h, '#e8d8bc'); text('OSTERIA DEL SALE', w / 2, 52, 56, '#f1e7d2', SERIF); text('vini · salumi · cucina bolognese', w / 2, 100, 26, '#d9b87a', SANS, 500); }],
@@ -44,14 +45,14 @@ export async function add(ctx) {
       if (!q) put(-.3, top); else { put(-.3, q[2]); put(q[3], top); } }
     for (const [a, c, lo, hi] of windows) { for (const x of [a, (a + c) / 2, c]) out.box(.07, hi - lo + .1, .09, x, (lo + hi) / 2, .08, o.frame); for (const y of [lo, hi - .45, hi]) out.box(c - a + .07, .07, .09, (a + c) / 2, y, .08, o.frame); out.box(c - a + .2, .09, .18, (a + c) / 2, lo - .05, .1, STONE); }
     for (const sd of [-1, 1]) out.box(.12, door.h + .1, .11, door.x + sd * (door.w / 2 + .06), (door.h + .1) / 2, .09, o.frame);
-    if (o.sign) { const sw = Math.min(half * 1.9, o.signW ?? 3.2), [, , pw, ph] = art.regions[o.sign]; out.box(sw + .12, sw * ph / pw + .12, .05, door.x * .3, o.signY ?? 3.25, .08, DARK); out.card(o.sign, sw, sw * ph / pw, door.x * .3, o.signY ?? 3.25, .115, 0, 0, 'screen'); }
-    if (o.awning) { out.box(half * 2 - .2, .05, 1, 0, 2.86, .52, o.awning, 0, 0, .3); out.box(half * 2 - .2, .2, .03, 0, 2.6, 1, o.awning); }
+    if (o.sign) { const sw = Math.min(half * 1.9, o.signW ?? 3.2), [, , pw, ph] = art.regions[o.sign]; out.box(sw + .12, sw * ph / pw + .12, .05, door.x * .3, o.signY ?? 3.45, .08, DARK); out.card(o.sign, sw, sw * ph / pw, door.x * .3, o.signY ?? 3.45, .115, 0, 0, 'screen'); }
+    if (o.awning) { out.box(half * 2 - .2, .05, 1, 0, 2.68, .52, o.awning, 0, 0, .3); out.box(half * 2 - .2, .2, .03, 0, 2.42, 1, o.awning); }
     v.depth = depth; v.half = half; return v;
   }
   function counter(v, { x = 0, w = 2.6, z, menu, title, colour = WOOD_D, top = WOOD, role = 'clerk', glass = false }) {
     const b = v.b; b.box(w, 1.02, .55, x, .51, z, colour); b.box(w + .1, .06, .7, x, 1.05, z + .03, top); b.cyl(.022, .022, w, x, .2, z + .38, STEEL, 8, Math.PI / 2); v.block(x, z, w + .1, .7, 1.08);
     if (glass) b.glass(w, .36, .5, x, 1.27, z);
-    v.person(x, z - .7, 0, { role }); v.service(x, z + .85, { r: 1.5, title, menu });
+    v.person(x, z - .55, 0, { role }); v.service(x, z + .85, { r: 1.5, title, menu });
   }
   const stools = (v, seatVenue, spots, { colour = '#c9a06a', h = .72, top = WOOD_D } = {}) => { for (const [x, z, who] of spots) { v.table(x, z, .7, .7, { colour: top, legs: DARK, pedestal: true, h: 1.04 });
       for (const [i, sd] of [-1, 1].entries()) v.chair(x + sd * .62, z, -sd * Math.PI / 2, { colour, legs: '#e8e6e0', stool: true, h, seatVenue, table: { x: x + sd * .16, z }, person: who?.[i] ? 'guest' : null }); } };
