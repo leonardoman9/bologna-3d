@@ -81,7 +81,7 @@ float crack(vec2 p){ vec2 q=p*.55+vec2(n2(p*1.3)+n2(p*6.)*.25,n2(p*1.3+7.)+n2(p*
   else if(k<6.5) c=mix(vec3(.30,.285,.25),vec3(.20,.235,.12),smoothstep(.35,.7,n2(vP*.045)))*(.9+.2*sm);
   else if(k<7.5) { float f=h2(floor(vP/vec2(170.,110.))); c=mix(vec3(.30,.29,.14),vec3(.17,.24,.08),f)*(.9+.2*sm); }
   else if(k<8.5) c=mix(vec3(.06,.11,.03),vec3(.11,.16,.05),sm);
-  else if(k<9.5) c=mix(vec3(.09,.17,.18),vec3(.13,.22,.22),n2(vP*.5));
+  else if(k<9.5) c=mix(vec3(.045,.085,.065),vec3(.085,.125,.085),n2(vP*.23)*.7+n2(vP*1.1)*.3);      // canal water: what one sees into it, the surface is added at the end
   else if(k<10.5) c=vec3(.24,.21,.185)*(.75+.5*n2(vP*3.));
   else if(k<11.5) c=vec3(.36,.325,.265)*(.80+.2*sm+.25*n2(r*13.)*clamp(1.2-(fwidth(vP.x)+fwidth(vP.y))*24.,0.,1.));
   else if(k<12.5) c=vec3(.36,.17,.11);
@@ -116,6 +116,19 @@ float crack(vec2 p){ vec2 q=p*.55+vec2(n2(p*1.3)+n2(p*6.)*.25,n2(p*1.3+7.)+n2(p*
   }
   diffuseColor.rgb=c*(.85+.3*big); }`);
     surfaced(s);
+    // the surface of the canals: two sets of ripples carried north by the current, the sky and the house fronts mirrored
+    s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', `if (vK > 8.5 && vK < 9.5) {
+  float t = wxA.w, px = fwidth(vP.x) + fwidth(vP.y), e = .09; vec2 a = vP * 1.6 + vec2(-.28, .42) * t, b = vP * 4.3 + vec2(.1, .75) * t;
+  float h0 = n2(a) + n2(b) * .45; vec2 g = vec2(n2(a + vec2(e, 0.)) + n2(b + vec2(e, 0.)) * .45 - h0, n2(a + vec2(0., e)) + n2(b + vec2(0., e)) * .45 - h0) * (.9 * clamp(1.3 - px * 2.5, .12, 1.));
+  vec3 N = normalize(vec3(-g.x, 1., -g.y)), E = normalize(vViewPosition * mat3(viewMatrix)), R = reflect(-E, N); R.y = abs(R.y);
+  float F = .025 + .975 * pow(1. - clamp(dot(N, E), 0., 1.), 4.);
+  vec3 sky = mix(wxHor, wxZen, pow(clamp(R.y, 0., 1.), .5)), fronts = wxHor * vec3(.55, .34, .22) * (.55 + .9 * n2(vec2(atan(R.z, R.x) * 9., 1.)));
+  vec3 refl = mix(fronts, sky, smoothstep(.1, .5, R.y + (n2(vP * .7) - .5) * .12));
+  float sunSeen = clamp(dot(reflectedLight.directDiffuse, vec3(.333)) / max(.02, dot(diffuseColor.rgb, vec3(.333))), 0., 1.);
+  if (lampA.w > 0.) { vec2 q = vP + R.xz * min(3. / max(R.y, .08), 18.), l = (q - lampA.xy) * lampA.z; if (max(abs(l.x), abs(l.y)) < .5) refl += textureLod(lampNear, l + .5, 0.).rgb * lampA.w * .3; }
+  outgoingLight = outgoingLight * (1. - F) + refl * F * 1.25 + refl * .05 + vec3(1., .92, .75) * pow(max(dot(R, wxSun.xyz), 0.), 260.) * wxSun.w * sunSeen * 3.;
+}
+#include <opaque_fragment>`);
   };
   return m;
 }
