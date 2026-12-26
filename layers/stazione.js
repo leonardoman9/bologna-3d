@@ -15,6 +15,7 @@ import { OVEST_STAIR } from '../lib/binari-plan.js';
 import { EST, TOWER, STEPS, estLevel, estOutside, estInside, waterTower } from '../lib/station-est.js';
 import * as art from '../lib/station-art.js';
 import * as breakable from '../lib/station-breakables.js';
+import { facadeFlags } from '../lib/station-flags.js';
 
 // ---- the map's own buildings on this ground: kept for the maps (outline) but sunk out of sight and not solid
 function replace(ctx) {
@@ -244,6 +245,7 @@ export async function add(ctx) {
   // ---- everything that hangs or stands on the masonry comes off it; the rooms built apart at their own levels too
   breakable.panels(ctx, painted);
   breakable.facade(ctx, group, { base, H, hands, roof: PLATFORM.roof });
+  facadeFlags(ctx, group, base);
   breakable.inside(ctx, rooms);
   breakable.shops(ctx, west, ROOMS.filter(R => R.kind));
   breakable.ovest(ctx, west);

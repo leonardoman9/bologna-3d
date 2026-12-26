@@ -38,7 +38,9 @@
     "Stazione: i treni in superficie partono e arrivano, aprono e chiudono le porte, e a bordo si viaggia; chi sta sul binario viene buttato di lato",
     "Stazione: banchine rialzate sopra i binari, con rampe alle estremità, e manifesti nei sottopassaggi",
     "Piazza delle Medaglie d’Oro rifatta: selciato, aiuola con la ruota di bronzo, pennoni, pensiline bordeaux, fila dei taxi; pennoni, paletti e pensiline si abbattono",
-    "Le bandiere del piazzale della stazione sventolano"
+    "Le bandiere del piazzale della stazione sventolano",
+    "Stazione: si rompono cartelli, tabelloni, lampade, banconi, fioriere, lanterne, orologi e bandiere, dai sottopassaggi alla facciata",
+    "Anche le bandiere sulla facciata della stazione seguono il vento"
   ],
   "fixes": [
     "La radio delle auto si sente arrivare dall’auto (da destra o da sinistra) e si perde prima allontanandosi",

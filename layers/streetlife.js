@@ -6,7 +6,7 @@ import { GEO, propMaterial } from '../lib/props-geo.js';
 import { createPhysics } from '../lib/physics.js';
 import { Pieces } from '../lib/debris-pieces.js';
 import { getTracks } from '../lib/tracks.js';
-import { windUniform } from '../lib/weather-state.js';
+import { windUniform, flagWind as flags } from '../lib/weather-state.js';
 import { collide, tear, contact, motion, boxInertia } from '../lib/impact.js';
 import { clear } from '../lib/unstick.js';
 import { materialFor } from '../lib/prop-audio.js';
@@ -41,7 +41,7 @@ const TINT = { chair: CLOTH, table: CLOTH, parasol: CLOTH, bike: BIKE, recycle: 
 const CELL = 20, cellKey = (x, z) => Math.floor(x/CELL)*8192 + Math.floor(z/CELL), hash = (x, z) => Math.abs(Math.sin(x*12.9898 + z*78.233)*43758.5453) % 1;
 export async function add(ctx) {
   const { scene, geo } = ctx, tracks = await getTracks(ctx), pd = propData(ctx), cells = new Map(), models = [], byType = {}, known = new Set(), jobs = [], down = [];
-  const flags = { phase: { value: 0 }, blow: { value: .3 } }, mat = propMaterial(ctx.uniforms.uNight, atlas(), flags), leafM = bushMaterial();
+  const mat = propMaterial(ctx.uniforms.uNight, atlas(), flags), leafM = bushMaterial();
   // ---- models: the variants of one type share its limits
   const add1 = (type, key, g, m = mat) => { const [mass, hold, far, cap, ...posts] = T[type]; if (posts.length === 0 && type === 'statue') posts.push([0, 0, 1.25]); const q = ctx.quality, n = cap, mesh = new THREE.InstancedMesh(g, m, n), iv = new THREE.InstancedBufferAttribute(new Float32Array(n*4), 4); iv.setUsage(THREE.DynamicDrawUsage); g.setAttribute('iV', iv);
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); mesh.frustumCulled = false; mesh.count = 0; mesh.visible = false; mesh.castShadow = !/hedge/.test(type) || q === 2; mesh.receiveShadow = true; scene.add(mesh); g.computeBoundingBox(); const M = { type, key, mass, hold, far, cap: n, full: false, max: n, reach: far, posts, mesh, iv, box: g.boundingBox, list: [], n: 0, live: 0, r: Math.max(g.boundingBox.max.x, g.boundingBox.max.z, .1) }; models.push(M); (byType[type] ||= {})[key] = M; return M; };
