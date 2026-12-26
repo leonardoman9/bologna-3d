@@ -18,6 +18,7 @@ Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/b
 
 ## Richiesta del 26/12: tutto distruttibile (stazione)
 - [~] Ogni oggetto della stazione si rompe (piazzale, facciata, atrio, sottopassaggi, Kiss&Ride, AV, banchine, treni, Carracci, piazzali Ovest ed Est), senza bug; nessuna zona protetta (richiesta 26/12, anche i memoriali).
+- [~] Sottopassaggi, Kiss&Ride, sala e banchine AV (sotto terra, non l'atrio dell'edificio): ora si rompono anche muri (nicchie con mattoni), pilastri e colonne (moncone), soffitti (squarcio e macerie), pareti delle scale, cartelli e ringhiere; pavimenti e gradini restano. File: `lib/binari-damage.js`, `lib/shatter.js`, `lib/weapon-bazooka.js`, `layers/binari.js`. Restano: pugni e calci non intaccano la struttura, le banchine in superficie non sono state riprovate.
 - [~] Guasti segnalati il 26/12 e corretti sul ramo: pavimenti rialzati, razzi sottoterra, razzi attraverso gli arredi, mappa dai treni, cartelli sui treni. Da fare: atrio (scale dove sono davvero e ciò che manca), audio muto da riprodurre.
 
 ## Stazione Centrale rifatta (richiesta del 26/12, ramo stazione-centrale)
