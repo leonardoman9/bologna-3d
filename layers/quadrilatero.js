@@ -76,12 +76,12 @@ export async function add(ctx) {
   const names = new Map(); for (const f of list) for (const s of f.shops) names.set(s.name, s.kind);
   const art = atlas([...names]);
   let tick = 1, a = null, b = null, dead = false, day, night, street, built = false;
+  const hourNow = () => (((ctx.time ?? 12) % 24) + 24) % 24, openA = h => h >= 8 && h < 19.5, openB = h => h >= 9 || h < 1;
   function toggle() { const A = openA(hourNow()), B = openB(hourNow());
     if (A !== a) { a = A; for (const g of day.A) g.visible = A; for (const g of night.A) g.visible = !A; }
     if (B !== b) { b = B; for (const g of day.B) g.visible = B; for (const g of night.B) g.visible = !B; } }
   const ground = (x, z) => ctx.geo.height?.(x, z) ?? 0, meshes = [], lamps = [];
   function build() {
-  const hourNow = () => (((ctx.time ?? 12) % 24) + 24) % 24, openA = h => h >= 8 && h < 19.5, openB = h => h >= 9 || h < 1;
   const batch = () => { const b = () => builder(art); return { b: b(), dayA: b(), nightA: b(), dayB: b(), nightB: b() }; };
   const STREETS = {}; for (const s of ['pescherie', 'drapperie', 'clavature', 'orefici', 'ranocchi']) STREETS[s] = batch();
   const on = (k, f, fn) => k.at(f.F.x, f.F.z, f.F.yaw, () => fn(k));
