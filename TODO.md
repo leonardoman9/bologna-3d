@@ -79,9 +79,21 @@ Piano approvato in `piani/stazione-centrale.md`: blocchi pubblicabili, ognuno co
 - [ ] Circa 6.400 materiali in scena: vedere quali si possono condividere.
 - [~] (richiesta 26/12, «Nitida veloce», lib/upscale.js) Voce «Risoluzione» nel menu con ingrandimento intelligente (AMD FSR 1, spento di default); immagini affiancate e fps prima e dopo.
 - [ ] CPU: a Maggiore e Verdi il frame è quasi tutto CPU (invio dei disegni 15–20 ms, persone 4–5, traffico 2, piccioni 1,6). Ridurre i disegni: arredi interni lontani (~300), unire materiali.
-- [ ] (richiesta 26/12) CPU, in ordine: 1) persone, traffico e piccioni lontani o fuori vista aggiornati meno spesso; 2) interni e dettagli non visibili non disegnati, per zone; 3) unione degli oggetti (BatchedMesh), prima una prova piccola. Il disegno su un secondo processore si valuta dopo.
+- [~] (richiesta 26/12) CPU, in ordine: 1) persone, traffico e piccioni lontani o fuori vista aggiornati meno spesso (FATTO: `layers/people.js`, `lib/vehicles-ai.js`, `layers/traffic.js`, `layers/pigeons.js`); 2) interni e dettagli non visibili non disegnati, per zone (DA FARE: non ancora nascosto nulla per zone); 3) unione degli oggetti (FATTO: palazzi lontani a blocchi di nove riquadri in `layers/stream.js`, pezzi fermi fuori da Salaborsa, strisce del memoriale; treni fuori vista non disegnati, `layers/treni.js`). Restano gli arredi fisici della stazione (sedie, tavoli, panche: circa 40 disegni). Il disegno su un secondo processore si valuta dopo. Ramo `prestazioni-cpu`, non pubblicato.
+
+  Misure in Chrome headless a 1100×700, «Elevata», stessa sessione, versioni alternate, mediana (schermo del Mac bloccato: **gli fps in finestra vera restano da misurare** con `tools/perf.mjs`). CPU = somma dei tempi per frame di `bologna.prof`; disegni = `renderer.info` (ombre comprese). Maggiore: 5 giri; gli altri: 3.
+
+  | Luogo | CPU ms prima → dopo | Disegni prima → dopo | Persone ms | Traffico ms | Triangoli (M) |
+  |---|---|---|---|---|---|
+  | Piazza Maggiore | 10,9 → 9,6 | 866 → 719 | 1,9 → 1,5 | 0,6 → 0,6 | 4,8 → 5,2 |
+  | Piazza Verdi | 11,0 → 9,0 | 699 → 560 | 2,5 → 2,0 | 0,5 → 0,4 | 4,1 → 4,1 |
+  | Piazzale stazione | 10,8 → 9,2 | 635 → 539 | 1,5 → 1,1 | 1,5 → 1,0 | 3,4 → 3,7 |
+  | Binario | 15,3 → 9,9 | 748 → 583 | 2,5 → 0,9 | 2,5 → 1,4 | 4,1 → 4,3 |
+  | Atrio | 10,5 → 8,7 | 589 → 490 | 1,6 → 1,0 | 1,6 → 1,0 | 3,4 → 3,7 |
+
+  Non è servito: matrici degli oggetti fermi non ricalcolate (voce sotto), blocchi dei palazzi lontani di quattro riquadri invece di nove.
 - [ ] (richiesta 26/12) Piccioni più belli: fino a 16 col corpo (modello pieno solo ai 3 più vicini, versione leggera lib/pigeon-lite.js agli altri), sagome più tonde.
-- [ ] In pausa: matrici degli oggetti fermi non ricalcolate (piani/perf/matrici-ferme.js, non attivo). Posizioni verificate corrette (le 4 differenze erano il cielo); manca la misura a Mac libero. Per provarlo: copiarlo in lib/still.js e importarlo in main.js. Poi: interni nascosti prima (oggi 220–480 m), oggetti piccoli lontani, unione (BatchedMesh).
+- [ ] Scartata per ora: matrici degli oggetti fermi non ricalcolate (piani/perf/matrici-ferme.js, non attivo). Provata il 26/12 con profilo headless: la quota di CPU per le matrici passa da circa 12,5% a 9–11,5% e il totale per frame non migliora (il confronto su ~9.400 oggetti costa quasi quanto il ricalcolo). Restano: interni nascosti prima (oggi 220–480 m), oggetti piccoli lontani.
 
 ## Magnum
 
