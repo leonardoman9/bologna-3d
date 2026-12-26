@@ -96,7 +96,7 @@ Restano quelli già in uso (Frecciarosa, Rokk, Popp, Vivalta, OBBB, Tperr, Itall
 - Muri invisibili, sfarfallii sui pavimenti, persone che camminano sui binari o in corsia.
 
 ## Fuori da questo lavoro
-People Mover/Marconi Express (voce a sé in TODO), interno del parcheggio P1 (solo l'imbocco), guida dei treni.
+People Mover/Marconi Express (voce a sé in TODO), interno del parcheggio P1 (solo l'imbocco).
 
 ## Verifica (per ogni blocco)
 - `node test/run.mjs`, console senza errori, stage su `http://127.0.0.1:8150/`.
@@ -121,4 +121,5 @@ unisce e si controlla. Nessuna prova chiesta al proprietario fino alla fine: col
 8. Passaggio piazza XX Settembre – viale Pietramellara (senza nome).
 9. Piazzale: lampioni alti, cartelli, totem biglietti, defibrillatore.
 10. Treni: carrozze collegate, salita e discesa, tabelloni e annunci, meno treni di notte, AV in movimento, vagone sospeso al binario 3 da controllare.
-11. Passata finale: unire `origin/develop`, `tools/perf.mjs`, percorsi giorno e notte, crediti, changelog, mappa, `node test/run.mjs`.
+11. **Treni guidabili** (richiesta 26/12, cambia la scelta «arrivano e partono, non guidabili»): si sale in cabina e si guida sui binari veri (accelera, frena, scambi, fermate, porte, fischio), con gli altri treni che restano in servizio. Dopo il blocco 10.
+12. Passata finale: unire `origin/develop`, `tools/perf.mjs`, percorsi giorno e notte, crediti, changelog, mappa, `node test/run.mjs`.

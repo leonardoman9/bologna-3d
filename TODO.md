@@ -3,6 +3,7 @@
 Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/bologna-3d`), quelle `[~]` sono in stage e vanno testate/pubblicate.
 
 ## Piazza delle Medaglie d'Oro (blocco 6)
+- [ ] **Stazione Centrale · treni guidabili** (richiesta 26/12): salire in cabina e guidare i treni sui binari veri. Blocco 11 della coda in `piani/stazione-centrale.md`, dopo i treni in servizio.
 - [ ] **Piani veri nel motore** (fix definitivo di pavimenti invisibili, razzi e scoppi sotto terra; richiesta 26/12): (1) una sola funzione per i pavimenti che tiene conto dell'altezza e delle aperture (`geo.floor(x, z, y)`), ogni sotterraneo dichiara piani e buchi; (2) muri e soffitti con un'altezza; (3) camminata, salti, persone, veicoli, razzi, esplosioni e oggetti usano quella, e spariscono i casi speciali (`ctx.underground`, `deep`, `geo.openings`, il driver a parte di `layers/binari.js`). Ramo a sé, un sistema alla volta, test prima. Ore di lavoro.
 - [~] Selciato, aiuola con il memoriale della ruota, pennoni, pensiline, paletti, taxi, facciata (`layers/piazzale.js`, `lib/piazzale-plan.js`, `layers/stazione.js`). Mancano lampioni alti, cartelli, totem, defibrillatore (`piani/via-piazza-medaglie-d-oro.md`).
 
