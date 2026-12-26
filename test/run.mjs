@@ -32,6 +32,9 @@ try {
     await sleep(300); b.people.knock(h.person, .1, -.1); await sleep(2500); const p = h.person, x = p.x, z = p.z; b.placePlayer(x, z + 1, 0); const n = b.people.boot(x, z + 1, 0, -1, 8, 4, 2); await sleep(1500); const d = Math.hypot(p.x - x, p.z - z); return { ok: n > 0 && d > 1, note: d.toFixed(1) + ' m' };`);
   await run('bus e tram si ammaccano', `const v = b.transit.list[0]; if (!v) return { ok: false, note: 'nessun mezzo' }; const s = v.sec[0]; return { ok: b.transit.dent(v, s.x + 1.3, s.z, 9, 1.2) };`);
   await run('la mappa si apre e si chiude', `const key = () => dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyM', key: 'm', bubbles: true })); key(); await sleep(600); const fly = b.mode; key(); await sleep(600); return { ok: fly === 'fly' && b.mode === 'walk', note: fly + ' -> ' + b.mode };`);
+  await run('la ruota delle armi si apre e sceglie', `b.placePlayer(20, 20, 0); await sleep(500); const key = t => document.body.dispatchEvent(new KeyboardEvent(t, { code: 'Tab', key: 'Tab', bubbles: true, cancelable: true }));
+    key('keydown'); await sleep(500); const open = b.weapons.wheel.open && b.frozen; dispatchEvent(new PointerEvent('pointermove', { clientX: innerWidth / 2, clientY: innerHeight / 2 - 120 })); key('keyup'); await sleep(200);
+    const got = b.weapons.current; b.weapons.select('hands'); return { ok: open && got === 'bazooka' && !b.frozen, note: got };`);
   const errors = g.errors.filter(e => !IGNORE.some(r => r.test(e)));
   check('console senza errori né avvisi', !errors.length, errors.slice(0, 5).join(' | '));
 } catch (e) { check('il gioco si carica', false, e.message + ' ' + g.errors.slice(0, 3).join(' | ')); }

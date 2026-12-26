@@ -2,7 +2,8 @@
   "features": [
     "Cambiando stazione in auto si sente il fruscio di sintonia",
     "I calci fanno volare tutto ciò che è a terra: oggetti, arredi, corpi; più il colpo è caricato, più vanno lontano",
-    "Anche il dropkick si può caricare: tieni premuto a terra, salta e lascia in aria"
+    "Anche il dropkick si può caricare: tieni premuto a terra, salta e lascia in aria",
+    "Ruota delle armi: tieni premuto Tab, il gioco si ferma e scegli col mouse"
   ],
   "fixes": [
     "La radio delle auto si sente arrivare dall’auto (da destra o da sinistra) e si perde prima allontanandosi",
