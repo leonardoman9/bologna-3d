@@ -6,7 +6,7 @@
 import { ON } from '../lib/vehicles.js';
 import * as THREE from 'three';
 import { prewarm } from '../lib/prewarm.js';
-import { Particles, SMOKE, FLAME, SPARK } from '../lib/vehicle-fx.js';
+import { Particles, SMOKE, FLAME, SPARK, EMBER } from '../lib/vehicle-fx.js';
 import { blastFX } from '../lib/blast-fx.js';
 import { damageVehicle } from '../lib/vehicle-damage.js';
 import { isProtected } from '../lib/protected.js';
@@ -120,6 +120,7 @@ export async function add(ctx) {
   }
   function burnOut(f) {
     if (f.obj) { lit.delete(f.obj); spent.add(f.obj); }
+    boom.smoulder(f.x, f.z, f.t < f.fuel * .35 ? 8 : 18);
     if (f.t < f.fuel * .35) return;                       // put out early: only singed
     if (f.kind === 'tree') { ctx.felling?.char(f.obj); scorch(f.x, f.z, 2.6); }
     else if (f.kind === 'prop') { ctx.props?.char(f.obj); scorch(f.obj.x, f.obj.z, Math.max(1.2, f.r * 2.6)); }
@@ -269,14 +270,14 @@ export async function add(ctx) {
   const acc = (f, key, rate, dt) => { f[key] += rate * dt; const n = Math.floor(f[key]); f[key] -= n; return n; };
   function emit(f, dt, scale) {
     const rain = rainAt(f.x, f.z), w = f.I * (.45 + f.r * .5), tree = f.kind === 'tree', o = f.kind === 'prop' ? f.obj : f, x = o.x, z = o.z;
-    for (let n = acc(f, 'fl', 24 * w * scale * (tree ? 1.5 : 1), dt); n > 0; n--) {
-      let a = R() * 6.28, d = Math.sqrt(R()) * f.r, y = f.y * R(), size = .3 + Math.min(f.r, 1.6) * .27;
+    for (let n = acc(f, 'fl', 34 * w * scale * (tree ? 1.5 : 1), dt); n > 0; n--) {
+      let a = R() * 6.28, d = Math.sqrt(R()) * f.r, y = f.y * R(), size = .28 + Math.min(f.r, 1.6) * .27;
       // a crown burns on the outside, where it can be seen: flames on a shell round the leaves, a few up the trunk
       if (tree) { if (R() < .16) { d = R() * .2; y = .4 + R() * f.y * .7; size = .4; } else { const h = R() * 1.7 - .7; d = f.r * 1.3 * Math.sqrt(Math.max(.15, 1 - h * h * .8)) * (.8 + R() * .3); y = f.y + h * f.r * 1.15; size = .75; } }
       P.add(FLAME, x + Math.cos(a) * d, y + .1, z + Math.sin(a) * d, (R() - .5) * .5, .9 + R() * 1.3 + (tree ? .4 : 0), (R() - .5) * .5, size * (.7 + R() * .6) * (.55 + .45 * f.I), .42 + R() * .42, 0, .95);
     }
-    for (let n = acc(f, 'sm', (1.6 + 1.6 * f.r) * f.I * scale * (1 + rain), dt); n > 0; n--) P.add(SMOKE, x + (R() - .5) * f.r, f.y + f.r * .5 + R() * .4, z + (R() - .5) * f.r, .45 + (R() - .5) * .5, .9 + R() * .8, .42 + (R() - .5) * .5, .25 + f.r * .28, 2.6 + R() * 2.4, rain > .2 ? 0x9b9894 : 0x282522, .42, 3.1);
-    if (acc(f, 'em', 3 * w * scale * (1 - rain), dt)) P.add(SPARK, x + (R() - .5) * f.r, f.y + R() * .4, z + (R() - .5) * f.r, (R() - .5) * 2, 2.4 + R() * 3.4, (R() - .5) * 2, .012, .6 + R() * .8);
+    for (let n = acc(f, 'sm', (2.6 + 2 * f.r) * f.I * scale * (1 + rain), dt); n > 0; n--) P.add(SMOKE, x + (R() - .5) * f.r, f.y + f.r * .5 + R() * .4, z + (R() - .5) * f.r, .45 + (R() - .5) * .5, .9 + R() * .8, .42 + (R() - .5) * .5, .25 + f.r * .28, 2.6 + R() * 2.4, rain > .2 ? 0x9b9894 : 0x3b3531, .55, 3.1);
+    for (let n = acc(f, 'em', 9 * w * scale * (1 - rain), dt); n > 0; n--) P.add(EMBER, x + (R() - .5) * f.r, f.y + R() * .6, z + (R() - .5) * f.r, (R() - .5) * 1.2, .8 + R() * 2.2, (R() - .5) * 1.2, .012 + R() * .022, 1 + R() * 2.2);
   }
 
   // shaders are made ready while nothing happens, one object every few frames, so that the first explosion does not stall one
@@ -303,7 +304,7 @@ export async function add(ctx) {
     boom.update(dt); P.update(dt, ctx.focus, geo.roadFloor);
     // night: the nearest fires light the street
     if (ctx.lights) {
-      drawn.sort((a, b) => a.d - b.d); const n = Math.min(drawn.length, [2, 3, 4][q()]);
+      drawn.sort((a, b) => a.d - b.d); boom.fires(drawn); const n = Math.min(drawn.length, [2, 3, 4][q()]);
       for (let i = 0; i < 4; i++) { if (i >= n) { if (glows[i]) glows[i].on = false; continue; } const f = drawn[i], l = glows[i] ||= ctx.lights.add({ x: f.x, y: 1.6, z: f.z, color: '#ff8a2e', intensity: 1, radius: 12, night: true }); l.on = true; l.x = f.x; l.z = f.z; l.radius = 7 + f.r * 4; l.intensity = f.I * (1 + .25 * Math.sin(clock * 17 + f.phase) + .15 * Math.sin(clock * 41 + f.phase * 3)); }
     }
     // people keep away; the player who stands in it gets burnt and pushed out
