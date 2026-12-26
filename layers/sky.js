@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { patch } from '../lib/lights.js';
 import { envLight } from '../lib/env-light.js';
 import { patchWeather } from '../lib/weather-surface.js';
+import { nearShadow } from '../lib/near-shadow.js';
 import { updateRooms } from '../lib/rooms.js';
 // Sky, sun, moon and the clock. setTime is called on every frame, so it only does arithmetic on objects made once.
 const ramp = l => l.map(([x, c]) => [x, new THREE.Color(c)]);           // colour by height of the sun (sine of its elevation)
@@ -60,7 +61,8 @@ void main(){ vec3 r=normalize(d); float y=max(r.y,0.); vec2 az=normalize(sun.xz+
   const sun = new THREE.DirectionalLight(), hemi = new THREE.HemisphereLight(); scene.add(sun, sun.target, hemi);
   sun.castShadow = true; const size = ctx.touch ? 1024 : 2048; sun.shadow.mapSize.set(size, size); sun.shadow.radius = 2.2; sun.shadow.normalBias = .12; sun.shadow.bias = -.00012;
   scene.fog = new THREE.Fog('#cccccc', 200, 5000);
-  renderer.shadowMap.autoUpdate = false;
+  renderer.shadowMap.autoUpdate = false; sun.shadow.autoUpdate = false;
+  const near = nearShadow(scene);      // (after the sun: the shader takes the first light's shadow from the second's map)
   const dir = u.sun.value, moon = u.moon.value, LAT = 44.494 * Math.PI / 180, DEC = 18 * Math.PI / 180;     // a mid-May day
   const aim = (H, dec, out) => out.set(-Math.cos(dec) * Math.sin(H), Math.sin(LAT) * Math.sin(dec) + Math.cos(LAT) * Math.cos(dec) * Math.cos(H), Math.sin(LAT) * Math.cos(dec) * Math.cos(H) - Math.cos(LAT) * Math.sin(dec)).normalize();
   const MOON = new THREE.Color('#9db4ee'), NIGHT_UP = new THREE.Color('#a3abc8'), DUSK_UP = new THREE.Color('#c3b4cc'), DAY_UP = new THREE.Color('#e9eef4'), NIGHT_LO = new THREE.Color('#a08474'), DAY_LO = new THREE.Color('#c6b9aa');
@@ -112,10 +114,11 @@ void main(){ vec3 r=normalize(d); float y=max(r.y,0.); vec2 az=normalize(sun.xz+
     if (walk) c.copy(camera.position).addScaledVector(f.setY(0).normalize(), 55); else { const k = f.y < -.05 ? Math.min(-hgt / f.y, half * 1.3) : half * .8; c.copy(camera.position).addScaledVector(f, k); }
     const hs = Math.round(half / 20) * 20; c.set(Math.round(c.x / grid) * grid, 0, Math.round(c.z / grid) * grid);
     const step = walk ? .0022 : .0045 + half * 3e-6, turned = used.distanceToSquared(ctx.lightDir) > step * step && sun.intensity > 0;
+    if (near(ctx.fine && sun.intensity > 0 && !ctx.touch, ctx)) renderer.shadowMap.needsUpdate = true;
     if (c.x === X && c.z === Z && hs === HS && !turned && !ctx.shadowsDirty) return; X = c.x; Z = c.z; HS = hs; ctx.shadowsDirty = false; used.copy(ctx.lightDir);
     const s = sun.shadow.camera; s.left = s.bottom = -hs; s.right = s.top = hs; s.near = 10; s.far = 6000; sun.shadow.normalBias = Math.max(.12, hs * 2 / size * 1.3); s.updateProjectionMatrix();
     c.y = ctx.geo.height?.(c.x, c.z) ?? 0;
     // move in whole shadow pixels, seen from the light, so that edges stay where they are when the area follows the camera
-    { const texel = hs * 2 / size, L = ctx.lightDir; LX.set(0, 1, 0).cross(L).normalize(); LY.copy(L).cross(LX); const a = c.dot(LX), b = c.dot(LY); c.addScaledVector(LX, Math.round(a / texel) * texel - a).addScaledVector(LY, Math.round(b / texel) * texel - b); if (Math.abs(c.y) < 1e-5) c.y = 1e-4; } sun.target.position.copy(c); sun.position.copy(c).addScaledVector(ctx.lightDir, 3000); sun.target.updateMatrixWorld(); renderer.shadowMap.needsUpdate = true;
+    { const texel = hs * 2 / size, L = ctx.lightDir; LX.set(0, 1, 0).cross(L).normalize(); LY.copy(L).cross(LX); const a = c.dot(LX), b = c.dot(LY); c.addScaledVector(LX, Math.round(a / texel) * texel - a).addScaledVector(LY, Math.round(b / texel) * texel - b); if (Math.abs(c.y) < 1e-5) c.y = 1e-4; } sun.target.position.copy(c); sun.position.copy(c).addScaledVector(ctx.lightDir, 3000); sun.target.updateMatrixWorld(); renderer.shadowMap.needsUpdate = sun.shadow.needsUpdate = true;
   };
 }
