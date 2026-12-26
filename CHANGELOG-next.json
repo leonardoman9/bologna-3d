@@ -32,7 +32,7 @@
     "Nel menu, alla voce Risoluzione, c'è «Nitida veloce»: disegna al 70% e ingrandisce tenendo i bordi nitidi (con la pioggia è più fluido)",
     "Molti più piccioni col corpo vero e animato (fino a 16 invece di 4), e quelli lontani hanno sagome più tonde",
     "Mentre ascolti la radio (telefono o auto) in basso a destra compaiono titolo e artista in onda, per Radio Città Fujiko e Neu Radio",
-    "Magnum a sei colpi, con ricarica e munizioni di riserva infinite.",
+    "Magnum a sei colpi, con ricarica.",
     "Magnum con braccia vere: le mani impugnano la pistola, a una mano senza mira e a due mani in mira",
     "Ricarica della Magnum completa: il tamburo si apre, i bossoli si scuotono, la mano sinistra inserisce il caricatore rapido e richiude",
     "In corsa la Magnum si tiene con una mano di traverso sul petto, come il bazooka",
@@ -45,7 +45,8 @@
     "Banchi di frutta e pesce, tavoli alti, sgabelli, sedie e ombrelloni in strada: ogni pezzo è fisico e si sposta o si rovescia",
     "Mercato di Mezzo (piano terra) e altri locali dove si entra e si ordina: Salumeria Simeoni, Forno Atto, Osteria del Sale, La Frasca al Vicoletto, Zerocinquantotto, Raviolame vario, Eatally, Rossopomodorino, Vanchi, Roccotti, Tigelleria Tigellone",
     "Gente e ritmi del mercato secondo l'ora: commercianti ai banchi, furgoni la mattina, folla a pranzo e aperitivo la sera",
-    "Stelle della Strada del Jazz nel pavimento di via degli Orefici"
+    "Stelle della Strada del Jazz nel pavimento di via degli Orefici",
+    "Munizioni non più infinite in questa versione pre pre alpha: 200 colpi di Magnum e 200 razzi di bazooka"
   ],
   "fixes": [
     "La radio delle auto si sente arrivare dall’auto (da destra o da sinistra) e si perde prima allontanandosi",
@@ -76,6 +77,7 @@
     "La risoluzione di partenza è quella nativa dello schermo con qualunque qualità grafica",
     "Il riquadro della radio non copre più la velocità e la barra dei danni dell’auto, ed è uno solo con stazione, tasto N e brano in onda",
     "Il passaggio di Palazzo dei Banchi verso via Pescherie Vecchie non lascia più vedere il cielo sopra l'arco",
-    "Passaggio del Palazzo dei Banchi verso Piazza Maggiore: niente più lastre di soffitto sospese a quote diverse e vuoti da cui si vedeva il cielo"
+    "Passaggio del Palazzo dei Banchi verso Piazza Maggiore: niente più lastre di soffitto sospese a quote diverse e vuoti da cui si vedeva il cielo",
+    "Il riquadro della radio mostra il nome della stazione anche quando non trasmette titolo e artista"
   ]
 }
