@@ -82,6 +82,12 @@ Stream ufficiali ascoltati in diretta dai server delle emittenti; nessun audio �
 - [Radio San Luchino](https://www.radiosanluchino.it/)
 - [Neu Radio](https://neuradio.it/)
 
+Di altre città, aggiunte il 26/12/2026: il proprietario dichiara di aver verificato le licenze.
+
+- [Radio Onda Rossa](https://www.ondarossa.info/) (Roma), `https://s.streampunk.cc/ondarossa.mp3`
+- [Radio Onda d’Urto](https://www.radiondadurto.org/) (Brescia), `https://hochimin.urtostream.org:8443/radiondadurto.mp3`
+- [Radio Sherwood](https://www.sherwood.it/) (Padova), `https://radiosherwood.ice.infomaniak.ch/radiosherwood-96.mp3`
+
 ## Graffiti (textures/graffiti.webp)
 
 Ritagli da foto di Wikimedia Commons, scaricate il 25/12/2026. Modifiche: ritagliata la sola vernice (muro reso trasparente), luminosità e saturazione, usura, ridimensionati e riuniti in un'unica immagine.

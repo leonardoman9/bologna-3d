@@ -223,6 +223,8 @@ Quando farlo: a nessun agente al lavoro sugli stessi file; un passo alla volta, 
 
 - [x] **Radio nei veicoli e app Radio** (`lib/car-radio.js`, `lib/radio-stations.js`; permessi: il proprietario ha deciso di non chiederli, 2026-12-25): stazioni web in auto e sul telefono, auto parcheggiate inizialmente spente e auto del traffico eventualmente accese, audio esterno ovattato con passabasso dinamico; da realizzare in seguito.
 
+- [~] **Tre radio in più** (richiesta 2026-12-26): Radio Onda Rossa (Roma), Radio Onda d’Urto (Brescia) e Radio Sherwood (Padova) nell’app Radio, in auto e nella ruota; licenze verificate dal proprietario. Il server di Onda Rossa non manda CORS: in auto non è ovattata, cambia solo il volume (`raw` in `lib/radio-stations.js`, `lib/car-radio.js`, `lib/phone-music.js`, `layers/audio.js`, `layers/controls.js`).
+
 ## Infrastruttura
 
 - [ ] **Ambiente develop pubblicato** (da fare più avanti): mantenere GitHub Pages per la produzione su `main` e valutare Cloudflare Pages per pubblicare automaticamente un ramo `develop` su un sito separato, dove testare le nuove funzionalità prima del merge su `main`. Verificare prima i limiti del piano gratuito, in particolare numero e dimensione dei file, e provare caricamento, audio e prestazioni sul sito pubblicato. Valutare anche le anteprime per singoli rami o pull request.
