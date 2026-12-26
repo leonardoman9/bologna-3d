@@ -61,7 +61,7 @@ async function start() {
   };
   addEventListener('resize', resize); resize();
 
-  const updates = [], guard = (name, f) => { let bad = 0; return (dt, t) => { if (bad > 5) return; try { f(dt, t); bad = 0; } catch (e) { if (++bad === 1 || bad > 5) console.error('layer', name, e); } }; };
+  const updates = [], guard = (name, f) => { let bad = 0; return (dt, t) => { if (bad > 5) return; const t0 = ctx.prof ? performance.now() : 0; try { f(dt, t); bad = 0; if (t0) ctx.prof[name] = (ctx.prof[name] || 0) + performance.now() - t0; } catch (e) { if (++bad === 1 || bad > 5) console.error('layer', name, e); } }; };
   // The big map is a paused city: what lives or can be moved stands still and is out of sight while it is open
   const LIVE = new Set(['streetlife', 'caffe', 'buskers', 'people', 'traffic', 'transit', 'loose', 'physics', 'effects', 'nightlife', 'studentlife', 'rave', 'fire', 'bikeshare', 'audio', 'carry', 'firstperson', 'pigeons', 'felling', 'colonne', 'breach', 'destruction']);
   const live = new Set(), hidden = new Set();
@@ -91,15 +91,19 @@ async function start() {
     if (ctx.mode === 'fly') { for (const o of live) if (o.visible) { o.visible = false; hidden.add(o); } }
     // Layers think in flat coordinates; only while drawing are the camera and the sun raised to the real ground
     cull();
+    const drawing = ctx.prof ? performance.now() : 0;
     ctx.terrain?.before(ctx);
     try { ctx.render ? ctx.render() : ctx.drawScene ? ctx.drawScene() : renderer.render(scene, camera); }
     finally { ctx.terrain?.after(ctx); }
+    if (drawing) ctx.prof._render = (ctx.prof._render || 0) + performance.now() - drawing;      // CPU side of the draw calls
   });
   $('loading').classList.add('done');
   ctx.loaded?.();
   devTag();
   setTimeout(() => $('loading').remove(), 700);
   window.bologna = ctx;                      // handy for testing in the console
+  // ?perf=PORT: the benchmark of tools/perf.mjs, in whatever browser opens the address
+  if (location.hostname === '127.0.0.1' && /[?&]perf=\d/.test(location.search)) import('./tools/perf-page.js').catch(e => console.error(e));
 }
 
 start().catch(err => {
