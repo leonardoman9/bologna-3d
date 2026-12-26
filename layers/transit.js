@@ -161,7 +161,8 @@ export async function add(ctx) {
     });
     v.v = fastest;
   }
-  ctx.bus?.on('impact', e => {
+  ctx.bus?.on('impact', e => { if (e.deep) return;      // (below the street: not up here)
+     
     const s = Math.hypot(e.vx || 0, e.vz || 0); if (s < 5 || e.by === 'explosion' || e.by === 'wagon') return;
     for (const v of list) if (v.sec.some((q, i) => { const t = v.r.type.sec[i], dx = e.x - q.x, dz = e.z - q.z; return Math.abs(dx * q.dx + dz * q.dz) < (t.b - t.a) / 2 + 1.2 && Math.abs(-dx * q.dz + dz * q.dx) < v.r.type.w / 2 + 1.2; })) { if (!derail(v, e.x, e.z, e.vx / s, e.vz / s, s * (e.mass || 1300) / 6000)) alarm(v, e.x, e.z); }
   });

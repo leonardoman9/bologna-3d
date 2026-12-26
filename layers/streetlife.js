@@ -209,7 +209,7 @@ export async function add(ctx) {
   let I = null; const strike = (o, dx, dz) => {
     const sp = Math.hypot(I.vx, I.vz); if (o.state >= 3) return; if (o.M.mass === 0) { if ((I.mass || 80)*sp > 1600 && sp > 3) { o.home ||= [o.x, o.z]; o.state = 3; o.t = 0; o.lying = true; down.push(o); flush(o.M); shadowT ||= .5; chips.burst(o.x, o.z, .5, I.vx*.4, I.vz*.4, 16, 2, null); } return; } const p = (I.mass || 80)*sp; if (o.state !== 2 && p < o.hold) return;
     const share = 1.25*(I.mass || 80)/((I.mass || 80)+o.M.mass), d = Math.hypot(dx, dz) || 1, side = .18*sp, a = share*(.75+hash(o.x, sp)*.35); knock(o, I.vx*a+dx/d*side, I.vz*a+dz/d*side, p); };
-  ctx.bus.on('impact', e => { if (e.veh || e.by === 'explosion') return; I = e; around(e.x, e.z, e.r || 1, strike); });      // vehicles settle their own, in traffic()
+  ctx.bus.on('impact', e => { if (e.veh || e.deep || e.by === 'explosion') return; I = e; around(e.x, e.z, e.r || 1, strike); });      // vehicles settle their own, in traffic()
   // ---- shared with the other layers
   const out = []; let oo = null; const collect = o => { if (o.state === 0 && (o.posts || o.M.mass >= 60)) oo.push(o); };
   const seats = []; let so = null; const seat = o => { if (o.state === 0 && (o.type === 'chair' || o.type === 'bench')) so.push(o); };
