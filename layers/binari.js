@@ -190,8 +190,21 @@ export async function add(ctx) {
   function leave() {
     if (!inside) return;
     inside = false; if (ctx.driver === driver) ctx.driver = null; surface();
+    spare = at(u, d);      // put back up over an opening (a teleport from below): not to fall straight in again
     ctx.placePlayer?.(...at(u, d), ctx.player.yaw);
   }
+
+  // over an opening anywhere but at its head (jumped over the parapet or the deep end): there is no floor there, one
+  // falls in. The walking code asks, each frame one stands on the ground (geo.openings)
+  let spare = null;
+  (geo.openings ||= []).push((x, z, floor) => {
+    if (spare) { if (Math.hypot(x - spare[0], z - spare[1]) < 1.5) return false; spare = null; }
+    const [a, b] = local(x, z), from = floor + H(x, z) - base;
+    const S = mouths.find(S => { const f = S.f; return a > f[0] + .1 && a < f[1] - .1 && b > f[2] + .1 && b < f[3] - .1 && from - stairY(S, S.axis === 'u' ? a : b) > .8; });
+    const q = !S && P.driveAt(a, b, -.4), to = S ? stairY(S, S.axis === 'u' ? a : b) : q && q.s[5] && from - P.rampY(q) > .8 ? P.rampY(q) : null;
+    if (to === null || !enter(a, b, to)) return false;
+    ey = from; fall = 0; if (q) was = q.t; return true;
+  });
 
   // getting out of a vehicle below the street
   ctx.below = (x, z, yaw, v) => { const [a, b] = local(x, z); if (v?.stair) return void enter(a, b, v.uy); const q = P.inKiss(a, b) ? null : P.driveAt(a, b, 2); enter(a, b, q ? P.rampY(q) : K); };
@@ -222,13 +235,6 @@ export async function add(ctx) {
       if (q && q.s[5] && q.t > .004 && q.t < .09) { const hx = -Math.sin(pl.yaw) * .8, hz = -Math.cos(pl.yaw) * .8, n = P.driveAt(...local(pl.x + hx, pl.z + hz));
         if (n && n.t > q.t) { was = q.t; enter(a, b, P.rampY(q)); } }
     }
-    // over an opening anywhere but at its head (jumped over the parapet or the deep end): there is no floor there, one falls in
-    if (!inside && walking && !ctx.driver && pl.lift < .05) {
-      const [a, b] = local(pl.x, pl.z), from = (geo.floor?.(pl.x, pl.z) || 0) + H(pl.x, pl.z) - base;
-      const S = mouths.find(S => { const f = footprint(S); return a > f[0] + .1 && a < f[1] - .1 && b > f[2] + .1 && b < f[3] - .1 && from - stairY(S, S.axis === 'u' ? a : b) > .8; });
-      const q = !S && P.driveAt(a, b, -.4), to = S ? stairY(S, S.axis === 'u' ? a : b) : q && q.s[5] && from - P.rampY(q) > .8 ? P.rampY(q) : null;
-      if (to !== null && enter(a, b, to)) { ey = from; fall = 0; if (q) was = q.t; }
-    }
     cars.update(); ranks.update(dt); show(); showModels();
     const [lu, ld] = local(c.x, c.z), ride = !['walk', 'seat'].includes(ctx.driver?.kind) && ctx.traffic?.driving.v?.deep && !ctx.traffic.driving.v.cinema, under = inside && walking || !!ride;
     if (ride) y = geo.vfloor(ctx.traffic.driving.v, pl.x, pl.z) + H(pl.x, pl.z) - base;
@@ -239,7 +245,9 @@ export async function add(ctx) {
     // on a ramp, with the eye still above the street, it is seen through the hole in the paving like any stairwell
     const ramp = !!P.driveAt(lu, ld, 70)?.s[5] || !!P.driveAt(...local(pl.x, pl.z), 3)?.s[5], whole = under && (deep || !ramp);
     // in an open trench there is still the sky and the city overhead: they are drawn first, the trench over them
-    const open = deep && y > -6 && !!P.driveAt(lu, ld, .5)?.s[5];
+    const open = deep && y > -6 && (!!P.driveAt(lu, ld, .5)?.s[5]
+      // (and on a flight of stairs out in the open: looking up one sees the roofs and the city, not a blank lid)
+      || mouths.some(S => !S.indoor && lu > S.f[0] - .5 && lu < S.f[1] + .5 && ld > S.f[2] - .5 && ld < S.f[3] + .5));
     if (open) { camera.layers.mask = layers; camera.layers.enable(UNDER); scene.background = background; if (camera.far !== far) { camera.far = far; camera.updateProjectionMatrix(); } }
     else if (deep) { camera.layers.set(UNDER); scene.background = y > -6 ? sky.setRGB(.55, .68, .85).multiplyScalar(1 - .9 * ctx.uniforms.uNight.value) : sky.setRGB(.05, .05, .055); if (camera.far !== 420) { camera.far = 420; camera.updateProjectionMatrix(); } }
     else surface();

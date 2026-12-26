@@ -719,6 +719,8 @@ export async function add(ctx) {
       dropStep(dt, Math.hypot(x - x0, z - z0), Math.hypot(mx, mz));
       animateSlide(dt);
       const floor = geo.floor?.(x,z) ?? 0; P.x = x; P.z = z; P.yaw = yaw; P.floor = floor; P.lift = lift; P.perched = perched || !!vault; P.speed = dt ? Math.hypot(x - x0, z - z0) / dt : 0;
+      // the ground is one height for each (x, z): whoever owns an opening in it (stairwell, trench) takes over from here
+      if (lift < .05 && !ctx.driver) for (let i = 0; i < (geo.openings?.length || 0); i++) if (geo.openings[i](x, z, floor)) return;
       camera.position.set(x, floor + EYE - duck + lift + (lift || slide ? 0 : Math.sin(bob) * .025), z); camera.rotation.set(pitch - (vault ? Math.sin(Math.PI * vault.t) * .28 : 0), yaw, vault ? Math.sin(Math.PI * vault.t) * .06 : 0, 'YXZ'); tilt(); fight.sway(camera); ctx.focus.set(x, 0, z); nearPlane(.2);
     } else {
       // lib/map-camera.js eases everything over time; the ground level under the view must change before it, never after

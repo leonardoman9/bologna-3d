@@ -39,6 +39,12 @@ try {
     b.reverseBeep.update(.1, { u: -2, t: { n: 'hatch' } }); const n = b.reverseBeep.stats.beeps - before; return { ok: n >= 3 && n <= 6, note: n + ' bip in 4 s' };`);
   await run('il fruscio della radio è leggibile', `b.audio.start?.(); const a = await b.audio.context.decodeAudioData(await (await fetch('sounds/radio-static.mp3')).arrayBuffer()); return { ok: a.duration > 20, note: a.duration.toFixed(0) + ' s' };`);
   await run('qualità Elevata: riflessi accesi e spenti', `b.setTime(11); b.setFine(true); await sleep(2500); const on = !!b.facade.envMap; b.setTime(22); await sleep(2500); b.setFine(false); await sleep(1000); return { ok: on && !b.facade.envMap && !b.fine };`);
+  await run('ogni scala della stazione: saltandoci dentro si scende', `for (let i = 0; i < 100 && !b.binari; i++) await sleep(500);
+    const P = await import('./lib/binari-plan.js'), S = b.binari.stairs.filter(S => !S.indoor && (S.surf || S.street)), no = [];
+    for (const [i, s] of S.entries()) { const al = s.a0 + (s.a1 - s.a0) * .25, mid = (s.b0 + s.b1) / 2, u = s.axis === 'u' ? al : mid, d = s.axis === 'u' ? mid : al;
+      b.binari.leave(); b.placePlayer(20, 20, 0); await sleep(500); if (b.binari.state.inside) return { ok: false, note: 'non si torna in strada' };
+      b.placePlayer(...P.at(u, d), 0); await sleep(700); const q = b.binari.state; if (!q.inside || Math.hypot(q.u - u, q.d - d) > 2 || Math.abs(q.y - P.stairY(s, al)) > .6) no.push(i); }
+    b.binari.leave(); b.placePlayer(20, 20, 0); return { ok: S.length > 0 && !no.length, note: no.length ? 'restano su: ' + no.join(' ') + ' di ' + S.length : S.length + ' scale' };`);
   const errors = g.errors.filter(e => !IGNORE.some(r => r.test(e)));
   check('console senza errori né avvisi', !errors.length, errors.slice(0, 5).join(' | '));
 } catch (e) { check('il gioco si carica', false, e.message + ' ' + g.errors.slice(0, 3).join(' | ')); }
