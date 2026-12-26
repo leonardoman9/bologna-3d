@@ -35,7 +35,10 @@
     "Magnum a sei colpi, con ricarica e munizioni di riserva infinite.",
     "Magnum con braccia vere: le mani impugnano la pistola, a una mano senza mira e a due mani in mira",
     "Ricarica della Magnum completa: il tamburo si apre, i bossoli si scuotono, la mano sinistra inserisce il caricatore rapido e richiude",
-    "In corsa la Magnum si tiene con una mano di traverso sul petto, come il bazooka"
+    "In corsa la Magnum si tiene con una mano di traverso sul petto, come il bazooka",
+    "Dalla Magnum, sparando senza mirare, i colpi si disperdono un po' (di più se corri); in mira vanno dove punta il mirino",
+    "Ricarica della Magnum: i sei bossoli cadono dal tamburo, il caricatore rapido entra dritto e il tamburo si richiude",
+    "Braccia e mani della Magnum con pelle e manica del giocatore, luce propria e dita posate attorno al manico"
   ],
   "fixes": [
     "La radio delle auto si sente arrivare dall’auto (da destra o da sinistra) e si perde prima allontanandosi",
@@ -60,6 +63,8 @@
     "Il gioco è più fluido, soprattutto con la pioggia: il controllo dei muri sfondati ora si fa solo quando c'è davvero un varco",
     "Il gioco è molto più fluido: il terreno non cerca più crateri quando non ce ne sono",
     "La Magnum colpisce anche animali e occupanti dei veicoli e segnala con un clic il tamburo vuoto.",
-    "Bazooka in corsa: la mano destra ora impugna davvero l'impugnatura"
+    "Bazooka in corsa: la mano destra ora impugna davvero l'impugnatura",
+    "Si può sparare ai guidatori anche dal finestrino laterale",
+    "In mira la pistola resta al centro e il mirino coincide col pallino"
   ]
 }

@@ -2,7 +2,7 @@
 
 ## Modelli 3D
 
-- **Braccia animate della Magnum** — «FPS pistol animations» di [Cransh](https://sketchfab.com/3d-models/fps-pistol-animations-0d7a343dcb6f401197a73c91aee93f6d), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); materiali convertiti, texture ridimensionata, arma originale nascosta e animazioni adattate. Copia sorgente da [ZERO_FRAME](https://github.com/xssl9/ZERO_FRAME/tree/main/assets/weapons/pistol).
+- **Braccia animate della Magnum** — «FPS pistol animations» di [Cransh](https://sketchfab.com/3d-models/fps-pistol-animations-0d7a343dcb6f401197a73c91aee93f6d), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); materiali sostituiti (colori di pelle e manica del giocatore, ombra fissa nelle pieghe), spalle tagliate, arma originale nascosta, dita ripiegate a mano attorno al manico della Magnum e braccio sinistro mosso con una cinematica inversa a due ossa. Copia sorgente da [ZERO_FRAME](https://github.com/xssl9/ZERO_FRAME/tree/main/assets/weapons/pistol).
 
 - **Piccioni** — `models/pigeon.glb`:
   **"Pigeon" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0**
