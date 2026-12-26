@@ -95,8 +95,8 @@ export async function add(ctx) {
     const up = ctx.mode === 'walk' ? 0 : camera.position.y; field.a[3] = on * 4 * (1 + Math.min(1.6, up / 700)); field.b[3] = on * 1;   // seen from high up the pools shrink to nothing, so they get brighter
     if (models && (Math.hypot(p.x - mx, p.z - mz) > 15 || (scan += dt) > 1)) { if (Math.hypot(p.x - mx, p.z - mz) > 15) { mx = p.x; mz = p.z; stand(); } scan = 0; }
     for (const [k, t] of ctx.tiles.subs) if (!spills.has(k)) { porticoes(k, t); spillStale = true; break; }       // one tile per frame
-    const pr = renderer.getPixelRatio() * innerHeight / 2 / Math.tan(camera.fov * Math.PI / 360);
-    if (glow) { glow.mesh.visible = night > .2; glow.scale(pr, renderer.getPixelRatio()); } movingGlow.scale(pr, renderer.getPixelRatio());
+    const drawn = renderer.getPixelRatio() * (ctx.fine && ctx.upscale || 1), pr = drawn * innerHeight / 2 / Math.tan(camera.fov * Math.PI / 360);
+    if (glow) { glow.mesh.visible = night > .2; glow.scale(pr, drawn); } movingGlow.scale(pr, drawn);
     if (Math.hypot(camera.position.x - fx, camera.position.z - fz) > 60) { fx = camera.position.x; fz = camera.position.z; floods(); }
     // The sharp light map covers what the camera looks at and is repainted only when that moves away
     if (on > 0 && still) {

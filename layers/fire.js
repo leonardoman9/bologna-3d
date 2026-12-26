@@ -6,7 +6,8 @@
 import { ON } from '../lib/vehicles.js';
 import * as THREE from 'three';
 import { prewarm } from '../lib/prewarm.js';
-import { Particles, SMOKE, FLAME, SPARK } from '../lib/vehicle-fx.js';
+import { Particles, SMOKE, FLAME, SPARK, EMBER } from '../lib/vehicle-fx.js';
+import { blastFX } from '../lib/blast-fx.js';
 import { damageVehicle } from '../lib/vehicle-damage.js';
 import { isProtected } from '../lib/protected.js';
 import { inPoly } from '../lib/geo.js';
@@ -24,13 +25,14 @@ function blotch() {                              // a ragged round patch of soot
   const dot = (x, y, s, a) => { const q = g.createRadialGradient(x, y, 0, x, y, s); q.addColorStop(0, `rgba(255,255,255,${a})`); q.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = q; g.fillRect(x - s, y - s, s * 2, s * 2); };
   dot(64, 64, 52, .95); for (let i = 0; i < 60; i++) { const a = r() * 6.28, d = 10 + r() * 34; dot(64 + Math.cos(a) * d, 64 + Math.sin(a) * d, 5 + r() * 15, .25 + r() * .45); }
   for (let i = 0; i < 46; i++) { const a = r() * 6.28, d = 30 + r() * 24; dot(64 + Math.cos(a) * d, 64 + Math.sin(a) * d, 2 + r() * 5, .4); }
+  g.lineCap = 'round'; for (let i = 0; i < 70; i++) { const a = r() * 6.28, from = 8 + r() * 24, to = from + 6 + r() * 26; g.strokeStyle = `rgba(255,255,255,${.12 + r() * .3})`; g.lineWidth = .6 + r() * 2.6; g.beginPath(); g.moveTo(64 + Math.cos(a) * from, 64 + Math.sin(a) * from); g.lineTo(64 + Math.cos(a) * to, 64 + Math.sin(a) * to); g.stroke(); }   // what was thrown out
   return new THREE.CanvasTexture(c);
 }
 
 export async function add(ctx) {
   const { geo, scene, camera, bus } = ctx;
   if (!ctx.fx) return;
-  const fx = ctx.fx, P = new Particles(ctx, 800), fires = [], tasks = [], lit = new Set(), spent = new WeakSet(), heat = new Map();
+  const fx = ctx.fx, P = new Particles(ctx, 900), fires = [], tasks = [], lit = new Set(), spent = new WeakSet(), heat = new Map();
   const stats = { blasts: 0, ignited: 0, chained: 0, props: 0, posts: 0, trees: 0, columns: 0, walls: 0, people: 0, ms: 0 };
   let clock = 0;
   const q = () => clamp(ctx.quality ?? 2, 0, 2), floor = (x, z) => geo.roadFloor?.(x, z) || 0;
@@ -68,12 +70,11 @@ export async function add(ctx) {
     place(marks, x, Math.max(geo.floor?.(x, z) || 0, floor(x, z)) + .03, z, R() * 6.28, size, size * (.8 + R() * .3), true);
   }
 
-  // ---- the shock seen: a ring of dust that races outwards, and the flash
-  const rings = Array.from({ length: 3 }, () => { const m = new THREE.Mesh(new THREE.RingGeometry(.82, 1, 56).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#d9c7a4', transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide })); m.visible = false; m.frustumCulled = false; scene.add(m); return { m, t: 1 }; });
-  let ringI = 0;
+  // ---- the explosion seen (lib/blast-fx.js), and the flash in the eyes
+  const boom = blastFX(ctx, P);
   const veil = document.createElement('div'), red = document.createElement('div');
   for (const [el, bg] of [[veil, '#ffe7bd'], [red, 'radial-gradient(ellipse at center, rgba(90,0,0,0) 38%, rgba(130,8,0,.72) 100%)']]) { el.style.cssText = `position:fixed;inset:0;pointer-events:none;z-index:4;opacity:0;display:none;background:${bg}`; document.body.append(el); }
-  const flashLight = { h: null, k: 0 }, glows = [];
+  const glows = [];
 
   // ---- the player: hurt, shaken, thrown down, never killed
   const body = ctx.hurt = { health: 1, last: -99, flash: 0, shake: 0, vx: 0, vz: 0 };
@@ -119,6 +120,7 @@ export async function add(ctx) {
   }
   function burnOut(f) {
     if (f.obj) { lit.delete(f.obj); spent.add(f.obj); }
+    boom.smoulder(f.x, f.z, f.t < f.fuel * .35 ? 8 : 18);
     if (f.t < f.fuel * .35) return;                       // put out early: only singed
     if (f.kind === 'tree') { ctx.felling?.char(f.obj); scorch(f.x, f.z, 2.6); }
     else if (f.kind === 'prop') { ctx.props?.char(f.obj); scorch(f.obj.x, f.obj.z, Math.max(1.2, f.r * 2.6)); }
@@ -231,9 +233,8 @@ export async function add(ctx) {
     // burning fuel thrown about, the mark on the road, the ring and the flash
     if (height < 3) scorch(x, z, 6.5);
     for (let i = 0, n = 1 + (R() < .5 ? 1 : 0); i < n; i++) { const a = R() * 6.28, r = .8 + R() * 2.4, fx_ = x + Math.cos(a) * r, fz = z + Math.sin(a) * r; if (!geo.inBuilding(fx_, fz) && !blocked(x, z, fx_, fz)) later(.2 + i * .3, () => light({ kind: 'fuel', x: fx_, z: fz, y: .1, r: .5 + R() * .45, fuel: 14 + R() * 12 }, 1, inc)); }
-    const ring = rings[ringI++ % 3]; ring.t = 0; ring.m.position.set(x, floor(x, z) + Math.max(.35, height), z); ring.m.visible = true;
-    const see = Math.hypot(camera.position.x - x, camera.position.z - z); if (see < 45) body.flash = Math.max(body.flash, .55 * (1 - see / 45));
-    if (ctx.lights) { flashLight.h ||= ctx.lights.add({ x, y: 3, z, color: '#ffb45a', intensity: 3, radius: 36, night: true }); Object.assign(flashLight.h, { x, z, on: true }); flashLight.k = 1; }
+    boom.burst(x, z, { height, power }); if (height < 3 && !geo.inBuilding(x, z)) boom.smoulder(x, z, 14);
+    const see = Math.hypot(camera.position.x - x, camera.position.z - z); if (see < 45) body.flash = Math.max(body.flash, .7 * (1 - see / 45));
     stats.ms = performance.now() - t0; return true;
   }
 
@@ -269,18 +270,18 @@ export async function add(ctx) {
   const acc = (f, key, rate, dt) => { f[key] += rate * dt; const n = Math.floor(f[key]); f[key] -= n; return n; };
   function emit(f, dt, scale) {
     const rain = rainAt(f.x, f.z), w = f.I * (.45 + f.r * .5), tree = f.kind === 'tree', o = f.kind === 'prop' ? f.obj : f, x = o.x, z = o.z;
-    for (let n = acc(f, 'fl', 24 * w * scale * (tree ? 1.5 : 1), dt); n > 0; n--) {
-      let a = R() * 6.28, d = Math.sqrt(R()) * f.r, y = f.y * R(), size = .3 + Math.min(f.r, 1.6) * .27;
+    for (let n = acc(f, 'fl', 34 * w * scale * (tree ? 1.5 : 1), dt); n > 0; n--) {
+      let a = R() * 6.28, d = Math.sqrt(R()) * f.r, y = f.y * R(), size = .28 + Math.min(f.r, 1.6) * .27;
       // a crown burns on the outside, where it can be seen: flames on a shell round the leaves, a few up the trunk
       if (tree) { if (R() < .16) { d = R() * .2; y = .4 + R() * f.y * .7; size = .4; } else { const h = R() * 1.7 - .7; d = f.r * 1.3 * Math.sqrt(Math.max(.15, 1 - h * h * .8)) * (.8 + R() * .3); y = f.y + h * f.r * 1.15; size = .75; } }
       P.add(FLAME, x + Math.cos(a) * d, y + .1, z + Math.sin(a) * d, (R() - .5) * .5, .9 + R() * 1.3 + (tree ? .4 : 0), (R() - .5) * .5, size * (.7 + R() * .6) * (.55 + .45 * f.I), .42 + R() * .42, 0, .95);
     }
-    for (let n = acc(f, 'sm', (1.6 + 1.6 * f.r) * f.I * scale * (1 + rain), dt); n > 0; n--) P.add(SMOKE, x + (R() - .5) * f.r, f.y + f.r * .5 + R() * .4, z + (R() - .5) * f.r, .45 + (R() - .5) * .5, .9 + R() * .8, .42 + (R() - .5) * .5, .25 + f.r * .28, 2.6 + R() * 2.4, rain > .2 ? 0x9b9894 : 0x282522, .42, 3.1);
-    if (acc(f, 'em', 3 * w * scale * (1 - rain), dt)) P.add(SPARK, x + (R() - .5) * f.r, f.y + R() * .4, z + (R() - .5) * f.r, (R() - .5) * 2, 2.4 + R() * 3.4, (R() - .5) * 2, .012, .6 + R() * .8);
+    for (let n = acc(f, 'sm', (2.6 + 2 * f.r) * f.I * scale * (1 + rain), dt); n > 0; n--) P.add(SMOKE, x + (R() - .5) * f.r, f.y + f.r * .5 + R() * .4, z + (R() - .5) * f.r, .45 + (R() - .5) * .5, .9 + R() * .8, .42 + (R() - .5) * .5, .25 + f.r * .28, 2.6 + R() * 2.4, rain > .2 ? 0x9b9894 : 0x3b3531, .55, 3.1);
+    for (let n = acc(f, 'em', 9 * w * scale * (1 - rain), dt); n > 0; n--) P.add(EMBER, x + (R() - .5) * f.r, f.y + R() * .6, z + (R() - .5) * f.r, (R() - .5) * 1.2, .8 + R() * 2.2, (R() - .5) * 1.2, .012 + R() * .022, 1 + R() * 2.2);
   }
 
   // shaders are made ready while nothing happens, one object every few frames, so that the first explosion does not stall one
-  const cold = () => [marks, smudges, P.m, fx.p.m, rings[0].m, ...fx.loose.map(k => k.m)];
+  const cold = () => [marks, smudges, P.m, fx.p.m, ...boom.meshes(), ...fx.loose.map(k => k.m)];
   let todo = null;
   let tick = 0, panicT = 0, frames = 0, drawn = [];
   return dt => {
@@ -300,14 +301,12 @@ export async function add(ctx) {
     const cam = camera.position, walk = ctx.mode === 'walk';
     drawn.length = 0; let weight = 0; for (const f of fires) { f.d = Math.hypot(f.x - cam.x, f.z - cam.z); if (f.d < 170) { drawn.push(f); weight += .45 + f.r * .5; } }
     const scale = Math.min(1, FLAMES[q()] / (weight || 1)); for (const f of drawn) emit(f, dt, scale * (f.d > 90 ? .4 : 1));
-    P.update(dt, ctx.focus, geo.roadFloor);
+    boom.update(dt); P.update(dt, ctx.focus, geo.roadFloor);
     // night: the nearest fires light the street
     if (ctx.lights) {
-      drawn.sort((a, b) => a.d - b.d); const n = Math.min(drawn.length, [2, 3, 4][q()]);
+      drawn.sort((a, b) => a.d - b.d); boom.fires(drawn); const n = Math.min(drawn.length, [2, 3, 4][q()]);
       for (let i = 0; i < 4; i++) { if (i >= n) { if (glows[i]) glows[i].on = false; continue; } const f = drawn[i], l = glows[i] ||= ctx.lights.add({ x: f.x, y: 1.6, z: f.z, color: '#ff8a2e', intensity: 1, radius: 12, night: true }); l.on = true; l.x = f.x; l.z = f.z; l.radius = 7 + f.r * 4; l.intensity = f.I * (1 + .25 * Math.sin(clock * 17 + f.phase) + .15 * Math.sin(clock * 41 + f.phase * 3)); }
-      if (flashLight.k > 0) { flashLight.k -= dt * 2.6; flashLight.h.intensity = 3.5 * Math.max(0, flashLight.k); flashLight.h.on = flashLight.k > 0; }
     }
-    for (const g of rings) if (g.t < 1) { g.t += dt / .42; const s = .5 + g.t * RADIUS; g.m.scale.set(s, 1, s); g.m.material.opacity = .5 * Math.max(0, 1 - g.t) ** 2; g.m.visible = g.t < 1; }
     // people keep away; the player who stands in it gets burnt and pushed out
     if ((panicT += dt) > .7) { panicT = 0; for (const f of fires) if (f.I > .3) ctx.people?.panic?.(f.x, f.z, f.r + 6, 3); for (const v of fx.burning) ctx.people?.panic?.(v.x, v.z, 8, 3); }
     if (walk && !indoors()) {
@@ -319,7 +318,7 @@ export async function add(ctx) {
     { const k = Math.exp(-5 * dt); body.vx *= k; body.vz *= k; }
     if (clock - body.last > 4 && body.health < 1) body.health = Math.min(1, body.health + dt * .07);
     if (body.shake > .01 && walk && !ctx.driver?.kind) { const a = body.shake * .03; camera.rotation.z += Math.sin(clock * 47) * a; camera.rotation.x += Math.sin(clock * 39) * a * .7; }
-    body.shake *= Math.exp(-4 * dt); body.flash *= Math.exp(-5 * dt);
+    body.shake *= Math.exp(-4 * dt); body.flash *= Math.exp(-9 * dt);
     const hurt = walk ? clamp((1 - body.health) * 1.1 + body.shake * .25, 0, 1) : 0;
     for (const [el, o] of [[veil, body.flash], [red, hurt]]) { const on = o > .015; if (on) el.style.opacity = o.toFixed(2); if (on !== (el.style.display !== 'none')) el.style.display = on ? 'block' : 'none'; }
     stats.frame = Math.max((stats.frame || 0) * .99, performance.now() - t0);

@@ -27,7 +27,7 @@ export async function add(ctx) {
   const { scene, geo } = ctx;
   const list = [], stats = { hits: 0, breaches: 0, holes: 0, bricks: 0, ms: 0 };
   const materials = { facade: ctx.facade, damaged: damagedMaterial(facadeMaterial(ctx.uniforms)), inside: insideMaterial(ctx.uniforms) };
-  const rubble = new Pieces(ctx, [40, 90, 170]), queue = [], near = [], color = new THREE.Color();
+  const rubble = new Pieces(ctx, [40, 90, 170]), queue = [], near = [], color = new THREE.Color(), DUSTY = new THREE.Color(0xb3a58e);
   const landmarks = new Set(ctx.data?.buildings || []), height = (x, z) => geo.height?.(x, z) ?? 0;
 
   // Only the walls of plain houses and sheds. Churches, towers, gates, city walls, palaces, hand-made places and painted walls are left alone.
@@ -266,6 +266,7 @@ export async function add(ctx) {
     else if (kind === 'plaster') { w = .06 + rand() * .15; h = .02 + rand() * .025; d = .05 + rand() * .1; color.copy(q.colour).multiplyScalar(.85 + rand() * .3); }
     else if (kind === 'glass') { w = .05 + rand() * .14; h = .012; d = .04 + rand() * .1; color.setHex(rand() < .5 ? 0x9fc4c8 : 0xcfe4e6); }
     else { w = q.size; h = .035; d = .24 + rand() * .2; color.copy(q.colour); }      // a torn awning or shop board
+    if (kind === 'brick' || kind === 'plaster') color.lerp(DUSTY, rand() * rand() * .75);      // most are coated in the powder of the fall
     mass = Math.max(.15, w * h * d * (kind === 'glass' ? 2500 : kind === 'cloth' ? 120 : 1800));
     const into = q.w < 0 ? -1 : 1, push = into * (.3 + rand() * q.force * (into > 0 ? 1.1 : .6)), side = (rand() - .5) * 1.6;
     const s = rubble.add(x, q.y, z, Math.atan2(r.nx, r.nz) + (rand() - .5) * 1.5, w, h, d, mass, color, -r.nx * push + r.tx * side, rand() * 1.4, -r.nz * push + r.tz * side, kind === 'glass' ? 'ceramic' : kind === 'cloth' ? 'cloth' : 'stone');

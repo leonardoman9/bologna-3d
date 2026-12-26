@@ -101,15 +101,19 @@ export async function add(ctx) {
     const d = segD(l, p.x, p.z); if (d <= l.c || n && segD(n, p.x, p.z) <= n.c || m && !m.b.dead && segD(m, p.x, p.z) <= m.c) return; const u = clamp((p.x - l.a.x) * l.dx + (p.z - l.a.z) * l.dz, 0, l.len), cx = l.a.x + l.dx * u, cz = l.a.z + l.dz * u, k = l.c * .98 / d; p.x = cx + (p.x - cx) * k; p.z = cz + (p.z - cz) * k;
   }
   const hold = p => { const q = p.lead || p; keep(p, q.link, q.next && (!q.next.x || q.go) ? q.next : null, q.prev); };      // companions stay on their leader's strip
+  // What one person is avoiding, kept in a typed array: numbers captured by a closure would allocate on every write.
+  const AV = new Float64Array(5);                      // push x, push z, braking, heading x, heading z
+  function other(p, x, z, vx, vz, rad, w) {
+    const rx = x - p.x, rz = z - p.z, d2 = rx*rx + rz*rz; if (d2 > 16 || d2 < 1e-6) return; const hx = AV[3], hz = AV[4], d = Math.sqrt(d2), wx = vx - p.vx, wz = vz - p.vz, w2 = wx*wx + wz*wz, f = (rx*hx + rz*hz) / d; if (f < -.2) return;
+    const t = w2 > .01 ? clamp(-(rx*wx + rz*wz) / w2, 0, 2.6) : 0, mx = rx + wx*t, mz = rz + wz*t, miss = Math.hypot(mx, mz), sep = rad + .32; if (miss < sep && (t > 0 || d < sep + .2)) { let s = hx*mz - hz*mx; if (Math.abs(s) < .06) s = -.1; const k = w * (1 - t / 2.8) * (1 - miss / (sep + .05)) * 2.1, sg = s > 0 ? 1 : -1; AV[0] += hz * sg * k; AV[1] -= hx * sg * k; }
+    if (f > .75 && d < rad + .75) AV[2] = Math.min(AV[2], clamp((d - rad - .12) / .6, 0, 1) + clamp((vx*hx + vz*hz) / 1.4, 0, .6));
+  }
   function avoid(p, sp) {                             // look about two seconds ahead and lean out of the way in time
-    let ax = 0, az = 0, brake = 1; const hx = sp > .05 ? p.vx / sp : -Math.sin(p.yaw), hz = sp > .05 ? p.vz / sp : -Math.cos(p.yaw), ci = Math.floor(p.x / HC), cj = Math.floor(p.z / HC);
-    const other = (x, z, vx, vz, rad, w) => { const rx = x - p.x, rz = z - p.z, d2 = rx*rx + rz*rz; if (d2 > 16 || d2 < 1e-6) return; const d = Math.sqrt(d2), wx = vx - p.vx, wz = vz - p.vz, w2 = wx*wx + wz*wz, f = (rx*hx + rz*hz) / d; if (f < -.2) return;
-      const t = w2 > .01 ? clamp(-(rx*wx + rz*wz) / w2, 0, 2.6) : 0, mx = rx + wx*t, mz = rz + wz*t, miss = Math.hypot(mx, mz), sep = rad + .32; if (miss < sep && (t > 0 || d < sep + .2)) { let s = hx*mz - hz*mx; if (Math.abs(s) < .06) s = -.1; const k = w * (1 - t / 2.8) * (1 - miss / (sep + .05)) * 2.1, sg = s > 0 ? 1 : -1; ax += hz * sg * k; az -= hx * sg * k; }
-      if (f > .75 && d < rad + .75) brake = Math.min(brake, clamp((d - rad - .12) / .6, 0, 1) + clamp((vx*hx + vz*hz) / 1.4, 0, .6)); };
-    for (let i = ci - 1; i <= ci + 1; i++) for (let j = cj - 1; j <= cj + 1; j++) for (let q = head[((i * 73856093) ^ (j * 19349663)) & (HG - 1)]; q >= 0; q = nextP[q]) { const o = pool[q]; if (o === p || o.y > 1 || o.lead === p || p.lead === o || p.lead && o.lead === p.lead) continue; if (o.state === 'chat' && o.group) other(o.group.x, o.group.z, 0, 0, o.group.r + .22, 1.7 / o.group.n); else other(o.x, o.z, o.vx, o.vz, o.prop === 'pram' || o.prop === 'bike' ? .6 : .34, 1); }
-    if (ctx.mode === 'walk' && !ctx.driver) { const P = ctx.player; other(P.x, P.z, pvx, pvz, .45, 1.5); }
-    for (let i = 0; i < veh.length; i++) { const v = veh[i], dx = p.x - v.x, dz = p.z - v.z; if (dx*dx + dz*dz > 90) continue; const s = Math.sin(v.yaw), c = Math.cos(v.yaw), lx = dx*c - dz*s, lz = -dx*s - dz*c, qx = clamp(lx, -v.hw, v.hw), qz = clamp(lz, -v.hl, v.hl), ex = lx - qx, ez = lz - qz, d = Math.hypot(ex, ez), vs = Math.hypot(v.vx, v.vz); if (d < .9 && vs < 2.5) { const k = (.9 - d) * 2.4 / (d || 1), wx = ex*k, wz = ez*k; ax += wx*c - wz*s; az += -wx*s - wz*c; } }
-    p.avx = ax; p.avz = az; p.brake = brake;
+    AV[0] = AV[1] = 0; AV[2] = 1; AV[3] = sp > .05 ? p.vx / sp : -Math.sin(p.yaw); AV[4] = sp > .05 ? p.vz / sp : -Math.cos(p.yaw); const ci = Math.floor(p.x / HC), cj = Math.floor(p.z / HC);
+    for (let i = ci - 1; i <= ci + 1; i++) for (let j = cj - 1; j <= cj + 1; j++) for (let q = head[((i * 73856093) ^ (j * 19349663)) & (HG - 1)]; q >= 0; q = nextP[q]) { const o = pool[q]; if (o === p || o.y > 1 || o.lead === p || p.lead === o || p.lead && o.lead === p.lead) continue; if (o.state === 'chat' && o.group) other(p, o.group.x, o.group.z, 0, 0, o.group.r + .22, 1.7 / o.group.n); else other(p, o.x, o.z, o.vx, o.vz, o.prop === 'pram' || o.prop === 'bike' ? .6 : .34, 1); }
+    if (ctx.mode === 'walk' && !ctx.driver) { const P = ctx.player; other(p, P.x, P.z, pvx, pvz, .45, 1.5); }
+    for (let i = 0; i < veh.length; i++) { const v = veh[i], dx = p.x - v.x, dz = p.z - v.z; if (dx*dx + dz*dz > 90) continue; const s = Math.sin(v.yaw), c = Math.cos(v.yaw), lx = dx*c - dz*s, lz = -dx*s - dz*c, qx = clamp(lx, -v.hw, v.hw), qz = clamp(lz, -v.hl, v.hl), ex = lx - qx, ez = lz - qz, d = Math.hypot(ex, ez), vs = Math.hypot(v.vx, v.vz); if (d < .9 && vs < 2.5) { const k = (.9 - d) * 2.4 / (d || 1), wx = ex*k, wz = ez*k; AV[0] += wx*c - wz*s; AV[1] += -wx*s - wz*c; } }
+    p.avx = AV[0]; p.avz = AV[1]; p.brake = AV[2];
   }
   function steer(p, wx, wz, dt, rate = 6) { const k = Math.min(1, dt * rate); p.vx += (wx - p.vx) * k; p.vz += (wz - p.vz) * k; p.x += p.vx * dt; p.z += p.vz * dt; }
   function walk(p, dt) {
@@ -552,14 +556,14 @@ export async function add(ctx) {
     const Q = ctx.quality, n0 = Q > 1 ? 11 : Q ? 6 : 0, n1 = Q > 1 ? 34 : Q ? 22 : 12, sun = Q > 1 && (ctx.lightDir?.y ?? 1) > .03; let near = 0, mid = 0; drawn = 0;
     for (let i = act.length - 1; i >= 0; i--) {
       const p = act[i], r = p.row; if (p.fade !== p.fadeTo) p.fade = p.fadeTo > p.fade ? Math.min(p.fadeTo, p.fade + dt * p.fadeV) : Math.max(p.fadeTo, p.fade - dt * p.fadeV); if (p.fade <= 0 && p.fadeTo === 0 && !p.hidden) { drop(p); continue; } if (p.fade <= 0) continue;
-      const dx = p.x - cam.x, dy = .9 + p.y - cam.y, dz = p.z - cam.z, d = Math.sqrt(dx*dx + dy*dy + dz*dz), see = d < 3 || (dx*camF.x + dy*camF.y + dz*camF.z) / d > cosD - 1.4 / d; const settle = d > 45 && ((frame + p.id) & 3) !== 0;
+      const dx = p.x - cam.x, dy = .9 + p.y - cam.y, dz = p.z - cam.z, d = Math.sqrt(dx*dx + dy*dy + dz*dz), see = d < 3 || (dx*camF.x + dy*camF.y + dz*camF.z) / d > cosD - 1.4 / d; const rare = d > 45 || !see && d > 6, settle = rare && ((frame + p.id) & 3) !== 0;      // far off or out of view: posed one frame in four
       if (!p.rag && !p.up && !p.still && (r[56] || r[57])) { for (const j of [56, 57]) r[j] = Math.abs(r[j]) < .02 ? 0 : r[j] * .8; }
       if (!settle && !p.rag && !p.up && !p.still && !p.posed && !p.react) { tgt.set(p.poseMix && p.state === 'sit' ? mixSit(p) : p.base); if (p.brolly) { tgt[K.aRp] = .5; tgt[K.aRo] = .04; tgt[K.aRt] = .3; tgt[K.aRe] = 1.9; tgt[K.swR] = 0; } if (d < 45 || p.gest === 3) gesture(tgt, p.gest, now, p.seed, 1); if (p.lookT > 0 && p.look) { p.lookT -= dt * (d > 45 ? 4 : 1); const a = wrap(yawTo(p.look[0] - p.x, p.look[1] - p.z) - p.yaw); tgt[K.turn] = clamp(a, -1.15, 1.15); tgt[K.twist] += clamp(a, -1.6, 1.6) * .22; tgt[K.nod] *= .3; } if (p.jolt > 0) { p.jolt -= dt; tgt.set(POSE.startle); }
         if (p.flinch > 0) { p.flinch -= dt; const f = Math.max(0, p.flinch / .45), k = f > .75 ? (1 - f) * 4 : f / .75, side = p.flinchSide;
           if (p.flinchY > 1.35) { tgt[K.nod] -= .8 * k; tgt[K.pitch] -= .3 * k; tgt[K.twist] += .55 * side * k; }      // the head snaps back
           else { tgt[K.pitch] += .6 * k; tgt[K.nod] += .35 * k; tgt[K.twist] += .3 * side * k; tgt[K.aRp] += .5 * k; tgt[K.aLp] += .5 * k; tgt[K.aRe] += .9 * k; tgt[K.aLe] += .9 * k; }      // doubled over, arms to the body
           if (f > .5) { const x = p.x + p.kx * dt * 1.5, z = p.z + p.kz * dt * 1.5; if (!geo.free || geo.free(x, z, .22)) { p.x = x; p.z = z; } } }
-        if (p.roll) tgt[K.side] = 0; const k = Math.min(1, dt * p.blend * (d > 45 ? 4 : 1)), q = p.pose; for (let j = 0; j < 30; j++) q[j] += (tgt[j] - q[j]) * k; if (p.roll) q[K.side] = p.roll; else if (q[K.side] > 3) q[K.side] = 0; }
+        if (p.roll) tgt[K.side] = 0; const k = Math.min(1, dt * p.blend * (rare ? 4 : 1)), q = p.pose; for (let j = 0; j < 30; j++) q[j] += (tgt[j] - q[j]) * k; if (p.roll) q[K.side] = p.roll; else if (q[K.side] > 3) q[K.side] = 0; }
       if (p.prop === 'dog' && d < 90) props.release(p, dt);
       if (p.prop === 'dog' && d < 90) { p.dogDistance = d; p.dogVisible = see; dogOwners.push(p); }
       if (!see || d > FAR + 25) continue; drawn++;

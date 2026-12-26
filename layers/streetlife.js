@@ -256,17 +256,30 @@ export async function add(ctx) {
 function bush(hedge) {
   const p = [], n = [], idx = []; const add = (g, f) => { const a = g.attributes.position, m = new Map(), v = new THREE.Vector3(), ids = []; for (let i = 0; i < a.count; i++) { v.fromBufferAttribute(a, i); const k = v.toArray().map(q => q.toFixed(3)).join(); let id = m.get(k); if (id === undefined) { id = p.length/3; const w = f(v); p.push(w[0], w[1], w[2]); n.push(w[3], w[4], w[5]); m.set(k, id); } ids.push(id); } for (let i = 0; i < ids.length; i += 3) if (ids[i] !== ids[i+1] && ids[i+1] !== ids[i+2]) idx.push(ids[i], ids[i+1], ids[i+2]); };
   if (hedge) add(new THREE.BoxGeometry(1.62, 1, .72, 3, 2, 1).toNonIndexed(), v => { const L = Math.hypot(v.x*.2, v.y, v.z) || 1; return [v.x, v.y+.5+(v.y > 0 ? hash(v.x*9, v.z)*.07 : 0), v.z*(1+hash(v.x, v.y)*.1), v.x*.2/L, v.y/L+.2, v.z/L]; });
-  else for (const [x, y, z, r] of [[0, .42, 0, .52], [.34, .3, .16, .36], [-.28, .32, -.2, .38]]) add(new THREE.IcosahedronGeometry(1, 1), v => { const k = r*(.85+.3*hash(v.x*5+x, v.y*7+v.z*3)); return [x+v.x*k, Math.max(0, y+v.y*k), z+v.z*k, v.x, v.y+.3, v.z]; });
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setIndex(idx); return g;
+  else for (const [x, y, z, r] of [[0, .42, 0, .52], [.34, .3, .16, .36], [-.28, .32, -.2, .38]]) add(new THREE.IcosahedronGeometry(1, 1), v => { const k = r*(.68+.24*hash(v.x*5+x, v.y*7+v.z*3)); return [x+v.x*k, Math.max(0, y+v.y*k), z+v.z*k, v.x, v.y+.3, v.z]; });
+  // real leaves all over the mass, sticking a little out of it: aL.xy runs over the leaf, aL.z says it is one
+  const L = new Array(p.length).fill(0), count = hedge ? 420 : 320, r = i => Math.abs(Math.sin(i*12.9898+(hedge ? 4 : 1))*43758.5453) % 1, at = new THREE.Vector3(), out = new THREE.Vector3(), X = new THREE.Vector3(), Y = new THREE.Vector3();
+  for (let i = 0; i < count; i++) {
+    if (hedge) { const face = i % 7, x = (r(i)-.5)*1.62, y = r(i+300); if (face < 2) { at.set(x, 1.02, (r(i+600)-.5)*.72); out.set(0, 1, 0); } else if (face < 6) { const side = face % 2 ? 1 : -1; at.set(x, .06+y*.95, side*.39); out.set(0, .25, side); } else { const side = i % 2 ? 1 : -1; at.set(side*.82, .06+y*.95, (r(i+600)-.5)*.7); out.set(side, .25, 0); } }
+    else { const [cx, cy, cz, R] = [[0, .42, 0, .52], [.34, .3, .16, .36], [-.28, .32, -.2, .38]][i % 5 < 3 ? 0 : i % 5 - 2], a = i*2.39996, u = -.45+1.45*r(i+300), s = Math.sqrt(1-u*u); out.set(Math.cos(a)*s, u, Math.sin(a)*s); at.set(cx, cy, cz).addScaledVector(out, R*(.86+.34*r(i+600))); }
+    X.set(r(i+700)-.5, r(i+800)-.5, r(i+900)-.5).cross(out).normalize(); Y.copy(out).cross(X).normalize().addScaledVector(out, .5*r(i+950)).normalize();
+    const size = (hedge ? .11 : .125)*(.75+.5*r(i+990)), s = p.length/3;
+    for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { p.push(at.x+(X.x*a+Y.x*b)*size, at.y+(X.y*a+Y.y*b)*size, at.z+(X.z*a+Y.z*b)*size); n.push(out.x, out.y+.3, out.z); L.push(a, b, 1); }
+    idx.push(s, s+1, s+2, s, s+2, s+3);
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setAttribute('aL', new THREE.Float32BufferAttribute(L, 3)); g.setIndex(idx); return g;
 }
 function bushMaterial() {
-  const m = new THREE.MeshLambertMaterial(), time = m.userData.time = { value: 0 };
-  m.onBeforeCompile = s => { s.uniforms.uTime = time; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 iV; uniform float uTime; varying vec3 vO, vEye; varying vec4 vI;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvO=position; vI=iV; transformed.xz+=position.y*.03*vec2(sin(uTime*1.6+instanceMatrix[3].x),cos(uTime*1.3+instanceMatrix[3].z));').replace('#include <project_vertex>', '#include <project_vertex>\nvEye=-mvPosition.xyz;');
+  const m = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }), time = m.userData.time = { value: 0 };
+  m.onBeforeCompile = s => { s.uniforms.uTime = time; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 iV; attribute vec3 aL; uniform float uTime; varying vec3 vO, vEye, vL; varying vec4 vI;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvO=position; vI=iV; vL=aL; transformed.xz+=position.y*.03*vec2(sin(uTime*1.6+instanceMatrix[3].x),cos(uTime*1.3+instanceMatrix[3].z));').replace('#include <project_vertex>', '#include <project_vertex>\nvEye=-mvPosition.xyz;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-varying vec3 vO, vEye; varying vec4 vI; float bh(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
+varying vec3 vO, vEye, vL; varying vec4 vI; float bh(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
 float bn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(bh(i),bh(i+vec2(1,0)),f.x),mix(bh(i+vec2(0,1)),bh(i+vec2(1,1)),f.x),f.y); }`).replace('#include <color_fragment>', `#include <color_fragment>
-{ vec3 w=fwidth(vO), q=vO+vI.z*9.; float k=clamp(1.3-(w.x+w.y+w.z)*5.,0.,1.), t=(bn(q.xy*15.)+bn(q.yz*17.+3.)+bn(q.zx*16.+7.)-1.5)*.7+.5; float rim=abs(dot(normalize(vNormal),normalize(vEye))); if(rim<.55*(t-.05)*k) discard;
- vec3 c=mix(vec3(.085,.16,.035),vec3(.14,.20,.055),fract(vI.y*.37+vI.z*.3)); c*=vI.x*(.42+.75*clamp(vO.y,0.,1.))*mix(1.,.4+1.15*t,k); float f=step(.93,bh(floor(q.xz*11.)+floor(q.y*11.)*3.))*step(4.5,vI.y)*k; diffuseColor.rgb=mix(c,vec3(.75,.35,.5),f); }`); };
+float leafId=-1.; if(vL.z>.5){ for(int i=0;i<7;i++){ float a=float(i)*2.39996+vI.z, rr=i==0?0.:.6; vec2 d=vL.xy-vec2(cos(a),sin(a))*rr; float c=cos(a+.4), s=sin(a+.4); d=vec2(c*d.x+s*d.y,-s*d.x+c*d.y); if(abs(d.y)<.21*(1.-d.x*d.x/.16)&&abs(d.x)<.4){ leafId=float(i); break; } } if(leafId<0.) discard; }      // a spray of seven pointed leaves on each card
+{ vec3 w=fwidth(vO), q=vO+vI.z*9.; float k=clamp(1.3-(w.x+w.y+w.z)*5.,0.,1.), t=(bn(q.xy*15.)+bn(q.yz*17.+3.)+bn(q.zx*16.+7.)-1.5)*.7+.5; float rim=abs(dot(normalize(vNormal),normalize(vEye))); if(vL.z<.5&&rim<.55*(t-.05)*k) discard;
+ vec3 c=mix(vec3(.085,.16,.035),vec3(.14,.20,.055),fract(vI.y*.37+vI.z*.3)); c*=vI.x*(.42+.75*clamp(vO.y,0.,1.))*mix(1.,.4+1.15*t,k); float f=step(.93,bh(floor(q.xz*11.)+floor(q.y*11.)*3.))*step(4.5,vI.y)*k; diffuseColor.rgb=mix(c,vec3(.75,.35,.5),f);
+ if(vL.z>.5) diffuseColor.rgb=mix(vec3(.07,.14,.03),vec3(.18,.27,.065),fract(bh(floor(vO.xz*7.)+vI.z)+leafId*.381))*vI.x*(.55+.7*clamp(vO.y,0.,1.)); else diffuseColor.rgb*=.95; }
+`).replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal=normalize(vNormal);'); };
   return m;
 }
 // Splinters, leaves, fruit and dust: two small pools

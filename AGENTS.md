@@ -99,3 +99,46 @@ Il menu del gioco mostra `CHANGELOG.json`.
 - Rompibili: semafori (`lib/signals.js`), lampioni (`layers/effects.js`), fermate/pensiline/totem/pali filobus (`lib/transit-fixed.js`), cartelli con nomi di vie (`layers/signs.js`); collisione auto in `lib/driving.js` (`post.pole`, `post.lamp`, `post.stopHit`, `post.wireHit`, `post.signHit`).
 - Niente pop visibile: `lib/vehicles-ai.js` (`seen`, regole di despawn/spawn) e `layers/people.js` (fade invece di drop a vista).
 - UI: legenda comandi rapidi in alto a destra (`#quickhelp` in `layers/controls.js`), niente barra strumenti in basso; menu con Esc.
+
+## 7. Quando si aggiunge una funzione o un luogo: cose da ricordare
+
+### Lista rapida per un luogo nuovo
+
+- Fedele alla realtà: verificare com'è davvero prima di inventare dettagli o cambiare colori di una zona.
+- Ha la sua voce sulla mappa / nei punti d'interesse, nella categoria giusta.
+- Tutto interagibile e fisico, anche dentro (si corre e si salta come in strada), ingressi e gradini secondo `CONTRACT.md`.
+- Veicoli nuovi: parti che si aprono e si staccano (skill `.claude/skills/auto-veicoli`).
+- `TODO.md`, righe di changelog, crediti degli asset, `node test/run.mjs`.
+- Rispettare la lista prestazioni qui sotto e i budget di `CONTRACT.md`.
+
+### Prestazioni (lezioni misurate su MacBook Air M4, «Elevata»)
+
+L'obiettivo è 45–60 fps e **non è ancora raggiunto**: in Piazza Maggiore un frame costa oltre 30 ms. Con la pioggia pesa la scheda grafica (costo di ogni pixel); in Piazza Maggiore e Verdi, tolti i `discard`, il limite è diventato la CPU: **ogni disegno in più conta** (circa 1.700 per frame).
+
+**Disegno**
+- Evitare superfici trasparenti grandi e passaggi a schermo intero nuovi.
+- **Non usare `frustumCulled = false`** se non è indispensabile (vertici spostati dallo shader fuori dal loro ingombro). Le geometrie a quota fissa usano `aGround`, di cui il controllo di visibilità tiene conto. Con `InstancedMesh`, ricalcolare `boundingSphere` quando le istanze si spostano.
+- Istanze e geometrie unite **per zona**, non un blocco unico grande come la città: altrimenti non si può scartare ciò che è fuori vista.
+- Gli oggetti opachi si disegnano dal più vicino al più lontano (`main.js`): l'ordine di creazione non decide chi copre chi. Per superfici sovrapposte usare `renderOrder` o un piccolo distacco.
+- LOD o niente disegno per i dettagli lontani.
+
+**Luci, ombre, shader**
+- Niente nuove luci che proiettano ombre: ogni luce costa su ogni pixel, anche se è nera.
+- **`discard` negli shader della città costa molto** sulle GPU Apple: la scheda non può più saltare ciò che è nascosto. I test dei muri sfondati e dei crateri si compilano solo quando ce n'è uno (`lib/breach-switch.js`, fino a un quarto di frame ciascuno). Non aggiungerne altri nei materiali che coprono molto schermo.
+- Condividere i materiali; `customProgramCacheKey` per quelli modificati; non accendere e spegnere `defines` durante il gioco (ogni variante è uno shader da compilare, e sono già oltre 200).
+
+**Texture e memoria**
+- Quasi tutta la memoria delle texture (circa 750 MB al massimo) viene da **canvas disegnati dal gioco**, non da file.
+- Dimensione pari a ciò che si vede: 512 di norma, 2048 solo se serve davvero da vicino. Scritte e insegne piccole in un atlante comune.
+- Le texture non usate per una ventina di secondi vengono tolte dalla scheda grafica (`lib/tex-release.js`) e ricaricate da sole: **non svuotare né rimpicciolire il canvas dopo il caricamento**. Per un locale nuovo, meglio disegnarle quando il giocatore si avvicina, non all'avvio.
+
+**CPU**
+- Nessuna allocazione per frame: niente `const [a, b] = f()` o funzioni interne che catturano numeri che cambiano, nei cicli caldi.
+- Oggetti fermi: `matrixAutoUpdate = false`.
+
+**Come misurare**
+- `node tools/perf.mjs <etichetta>`: finestra vera, Mac fermo, nessun altro carico pesante.
+- Il Mac non ha ventola e le misure oscillano: confrontare prima e dopo **nella stessa sessione, alternando più volte**.
+- Per cambi che non devono vedersi: stessa scena ferma (`ctx.frozen`) prima e dopo, e confronto pixel per pixel.
+- Niente strumentazione temporanea nella copia di lavoro servita su `:8017`.
+- Le impostazioni grafiche **non cambiano mai da sole**: una risoluzione automatica, se si farà, è una scelta esplicita del giocatore.

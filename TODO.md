@@ -2,6 +2,25 @@
 
 Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/bologna-3d`), quelle `[~]` sono in stage e vanno testate/pubblicate.
 
+## Radio del telefono (richiesta del 26/12)
+
+- [~] N e ruota delle radio (fatto, da provare): anche a piedi e sui mezzi aperti; niente barra in alto per la radio (resta per la musica); auricolari al personaggio anche con la radio.
+
+## Prestazioni: 45–60 fps (richiesta del 26/12, MacBook Air 13" M4 16 GB)
+
+- [ ] Profiling in finestra vera (fps, 1% low, CPU per layer, GPU per passaggio, draw call, memoria, GC), ottimizzazioni misurate una per commit a parità di qualità e popolazione, risoluzione dinamica graduale (senza cambiare le impostazioni del menu), tabella prima/dopo per scenario. Ramo `grafica-rendering`, PR #77. Non pubblicare su main.
+- [~] Texture: quelle non usate si liberano dalla scheda grafica (`lib/tex-release.js`; dopo un giro 575 → 273 MB). Disegno delle insegne al caricamento: 0,38 s su 12, non vale un lavoro layer per layer.
+- [ ] Caricamento (10,7 s headless): il layer terrain vale 2,2 s; geometrie 568 MB, Chrome 3,5 GB residenti.
+- [~] Test dei varchi nei muri compilato solo quando un varco esiste (lib/breach-switch.js): Maggiore −8%, Verdi −11%, pioggia −23% di tempo per frame. Il primo sfondamento blocca 0,36 s invece di 0,22.
+- [~] Test dei crateri nel terreno compilato solo quando c'è un cratere: era il 14–27% di un frame. Ringhiere e binari: nessun costo misurabile.
+- [~] Misurati gli interni visti da fuori: stanze nello shader 1–4 ms, arredi piccoli (circa 100 disegni) non misurabili. Non sono un collo di bottiglia.
+- [ ] Circa 6.400 materiali in scena: vedere quali si possono condividere.
+- [~] (richiesta 26/12, «Nitida veloce», lib/upscale.js) Voce «Risoluzione» nel menu con ingrandimento intelligente (AMD FSR 1, spento di default); immagini affiancate e fps prima e dopo.
+- [ ] CPU: a Maggiore e Verdi il frame è quasi tutto CPU (invio dei disegni 15–20 ms, persone 4–5, traffico 2, piccioni 1,6). Ridurre i disegni: arredi interni lontani (~300), unire materiali.
+- [ ] (richiesta 26/12) CPU, in ordine: 1) persone, traffico e piccioni lontani o fuori vista aggiornati meno spesso; 2) interni e dettagli non visibili non disegnati, per zone; 3) unione degli oggetti (BatchedMesh), prima una prova piccola. Il disegno su un secondo processore si valuta dopo.
+- [ ] (richiesta 26/12) Piccioni più belli: fino a 16 col corpo (modello pieno solo ai 3 più vicini, versione leggera lib/pigeon-lite.js agli altri), sagome più tonde.
+- [ ] In pausa: matrici degli oggetti fermi non ricalcolate (piani/perf/matrici-ferme.js, non attivo). Posizioni verificate corrette (le 4 differenze erano il cielo); manca la misura a Mac libero. Per provarlo: copiarlo in lib/still.js e importarlo in main.js. Poi: interni nascosti prima (oggi 220–480 m), oggetti piccoli lontani, unione (BatchedMesh).
+
 ## Notte del 26/12 (ramo notte-26-12)
 
 `[x]` sotto = pubblicato fino alla 0.2.0; `[~]` = fatto ma non ancora pubblicato.
@@ -320,6 +339,11 @@ Quando farlo: a nessun agente al lavoro sugli stessi file; un passo alla volta, 
 - [ ] **Migliorare la grafica generale**: estetica dei palazzi (facciate, cornici, balconi, varietà, proporzioni) e **texture sopra / negozi** — i soliti negozi generici rompono facilmente l'immagine (ripetitivi, texture che stonano); curare vetrine, insegne, materiali, illuminazione e coerenza visiva complessiva.
 
 - [ ] **Migliorare la grafica e la pipeline di rendering (obiettivo qualità visiva GTA V 2013, compatibile con GitHub Pages)**. Procedere per blocchi misurabili, confrontando Piazza Maggiore e altre scene di giorno, notte e con pioggia.
+  - [ ] (26/12, notte) **Superfici fotografiche in «Elevata»** (`lib/surfaces.js`, `textures/pbr/`): muri, tetti, strade.
+  - [ ] (26/12) **Color grading «Bologna Cinematic»** (richiesta utente): ACES, preset giorno/tramonto/notte/nuvoloso/pioggia interpolati, interruttore, screenshot prima/dopo.
+  - Vincolo dell’utente (26/12): le zone restano realistiche e fedeli a com’è davvero la città; niente colori o dettagli inventati.
+  - [~] (26/12, blocco 2) **Resa di distruzione**: esplosioni (flash, onda, fumo a strati, scintille, detriti, annerimento), fuoco (fiamme, braci, fumo, luce, bruciature, fumo residuo), brecce con sezione di muratura e interno senza vuoti, macerie varie e appoggiate, interni (luce, angoli, materiali, niente infiltrazioni), danni su veicoli/persone/colonne/alberi. Prima/dopo, ms/fps. **Stato 26/12**: fatto, sul ramo `grafica-rendering` (PR #77); resto in `piani/grafica-notte.md`.
+  - [~] (26/12, blocco 3) **Vegetazione, acqua e liquidi**: alberi per specie con tronco, radici, corteccia, controluce e vento; erba 3D, siepi, cespugli, fiori, edera, vasi, foglie cadute; acqua di Nettuno, fontane e canali (riflessi, rifrazione, correnti, schiuma, caustiche, getti, spruzzi, sponde umide); pozzanghere; bevande, schizzi, sangue, superfici che asciugano. Alberi abbattibili e collisioni invariati. **Stato 26/12**: fatti erba 3D, alberi (radici, corteccia, controluce, foglie cadute), vasi/cespugli/siepi, Nettuno, canali e laghetti con pioggia. Mancano edera, rifrazione, spruzzi di oggetti che cadono in acqua. File: `layers/grass.js`, `layers/fountain.js`, `layers/trees.js`, `layers/streetlife.js`, `layers/streets.js`, `lib/props-geo.js`; resoconto in `piani/grafica-notte.md`.
   1. **Materiali PBR**: passare gradualmente a `MeshStandardMaterial` per facciate, pietra, mattoni, pavimentazione e arredi; normal map, roughness map, parallax mapping limitato alle superfici vicine; colori e texture più naturali.
   2. **Illuminazione indiretta**: HDRI locali coerenti con il cielo, PMREM, light probe e rimbalzi cromatici; valutare lightmap precalcolate in Blender per monumenti/luoghi statici e soluzioni procedurali per la città in streaming, preservando il ciclo giorno/notte, meteo e distruzione.
   3. **Ombre e ambient occlusion**: ombre morbide, contact shadows per persone, veicoli, sedie, vasi e dettagli architettonici; GTAO/SSAO a risoluzione ridotta e qualità adattiva, senza ridisegnare tutte le ombre a ogni frame.
@@ -329,6 +353,16 @@ Quando farlo: a nessun agente al lavoro sugli stessi file; un passo alla volta, 
   7. **Densità e qualità geometrica**: migliorare NPC, vegetazione, tavolini, sedie, piante nei vasi, infissi e decorazioni; riusare i modelli, instancing e LOD esistenti, senza impoverire le scene vicine.
   8. **Atmosfera**: perfezionare scattering, cielo, sole, foschia, nuvole e illuminazione atmosferica; valutare effetti volumetrici sui preset superiori.
   **Prestazioni**: mantenere Three.js/WebGL, asset locali e hosting statico su GitHub Pages. Riutilizzare streaming dei tile, risoluzione dinamica, instancing, batching, LOD e Meshopt già presenti; valutare KTX2/Basis per texture e Draco solo dove conveniente. Preset Prestazioni/Alta/Ultra e fallback mobile; misurare FPS, tempi GPU, memoria, caricamento e draw call su ogni intervento, rispettando `CONTRACT.md`. Valutare WebGPU in un secondo momento. Priorità iniziale: materiali, illuminazione e ombre/AO. Verificare anche la compatibilità con shader del terreno, crateri, portici, interni, lampioni, meteo e modalità foto.
+
+  **Valutazione tecnica specifica del progetto (prima di implementare)**:
+  - GitHub Pages è adatto al rendering sulla GPU del giocatore; il limite dell'hosting statico riguarda soprattutto peso, trasferimento e caricamento degli asset. Nessun backend necessario.
+  - `MeshStandardMaterial`/`MeshPhysicalMaterial` non hanno costo automaticamente basso rispetto al Lambert attuale: `lib/facade.js`, `layers/streets.js`, `lib/model-cars.js` e `lib/people-shader.js` usano materiali Lambert con shader personalizzati, batching e/o instancing. Migrare per materiale e LOD, iniziando dalle superfici vicine e dalla carrozzeria; preservare gli hook di `lib/terrain.js`, `lib/lights.js`, `lib/weather-surface.js`, interni, crateri e distruzione. Testare la compilazione degli shader e il costo GPU prima di estendere la modifica a tutta la città.
+  - Le lightmap Blender per l'intera Bologna non sono una buona prima scelta: geometria OSM generata e assemblata in streaming, ciclo solare dinamico, edifici distruttibili e necessità di UV secondarie, baking e memoria. Preferire occlusione ambientale precalcolata per vertice/materiale o per i luoghi statici, illuminazione indiretta procedurale e probe; provare una lightmap locale su Piazza Maggiore o un interno, separando la componente ambientale da ombre solari e luci variabili.
+  - `layers/sky.js` contiene già cielo procedurale, sole, luna, nuvole, foschia, luci direzionale/emisferica e ombre PCF aggiornate a scatti. Regolare prima intensità, bilanciamento e contrasto; provare HDRI/PMREM dal cielo dinamico con aggiornamento limitato, evitando illuminazione doppia. La shadow map attuale segue il giocatore, è condivisa e non si aggiorna ogni frame: migliorare bias, risoluzione e copertura vicina o provare cascata locale mantenendo questo vincolo.
+  - GTAO/SSAO richiedono buffer di profondità e ricostruzione delle normali; provare half-resolution con filtro bilaterale e rispettare stencil di interni, trasparenze, terreno deformato dagli shader e camera in prima persona. Le ombre blob e le ombre proiettate dei passanti esistono già: migliorarle prima di sostituirle. `CubeCamera` richiede fino a sei rendering della scena per aggiornamento: usare probe condivise a bassa risoluzione, aggiornate a intervalli o statiche per area; evitare una cubemap per auto o ogni frame.
+  - Tone mapping Neutral, MSAA e risoluzione dinamica sono già in `main.js`; ACES è una scelta estetica da confrontare con colori e luminosità di giorno/notte. Integrare eventuale post-processing con `ctx.render`, gli effetti esistenti in `lib/high.js`, il ciclo `terrain.before/after` e stencil/depth; evitare catene di passaggi inutili e limitare motion blur e DOF ai casi in cui servono.
+  - La città ha già world streaming, LOD, `InstancedMesh`/batching e Meshopt. Estenderli ai nuovi asset; KTX2/Basis serve soprattutto a ridurre memoria GPU e trasferimento, richiede decoder/worker locali e fallback; Draco è opzionale se Meshopt basta. Le decals singole possono aumentare draw call e z-fighting: usare atlas, instancing, maschere procedurali nei materiali e pooling per quelle dinamiche.
+  - Obiettivo pratico: prima una scena campione con luce, facciate, pavimentazione, auto e arredi; confronto screenshot a parità di inquadratura/ora/meteo e benchmark della stessa scena prima/dopo. Solo dopo estendere a tutta la mappa. Il livello di GTA V è un riferimento estetico, non una promessa di equivalenza a parità di hardware. WebGPU resta un lavoro separato: gli shader personalizzati attuali e i loro hook richiederebbero adattamento; nessun beneficio grafico automatico.
 
 ## Alberi e vento
 

@@ -92,7 +92,7 @@ export async function add(ctx) {
     const f = face(name), skip = taken(name);
     on(B.b, name, k => {
       if (base) { const cuts = [...skip, ...units.map(([, m, w]) => [m - w / 2, m + w / 2])].sort((p, q) => p[0] - q[0]); let u = 0;
-        const fill = (a, c, y0, y1) => { if (c - a > .03) k.box(c - a, y1 - y0, .03, (f.at(a) + f.at(c)) / 2, (y0 + y1) / 2, z - .02, wall); };
+        const fill = (a, c, y0, y1) => { if (c - a > .03) k.box(c - a, y1 - y0, .03, (f.at(a) + f.at(c)) / 2, (y0 + y1) / 2, z - .02, wall, 0, 0, 0, 'wall'); };
         for (const [a, c] of [...cuts, [f.L, f.L]]) { if (a > u) { fill(u, a, -.3, top); if (a - u > .03) k.box(a - u, .55, .05, (f.at(u) + f.at(a)) / 2, .2, z, plinth); } u = Math.max(u, c); }
         for (const [, m, w] of units) if (!skip.some(([a, c]) => m > a && m < c)) fill(m - w / 2, m + w / 2, 2.85, top);
         // the string course over the ground floor, not across the places
