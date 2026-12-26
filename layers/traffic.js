@@ -106,7 +106,14 @@ export async function add(ctx) {
     const lod = d < near0 * (v.t.two ? .7 : 1) ? 0 : 1; if (!lod) shown++;
     // on steps (lib/treads.js) the body is lifted and tipped on top of what the road and the springs give it
     treads(ctx.geo, v, frame); const y0 = v.y, p0 = v.pitch, r0 = v.rollS, lifted = v.stepY || v.stepP || v.stepR; if (lifted) { v.y = (y0 || 0) + v.stepY; v.pitch = (p0 || 0) + v.stepP; v.rollS = (r0 || 0) + v.stepR; }
-    fleet.put(v, lod, x, (v.y || 0) + ctx.geo.vfloor(v,x,z), z, yaw); if (v.act) v.act(d); else if (v.flags & ON.DRIVER && !v.slot) { riders.put(v, d, clock); if (!v.t.two && d < 34 && v.look % 4 === 1 && v !== driving.v) riders.passenger(v, d); }
+    fleet.put(v, lod, x, (v.y || 0) + ctx.geo.vfloor(v,x,z), z, yaw); if (v.act) v.act(d); else if ((v.flags & ON.DRIVER || !v.t.two && v.shotHealth?.driver <= 0) && !v.slot) { riders.put(v, d, clock); if (!v.t.two && d < 34 && v.look % 4 === 1 && v !== driving.v) riders.passenger(v, d, clock); }
+    if (d < 40 && !v.t.two && v.shotHealth && clock - (v.lastShotBleed || 0) > .8) {
+      v.lastShotBleed = clock;
+      for (const [health, key] of [[v.shotHealth.driver, v.dr || v], [v.shotHealth.passenger, v.m]]) {
+        if (health == null || health >= 60) continue; const q = riders.look(key); if (!q) continue;
+        ctx.people?.blood?.drop?.(q.x, q.row[1] + 1.15 * q.scale - (ctx.geo.height?.(q.x,q.z) || 0), q.z, 0, -.2, 0, ctx.geo.floor?.(q.x,q.z) || 0, .012);
+      }
+    }
     if (lifted) { v.y = y0; v.pitch = p0; v.rollS = r0; }
     fleet.quad(fleet.sh, x, .025 + ctx.geo.vfloor(v,x,z) + (v.stepY || 0), z, yaw, v.t.hw + .32, v.t.hl + .28, shade * (v.air ? Math.max(.35, 1 - v.air) : 1)); if (night > .05 && v.flags) glow(v, x, z, yaw, d);
   };

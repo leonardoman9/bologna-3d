@@ -86,3 +86,11 @@ Ritagli da foto di Wikimedia Commons, scaricate il 25/12/2026. Modifiche: ritagl
 - [Bombs.jpg](https://commons.wikimedia.org/wiki/File:Bombs.jpg), Vitoria F Silva, CC0.
 - [Garage door graffiti-vandalism.jpg](https://commons.wikimedia.org/wiki/File:Garage_door_graffiti-vandalism.jpg), Francki, pubblico dominio.
 - [Graffiti BZ NORD.jpg](https://commons.wikimedia.org/wiki/File:Graffiti_BZ_NORD.jpg), Bartleby08, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+- Revolver cocking: [egomassive](https://freesound.org/people/egomassive/sounds/536805/), CC0 1.0, based on Dredile's CC0 recording; MP3 preview.
+
+- Magnum shots: [Jon285](https://freesound.org/people/Jon285/sounds/49512/), CC0 1.0; six individual shots cut from the MP3 preview with short fades.
+
+- Magnum: “GameReady: Colt Python Revolver” by [HYQQM](https://sketchfab.com/3d-models/gameready-colt-python-revolver-3def6e3980e64dfa832f298004ce1b94), CC BY 4.0; adapted by [SuperactiveGames](https://superactivegames.com/legal/lisanslar), materials replaced at runtime.
+
+- Magnum reload cylinder motion: [Quaternius Animated Guns Pack](https://quaternius.com/packs/animatedguns.html), CC0 1.0, glTF conversion by [codepawl](https://huggingface.co/datasets/codepawl/quaternius-glb); retargeted to the Magnum.

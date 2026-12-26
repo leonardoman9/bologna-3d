@@ -2,6 +2,13 @@
 
 Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/bologna-3d`), quelle `[~]` sono in stage e vanno testate/pubblicate.
 
+## Magnum
+
+- [ ] Magnum scarica: al clic sinistro riprodurre un clic meccanico udibile; verificare anche la caduta con un solo colpo e gli occupanti dei veicoli.
+- [ ] Rendere colpibili dalla Magnum anche piccioni e animali presenti nel gioco.
+
+- [ ] Magnum: modello e audio sostituiti, mira con zoom e clic sinistro verificati in scena isolata; restano da completare e provare ricarica realistica, mani, impatti su vetri, ruote e occupanti e prova completa nel gioco. File: `lib/weapon-magnum.js`, `layers/{weapons,controls,audio}.js`, `models/weapons/`, `sounds/`, crediti, test e changelog.
+
 ## Notte del 26/12 (ramo notte-26-12)
 
 `[x]` sotto = pubblicato fino alla 0.2.0; `[~]` = fatto ma non ancora pubblicato.

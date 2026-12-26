@@ -4,7 +4,8 @@
     "I calci fanno volare tutto ciò che è a terra: oggetti, arredi, corpi; più il colpo è caricato, più vanno lontano",
     "Anche il dropkick si può caricare: tieni premuto a terra, salta e lascia in aria",
     "Ruota delle armi: tieni premuto Tab, il gioco si ferma e scegli col mouse",
-    "Furgoni e camion fanno bip-bip in retromarcia"
+    "Furgoni e camion fanno bip-bip in retromarcia",
+    "Magnum a sei colpi, con ricarica e munizioni di riserva infinite."
   ],
   "fixes": [
     "La radio delle auto si sente arrivare dall’auto (da destra o da sinistra) e si perde prima allontanandosi",
@@ -13,6 +14,7 @@
     "Bus e tram si ammaccano sotto pugni e calci",
     "Passeggeri alle fermate e comparse di cinema, stazione e sotterranei non sono più intoccabili",
     "Ciò che si rompe resta rotto quando la zona si ricarica, e torna a posto solo lontano e fuori vista",
-    "Aggiunte le prove automatiche del gioco (per chi lo sviluppa): node test/run.mjs"
+    "Aggiunte le prove automatiche del gioco (per chi lo sviluppa): node test/run.mjs",
+    "La Magnum colpisce anche animali e occupanti dei veicoli e segnala con un clic il tamburo vuoto."
   ]
 }

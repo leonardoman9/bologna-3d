@@ -41,7 +41,7 @@ Il primo caricamento scarica i dati locali (`data/`); non serve alcuna connessio
 | Pugno e calcio | `Q` o clic (pulsante Punch su touch). Premuto di seguito fa la combinazione: diretto sinistro, diretto destro, gancio, montante, calcio. Guardando in basso si colpisce chi è a terra. Il suono cambia con ciò che si colpisce; i veicoli si ammaccano, vetri e fari si crepano e poi si rompono, moto e bici cadono, le auto suonano l’allarme o il conducente reagisce |
 | Interagire (negozi, portali, mezzi, oggetti) | `E` (o tap sul pulsante azione) |
 | Borsa / inventario | `I` |
-| Cambiare arma | rotellina o `Tab` (a piedi): mani o bazooka, che tutti hanno nello zaino, con munizioni infinite. Con il bazooka in mano `Q` o clic spara (pulsante Fuoco su touch); su touch si cambia arma toccando l’etichetta in basso |
+| Cambiare arma | rotellina o `Tab` (a piedi): mani, bazooka o Magnum, già nello zaino. Con un’arma in mano `Q` o clic spara (pulsante Fuoco su touch); la Magnum ha sei colpi e riserva infinita: tieni premuto il tasto destro per mirare, `R` o il pulsante Ricarica riempie il tamburo. Su touch si cambia arma toccando l’etichetta in basso |
 | Ruota delle armi | a piedi: tieni premuto `Tab` (il gioco si ferma), punta col mouse e lascia; al centro le mani. Un tocco di `Tab` passa all’arma dopo |
 | Telefono (Moviti, RideBolo, Musica, Parvenza) | `P`; frecce e `Invio` per navigare tra app e controlli |
 | Mappa grande (volo) | `M` (o `F`); in volo un clic mostra “Walk here” |

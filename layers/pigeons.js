@@ -910,6 +910,7 @@ export async function add(ctx) {
       for (let i = 0; i < MAX; i++) { const b = birds[i]; if (!b.active || b.queued) continue; if (b.state !== 'ground' && b.state !== 'perch') continue; if (Math.hypot(b.x - x, b.z - z) < r) queueFlee(b, x, z, rnd() * .2); }
     },
     list: birds,
+    shot(b, dx, dy, dz) { return hitBird(b, dx * 3, Math.max(1, dy * 3 + 1), dz * 3, 'bullet'); },
   };
 
   reconcile();

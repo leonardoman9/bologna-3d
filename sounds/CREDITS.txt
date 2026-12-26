@@ -484,3 +484,7 @@ fall-4.mp3: "Falling body hits the floor" di courtneyeck  https://freesound.org/
 Bazooka (CC0, da freesound.org, tagliati, portati in mono e allo stesso volume):
 rocket-1.mp3: "Rocket Launch" di Jarusca  https://freesound.org/s/521377/
 rocket-2.mp3: "Rocket Launch" di gracenew  https://freesound.org/s/857959/
+
+magnum-cock-1.mp3: “Gun.ogg” by egomassive, https://freesound.org/people/egomassive/sounds/536805/ — CC0 1.0; MP3 preview, based on “Revolver Cock 1” by Dredile (CC0).
+
+magnum-1.mp3 – magnum-6.mp3: six shots cut from “357Mag.wav” by Jon285, https://freesound.org/people/Jon285/sounds/49512/ — CC0 1.0; MP3 preview, individual shots trimmed with a short fade.
