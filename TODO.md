@@ -22,6 +22,13 @@ Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/b
 - [ ] (richiesta 26/12) Piccioni più belli: fino a 16 col corpo (modello pieno solo ai 3 più vicini, versione leggera lib/pigeon-lite.js agli altri), sagome più tonde.
 - [ ] In pausa: matrici degli oggetti fermi non ricalcolate (piani/perf/matrici-ferme.js, non attivo). Posizioni verificate corrette (le 4 differenze erano il cielo); manca la misura a Mac libero. Per provarlo: copiarlo in lib/still.js e importarlo in main.js. Poi: interni nascosti prima (oggi 220–480 m), oggetti piccoli lontani, unione (BatchedMesh).
 
+## Magnum
+
+- [ ] Magnum scarica: al clic sinistro riprodurre un clic meccanico udibile; verificare anche la caduta con un solo colpo e gli occupanti dei veicoli.
+- [ ] Rendere colpibili dalla Magnum anche piccioni e animali presenti nel gioco.
+
+- [ ] Magnum: modello e audio sostituiti, mira con zoom e clic sinistro verificati in scena isolata; restano da completare e provare ricarica realistica, mani, impatti su vetri, ruote e occupanti e prova completa nel gioco. File: `lib/weapon-magnum.js`, `layers/{weapons,controls,audio}.js`, `models/weapons/`, `sounds/`, crediti, test e changelog.
+
 ## Notte del 26/12 (ramo notte-26-12)
 
 `[x]` sotto = pubblicato fino alla 0.2.0; `[~]` = fatto ma non ancora pubblicato.

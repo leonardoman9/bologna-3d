@@ -105,3 +105,11 @@ Texture fotografiche di [ambientCG](https://ambientcg.com) (Lennart Demes), lice
 | gravel | [Ground054](https://ambientcg.com/view?id=Ground054) |
 | patches | [PaintedPlaster006](https://ambientcg.com/view?id=PaintedPlaster006) |
 | wood | [Wood051](https://ambientcg.com/view?id=Wood051) |
+
+- Revolver cocking: [egomassive](https://freesound.org/people/egomassive/sounds/536805/), CC0 1.0, based on Dredile's CC0 recording; MP3 preview.
+
+- Magnum shots: [Jon285](https://freesound.org/people/Jon285/sounds/49512/), CC0 1.0; six individual shots cut from the MP3 preview with short fades.
+
+- Magnum: “GameReady: Colt Python Revolver” by [HYQQM](https://sketchfab.com/3d-models/gameready-colt-python-revolver-3def6e3980e64dfa832f298004ce1b94), CC BY 4.0; adapted by [SuperactiveGames](https://superactivegames.com/legal/lisanslar), materials replaced at runtime.
+
+- Magnum reload cylinder motion: [Quaternius Animated Guns Pack](https://quaternius.com/packs/animatedguns.html), CC0 1.0, glTF conversion by [codepawl](https://huggingface.co/datasets/codepawl/quaternius-glb); retargeted to the Magnum.
