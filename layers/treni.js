@@ -157,16 +157,6 @@ export async function add(ctx) {
     const poly = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => at(c.u + a * c.L / 2, c.d + b * 1.5));
     registerVisitable(ctx, { name, sub, x, z, yaw: yawOf(0), ...(c.av ? { noOutline: true } : { poly, h: 4 }) });
   }
-  // ---- the name of each train on its two ends
-  for (const t of TRAINS) {
-    const cv = document.createElement('canvas'); cv.width = 512; cv.height = 96; const g = cv.getContext('2d');
-    g.fillStyle = '#ffffffee'; g.fillRect(0, 0, 512, 96); g.fillStyle = '#b3121b'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = 'italic 700 46px sans-serif'; g.fillText(t.name, 256, 36, 490); g.fillStyle = '#22262b'; g.font = '500 24px sans-serif'; g.fillText(t.sub, 256, 76, 490);
-    const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; const mat = new THREE.MeshBasicMaterial({ map: tex });
-    const ends = cars.filter(c => c.t === t); for (const c of [ends[0], ends[ends.length - 1]]) for (const p of [t.p, -t.p]) {
-      const pg = new THREE.PlaneGeometry(4.2, .78); if (p > 0) pg.rotateY(Math.PI); const m = new THREE.Mesh(fixed(pg, c.av), mat), W = LIVERY[c.liv].w / 2 + .05;
-      const [x, z] = at(c.u - (c.u > t.u + t.len / 2 ? 1 : -1) * 2, t.d + p * W); m.position.set(x, heights(c.liv, c.kind, c.av).floor + (twoFloors(c.liv) ? 2.62 : 2.15), z); m.rotation.y = ROT; if (c.av) { m.layers.enable(UNDER); m.renderOrder = 814; } (c.av ? deep : root).add(m); if (!c.av) (c.plates ||= []).push({ mesh: m, du: -(c.u > t.u + t.len / 2 ? 1 : -1) * 2, dd: p * W });
-    }
-  }
   // ---- the tracks, all of them, on their real course (those underground are built by lib/binari-under.js)
   const rails = await railNet(ctx, root, paint);
   ctx.shadowsDirty = true;
