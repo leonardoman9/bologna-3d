@@ -1,7 +1,7 @@
 // The square in front of Bologna Centrale: porphyry paving between the lanes, the raised round bed with the bronze
 // wheel of the memorial "La vita che continua", and the things that stand there. Flagpoles and bollards join the street
 // furniture (layers/streetlife.js), so they are knocked over like any other; shelters are those of the stops
-// (lib/transit-fixed.js). The wheel is a place of memory and never breaks (lib/protected.js).
+// (lib/transit-fixed.js).
 import * as THREE from 'three';
 import { Kit, Ground, placeMaterial, groundMaterial } from '../lib/places-kit.js';
 import { SUB } from '../lib/tiles.js';

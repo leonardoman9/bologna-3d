@@ -190,8 +190,8 @@ export async function add(ctx) {
     for (const u of [-56.5, -48.9, -41.3]) panel(2.8, .4, u, 3.6, OVEST.d0 + .62, art.sign(u < -50 ? 'Itallo · biglietti' : 'VYTTA', { bg: u < -50 ? '#8a1030' : '#15120f', fg: '#f3e6c4' }), { turn: back, parent: west, glow: .5 });
     for (const s of [-1, 1]) panel(3.6, .55, GALLERY.u0 + 1.5 + s * .03, 3.9, -26.6, art.sign('Piazzale ovest', { bg: '#143c8c' }), { turn: s * Math.PI / 2, parent: west, glow: .4 }); }
   // the plaque on the facade of the west wing (glass, outside) and the one beside the breach (marble, inside)
-  panel(1.9, 2.05, -15.45, 2.55, WINGS.d - .06, art.plaque(true), { glow: .12, rough: .35, keep: true });
-  panel(2.2, 2.36, ROOM.plaque, 2.38, ROOM.d1 - .42 - .045, art.plaque(false), { parent: rooms, keep: true });
+  panel(1.9, 2.05, -15.45, 2.55, WINGS.d - .06, art.plaque(true), { glow: .12, rough: .35 });
+  panel(2.2, 2.36, ROOM.plaque, 2.38, ROOM.d1 - .42 - .045, art.plaque(false), { parent: rooms });
   // the booths of the hall, named on both fronts
   [['Itallo · biglietti', '#8a1030'], ['Trenitaglia', '#2e6b5a'], ['Tabacchi', '#20304a']].forEach(([t, bg], i) => { const [u0, u1, d0, d1] = BOOTHS[i], map = art.sign(t, { bg, w: 384 });
     panel(1.9, .44, (u0 + u1) / 2, 2.5, d0 - .12, map, { parent: rooms, glow: .5 }); panel(1.9, .44, (u0 + u1) / 2, 2.5, d1 + .12, map, { parent: rooms, turn: back, glow: .5 }); });
@@ -199,9 +199,9 @@ export async function add(ctx) {
   const glass = new THREE.MeshStandardMaterial({ color: '#bcd4d8', transparent: true, opacity: .14, roughness: .1, side: THREE.DoubleSide, depthWrite: false });
   { const w = ROOM.breach[1] - ROOM.breach[0] + .8, g = new THREE.PlaneGeometry(w, 4.75); g.translate((ROOM.breach[0] + ROOM.breach[1])/2, 2.37, -(ROOM.d1 - .2)); g.rotateY(ROT); g.translate(front.x, 0, front.y); rooms.add(lift(new THREE.Mesh(g, glass))); }
   // signs
-  panel(3.4, .42, ROOM.front, 4.04, WINGS.d - 3.16, art.sign("SALA D'ATTESA"), { glow: .5, keep: true });
-  panel(3.2, .42, ROOM.back, 4.4, ROOM.d1 + .06, art.sign("SALA D'ATTESA"), { turn: back, glow: .5, keep: true });
-  panel(2.6, .34, ROOM.back, 4.4, ROOM.d1 - .47, art.sign('BINARIO 1  →', {}), { parent: rooms, glow: .5, keep: true });
+  panel(3.4, .42, ROOM.front, 4.04, WINGS.d - 3.16, art.sign("SALA D'ATTESA"), { glow: .5 });
+  panel(3.2, .42, ROOM.back, 4.4, ROOM.d1 + .06, art.sign("SALA D'ATTESA"), { turn: back, glow: .5 });
+  panel(2.6, .34, ROOM.back, 4.4, ROOM.d1 - .47, art.sign('BINARIO 1  →', {}), { parent: rooms, glow: .5 });
   panel(5.6, .52, .99, 3.15, DEPTH/2, art.sign('BIGLIETTERIA', { w: 640, h: 64, font: 46 }), { turn: Math.PI/2, parent: rooms, glow: .5 });
   for (const [u, t] of [[BACK_DOORS[0], '←  PIAZZALE OVEST'], [BACK_DOORS[4], 'PIAZZALE EST  →']]) panel(3, .38, u, 4.82, DEPTH - .8, art.sign(t), { parent: rooms, glow: .5 });
   panel(3, .38, BACK_DOORS[2], 4.82, DEPTH - .8, art.sign('AI BINARI'), { parent: rooms, glow: .5 });

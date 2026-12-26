@@ -48,7 +48,7 @@ codice finché l'utente non lo approva.
 8. **Distruttibilità**, voce per voce, per tutto ciò che si aggiunge: cosa si rompe, con che cosa (pugni e calci, anche
    caricati, auto, bazooka, fuoco, una torre che crolla), come si rompe (in pezzi fisici, non sparendo), cosa resta solido,
    cosa regge o cade di ciò che ci sta sopra o appeso, quando torna a posto (lontano dalla vista). Ciò che resta
-   indistruttibile va elencato con il perché (luoghi della memoria: sempre).
+   indistruttibile va elencato con il perché (niente zone protette: anche i memoriali si rompono).
 9. Rischi e bug prevedibili (lista sotto).
 10. Lavoro diviso in blocchi pubblicabili, con una stima, e **domande per l'utente** (foto che servono, scelte da fare).
 
@@ -113,3 +113,5 @@ Formato: `- AAAA-MM-GG, via: cosa ha chiesto l'utente → cosa controllare in an
 - 2026-12-26, Stazione Centrale: «se sono treni italiani e hanno la licenza libera, preferisco quelli piuttosto che crearli da zero» (e i modelli di TurboSquid e Cults3D?) → in analisi cercare i modelli su più siti (non solo Sketchfab), elencare quelli trovati con la licenza e perché gli altri non si possono usare; i modelli veri scaricati vengono prima di quelli fatti in casa.
 - 2026-12-26, Stazione Centrale (prova dei treni): binari alla stessa quota delle pensiline → in analisi misurare i dislivelli veri (ferro, banchina, pavimento del treno) e scriverli nel piano; rampe e piani sotterranei: controllare quota per quota anche salto, sgommate, persone sedute e tabelloni vuoti.
 - 2026-12-26, stazione centrale: «rendi il più possibile le cose distruttibili, senza buggare nulla, ogni singola cosa; ricontrolla anche Kiss&Ride, AV e stazione» → in analisi fare l'inventario di tutto ciò che è fisso (anche di quello già fatto) e dire per ogni voce come si rompe o perché regge; alla fine provarlo davvero (razzo, auto, pugni) in ogni piano.
+- 2026-12-26, stazione centrale: «cancella tutte le zone protette, eliminalo come principio» → non prevedere zone indistruttibili; anche memoriali e lapidi si rompono.
+- 2026-12-26, stazione centrale: «cammino in mezzo al pavimento, i razzi non partono sottoterra, l'atrio non si rompe» → in analisi e a fine blocco misurare dove stanno i piedi e sparare un razzo su ogni piano, non fidarsi del caricamento senza errori.

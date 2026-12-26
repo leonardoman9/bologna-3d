@@ -15,7 +15,8 @@ Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/b
 - [ ] Dopo la stazione: inventario di ciò che nel resto della città è ancora fisso (luoghi, locali, piazze, monumenti esclusi quelli della memoria) e passaggio ai sistemi comuni.
 
 ## Richiesta del 26/12: tutto distruttibile (stazione)
-- [~] Ogni oggetto della stazione si rompe (piazzale, facciata, atrio, sottopassaggi, Kiss&Ride, AV, banchine, treni, Carracci, piazzali Ovest ed Est), senza bug; restano intatti solo ciò che regge i piani e i luoghi della memoria. Principio scritto in `decora-via`. Da provare ancora: pugni e auto contro gli oggetti, gente seduta che si alza, porte dei treni (non si rompono), fps, i carrelli che non si muovono.
+- [~] Ogni oggetto della stazione si rompe (piazzale, facciata, atrio, sottopassaggi, Kiss&Ride, AV, banchine, treni, Carracci, piazzali Ovest ed Est), senza bug; nessuna zona protetta (richiesta 26/12, anche i memoriali).
+- [~] Guasti segnalati il 26/12 e corretti sul ramo: pavimenti rialzati, razzi sottoterra, razzi attraverso gli arredi, mappa dai treni, cartelli sui treni. Da fare: atrio (scale dove sono davvero e ciò che manca), audio muto da riprodurre.
 
 ## Stazione Centrale rifatta (richiesta del 26/12, ramo stazione-centrale)
 

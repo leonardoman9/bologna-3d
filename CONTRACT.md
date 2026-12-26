@@ -41,8 +41,8 @@ Inside a building the game behaves exactly as outside. This holds for every exis
 Every object anywhere (streets, interiors, underground, past and future places) breaks, as far as it can without bugs:
 nothing left hanging, no invisible wall where something was, nothing falling through a floor. One physics for all, never
 one written for a single place: `registerProp` / `carveProps` (`lib/indoor.js`), street furniture (`layers/streetlife.js`),
-glass (`lib/panes.js`), walls (`lib/breach.js`). Only what holds something up and places of remembrance
-(`lib/protected.js`) stay whole.
+glass (`lib/panes.js`), walls (`lib/breach.js`). Only what holds something up stays whole: there are no protected
+zones, memorials break like everything else.
 
 ## Steps and ways in (owner's rule, for every place, past and future)
 
@@ -54,8 +54,7 @@ glass (`lib/panes.js`), walls (`lib/breach.js`). Only what holds something up an
 - **Thresholds of 25 cm or less** are climbable by cars; anything taller at an entrance needs a ramp or counts as closed to cars.
 - **Entrances are tried with vehicles**: a way in is either wide enough to drive through and out again, or what closes it is
   breakable (`post.snap = { need }`, or a wall with `canopy`/`need` as in `lib/canopy-break.js`; set `wall.off` when it goes).
-  A wall that is removed must take its drawing with it; a drawing that is removed must take its wall with it. Nothing breaks
-  in the zones of `lib/protected.js`. A room vehicles may be inside is listed in `geo.walkIn`.
+  A wall that is removed must take its drawing with it; a drawing that is removed must take its wall with it.  A room vehicles may be inside is listed in `geo.walkIn`.
 - `post.snap` is shared: a layer that listens to `crash` must check that the object is its own.
 - Check a new place with `tools/check-steps.js` (from the browser console): it lists drawn steps `geo.floor` does not know.
 
@@ -76,7 +75,6 @@ lib/impact.js is the one law for a vehicle meeting a loose thing: `collide()` gi
 
 # Fire and blast
 `ctx.fire` (layers/fire.js): `blast(x, z, {source, own})` = an explosion (lib/vehicle-fx.js calls it); `light({kind: 'fuel', x, z, y, r, fuel})`, `lightTree(post)`, `lightProp(record)`, `fireCar(vehicle, fuse, chain, incident)`; `fires`, `stats`. `ctx.hurt.hit(amount, dx, dz, blow)` hurts the player (never kills). `ctx.props.char(o)` and `ctx.felling.char(post)` leave a thing burnt. `ctx.people.panic(x, z, r, t)` makes people run from a spot. The explosion also emits `'impact'` with `by: 'explosion'`: layers that settle the blast themselves ignore it.
-**Places of remembrance** (`lib/protected.js`, `isProtected(x, z, margin)`): no new fire, blast or breach there; add a zone for any new memorial.
 
 # Carrying by hand
 layers/carry.js (`ctx.carry`: `holding`, `target`, `pace`, `noRun`, `jump`, `key(code)`, `release()`). Nothing to register: whatever is a body of lib/physics.js, a prop of lib/indoor.js, a standing light street prop or a fallen person can be picked up. An action with `alt: 'g'` gives way on E to any other action there and takes that key instead. A thrown body has `body.thrown === body.o` while it flies (people.js leaves its blows to carry.js); a held one `body.carried === body.o` (lib/lying.js leaves it alone). A fallen person (not a child) goes over the right shoulder (lib/shoulder.js): posed, not simulated, while held; `ctx.people.hold`/`joints`/`posed`/`letGo`. `ctx.carry.dip` and `ctx.carry.arms` tell lib and layers how far the knees are bent and how many arms are busy.

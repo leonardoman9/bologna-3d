@@ -42,7 +42,8 @@
     "Stazione: si rompono cartelli, tabelloni, lampade, banconi, fioriere, lanterne, orologi e bandiere, dai sottopassaggi alla facciata",
     "Anche le bandiere sulla facciata della stazione seguono il vento",
     "Binario 1 rifatto: tettoia a capriate con lucernario, vetrine dei negozi, lampioni a muro e cassette della posta",
-    "Atrio della stazione: marmo giallo, biglietterie automatiche, chioschi Itallo e Trenitaglia, tabacchi e percorso tattile"
+    "Atrio della stazione: marmo giallo, biglietterie automatiche, chioschi Itallo e Trenitaglia, tabacchi e percorso tattile",
+    "Non ci sono più zone indistruttibili: anche i luoghi della memoria si rompono come il resto"
   ],
   "fixes": [
     "La radio delle auto si sente arrivare dall’auto (da destra o da sinistra) e si perde prima allontanandosi",
@@ -76,6 +77,7 @@
     "Rialzi e pavimenti di nuovo solidi: non si cammina più dentro il pavimento",
     "Nel Kiss&Ride, nei sottopassaggi e in AV i razzi partono e scoppiano dove si mira",
     "Tolti i cartelli col nome appesi ai treni",
-    "La mappa (M) funziona anche da dentro un treno"
+    "La mappa (M) funziona anche da dentro un treno",
+    "I razzi si fermano contro arredi, chioschi e macchinette degli interni e li scaraventano"
   ]
 }
