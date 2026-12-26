@@ -28,14 +28,8 @@ const photos = new Image(); photos.src = new URL('../textures/graffiti.webp', im
 const paste = (g, w, h, list) => { if (!photos.naturalWidth) return; for (const [name, cx, cy, cw, flip] of list) { const [sx, sy, sw, sh] = PIECES[name]; let dw = cw * w, dh = dw * sh / sw; if (dh > h * .96) { dw *= h * .96 / dh; dh = h * .96; }
   g.save(); g.translate(Math.max(0, Math.min(w - dw, cx * w - dw / 2)) + (flip ? dw : 0), Math.max(0, Math.min(h - dh, cy * h - dh / 2))); if (flip) g.scale(-1, 1); g.drawImage(photos, sx, sy, sw, sh, 0, 0, dw, dh); g.restore(); } };
 const WORDS = [[], ['NO TAV'], ['AULA LIBERA'], ['ACAB'], [], ['LIBERI TUTTI'], [], ['SMASH'], ['BO'], []];
-// looks copied from the real fronts, name by name: [background, ink, font, lines or null, medallion?]
-const SCRIPT = SERIF + '#italic';      // marker: drawn in italic (the font string has no room for the style)
-const STYLE = {
-  'Salumeria Simeoni': ['#121212', '#f1e8d2', SERIF, ['SIMEONI', 'salumeria · gastronomia']], 'Salumeria Simeoni Laboratorio': ['#121212', '#f1e8d2', SERIF, ['SIMEONI', 'salumeria · laboratorio']],
-  'Antica Aguzzeria del Cavalletto': ['#1d4535', '#d9b455', SERIF, ['ANTICA AGUZZERIA', 'DEL CAVALLETTO']], 'Baita dei Formaggi': ['#5a1f18', '#f0e2c0', SCRIPT, ['La Baita', 'ristorante · gastronomia'], true],
-  'Zerocinquantotto': ['#6a1f2a', '#f0e6d0', SANS, ['058', 'tigelleria'], false], 'Zerocinquantino': ['#6a1f2a', '#f0e6d0', SANS, ['058', 'tigelleria'], false],
-  'Forno Atto': ['#2a1a10', '#e0c070', SERIF, ['PAOLO ATTO & FIGLI', 'PANIFICIO']], 'Pane & Pasta': ['#c4402a', '#f0cf70', SERIF, ['PANE & PASTA']], 'La Frasca al Vicoletto': ['#1c1510', '#e8803a', SCRIPT, ['La Frasca', 'al vicoletto']],
-};
+import { STYLE, SCRIPT } from '../lib/quadrilatero-styles.js';
+
 function atlas(names) {
   const E = {}, R = n => () => (n = (n * 75 + 74) % 65537) / 65537;
   const sign = (name, kind) => { const st = STYLE[name], [bg, ink, font] = st || LOOK[kind] || LOOK.shop;
