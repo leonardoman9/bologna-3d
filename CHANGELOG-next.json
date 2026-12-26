@@ -31,7 +31,8 @@
     "Ascoltando la radio dal telefono il personaggio porta gli auricolari",
     "Nel menu, alla voce Risoluzione, c'è «Nitida veloce»: disegna al 70% e ingrandisce tenendo i bordi nitidi (con la pioggia è più fluido)",
     "Molti più piccioni col corpo vero e animato (fino a 16 invece di 4), e quelli lontani hanno sagome più tonde",
-    "Mentre ascolti la radio (telefono o auto) in basso a destra compaiono titolo e artista in onda, per Radio Città Fujiko e Neu Radio"
+    "Mentre ascolti la radio (telefono o auto) in basso a destra compaiono titolo e artista in onda, per Radio Città Fujiko e Neu Radio",
+    "Nel menu la risoluzione ha nomi standard (Nativa, 1440p, 1080p, 720p) con i pixel veri sotto, e «Nitida veloce» è a parte"
   ],
   "fixes": [
     "La radio delle auto si sente arrivare dall’auto (da destra o da sinistra) e si perde prima allontanandosi",
@@ -54,6 +55,7 @@
     "Il caricamento è circa 1,5 secondi più veloce: il prato della Montagnola si costruisce molto più in fretta",
     "La radio del telefono non lascia più la barra in cima allo schermo (resta per la musica)",
     "Il gioco è più fluido, soprattutto con la pioggia: il controllo dei muri sfondati ora si fa solo quando c'è davvero un varco",
-    "Il gioco è molto più fluido: il terreno non cerca più crateri quando non ce ne sono"
+    "Il gioco è molto più fluido: il terreno non cerca più crateri quando non ce ne sono",
+    "La risoluzione di partenza è quella nativa dello schermo con qualunque qualità grafica"
   ]
 }

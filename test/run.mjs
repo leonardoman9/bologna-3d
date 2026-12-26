@@ -39,6 +39,10 @@ try {
     b.reverseBeep.update(.1, { u: -2, t: { n: 'hatch' } }); const n = b.reverseBeep.stats.beeps - before; return { ok: n >= 3 && n <= 6, note: n + ' bip in 4 s' };`);
   await run('il fruscio della radio è leggibile', `b.audio.start?.(); const a = await b.audio.context.decodeAudioData(await (await fetch('sounds/radio-static.mp3')).arrayBuffer()); return { ok: a.duration > 20, note: a.duration.toFixed(0) + ' s' };`);
   await run('qualità Elevata: riflessi accesi e spenti', `b.setTime(11); b.setFine(true); await sleep(2500); const on = !!b.facade.envMap; b.setTime(22); await sleep(2500); b.setFine(false); await sleep(1000); return { ok: on && !b.facade.envMap && !b.fine };`);
+  await run('risoluzione: nativa di partenza, altezze standard più piccole, senza doppioni', `b.setFine(false); const c = b.renderer.domElement, all = [...document.querySelectorAll('#menu-res [data-r]')]; all[0].click();
+    const native = c.width === Math.floor(innerWidth * devicePixelRatio), h = all.filter(x => !x.hidden && +x.dataset.r).map(x => +x.dataset.r);
+    all.find(x => +x.dataset.r === 720)?.click(); const low = innerHeight * devicePixelRatio <= 720 || c.height === 720; all[0].click();
+    return { ok: native && low && h.every(r => r < innerHeight * devicePixelRatio), note: all.filter(x => !x.hidden).map(x => x.textContent).join(', ') };`);
   const errors = g.errors.filter(e => !IGNORE.some(r => r.test(e)));
   check('console senza errori né avvisi', !errors.length, errors.slice(0, 5).join(' | '));
 } catch (e) { check('il gioco si carica', false, e.message + ' ' + g.errors.slice(0, 3).join(' | ')); }

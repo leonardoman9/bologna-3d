@@ -60,7 +60,8 @@ export async function add(ctx) {
       <div class="menu-field"><span>Suono</span><button id="menu-sound" aria-pressed="true">On</button></div>
       <div class="menu-field"><span>Qualità grafica</span><div id="menu-quality" role="group" aria-label="Qualità grafica"><button data-q="3">Elevata</button><button data-q="2">Alta</button><button data-q="1">Media</button><button data-q="0">Bassa</button></div></div>
       <div class="menu-field"><span title="Colore da film, con qualità Elevata">Bologna Cinematic</span><div id="menu-cinema" role="group" aria-label="Bologna Cinematic"><button data-c="1">On</button><button data-c="0">Off</button></div></div>
-      <div class="menu-field"><span title="Quanti punti dello schermo vengono disegnati: meno è più veloce, più sfocato">Risoluzione</span><div id="menu-res" role="group" aria-label="Risoluzione"><button data-r="0">Predefinita</button><button data-r="-70" title="Più veloce: disegna al 70% e ingrandisce tenendo i bordi nitidi">Nitida veloce</button><button data-r="100">100%</button><button data-r="80">80%</button><button data-r="65">65%</button><button data-r="50">50%</button></div></div>
+      <div class="menu-field"><span title="Righe disegnate (la larghezza segue la forma della finestra): meno è più veloce, più sfocato">Risoluzione</span><div id="menu-res" role="group" aria-label="Risoluzione"><button data-r="0"></button><button data-r="2160"></button><button data-r="1440"></button><button data-r="1080"></button><button data-r="720"></button></div></div>
+      <div class="menu-field"><span title="Più veloce: disegna al 70% e ingrandisce tenendo i bordi nitidi">Nitida veloce</span><div id="menu-sharp" role="group" aria-label="Nitida veloce"><button data-r="-70" title="Più veloce: disegna al 70% e ingrandisce tenendo i bordi nitidi"></button></div></div>
       <div class="menu-field"><span>Densità di veicoli e persone</span><div id="menu-density" role="group" aria-label="Densità di veicoli e persone"><button data-d="0">Bassa</button><button data-d="1">Media</button><button data-d="2">Alta</button><button data-d="3">Elevata</button></div></div>
       <div class="menu-field"><span>Mappa</span><div id="menu-modes" role="group" aria-label="Mappa"><button data-m="fly">Apri la mappa (M)</button></div></div>
       <h3>Vai a</h3>
@@ -464,20 +465,45 @@ export async function add(ctx) {
     const h = Math.floor(t + 1e-6), m = Math.floor((t - h) * 60 / 5 + 1e-6) * 5; $menu('#menu-hour').textContent = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
   }
   $menu('#menu-time').addEventListener('input', e => { ctx.setTime(+e.target.value); syncTime(); });
-  // resolution: percent of the screen's own pixels, 0 = whatever the quality level asks for, -70 = «Nitida veloce»: the city
-  // drawn at 70% of that and enlarged by lib/upscale.js (without «Elevata», just the smaller picture) («Elevata» draws a little coarser and shades each pixel better)
+  // resolution: 0 = the screen's own pixels (the usual, with any quality level); 2160, 1440, 1080, 720 = that many rows, the
+  // width following the window's shape; -70 = «Nitida veloce»: the city drawn at 70% and enlarged by lib/upscale.js
+  // (without «Elevata», just the smaller picture)
+  const SHARP = -70, ROWS = [2160, 1440, 1080, 720], rows = () => Math.floor(innerHeight * devicePixelRatio);
   let res = 0; try { res = +localStorage.getItem('bologna-res') || 0; } catch {}
-  function sharpen(q) {
-    const usual = Math.min(devicePixelRatio, q === 3 && !touch ? 1.6 : q >= 2 ? (touch ? 1.5 : 2) : q === 1 ? 1.25 : 1);
-    ctx.upscale = res < 0 && q === 3 ? -res / 100 : 1;
-    renderer.setPixelRatio(res > 0 ? devicePixelRatio * res / 100 : res < 0 && q !== 3 ? usual * -res / 100 : usual); dispatchEvent(new Event('resize'));
+  if (res === 100) res = 0;
+  else if (res > 0 && res <= 100) {      // a percentage chosen before: the nearest of today's sizes
+    const want = rows() * res / 100, near = [rows(), ...ROWS.filter(r => r < rows())].reduce((a, c) => Math.abs(c - want) < Math.abs(a - want) ? c : a);
+    res = near === rows() ? 0 : near; try { localStorage.setItem('bologna-res', String(res)); } catch {}
   }
+  const shown = () => res > 0 && res >= rows() ? 0 : res;      // a size the window does not reach is drawn native
+  // the pixel ratio for a choice; half a row more, or rounding can lose one
+  const ratio = (r, q) => r > 0 ? (r + .5) / innerHeight : r < 0 && q !== 3 ? devicePixelRatio * -r / 100 : devicePixelRatio;
+  let applied = 0;
+  function sharpen(q) {
+    ctx.upscale = shown() === SHARP && q === 3 ? -SHARP / 100 : 1;
+    renderer.setPixelRatio(applied = ratio(shown(), q)); dispatchEvent(new Event('resize'));
+  }
+  // each button says the pixels it draws in this window (rounded as three.js and lib/fine-pass.js do)
+  function labelRes() {
+    const q = ctx.fine ? 3 : ctx.quality;
+    for (const b of menu.querySelectorAll('[data-r]')) {
+      const r = +b.dataset.r, k = ratio(r, q), size = v => r === SHARP && q === 3 ? Math.round(Math.floor(v * k) * -SHARP / 100) : Math.floor(v * k), px = `${size(innerWidth)} × ${size(innerHeight)}`;
+      b.innerHTML = r === SHARP ? `disegna ${px}` : `${r ? r + 'p' : 'Nativa'} <small>${px}</small>`;
+      b.hidden = r > 0 && r >= rows();
+      b.setAttribute('aria-pressed', String(r === shown()));
+    }
+  }
+  // the window resized, full screen, another screen: the labels change, and what is drawn if it no longer fits the choice
+  // (only then: tools/perf-page.js sets a ratio of its own and resizes)
+  function refit() { const q = ctx.fine ? 3 : ctx.quality; if (Math.abs(ratio(shown(), q) - applied) > 1e-6) sharpen(q); labelRes(); }
+  addEventListener('resize', refit);
+  (function watch() { matchMedia(`(resolution: ${devicePixelRatio}dppx)`).addEventListener('change', () => { refit(); watch(); }, { once: true }); })();
   function setRes(r) { res = r; try { localStorage.setItem('bologna-res', String(r)); } catch {} sharpen(ctx.fine ? 3 : ctx.quality); }
   function setQuality(q, quiet) {      // 3, «Elevata», is quality 2 plus reflections: layers index their tables with 0-2
     ctx.setFine?.(q === 3); ctx.quality = Math.min(q, 2); sharpen(q);
     if (!quiet) { try { localStorage.setItem('bologna-quality', String(q)); } catch {} }
   }
-  if (res) sharpen(ctx.quality);
+  sharpen(ctx.quality);
   { let q = null; try { const v = localStorage.getItem('bologna-quality'); if (v !== null && v !== '') q = Math.max(0, Math.min(3, Math.round(+v))); } catch {}
     if (q === null && !touch) q = 3;      // nothing chosen yet: «Elevata» (with «Bologna Cinematic»), not on phones
     if (q !== null && q !== ctx.quality) setQuality(q, true); }      // (3 is never equal: switched on again)
@@ -494,7 +520,7 @@ export async function add(ctx) {
     menu.querySelectorAll('#menu-modes [data-m]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.m === ctx.mode)));
     menu.querySelectorAll('#menu-quality [data-q]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.q === (ctx.fine ? 3 : ctx.quality))));
     { const on = !!(ctx.fine && ctx.cinematic); menu.querySelectorAll('#menu-cinema [data-c]').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.c === '1') === on))); }
-    menu.querySelectorAll('#menu-res [data-r]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.r === res)));
+    labelRes();
     menu.querySelectorAll('#menu-density [data-d]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.d === ctx.density)));
   }
   // The changelog (CHANGELOG.json, written at every push: tools/changelog.mjs); its first entry is the version being played
