@@ -153,7 +153,7 @@ export async function add(ctx) {
     const mesh = (geometry, material, doors) => {
       if (!geometry.attributes.position.count) return null;
       if (doors) { const g = new THREE.BufferGeometry(); for (const k in geometry.attributes) g.setAttribute(k, geometry.attributes[k]); const a = new THREE.InstancedBufferAttribute(new Float32Array(e.n * 2), 2); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute('iOpen', a); geometry = g; }
-      const m = new THREE.InstancedMesh(fixed(geometry, c.av), material, e.n); m.count = 0; m.visible = false; m.frustumCulled = false; if (c.av) { m.layers.enable(UNDER); m.renderOrder = material === see ? 815 : 814; } (c.av ? deep : root).add(m); return m;
+      const m = new THREE.InstancedMesh(fixed(geometry, c.av), material, e.n); m.count = 0; m.visible = false; if (c.av) { m.layers.enable(UNDER); m.renderOrder = material === see ? 815 : 814; } (c.av ? deep : root).add(m); return m;
     };
     // far off the simple drawn car stands in for the model
     if (far) { const S = car(LIVERY[c.liv], c.L, { kind: c.kind, nose: c.nose, side: c.side, drop: h.drop, far, last: c.last }); e.body = [mesh(S.geometry(0), c.av ? lit : paint), mesh(S.geometry(1), glass)].filter(Boolean); }
