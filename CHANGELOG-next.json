@@ -30,7 +30,8 @@
     "La radio del telefono si cambia con N anche a piedi, e tenendolo premuto si apre la ruota delle radio",
     "Ascoltando la radio dal telefono il personaggio porta gli auricolari",
     "Nel menu, alla voce Risoluzione, c'è «Nitida veloce»: disegna al 70% e ingrandisce tenendo i bordi nitidi (con la pioggia è più fluido)",
-    "Molti più piccioni col corpo vero e animato (fino a 16 invece di 4), e quelli lontani hanno sagome più tonde"
+    "Molti più piccioni col corpo vero e animato (fino a 16 invece di 4), e quelli lontani hanno sagome più tonde",
+    "Mentre ascolti la radio (telefono o auto) in basso a destra compaiono titolo e artista in onda, per Radio Città Fujiko e Neu Radio"
   ],
   "fixes": [
     "La radio delle auto si sente arrivare dall’auto (da destra o da sinistra) e si perde prima allontanandosi",
