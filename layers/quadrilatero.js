@@ -23,14 +23,23 @@ const GOODS = { deli: 'goodsDeli', butch: 'goodsDeli', green: 'goodsCrates', fis
 const AWN = new Set(['food', 'deli', 'bake', 'butch', 'green', 'fish', 'bar', 'rest', 'pizza', 'flor']);
 const LATE = new Set(['bar', 'rest', 'food', 'pizza']);
 
+const PIECES = { blue: [412, 0, 480, 377], yellow: [898, 0, 443, 346], orange: [1347, 0, 480, 304], green: [0, 486, 480, 286], teal: [486, 486, 480, 255], lime: [972, 486, 398, 235], plum: [0, 778, 384, 218], ring: [390, 778, 258, 176] };
+const photos = new Image(); photos.src = new URL('../textures/graffiti.webp', import.meta.url).href;
+const paste = (g, w, h, list) => { if (!photos.naturalWidth) return; for (const [name, cx, cy, cw, flip] of list) { const [sx, sy, sw, sh] = PIECES[name]; let dw = cw * w, dh = dw * sh / sw; if (dh > h * .96) { dw *= h * .96 / dh; dh = h * .96; }
+  g.save(); g.translate(Math.max(0, Math.min(w - dw, cx * w - dw / 2)) + (flip ? dw : 0), Math.max(0, Math.min(h - dh, cy * h - dh / 2))); if (flip) g.scale(-1, 1); g.drawImage(photos, sx, sy, sw, sh, 0, 0, dw, dh); g.restore(); } };
+const WORDS = [[], ['NO TAV'], ['AULA LIBERA'], ['ACAB'], [], ['LIBERI TUTTI'], [], ['SMASH'], ['BO'], []];
 function atlas(names) {
-  const E = {};
+  const E = {}, R = n => () => (n = (n * 75 + 74) % 65537) / 65537;
   const sign = (name, kind) => { const [bg, ink, font] = LOOK[kind] || LOOK.shop; return [512, 100, bg, (g, w, h, text) => { g.strokeStyle = ink; g.globalAlpha = .5; g.lineWidth = 3; g.strokeRect(8, 8, w - 16, h - 16); g.globalAlpha = 1;
     const px = Math.max(26, Math.min(54, 640 / Math.max(8, name.length))); text(name, w / 2, h / 2 + 2, px, ink, font, kind === 'cloth' || kind === 'shop' ? 700 : 600, w - 28); }]; };
   for (const [name, kind] of names) E['s:' + name] = sign(name, kind);
   const slats = (g, w, h, base, dark) => { g.fillStyle = base; g.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 14) { g.fillStyle = dark; g.fillRect(0, y + 10, w, 3); g.fillStyle = '#ffffff22'; g.fillRect(0, y, w, 2); } };
-  const shutter = (base, dark, seed, o) => [384, 448, null, (g, w, h) => { slats(g, w, h, base, dark); tags(g, w, h, seed, { dense: .5, ...o }); g.globalAlpha = .4; g.fillStyle = dark; for (let y = 10; y < h; y += 14) g.fillRect(0, y, w, 3); g.globalAlpha = 1; }];
-  Object.assign(E, { shutA: shutter('#8a8c8e', '#5f6062', 7, {}), shutB: shutter('#76777a', '#555658', 99, {}), shutC: shutter('#9a9a94', '#6f6f69', 41, { dense: .9 }), shutD: shutter('#7d2d27', '#5d201c', 23, {}),
+  const BASES = [['#8a8c8e', '#5f6062'], ['#76777a', '#555658'], ['#9a9a94', '#6f6f69'], ['#7d2d27', '#5d201c'], ['#b9b2a4', '#8f897e'], ['#3f5a46', '#2c4033'], ['#6f6a62', '#4d4943'], ['#a49a8a', '#7a7164'], ['#58606a', '#3e444c'], ['#8c7a58', '#675837'], ['#77787a', '#57585a'], ['#91857a', '#6c625a']];
+  const KEYS = Object.keys(PIECES), shutter = (i) => { const [base, dark] = BASES[i], r = R(i * 977 + 13), dense = .15 + r() * .85, n = r() < .35 ? 0 : r() < .6 ? 1 : 2, pieces = [];
+      for (let k = 0; k < n; k++) pieces.push([KEYS[Math.floor(r() * KEYS.length)], .2 + r() * .6, .3 + r() * .5, .35 + r() * .55, r() < .5]);
+      return [384, 448, null, (g, w, h) => { slats(g, w, h, base, dark); tags(g, w, h, i * 131 + 7, { dense, words: WORDS[i % WORDS.length], big: r() < .3 }); paste(g, w, h, pieces); g.globalAlpha = .4; g.fillStyle = dark; for (let y = 10; y < h; y += 14) g.fillRect(0, y, w, 3); g.globalAlpha = 1; }]; };
+  for (let i = 0; i < 12; i++) E['sh' + i] = shutter(i);
+  Object.assign(E, {
     mesh: [256, 320, '#2b2623', (g, w, h) => { g.strokeStyle = '#a9a7a2'; g.lineWidth = 2.5; for (let x = 0; x <= w; x += 22) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); } for (let y = 0; y <= h; y += 22) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); } }],
     door: [192, 384, WOOD, (g, w, h) => { g.strokeStyle = '#2f1b0f'; g.lineWidth = 5; for (const x of [12, w / 2 + 6]) for (const [y, hh] of [[20, 110], [145, 130], [290, 76]]) g.strokeRect(x, y, w / 2 - 18, hh); g.fillStyle = '#2f1b0f'; g.fillRect(w / 2 - 3, 0, 6, h); g.strokeStyle = '#1c1c1c'; g.lineWidth = 4; for (const x of [w / 2 - 20, w / 2 + 20]) { g.beginPath(); g.arc(x, h * .55, 11, 0, 7); g.stroke(); } }],
     portone: [256, 384, '#20211f', (g, w, h) => { g.strokeStyle = '#3a3c3a'; g.lineWidth = 4; g.beginPath(); g.moveTo(w / 2, 0); g.lineTo(w / 2, h); g.stroke(); for (let y = 30; y < h; y += 54) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); } g.strokeStyle = '#8a6a34'; g.lineWidth = 6; for (const x of [w / 2 - 34, w / 2 + 34]) { g.beginPath(); g.arc(x, h * .5, 16, 0, 7); g.stroke(); } tags(g, w, h, 131, { dense: .6 }); }],
@@ -43,7 +52,7 @@ function atlas(names) {
     menu: [160, 220, '#201c18', (g, w, h, text) => { text('OGGI', w / 2, 28, 26, '#efe6c8', SERIF); for (let i = 0; i < 6; i++) { g.fillStyle = '#efe6c8aa'; g.fillRect(18, 56 + i * 26, 70 + (i * 37) % 50, 5); g.fillRect(w - 38, 56 + i * 26, 20, 5); } }],
     tag: [64, 64, '#efedea', (g, w, h, text) => text('€', w / 2, h / 2, 40, '#a1201a', SANS)],
   });
-  const R = (n, seed) => () => (n = (n * 75 + 74) % 65537) / 65537, hsl = (a, s, l) => `hsl(${a},${s}%,${l}%)`;
+  const hsl = (a, s, l) => `hsl(${a},${s}%,${l}%)`;
   const goods = (kind, seed) => [256, 256, '#241d19', (g, w, h) => { const r = R(seed); g.fillStyle = hsl(30, 20, 20); g.fillRect(0, 0, w, h);
     if (kind === 'deli') { for (const y of [90, 170]) { g.fillStyle = '#6a4a2c'; g.fillRect(8, y, w - 16, 5); for (let x = 24; x < w - 30; x += 40 + r() * 10) { g.fillStyle = hsl(40 + r() * 10, 70, 60); g.beginPath(); g.ellipse(x, y - 12, 18, 12, 0, 0, 7); g.fill(); } }
       for (let x = 30; x < w - 20; x += 36 + r() * 12) { g.strokeStyle = '#d8c8a0'; g.lineWidth = 2; g.beginPath(); g.moveTo(x, 0); g.lineTo(x, 22); g.stroke(); g.fillStyle = hsl(8 + r() * 14, 55, 28 + r() * 10); g.beginPath(); g.ellipse(x, 52, 11, 26 + r() * 10, 0, 0, 7); g.fill(); } }
@@ -60,6 +69,7 @@ function atlas(names) {
 }
 
 export async function add(ctx) {
+  await photos.decode().catch(() => console.warn('quadrilatero: graffiti photos missing'));
   const list = assign(faces()), root = new THREE.Group(); ctx.scene.add(root);
   const names = new Map(); for (const f of list) for (const s of f.shops) names.set(s.name, s.kind);
   const art = atlas([...names]);
@@ -76,7 +86,7 @@ export async function add(ctx) {
   function archTop(k, x, w, y, z, c) { const r = w / 2; k.card('fan', w, r, x, y + r / 2, z + .012); k.shape(new THREE.TorusGeometry(r + .07, .08, 6, 20, Math.PI), x, y, z, c); }
   const UNIT = {
     door(k, x, w, o, z) { k.card('door', w, 2.5, x, 1.25, z + .012); surround(k, x, w, 2.5, z); archTop(k, x, w, 2.56, z + .02, STONE); },
-    shutter(k, x, w, o, z) { k.card(o.tex || 'shutA', w, 2.85, x, 1.425, z + .012); surround(k, x, w, 2.85, z); k.box(w + .1, .2, .12, x, 2.78, z + .03, '#4c4d50'); },
+    shutter(k, x, w, o, z) { k.card(o.tex || 'sh0', w, 2.85, x, 1.425, z + .012); surround(k, x, w, 2.85, z); k.box(w + .1, .2, .12, x, 2.78, z + .03, '#4c4d50'); },
     glass(k, x, w, o, z) { const fr = o.frame || '#2a2b2e'; k.card(o.goods || 'goodsDark', w, 2.3, x, 1.55, z + .008); k.box(w, .4, .05, x, .2, z + .01, fr); for (const e of [x - w / 2, x, x + w / 2]) k.box(.07, 2.85, .08, e, 1.42, z + .03, fr); for (const y of [.4, 2.7]) k.box(w, .07, .08, x, y, z + .03, fr); k.glass(w, 2.4, .02, x, 1.55, z + .04); },
   };
   const awning = (k, x, w, z, c, drop = 1.7, y = 3.05) => { k.box(w + .5, .05, drop, x, y - drop * .1, z + drop / 2, c, 0, 0, .22); k.box(w + .5, .2, .03, x, y - drop * .22 - .1, z + drop, c); for (const s of [-1, 1]) k.box(.03, .6, .03, x + s * (w / 2 + .2), y - .35, z + drop * .95, IRON); };
@@ -92,14 +102,14 @@ export async function add(ctx) {
     const fills = []; { let u = 0; for (const [a, c] of [...used.sort((p, q) => p[0] - q[0]), [L, L]]) { if (a - u > 1.8) fills.push([u, a]); u = Math.max(u, c); } }
     const units = [];
     for (const [a, c] of fills) { let m = a + 1.1, i = 0; while (m + 1 < c) { const w = (i + Math.floor(hash(f.a[0], m) * 3)) % 3 === 0 ? 1.5 : 2.4 + hash(m, f.a[1]) * .6; if (m + w / 2 > c) break;
-      units.push({ type: w === 1.5 ? 'door' : 'shutter', m: m + w / 2 - .1, w, tex: ['shutA', 'shutB', 'shutC', 'shutD'][Math.floor(hash(m, f.a[1]) * 4)] }); m += w + .35 + hash(f.a[0], m) * .9; i++; } }
+      units.push({ type: w === 1.5 ? 'door' : 'shutter', m: m + w / 2 - .1, w, tex: 'sh' + Math.floor(hash(m, f.a[1], f.a[0]) * 12) }); m += w + .35 + hash(f.a[0], m) * .9; i++; } }
     on(S.b, f, k => {
       k.box(L + .1, top + .3, .03, 0, (top - .3) / 2, z - .02, wallC, 0, 0, 0, 'wall');
       k.box(L + .1, .55, .05, 0, .2, z, PLINTH); k.box(L + .1, .14, .14, 0, top + .04, z + .02, STONE);
     });
     for (const u of units) { const x = f.at(u.m); on(S.b, f, k => UNIT[u.type](k, x, u.w, u, z)); }
     shops.forEach((s, i) => {
-      const x = f.at(s.m), late = LATE.has(s.kind), dayK = late ? S.dayB : S.dayA, nightK = late ? S.nightB : S.nightA, w = s.w, goods = GOODS[s.kind] || 'goodsDark', o = { goods, tex: ['shutA', 'shutB', 'shutC'][i % 3], frame: s.kind === 'green' ? '#2f4a34' : s.kind === 'bar' || s.kind === 'rest' ? '#1c1a18' : '#2a2b2e' };
+      const x = f.at(s.m), late = LATE.has(s.kind), dayK = late ? S.dayB : S.dayA, nightK = late ? S.nightB : S.nightA, w = s.w, goods = GOODS[s.kind] || 'goodsDark', o = { goods, tex: 'sh' + Math.floor(hash(s.m, f.a[0], i + 3) * 12), frame: s.kind === 'green' ? '#2f4a34' : s.kind === 'bar' || s.kind === 'rest' ? '#1c1a18' : '#2a2b2e' };
       on(dayK, f, k => UNIT.glass(k, x, w, o, z)); on(nightK, f, k => UNIT.shutter(k, x, w, o, z));
       on(S.b, f, k => { const [, , pw, ph] = art.regions['s:' + s.name], sw = Math.min(w + .4, 3.4), sh = sw * ph / pw; k.box(sw + .08, sh + .08, .06, x, 3.2, z + .06, '#1d1a18'); k.card('s:' + s.name, sw, sh, x, 3.2, z + .1); });
       const pal = AWNING[f.street], ac = pal[Math.floor(hash(s.m, f.a[0]) * pal.length)];
