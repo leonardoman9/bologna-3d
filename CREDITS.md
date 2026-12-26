@@ -86,3 +86,21 @@ Ritagli da foto di Wikimedia Commons, scaricate il 25/12/2026. Modifiche: ritagl
 - [Bombs.jpg](https://commons.wikimedia.org/wiki/File:Bombs.jpg), Vitoria F Silva, CC0.
 - [Garage door graffiti-vandalism.jpg](https://commons.wikimedia.org/wiki/File:Garage_door_graffiti-vandalism.jpg), Francki, pubblico dominio.
 - [Graffiti BZ NORD.jpg](https://commons.wikimedia.org/wiki/File:Graffiti_BZ_NORD.jpg), Bartleby08, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+## Superfici (textures/pbr/) — qualità «Elevata»
+
+Texture fotografiche di [ambientCG](https://ambientcg.com) (Lennart Demes), licenza [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/), scaricate il 26/12/2026 (versione 1K-JPG). Modifiche: convertite in WebP; colore e normale a 1024 px; occlusione, ruvidità e rilievo riuniti in una sola immagine da 512 px (R, G, B). Nel gioco il colore di muri e strade resta quello di Bologna: la texture ne dà solo la grana.
+
+| file | originale |
+|---|---|
+| plaster | [Plaster003](https://ambientcg.com/view?id=Plaster003) |
+| brick | [Bricks097](https://ambientcg.com/view?id=Bricks097) |
+| roof | [RoofingTiles014B](https://ambientcg.com/view?id=RoofingTiles014B) |
+| setts | [PavingStones070](https://ambientcg.com/view?id=PavingStones070) |
+| pebbles | [Rocks023](https://ambientcg.com/view?id=Rocks023) |
+| stone | [Concrete034](https://ambientcg.com/view?id=Concrete034) |
+| asphalt | [Asphalt031](https://ambientcg.com/view?id=Asphalt031) |
+| grass | [Grass004](https://ambientcg.com/view?id=Grass004) |
+| gravel | [Ground054](https://ambientcg.com/view?id=Ground054) |
+| patches | [PaintedPlaster006](https://ambientcg.com/view?id=PaintedPlaster006) |
+| wood | [Wood051](https://ambientcg.com/view?id=Wood051) |

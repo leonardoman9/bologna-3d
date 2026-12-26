@@ -320,6 +320,9 @@ Quando farlo: a nessun agente al lavoro sugli stessi file; un passo alla volta, 
 - [ ] **Migliorare la grafica generale**: estetica dei palazzi (facciate, cornici, balconi, varietà, proporzioni) e **texture sopra / negozi** — i soliti negozi generici rompono facilmente l'immagine (ripetitivi, texture che stonano); curare vetrine, insegne, materiali, illuminazione e coerenza visiva complessiva.
 
 - [ ] **Migliorare la grafica e la pipeline di rendering (obiettivo qualità visiva GTA V 2013, compatibile con GitHub Pages)**. Procedere per blocchi misurabili, confrontando Piazza Maggiore e altre scene di giorno, notte e con pioggia.
+  - [ ] (26/12, notte) **Superfici fotografiche in «Elevata»** (`lib/surfaces.js`, `textures/pbr/`): muri, tetti, strade.
+  - [ ] (26/12) **Color grading «Bologna Cinematic»** (richiesta utente): ACES, preset giorno/tramonto/notte/nuvoloso/pioggia interpolati, interruttore, screenshot prima/dopo.
+  - Vincolo dell’utente (26/12): le zone restano realistiche e fedeli a com’è davvero la città; niente colori o dettagli inventati.
   1. **Materiali PBR**: passare gradualmente a `MeshStandardMaterial` per facciate, pietra, mattoni, pavimentazione e arredi; normal map, roughness map, parallax mapping limitato alle superfici vicine; colori e texture più naturali.
   2. **Illuminazione indiretta**: HDRI locali coerenti con il cielo, PMREM, light probe e rimbalzi cromatici; valutare lightmap precalcolate in Blender per monumenti/luoghi statici e soluzioni procedurali per la città in streaming, preservando il ciclo giorno/notte, meteo e distruzione.
   3. **Ombre e ambient occlusion**: ombre morbide, contact shadows per persone, veicoli, sedie, vasi e dettagli architettonici; GTAO/SSAO a risoluzione ridotta e qualità adattiva, senza ridisegnare tutte le ombre a ogni frame.
