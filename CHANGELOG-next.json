@@ -40,7 +40,12 @@
     "Ricarica della Magnum: i sei bossoli cadono dal tamburo, il caricatore rapido entra dritto e il tamburo si richiude",
     "Braccia e mani della Magnum con pelle e manica del giocatore, luce propria e dita posate attorno al manico",
     "Nel menu la risoluzione ha nomi standard (Nativa, 1440p, 1080p, 720p) con i pixel veri sotto, e «Nitida veloce» è a parte",
-    "Tre radio in più sul telefono e in auto: Radio Onda Rossa, Radio Onda d’Urto e Radio Sherwood (Onda Rossa in auto si sente senza l’effetto ovattato)"
+    "Tre radio in più sul telefono e in auto: Radio Onda Rossa, Radio Onda d’Urto e Radio Sherwood (Onda Rossa in auto si sente senza l’effetto ovattato)",
+    "Via Pescherie Vecchie e il Quadrilatero ricostruiti: facciate con negozi veri (nomi storpiati), insegne, serrande con graffiti, tende, lanterne e pavimenti diversi per ogni via (Pescherie, Drapperie, Clavature, Orefici, Vicolo Ranocchi)",
+    "Banchi di frutta e pesce, tavoli alti, sgabelli, sedie e ombrelloni in strada: ogni pezzo è fisico e si sposta o si rovescia",
+    "Mercato di Mezzo (piano terra) e altri locali dove si entra e si ordina: Salumeria Simeoni, Forno Atto, Osteria del Sale, La Frasca al Vicoletto, Zerocinquantotto, Raviolame vario, Eatally, Rossopomodorino, Vanchi, Roccotti, Tigelleria Tigellone",
+    "Gente e ritmi del mercato secondo l'ora: commercianti ai banchi, furgoni la mattina, folla a pranzo e aperitivo la sera",
+    "Stelle della Strada del Jazz nel pavimento di via degli Orefici"
   ],
   "fixes": [
     "La radio delle auto si sente arrivare dall’auto (da destra o da sinistra) e si perde prima allontanandosi",
@@ -69,6 +74,8 @@
     "Si può sparare ai guidatori anche dal finestrino laterale",
     "In mira la pistola resta al centro e il mirino coincide col pallino",
     "La risoluzione di partenza è quella nativa dello schermo con qualunque qualità grafica",
-    "Il riquadro della radio non copre più la velocità e la barra dei danni dell’auto, ed è uno solo con stazione, tasto N e brano in onda"
+    "Il riquadro della radio non copre più la velocità e la barra dei danni dell’auto, ed è uno solo con stazione, tasto N e brano in onda",
+    "Il passaggio di Palazzo dei Banchi verso via Pescherie Vecchie non lascia più vedere il cielo sopra l'arco",
+    "Passaggio del Palazzo dei Banchi verso Piazza Maggiore: niente più lastre di soffitto sospese a quote diverse e vuoti da cui si vedeva il cielo"
   ]
 }

@@ -2,6 +2,14 @@
 
 Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/bologna-3d`), quelle `[~]` sono in stage e vanno testate/pubblicate.
 
+## Via Pescherie Vecchie e il Quadrilatero (richiesta del 26/12, ramo via-pescherie-vecchie)
+
+- [x] **Piano** in `piani/via-pescherie-vecchie.md` (skill `decora-via`): approvato dall'utente il 26/12/2026. Mercato di Mezzo solo piano terra.
+- [~] **Blocchi 1-4 fatti, da provare tutti insieme** (ramo `via-pescherie-vecchie`, commit locali, non pubblicato): facciate, insegne, serrande con graffiti, banchi, tavoli/sgabelli/sedie separati e fisici, pavimenti per via, lanterne, stelle del jazz (`layers/quadrilatero.js`); 12 locali dove entrare (`layers/quadrilatero-locali{,2,3}.js`); gente e ritmi (`layers/quadrilatero-vita.js`); dati e strumenti (`lib/quadrilatero-{plan,faces,palette,styles}.js`, `tools/{build,patch}-quadrilatero.mjs`); prova senza gioco `node tools/smoke-quadrilatero.mjs`.
+  Palazzo dei Banchi: soffitto sotto il tetto (il cielo si vedeva dai passaggi). File: `lib/places-maggiore.js`.
+  Non verificato: tutto a vista nel gioco vero. Insegne: circa 15 viste su Street View, le altre supposte (elenco in `piani/via-pescherie-vecchie.md` 2f-2g).
+  Da fare: banchi che spariscono o si coprono di notte; più insegne viste da vicino; Cibo Veloce (Caprarie) e Caffè Masino (fuori dalle vie del piano); scatto di 0,37 s alla prima costruzione di `quadrilatero.js` (da spezzare); 88 disegni nel layer delle facciate (budget 60).
+
 ## Radio del telefono (richiesta del 26/12)
 
 - [~] N e ruota delle radio (fatto, da provare): anche a piedi e sui mezzi aperti; niente barra in alto per la radio (resta per la musica); auricolari al personaggio anche con la radio.
