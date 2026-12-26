@@ -30,7 +30,8 @@
     "La radio del telefono si cambia con N anche a piedi, e tenendolo premuto si apre la ruota delle radio",
     "Ascoltando la radio dal telefono il personaggio porta gli auricolari",
     "Nel menu, alla voce Risoluzione, c'è «Nitida veloce»: disegna al 70% e ingrandisce tenendo i bordi nitidi (con la pioggia è più fluido)",
-    "Molti più piccioni col corpo vero e animato (fino a 16 invece di 4), e quelli lontani hanno sagome più tonde"
+    "Molti più piccioni col corpo vero e animato (fino a 16 invece di 4), e quelli lontani hanno sagome più tonde",
+    "Stazione: al Kiss&Ride si entra anche dalle due rampe dell’asse Nord-Sud"
   ],
   "fixes": [
     "La radio delle auto si sente arrivare dall’auto (da destra o da sinistra) e si perde prima allontanandosi",
@@ -53,6 +54,7 @@
     "Il caricamento è circa 1,5 secondi più veloce: il prato della Montagnola si costruisce molto più in fretta",
     "La radio del telefono non lascia più la barra in cima allo schermo (resta per la musica)",
     "Il gioco è più fluido, soprattutto con la pioggia: il controllo dei muri sfondati ora si fa solo quando c'è davvero un varco",
-    "Il gioco è molto più fluido: il terreno non cerca più crateri quando non ce ne sono"
+    "Il gioco è molto più fluido: il terreno non cerca più crateri quando non ce ne sono",
+    "Kiss&Ride: le auto escono a est in galleria fino a via Sebastiano Serlio; la rampa di via de’ Carracci è quella dei taxi"
   ]
 }

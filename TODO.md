@@ -2,6 +2,19 @@
 
 Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/bologna-3d`), quelle `[~]` sono in stage e vanno testate/pubblicate.
 
+## Stazione Centrale rifatta (richiesta del 26/12, ramo stazione-centrale)
+
+Piano approvato in `piani/stazione-centrale.md`: blocchi pubblicabili, ognuno con PR verso `develop`.
+
+- [~] 0. Rilievo (gioco e OpenStreetMap fatti; foto e Street View blocco per blocco).
+- [~] 1. Kiss&Ride: uscita delle auto su via Serlio, rami dall'asse Nord-Sud, rampa di via de' Carracci solo per taxi (`lib/binari-{plan,drive,under}.js`, `layers/binari.js`, `lib/roadgraph.js`). Guidato in Chrome headless da via Svampa e dall'asse Nord-Sud fino a via Serlio.
+- [ ] 2. Taxi vivi in fila, sotto e nel piazzale.
+- [ ] 3. Tutti i binari sul tracciato vero.
+- [ ] 4. Treno campione (Rokk), da approvare prima degli altri.
+- [ ] 5. Tutti i treni rifatti, che arrivano e partono, percorribili.
+- [ ] 6. Piazza delle Medaglie d'Oro e facciata.
+- [ ] 7. Piani interni.
+- [ ] 8. Passata finale (percorsi, prestazioni, crediti, mappa). «Burger King» diventa «Burger Kong».
 ## Radio del telefono (richiesta del 26/12)
 
 - [~] N e ruota delle radio (fatto, da provare): anche a piedi e sui mezzi aperti; niente barra in alto per la radio (resta per la musica); auricolari al personaggio anche con la radio.
@@ -244,7 +257,7 @@ Quando farlo: a nessun agente al lavoro sugli stessi file; un passo alla volta, 
 
 ## Stazione, secondo giro (clone r2-stazione, da testare)
 
-- [ ] **Kiss&Ride: uscita sbagliata**: l’uscita non esce affatto in via de’ Carracci ma in via Serlio (dove c’è già una strada); verificare online/com’è nella realtà e correggere l’uscita del Kiss&Ride.
+- [~] **Kiss&Ride: uscita sbagliata**: l’uscita non esce affatto in via de’ Carracci ma in via Serlio (dove c’è già una strada); verificare online/com’è nella realtà e correggere l’uscita del Kiss&Ride.
 
 - [x] **Sottopassaggio**: chi entrava dal fianco di una scala restava bloccato. Sistemato.
 - [x] **Kiss&Ride e taxi**: corsia a senso unico con rampe da e per via de’ Carracci (pianta da OpenStreetMap), guidabile; 22 taxi e 5 auto sono veicoli veri. Sotto il piano stradale i veicoli hanno griglie di collisione proprie (`v.deep`, `geo.under`, `geo.vfloor`). Il traffico automatico non ci passa.
@@ -265,7 +278,7 @@ Quando farlo: a nessun agente al lavoro sugli stessi file; un passo alla volta, 
 ## Stazione: Kiss&Ride e Alta Velocità
 
 - [x] Kiss&Ride: ingresso da via Domenico Svampa come su OpenStreetMap (rampa curva, galleria sotto via de' Carracci), uscita su via de' Carracci a est; rampe percorse in auto nei due sensi e a piedi (`lib/binari-plan.js`, `lib/binari-drive.js`, `layers/binari.js`).
-- [ ] Kiss&Ride: ingresso nord e sud dall’asse Nord-Sud e prosecuzione a est (OSM) non disegnati.
+- [~] Kiss&Ride: ingresso nord e sud dall’asse Nord-Sud e prosecuzione a est (OSM): disegnati (ramo stazione-centrale).
 - [x] Alta Velocità: tolte le barriere invisibili ai bordi delle banchine (si scende sui binari e si risale) e oltre le testate (`lib/binari-plan.js`, `lib/binari-under.js`, `layers/treni.js`, `layers/binari.js`).
 
 ## Da fare per PRIMA da Claude (sessione principale, al riavvio 18:10)

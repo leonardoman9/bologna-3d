@@ -43,7 +43,7 @@ export async function add(ctx) {
       else if (name === 'lamps') {                              // no street lamp stands on a platform: those are put away, far under the west wing
         const l = data.lamps, away = at(-6, 12);
         for (let j = 0; j < l.length; j += 7) { const [u, d] = local(l[j + 1] / 10, l[j + 2] / 10);
-          if (onStation(u, d)) { l[j + 1] = Math.round(away[0] * 10); l[j + 2] = Math.round(away[1] * 10); l[j + 4] = -600; } } }
+          if (onStation(u, d) || P.driveAt(u, d, 1.5)?.s[5]) { l[j + 1] = Math.round(away[0] * 10); l[j + 2] = Math.round(away[1] * 10); l[j + 4] = -600; } } }
       return data; }; }
   // platforms, the glazed entrance: nothing of the street belongs there
   function onStation(u, d) { const E = P.ENTRANCE; return PLATFORMS.some(p => u > p.u0 - 3 && u < p.u1 + 3 && Math.abs(d - p.c) < p.w / 2 + 1.5) || (u > -240 && u < 205 && d > 18.5 && d < 30) || (u > E.u0 && u < E.u1 && d > E.d0 && d < E.d1 + 2); }
@@ -68,7 +68,7 @@ export async function add(ctx) {
   }
   // ---- the platforms
   const up = frame(scene, 'binari-platforms'), lamps = new Map(), glow = new THREE.Color();
-  const [B, L] = build(T, signs); cars.surface(B);
+  const [B, L] = build(T, signs); cars.surface(B, signs);
   const lambert = (key, map) => { if (key === 'signs') return signMat; return new THREE.MeshLambertMaterial({ map, vertexColors: true, side: THREE.DoubleSide, ...(key === 'glass' ? { transparent: true, opacity: .4, depthWrite: false } : {}) }); };
   for (const m of B.meshes(lambert)) { m.receiveShadow = true; up.add(m); }
   for (const m of L.meshes((key, map) => { const mat = basic({ map, fog: true }); lamps.set(key, mat); return mat; })) up.add(m);
