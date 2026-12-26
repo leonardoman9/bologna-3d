@@ -39,7 +39,12 @@
     "Dalla Magnum, sparando senza mirare, i colpi si disperdono un po' (di più se corri); in mira vanno dove punta il mirino",
     "Ricarica della Magnum: i sei bossoli cadono dal tamburo, il caricatore rapido entra dritto e il tamburo si richiude",
     "Braccia e mani della Magnum con pelle e manica del giocatore, luce propria e dita posate attorno al manico",
-    "Nel menu la risoluzione ha nomi standard (Nativa, 1440p, 1080p, 720p) con i pixel veri sotto, e «Nitida veloce» è a parte"
+    "Nel menu la risoluzione ha nomi standard (Nativa, 1440p, 1080p, 720p) con i pixel veri sotto, e «Nitida veloce» è a parte",
+    "Via Pescherie Vecchie e il Quadrilatero ricostruiti: facciate con negozi veri (nomi storpiati), insegne, serrande con graffiti, tende, lanterne e pavimenti diversi per ogni via (Pescherie, Drapperie, Clavature, Orefici, Vicolo Ranocchi)",
+    "Banchi di frutta e pesce, tavoli alti, sgabelli, sedie e ombrelloni in strada: ogni pezzo è fisico e si sposta o si rovescia",
+    "Mercato di Mezzo (piano terra) e altri locali dove si entra e si ordina: Salumeria Simeoni, Forno Atto, Osteria del Sale, La Frasca al Vicoletto, Zerocinquantotto, Raviolame vario, Eatally, Rossopomodorino, Vanchi, Roccotti, Tigelleria Tigellone",
+    "Gente e ritmi del mercato secondo l'ora: commercianti ai banchi, furgoni la mattina, folla a pranzo e aperitivo la sera",
+    "Stelle della Strada del Jazz nel pavimento di via degli Orefici"
   ],
   "fixes": [
     "La radio delle auto si sente arrivare dall’auto (da destra o da sinistra) e si perde prima allontanandosi",

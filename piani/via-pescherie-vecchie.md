@@ -321,3 +321,36 @@ Marchi nazionali (Coin, Diesel, Tommy Hilfiger, Mango, Nike, Max Mara…): inseg
 
 - [Bologna Welcome](https://www.bolognawelcome.com/en/places/shopping-places/the-old-market-in-the-quadrilatero), [AUSL Bologna](https://www.ausl.bologna.it/ufficio-stampa/cartelle-stampa/il-nuovo-mercato-di-mezzo/Comunicato%20stampa%20MercatoDiMezzo-integrato%20AUSL.pdf/@@download/file/Comunicato%20stampa%20MercatoDiMezzo_integrato%20AUSL.pdf), [guida botteghe storiche](https://www.cittametropolitana.bo.it/botteghestoriche/Engine/RAServeFile.php/f/guida.pdf): solo informazioni, nessun contenuto copiato.
 
+
+## 2f. Insegne viste (Google Maps, foto guardate a mano il 26/12/2026; nomi storpiati, mai loghi)
+Voci aggiunte a `STYLE` in `lib/quadrilatero-styles.js`.
+- Drogheria Eliso (vera: Gilberto): **verificato** 26/12/2026. Fascia di legno marrone scuro, lettere in rilievo crema, serif maiuscolo, una riga.
+- Vanchi (vera: Venchi): **verificato**. Fascia blu notte, scritta corsiva crema, luci natalizie.
+- Roccotti (vera: Roccati): **verificato in parte** (miniatura). Nero con serif maiuscolo oro.
+- Eatally Bologna (vera: Eataly): **verificato**. Scuro, bianco sans largo spaziato con sottotitolo.
+- Libreria Nanno (vera: Nanni): **verificato**. Fascia nera con serif maiuscolo chiaro, sotto i portici.
+- Librerie Coup (vera: Coop Ambasciatori): **supposto** dal rosso dell'interno e della vetrina.
+- Rossopomodorino, Signorvini, Macelleria Agnolotto, Pescheria del Padiglione: **supposto** (visto solo l'interno: pescheria con piastrelle verde acqua, macelleria bianca, enoteca scura con rame).
+- Non visti: tutte le altre voci di SHOPS (limite di tempo; le ricerche per nome spesso aprono l'elenco, non la scheda).
+
+## 2g. Insegne viste (secondo giro)
+Voci aggiunte a `STYLE` in `lib/quadrilatero-styles.js`. Verificato il 26/12/2026 solo quanto segue; il resto e **supposto**.
+- Bar Ferro (vero: Bar Ferri, Pescherie Vecchie 12a): scheda trovata, foto = bottiglie, panini, interno. In Street View (foto utente mag. 2019) la via e stretta, coperta da tende verde acqua; la scritta della fascia non si legge. Colori **supposto** (verde acqua).
+- Tutte le altre nuove voci (bar, ristoranti, gastronomie, macellerie, fruttivendoli, forni, dolci, vino, gioiellerie, libri, abbigliamento): **supposto** dal tipo di locale e dalla conoscenza della zona. Le coordinate cadono su foto sferiche utente dentro portoni o vie coperte da tende; nessuna fascia leggibile. Per i marchi di abbigliamento: fascia plausibile, nome storpiato, mai logo.
+- Da verificare a mano appena possibile: Bar Ferro, Birrona, Caffe del Mercatino, Otelo, Caffe degli Orafi, Bruscello, Giustini, Stringhetto, Carobbi, Armando Priore.
+
+## 15. Stato a fine lavoro (26/12/2026)
+
+| Voce | Stato |
+|---|---|
+| Facciate, insegne (nomi storpiati), serrande, tende, lanterne, pavimenti per via | fatto, **non verificato a vista** |
+| Banchi frutta/pesce, tavoli, sgabelli, sedie (modelli separati e fisici) | fatto; provato a pezzi dall'utente (fisica ok) |
+| Mercato di Mezzo (solo piano terra), Salumeria Simeoni, Forno Atto | fatto, non verificato |
+| Osteria del Sale, La Frasca, Zerocinquantotto, Raviolame vario, Eatally, Rossopomodorino, Vanchi, Roccotti, Tigelleria | fatto, non verificato |
+| Insegne nello stile vero | circa 15 viste su Street View, le altre supposte (2f, 2g) |
+| Gente e ritmi, suono di sala | fatto, non verificato |
+| Stelle del jazz in Orefici | fatto, posizione inventata (voluto dall'utente) |
+| Banchi che si coprono di notte | **non fatto** |
+| Cibo Veloce (Caprarie), Caffè Masino | **non fatti** (fuori dalle vie del piano) |
+| Arco fra Pescherie e Drapperie | **non c'è** (verificato dall'utente) |
+| Prove automatiche | `node tools/smoke-quadrilatero.mjs` passa; `node test/run.mjs` non lanciato |

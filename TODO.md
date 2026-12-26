@@ -5,10 +5,10 @@ Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/b
 ## Via Pescherie Vecchie e il Quadrilatero (richiesta del 26/12, ramo via-pescherie-vecchie)
 
 - [x] **Piano** in `piani/via-pescherie-vecchie.md` (skill `decora-via`): approvato dall'utente il 26/12/2026. Mercato di Mezzo solo piano terra.
-- [~] **Blocco 1-2 (facciate, insegne, banchi, tavoli, pavimenti)**: fatto nel ramo `via-pescherie-vecchie`, provato dall'utente a pezzi; `layers/quadrilatero.js`, `lib/quadrilatero-{plan,faces,palette}.js`, `tools/{build,patch}-quadrilatero.mjs`, `lib/luoghi-fronts.js`, `main.js`, `data/t/0_-1.json`, `data/t/0_0.json`, `data/props/0_-1.json`, `data/props/0_0.json`.
-  Da fare: insegne nello stile vero per tutti i negozi (fatte 9: Simeoni, Aguzzeria, La Baita, Zerocinquanta, Forno Atto, Pane & Pasta, La Frasca, Pizza al Taglio); glitch in alto nel passaggio da Pescherie Vecchie verso Piazza Maggiore (da vedere con screenshot); banchi di giorno e di notte.
-- [ ] **Blocco 3**: locali visitabili (Mercato di Mezzo piano terra, Salumeria Simeoni, Forno Atto, Cibo Veloce, Eatally) e voci in mappa.
-- [ ] **Blocco 4**: gente e ritmi, suoni, luce di sera.
+- [~] **Blocchi 1-4 fatti, da provare tutti insieme** (ramo `via-pescherie-vecchie`, commit locali, non pubblicato): facciate, insegne, serrande con graffiti, banchi, tavoli/sgabelli/sedie separati e fisici, pavimenti per via, lanterne, stelle del jazz (`layers/quadrilatero.js`); 12 locali dove entrare (`layers/quadrilatero-locali{,2,3}.js`); gente e ritmi (`layers/quadrilatero-vita.js`); dati e strumenti (`lib/quadrilatero-{plan,faces,palette,styles}.js`, `tools/{build,patch}-quadrilatero.mjs`); prova senza gioco `node tools/smoke-quadrilatero.mjs`.
+  Palazzo dei Banchi: soffitto sotto il tetto (il cielo si vedeva dai passaggi). File: `lib/places-maggiore.js`.
+  Non verificato: tutto a vista nel gioco vero. Insegne: circa 15 viste su Street View, le altre supposte (elenco in `piani/via-pescherie-vecchie.md` 2f-2g).
+  Da fare: banchi che spariscono o si coprono di notte; più insegne viste da vicino; Cibo Veloce (Caprarie) e Caffè Masino (fuori dalle vie del piano); scatto di 0,37 s alla prima costruzione di `quadrilatero.js` (da spezzare); 88 disegni nel layer delle facciate (budget 60).
 
 ## Radio del telefono (richiesta del 26/12)
 
