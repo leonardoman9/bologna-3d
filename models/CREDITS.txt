@@ -19,7 +19,7 @@ cars/sport-sedan.glb: https://models.vinish.dev/realistic-cars/sport-sedan.glb
 The "premium" collections of the same author, CC BY 4.0 (stated in each file and on each page, e.g.
 https://vinish.dev/free-3d-models/premium-open-cars):
 cars/police-pursuit-saloon.glb: https://vinish-characters.pages.dev/premium-work-vehicles/police-pursuit-saloon.glb
-cars/city-taxi.glb: https://vinish-characters.pages.dev/premium-work-vehicles/city-taxi.glb
+cars/city-taxi.glb: https://vinish-characters.pages.dev/premium-work-vehicles/city-taxi.glb (repainted white in game, as Bologna's taxis are)
 cars/camper-van.glb: https://vinish-characters.pages.dev/premium-work-vehicles/camper-van.glb
 cars/luxury-crew-cab-pickup.glb: https://vinish-characters.pages.dev/premium-vehicles/luxury-crew-cab-pickup.glb
 cars/desert-performance-pickup.glb: https://vinish-characters.pages.dev/premium-vehicles/desert-performance-pickup.glb

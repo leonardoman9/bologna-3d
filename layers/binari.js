@@ -13,6 +13,7 @@ import { underpasses, kissAndRide, hall, altaVelocita } from '../lib/binari-unde
 import { build, solids, PLATFORMS, BENCHES, BOARDS } from '../lib/binari-surface.js';
 import { figures } from '../lib/binari-people.js';
 import { stationCrowd } from '../lib/station-crowd.js';
+import { taxiRank } from '../lib/taxi-rank.js';
 import { portalDepthReset } from '../lib/interior.js';
 import { binariProps } from '../lib/indoor-places.js';
 import * as P from '../lib/binari-plan.js';
@@ -118,7 +119,7 @@ export async function add(ctx) {
   for (const [u, d, w, t] of P.HALL_COUNTERS) for (let i = 0; i < 2; i++) person(u - 1 + i * 2.1, d - t / 2 - .7 - R() * .4, H_, 0, 1);
   for (const [u, d] of [[-100, 130], [-55, 141], [-30, 127], [-126, 148], [-5, 145]]) { person(u, d, H_, 1, .2); person(u + .9, d + .1, H_, -1, -.2); }
   for (let u = -46; u <= -38; u += 2) if (R() < .8) person(u, HALLD1 - 2.1, H_, 0, 1);
-  for (const [u, d] of P.TAXIS) if (R() < .22) person(u + R(), d - 2.7, K, R() - .5, 1);
+  for (let u = -168; u < 24; u += 7.4) if ((u > -96 || u < -128) && R() < .22) person(u + R(), 123.7, K, R() - .5, 1);      // waiting by the lane
   for (const [u, d] of [[-13, 33], [-10.6, 64], [-96, 47], [-98.5, 80], [-176, 12], [-178, 52]]) person(u, d, U, u > -50 ? -1 : 1, 0);
   const crowd = figures(ctx, F, base, at, UNDER);
   // seats for the walker (lib/sit.js): the long benches underground and on the platforms upstairs
@@ -143,7 +144,7 @@ export async function add(ctx) {
       else if (!s.h && show && dist < 70 && live < cap && ctx.people && !ctx.sit?.mine(x, z)) { const h = ctx.people.spawn({ x, z, yaw: s.yaw, age: 1 }); if (h) { if (s.sit) h.setPose('sit'); s.h = h; live++; } } }
   };
 
-  const busy = stationCrowd(ctx, base);
+  const busy = stationCrowd(ctx, base), ranks = taxiRank(ctx, busy); ctx.taxiRank = ranks;
 
   // ---- walking below
   let ey = 0, was = 1, u = 0, d = 0, y = 0, inside = false, far = camera.far, layers = camera.layers.mask, background = scene.background, sky = new THREE.Color(), bob = 0;
@@ -206,7 +207,7 @@ export async function add(ctx) {
       if (q && q.s[5] && q.t > .004 && q.t < .09) { const hx = -Math.sin(pl.yaw) * .8, hz = -Math.cos(pl.yaw) * .8, n = P.driveAt(...local(pl.x + hx, pl.z + hz));
         if (n && n.t > q.t) { was = q.t; enter(a, b, P.rampY(q)); } }
     }
-    cars.update(); show(); showModels();
+    cars.update(); ranks.update(dt); show(); showModels();
     const [lu, ld] = local(c.x, c.z), ride = !['walk', 'seat'].includes(ctx.driver?.kind) && ctx.traffic?.driving.v?.deep && !ctx.traffic.driving.v.cinema, under = inside && walking || !!ride;
     if (ride) y = geo.vfloor(ctx.traffic.driving.v, pl.x, pl.z) + H(pl.x, pl.z) - base;
     // eye below the street: the city cannot be seen, draw only the station
