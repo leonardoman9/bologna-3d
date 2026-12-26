@@ -207,7 +207,7 @@ export async function add(ctx) {
   const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), Q2 = new THREE.Quaternion(), P = new THREE.Vector3(), ONE = new THREE.Vector3(1, 1, 1), UP = new THREE.Vector3(0, 1, 0), X = new THREE.Vector3(1, 0, 0);
   const put = (mesh, k, c, open) => { mesh.setMatrixAt(k, M); if (open !== undefined) { const a = mesh.geometry.attributes.iOpen.array; a[k * 2] = c.side < 0 ? open : 0; a[k * 2 + 1] = c.side > 0 ? open : 0; } };
   function draw(p) {
-    const near = [40, 70, 110, 160][ctx.quality] ?? 110, mine = aboard.inside?.coach?.run ?? ctx.sit?.current?.seat.of?.c.run;
+    const near = [30, 45, 70, 110][ctx.quality] ?? 70, mine = aboard.inside?.coach?.run ?? ctx.sit?.current?.seat.of?.c.run;
     for (const e of kinds.values()) { e.k = 0; e.ks = 0; e.kd = 0; }
     for (const c of cars) {
       const d = Math.hypot(c.x - p.x, c.z - p.z);
