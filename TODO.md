@@ -24,6 +24,12 @@ Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/b
 
 ## Magnum
 
+- [ ] Le gomme sgonfie devono peggiorare moderatamente sterzo, aderenza e velocità, senza rendere l'auto quasi inguidabile; verificare con una e più gomme.
+- [ ] Correggere anche la presa della mano destra sul bazooka durante la corsa, mantenendola sul punto di impugnatura mentre oscilla.
+- [ ] Le ruote colpite si sgonfiano visibilmente; il sangue resta nell'abitacolo e, rubando un'auto con il guidatore morto, il giocatore ne estrae il corpo prima di salire. Riprovare e correggere corsa e ricarica.
+- [ ] Stato stage: deformazione delle gomme e macchie provate in scena isolata su un modello 3D e shader dei veicoli procedurali compilato; estrazione del conducente verificata con simulazione isolata. La prova completa della città in Chrome headless scade in caricamento. Ricarica, mani e presa del bazooka richiedono ancora verifica in movimento e qualità visiva; non pubblicare come completate.
+- [ ] Correggere ricarica cercando animazioni online, mano in mira, particelle dalla volata, rinculo della visuale e corsa a una mano con oscillazione orizzontale ben visibile.
+- [ ] Migliorare braccia e mani con modelli 3D ridistribuibili: impugnatura a una mano, due in mira con transizione fluida, corsa a una mano simile al bazooka; aggiungere effetti e integrare la grafica presente su develop. Verificare visivamente nel gioco.
 - [ ] Magnum scarica: al clic sinistro riprodurre un clic meccanico udibile; verificare anche la caduta con un solo colpo e gli occupanti dei veicoli.
 - [ ] Rendere colpibili dalla Magnum anche piccioni e animali presenti nel gioco.
 

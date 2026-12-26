@@ -109,5 +109,6 @@ Fonte: https://vinish.dev/free-3d-models/dogs — https://creativecommons.org/li
 
 
 magnum.glb — “GameReady: Colt Python Revolver” by HYQQM, https://sketchfab.com/3d-models/gameready-colt-python-revolver-3def6e3980e64dfa832f298004ce1b94 — CC BY 4.0, https://creativecommons.org/licenses/by/4.0/; adapted and compressed by SuperactiveGames (https://superactivegames.com/legal/lisanslar); materials replaced at runtime.
+weapons/fps-arms/ — “FPS pistol animations” by Cransh, https://sketchfab.com/3d-models/fps-pistol-animations-0d7a343dcb6f401197a73c91aee93f6d — CC BY 4.0, https://creativecommons.org/licenses/by/4.0/; source copy https://github.com/xssl9/ZERO_FRAME/tree/main/assets/weapons/pistol; materials converted, texture resized, gun hidden and animation adapted.
 
 reload-source.glb — Revolver from “Animated Guns Pack” by Quaternius, https://quaternius.com/packs/animatedguns.html — CC0 1.0; glTF conversion by codepawl, https://huggingface.co/datasets/codepawl/quaternius-glb; only cylinder motion adapted to the Magnum.
