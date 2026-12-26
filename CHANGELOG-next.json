@@ -32,7 +32,10 @@
     "Nel menu, alla voce Risoluzione, c'è «Nitida veloce»: disegna al 70% e ingrandisce tenendo i bordi nitidi (con la pioggia è più fluido)",
     "Molti più piccioni col corpo vero e animato (fino a 16 invece di 4), e quelli lontani hanno sagome più tonde",
     "Mentre ascolti la radio (telefono o auto) in basso a destra compaiono titolo e artista in onda, per Radio Città Fujiko e Neu Radio",
-    "Magnum a sei colpi, con ricarica e munizioni di riserva infinite."
+    "Magnum a sei colpi, con ricarica e munizioni di riserva infinite.",
+    "Magnum con braccia vere: le mani impugnano la pistola, a una mano senza mira e a due mani in mira",
+    "Ricarica della Magnum completa: il tamburo si apre, i bossoli si scuotono, la mano sinistra inserisce il caricatore rapido e richiude",
+    "In corsa la Magnum si tiene con una mano di traverso sul petto, come il bazooka"
   ],
   "fixes": [
     "La radio delle auto si sente arrivare dall’auto (da destra o da sinistra) e si perde prima allontanandosi",
@@ -56,6 +59,7 @@
     "La radio del telefono non lascia più la barra in cima allo schermo (resta per la musica)",
     "Il gioco è più fluido, soprattutto con la pioggia: il controllo dei muri sfondati ora si fa solo quando c'è davvero un varco",
     "Il gioco è molto più fluido: il terreno non cerca più crateri quando non ce ne sono",
-    "La Magnum colpisce anche animali e occupanti dei veicoli e segnala con un clic il tamburo vuoto."
+    "La Magnum colpisce anche animali e occupanti dei veicoli e segnala con un clic il tamburo vuoto.",
+    "Bazooka in corsa: la mano destra ora impugna davvero l'impugnatura"
   ]
 }

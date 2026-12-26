@@ -6,7 +6,7 @@ import { join } from 'node:path';
 export async function open(url, { size = '1440,900' } = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'bo-chrome-'));
   const chrome = spawn(process.env.CHROME || (process.platform === 'darwin' ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' : 'google-chrome'),
-    ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${dir}`, `--window-size=${size}`, ...(process.platform === 'darwin' ? ['--use-angle=metal'] : []), '--mute-audio', '--autoplay-policy=no-user-gesture-required', '--no-first-run', 'about:blank']);
+    ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${dir}`, `--window-size=${size}`, ...(process.platform === 'darwin' ? ['--use-angle=metal'] : []), '--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--enable-webgl','--no-sandbox','--mute-audio', '--autoplay-policy=no-user-gesture-required', '--no-first-run', 'about:blank']);
   const ws = await new Promise((res, rej) => { let s = ''; chrome.stderr.on('data', d => { s += d; const m = s.match(/DevTools listening on (ws:\S+)/); if (m) res(m[1]); }); chrome.on('exit', () => rej(new Error('chrome exit'))); });
   const sock = new WebSocket(ws); await new Promise(r => sock.onopen = r);
   process.on('exit', () => chrome.kill());
