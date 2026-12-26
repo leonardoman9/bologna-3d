@@ -30,10 +30,13 @@ const LUMPS = {
   small: [[0, 0, 0, .85], [.42, .12, .25, .55], [-.4, .1, -.2, .55]],
   column: [[0, -.35, 0, .62], [.08, .12, .05, .62], [0, .56, 0, .46]],
   umbrella: [[0, 0, 0, .9], [.48, .1, .2, .52], [-.45, .05, -.3, .55], [-.1, 0, .5, .5]], cone: [] };
+function roots(G, tr, bark) { for (let i = 0; i < 5; i++) { const A = i*1.2566 + h(i, tr, 4)*.7, far = tr*(1.8 + .8*h(i, tr, 5)); G.limb([Math.cos(A)*tr*.55, .4, Math.sin(A)*tr*.55], [Math.cos(A)*far, -.05, Math.sin(A)*far], tr*.72, tr*.22, 6, bark); } }
 function tree(name, hero) {
   const [cy, r, ry, tr] = SHAPE[name], G = new Geo3(), bark = name === 'plane' ? [.40, .37, .28] : name === 'umbrella' ? [.30, .17, .10] : name === 'column' ? [.24, .20, .15] : [.17, .125, .085], base = cy - ry;
-  if (hero) { const fork = name === 'column' || name === 'cone' ? cy + ry*.3 : base + ry*.35; G.limb([0, 0, 0], [0, .5, 0], tr*1.45, tr*1.02, 8, bark); G.limb([0, .5, 0], [.05, fork, .03], tr*1.02, tr*.72, 8, bark);
-    if (name !== 'column' && name !== 'cone') for (let i = 0; i < 4; i++) { const A = i*1.57+.5, q = r*(.45+.15*(i%2)); G.limb([.05, fork-.35*(i%2), .03], [Math.cos(A)*q, cy+ry*(.05+.2*(i%2)), Math.sin(A)*q], tr*.5, tr*.16, 5, bark); } }
+  if (hero) { const fork = name === 'column' || name === 'cone' ? cy + ry*.3 : base + ry*.35; G.limb([0, 0, 0], [0, .5, 0], tr*1.45, tr*1.02, 8, bark); G.limb([0, .5, 0], [.05, fork, .03], tr*1.02, tr*.72, 8, bark); roots(G, tr, bark);
+    if (name !== 'column' && name !== 'cone') for (let i = 0; i < 4; i++) { const A = i*1.57+.5, q = r*(.45+.15*(i%2)); G.limb([.05, fork-.35*(i%2), .03], [Math.cos(A)*q, cy+ry*(.05+.2*(i%2)), Math.sin(A)*q], tr*.5, tr*.16, 5, bark);
+      // each bough forks again into two thinner ones
+      for (const side of [-1, 1]) { const B = A + side*.6, u = q*1.25; G.limb([Math.cos(A)*q*.55, (fork + cy)/2, Math.sin(A)*q*.55], [Math.cos(B)*u, cy+ry*(.22+.12*side+.1*(i%2)), Math.sin(B)*u], tr*.22, tr*.06, 4, bark); } } }
   else G.limb([0, 0, 0], [0, base + ry*.45, 0], tr*1.15, tr*.75, 5, bark);
   if (name === 'cone') {                      // cedars and firs: stacked skirts of branches
     const n = hero ? 7 : 4; for (let i = 0; i < n; i++) { const f = i/n, y = cy - ry*.78 + 2*ry*.86*f, R = r*(1-f*.86), H = 2*ry/n*1.35, sides = hero ? 11 : 7, s = G.t.length, a0 = i*.7, dark = .52+.5*f; G.v([0, y+H*.8, 0], [0, 1, 0], [dark+.2, dark+.2, dark+.18], 0); for (let j = 0; j <= sides; j++) { const A = a0+(j%sides)/sides*6.2832, k = R*(.8+.34*h(j%sides, i, 3)); G.v([Math.cos(A)*k, y-H*.22*h(j%sides, i, 5), Math.sin(A)*k], [Math.cos(A)*.8, .55, Math.sin(A)*.8], [dark, dark, dark], 0); } for (let j = 0; j < sides; j++) G.i.push(s, s+j+2, s+j+1); for (let j = 0; j < sides-2; j++) G.i.push(s+1, s+j+2, s+j+3); }
@@ -52,6 +55,7 @@ const forkOf = name => { const [cy, , ry] = SHAPE[name]; return name === 'column
 function stem(name, y0, y1, jag = 0) {       // jag: 1 broken at the top, -1 broken at the bottom, 2 both
   const tr = SHAPE[name][3], fork = forkOf(name), G = new Geo3(), bark = BARK(name), radius = y => y < .5 ? tr*(1.45 - .86*y) : tr*(1.02 - .30*Math.min(1, (y - .5)/(fork - .5)));
   const ys = [y0, ...(y0 < .5 && y1 > .5 ? [.5] : []), y1]; for (let i = 1; i < ys.length; i++) G.limb([0, ys[i-1], 0], [0, ys[i], 0], radius(ys[i-1]), radius(ys[i]), 9, bark);
+  if (y0 <= 0) roots(G, tr, bark);
   for (const [y, dir] of [[y1, 1], [y0, -1]]) { const broken = jag === dir || jag === 2; if (!broken && y <= 0) continue; const R = radius(y), N = 9, ring = i => { const a = i/N*Math.PI*2; return [Math.cos(a)*R, y, -Math.sin(a)*R]; };
     for (let i = 0; i < N; i++) { const A = ring(i), B = ring(i+1), up = broken ? (.35 + 1.5*h(i, y*7, 3))*R*dir : 0, M = [(A[0]+B[0])*.36, y + up, (A[2]+B[2])*.36];
       if (broken) { const s = G.t.length; G.v(A, [A[0]/R, .2, A[2]/R], WOOD, 1, i/N); G.v(B, [B[0]/R, .2, B[2]/R], WOOD, 1, (i+1)/N); G.v(M, [M[0]/R, .4*dir, M[2]/R], WOOD, 1, i/N); G.i.push(s, s+1, s+2, s+1, s, s+2); }      // splinters, seen from both sides
@@ -99,8 +103,17 @@ export async function add(ctx) {
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying float vPart; varying vec3 vO; varying vec2 vLf; varying vec3 vEye; uniform sampler2D uLeaf;\n${GLSL}`)
         .replace('#include <color_fragment>', `#include <color_fragment>
  if(vPart>1.5){ vec4 t=texture2D(uLeaf,vLf); if(t.a<.45) discard; diffuseColor.rgb*=t.r*1.28; }
- else if(vPart>.5){ float a=atan(vO.z,vO.x); float s=tn(vec2(a*7.,vO.y*1.6))*.6+tn(vec2(a*19.,vO.y*3.5))*.4; diffuseColor.rgb*=.62+.8*s; }
+ else if(vPart>.5){ float a=atan(vO.z,vO.x); float s=tn(vec2(a*7.,vO.y*1.6))*.6+tn(vec2(a*19.,vO.y*3.5))*.4; diffuseColor.rgb*=.62+.8*s;
+   vec3 w=fwidth(vO); float fine=clamp(1.3-(w.x+w.y+w.z)*14.,0.,1.);
+   if(vColor.r>.35&&vColor.r<.45){ float m=tn(vec2(a*4.,vO.y*3.2))*.7+tn(vec2(a*11.,vO.y*8.))*.3; diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.62,.58,.40),smoothstep(.56,.6,m)*.8); diffuseColor.rgb*=1.-.3*smoothstep(.36,.3,m); }      // plane trees shed their bark in patches
+   else { float fur=tn(vec2(a*13.+tn(vec2(a*3.,vO.y*2.))*2.,vO.y*1.1)); diffuseColor.rgb*=1.-.55*smoothstep(.16,.0,abs(fur-.5))*fine+.18*smoothstep(.62,.8,fur)*fine; }      // furrows and ridges
+   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.10,.15,.03),smoothstep(.55,.75,tn(vec2(a*5.,vO.y*6.)))*smoothstep(.9,.1,vO.y)*.75);      // moss at the foot
+ }
  else { vec3 w3=fwidth(vO); float k=clamp(1.25-(w3.x+w3.y+w3.z)*1.3,0.,1.), f=1.; if(k>0.) f=mix(1.,.42+1.12*((tn(vO.xy*4.1)+tn(vO.yz*4.7+3.)+tn(vO.zx*4.3+7.)-1.5)*.62+.5),k); diffuseColor.rgb*=f${hero ? '*.6' : ''}; } `);
+      s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+#if NUM_DIR_LIGHTS > 0
+ if(vPart>1.5||vPart<.5){ float back=pow(max(0.,dot(normalize(-vEye),directionalLights[0].direction)),3.); totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.1,1.15,.55)*directionalLights[0].color*back*${hero ? '.3' : '.18'}; }      // the sun seen through the leaves
+#endif`);
       if (hero) s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal=normalize(vNormal);');   // cards are lit like the crown they belong to, not like flat sheets
     }; return m; };
   const mid = {}, best = {}, midM = material(false), heroM = material(true), farM = new THREE.MeshLambertMaterial(), low = new THREE.OctahedronGeometry(1.1, 0);

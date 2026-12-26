@@ -1,7 +1,7 @@
 // Real blades on the lawns round the walker (the flat painted ground stays under them and beyond them). Lawns are the green
 // polygons of data/land.json and of the detailed tiles; paths, streets, paved squares and buildings are kept clear. The clumps
 // stand at fixed places worked out chunk by chunk, so they never move about, and they shrink into the ground towards the edge
-// of the circle instead of popping. Two instanced draw calls (fuller clumps close by). Not drawn from the air, on touch screens or at low quality.
+// of the circle instead of popping. Two instanced draw calls (fuller clumps close by), and a third for the dead leaves round the trees. Not drawn from the air, on touch screens or at low quality.
 import * as THREE from 'three';
 import { windUniform } from '../lib/weather-state.js';
 
@@ -16,6 +16,17 @@ function clump(blades, width) {      // tapering blades that lean outwards, each
     for (let i = 0; i < 3; i++) { const t = i / 2, k = 1 - t * .9, px = x + Math.cos(la) * lean * t * t, pz = z + Math.sin(la) * lean * t * t, y = tall * (t - .12 * t * t);
       for (const side of [-1, 1]) { P.push(px + sx * k * side, y, pz + sz * k * side); N.push(Math.cos(la) * .25, 1, Math.sin(la) * .25); T.push(t); } }
     for (let i = 0; i < 2; i++) { const j = s + i * 2; I.push(j, j + 1, j + 2, j + 1, j + 3, j + 2); }
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('aT', new THREE.Float32BufferAttribute(T, 1)); g.setIndex(I); return g;
+}
+
+function litter() {      // a handful of dead leaves lying flat, each a creased diamond
+  const P = [], N = [], T = [], I = [];
+  for (let b = 0; b < 7; b++) {
+    const x = (h(b, 9, 1) - .5) * .7, z = (h(b, 9, 2) - .5) * .7, a = h(b, 9, 3) * 6.283, l = .035 + .025 * h(b, 9, 4), c = Math.cos(a) * l, s = Math.sin(a) * l, y = .012 + .012 * h(b, 9, 5), k = P.length / 3;
+    P.push(x - c, y + .008, z - s, x + s * .6, y, z - c * .6, x + c, y + .014, z + s, x - s * .6, y, z + c * .6);
+    for (let i = 0; i < 4; i++) { N.push(0, 1, 0); T.push(.05 + .2 * h(b, i, 6)); }
+    I.push(k, k + 2, k + 1, k, k + 3, k + 2);
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('aT', new THREE.Float32BufferAttribute(T, 1)); g.setIndex(I); return g;
 }
@@ -35,16 +46,25 @@ export async function add(ctx) {
     for (const s of t.s || []) { if (s.br) continue; const half = (Math.min(s.w || (FOOT.has(s.k) ? 2.4 : 6), 16)) / 2 + .12;
       for (let i = 1; i < s.p.length; i++) { const a = s.p[i - 1], c = s.p[i], q = [a[0], a[1], c[0], c[1], half];
         for (let u = Math.floor((Math.min(a[0], c[0]) - half) / CHUNK); u <= Math.floor((Math.max(a[0], c[0]) + half) / CHUNK); u++) for (let v = Math.floor((Math.min(a[1], c[1]) - half) / CHUNK); v <= Math.floor((Math.max(a[1], c[1]) + half) / CHUNK); v++) { const k = u * 65536 + v; (e.seg.get(k) || e.seg.set(k, []).get(k)).push(q); } } }
+    e.trees = new Map(); for (let i = 0; t.t && i < t.t.length; i += 2) { const k = Math.floor(t.t[i] / CHUNK) * 65536 + Math.floor(t.t[i + 1] / CHUNK); (e.trees.get(k) || e.trees.set(k, []).get(k)).push([t.t[i], t.t[i + 1]]); }
     for (const a of t.a || []) { const o = { p: a.p, B: box(a.p[0]) }; if (a.k === 'square' || a.k === 'pedestrian') e.paved.push(o); else if (a.k === 3 || a.k === 'grass') e.green.push(o); }
     return e;
   }
-  const chunks = new Map();      // key -> Float32Array [x, z, size, turn, tone] × n
+  const chunks = new Map();      // key -> Float32Array [x, z, size, turn, tone] × n; size < 0: dead leaves
+  // leaves lie thickest near the foot of a tree, on the lawn and on the paving alike
+  function fallen(u, v, tiles, out) {
+    for (const e of tiles) for (const [tx, tz] of e.trees.get(u * 65536 + v) || []) for (let i = 0; i < 20; i++) {
+      const a = i * 2.39996 + h(tx, tz, 1) * 6, r = .35 + 2.6 * h(tx, i, 2) * h(tz, i, 3) + .5 * h(i, tz, 4), x = tx + Math.cos(a) * r, z = tz + Math.sin(a) * r;
+      if (!geo.inBuilding(x, z)) out.push(x, z, -1, h(x, z, 5) * 6.283, h(x, z, 6));
+    }
+  }
   function make(u, v) {
     const x0 = u * CHUNK, z0 = v * CHUNK, mx = x0 + CHUNK / 2, mz = z0 + CHUNK / 2, out = [];
     const tiles = []; for (const t of ctx.tiles.subs.values()) { const s = t.s?.[0]?.p?.[0] || t.a?.[0]?.p?.[0]?.[0]; if (s && Math.abs(s[0] - mx) < 900 && Math.abs(s[1] - mz) < 900) tiles.push(tileExtra(t)); }
     const near = q => q.B[0] <= x0 + CHUNK && q.B[2] >= x0 && q.B[1] <= z0 + CHUNK && q.B[3] >= z0;
     const green = [...(lawns.get(Math.floor(mx / CELL) + ',' + Math.floor(mz / CELL)) || []).filter(near), ...tiles.flatMap(e => e.green.filter(near))];
-    if (!green.length) return new Float32Array(0);
+    fallen(u, v, tiles, out);
+    if (!green.length) return new Float32Array(out);
     const paved = tiles.flatMap(e => e.paved.filter(near)), segs = tiles.flatMap(e => e.seg.get(u * 65536 + v) || []);
     for (let i = 0; i < CHUNK / STEP; i++) for (let j = 0; j < CHUNK / STEP; j++) {
       const x = x0 + (i + h(x0 + i, z0 + j, 1)) * STEP, z = z0 + (j + h(x0 + i, z0 + j, 2)) * STEP;
@@ -58,7 +78,7 @@ export async function add(ctx) {
     return new Float32Array(out);
   }
 
-  const NEAR = 10, MAX = [3400, 9000], uFrom = { value: new THREE.Vector3() }, uR = { value: 22 }, uTime = { value: 0 }, uMask = { value: 0 };
+  const NEAR = 10, MAX = [3400, 9000, 2600], uFrom = { value: new THREE.Vector3() }, uR = { value: 22 }, uTime = { value: 0 }, uMask = { value: 0 };
   const mat = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide });
   mat.onBeforeCompile = s => {
     Object.assign(s.uniforms, { uFrom, uR, uTime, uMask, uWind: windUniform });
@@ -79,16 +99,16 @@ vT = aT;
 #endif`);
   };
   mat.customProgramCacheKey = () => 'lawn';
-  const col = new THREE.Color(), meshes = [clump(13, .012), clump(6, .02)].map((g, i) => {
+  const col = new THREE.Color(), meshes = [clump(13, .012), clump(6, .02), litter()].map((g, i) => {
     const m = new THREE.InstancedMesh(g, mat, MAX[i]); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.frustumCulled = false; m.receiveShadow = true; m.count = 0; m.visible = false; m.setColorAt(0, col); scene.add(m); return m; });
   const o = new THREE.Object3D(), todo = [], seen = []; let at = new THREE.Vector2(1e9, 0), R = 0, dirty = false, tiles = 0;
 
   function fill(px, pz) {
-    const n = [0, 0];
+    const n = [0, 0, 0];
     for (const c of seen) { const a = chunks.get(c.k); if (!a) continue;
-      for (let i = 0; i < a.length; i += 5) { const x = a[i], z = a[i + 1], d = (x - px) ** 2 + (z - pz) ** 2, l = d < NEAR * NEAR ? 0 : 1; if (d > R * R || n[l] >= MAX[l] || ctx.craters?.at(x, z, .2)) continue;
-        o.position.set(x, -.005, z); o.rotation.y = a[i + 3]; o.scale.set(1.15, a[i + 2], 1.15); o.updateMatrix(); meshes[l].setMatrixAt(n[l], o.matrix);
-        const t = a[i + 4]; col.setRGB(.15 + .08 * Math.max(0, t), .235 + .04 * t, .05 + .01 * t); meshes[l].setColorAt(n[l]++, col); } }
+      for (let i = 0; i < a.length; i += 5) { const x = a[i], z = a[i + 1], d = (x - px) ** 2 + (z - pz) ** 2, l = a[i + 2] < 0 ? 2 : d < NEAR * NEAR ? 0 : 1; if (d > R * R || n[l] >= MAX[l] || ctx.craters?.at(x, z, .2)) continue;
+        o.position.set(x, -.005, z); o.rotation.y = a[i + 3]; o.scale.set(1.15, l === 2 ? 1 : a[i + 2], 1.15); o.updateMatrix(); meshes[l].setMatrixAt(n[l], o.matrix);
+        const t = a[i + 4]; if (l === 2) col.setRGB(.2 + .2 * t, .12 + .11 * t * t, .035); else col.setRGB(.15 + .08 * Math.max(0, t), .235 + .04 * t, .05 + .01 * t); meshes[l].setColorAt(n[l]++, col); } }
     meshes.forEach((m, l) => { m.count = n[l]; m.visible = n[l] > 0; m.instanceMatrix.needsUpdate = m.instanceColor.needsUpdate = true; }); uFrom.value.set(px, 0, pz); uR.value = R;
   }
   return (dt, now) => {
