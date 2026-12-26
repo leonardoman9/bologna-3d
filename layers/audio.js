@@ -456,7 +456,7 @@ export async function add(ctx) {
     return m;
   }
   const pause = on => { paused = on; if (ac) (on ? ac.suspend() : ac.resume()).catch(() => {}); };
-  ctx.audio = { pause, sip, music, start, play: pulse, prop: propSound, get engines() { return voices.filter(v => v.two).map(v => ({ kind: v.two.kind, takes: v.two.takes, player: v.mover?.ref === 'player', ...v.two.state, doppler: v.doppler, pops: v.two.pops, gain: v.gain.gain.value, levels: v.two.levels })); }, get context() { return ac; }, get output() { return master; }, get enabled() { return !muted; }, get state() { return ac?.state || 'waiting'; }, get loaded() { return Object.keys(buffers).length; }, groups: ALL, stats };
+  ctx.audio = { pause, sip, music, start, play: pulse, prop: propSound, get engines() { return voices.filter(v => v.two).map(v => ({ kind: v.two.kind, takes: v.two.takes, player: v.mover?.ref === 'player', ...v.two.state, doppler: v.doppler, pops: v.two.pops, gain: v.gain.gain.value, levels: v.two.levels })); }, get context() { return ac; }, get output() { return master; }, get enabled() { return !muted; }, get level() { return muted || paused || document.hidden ? 0 : .58; }, get state() { return ac?.state || 'waiting'; }, get loaded() { return Object.keys(buffers).length; }, groups: ALL, stats };
   ctx.propAudio ||= createPropAudio(ctx);
   return dt => {
     if (!init || muted || document.hidden || ac.state !== 'running') return;
