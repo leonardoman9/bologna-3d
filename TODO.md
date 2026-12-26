@@ -17,6 +17,8 @@ Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/b
 - [ ] Circa 6.400 materiali in scena: vedere quali si possono condividere.
 - [~] (richiesta 26/12, «Nitida veloce», lib/upscale.js) Voce «Risoluzione» nel menu con ingrandimento intelligente (AMD FSR 1, spento di default); immagini affiancate e fps prima e dopo.
 - [ ] CPU: a Maggiore e Verdi il frame è quasi tutto CPU (invio dei disegni 15–20 ms, persone 4–5, traffico 2, piccioni 1,6). Ridurre i disegni: arredi interni lontani (~300), unire materiali.
+- [ ] (richiesta 26/12) CPU, in ordine: 1) persone, traffico e piccioni lontani o fuori vista aggiornati meno spesso; 2) interni e dettagli non visibili non disegnati, per zone; 3) unione degli oggetti (BatchedMesh), prima una prova piccola. Il disegno su un secondo processore si valuta dopo.
+- [ ] (richiesta 26/12) Piccioni più belli: fino a 16 col corpo (modello pieno solo ai 3 più vicini, versione leggera lib/pigeon-lite.js agli altri), sagome più tonde.
 
 ## Notte del 26/12 (ramo notte-26-12)
 

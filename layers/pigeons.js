@@ -9,6 +9,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from '../vendor/GLTFLoader.js';
 import { clone as cloneSkeleton } from '../vendor/SkeletonUtils.js';
 import { mergeGeometries } from '../vendor/BufferGeometryUtils.js';
+import { lightPigeon, twoWeights } from '../lib/pigeon-lite.js';
 import { at as stationAt } from '../lib/station-plan.js';
 
 const TAU = Math.PI * 2;
@@ -16,8 +17,9 @@ const MAX = 440;                                    // pool of simulated birds (
 const SIL_CAP = [100, 220, 360];                       // silhouettes wanted at quality 0 (phone), 1 (slow), 2 (normal)
 const DENS_MULT = [.7, 1, 1.15, 1.32];
 const PLENTY = 2.5;                                 // the city is thick with pigeons              // menu density: bassa, media, alta, elevata
-const LOD = [{ near: 0, dist: 0 }, { near: 2, dist: 20 }, { near: 4, dist: 28 }];
-const MAX_SLOTS = 4;
+const LOD = [{ near: 0, dist: 0 }, { near: 6, dist: 20 }, { near: 16, dist: 28 }];      // birds with a body (the rest are silhouettes)
+const FULL = 3, CLOSE = 6;      // of those, how many of the nearest get the full model, and within how many metres
+const MAX_SLOTS = 16;
 const FEATHERS = 72;
 const CS = 64;                                      // cell size for the small groups that follow the walker along the streets
 const CELLS = 13 * 64;                              // how far a cell group is kept alive
@@ -99,11 +101,11 @@ function wingQuad(pts, hex) {
 }
 function buildSilhouette(flying) {
   const parts = [];
-  parts.push(piece(new THREE.SphereGeometry(.1, 6, 4), '#7c8594', [0, .135, flying ? 0 : .01], [.78, .92, flying ? 2.05 : 1.75], null));      // body
-  parts.push(piece(new THREE.SphereGeometry(.1, 5, 3), '#5f6876', [0, .172, -.01], [.56, .5, flying ? 1.5 : 1.25], null));                     // back / folded wings
-  parts.push(piece(new THREE.SphereGeometry(.06, 5, 3), '#3c7d6e', [0, .228, .085], [.92, 1.05, .85], null));                                   // iridescent neck
-  parts.push(piece(new THREE.SphereGeometry(.05, 5, 3), '#66707e', [0, .272, .118], [.92, .95, 1], null));                                     // head
-  parts.push(piece(new THREE.ConeGeometry(.016, .055, 4), '#2e2b2a', [0, .262, .175], [1, 1, 1], [Math.PI / 2, 0, 0]));                        // beak
+  parts.push(piece(new THREE.SphereGeometry(.1, 10, 7), '#7c8594', [0, .135, flying ? 0 : .01], [.78, .92, flying ? 2.05 : 1.75], null));      // body
+  parts.push(piece(new THREE.SphereGeometry(.1, 8, 5), '#5f6876', [0, .172, -.01], [.56, .5, flying ? 1.5 : 1.25], null));                     // back / folded wings
+  parts.push(piece(new THREE.SphereGeometry(.06, 8, 6), '#3c7d6e', [0, .228, .085], [.92, 1.05, .85], null));                                   // iridescent neck
+  parts.push(piece(new THREE.SphereGeometry(.05, 8, 6), '#66707e', [0, .272, .118], [.92, .95, 1], null));                                     // head
+  parts.push(piece(new THREE.ConeGeometry(.016, .055, 6), '#2e2b2a', [0, .262, .175], [1, 1, 1], [Math.PI / 2, 0, 0]));                        // beak
   parts.push(piece(new THREE.BoxGeometry(.095, .022, .2), '#4d5561', [0, flying ? .135 : .115, -.215], [1, 1, 1], [flying ? .05 : -.12, 0, 0])); // tail
   if (flying) {
     for (const s of [-1, 1]) {
@@ -154,18 +156,19 @@ export async function add(ctx) {
   // Keep the holder registered with the live layer before its asynchronous model arrives.
   const rigParent = new THREE.Group(); scene.add(rigParent);
   let slots = [];
-  new GLTFLoader().loadAsync(new URL('../models/pigeon.glb', import.meta.url).href).then(gltf => {
+  new GLTFLoader().loadAsync(new URL('../models/pigeon.glb', import.meta.url).href).then(async gltf => {
     copyright = gltf?.asset?.copyright || gltf?.parser?.json?.asset?.copyright || '"Pigeon" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0';
     if (!gltf?.scene) return;
     try {
+      const light = await lightPigeon(gltf.scene), plain = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .5 });
       for (let i = 0; i < MAX_SLOTS; i++) {
-        const root = cloneSkeleton(gltf.scene);
+        const root = cloneSkeleton(gltf.scene), weigh = twoWeights(root, light, plain);
         root.traverse(o => { if (o.isMesh || o.isSkinnedMesh) { o.frustumCulled = false; o.castShadow = false; o.receiveShadow = false; } });
         const mixer = new THREE.AnimationMixer(root), actions = {};
         for (const clip of gltf.animations) actions[clip.name] = mixer.clipAction(clip);
         root.visible = false;
         rigParent.add(root);
-        slots.push({ root, mixer, actions, clip: null, birdId: -1, idx: i });
+        slots.push({ root, mixer, actions, clip: null, birdId: -1, idx: i, weigh, close: false, owed: 0 });
       }
     } catch (e) {
       console.warn('pigeons: model setup failed, silhouettes only:', e?.message || e);
@@ -748,17 +751,20 @@ export async function add(ctx) {
         topScore[j] = sc; topId[j] = i;
       }
     }
-    for (let s = 0; s < slots.length; s++) {
-      const want = s < n ? topId[s] : -1, slot = slots[s];
-      if (slot.birdId === want) continue;
-      if (slot.birdId >= 0) { const old = birds[slot.birdId]; if (old.slot === s) old.slot = -1; }
-      slot.birdId = want;
-      if (want >= 0) {
-        const b = birds[want];
-        if (b.slot >= 0 && b.slot !== s && slots[b.slot]?.birdId === b.id) { slots[b.slot].birdId = -1; }
-        b.slot = s; slot.clip = null;
-        for (const k in slot.actions) slot.actions[k].stop();
-      } else slot.root.visible = false;
+    // a bird keeps the body it has (its movement does not start again when another comes nearer)
+    for (const slot of slots) {
+      const id = slot.birdId; if (id < 0) continue;
+      let rank = 0; while (rank < n && topId[rank] !== id) rank++;
+      if (rank < n) { slot.close = rank < FULL && topScore[rank] < CLOSE * CLOSE; continue; }
+      if (birds[id].slot === slot.idx) birds[id].slot = -1; slot.birdId = -1; slot.root.visible = false;
+    }
+    let free = 0;
+    for (let rank = 0; rank < n; rank++) {
+      const b = birds[topId[rank]]; if (b.slot >= 0 && slots[b.slot]?.birdId === b.id) continue;
+      while (free < slots.length && slots[free].birdId >= 0) free++;
+      const slot = slots[free]; if (!slot) break;
+      slot.birdId = b.id; b.slot = free; slot.clip = null; slot.close = rank < FULL && topScore[rank] < CLOSE * CLOSE;
+      for (const k in slot.actions) slot.actions[k].stop();
     }
   }
   function setSlotClip(slot, name, ts) {
@@ -786,13 +792,19 @@ export async function add(ctx) {
     }
   }
 
+  const ahead = new THREE.Vector3();
   function updateSlots(dt) {
+    // what is behind the camera or beside the view is not drawn
+    const c = ctx.camera, cam = c.position; c.getWorldDirection(ahead);
+    const wide = Math.cos(Math.min(1.5, Math.atan(Math.tan(c.fov * Math.PI / 360) * Math.hypot(1, c.aspect)) + .08));
     for (let s = 0; s < slots.length; s++) {
       const slot = slots[s], id = slot.birdId;
       if (id < 0) { slot.root.visible = false; continue; }
       const b = birds[id];
       if (!b.active || b.state === 'wait') { slot.root.visible = false; slot.birdId = -1; if (b.slot === s) b.slot = -1; continue; }
-      slot.root.visible = true;
+      const dx = b.x - cam.x, dy = b.y + .15 - cam.y, dz = b.z - cam.z, d = Math.hypot(dx, dy, dz);
+      slot.root.visible = d < 2 || (dx * ahead.x + dy * ahead.y + dz * ahead.z) / d > wide - .6 / d;
+      slot.weigh(slot.close);
       let y = b.y, pitch = 0, roll = b.roll;
       const flying = b.state === 'takeoff' || b.state === 'fly' || b.state === 'land';
       if (flying) { y += Math.sin(timeS * 11 + b.phase) * .04; pitch = b.state === 'takeoff' ? -.3 : (b.state === 'land' ? .15 : -.08); }
@@ -805,7 +817,8 @@ export async function add(ctx) {
       slot.root.scale.set(sc, sc, sc);
       const [name, ts] = clipFor(b);
       setSlotClip(slot, name, ts);
-      slot.mixer.update(dt);
+      slot.owed += dt; if (!slot.root.visible || !slot.close && (frame + s & 1)) continue;      // farther ones move every other frame
+      slot.mixer.update(slot.owed); slot.owed = 0;
       slot.root.updateMatrixWorld(true);
     }
   }
