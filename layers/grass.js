@@ -104,15 +104,16 @@ vT = aT;
   mat.customProgramCacheKey = () => 'lawn';
   const col = new THREE.Color(), meshes = [clump(13, .012), clump(6, .02), litter()].map((g, i) => {
     const m = new THREE.InstancedMesh(g, mat, MAX[i]); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.frustumCulled = false; m.receiveShadow = true; m.count = 0; m.visible = false; m.setColorAt(0, col); scene.add(m); return m; });
-  const o = new THREE.Object3D(), todo = [], seen = []; let at = new THREE.Vector2(1e9, 0), R = 0, dirty = false, tiles = 0;
+  const todo = [], seen = []; let at = new THREE.Vector2(1e9, 0), R = 0, dirty = false, tiles = 0;
 
-  function fill(px, pz) {
-    const n = [0, 0, 0];
-    for (const c of seen) { const a = chunks.get(c.k); if (!a) continue;
-      for (let i = 0; i < a.length; i += 5) { const x = a[i], z = a[i + 1], d = (x - px) ** 2 + (z - pz) ** 2, l = a[i + 2] < 0 ? 2 : d < NEAR * NEAR ? 0 : 1; if (d > R * R || n[l] >= MAX[l] || ctx.craters?.at(x, z, .2)) continue;
-        o.position.set(x, -.005, z); o.rotation.y = a[i + 3]; o.scale.set(1.15, l === 2 ? 1 : a[i + 2], 1.15); o.updateMatrix(); meshes[l].setMatrixAt(n[l], o.matrix);
-        const t = a[i + 4]; if (l === 2) col.setRGB(.2 + .2 * t, .12 + .11 * t * t, .035); else col.setRGB(.15 + .08 * Math.max(0, t), .235 + .04 * t, .05 + .01 * t); meshes[l].setColorAt(n[l]++, col); } }
-    meshes.forEach((m, l) => { m.count = n[l]; m.visible = n[l] > 0; m.instanceMatrix.needsUpdate = m.instanceColor.needsUpdate = true; }); uFrom.value.set(px, 0, pz); uR.value = R;
+  function fill(px, pz) {      // matrices and colours are written straight into the buffers: thousands of clumps every couple of metres
+    const n = [0, 0, 0], M = meshes.map(m => m.instanceMatrix.array), K = meshes.map(m => m.instanceColor.array), craters = ctx.craters, R2 = R * R;
+    for (let j = 0; j < seen.length; j++) { const a = chunks.get(seen[j].k); if (!a) continue;
+      for (let i = 0; i < a.length; i += 5) { const x = a[i], z = a[i + 1], d = (x - px) * (x - px) + (z - pz) * (z - pz), dead = a[i + 2] < 0, l = dead ? 2 : d < NEAR * NEAR ? 0 : 1; if (d > R2 || n[l] >= MAX[l] || craters?.at(x, z, .2)) continue;
+        const c = Math.cos(a[i + 3]), q = Math.sin(a[i + 3]), w = 1.15, m = M[l], o = n[l] * 16, t = a[i + 4], k = K[l], u = n[l]++ * 3;
+        m[o] = c * w; m[o + 2] = -q * w; m[o + 5] = dead ? 1 : a[i + 2]; m[o + 8] = q * w; m[o + 10] = c * w; m[o + 12] = x; m[o + 13] = -.005; m[o + 14] = z; m[o + 15] = 1;
+        if (dead) { k[u] = .2 + .2 * t; k[u + 1] = .12 + .11 * t * t; k[u + 2] = .035; } else { k[u] = .15 + (t > 0 ? .08 * t : 0); k[u + 1] = .235 + .04 * t; k[u + 2] = .05 + .01 * t; } } }
+    for (let l = 0; l < meshes.length; l++) { const m = meshes[l]; m.count = n[l]; m.visible = n[l] > 0; m.instanceMatrix.needsUpdate = m.instanceColor.needsUpdate = true; } uFrom.value.set(px, 0, pz); uR.value = R;
   }
   return (dt, now) => {
     uTime.value = now % 3600; uMask.value = ctx.fine ? 1 : 0;
