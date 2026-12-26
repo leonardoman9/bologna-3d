@@ -8,6 +8,9 @@ Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/b
 ## Stazione, blocco 7: interni e tutti gli edifici (richiesta del 26/12: «tutti gli interni fatti bene e tutti i plessi sensati come nella realtà»)
 - [ ] Rilievo piano per piano ed edificio per edificio (`piani/stazione-interni.md`), poi atrio e ali, sottopassaggi, Kiss&Ride, sala AV e banchine AV, ingresso Carracci, piazzali Ovest ed Est, anche da fuori.
 
+## Principio del 26/12: tutto il mondo distruttibile con la stessa fisica (`AGENTS.md`)
+- [ ] Dopo la stazione: inventario di ciò che nel resto della città è ancora fisso (luoghi, locali, piazze, monumenti esclusi quelli della memoria) e passaggio ai sistemi comuni.
+
 ## Richiesta del 26/12: tutto distruttibile (stazione)
 - [ ] Ogni oggetto della stazione si rompe (piazzale, facciata, atrio, sottopassaggi, Kiss&Ride, AV, banchine, treni, Carracci, piazzali Ovest ed Est), senza bug; restano intatti solo ciò che regge i piani e i luoghi della memoria. Principio scritto in `decora-via`.
 

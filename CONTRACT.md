@@ -37,6 +37,13 @@ Inside a building the game behaves exactly as outside. This holds for every exis
 - Use lib/indoor.js. `registerProp(ctx, object3d, { mass })` for a thing that is its own Object3D (keep it out of the room's merged mesh; its geometry carries `aGround` if the room is not at terrain level). `carveProps(ctx, roomGroup, specs)` for pieces already merged into a room mesh or instanced (lists in lib/indoor-places.js): same look, no extra draw calls. Options: `onMove` / `onReset` (e.g. whoever was sitting there gets up and leaves), `walls: false` for rooms off street level, `room(x, z, floorY)` to keep things inside their floor.
 - Cost: bodies exist only near the walker, stay fixed until first touched, sleep again afterwards; things return home once the walker is far away. The layers do not step anything: layers/loose.js calls `ctx.indoorProps.update`.
 
+## Everything breaks (owner's rule, for the whole world)
+Every object anywhere (streets, interiors, underground, past and future places) breaks, as far as it can without bugs:
+nothing left hanging, no invisible wall where something was, nothing falling through a floor. One physics for all, never
+one written for a single place: `registerProp` / `carveProps` (`lib/indoor.js`), street furniture (`layers/streetlife.js`),
+glass (`lib/panes.js`), walls (`lib/breach.js`). Only what holds something up and places of remembrance
+(`lib/protected.js`) stay whole.
+
 ## Steps and ways in (owner's rule, for every place, past and future)
 
 - **Every step, platform or raised floor must be in `geo.floor`** (`geo.addSurface` / `geo.addFloor`, or `geo.roadFloor` for decks).
