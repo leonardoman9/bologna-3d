@@ -274,6 +274,13 @@ Argomenti: Da fare per prima · Gameplay · Meccaniche (fisica, distruzione, com
 
 ## Missioni
 
+### Prime linee di missioni (dal proprietario, 27/12)
+
+- [ ] **Storia principale:** un ragazzo o una ragazza di 19 anni, fuori sede dal Sud, arriva a Bologna per studiare e viene trascinato nella vita politica attiva della città.
+- [ ] **Università:** studiare, dare esami, missioni in università.
+- [ ] **Pizza Mafia:** un lavoretto part time per mettere da parte soldi. Si comincia con le consegne, poi incarichi sempre più loschi e illegali. È la linea che fa guadagnare e quella con cui si «trovano» le armi del gioco.
+- [ ] **Coinquilini:** il protagonista vive in una casa (dove, da decidere) con dei coinquilini, ognuno con le sue missioni secondarie: feste in casa, problemi vari, eccetera.
+
 ### Missioni: infrastruttura di gioco (da progettare e creare)
 
 - [ ] **Schema e infrastruttura missioni** (in futuro; da fare prima di scrivere missioni):
