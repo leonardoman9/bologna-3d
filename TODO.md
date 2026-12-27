@@ -347,6 +347,10 @@ Argomenti: Da fare per prima · Gameplay · Meccaniche (fisica, distruzione, com
   - Proposta, da confermare: codice **AGPL-3.0**; storia, testi e personaggi **tutti i diritti riservati**; modelli, suoni e librerie di altri con le loro licenze.
   - Prima di chiedere soldi: ripensare il nome «Grand Theft Bolo» (richiama un marchio altrui).
 
+## Autobus che partono a razzo (bug, richiesta del 27/12, non ora)
+
+- [ ] Un autobus fermo troppo a lungo, per recuperare la fermata, riparte a velocità enorme e travolge tutto ciò che trova. Probabile causa: la posizione segue l’orario; deve ripartire a velocità normale, accumulando ritardo.
+
 ## Menu delle missioni (richiesta del 27/12)
 
 - Flusso deciso (tipo Cyberpunk 2077): si accettano e restano in attesa nel diario e nel mondo; si avviano solo andandoci di persona; dal diario si sceglie quale seguire, e di quella si vedono il percorso su minimappa e mappa e l’obiettivo a schermo.
