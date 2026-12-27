@@ -344,6 +344,7 @@ Argomenti: Da fare per prima · Gameplay · Meccaniche (fisica, distruzione, com
 ### Strada e marciapiedi (richiesta del 27/12)
 
 - [ ] Dividere meglio la strada dai marciapiedi: marciapiede leggermente rialzato in tutta la mappa dove c’è davvero. I pedoni non vanno in mezzo alla strada se non costretti o sulle strisce. Attenzione alle altezze: dopo non ci devono essere pedoni, props, veicoli, portici o altro compenetrati nel marciapiede o nella strada. Più bello, e con una fisica di veicoli e passi che renda bene salire e scendere, senza rompere nulla. Prima un piano, con una via campione.
+- [ ] Auto parcheggiate (insieme ai marciapiedi): non devono invadere troppo né la carreggiata né il marciapiede; dove non ci stanno si tolgono; dove ha senso possono stare con due ruote sul marciapiede e due sulla strada (inclinate, con la fisica giusta). Rivede la PR #91, che toglieva tutte quelle sul marciapiede.
 
 ### Vetro e rotture (richiesta del 27/12)
 
