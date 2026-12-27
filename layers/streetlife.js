@@ -79,6 +79,7 @@ export async function add(ctx) {
   function record(type, x, z, yaw, v) {
     const M = modelOf(type, v), tint = TINT[type], s = type === 'shrub' ? .7+hash(x, z)*.75 : type === 'pool' ? v/10 : 1, c = type === 'statue' && v === 6 ? 1 : 1;
     const o = { x, z, r: M.r*s*c, mass: M.mass, hold: M.hold, type, M, yaw, v, s, cos: Math.cos(yaw)*s, sin: Math.sin(yaw)*s, tint: tint ? v === 99 && (type === 'chair' || type === 'table') ? CHARCOAL : tint[v % tint.length] : null, state: 0, m: null, q: null, t: 0, posts: null };   // state 0 standing, 1 moving, 2 lying, 3 shattered, 4 taken by player
+    o.fl = /^(chair|table|parasol)$/.test(type) ? Math.min(.6, Math.max(0, geo.floor?.(x, z) || 0)) : 0;      // café furniture stands on what is paved there (the Crescentone)
     if (type === 'pool') solidPost(o, 0, 0, s*1.04); else for (const [px, pz, r] of M.posts) solidPost(o, px, pz, r); if (type === 'hedge') o.r = .5;
     const key = cellKey(x, z), l = cells.get(key); l ? l.push(o) : cells.set(key, [o]); if (type === 'bike') dress(o); dirty = true; return o;
   }
@@ -91,7 +92,7 @@ export async function add(ctx) {
   setTimeout(realBikes, 1500);
   for (const q of ctx.propSeeds || []) { const o = record(q.type, q.x, q.z, q.yaw, q.v || 0); q.placed?.(o); }
   function write(M, i, o) {
-    const e = M.mesh.instanceMatrix.array, j = i*16; if (o.m) e.set(o.m, j); else { const sy = o.type === 'pool' ? 1 : o.s; e[j] = o.cos; e[j+1] = 0; e[j+2] = -o.sin; e[j+3] = 0; e[j+4] = 0; e[j+5] = sy; e[j+6] = 0; e[j+7] = 0; e[j+8] = o.sin; e[j+9] = 0; e[j+10] = o.cos; e[j+11] = 0; e[j+12] = o.x; e[j+13] = 0; e[j+14] = o.z; e[j+15] = 1; }
+    const e = M.mesh.instanceMatrix.array, j = i*16; if (o.m) e.set(o.m, j); else { const sy = o.type === 'pool' ? 1 : o.s; e[j] = o.cos; e[j+1] = 0; e[j+2] = -o.sin; e[j+3] = 0; e[j+4] = 0; e[j+5] = sy; e[j+6] = 0; e[j+7] = 0; e[j+8] = o.sin; e[j+9] = 0; e[j+10] = o.cos; e[j+11] = 0; e[j+12] = o.x; e[j+13] = o.fl; e[j+14] = o.z; e[j+15] = 1; }
     const a = M.iv.array, k = i*4, c = o.tint; if (c) { a[k] = c.r; a[k+1] = c.g; a[k+2] = c.b; } else if (M.mass === 0) { a[k] = .85+hash(o.z, o.x)*.4; a[k+1] = o.v; a[k+2] = hash(o.x, o.z); } else a[k] = a[k+1] = a[k+2] = 1; a[k+3] = o.open < 1 ? -o.open : o.v;
     if (M.model) M.mesh.setColorAt(i, o.burnt ? SOOT : CLEAN);      // these have their colours on them: a burnt one is only darkened
     if (o.burnt) { if (M.mass === 0) { a[k] = .14; for (const q of [0, 1, 2, 4, 5, 6, 8, 9, 10]) e[j+q] *= .68; } else a[k] = -1; }      // charred: a bush shrinks and blackens, anything else is told by a negative red

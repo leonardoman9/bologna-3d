@@ -29,7 +29,7 @@ export async function add(ctx) {
     else {
       let table = null; for (const t of ctx.props.near?.(o.x, o.z, 1.3, things) || []) if (t.type === 'table' && free(t)) { table = t; break; }
       const venue = S.venueAt(o.x, o.z) || (table ? bar : bench);
-      l = [{ x: o.x, z: o.z, h: .47, yaw: table ? Math.atan2(-(table.x - o.x), -(table.z - o.z)) : o.yaw, venue, table: table && { x: table.x, z: table.z, top: .75, gone: () => !free(table) }, gone: () => !free(o) }];
+      l = [{ x: o.x, z: o.z, floor: o.fl ? () => H(o.x, o.z) + o.fl : undefined, h: .47, yaw: table ? Math.atan2(-(table.x - o.x), -(table.z - o.z)) : o.yaw, venue, table: table && { x: table.x, z: table.z, top: .75, gone: () => !free(table) }, gone: () => !free(o) }];
     }
     street.set(o, l); return l;
   }
