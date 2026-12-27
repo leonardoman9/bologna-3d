@@ -376,6 +376,8 @@ Scelte del proprietario (27/12):
 - [ ] **Perdere e recuperare** (deciso il 27/12): non si muore, **si paga**. Più si finisce male, più soldi si perdono e più missioni servono per i 500 € d’affitto. Le armi sono oggetti unici della storia e non si perdono: con l’arresto si pagano la multa e i colpi (l’arma resta scarica).
   - Proposte da approvare: a vita zero ci si risveglia al Sant’Orsola (conto e pizze perse); l’arresto porta in questura; la vita si vede solo quando si è feriti, si recupera mangiando o dormendo a casa (da sola solo a metà).
   - Da decidere: se la violenza per strada porta soldi; quando la polizia insegue.
+  - (Deciso il 27/12) A schermo solo soldi, vita e ricercato; «verso chi pendi» resta nascosto; con Eva e gli altri contano le scelte, senza barre; la vita si cura **solo mangiando**; niente fame né stanchezza. Il caffè piace (effetto a tempo).
+  - Da decidere: come entrano le droghe.
 
 - [ ] **Schema e infrastruttura missioni** (in futuro; da fare prima di scrivere missioni):
   - **Schema di una missione**: id, titolo, descrizione, luogo/giver (NPC o marker), trigger di avvio, obiettivi/passi (con contatori, luoghi, oggetti, bersagli), condizioni (ora, meteo, giorno/notte, missioni prerequisite, stato mondo), dipendenze/blocchi (`requires`, `unlocks`, catene e missioni secondarie), fallimento/timeout/ritentabilità, ricompense, stato (locked/available/active/completed/failed), salvataggio.
