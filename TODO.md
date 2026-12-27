@@ -465,7 +465,7 @@ Scelte del proprietario (27/12):
 
 ### Treni di notte (richiesta del 27/12)
 
-- [ ] Dentro i treni di notte è troppo buio: aggiungere le luci interne (plafoniere nelle carrozze, vestiboli e cabina), accese di notte e sotto terra, visibili anche da fuori dai finestrini, senza nuove luci con ombre.
+- [~] Dentro i treni di notte è troppo buio: aggiungere le luci interne (plafoniere nelle carrozze, vestiboli e cabina), accese di notte e sotto terra, visibili anche da fuori dai finestrini, senza nuove luci con ombre. In PR (branch auto-in-fuga): luce cotta nei vertici degli interni (`lib/train-models.js`, attributo `aLamp`) accesa dallo shader di notte (`layers/treni.js`), senza luci vere; cabina di guida più chiara (`lib/train-drive.js`); automotrice ALn con interni e finestrini accesi. Resta: nel Frecciarossa sotto terra e nelle carrozze a due piani le pareti sono quasi bruciate (già così prima, solo attenuate le due piani).
 
 ### Piazza Verdi e largo Respighi (richiesta del 27/12)
 
@@ -667,7 +667,7 @@ Piano approvato in `piani/stazione-centrale.md`: blocchi pubblicabili, ognuno co
 
 ## Veicoli e traffico
 
-- [ ] Le auto che scappano o fanno manovra (dopo gli spari, davanti a un ostacolo) sembrano finte: devono guidare con la fisica normale dei veicoli, solo su percorsi improvvisati e alternativi, senza animazioni a parte (richiesta del 27/12, dopo il collaudo).
+- [~] Le auto che scappano o fanno manovra (dopo gli spari, davanti a un ostacolo) sembrano finte: devono guidare con la fisica normale dei veicoli, solo su percorsi improvvisati e alternativi, senza animazioni a parte (richiesta del 27/12, dopo il collaudo). In PR (branch auto-in-fuga): chi gira l’auto o fa retromarcia guida con la fisica del giocatore (`lib/pilot.js`, `lib/traffic-react.js`, `lib/vehicles-ai.js`; controlli di plausibilità in `test/traffico-page.js`). Resta: la fuga in avanti segue ancora il percorso sulla corsia, con più rollio e beccheggio; in vie strette capita un po’ più spesso che l’autista rinunci e scenda.
 
 ### Cappottamenti (richiesta del 27/12)
 
