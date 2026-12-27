@@ -37,6 +37,13 @@ Inside a building the game behaves exactly as outside. This holds for every exis
 - Use lib/indoor.js. `registerProp(ctx, object3d, { mass })` for a thing that is its own Object3D (keep it out of the room's merged mesh; its geometry carries `aGround` if the room is not at terrain level). `carveProps(ctx, roomGroup, specs)` for pieces already merged into a room mesh or instanced (lists in lib/indoor-places.js): same look, no extra draw calls. Options: `onMove` / `onReset` (e.g. whoever was sitting there gets up and leaves), `walls: false` for rooms off street level, `room(x, z, floorY)` to keep things inside their floor.
 - Cost: bodies exist only near the walker, stay fixed until first touched, sleep again afterwards; things return home once the walker is far away. The layers do not step anything: layers/loose.js calls `ctx.indoorProps.update`.
 
+## Everything breaks (owner's rule, for the whole world)
+Every object anywhere (streets, interiors, underground, past and future places) breaks, as far as it can without bugs:
+nothing left hanging, no invisible wall where something was, nothing falling through a floor. One physics for all, never
+one written for a single place: `registerProp` / `carveProps` (`lib/indoor.js`), street furniture (`layers/streetlife.js`),
+glass (`lib/panes.js`), walls (`lib/breach.js`). Only what holds something up stays whole: there are no protected
+zones, memorials break like everything else.
+
 ## Steps and ways in (owner's rule, for every place, past and future)
 
 - **Every step, platform or raised floor must be in `geo.floor`** (`geo.addSurface` / `geo.addFloor`, or `geo.roadFloor` for decks).
@@ -47,10 +54,12 @@ Inside a building the game behaves exactly as outside. This holds for every exis
 - **Thresholds of 25 cm or less** are climbable by cars; anything taller at an entrance needs a ramp or counts as closed to cars.
 - **Entrances are tried with vehicles**: a way in is either wide enough to drive through and out again, or what closes it is
   breakable (`post.snap = { need }`, or a wall with `canopy`/`need` as in `lib/canopy-break.js`; set `wall.off` when it goes).
-  A wall that is removed must take its drawing with it; a drawing that is removed must take its wall with it. Nothing breaks
-  in the zones of `lib/protected.js`. A room vehicles may be inside is listed in `geo.walkIn`.
+  A wall that is removed must take its drawing with it; a drawing that is removed must take its wall with it.  A room vehicles may be inside is listed in `geo.walkIn`.
 - `post.snap` is shared: a layer that listens to `crash` must check that the object is its own.
 - Check a new place with `tools/check-steps.js` (from the browser console): it lists drawn steps `geo.floor` does not know.
+
+# Trains
+`ctx.trains.run` (lib/train-run.js) is the timetable; `ctx.trains.drive` (lib/train-drive.js) the trains at the player's hands: `take(run, end)` (end: -1 western cab, 1 eastern), `exit()`, `run`, `held`. While driving `ctx.driver.kind === 'train'`. A train's walls go with it (`geo.moveWall(wall, ax, az, bx, bz)`): nothing may remember where one was. Cars are `ctx.trains.cars` with `x, z, turn` of this frame.
 
 # Terrain (hills)
 
@@ -69,7 +78,6 @@ lib/impact.js is the one law for a vehicle meeting a loose thing: `collide()` gi
 
 # Fire and blast
 `ctx.fire` (layers/fire.js): `blast(x, z, {source, own})` = an explosion (lib/vehicle-fx.js calls it); `light({kind: 'fuel', x, z, y, r, fuel})`, `lightTree(post)`, `lightProp(record)`, `fireCar(vehicle, fuse, chain, incident)`; `fires`, `stats`. `ctx.hurt.hit(amount, dx, dz, blow)` hurts the player (never kills). `ctx.props.char(o)` and `ctx.felling.char(post)` leave a thing burnt. `ctx.people.panic(x, z, r, t)` makes people run from a spot. The explosion also emits `'impact'` with `by: 'explosion'`: layers that settle the blast themselves ignore it.
-**Places of remembrance** (`lib/protected.js`, `isProtected(x, z, margin)`): no new fire, blast or breach there; add a zone for any new memorial.
 
 # Carrying by hand
 layers/carry.js (`ctx.carry`: `holding`, `target`, `pace`, `noRun`, `jump`, `key(code)`, `release()`). Nothing to register: whatever is a body of lib/physics.js, a prop of lib/indoor.js, a standing light street prop or a fallen person can be picked up. An action with `alt: 'g'` gives way on E to any other action there and takes that key instead. A thrown body has `body.thrown === body.o` while it flies (people.js leaves its blows to carry.js); a held one `body.carried === body.o` (lib/lying.js leaves it alone). A fallen person (not a child) goes over the right shoulder (lib/shoulder.js): posed, not simulated, while held; `ctx.people.hold`/`joints`/`posed`/`letGo`. `ctx.carry.dip` and `ctx.carry.arms` tell lib and layers how far the knees are bent and how many arms are busy.

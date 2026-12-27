@@ -6,6 +6,7 @@ import { GEO, propMaterial } from '../lib/props-geo.js';
 import { createPhysics } from '../lib/physics.js';
 import { Pieces } from '../lib/debris-pieces.js';
 import { getTracks } from '../lib/tracks.js';
+import { windUniform, flagWind as flags } from '../lib/weather-state.js';
 import { collide, tear, contact, motion, boxInertia } from '../lib/impact.js';
 import { clear } from '../lib/unstick.js';
 import { materialFor } from '../lib/prop-audio.js';
@@ -15,7 +16,7 @@ import { materialFor } from '../lib/prop-audio.js';
 const INF = 1e9, T = {
   bench: [90, 1500, 150, 200, [-.55, 0, .28], [.55, 0, .28]], bin: [22, 320, 130, 120, [0, 0, .24]], bollard: [220, 9000, 120, 300, [0, 0, .09]], rack: [40, 2600, 95, 260], bike: [14, 60, 110, 260], recycle: [170, 1700, 190, 160, [-.3, 0, .55], [.3, 0, .55]],
   post: [60, 1500, 90, 12, [0, 0, .22]], fountain: [150, 3600, 110, 24, [0, 0, .24]], planter: [95, 1200, 140, 160, [-.25, 0, .28], [.25, 0, .28]], table: [9, 40, 110, 260], chair: [4, 12, 85, 420], parasol: [13, 60, 160, 160], menu: [6, 15, 80, 60], crate: [9, 40, 90, 140], flowers: [7, 40, 90, 160], box: [2, 6, 90, 90], cone: [2, 6, 110, 60], barrier: [12, 45, 120, 40],
-  sign: [26, 900, 170, 260, [0, .03, .05]], poster: [80, 2200, 180, 30, [-1, 0, .1], [1, 0, .1], [0, 0, .1]], kiosk: [2500, INF, 260, 8, [-.9, 0, .95], [0, 0, 1], [.9, 0, .95]], stall: [130, 1500, 230, 110, [-1.1, -.3, .5], [0, -.3, .5], [1.1, -.3, .5]], fence: [25, 1100, 130, 260, [-.7, 0, .12], [0, 0, .12], [.7, 0, .12]],
+  sign: [26, 900, 170, 260, [0, .03, .05]], flagpole: [140, 5200, 200, 24, [0, 0, .1]], poster: [80, 2200, 180, 30, [-1, 0, .1], [1, 0, .1], [0, 0, .1]], kiosk: [2500, INF, 260, 8, [-.9, 0, .95], [0, 0, 1], [.9, 0, .95]], stall: [130, 1500, 230, 110, [-1.1, -.3, .5], [0, -.3, .5], [1.1, -.3, .5]], fence: [25, 1100, 130, 260, [-.7, 0, .12], [0, 0, .12], [.7, 0, .12]],
   slide: [300, INF, 180, 14, [0, .9, .5]], swing: [200, INF, 180, 14, [-1.45, 0, .1], [1.45, 0, .1]], spring: [60, INF, 110, 20, [0, 0, .25]], carousel: [250, INF, 160, 10, [0, 0, .8]], statue: [9000, INF, 420, 3], pool: [9000, INF, 220, 4], shrub: [0, INF, 105, 700], hedge: [0, INF, 120, 520] };
 // How each type behaves as a rigid body: collider parts (see lib/physics.js; default one box), bounce, friction
 const B = (x, y, z, w, h, d, m) => [0, x, y, z, w/2, h/2, d/2, m], C = (x, y, z, r, h, m) => [1, x, y, z, r, h/2, 0, m];
@@ -28,6 +29,8 @@ const BODY = {
   // a bicycle stands inside its rack: the two never collide with each other (Rapier groups: member bits high, filter low)
   rack: { groups: 0x0002fff9, restitution: .2 },
   bike: { groups: 0x0004fffd, shapes: [B(0, .34, 0, .06, .62, 1.68, .7), B(0, .77, 0, .06, .22, .8, .2), B(0, .99, -.22, .54, .05, .08, .08), B(0, .02, .05, .24, .04, .2, .02), B(0, .92, -.52, .32, .2, .22, .03)], restitution: .3, friction: .6 },
+  // the flag's cloth hangs off the top of the mast
+  flagpole: { shapes: [C(0, .1, 0, .2, .2, .25), C(0, 4.5, 0, .06, 9, .7), B(.62, 8.2, 0, 1.2, .8, .05, .05)], restitution: .2 },
   bin: { shape: 'cylinder', restitution: .3, friction: .55 }, bollard: { shape: 'cylinder', restitution: .2 }, fountain: { shape: 'cylinder', restitution: .15 }, post: { restitution: .2 },
   sign: { shapes: [C(0, 1.2, .03, .04, 2.4, .6), B(0, 2.45, .03, .62, .6, .06, .4)], restitution: .35, calm: .9 },
   cone: { shapes: [B(0, .02, 0, .36, .04, .36, .5), C(0, .33, 0, .08, .58, .5)], restitution: .45 },
@@ -38,7 +41,7 @@ const TINT = { chair: CLOTH, table: CLOTH, parasol: CLOTH, bike: BIKE, recycle: 
 const CELL = 20, cellKey = (x, z) => Math.floor(x/CELL)*8192 + Math.floor(z/CELL), hash = (x, z) => Math.abs(Math.sin(x*12.9898 + z*78.233)*43758.5453) % 1;
 export async function add(ctx) {
   const { scene, geo } = ctx, tracks = await getTracks(ctx), pd = propData(ctx), cells = new Map(), models = [], byType = {}, known = new Set(), jobs = [], down = [];
-  const mat = propMaterial(ctx.uniforms.uNight, atlas()), leafM = bushMaterial();
+  const mat = propMaterial(ctx.uniforms.uNight, atlas(), flags), leafM = bushMaterial();
   // ---- models: the variants of one type share its limits
   const add1 = (type, key, g, m = mat) => { const [mass, hold, far, cap, ...posts] = T[type]; if (posts.length === 0 && type === 'statue') posts.push([0, 0, 1.25]); const q = ctx.quality, n = cap, mesh = new THREE.InstancedMesh(g, m, n), iv = new THREE.InstancedBufferAttribute(new Float32Array(n*4), 4); iv.setUsage(THREE.DynamicDrawUsage); g.setAttribute('iV', iv);
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); mesh.frustumCulled = false; mesh.count = 0; mesh.visible = false; mesh.castShadow = !/hedge/.test(type) || q === 2; mesh.receiveShadow = true; scene.add(mesh); g.computeBoundingBox(); const M = { type, key, mass, hold, far, cap: n, full: false, max: n, reach: far, posts, mesh, iv, box: g.boundingBox, list: [], n: 0, live: 0, r: Math.max(g.boundingBox.max.x, g.boundingBox.max.z, .1) }; models.push(M); (byType[type] ||= {})[key] = M; return M; };
@@ -206,7 +209,7 @@ export async function add(ctx) {
   let I = null; const strike = (o, dx, dz) => {
     const sp = Math.hypot(I.vx, I.vz); if (o.state >= 3) return; if (o.M.mass === 0) { if ((I.mass || 80)*sp > 1600 && sp > 3) { o.home ||= [o.x, o.z]; o.state = 3; o.t = 0; o.lying = true; down.push(o); flush(o.M); shadowT ||= .5; chips.burst(o.x, o.z, .5, I.vx*.4, I.vz*.4, 16, 2, null); } return; } const p = (I.mass || 80)*sp; if (o.state !== 2 && p < o.hold) return;
     const share = 1.25*(I.mass || 80)/((I.mass || 80)+o.M.mass), d = Math.hypot(dx, dz) || 1, side = .18*sp, a = share*(.75+hash(o.x, sp)*.35); knock(o, I.vx*a+dx/d*side, I.vz*a+dz/d*side, p); };
-  ctx.bus.on('impact', e => { if (e.veh || e.by === 'explosion') return; I = e; around(e.x, e.z, e.r || 1, strike); });      // vehicles settle their own, in traffic()
+  ctx.bus.on('impact', e => { if (e.veh || e.deep || e.by === 'explosion') return; I = e; around(e.x, e.z, e.r || 1, strike); });      // vehicles settle their own, in traffic()
   // ---- shared with the other layers
   const out = []; let oo = null; const collect = o => { if (o.state === 0 && (o.posts || o.M.mass >= 60)) oo.push(o); };
   const seats = []; let so = null; const seat = o => { if (o.state === 0 && (o.type === 'chair' || o.type === 'bench')) so.push(o); };
@@ -235,6 +238,7 @@ export async function add(ctx) {
   return (dt, now) => {
     const P = ctx.player, walk = ctx.mode === 'walk', x = walk ? P.x : ctx.focus.x, z = walk ? P.z : ctx.focus.z, high = !walk && ctx.camera.position.y > 260;
     leafM.userData.time.value = now % 3600;
+    { const b = flags.blow.value = .25 + .75 * Math.min(1, Math.max(0, (windUniform.value - .75) / 3.6)); flags.phase.value = (flags.phase.value + dt * (3 + 9 * b)) % 157.0796; }      // 25 turns of the flapping, 3 of the gust
     if ((tick += dt) > .25) { tick = 0; if (!high) want(x, z); }
     if (jobs.length) { const t0 = performance.now(); let n = jobs.length; while (n-- > 0 && performance.now()-t0 < 1.2) { const j = jobs.shift(), r = j.next(); if (!r.done) r.value ? jobs.push(j) : (jobs.unshift(j), n++); } }
     if (high) { if (fx !== 1e9) { fx = 1e9; for (const M of models) M.mesh.visible = false; } } else if (dirty && !jobs.length || Math.hypot(x-fx, z-fz) > 9) { dirty = false; fx = x; fz = z; refill(x, z); }

@@ -1,7 +1,6 @@
 // Buses and trams: timetable for the whole city, real simulation and drawing only near the viewer, rides for the player.
 import { tumble } from '../lib/rollover.js';
 import { damageVehicle } from '../lib/vehicle-damage.js';
-import { isProtected } from '../lib/protected.js';
 import * as THREE from 'three';
 import { saloonLining } from '../lib/fp-lining.js';
 import { BRAKE, Net, crowd, runs } from '../lib/transit-net.js';
@@ -97,7 +96,7 @@ export async function add(ctx) {
     const inside = (x, z, grow) => Math.abs((x - o.x) * dx + (z - o.z) * dz) < h + grow && Math.abs((x - o.x) * -dz + (z - o.z) * dx) < w + grow;
     hitPosts.length = 0; for (const p of geo.posts.near(o.x, o.z, h + 2)) hitPosts.push(p);
     for (const p of hitPosts) {
-      if (p.off || !(p.r > 0) || p.owner || !inside(p.x, p.z, p.r + .15) || isProtected(p.x, p.z, 1.5)) continue;
+      if (p.off || !(p.r > 0) || p.owner || !inside(p.x, p.z, p.r + .15)) continue;
       const ux = o.vx / speed, uz = o.vz / speed;
       if (p.tree || p.col) { if (ctx.breakables?.hit(p, null, Math.max(8, speed), -ux, -uz, p.x, p.z, mass)) { hurt(p.x, p.z, speed); o.vx *= .82; o.vz *= .82; } continue; }
       const need = p.pole ? p.need : p.lamp !== undefined ? 4200 : p.stopHit?.need || p.wireHit?.need || p.signHit?.need || p.snap?.need || 0; if (!need || mass * speed < need) continue;
@@ -128,7 +127,7 @@ export async function add(ctx) {
       let x = q.a[0] + ex * t, z = q.a[1] + ez * t;
       if (Math.abs((x - o.x) * dx + (z - o.z) * dz) > h || Math.abs((x - o.x) * -dz + (z - o.z) * dx) > w) continue;
       let nx = -ez / Math.sqrt(L2), nz = ex / Math.sqrt(L2); if (nx * ux + nz * uz > 0) { nx = -nx; nz = -nz; }
-      if (-(nx * ux + nz * uz) < .15 || isProtected(x, z, 2) || struck.some(p => Math.hypot(p.x - x, p.z - z) < 3)) continue;
+      if (-(nx * ux + nz * uz) < .15 || struck.some(p => Math.hypot(p.x - x, p.z - z) < 3)) continue;
       struck.push({ q, x, z, nx, nz });
     }
     if (!struck.length) return false; o.walled = clock;
@@ -162,7 +161,8 @@ export async function add(ctx) {
     });
     v.v = fastest;
   }
-  ctx.bus?.on('impact', e => {
+  ctx.bus?.on('impact', e => { if (e.deep) return;      // (below the street: not up here)
+     
     const s = Math.hypot(e.vx || 0, e.vz || 0); if (s < 5 || e.by === 'explosion' || e.by === 'wagon') return;
     for (const v of list) if (v.sec.some((q, i) => { const t = v.r.type.sec[i], dx = e.x - q.x, dz = e.z - q.z; return Math.abs(dx * q.dx + dz * q.dz) < (t.b - t.a) / 2 + 1.2 && Math.abs(-dx * q.dz + dz * q.dx) < v.r.type.w / 2 + 1.2; })) { if (!derail(v, e.x, e.z, e.vx / s, e.vz / s, s * (e.mass || 1300) / 6000)) alarm(v, e.x, e.z); }
   });

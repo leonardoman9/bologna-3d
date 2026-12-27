@@ -35,7 +35,7 @@ export async function add(ctx) {
   }
   const run = ms => { const t = performance.now(); while (jobs.length && performance.now() - t < ms) if (jobs[0].next().done) jobs.shift(); ctx.busy = jobs.length > 0; };
   function plan() {
-    const p = ctx.focus, h = camera.position.y, r = ctx.mode === 'walk' ? (ctx.viewHigh ? 520 : 330) : h > 900 ? -1 : 450;
+    const p = ctx.focus, h = camera.position.y, r = ctx.mode === 'walk' ? (ctx.zone?.reach ?? (ctx.viewHigh ? 520 : 330)) : h > 900 ? -1 : 450;
     for (const [k, e] of near) if (dist(k, p) > Math.max(r, 330) + 420) { near.delete(k); if (e.ready) { e.off?.(); e.off = null; drop(e.g); const F = far.get(k); if (F) F.visible = true; ctx.shadowsDirty = true; } }
     if (r < 0) return; const want = [];
     for (let i = Math.floor((p.x-r)/SUB); i <= Math.floor((p.x+r)/SUB); i++) for (let j = Math.floor((p.z-r)/SUB); j <= Math.floor((p.z+r)/SUB); j++) { const k = i+','+j; if (dist(k, p) <= r && !near.has(k)) want.push(k); }
@@ -45,6 +45,6 @@ export async function add(ctx) {
   ctx.nearTiles = near; ctx.farTiles = far;
   // First view: build the tiles around the start before the curtain opens
   await tiles.ensure(ctx.focus.x, ctx.focus.z, 330); plan(); while (jobs.length) { run(40); await new Promise(r => setTimeout(r, 0)); }
-  ctx.json('far').then(d => jobs.push(buildFar(d))).catch(e => console.warn('far view', e.message));
+  if (ctx.zone) ctx.farReady = true; else ctx.json('far').then(d => jobs.push(buildFar(d))).catch(e => console.warn('far view', e.message));
   let t = 0; return dt => { if ((t += dt) > .25) { t = 0; plan(); } run(ctx.farReady ? 5 : 8); };
 }

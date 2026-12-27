@@ -37,6 +37,7 @@ export async function add(ctx) {
   return dt => {
     tick += dt; if (tick < .2) return; tick = 0;
     const f = ctx.focus, x = f.x, z = f.z;
+    if (ctx.keepStreetName?.(x, z)) return;
     if (Math.hypot(x - lastX, z - lastZ) < 1.2 && last) return;
     lastX = x; lastZ = z;
     const hit = locate(x, z); found = hit || { name: '', kind: '', d: 99 };

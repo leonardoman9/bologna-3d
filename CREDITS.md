@@ -53,6 +53,14 @@ Twenty-one two-wheelers (scooters, mopeds, motorcycles, bicycles, cargo bikes, k
 
 Five vans and three trucks by [Vinish.Dev](https://vinish.dev/free-3d-models/vans), CC BY 4.0. Files and changes listed in models/CREDITS.txt.
 
+## Trains
+
+The driver's cab interior (`lib/train-cab.js`) was made for this game: no third-party model or image.
+
+"Simple Italian Train 3D model" (ALn 663) by [pasticcia](https://sketchfab.com/pasticciona), [Sketchfab](https://sketchfab.com/3d-models/simple-italian-train-3d-model-2ce6f009744b4807a25ef5f7b4e36b8b), CC BY 4.0, textures reduced.
+
+High-Speed Train, Passenger Coach, Commuter Train and Electric Locomotive by [Vinish.Dev](https://vinish.dev/free-3d-models/trains), CC BY 4.0. Files and changes listed in models/CREDITS.txt.
+
 ## meshoptimizer (vendor/meshopt_simplifier.js)
 
 [meshoptimizer](https://github.com/zeux/meshoptimizer) 0.22.0, MIT (vendor/meshoptimizer-LICENSE): simplifies the car models seen from afar.
@@ -120,3 +128,18 @@ Texture fotografiche di [ambientCG](https://ambientcg.com) (Lennart Demes), lice
 
 - Magnum: “GameReady: Colt Python Revolver” by [HYQQM](https://sketchfab.com/3d-models/gameready-colt-python-revolver-3def6e3980e64dfa832f298004ce1b94), CC BY 4.0; adapted by [SuperactiveGames](https://superactivegames.com/legal/lisanslar), materials replaced at runtime.
 
+
+## Treni e stazione (sounds/train-*.mp3)
+
+Registrazioni da freesound.org; modifiche: tagliate, in mono, livellate, con dissolvenze.
+
+- `train-horn.mp3`: «Train Horn 70 (Clean).mp3» di FunWithSound, CC0 1.0, https://freesound.org/s/591874/ (un fischio, allungato unendone dei pezzi)
+- `train-doors.mp3`: «Opening and closing the train door.flac» di jrosin, CC0 1.0, https://freesound.org/s/209969/
+- `train-brake.mp3`: «Braking Train.WAV» di jonsept, CC0 1.0, https://freesound.org/s/449912/
+- `train-roll.mp3`: «Fast Freight Train Clickety-Clack over Track Joint» di WeenyBeany, CC BY 4.0, https://freesound.org/s/769890/
+- `train-motor.mp3`: «Skytrain Acceleration FS.wav» di Sailor55, CC BY 4.0, https://freesound.org/s/87317/
+- `train-chime.mp3`: «Elevator Ding» di collierhs_colinlib, CC0 1.0, https://freesound.org/s/588718/
+- `train-escalator.mp3`: «Escalator sounds_running escalator 2.wav» di sleppane, CC0 1.0, https://freesound.org/s/499519/
+- `train-under.mp3`: «Underground Train Station Ambience» di florianreichelt, CC0 1.0, https://freesound.org/s/451720/
+- `train-hall.mp3`: «Porta Nuova Railway Station Atrium - Turin» di lucavitt, CC BY 3.0, https://freesound.org/s/403322/
+- `train-bump.mp3`: «A freight train violently shunting cars» di serøutōnin--deprivəd, CC0 1.0, https://freesound.org/s/723528/

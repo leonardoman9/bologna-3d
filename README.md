@@ -155,6 +155,7 @@ node --max-old-space-size=6000 tools/build-city.mjs <osm> data
 node --max-old-space-size=8000 tools/build-props.mjs <osm> data
 node --max-old-space-size=6000 tools/build-transit.mjs <osm> data
 node --max-old-space-size=6000 tools/build-roadgraph.mjs <osm> data
+node tools/build-rail.mjs <overpass-rail.json> data/rail.json   # binari attorno a Bologna Centrale (query in testa al file)
 node --max-old-space-size=4000 tools/build-crowd.mjs <osm> data
 node tools/build-daily-places.mjs <osm>/r6.json data
 node tools/build-terrain.mjs <dem> data

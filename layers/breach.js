@@ -16,7 +16,6 @@ import { nearRoom } from '../lib/openings.js';
 import { damageVehicle } from '../lib/vehicle-damage.js';
 import { WALLS as PAINTED } from './graffiti.js';
 import { local as station } from '../lib/station-plan.js';
-import { isProtected } from '../lib/protected.js';
 
 const MAX = 24, SERIOUS = 4000;      // momentum (kg m/s): a car at 11 km/h
 // Places that stay intact although their walls are ordinary map buildings: centre x, z and radius
@@ -35,12 +34,11 @@ export async function add(ctx) {
   // `through`: a tunnel is coming out of this wall, which may be the one shared with the house next door
   function covers(w, blast = false, through = false) {
     const b = w?.building; if (!b || w.kind === 2 && !through || w.off) return false;
-    // a rocket takes churches, towers and palaces too; only the places of remembrance (lib/protected.js) and the hand-made
-    // fronts (lib/shatter.js bites those) are left to others
+    // a rocket takes churches, towers and palaces too; only the hand-made fronts (lib/shatter.js
+    // bites those) are left to others
     if (!blast && ((b.k !== 'house' && b.k !== 'plain') || b.st > 3 || b.por || b.pal || b.mer || b.sl || b.lm || b.gf?.look || landmarks.has(b))) return false;
     if (b.h < 2.6) return false;
     const x = (w.a[0] + w.b[0]) / 2, z = (w.a[1] + w.b[1]) / 2;
-    if (isProtected(x, z, 4) || isProtected(w.a[0], w.a[1], 2) || isProtected(w.b[0], w.b[1], 2)) return false;
     for (const [cx, cz, r] of KEEP) if (Math.hypot(x - cx, z - cz) < r) return false;
     const [u, d] = station(x, z); return !(u > -60 && u < 98 && d > -24 && d < 24);
   }
@@ -146,7 +144,7 @@ export async function add(ctx) {
     for (let d = .2; d <= 2; d += .2) {
       const x = r.px(c, from + d), z = r.pz(c, from + d);
       for (const b of geo.solid.near(x, z)) {
-        if (houses(r).includes(b) || !b.p || (b.k !== 'house' && b.k !== 'plain') || b.pal || b.mer || b.sl || b.lm || b.gf?.look || landmarks.has(b) || b.h < 2.6 || isProtected(x, z, 2) || !within(b, x, z)) continue;
+        if (houses(r).includes(b) || !b.p || (b.k !== 'house' && b.k !== 'plain') || b.pal || b.mer || b.sl || b.lm || b.gf?.look || landmarks.has(b) || b.h < 2.6 || !within(b, x, z)) continue;
         (r.also ||= []).push(b); return true;
       }
     }
