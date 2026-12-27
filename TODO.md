@@ -341,6 +341,12 @@ Argomenti: Da fare per prima · Gameplay · Meccaniche (fisica, distruzione, com
 - [ ] **Debug** a `/play/debug` (missioni completate e rimettibili, variabili di prova), non collegato dal menu.
 - Indirizzi: GitHub Pages pubblica `main` dalla radice; bastano `play/index.html` e `play/debug/index.html`. Salvataggi separati per modalità. Chi conosce l’indirizzo del debug può aprirlo (il sito è statico e il codice pubblico).
 
+## Licenza e donazioni (richiesta del 27/12, **ultima cosa della release**)
+
+- [ ] Gioco «donationware»: gratuito, con un invito a donare. Aggiungere `LICENSE` e il collegamento per le donazioni.
+  - Proposta, da confermare: codice **AGPL-3.0**; storia, testi e personaggi **tutti i diritti riservati**; modelli, suoni e librerie di altri con le loro licenze.
+  - Prima di chiedere soldi: ripensare il nome «Grand Theft Bolo» (richiama un marchio altrui).
+
 ## Menu delle missioni (richiesta del 27/12)
 
 - Flusso deciso (tipo Cyberpunk 2077): si accettano e restano in attesa nel diario e nel mondo; si avviano solo andandoci di persona; dal diario si sceglie quale seguire, e di quella si vedono il percorso su minimappa e mappa e l’obiettivo a schermo.
