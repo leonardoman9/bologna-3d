@@ -283,9 +283,11 @@ Argomenti: Da fare per prima · Gameplay · Meccaniche (fisica, distruzione, com
 
 Scaletta degli agenti: `piani/missioni-pizza-mafia.md`. Polizia e coltello hanno la loro voce.
 
-- [ ] Motore delle missioni: incarico, obiettivi, segnalino sulla mappa, dialoghi con scelte, scatole da trasportare, paga e trattenute.
-- [ ] Salvataggio dei progressi (soldi, missioni, scelte, armi avute).
-- [ ] App Messaggi nel telefono.
+- [~] Motore delle missioni: incarico, obiettivi, segnalino sulla mappa, dialoghi con scelte, scatole da trasportare, paga e trattenute. In `develop` con la PR; nessuna missione vera ancora. Formato in `CONTRACT.md`, «Missions»; prova `node test/missioni.mjs`. File: `layers/missions.js`, `lib/{missions,mission-save,mission-dialog,mission-ui,mission-world,messages,phone-messages}.js`, `lib/story/index.js`, `layers/{phone,minimap,maplabels,controls}.js`, `main.js`. I soldi restano infiniti come oggi: paghe e trattenute finiscono in un registro nel salvataggio (e nel portafoglio quando tornerà finito).
+- [~] Salvataggio dei progressi (soldi, missioni, scelte, armi avute), con azzeramento dal menu.
+- [~] Esporta e importa il salvataggio come file, dal menu (approvato il 27/12).
+- [~] App Messaggi nel telefono: conversazioni, avvisi, risposte, proposte nei due sensi di attività ripetibili.
+- [ ] Un accompagnatore che cammina o viaggia col giocatore (servirà a questline future; il motore non lo copre).
 - [ ] Marco e Silvia con un aspetto loro; l’ufficio di Marco.
 - [ ] Luoghi: porte dei clienti, il fornitore, le case popolari, il locale della catena (dentro e fuori, forno sabotabile, furgoni).
 - [ ] Mazza da baseball (skill `crea-arma`).
