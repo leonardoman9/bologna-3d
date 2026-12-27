@@ -119,6 +119,7 @@ feature: `test/missione-demo.js`; checks: `node test/missioni.mjs`.
 ```js
 export default {
   id: 'consegna', title: 'Titolo',                  // the id is kept in the save: never rename it
+  questline: 'pizza-mafia',                        // optional journal group id (QUESTLINES in lib/story/index.js)
   requires: ['altra'],                              // missions already completed
   when: { hours: [10, 14] },                        // any further condition
   repeat: false,                                    // true: can be done again; runs are counted in the save
@@ -192,6 +193,11 @@ objective with no place starts as soon as nothing else runs). One mission is **f
 accepting follows it if nothing else is): it has the HUD objective, the marker and the route on map and minimap
 (`ctx.nav.follow`). Accepted ones keep a marker; offers not yet accepted a small one on the maps only. All of them are in
 the points of interest under «Missioni».
+
+The journal groups known missions and their notes by `questline`: give each line a stable id in the mission definitions
+and its displayed name in `QUESTLINES` in `lib/story/index.js`. Definitions without a questline are shown in «Altre missioni».
+The current or followed mission's group is selected on opening. Found notes remain readable in their respective group
+even if their mission cannot yet be listed as available.
 
 **Words**: the story keeps no text in code. Each mission has a Markdown file in `lib/story/testi/`, lines `- key = text`
 (everything else is notes), read by `lib/story-text.js`; a missing or empty one shows `[DA SCRIVERE: key]`. Dialogue is
