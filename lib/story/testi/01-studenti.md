@@ -1,6 +1,6 @@
 # PIZZA MAFIA · missione 1 · i testi
 
-> **Come si scrive:** ogni testo è una riga `- chiave = testo`. Scrivi dopo il segno `=`, tutto sulla stessa riga. La chiave non va toccata. Poi salva e ricarica la pagina del gioco: si vede subito.
+> **Come si scrive:** ogni testo è una riga `- chiave = testo`. Scrivi dopo il segno `=`, tutto sulla stessa riga. La chiave non va toccata. Poi salva: sul server locale il gioco rilegge il file da solo in un secondo, senza ricaricare la pagina (su un altro server ricarica la pagina del gioco).
 >
 > Tutto il resto (titoli e riquadri come questo) sono note: il gioco non le legge.
 >

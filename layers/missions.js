@@ -457,8 +457,38 @@ export async function add(ctx) {
   }
 
   if (MODE.panel) debugPanel(ctx, { engine, save, section, refresh: () => { world.empty(); refresh(); } });
+  // The author's Markdown is read again on the local server while it is being edited: the mission definitions, contacts and
+  // notes already in the engine take the new words, without reloading the page or losing where one is.
+  async function reloadStory() {
+    const fresh = await STORY.refreshStory();
+    for (const [id, c] of Object.entries(fresh.contacts)) messages.addContact(id, c);
+    for (const def of fresh.missions) {
+      if (engine.defs.has(def.id)) engine.replace(def); else register(def);
+      listen(def);
+    }
+    for (const n of fresh.notes) {
+      const old = notes.defs.get(n.id); if (old) Object.assign(old, n); else notes.register(n);
+    }
+    dirty = true; refresh();
+    if (!journal.hidden) menuDraw();
+    ctx.phone?.refresh?.();
+    return true;
+  }
+  if (['127.0.0.1', 'localhost'].includes(location.hostname)) {
+    let seen = null;
+    const watch = async () => {
+      try {
+        const r = await fetch('/__texts', { cache: 'no-store' }); if (!r.ok) return;      // another kind of server: no live texts
+        const { stamp } = await r.json();
+        if (seen !== null && stamp !== seen) { try { await reloadStory(); } catch (e) { console.warn('testi non aggiornati:', e?.message || e); } }
+        seen = stamp;
+      } catch { return; }
+      setTimeout(watch, 800);
+    };
+    watch();
+  }
   ctx.missions = {
-    engine, markers, register, notes, reader,
+    engine, markers, register, notes, reader, reloadStory,
     addNote(n) { const registered = notes.register(n); if (registered) dirty = true; return registered; },
     addMessage: m => engine.addMessage(m),
     addContact: (id, c) => messages.addContact(id, c),

@@ -57,6 +57,11 @@ let failed = 0; const check = (name, ok, note = '') => { if (!ok) failed++; cons
   const s = createSave(storage).data;
   check('salvataggio con campi sbagliati: si tengono solo quelli buoni', s.money === 0 && !Object.keys(s.missions).length && s.active === null && s.weapons.join() === 'x' && s.threads.q.length === 1);
   check('missioni scritte male: rifiutate con il motivo', problems({ id: 'z', title: 'z', steps: [{ id: 'a', type: 'goto' }, { id: 'a', type: 'volo' }] }).length === 3 && !problems(demo([0, 0])).length && !problems(prova2()).length);
+  { const e = createEngine({ save: createSave(storage), host: { time: () => 11, money: () => 0 } });
+    const a = { id: 'r', title: 'Prima', steps: [{ id: 's', type: 'goto', at: [0, 0], text: 'vecchio' }] };
+    e.register(a); e.start('r'); const same = e.defs.get('r');
+    e.replace({ id: 'r', title: 'Dopo', steps: [{ id: 's', type: 'goto', at: [0, 0], text: 'nuovo' }] });
+    check('testi: rileggendo i testi la missione in corso prende le parole nuove senza perdere l’obiettivo', e.defs.get('r') === same && same.title === 'Dopo' && e.step.id === 's' && e.step.text === 'nuovo'); }
   box.clear();
   const engine = createEngine({ save: createSave(storage), host: { time: () => 11, money: () => 0 } });
   engine.register(demo([0, 0])); engine.start('prova');
