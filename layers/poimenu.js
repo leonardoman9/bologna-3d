@@ -86,10 +86,10 @@ const makeCats = (ctx, stops = makeStops(ctx)) => [
 const LIST_MAX = 40, plain = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''), esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 export async function add(ctx) {
   const css = document.createElement('style'); css.textContent = `
-#poi-menu { position: fixed; left: 14px; top: calc(104px + env(safe-area-inset-top)); z-index: 2; width: min(264px, calc(100vw - 28px)); font-size: 14px; transition: opacity .25s; }
+#poi-menu { position: fixed; left: 14px; top: calc(104px + env(safe-area-inset-top)); z-index: 2; width: min(264px, calc(calc(100vw / var(--ui, 1)) - 28px)); font-size: 14px; transition: opacity .25s; }
 #poi-toggle { display: flex; align-items: center; gap: 8px; width: 100%; justify-content: space-between; background: var(--paper); color: var(--ink); box-shadow: 0 2px 14px #2b1d1640; min-height: 40px; font-weight: 600; }
 #poi-toggle:hover { background: #ead9c1; } #poi-toggle .caret { transition: transform .2s; } #poi-toggle[aria-expanded=true] .caret { transform: rotate(180deg); }
-#poi-panel { margin-top: 6px; background: var(--paper); color: var(--ink); border-radius: 9px; box-shadow: 0 2px 14px #2b1d1640; padding: 6px; max-height: min(52vh, 440px); overflow-y: auto; }
+#poi-panel { margin-top: 6px; background: var(--paper); color: var(--ink); border-radius: 9px; box-shadow: 0 2px 14px #2b1d1640; padding: 6px; max-height: min(calc(52vh / var(--ui, 1)), 440px); overflow-y: auto; }
 #poi-panel[hidden] { display: none; }
 .poi-row { display: flex; align-items: center; gap: 2px; }
 .poi-check { display: flex; align-items: center; gap: 8px; flex: 1 1 auto; padding: 6px 6px; min-height: 38px; border-radius: 6px; cursor: pointer; user-select: none; }
@@ -103,8 +103,8 @@ export async function add(ctx) {
 .poi-list button em { font-style: normal; display: block; font-size: 11px; color: #8a6f5c; }
 .poi-list button { text-align: left; padding: 5px 8px; min-height: 32px; font-size: 13px; white-space: normal; display: flex; justify-content: space-between; gap: 8px; align-items: baseline; border-radius: 5px; }
 .poi-list button:hover { background: #ead9c1; } .poi-list button small { color: #8a6f5c; font-size: 11px; white-space: nowrap; } .poi-list .empty { font-size: 12px; color: #8a6f5c; padding: 4px 8px; }
-@media (max-width: 640px) { #poi-menu { left: 8px; top: calc(104px + env(safe-area-inset-top)); width: min(238px, calc(100vw - 16px)); } #poi-panel { max-height: 40vh; } }
-@media (max-height: 560px) and (min-width: 641px) { #poi-menu { top: calc(96px + env(safe-area-inset-top)); } #poi-panel { max-height: 34vh; } }`;
+@media (max-width: 640px) { #poi-menu { left: 8px; top: calc(104px + env(safe-area-inset-top)); width: min(238px, calc(calc(100vw / var(--ui, 1)) - 16px)); } #poi-panel { max-height: calc(40vh / var(--ui, 1)); } }
+@media (max-height: 560px) and (min-width: 641px) { #poi-menu { top: calc(96px + env(safe-area-inset-top)); } #poi-panel { max-height: calc(34vh / var(--ui, 1)); } }`;
   document.head.append(css);
   const CATS = makeCats(ctx);
   ctx.poi = { cats: CATS, active: new Set(CATS.map(c => c.id)) };      // everything is on the map until one unticks it

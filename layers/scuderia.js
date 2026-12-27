@@ -88,7 +88,7 @@ const plateTexture = (lines, { bg, fg, w = 512, h = 384, round = false, border }
 export async function add(ctx) {
   const { scene, geo } = ctx;
   const css = document.createElement('style'); css.textContent = `
-#bar-panel { position: fixed; left: 50%; top: 50%; transform: translate(-50%,-50%); z-index: 7; background: #f6ecdd; color: #2b1d16; border-radius: 12px; box-shadow: 0 8px 40px #2b1d1670; width: min(390px, calc(100vw - 28px)); max-height: 82vh; overflow: auto; padding: 16px 18px 14px; }
+#bar-panel { position: fixed; left: 50%; top: 50%; transform: translate(-50%,-50%); z-index: 7; background: #f6ecdd; color: #2b1d16; border-radius: 12px; box-shadow: 0 8px 40px #2b1d1670; width: min(390px, calc(calc(100vw / var(--ui, 1)) - 28px)); max-height: calc(82vh / var(--ui, 1)); overflow: auto; padding: 16px 18px 14px; }
 #bar-panel[hidden] { display: none; } #bar-panel h2 { margin: 0 0 2px; font-size: 21px; color: #8a2a1e; } #bar-panel .bsub { margin: 0 0 10px; font-size: 12.5px; color: #6b5748; }
 #bar-panel .brow { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 7px 0; border-top: 1px solid #e2d3bd; font-size: 14px; } #bar-panel .brow small { color: #8a6f5c; margin-left: 6px; }
 #bar-panel .bbtn, #bar-close { border: 0; border-radius: 6px; padding: 6px 11px; background: #8a2a1e; color: #fff8ee; cursor: pointer; font: inherit; font-size: 13px; } #bar-panel .bbtn:hover, #bar-close:hover { background: #6d2017; }

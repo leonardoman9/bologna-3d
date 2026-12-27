@@ -19,7 +19,7 @@ const POSE = { erba: 'erba', hash: 'hashish' };
 export async function add(ctx) {
   const { scene, geo } = ctx, tracks = await getTracks(ctx);
   const css = document.createElement('style'); css.textContent = `
-#dealer-panel { position: fixed; left: 50%; top: 50%; transform: translate(-50%,-50%); z-index: 7; background: #17211b; color: #f1e8d2; border-radius: 12px; box-shadow: 0 8px 40px #000a; width: min(400px, calc(100vw - 28px)); max-height: 84vh; overflow: auto; padding: 16px 18px 14px; }
+#dealer-panel { position: fixed; left: 50%; top: 50%; transform: translate(-50%,-50%); z-index: 7; background: #17211b; color: #f1e8d2; border-radius: 12px; box-shadow: 0 8px 40px #000a; width: min(400px, calc(calc(100vw / var(--ui, 1)) - 28px)); max-height: calc(84vh / var(--ui, 1)); overflow: auto; padding: 16px 18px 14px; }
 #dealer-panel[hidden] { display: none; } #dealer-panel h2 { margin: 0 0 2px; font-size: 20px; color: #e8c377; } #dealer-panel .dsub { margin: 0 0 8px; font-size: 12.5px; color: #a9b8a9; }
 #dealer-panel .dsec { margin: 12px 0 2px; font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #8fae95; }
 #dealer-panel .drow { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 7px 0; border-top: 1px solid #2e3f34; font-size: 14px; } #dealer-panel .drow small { color: #a9b8a9; margin-left: 6px; }

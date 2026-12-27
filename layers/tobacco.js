@@ -35,7 +35,7 @@ export async function add(ctx) {
 
   // ---- DOM: inventory and shop panels, plus a button in the tools bar
   const css = document.createElement('style'); css.textContent = `
-#tobacco-panel, #shop-panel { position: fixed; left: 50%; top: 50%; transform: translate(-50%,-50%); z-index: 6; background: #f6ecdd; color: #2b1d16; border-radius: 12px; box-shadow: 0 8px 40px #2b1d1670; width: min(390px, calc(100vw - 28px)); max-height: 82vh; overflow: auto; padding: 16px 18px 14px; }
+#tobacco-panel, #shop-panel { position: fixed; left: 50%; top: 50%; transform: translate(-50%,-50%); z-index: 6; background: #f6ecdd; color: #2b1d16; border-radius: 12px; box-shadow: 0 8px 40px #2b1d1670; width: min(390px, calc(calc(100vw / var(--ui, 1)) - 28px)); max-height: calc(82vh / var(--ui, 1)); overflow: auto; padding: 16px 18px 14px; }
 #tobacco-panel[hidden], #shop-panel[hidden] { display: none; }
 #tobacco-panel h2, #shop-panel h2 { margin: 0 0 4px; font-size: 20px; color: #a8432a; } .tc-sub { margin: 0 0 10px; font-size: 13px; color: #6b5748; }
 .tc-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 7px 0; border-top: 1px solid #e2d3bd; font-size: 14px; } .tc-row b { font-weight: 700; }

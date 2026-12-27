@@ -39,7 +39,7 @@ export async function add(ctx) {
       const st = ctx.tobacco?.state; if (!st || !Number.isFinite(st.money)) return 0;
       const was = st.money; st.money = Math.max(0, Math.round((was + amount) * 100) / 100); ctx.tobacco.save?.(); ctx.tobacco.refreshHud?.(); return st.money - was;
     },
-    notify, setTime: h => ctx.setTime?.(h), completed: (def, earned) => paid(earned), held: () => ui.talking || reader.isOpen || ctx.mode === 'fly',      // no clock runs while one talks, reads or looks at the map
+    notify, setTime: h => ctx.setTime?.(h), completed: (def, earned) => paid(earned), objective: () => paid.objective(), held: () => ui.talking || reader.isOpen || ctx.mode === 'fly',      // no clock runs while one talks, reads or looks at the map
     emit: (name, data) => ctx.bus?.emit(name, data),
     message(c, text) { ctx.audio?.play?.('door', .12); notify({ app: 'Messaggi', icon: '💬', image: c.face, color: 'linear-gradient(160deg, #5ad06a, #1f9e47)', title: c.name, text, onClick: () => ctx.phone?.openMessages?.(c.id) }); },
     changed() { dirty = true; ctx.phone?.refresh?.(); },
