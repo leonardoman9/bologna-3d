@@ -283,6 +283,13 @@ Argomenti: Da fare per prima · Gameplay · Meccaniche (fisica, distruzione, com
 
 ## Audio e radio
 
+### Radio e conflitti audio (richiesta del 27/12)
+
+- [ ] Si sentono poche auto con la radio accesa: aumentarle.
+- [ ] La radio del telefono accesa **non** deve zittire le radio altrui (auto degli altri, locali): non è mai stato chiesto.
+- [ ] Entrando in un’auto con la radio accesa, la radio del telefono si spegne.
+- [ ] Gestire bene tutti i conflitti tra radio del telefono, autoradio, radio altrui, musica dei locali e dei musicisti, video e app del telefono: prima una tabella di chi suona, chi si abbassa e chi si spegne in ogni caso, da approvare, poi il codice con le prove.
+
 ### Annunci dei treni in stazione (richiesta del 27/12)
 
 - [ ] «Il treno regionale X per Y è in arrivo al binario Z»: annunci montati a pezzi con i dati veri dei treni (tipo, numero, orario, destinazione o provenienza, binario), din-don ed eco dell’altoparlante, solo voce (nessuna notifica a schermo). Voce sintetica libera (es. Piper «Paola», licenza da ricontrollare); le registrazioni RFI e Loquendo non si usano senza autorizzazione. Prima un annuncio di prova da far ascoltare.
