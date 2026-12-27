@@ -21,6 +21,8 @@
     "Nei dialoghi la camera va in primo piano sul volto di chi parla, che si gira verso di te, muove la bocca e gesticola; poi la visuale torna la tua",
     "I dialoghi sono molto più grandi e il testo scorre lettera per lettera: un tasto o un tocco completa la frase, il successivo va avanti",
     "Marco, Silvia e i clienti delle missioni ti seguono con lo sguardo quando passi loro accanto",
+    "Sullo scooter di Pizza Mafia della missione c’è scritto «mafia»",
+    "La prima volta che sali su uno scooter ti viene spiegato come si usa la radio",
     "L’ufficio di Marco è anche il magazzino della pizzeria: scaffali pieni, sacchi di farina, latte di pomodori, cartoni, casse di bibite e una cassaforte, tutto da urtare e rovesciare"
   ],
   "fixes": [
@@ -53,6 +55,9 @@
     "Anche bici, moto e scooter scappano dagli spari (in bici si pedala forte); bus e tram di linea saltano le fermate e accelerano, oppure restano fermi se gli spari sono davanti",
     "Il primo tocco di N accende la radio sulla stazione già scelta, non su quella dopo",
     "Chi aspetta le pizze resta al portone: non si fa male, non si spaventa e non scappa",
-    "Se lo scooter, la moto o la bici si ribaltano mentre ci sei sopra, adesso cadi anche tu"
+    "Se lo scooter, la moto o la bici si ribaltano mentre ci sei sopra, adesso cadi anche tu",
+    "Chi scende da un veicolo ora si vede scendere (portiera che si apre, si alza dal sedile o dalla sella, gradino dal bus) invece di comparire di colpo lì accanto",
+    "Mentre guardi la mappa il tempo di una missione a tempo si ferma",
+    "La prima missione ha il suo titolo giusto: «Il tuo primo lavoro»"
   ]
 }
