@@ -54,7 +54,7 @@ export async function add(ctx) {
         data = { ...data, lamps: keep }; }
       return data; }; }
   // platforms, the glazed entrance: nothing of the street belongs there
-  function onStation(u, d) { const E = P.ENTRANCE; return PLATFORMS.some(p => u > p.u0 - 3 && u < p.u1 + 3 && Math.abs(d - p.c) < p.w / 2 + 1.5) || (u > -240 && u < 205 && d > 18.5 && d < 30) || (u > FENCE && u < E.u1 && d > E.d0 && d < E.d1 + 2); }
+  function onStation(u, d) { const E = P.ENTRANCE; return PLATFORMS.some(p => u > p.u0 - 3 && u < p.u1 + 3 && d > P.edge0(p, u) - 1.5 && d < P.edge1(p, u) + 1.5) || (u > -240 && u < 205 && d > 18.5 && d < 30) || (u > FENCE && u < E.u1 && d > E.d0 && d < E.d1 + 2); }
 
   solids(geo, at);
   geo.addSurface?.((x, z) => { const [u, d] = local(x, z); return platformY(u, d); });
@@ -103,7 +103,7 @@ export async function add(ctx) {
     more(parent, S.loose);
     for (const m of S.meshes(key => key === 'b' ? basic({ map: texture, toneMapped: false }) : basic({}))) { if (under) { fixed(m); m.renderOrder = 814; m.layers.enable(UNDER); } parent.add(m); }
   };
-  boards(BOARDS.map(b => [b.u, 2.9, b.p.c, 'd', 2.4]), board, up, false);
+  boards(BOARDS.map(b => [b.u, 2.9, P.mid(b.p, b.u), 'd', 2.4]), board, up, false);
   boards([[-12, U + 1.9, 36, 'u', 1.6], [-97, U + 1.9, 36, 'u', 1.6]], board, zones.under, true);
   boards([[-80, H_ + 2.7, 128, 'u', 4.4], [-30, H_ + 2.7, 140, 'd', 4.4], [-115, H_ + 2.7, 135, 'd', 4.4]], boardAV, zones.hall, true);
   { const l = []; for (let u = P.AV.u0 + 44; u < P.AV.u1 - 10; u += 40) for (const c of [124, 138.5]) l.push([u, A + 2.9, c, 'd', 2.4, A + P.AV.h, (c > 131 ? 2 : 0) + (u > -80 ? 1 : 0)]); boards(l, boardPlat, zones.av, true); }
@@ -161,7 +161,7 @@ export async function add(ctx) {
   // ---- people waiting on the platforms: the city's own, put there when you come near
   const spots = [];
   for (const b of BENCHES) { if (R() < .75) spots.push({ u: b.u - .6, d: b.d, yaw: yawFace(0, 1), sit: true }); if (R() < .6) spots.push({ u: b.u + .6, d: b.d - .6, yaw: yawFace(0, -1), sit: true }); }
-  for (const p of PLATFORMS) for (let u = p.u0 + 14; u < p.u1 - 10; u += 8) if (R() < .45) { const s = R() < .5 ? 1 : -1, d = p.c + s * (p.w / 2 - 1.3 - R() * .4); if (!STAIRS.some(S => { const f = footprint(S); return S.surf && u > f[0] - 1.5 && u < f[1] + 1.5 && d > f[2] - 1 && d < f[3] + 1; })) spots.push({ u: u + R() * 4, d, yaw: yawFace((R() - .5) * .8, s) }); }
+  for (const p of PLATFORMS) for (let u = p.u0 + 14; u < p.u1 - 10; u += 8) if (R() < .45) { const s = R() < .5 ? 1 : -1, d = P.mid(p, u) + s * ((P.edge1(p, u) - P.edge0(p, u)) / 2 - 1.3 - R() * .4); if (!STAIRS.some(S => { const f = footprint(S); return S.surf && u > f[0] - 1.5 && u < f[1] + 1.5 && d > f[2] - 1 && d < f[3] + 1; })) spots.push({ u: u + R() * 4, d, yaw: yawFace((R() - .5) * .8, s) }); }
   for (const [u, d] of CC_WAITING) spots.push({ u, d, yaw: yawFace((R() - .5) * .6, u < -40 ? (d > 151 ? -1 : 1) : (d > 150 ? -1 : 1)) });
   let live = 0, tick = 0;
   const waiting = (dt, cx, cz, show) => {
