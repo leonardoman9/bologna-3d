@@ -33,7 +33,8 @@
     "Pagina d’ingresso con la scelta fra Modalità Storia e Gioco Libero (tutte le armi, invincibili, teletrasporto e crea veicolo, senza missioni), ciascuna con i propri salvataggi",
     "I suggerimenti automatici, a partire dalla radio sullo scooter, sono finestre con OK che fermano il gioco e il tempo della missione.",
     "Definita la regola per i giornali di gioco: seguiranno gli eventi, l’avanzamento e le scelte delle missioni, arricchendo la lore della città.",
-    "In modalità debug all’avvio arrivano conversazioni di prova con risposte pronte e messaggi da inviare tu con «Proponi» (anche verso un contatto che non ha ancora scritto), così l’app Messaggi non è vuota"
+    "In modalità debug all’avvio arrivano conversazioni di prova con risposte pronte e messaggi da inviare tu con «Proponi» (anche verso un contatto che non ha ancora scritto), così l’app Messaggi non è vuota",
+    "Impostazioni: «Modalità navigatore» con «Sicura» (segue sensi unici, divieti e viabilità) e «Fretta» (la strada più veloce da A a B, anche contromano e senza le altre regole)"
   ],
   "fixes": [
     "Piazza Scaravilli: dai portici dei vicini ora si passa davvero (via il muro invisibile), le colonne toccano terra, le volte poggiano su colonne o mensole e i muri di fondo si vedono",

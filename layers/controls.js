@@ -87,6 +87,7 @@ export async function add(ctx) {
       <div class="menu-field"><span title="Più veloce: disegna al 70% e ingrandisce tenendo i bordi nitidi">Nitida veloce</span><div id="menu-sharp" role="group" aria-label="Nitida veloce"><button data-r="-70" title="Più veloce: disegna al 70% e ingrandisce tenendo i bordi nitidi"></button></div></div>
       <div class="menu-field"><span title="Legenda, mappa, scritte, finestre: tutto ciò che sta sopra la città">Dimensione interfaccia</span><div id="menu-ui" role="group" aria-label="Dimensione interfaccia">${STEPS.map(v => `<button data-u="${v}">${v}%</button>`).join('')}</div></div>
       <div class="menu-field"><span>Densità di veicoli e persone</span><div id="menu-density" role="group" aria-label="Densità di veicoli e persone"><button data-d="0">Bassa</button><button data-d="1">Media</button><button data-d="2">Alta</button><button data-d="3">Elevata</button></div></div>
+      <div class="menu-field"><span title="Sicura: segue sensi unici, divieti e viabilità. Fretta: la strada più veloce da A a B, anche contromano e senza le altre regole.">Modalità navigatore</span><div id="menu-navmode" role="group" aria-label="Modalità navigatore"><button data-n="safe" title="Segue sensi unici, divieti e viabilità">Sicura</button><button data-n="fast" title="La strada più veloce, anche contromano e ignorando le altre regole">Fretta</button></div></div>
       <div class="menu-field"><span>Mappa</span><div id="menu-modes" role="group" aria-label="Mappa"><button data-m="fly">Apri la mappa (M)</button></div></div>
       <h3 id="menu-go">Vai a</h3>
       <div id="menu-places">${PLACES.map((p, i) => `<button data-p="${i}">${p.n}</button>`).join('')}</div>
@@ -552,6 +553,14 @@ export async function add(ctx) {
   }
   { let d = null; try { const v = localStorage.getItem('bologna-density'); if (v !== null && v !== '') d = +v; } catch {}
     if (d !== null && Number.isFinite(d)) setDensity(d, true); }
+  // Navigator mode: «sicura» (one-way streets, restrictions and traffic rules: what there always was) or «fretta»
+  // (the quickest way along the streets from A to B, both directions and ignoring the other rules)
+  ctx.navMode = 'safe';
+  { try { const v = localStorage.getItem('bologna-navmode'); if (v === 'fast' || v === 'safe') ctx.navMode = v; } catch {} }
+  function setNavMode(n) {
+    n = n === 'fast' ? 'fast' : 'safe'; if (ctx.navMode === n) return;
+    ctx.navMode = n; try { localStorage.setItem('bologna-navmode', n); } catch {} ctx.nav?.recalc?.();
+  }
   function syncMenu() {
     syncTime();
     const sound = $menu('#menu-sound'), a = document.getElementById('audio-toggle');
@@ -561,6 +570,7 @@ export async function add(ctx) {
     { const on = !!(ctx.fine && ctx.cinematic); menu.querySelectorAll('#menu-cinema [data-c]').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.c === '1') === on))); }
     labelRes();
     menu.querySelectorAll('#menu-density [data-d]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.d === ctx.density)));
+    menu.querySelectorAll('#menu-navmode [data-n]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.n === ctx.navMode)));
   }
   // The changelog (CHANGELOG.json, written at every push: tools/changelog.mjs); its first entry is the version being played
   let log = null;
@@ -627,6 +637,7 @@ export async function add(ctx) {
     else if (b.id === 'menu-sound') { document.getElementById('audio-toggle')?.click(); syncMenu(); }
     else if (b.dataset.q !== undefined) { setQuality(+b.dataset.q); syncMenu(); }
     else if (b.dataset.d !== undefined) { setDensity(+b.dataset.d); syncMenu(); }
+    else if (b.dataset.n !== undefined) { setNavMode(b.dataset.n); syncMenu(); }
     else if (b.dataset.m) { closeMenu(); toggleMap(); }
     else if (b.dataset.p !== undefined) { const i = +b.dataset.p; closeMenu(); ctx.goTo(i, 'walk'); if (i === 0) save(null); }
   });
