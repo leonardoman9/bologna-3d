@@ -56,7 +56,7 @@ export async function add(ctx) {
   }
   // Street names: chosen four times a second, those already there first. Distances from the centre do not change when the map turns,
   // so turning on the spot never makes a name appear or vanish.
-  const STYLE = 'street4', FS = STREET[4]; let names = [], routePath = null, scaleOf = 0, otherOf = null, routeOf = null;
+  const STYLE = 'street4', FS = STREET[4]; let names = [], routePath = null, scaleOf = 0, otherOf = null, routeOf = null, wayOf = null, wayPath = null;
   function choose(tiles, px, pz, k, R) {
     const taken = [], room = (l, m) => { const x = (l.x - px) * k, y = (l.z - pz) * k, d = Math.hypot(x, y); if ((Math.abs(x * l.dz - y * l.dx) < 15 * DPR - m && Math.abs(x * l.dx + y * l.dz) < l.r + 8 * DPR - m) || d + l.r > R - 3 * DPR + m || taken.some(q => Math.hypot(q.sx - x, q.sy - y) < (q.r + l.r) * .78 - m)) return false; l.sx = x; l.sy = y; taken.push(l); return true; };
     for (const l of names) l.on = l.on && room(l, 5 * DPR);
@@ -89,7 +89,11 @@ export async function add(ctx) {
     // World -> screen: slide the player to the centre, turn so that the gaze points up
     const world = () => g.setTransform(k * c, k * s, -k * s, k * c, R - k * (c * px - s * pz), R - k * (s * px + c * pz));
     world(); const half = bcv.width / 2 / base.k; g.drawImage(bcv, base.x - half, base.z - half, half * 2, half * 2);
-    const nav = ctx.nav, pts = nav?.route?.points; if (pts?.length) {
+    const nav = ctx.nav, way = nav?.goalRoute?.points; if (way?.length) {      // to what is followed
+      if (wayOf !== way) { wayOf = way; wayPath = new Path2D(); for (let i = 0; i < way.length; i++) i ? wayPath.lineTo(way[i][0], way[i][1]) : wayPath.moveTo(way[i][0], way[i][1]); }
+      g.lineJoin = g.lineCap = 'round'; g.setLineDash([]); g.strokeStyle = '#fff8ee'; g.lineWidth = 9 / k; g.stroke(wayPath); g.strokeStyle = '#e8590c'; g.lineWidth = 5.8 / k; g.stroke(wayPath);
+    }
+    const pts = nav?.route?.points; if (pts?.length) {
       const other = nav.transit;
       // the sideways shift is in screen pixels, so the paths are made again when the zoom has changed enough
       if (routeOf !== pts || otherOf !== other || other && Math.abs(k / scaleOf - 1) > .05) { routeOf = pts; otherOf = other; scaleOf = k;
@@ -115,14 +119,14 @@ export async function add(ctx) {
     }
     // the signs of the places, upright and apart from one another: stops give way to everything else
     if (ctx.poi?.active?.size) { const used = [], gap = 12 * DPR;
-      for (const cat of [...ctx.poi.cats].sort((a, b) => (a.level ?? -1) - (b.level ?? -1))) { if (cat.always || !ctx.poi.active.has(cat.id)) continue;
+      for (const cat of [...ctx.poi.cats].sort((a, b) => (a.level ?? -1) - (b.level ?? -1))) { if (cat.always || cat.own || !ctx.poi.active.has(cat.id)) continue;
         const spr = S.get(cat.icon || 'sign:' + cat.glyph, '', cat.color || '#a8432a'); if (!spr) continue; const f = DPR * (cat.icon && !cat.icon.startsWith('sign:') ? .55 : .5);
         for (const e of poisFor(cat)) for (const q of (cat.split && e.parts ? e.parts : [e])) { const x = (q.x - px) * k, y = (q.z - pz) * k, X = R + x * c - y * s, Y = R + x * s + y * c;
           if (Math.hypot(X - R, Y - R) > R - 8 * DPR || used.some(u => Math.abs(u[0] - X) < gap && Math.abs(u[1] - Y) < gap)) continue; used.push([X, Y]);
           g.globalAlpha = 1; g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(spr.c, X + spr.x * f, Y + spr.y * f, spr.w * f, spr.h * f); } } }
     // the missions: on the rim when farther than the circle shows
-    const marks = ctx.missions?.markers; if (marks) for (let i = 0; i < marks.length; i++) { const m = marks[i], x = (m.x - px) * k, y = (m.z - pz) * k; let X = x * c - y * s, Y = x * s + y * c; const d = Math.hypot(X, Y), edge = R - 9 * DPR; if (d > edge) { X *= edge / d; Y *= edge / d; }
-      g.setTransform(1, 0, 0, 1, R + X, R + Y); g.globalAlpha = 1; g.beginPath(); g.moveTo(0, -7 * DPR); g.lineTo(6 * DPR, 0); g.lineTo(0, 7 * DPR); g.lineTo(-6 * DPR, 0); g.closePath(); g.fillStyle = m.kind === 'offer' ? '#ffb020' : '#e8590c'; g.fill(); g.lineWidth = 2 * DPR; g.strokeStyle = '#fff8ee'; g.stroke(); }
+    const marks = ctx.missions?.markers; if (marks) for (let i = 0; i < marks.length; i++) { const m = marks[i]; if (m.kind !== 'goal' && ctx.poi?.active?.has('missioni') === false) continue; const x = (m.x - px) * k, y = (m.z - pz) * k; let X = x * c - y * s, Y = x * s + y * c; const d = Math.hypot(X, Y), edge = R - 9 * DPR; if (d > edge) { X *= edge / d; Y *= edge / d; }
+      const q = m.kind === 'offer' ? .7 : 1; g.setTransform(q, 0, 0, q, R + X, R + Y); g.globalAlpha = m.kind === 'offer' ? .8 : 1; g.beginPath(); g.moveTo(0, -7 * DPR); g.lineTo(6 * DPR, 0); g.lineTo(0, 7 * DPR); g.lineTo(-6 * DPR, 0); g.closePath(); g.fillStyle = m.kind === 'goal' ? '#e8590c' : '#ffb020'; g.fill(); g.lineWidth = 2 * DPR; g.strokeStyle = '#fff8ee'; g.stroke(); }
     // the player: always in the centre, always pointing up
     g.globalAlpha = 1; g.setTransform(1, 0, 0, 1, R, R);
     const cone = g.createRadialGradient(0, 0, 2, 0, 0, R * .55); cone.addColorStop(0, '#a8432a55'); cone.addColorStop(1, '#a8432a00'); g.fillStyle = cone; g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, R * .55, -Math.PI / 2 - .48, -Math.PI / 2 + .48); g.closePath(); g.fill();

@@ -139,6 +139,15 @@ node test/run.mjs
 
 Serve Node 22 o più recente, Python 3 e Google Chrome (altro percorso: variabile `CHROME`); niente pacchetti da installare. Avvia un server suo su una porta libera, carica il gioco in Chrome senza finestra e controlla: caricamento, layer presenti, console senza errori né avvisi e le funzioni principali (camminare, calci, mezzi, mappa, armi). Stampa `ok` / `NO` per ogni voce ed esce con 1 se qualcosa non va. Con `URL=http://127.0.0.1:8017/ node test/run.mjs` usa un server già acceso. `test/chrome.mjs` è il piccolo pilota di Chrome, riusabile per prove mirate (`open`, `evaluate`, `until`).
 
+### I testi delle missioni (dialoghi, messaggi, obiettivi)
+
+Sono in `lib/story/testi/`, un file Markdown per missione (`01-studenti.md`). Si modificano a mano: ogni testo è una riga
+`- chiave = testo`; si scrive dopo il segno `=`, tutto sulla stessa riga, senza toccare la chiave. Titoli e riquadri sono
+note per chi scrive (cosa deve esprimere la battuta) e il gioco non li legge. Si salva e si ricarica la pagina. Una riga
+vuota, mancante o scritta male non rompe nulla: nel gioco compare `[DA SCRIVERE: chiave]`. Un messaggio già arrivato nel
+telefono conserva il testo di quando è arrivato. Nello stesso file ci sono le note da trovare: ogni riga `nota.<nome>.1`, `.2`, …
+(fino a `.6`) è un paragrafo del foglio.
+
 `node test/missioni.mjs` prova il motore delle missioni: le regole da sole e poi un giro intero in gioco con la missione finta di `test/missione-demo.js` (i giocatori non la vedono). Con `SHOTS=/una/cartella` salva anche le schermate. Il formato delle missioni è in `CONTRACT.md`, «Missions».
 
 `node tools/smoke-quadrilatero.mjs` (pagina `test/smoke-quadrilatero.html`) è una prova veloce dei layer del Quadrilatero (`layers/quadrilatero*.js`) senza caricare la città né usare la GPU: costruisce un `ctx` finto con il vero THREE, i veri moduli `lib/` e i veri perimetri degli edifici, esegue `add()` e `update()` di giorno e di notte, e stampa `ok` / `NO` per errori lanciati, `console.error`/`warn`, import falliti e il messaggio «layer switched off», con conteggi di mesh, triangoli e draw call per layer (i layer non ancora scritti risultano «missing», senza far fallire). Porta fissa con `SMOKE_PORT`.

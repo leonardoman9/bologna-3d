@@ -288,7 +288,7 @@ Argomenti: Da fare per prima · Gameplay · Meccaniche (fisica, distruzione, com
 
 ## Missione 1: tre consegne (deciso il 27/12)
 
-- [ ] Tre pizze in tre vie (Zamboni, Strada Maggiore, Torleone), in ordine libero: salendo su un veicolo si accendono i tre segnalini (sul bordo della minimappa se fuori), senza percorso, con 5 minuti; il tempo si ferma mentre si parla; sforando non si fallisce.
+- [~] Tre pizze in tre vie (Zamboni, Strada Maggiore, Torleone), in ordine libero: salendo su un veicolo si accendono i tre segnalini (sul bordo della minimappa se fuori), senza percorso, con 5 minuti; il tempo si ferma mentre si parla; sforando non si fallisce.
 
 ## Missione 1: dopo la prova (richiesta del 27/12)
 
@@ -337,8 +337,13 @@ Argomenti: Da fare per prima · Gameplay · Meccaniche (fisica, distruzione, com
 ## Menu delle missioni (richiesta del 27/12)
 
 - Flusso deciso (tipo Cyberpunk 2077): si accettano e restano in attesa nel diario e nel mondo; si avviano solo andandoci di persona; dal diario si sceglie quale seguire, e di quella si vedono il percorso su minimappa e mappa e l’obiettivo a schermo.
+- [~] Missioni accettate in attesa (partono andando sul posto), una seguita con percorso su mappa e minimappa, categoria «Missioni» nei punti di interesse (27/12). `lib/missions.js`, `layers/{missions,navigation,minimap,maplabels,poimenu}.js`, `lib/mission-save.js`.
 
 - [ ] Fare per bene il menu delle missioni (J): vederle separate (disponibili, in corso, completate, fallite), scegliere quale seguire, tracciarla sulla mappa e a schermo, leggere i dettagli di ognuna.
+
+## Chi scende dai veicoli (richiesta del 27/12)
+
+- [~] **Chi scende dai veicoli** si vede scendere: auto (si apre la portiera), scooter, moto, bici, passeggeri di bus e tram, autista del bus. Animazioni Rocketbox (MIT), `lib/alight.js`, `tools/bake-alight.mjs`, `layers/people.js`. **Resta da collaudare a occhio**; sulle due ruote la gamba che scavalca è disegnata dal codice (nessuna registrazione libera trovata).
 
 ## Fuga dagli spari (richiesta del 27/12)
 
@@ -364,7 +369,11 @@ Scaletta degli agenti: `piani/missioni-pizza-mafia.md`. Polizia e coltello hanno
 - [ ] La magnum arriva con **soli 6 colpi**; altri colpi si comprano, e dove lo scopre il giocatore (non lo dice nessun dialogo). Serve un posto che li venda.
 - [ ] Minacciare qualcuno e scegliere come farsi pagare.
 - [ ] Muoversi di nascosto di notte: chi ti vede e ti sente.
-- [ ] Le 7 missioni, la secondaria di Silvia e il finale.
+- [~] Missione 1: tre consegne (Zamboni, Strada Maggiore, Torleone) in ordine libero, 5 minuti da quando si sale su un mezzo, paga 30 € solo se si sta nei tempi (altrimenti la missione si compie senza paga e Marco fa un altro discorso, deciso il 27/12), scooter della pizzeria, Marco e Silvia con i loro modelli e le facce in rubrica e nei messaggi. `lib/story/`, `lib/story-text.js`, `layers/pizzamafia.js`, `tools/bake-portraits.mjs`, `models/people/`.
+- [~] Missione 1, rifiniture del 27/12: radio accesa alla prima salita sullo scooter, clienti immortali, cartoni sul bauletto, braccia che reggono i cartoni (prima e terza persona), mani occupate mentre li porti, suono e cifra che sale a fine missione; primo tocco di N sulla stazione già scelta. `lib/mission-world.js`, `lib/reward.js`, `lib/car-radio.js`, `layers/{missions,people,controls,weapons,carry,food,tobacco,phone}.js`.
+- [ ] Dialoghi della missione 1: li scrive l’autore in `lib/story/testi/01-studenti.md` (i dialoghi non li scrive mai un agente).
+- [~] Soldi finiti: si parte con 300 € per tutti, gli acquisti si rifiutano se non bastano, salvati anche nel file esportato. `lib/wallet.js`, `layers/{tobacco,food,…}.js`.
+- [ ] Le altre 6 missioni, la secondaria di Silvia e il finale.
 - [ ] Prezzi di Pizza Mafia molto bassi.
 - [ ] In Messaggi e in Contatti ogni persona ha come immagine del profilo il suo volto, preso dal suo modello nel gioco.
 - [ ] Soldi finiti (oggi infiniti): a inizio gioco si hanno **300 €** (deciso il 27/12).
@@ -375,6 +384,8 @@ Scaletta degli agenti: `piani/missioni-pizza-mafia.md`. Polizia e coltello hanno
 - [ ] Aggiungere la polizia: agenti e auto in città, che reagiscono ai reati (spari, violenza, furti d’auto), inseguono a piedi e in auto e provano ad arrestare; si può scappare e seminarli. Serve alla missione 7 di Pizza Mafia (`quest/pizza-mafia/`). Da decidere: livelli di allerta, cosa succede se ti arrestano, divise e auto inventate. Gli appostati e l’agente della questline usano lo stesso sistema.
 
 ## Missioni
+
+- [~] Dialoghi meno freddi (27/12): riquadro molto più grande, testo lettera per lettera (un tasto completa, il successivo avanza), primo piano della camera su chi parla, che si gira verso il giocatore, muove la bocca e gesticola (animazioni Microsoft Rocketbox, MIT); i personaggi delle missioni seguono con la testa chi passa. In PR verso `missione-uno`, da provare. File: `lib/{talk,talk-data,mission-ui}.js`, `models/people/mouth.json`, `tools/{bake-talk,bake-people}.py`, `layers/{missions,people}.js`, `lib/{people-avatars,people-shader}.js`, `main.js`, `test/missioni.mjs`, `CONTRACT.md`. Restyle generale dell’interfaccia: più avanti.
 
 ### La fidanzata (richiesta del 27/12)
 
@@ -757,7 +768,7 @@ Piano approvato in `piani/stazione-centrale.md`: blocchi pubblicabili, ognuno co
 
 ## Veicoli e traffico
 
-- [~] Le auto che scappano o fanno manovra (dopo gli spari, davanti a un ostacolo) sembrano finte: devono guidare con la fisica normale dei veicoli, solo su percorsi improvvisati e alternativi, senza animazioni a parte (richiesta del 27/12, dopo il collaudo). In PR (branch auto-in-fuga): chi gira l’auto o fa retromarcia guida con la fisica del giocatore (`lib/pilot.js`, `lib/traffic-react.js`, `lib/vehicles-ai.js`; controlli di plausibilità in `test/traffico-page.js`). Resta: la fuga in avanti segue ancora il percorso sulla corsia, con più rollio e beccheggio; in vie strette capita un po’ più spesso che l’autista rinunci e scenda.
+- [~] Le auto che scappano o fanno manovra (dopo gli spari, davanti a un ostacolo) sembrano finte: devono guidare con la fisica normale dei veicoli, solo su percorsi improvvisati e alternativi, senza animazioni a parte (richiesta del 27/12, dopo il collaudo). Prima parte in develop (PR #99/#100). Seconda PR (branch auto-in-fuga), dopo il collaudo: chi sente gli spari ha un solo scopo, allontanarsi da chi spara (`lib/flee.js`): accelera, contromano, col rosso, gira attorno agli ostacoli anche sul marciapiede; inversione e retromarcia solo se andando avanti si avvicinerebbe; bici (pedalata più veloce), moto e scooter lo stesso; bus e tram di linea restano sul percorso, saltano le fermate e passano col rosso, o si fermano se gli spari sono davanti (`layers/transit.js`); i bambini non vengono mai toccati. Al massimo 8 mezzi guidano così insieme, entro 130 m. Resta da collaudare.
 
 ### Cappottamenti (richiesta del 27/12)
 
@@ -953,3 +964,9 @@ Quando farlo: a nessun agente al lavoro sugli stessi file; un passo alla volta, 
   File: `lib/rooms.js`, `lib/lights.js`, `layers/sky.js`, `layers/salaborsa.js`, `lib/salaborsa-model.js`, `layers/scuderia.js`, `layers/modernissimo.js`, `layers/binari.js`, `layers/tobacco.js`, `layers/freud.js`, `layers/unibostore.js`, `layers/caffe.js`.- [ ] **«G Prendi» fisso, non prende nulla** (visto una volta online su un altro PC, sparito al riavvio): se ricapita, guardare la console (F12). Riproducibile impedendo il caricamento del motore fisico.
 
 - Clacson/campanello tenuti premuti (H o pulsante touch): lib/horn.js (nuovo), lib/driving.js, lib/transit-driving.js, layers/audio.js. Non ascoltato a orecchio.
+
+## Note da trovare e ufficio di Marco (richiesta del 27/12)
+
+- [~] Sistema di note: fogli e foto nel mondo, si leggono con E (anche al tocco), Esc chiude; salvate ed esportate; si rileggono dal diario sotto la loro missione. `lib/{notes,note-reader}.js`, `layers/missions.js`, `lib/mission-save.js`, `lib/story/`.
+- [~] Ufficio di Marco dietro la pizzeria (si entra dal vano accanto al frigo), scrivania e arredi, cinque note; la lettera si apre dopo le altre quattro. `layers/pizzamafia.js`, `lib/story/foto.js`.
+- [ ] Testi delle note: li scrive l’autore in `lib/story/testi/01-studenti.md` (righe `nota.*`).

@@ -276,6 +276,7 @@ export async function add(ctx) {
     panel.innerHTML = `<h2>${b.name}</h2><p>${b.address} · ${where}</p>${b.menu.map(([id, p]) => `<div class="cf"><span>${F[id]?.name || id} · €${p.toFixed(2).replace('.', ',')}</span><button data-buy="${id}">Ordina</button></div>`).join('')}<p></p><button data-close>Chiudi</button>`;
     for (const e of panel.querySelectorAll('[data-buy]')) e.onclick = () => {
       const id = e.dataset.buy, price = b.menu.find(q => q[0] === id)[1]; if (!ctx.food) return;
+      if (!ctx.food.can(price)) { close(); ctx.tobacco?.say?.('Non hai abbastanza soldi.'); return; }
       ctx.food.buy(id, price); close(); ctx.audio?.play?.('door', .15); ctx.food.hold(id); ctx.tobacco?.say?.(`${ctx.food.FOOD[id].name}: ecco a lei. Premi B per consumare.`);
       const p = b.barista?.person; if (p?.on && !p.home) { p.wantYaw = b.yaw; p.base = POSE.push; b.tick = 3; }
     };

@@ -65,6 +65,9 @@ const VISIT = ['Sottopassaggio dei binari', 'Kiss&Ride e taxi', 'Alta Velocità 
   'Bar della Stazione (padiglione ovest)', 'Caffetteria della Stazione (padiglione est)', 'Memoriale 2 agosto 1980 (sala d\'attesa)', 'Memoriale della Shoah'];
 const named = () => { const all = [...CENTRALE, ...STATION_BARS, ...pts(LUOGHI)]; return VISIT.map(n => all.find(p => p.name === n)).filter(Boolean); };
 const makeCats = (ctx, stops = makeStops(ctx)) => [
+  // where the missions are (ctx.missions.places()). own: they are drawn by their own pins, which this box shows or hides;
+  // the row is there only while there is at least one
+  { id: 'missioni', glyph: '◆', name: 'Missioni', color: '#e8590c', own: true, transient: true, maxH: 9000, list: () => ctx.missions?.places?.() || [] },
   // always on: the map shows every place you can go into
   { id: 'visitabili', glyph: '🚪', name: 'Da visitare (si entra)', color: '#ffaa28', ink: '#7a4a00', always: true, maxH: 9000, list: () => visitable(ctx, named()) },
   { id: 'luoghi', glyph: '🏛️', name: 'Monumenti e luoghi', color: '#a8432a', maxH: 9000, list: pts(LUOGHI) },
@@ -138,9 +141,13 @@ export async function add(ctx) {
       if (!shown.length) html = `<div class="empty">${words.length ? 'Nessun risultato.' : 'Nessun elemento per ora.'}</div>`; else if (hits.length > shown.length) html += `<div class="empty">I ${shown.length} più vicini su ${hits.length}: usa la ricerca per gli altri.</div>`;
       if (html !== drawn) { drawn = html; out.innerHTML = html; }          // an unchanged list keeps its scroll and focus
     };
-    const refresh = () => { if (!list.hidden) fill(); else { const arr = items(); count.textContent = arr.length || ''; } };
+    const refresh = () => {
+      if (c.transient) { const none = !items().length; row.hidden = none; if (none) { list.hidden = true; more.setAttribute('aria-expanded', 'false'); } }
+      if (!list.hidden) fill(); else { const arr = items(); count.textContent = arr.length || ''; }
+    };
     input.addEventListener('change', () => { if (input.checked) ctx.poi.active.add(c.id); else ctx.poi.active.delete(c.id); refresh(); });
     more.addEventListener('click', () => { const open = list.hidden; list.hidden = !open; more.setAttribute('aria-expanded', String(open)); panel.querySelectorAll('.poi-list').forEach(l => { if (l !== list) { l.hidden = true; const m = l.previousElementSibling?.querySelector('.poi-more'); if (m) m.setAttribute('aria-expanded', 'false'); } }); if (open) fill(); });
+    if (c.transient) row.hidden = !items().length;
     rows.set(c.id, { input, more, list, fill, refresh });
   }
   toggle.addEventListener('click', () => { const open = panel.hidden; panel.hidden = !open; toggle.setAttribute('aria-expanded', String(open)); if (open) for (const r of rows.values()) r.refresh(); });

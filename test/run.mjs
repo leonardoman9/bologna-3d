@@ -105,6 +105,14 @@ try {
       STATIONS.forEach((s, i) => { [s.stream, s.now] = kept[i]; }); b.frozen = false;
     }
     const no = Object.keys(got).filter(k => !got[k]); return { ok: !no.length && Object.keys(got).length === 7, note: no.join(' ') };`);
+  await run('il primo tocco di N riaccende la stazione scelta, dopo l’ultima si riparte dalla prima', `const { STATIONS } = await import('./lib/radio-stations.js'), kept = STATIONS.map(s => [s.stream, s.now]); for (const s of STATIONS) { s.stream = 'sounds/radio-static.mp3'; s.now = null; }
+    const P = b.phoneMusic, key = type => dispatchEvent(new KeyboardEvent(type, { code: 'KeyN', key: 'n' })), n = () => { key('keydown'); key('keyup'); }, got = [];
+    const at = () => P.radio ? P.station : null;
+    try { b.placePlayer(20, 20, 0); b.audio.start(); await new Promise(r => setTimeout(r, 400)); P.stop();
+      P.playRadio(2); P.stop(); n(); got.push(at()); n(); got.push(at());
+      for (let i = 4; i < STATIONS.length; i++) n(); n(); got.push(at()); n(); got.push(at());
+    } finally { P.stop(); STATIONS.forEach((s, i) => { [s.stream, s.now] = kept[i]; }); }
+    return { ok: got.join() === '2,3,,0', note: got.join() };`);
   await run('qualità Elevata: riflessi accesi e spenti', `b.setTime(11); b.setFine(true); await sleep(2500); const on = !!b.facade.envMap; b.setTime(22); await sleep(2500); b.setFine(false); await sleep(1000); return { ok: on && !b.facade.envMap && !b.fine };`);
   await run('ogni scala della stazione: saltandoci dentro si scende', `for (let i = 0; i < 100 && !b.binari; i++) await sleep(500);
     const P = await import('./lib/binari-plan.js'), S = b.binari.stairs.filter(S => !S.indoor && (S.surf || S.street)), no = [];

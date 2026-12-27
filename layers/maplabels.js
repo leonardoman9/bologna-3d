@@ -57,7 +57,7 @@ export async function add(ctx) {
     for (let level = 0; level < 3; level++) {                 // pills and stations first, then trams, then buses
       const fresh = cand; fresh.length = 0;
       for (const c of cats) {
-        if (c.always || !on.has(c.id) || (c.level || 0) !== level) continue;
+        if (c.always || c.own || !on.has(c.id) || (c.level || 0) !== level) continue;
         const split = c.split && h < c.split * (c.isSplit ? 1.12 : 1); c.isSplit = split; let shown = 0;
         for (const e of listOf(c)) for (const q of split && e.parts ? e.parts : [e]) {
           const key = c.id + '|' + e.name + '|' + Math.round(q.x) + '|' + Math.round(q.z); let p = pois.get(key);
@@ -152,10 +152,11 @@ export async function add(ctx) {
   // Where the missions are, on the rim of the window when out of sight
   function drawMissions() {
     const marks = ctx.missions?.markers; if (!marks) return;
+    const all = ctx.poi?.active?.has('missioni') !== false;      // unticked: only the followed one stays
     for (let i = 0; i < marks.length; i++) {
-      const m = marks[i]; if (!V.at(m.x, ground(m.x, m.z), m.z)) continue;
+      const m = marks[i]; if (!all && m.kind !== 'goal' || !V.at(m.x, ground(m.x, m.z), m.z)) continue;
       const X = Math.max(26, Math.min(W - 26, V.x)), Y = Math.max(96, Math.min(H - 40, V.y));
-      g.globalAlpha = 1; g.setTransform(dpr, 0, 0, dpr, X * dpr, Y * dpr); g.beginPath(); g.moveTo(0, 0); g.lineTo(-10, -16); g.lineTo(0, -32); g.lineTo(10, -16); g.closePath(); g.fillStyle = m.kind === 'offer' ? '#ffb020' : '#e8590c'; g.fill(); g.lineWidth = 2.5; g.strokeStyle = '#fff'; g.lineJoin = 'round'; g.stroke();
+      const q = m.kind === 'offer' ? dpr * .7 : dpr; g.globalAlpha = m.kind === 'offer' ? .8 : 1; g.setTransform(q, 0, 0, q, X * dpr, Y * dpr); g.beginPath(); g.moveTo(0, 0); g.lineTo(-10, -16); g.lineTo(0, -32); g.lineTo(10, -16); g.closePath(); g.fillStyle = m.kind === 'goal' ? '#e8590c' : '#ffb020'; g.fill(); g.lineWidth = 2.5; g.strokeStyle = '#fff'; g.lineJoin = 'round'; g.stroke();
       const tag = S.get('tag', m.label, '', true); if (tag) stamp(tag, Math.max(90, Math.min(W - 90, X)), Y - 44, 1, 0, 1, 1);
     }
   }

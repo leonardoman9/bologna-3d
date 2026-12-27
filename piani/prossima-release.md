@@ -3,8 +3,8 @@
 Senza data. Aggiornata il 27/12. Il dettaglio di ciò che è fatto è in `CHANGELOG-next.json`.
 
 ## Deve esserci (deciso dall’autore)
-- [ ] Prima di uscire: i messaggi di prova in `layers/missions.js` spariscono da soli quando c’è la storia; controllare che sia così.
-- [ ] La **prima missione** di Pizza Mafia, con il motore delle missioni.
+- [~] I messaggi di prova in `layers/missions.js` spariscono da soli ora che c’è la storia (provato in automatico).
+- [~] La **prima missione** di Pizza Mafia, con il motore delle missioni (da provare; mancano i dialoghi dell’autore).
 - [ ] Le correzioni decise qui sotto.
 - [ ] **Menu delle missioni** (J) fatto per bene (voce in `TODO.md`).
 - [ ] **Salvataggi:** decidere cosa salvare (inventario e il resto, voce in `TODO.md`) e salvarlo.
@@ -52,4 +52,4 @@ Due agenti alla volta; ogni onda finisce in `develop` e con «cosa provare».
 
 Se si vuole uscire prima: dopo l’onda 2, rimandando piani veri e vetro.
 
-Servono dall’autore: i dialoghi della missione 1 (o provvisori), la scelta delle voci tra i campioni proposti, dove non si buca il sottopasso.
+Servono dall’autore: i dialoghi della missione 1 (`lib/story/testi/01-studenti.md`), la scelta delle voci tra i campioni proposti, dove non si buca il sottopasso.

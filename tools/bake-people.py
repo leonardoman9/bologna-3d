@@ -8,7 +8,7 @@ A-pose into the game's rest pose (arms straight down, joints at the heights the 
 into those 15, at most two per vertex. Per avatar: <name>.glb with three levels of detail (_AB = bone, second bone,
 weight of the second, tint region) and <name>.png, one atlas (body, head, hair cards), to be turned into WebP.
 """
-import bpy, sys, os, json, struct, glob, math  # Blender's own Python
+import bpy, sys, os, json, struct, glob, math, base64  # Blender's own Python
 import numpy as np
 from mathutils import Vector, Matrix
 
@@ -16,7 +16,10 @@ argv = sys.argv[sys.argv.index('--') + 1:]
 # --fists: the same figure with the fingers closed by its own finger bones; only the arms are written, as <name>-fists.glb
 # (the player's hands in a fight, lib/fp-fight.js):  ... -- <rocketbox> <out> --fists Male_Adult_04
 FISTS = '--fists' in argv
-argv = [a for a in argv if a != '--fists']
+# --mouth: only what the jaw moves, for talking (lib/talk.js): <out>/mouth.json, one entry an avatar, the vertices in the
+# order of the nearest level of detail; no textures are needed:  ... -- <rocketbox> <out> --mouth <names>
+MOUTH = '--mouth' in argv
+argv = [a for a in argv if a not in ('--fists', '--mouth')]
 ROOT, OUT, NAMES = argv[0], argv[1], argv[2:]
 # name -> folder under Assets/Avatars
 def folder(n):
@@ -31,6 +34,9 @@ LODS = [1.0, .34, .095]
 BARE_LEGS = {'Male_Adult_01', 'Female_Adult_02', 'Female_Adult_11', 'Female_Adult_12', 'Business_Female_03', 'Female_Child_01', 'Female_Child_02'}
 NO_TINT = {'Female_Adult_06'}                          # one long garment over trousers: two colours would cut it in half
 
+# how much of the jaw's turn each bone of the face takes (the upper lip stays)
+JAW = {'MJaw': 1, 'MBottomLip': 1, 'MTongue': 1, 'LMouthBottom': .9, 'RMouthBottom': .9, 'LMouthCorner': .35, 'RMouthCorner': .35}
+mouth = {}
 def game(v):                                          # Blender (front -y, up z) -> game (front -z, up y); a proper rotation
     return np.array([-v[0], v[2], v[1]], dtype=np.float64)
 
@@ -190,12 +196,15 @@ def bake(name):
         uvs = me.uv_layers.active.data
         corner_n = me.corner_normals
         # bones per vertex, two at most
-        vb = []
+        vb, jaw, opens = [], [], []
         for v in me.vertices:
             w = {}
             for g in v.groups:
                 if g.weight > 0: k = bone_of(groups[g.group]); w[k] = w.get(k, 0) + g.weight
             if not w: w = {1: 1}
+            if MOUTH:
+                total = sum(g.weight for g in v.groups) or 1
+                jaw.append(min(1.0, sum(g.weight * JAW.get(groups[g.group][6:], 0) for g in v.groups) / total))
             top = sorted(w.items(), key=lambda kv: -kv[1])[:2]
             if len(top) == 1: top.append((top[0][0], 0))
             vb.append((top[0][0], top[1][0], top[1][1] / (top[0][1] + top[1][1])))
@@ -223,8 +232,16 @@ def bake(name):
                     n0 = n0 / (np.linalg.norm(n0) or 1)
                     P.append(p0); Nn.append(n0); UV.append((au, av))
                     AB.append([b0, b1, int(round(wt * 255)) if b1 != b0 else 0, 0, kind])
+                    if MOUTH: opens.append(jaw[vi])
                 tri.append(j)
             (hair_tris if kind == 'opacity' else idx).append(tri)
+        if MOUTH:
+            pivot, _ = place(2, J['MJaw'], np.array([0., 0., -1.]))
+            moved = [(i, int(round(w * 255))) for i, w in enumerate(opens) if w > .02]
+            data = b''.join(struct.pack('<HB', i, w) for i, w in moved)
+            mouth[name] = {'n': len(P), 'y': round(float(pivot[1]), 4), 'z': round(float(pivot[2]), 4), 'v': base64.b64encode(data).decode()}
+            print('MOUTH', name, len(P), len(moved), mouth[name]['y'], mouth[name]['z'], flush=True)
+            return
         # ---- which vertices are cloth (tinted per person) and which hair
         col = []
         for k, (au, av) in enumerate(UV):
@@ -336,3 +353,5 @@ def write_glb(path, lods, extras):
 
 os.makedirs(OUT, exist_ok=True)
 for n in NAMES: bake(n)
+if MOUTH:
+    with open(os.path.join(OUT, 'mouth.json'), 'w') as f: json.dump(mouth, f, separators=(',', ':'))
