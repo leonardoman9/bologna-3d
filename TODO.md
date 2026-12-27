@@ -326,6 +326,10 @@ Argomenti: Da fare per prima · Gameplay · Meccaniche (fisica, distruzione, com
 - [ ] La prima volta sullo scooter, i suggerimenti dei comandi spiegano come funziona la radio.
 - [ ] Con la mappa aperta il tempo delle missioni non scorre.
 
+## Ufficio di Marco da rifare (richiesta del 27/12)
+
+- [ ] È anche il magazzino della pizzeria: stipato. Con modelli 3D veri (prima cercati online, poi semmai fatti), perché quelli attuali sono brutti.
+
 ## Menu delle missioni (richiesta del 27/12)
 
 - Flusso deciso (tipo Cyberpunk 2077): si accettano e restano in attesa nel diario e nel mondo; si avviano solo andandoci di persona; dal diario si sceglie quale seguire, e di quella si vedono il percorso su minimappa e mappa e l’obiettivo a schermo.

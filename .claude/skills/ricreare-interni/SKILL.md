@@ -21,6 +21,7 @@ Leggere anche AGENTS.md e CONTRACT.md.
 - Foto e pagine web sono solo riferimento: mai nel repository.
 
 ## 2. Fedeltà
+- **Modelli: prima si cercano, poi semmai si fanno.** Per arredi, oggetti e props si cercano prima modelli 3D già pronti, gratuiti e con licenza che permette la redistribuzione (es. Poly Haven, Sketchfab CC0/CC BY, Quaternius), guardandone più d’uno e con i crediti; solo se non c’è niente di buono si fanno da zero, e bene (regola dell’autore, 27/12).
 - Prima proporzioni e disposizione, poi materiali, poi decorazioni.
 - Confrontare screenshot presi dalla stessa inquadratura delle foto.
 
