@@ -282,6 +282,10 @@ Argomenti: Da fare per prima · Gameplay · Meccaniche (fisica, distruzione, com
 
 ## Audio e radio
 
+### Annunci dei treni in stazione (richiesta del 27/12)
+
+- [ ] «Il treno regionale X per Y è in arrivo al binario Z»: annunci montati a pezzi con i dati veri dei treni (tipo, numero, orario, destinazione o provenienza, binario), din-don ed eco dell’altoparlante, solo voce (nessuna notifica a schermo). Voce sintetica libera (es. Piper «Paola», licenza da ricontrollare); le registrazioni RFI e Loquendo non si usano senza autorizzazione. Prima un annuncio di prova da far ascoltare.
+
 ### Audio ambientali (richiesta del 27/12)
 
 - [ ] Sistemare gli audio ambientali (quelli che ci sono: capire quali non vanno o suonano male) e aggiungerne altri, registrazioni vere con licenza ridistribuibile e crediti.
