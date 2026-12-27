@@ -336,6 +336,10 @@ Argomenti: Da fare per prima · Gameplay · Meccaniche (fisica, distruzione, com
 
 ## Grafica
 
+### Sangue realistico (richiesta del 27/12)
+
+- [ ] Rendere realistico il sangue (schizzi, macchie, pozze, su persone, muri e pavimenti, con ogni arma e urto).
+
 ### Grafica generale
 
 - [ ] **Migliorare la grafica generale**: estetica dei palazzi (facciate, cornici, balconi, varietà, proporzioni) e **texture sopra / negozi** — i soliti negozi generici rompono facilmente l'immagine (ripetitivi, texture che stonano); curare vetrine, insegne, materiali, illuminazione e coerenza visiva complessiva.
