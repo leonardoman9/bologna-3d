@@ -28,6 +28,10 @@ Il giro è questo: prima si ragiona e si progetta la missione (con domande e pro
 
 La traccia sta in `sceneggiatura.md` e, quando la missione è nel gioco, come commento sopra ogni riga vuota nel file dei testi. Indica cosa dire, **mai le parole**.
 
+## I titoli delle missioni: film italiani
+
+Principio dell’autore (27/12): **ogni missione, di qualunque questline, secondarie comprese, ha per titolo il titolo di un film italiano**, scelto perché dica qualcosa di ciò che succede (per la missione sul primo lavoro, «Il posto»). Per ogni missione nuova ne proponi due o tre, con il perché; decide l’autore. Si controlla che non sia già usato (elenco in `quest/indice.md`, da aggiornare).
+
 ## 1. Capire cosa serve
 
 Leggi `quest/indice.md` (se manca, crealo), le schede interessate e la sezione «Missioni» di `TODO.md`. Poi stabilisci quale dei quattro casi è:
