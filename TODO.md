@@ -619,7 +619,6 @@ Piano approvato in `piani/stazione-centrale.md`: blocchi pubblicabili, ognuno co
 ### Protezioni dei bambini in un solo file (27/12)
 
 - [ ] Raccogliere in un unico file le regole che proteggono i bambini (non si feriscono, non si colpiscono, non si sollevano), oggi sparse in più punti, con una prova che le verifichi. Sempre attive, senza interruttore.
-- [ ] Nello stesso file, i luoghi della memoria (memoriale della Shoah e simili: lapidi, ala e squarcio del 2 agosto, orologio fermo, sacrari): di nuovo non distruttibili, con un interruttore lasciato attivo. Cambia la scelta del 26/12 («niente zone protette») solo per la memoria.
 
 ### Folla a grappoli (richiesta del 27/12)
 
