@@ -420,6 +420,7 @@ Scelte del proprietario (27/12):
 
 ### Radio del telefono (richiesta del 26/12)
 
+- [ ] Il primo tocco di N, a radio spenta (in auto o a piedi), la accende sulla stazione già selezionata, senza passare alla successiva. (richiesta del 27/12)
 - [~] N e ruota delle radio (fatto, da provare): anche a piedi e sui mezzi aperti; niente barra in alto per la radio (resta per la musica); auricolari al personaggio anche con la radio.
 - [~] Titolo e artista in onda in basso a destra, per le radio che li pubblicano (Neu Radio, Città Fujiko; San Luchino non li lascia leggere al browser).
 
