@@ -7,7 +7,7 @@ const EXTRA = 12;          // how many spawned vehicles are kept: the oldest goe
 
 export async function add(ctx) {
   const box = document.createElement('div'); box.id = 'spawner';
-  box.style.cssText = 'position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:40;display:none;width:min(440px,92vw);max-height:82vh;overflow:auto;padding:14px;border-radius:14px;background:#fbf5eaf2;box-shadow:0 10px 40px #0006;font:14px system-ui,sans-serif;color:#2b1d16';
+  box.style.cssText = 'position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:40;display:none;width:min(440px,calc(92vw / var(--ui, 1)));max-height:calc(82vh / var(--ui, 1));overflow:auto;padding:14px;border-radius:14px;background:#fbf5eaf2;box-shadow:0 10px 40px #0006;font:14px system-ui,sans-serif;color:#2b1d16';
   box.innerHTML = '<div style="display:flex;justify-content:space-between;margin-bottom:10px"><b>Crea un veicolo</b><span style="opacity:.6">Z chiude</span></div><div data-list style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px"></div><div data-note style="margin-top:8px;min-height:1.2em;opacity:.75"></div>';
   document.body.appendChild(box);
   const list = box.querySelector('[data-list]'), note = box.querySelector('[data-note]'), made = [];

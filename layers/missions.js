@@ -7,6 +7,7 @@ import { createEngine } from '../lib/missions.js';
 import { createNotes } from '../lib/notes.js';
 import { noteReader } from '../lib/note-reader.js';
 import { reward } from '../lib/reward.js';
+import { lettering } from '../lib/lettering.js';
 import { missionUI } from '../lib/mission-ui.js';
 import { missionWorld } from '../lib/mission-world.js';
 import { talkScene } from '../lib/talk.js';
@@ -22,7 +23,7 @@ const near = { goto: 3, pickup: 2.2, deliver: 2.2, talk: 2.2 };
 
 export async function add(ctx) {
   const save = createSave(), ui = missionUI(ctx), world = missionWorld(ctx), reader = noteReader(ctx);      // (the reader before the journal: it takes Esc first)
-  const paid = reward(ctx);
+  const paid = reward(ctx), signs = lettering(ctx);
   const scene = ctx.shot = talkScene(ctx, ui);
   const markers = [];      // read by the minimap and the big map: { x, z, kind: 'goal'|'offer', label }
   const offers = [];       // { def, x, z }
@@ -36,7 +37,7 @@ export async function add(ctx) {
       const st = ctx.tobacco?.state; if (!st || !Number.isFinite(st.money)) return 0;
       const was = st.money; st.money = Math.max(0, Math.round((was + amount) * 100) / 100); ctx.tobacco.save?.(); ctx.tobacco.refreshHud?.(); return st.money - was;
     },
-    notify, setTime: h => ctx.setTime?.(h), completed: (def, earned) => paid(earned), held: () => ui.talking || reader.isOpen,      // no clock runs while one talks or reads
+    notify, setTime: h => ctx.setTime?.(h), completed: (def, earned) => paid(earned), objective: () => paid.objective(), held: () => ui.talking || reader.isOpen || ctx.mode === 'fly',      // no clock runs while one talks, reads or looks at the map
     emit: (name, data) => ctx.bus?.emit(name, data),
     message(c, text) { ctx.audio?.play?.('door', .12); notify({ app: 'Messaggi', icon: '💬', image: c.face, color: 'linear-gradient(160deg, #5ad06a, #1f9e47)', title: c.name, text, onClick: () => ctx.phone?.openMessages?.(c.id) }); },
     changed() { dirty = true; ctx.phone?.refresh?.(); },
@@ -95,6 +96,7 @@ export async function add(ctx) {
     const M = MODELS[want.model], v = traffic.make(T[want.type], p[0], p[1], typeof want.yaw === 'function' ? want.yaw(ctx) : want.yaw || 0);
     v.mode = 3; v.driver = false; v.flags = 0; if (M) { v.model = want.model; v.hl = v.m.hl = M.length / 2; v.hw = v.m.hw = M.width / 2; }
     if (want.paint) v.paint = new Color(want.paint);
+    if (want.lettering) signs.add(v, want.lettering);
     traffic.clear?.(v); traffic.reg(v, true); traffic.drop(v, true); ride = v; rideOf = def.id;
   }
 
@@ -404,8 +406,10 @@ export async function add(ctx) {
     if (!def.radio || tuned === def.id || !(ctx.driver && (ctx.traffic?.driving?.api === ctx.driver || ctx.driver.controlledByPlayer))) return;
     tuned = def.id; ctx.carRadio?.play?.();
   }
+  let explained = false;
   return dt => {
-    engine.update(dt); hands(); radio();
+    if (!explained && ctx.driver && ctx.traffic?.driving?.v?.t?.n === 'scooter' && ctx.driver === ctx.traffic.driving.api) { explained = true; ctx.carRadio?.explain?.(); }
+    engine.update(dt); hands(); radio(); signs.update();
     if (dirty) { refresh(); slow = 1; }
     const s = engine.step;
     if (s) {

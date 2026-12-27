@@ -243,7 +243,7 @@ export async function add(ctx) {
 
   // ================================================================ ordering: cone or cup, size, flavours; the gelataio fills it
   const css = document.createElement('style'); css.textContent = `
-#gel-panel { position: fixed; left: 50%; top: 50%; transform: translate(-50%,-50%); z-index: 7; background: #f6f0e3; color: #2b1d16; border-radius: 12px; box-shadow: 0 8px 40px #2b1d1670; width: min(520px, calc(100vw - 24px)); max-height: 86vh; overflow: auto; padding: 14px 18px; font-size: 14px; }
+#gel-panel { position: fixed; left: 50%; top: 50%; transform: translate(-50%,-50%); z-index: 7; background: #f6f0e3; color: #2b1d16; border-radius: 12px; box-shadow: 0 8px 40px #2b1d1670; width: min(520px, calc(calc(100vw / var(--ui, 1)) - 24px)); max-height: calc(86vh / var(--ui, 1)); overflow: auto; padding: 14px 18px; font-size: 14px; }
 #gel-panel[hidden] { display: none; } #gel-panel h2 { margin: 0; font-size: 21px; color: #c4521a; } #gel-panel p { margin: 2px 0 8px; font-size: 12.5px; color: #6b5748; }
 #gel-panel .gr { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; } #gel-panel button { border: 1px solid #c9b9a0; border-radius: 7px; padding: 5px 9px; background: #fffaf0; color: #2b1d16; font: inherit; font-size: 13px; cursor: pointer; }
 #gel-panel button.on { background: #1d5b3a; border-color: #1d5b3a; color: #fff; } #gel-panel button.go { background: #c4521a; border-color: #c4521a; color: #fff; font-weight: 700; padding: 8px 16px; } #gel-panel button:disabled { opacity: .4; cursor: default; }
