@@ -409,6 +409,7 @@ Scaletta degli agenti: `piani/missioni-pizza-mafia.md`. Polizia e coltello hanno
 ## Polizia (richiesta del 27/12)
 
 - [ ] Aggiungere la polizia: agenti e auto in città, che reagiscono ai reati (spari, violenza, furti d’auto), inseguono a piedi e in auto e provano ad arrestare; si può scappare e seminarli. Serve alla missione 7 di Pizza Mafia (`quest/pizza-mafia/`). Da decidere: livelli di allerta, cosa succede se ti arrestano, divise e auto inventate. Gli appostati e l’agente della questline usano lo stesso sistema.
+- [ ] Fare anche la **questura**, con gli interni della questura visitabili: edificio reale con ingressi, atrio, uffici e stanze secondo com’è davvero; tutto fisico e interagibile come gli altri interni (si corre, si salta, gli arredi si spostano). Serve alla questline della polizia.
 
 ## Missioni
 
