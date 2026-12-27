@@ -910,4 +910,5 @@ Quando farlo: a nessun agente al lavoro sugli stessi file; un passo alla volta, 
 
 - [~] Sistema di note: fogli e foto nel mondo, si leggono con E (anche al tocco), Esc chiude; salvate ed esportate; si rileggono dal diario sotto la loro missione. `lib/{notes,note-reader}.js`, `layers/missions.js`, `lib/mission-save.js`, `lib/story/`.
 - [~] Ufficio di Marco dietro la pizzeria (si entra dal vano accanto al frigo), scrivania e arredi, cinque note; la lettera si apre dopo le altre quattro. `layers/pizzamafia.js`, `lib/story/foto.js`.
+- [~] Ufficio di Marco rifatto: ufficio e magazzino, pieno di scaffali, sacchi di farina, latte di pomodori, cartoni, casse, cassaforte; modelli veri di Poly Haven (CC0), ogni mobile o pila è un prop fisico. `lib/ufficio-arredo.js`, `models/ufficio.glb`, `layers/pizzamafia.js`.
 - [ ] Testi delle note: li scrive l’autore in `lib/story/testi/01-studenti.md` (righe `nota.*`).
