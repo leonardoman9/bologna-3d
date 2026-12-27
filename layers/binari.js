@@ -91,7 +91,7 @@ export async function add(ctx) {
   // ---- the entrance on via de' Carracci
   const gate = carracci(ctx, { T, lambert }); more(gate.group, gate.loose);
   // ---- and all round it the roof of the AV station, between the tracks and the street
-  const deck = roof(ctx, { T, lambert }); for (const q of deck.groups) more(q.group, q.loose);
+  const deck = ctx.stationRoof = roof(ctx, { T, lambert }); for (const q of deck.groups) more(q.group, q.loose);
 
   // ---- departure boards, above and below
   const platformNames = ['1', '3', '4', '6', '7', '8', '9', '10', '2 Ovest', '1 Est', '16', '18'];

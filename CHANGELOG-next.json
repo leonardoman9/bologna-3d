@@ -67,7 +67,8 @@
     "Non ci sono più zone indistruttibili: anche i luoghi della memoria si rompono come il resto",
     "Tre radio in più sul telefono e in auto: Radio Onda Rossa, Radio Onda d’Urto e Radio Sherwood (Onda Rossa in auto si sente senza l’effetto ovattato)",
     "Munizioni non più infinite in questa versione pre pre alpha: 200 colpi di Magnum e 200 razzi di bazooka",
-    "Treni e stazione hanno suoni registrati dal vero: motori, rotaie, freni, fischio, porte, ascensori e ambienti"
+    "Treni e stazione hanno suoni registrati dal vero: motori, rotaie, freni, fischio, porte, ascensori e ambienti",
+    "Fra i binari e via de’ Carracci ora c’è il tetto della stazione Alta Velocità come quello vero: la rete bianca sotto la pensilina scura, la recinzione verso i binari, le torri di ventilazione, i capannoni e il Marconi Express"
   ],
   "fixes": [
     "Stazione: nei sottopassaggi, al Kiss&Ride, nella sala e sulle banchine AV i razzi sfondano muri e soffitti, spezzano pilastri e colonne, staccano cartelli e lasciano macerie; pavimenti e scale restano",
