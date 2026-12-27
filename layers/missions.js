@@ -4,6 +4,7 @@
 import { Color, Vector3 } from 'three';
 import { createSave, toFile, fromFile } from '../lib/mission-save.js';
 import { createEngine, titleOf } from '../lib/missions.js';
+import { createAutosave } from '../lib/autosave.js';
 import { createNotes } from '../lib/notes.js';
 import { noteReader } from '../lib/note-reader.js';
 import { reward } from '../lib/reward.js';
@@ -30,6 +31,7 @@ export async function add(ctx) {
   }
   const save = createSave(), ui = missionUI(ctx), world = missionWorld(ctx), reader = noteReader(ctx);      // (the reader before the journal: it takes Esc first)
   const paid = reward(ctx), signs = lettering(ctx);
+  const autosave = ctx.autosave = createAutosave(ctx, () => { save.write(); ctx.tobacco?.save?.(); });
   const scene = ctx.shot = talkScene(ctx, ui);
   const markers = [];      // read by the minimap and the big map: { x, z, kind: 'goal'|'offer', label }
   const offers = [];       // { def, x, z }
@@ -44,7 +46,7 @@ export async function add(ctx) {
       const was = st.money; st.money = Math.max(0, Math.round((was + amount) * 100) / 100); ctx.tobacco.save?.(); ctx.tobacco.refreshHud?.(); return st.money - was;
     },
     notify, setTime: h => ctx.setTime?.(h), completed: (def, earned) => paid(earned), objective: () => paid.objective(), held: () => ui.talking || reader.isOpen || ctx.mode === 'fly',      // no clock runs while one talks, reads or looks at the map
-    emit: (name, data) => ctx.bus?.emit(name, data),
+    emit(name, data) { ctx.bus?.emit(name, data); if (name === 'mission' && data?.type === 'done') autosave.run(); },
     message(c, text) { ctx.audio?.play?.('door', .12); notify({ app: 'Messaggi', icon: '💬', image: c.face, color: 'linear-gradient(160deg, #5ad06a, #1f9e47)', title: c.name, text, onClick: () => ctx.phone?.openMessages?.(c.id) }); },
     changed() { dirty = true; ctx.phone?.refresh?.(); },
   };
