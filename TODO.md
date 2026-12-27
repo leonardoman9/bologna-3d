@@ -316,6 +316,7 @@ Scaletta degli agenti: `piani/missioni-pizza-mafia.md`. Polizia e coltello hanno
 - [ ] Luoghi: porte dei clienti, il fornitore, le case popolari, il locale della catena (dentro e fuori, forno sabotabile, furgoni).
 - [ ] Mazza da baseball (skill `crea-arma`).
 - [ ] La magnum non più disponibile dall’inizio: la dà la questline.
+- [ ] La magnum arriva con **soli 6 colpi**; altri colpi si comprano, e dove lo scopre il giocatore (non lo dice nessun dialogo). Serve un posto che li venda.
 - [ ] Minacciare qualcuno e scegliere come farsi pagare.
 - [ ] Muoversi di nascosto di notte: chi ti vede e ti sente.
 - [ ] Le 7 missioni, la secondaria di Silvia e il finale.
