@@ -14,7 +14,7 @@ Argomenti: Da fare per prima · Gameplay · Meccaniche (fisica, distruzione, com
 
 - [~] Nei titoli delle missioni di film compare l’anno: «Il posto (1961)» (diario, avvisi, mappa, HUD, pannello debug). `lib/missions.js` (`titleOf`), `lib/story/studenti.js` (`filmYear`), `layers/missions.js`, `lib/debug-panel.js`.
 - [~] Tolta «Foto» dai comandi rapidi e la modalità foto non si apre più con K (resta l’app Foto sul telefono). `layers/controls.js`.
-- [~] Le risposte ai messaggi arrivano subito, anche quando lo schermo ha già tre notifiche: quella dei Messaggi scavalca le altre. `lib/notify.js`.
+- [~] Le risposte ai messaggi arrivano dopo 3–5 secondi, non all’istante, con «sta scrivendo…» nella chat e nella lista; l’avviso non resta in coda dietro altre notifiche. `lib/messages.js`, `lib/missions.js`, `lib/mission-save.js`, `lib/phone-messages.js`, `lib/notify.js`.
 - [~] Sullo scooter della missione il bauletto con la scritta «mafia» non cade più: resta sempre attaccato al veicolo. `lib/model-cars.js` (`keepParts`), `layers/missions.js`.
 - [~] In Modalità Storia non compare più «R ripara» (né l’avviso «Premi R per riparare il veicolo») quando un veicolo si rompe. `lib/driving.js`.
 
