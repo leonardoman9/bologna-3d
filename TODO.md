@@ -817,6 +817,7 @@ Piano approvato in `piani/stazione-centrale.md`: blocchi pubblicabili, ognuno co
 
 ### Panico dei pedoni (richiesta del 27/12)
 
+- [~] **Passi per scansare i veicoli nelle vie strette** (27/12): posa spalle al muro della PR #112 con passi all’indietro da mocap CMU 09_12, spostamento sincronizzato; il veicolo del giocatore viene evitato anche a passo d’uomo. File: `layers/people.js`, `lib/{people-pose,wall-step-data}.js`, `tools/bake-wall-step.mjs`. Da provare manualmente in Via Castel Tialto (nessuna prova eseguita, come richiesto dall’autore).
 - [ ] Più animazioni di panico e paura, scaricate (licenza ridistribuibile), provate e belle.
 - [~] Nel panico si corre in direzioni più varie, non tutti allo stesso modo. *Fatto nel branch `folla-panico`, da pubblicare: direzioni e velocità diverse, partenze sfalsate, chi si rannicchia o resta impietrito e poi scappa (`flee` in `layers/people.js`).*
 
