@@ -250,9 +250,9 @@ export async function add(ctx) {
 
   // ---- the journal (J), a panel of its own: what is under way, what is done, the saved progress
   const journal = document.createElement('div'); journal.id = 'journal'; journal.hidden = true;
-  journal.innerHTML = `<div id="journal-box" role="dialog" aria-modal="true" aria-label="Missioni"><div id="journal-head"><h2>Missioni</h2><button id="journal-x" type="button" aria-label="Chiudi" title="Chiudi (J o Esc)">×</button></div><h3>In corso</h3><div class="menu-field"><span id="menu-mission-name"></span><div><button id="menu-mission-follow" type="button"></button><button id="menu-mission-drop" type="button">Abbandona</button></div></div><p id="journal-goal"></p><div id="journal-mine"></div><h3>Accettate</h3><div id="journal-waiting"></div><h3>Da accettare</h3><div id="journal-open"></div><h3>Completate</h3><ul id="journal-done"></ul></div>`;
+  journal.innerHTML = `<div id="journal-box" role="dialog" aria-modal="true" aria-label="Missioni"><div id="journal-head"><h2>Missioni</h2><button id="journal-x" type="button" aria-label="Chiudi" title="Chiudi (J o Esc)">×</button></div><nav id="journal-lines" aria-label="Questline" hidden></nav><h3>In corso</h3><div class="menu-field"><span id="menu-mission-name"></span><div><button id="menu-mission-follow" type="button"></button><button id="menu-mission-drop" type="button">Abbandona</button></div></div><p id="journal-goal"></p><div id="journal-mine"></div><h3>Accettate</h3><div id="journal-waiting"></div><h3>Da accettare</h3><div id="journal-open"></div><h3>Completate</h3><ul id="journal-done"></ul><div id="journal-resources" hidden><h3>Note e risorse</h3><div id="journal-other-notes"></div></div></div>`;
   document.body.append(journal);
-  { const st = document.createElement('style'); st.textContent = '#journal { position: fixed; inset: 0; z-index: 7; display: flex; align-items: center; justify-content: center; padding: 12px; box-sizing: border-box; background: #2b1d1666; } #journal[hidden] { display: none; } #journal-box { width: min(520px, 100%); max-height: 100%; overflow-y: auto; box-sizing: border-box; background: var(--paper, #f6ecdd); color: var(--ink, #2b1d16); border-radius: 14px; box-shadow: 0 12px 48px #2b1d1690; padding: 14px 18px 16px; } #journal-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; } #journal h2 { margin: 0; font-size: 20px; } #journal h3 { margin: 14px 0 6px; font-size: 11px; letter-spacing: .09em; text-transform: uppercase; color: var(--brick, #a8432a); } #journal .menu-field { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin: 6px 0; } #journal .menu-field div { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; } #journal button { background: #ead9c1; min-height: 34px; padding: 0 12px; } #journal button:hover { background: #dfc9aa; } #journal button[hidden] { display: none; } #journal-x { width: 34px; padding: 0; border-radius: 50%; font-size: 19px; } #journal-goal { margin: 0; font-size: 14px; line-height: 1.4; } #journal-goal:empty { display: none; } #journal-waiting p, #journal-open p { margin: 0; font-size: 14px; } #journal .menu-field small { display: block; font-size: 12px; color: #7d6654; } #journal button.on { background: var(--brick, #a8432a); color: #fff8ee; } #journal-done { margin: 0; padding-left: 18px; font-size: 14px; line-height: 1.5; } #journal .journal-notes { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 4px 0 8px; } #journal .journal-notes small { width: 100%; font-size: 12px; color: #7d6654; } #journal-mine:empty { display: none; }'; document.head.append(st); }
+  { const st = document.createElement('style'); st.textContent = '#journal { position: fixed; inset: 0; z-index: 7; display: flex; align-items: center; justify-content: center; padding: 12px; box-sizing: border-box; background: #2b1d1666; } #journal[hidden] { display: none; } #journal-box { width: min(520px, 100%); max-height: 100%; overflow-y: auto; box-sizing: border-box; background: var(--paper, #f6ecdd); color: var(--ink, #2b1d16); border-radius: 14px; box-shadow: 0 12px 48px #2b1d1690; padding: 14px 18px 16px; } #journal-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; } #journal h2 { margin: 0; font-size: 20px; } #journal-lines { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 8px; padding-bottom: 12px; border-bottom: 1px solid var(--line, #d9c5aa); } #journal-lines[hidden], #journal-resources[hidden] { display: none; } #journal-lines button { font-weight: 600; white-space: normal; text-align: left; } #journal h3 { margin: 14px 0 6px; font-size: 11px; letter-spacing: .09em; text-transform: uppercase; color: var(--brick, #a8432a); } #journal .menu-field { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin: 6px 0; } #journal .menu-field div { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; } #journal button { background: #ead9c1; min-height: 34px; padding: 0 12px; } #journal button:hover { background: #dfc9aa; } #journal button[hidden] { display: none; } #journal-x { width: 34px; padding: 0; border-radius: 50%; font-size: 19px; } #journal-goal { margin: 0; font-size: 14px; line-height: 1.4; } #journal-goal:empty { display: none; } #journal-waiting p, #journal-open p { margin: 0; font-size: 14px; } #journal .menu-field small { display: block; font-size: 12px; color: #7d6654; } #journal button.on { background: var(--brick, #a8432a); color: #fff8ee; } #journal-done { margin: 0; padding-left: 18px; font-size: 14px; line-height: 1.5; } #journal .journal-notes { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 4px 0 8px; } #journal .journal-notes small { width: 100%; font-size: 12px; color: #7d6654; } #journal-mine:empty { display: none; } #journal-other-notes > div { margin: 6px 0; font-size: 14px; }'; document.head.append(st); }
   // the canvas below must not be reached
   for (const n of ['pointerdown', 'mousedown', 'click', 'wheel', 'contextmenu']) journal.addEventListener(n, e => e.stopPropagation());
   // the saved progress stays in the Esc menu, with the other settings
@@ -279,24 +279,83 @@ export async function add(ctx) {
       const both = document.createElement('div'); both.append(row, found); return both;
     }) : [Object.assign(document.createElement('p'), { textContent: 'Nessuna' })]));
   }
+  // The line is metadata on the definition, independent of the saved mission id.
+  const lineOf = def => typeof def?.questline === 'string' ? def.questline : '';
+  function lineName(id) {
+    if (!id) return 'Altre missioni';
+    if (Object.hasOwn(STORY.QUESTLINES || {}, id)) return STORY.QUESTLINES[id];
+    return id[0].toUpperCase() + id.slice(1).replace(/-/g, ' ');
+  }
+  const lines = $m('#journal-lines');
+  let selectedLine = null, listedLines = '';
+  function groups() {
+    const out = new Map();
+    for (const d of engine.defs.values()) {
+      // As before, only known missions are shown, even if a note belonging to
+      // an as-yet unavailable mission has already been found.
+      if (d !== engine.current && !engine.accepted(d.id) && !(d.start?.at && engine.unlocked(d)) &&
+          !save.data.missions[d.id]?.done && !notes.of(d.id).found.length) continue;
+      const line = lineOf(d);
+      if (!out.has(line)) out.set(line, []);
+      out.get(line).push(d);
+    }
+    return out;
+  }
+  function drawLines(grouped) {
+    // Reuse the tabs while their set is unchanged, so focus stays on a clicked tab.
+    const ids = [...grouped.keys()], signature = JSON.stringify(ids);
+    if (signature !== listedLines) {
+      listedLines = signature;
+      lines.replaceChildren(...ids.map(id => {
+        const b = document.createElement('button');
+        b.type = 'button'; b.dataset.questline = id; b.textContent = lineName(id);
+        b.onclick = () => { selectedLine = id; menuDraw(); };
+        return b;
+      }));
+    }
+    lines.hidden = !ids.length;
+    for (const b of lines.children) {
+      const on = b.dataset.questline === selectedLine;
+      b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on));
+    }
+  }
   // (the journal is redrawn only when something in it has changed, so that a button does not move from under the pointer)
-  const state = () => [engine.current?.id, engine.step?.id, engine.stops.length, engine.follow, save.data.notes?.length, ...[...engine.defs.values()].map(d => `${+engine.accepted(d.id)}${+engine.unlocked(d)}${+engine.test(d.when)}`)].join();
+  const state = () => [engine.current?.id, engine.step?.id, engine.stops.length, engine.follow, save.data.notes?.length, ...[...engine.defs.values()].map(d => `${d.id}:${+engine.accepted(d.id)}${+engine.unlocked(d)}${+engine.test(d.when)}${+!!save.data.missions[d.id]?.done}`)].join();
   let drawn = '';
   function menuDraw() {
     drawn = state();
-    const def = engine.current, done = [...engine.defs.values()].filter(d => save.data.missions[d.id]?.done);
+    const grouped = groups(), preferred = engine.current || engine.defs.get(engine.follow);
+    if (!grouped.has(selectedLine)) selectedLine = preferred && grouped.has(lineOf(preferred)) ? lineOf(preferred) : grouped.keys().next().value ?? null;
+    drawLines(grouped);
+    const all = grouped.get(selectedLine) || [];
+    const def = all.includes(engine.current) ? engine.current : null;
+    const accepted = all.filter(d => engine.accepted(d.id));
+    const offered = all.filter(d => d.start?.at && engine.unlocked(d));
+    const done = all.filter(d => save.data.missions[d.id]?.done);
+    const elsewhere = new Set([def, ...accepted, ...offered, ...done]);
     $m('#menu-mission-name').textContent = def ? def.title : 'Nessuna missione in corso';
     $m('#journal-goal').textContent = def && engine.step ? [engine.step.text || LABEL[engine.step.type] || '', ...engine.stops.map(p => p.text)].filter(Boolean).join(' · ') : '';
     const mine = def && noteList(def.id); $m('#journal-mine').replaceChildren(...(mine ? [mine] : []));
     $m('#journal-done').replaceChildren(...(done.length ? done : [null]).map(d => {
-      const li = Object.assign(document.createElement('li'), { textContent: d ? d.title : 'Ancora nessuna' }), found = d && d !== def && !engine.accepted(d.id) && !engine.unlocked(d) && noteList(d.id);      // (one to be done again keeps them above)
+      const li = Object.assign(document.createElement('li'), { textContent: d ? d.title : 'Ancora nessuna' });
+      // A repeatable mission keeps its notes in the waiting or available row when it has one.
+      const found = d && d !== def && !accepted.includes(d) && !offered.includes(d) && noteList(d.id);
       if (found) li.append(found); return li;
     }));
     $m('#menu-mission-drop').hidden = !def;
     $m('#menu-mission-follow').hidden = !def; if (def) followButton($m('#menu-mission-follow'), def.id);
-    const all = [...engine.defs.values()];
-    rows($m('#journal-waiting'), all.filter(d => engine.accepted(d.id)), d => closed(d) || d.steps[0].text || '');
-    rows($m('#journal-open'), all.filter(d => d.start?.at && engine.unlocked(d)), closed);
+    rows($m('#journal-waiting'), accepted, d => closed(d) || d.steps[0].text || '');
+    rows($m('#journal-open'), offered, closed);
+    // Keep resources readable even if their mission cannot appear in one of
+    // the lists yet (e.g. a paper found before the mission is unlocked).
+    const otherNotes = [];
+    for (const d of all) if (!elsewhere.has(d)) {
+      const found = noteList(d.id); if (!found) continue;
+      const row = document.createElement('div'), title = document.createElement('strong');
+      title.textContent = d.title; row.append(title, found); otherNotes.push(row);
+    }
+    $m('#journal-other-notes').replaceChildren(...otherNotes);
+    $m('#journal-resources').hidden = !otherNotes.length;
     sure = false; $m('#menu-mission-reset').textContent = 'Azzera';
   }
   // ---- the save as a file: out as a download, back in through the file picker, asked about before it overwrites
@@ -323,7 +382,10 @@ export async function add(ctx) {
   $m('#menu-mission-yes').addEventListener('click', () => { if (!incoming) return; ui.close(false); reader.close(); world.empty(); if (incoming.wallet !== undefined && ctx.tobacco) ctx.tobacco.state.money = incoming.wallet; engine.restore(incoming.data); refresh(); unask('Salvataggio caricato.'); });
   function openJournal() {
     if (!journal.hidden || ui.talking || document.getElementById('menu')?.hidden === false || document.body.classList.contains('photo-mode')) return;
-    ctx.phone?.close?.(); menuDraw(); journal.hidden = false; ctx.setPhoneLook?.(true);      // frees the mouse, the city going on meanwhile
+    ctx.phone?.close?.();
+    const preferred = engine.current || engine.defs.get(engine.follow);
+    if (preferred) selectedLine = lineOf(preferred);
+    menuDraw(); journal.hidden = false; ctx.setPhoneLook?.(true);      // frees the mouse, the city going on meanwhile
     $m('#journal-x').focus({ preventScroll: true });
   }
   function closeJournal() {
@@ -374,7 +436,7 @@ export async function add(ctx) {
   if (MODE.panel) debugPanel(ctx, { engine, save, section, refresh: () => { world.empty(); refresh(); } });
   ctx.missions = {
     engine, markers, register, notes, reader,
-    addNote: n => notes.register(n),
+    addNote(n) { const registered = notes.register(n); if (registered) dirty = true; return registered; },
     addMessage: m => engine.addMessage(m),
     addContact: (id, c) => messages.addContact(id, c),
     talk: (nodes, end) => converse(nodes, null, pending => { settle(pending); end?.(pending); }),
