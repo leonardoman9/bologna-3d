@@ -377,7 +377,8 @@ Scelte del proprietario (27/12):
   - Proposte da approvare: a vita zero ci si risveglia al Sant’Orsola (conto e pizze perse); l’arresto porta in questura; la vita si vede solo quando si è feriti, si recupera mangiando o dormendo a casa (da sola solo a metà).
   - Da decidere: se la violenza per strada porta soldi; quando la polizia insegue.
   - (Deciso il 27/12) A schermo solo soldi, vita e ricercato; «verso chi pendi» resta nascosto; con Eva e gli altri contano le scelte, senza barre; la vita si cura **solo mangiando**; niente fame né stanchezza. Il caffè piace (effetto a tempo).
-  - Da decidere: come entrano le droghe.
+  - **Droghe** (27/12, in futuro): oltre a canne e alcol, ketamina, cocaina e LSD, ognuna con effetti e conseguenze diversi nel gioco; si sbloccano nella questline dei coinquilini. Raccontate come in un videogioco di satira, senza istruzioni che valgano nella realtà; mai con personaggi di età 0.
+    - Proposte da approvare. Caffè: si corre più a lungo. Canne: tutto rallenta, guida peggiore. Alcol: andatura che ondeggia, guida pessima. Cocaina: veloci e sicuri di sé, mira e sterzo nervosi, poi un calo; costa moltissimo (l’affitto si allontana). Ketamina: mondo lontano e ovattato, comandi in ritardo, si può cadere. LSD: colori, forme e città che cambiano per un po’, senza vantaggi; spazio per una missione visionaria. Con la polizia: multa e sequestro.
 
 - [ ] **Schema e infrastruttura missioni** (in futuro; da fare prima di scrivere missioni):
   - **Schema di una missione**: id, titolo, descrizione, luogo/giver (NPC o marker), trigger di avvio, obiettivi/passi (con contatori, luoghi, oggetti, bersagli), condizioni (ora, meteo, giorno/notte, missioni prerequisite, stato mondo), dipendenze/blocchi (`requires`, `unlocks`, catene e missioni secondarie), fallimento/timeout/ritentabilità, ricompense, stato (locked/available/active/completed/failed), salvataggio.
