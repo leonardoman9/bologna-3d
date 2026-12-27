@@ -108,3 +108,96 @@ A person is still drawn as `OUTFITS[p.outfit]` moved by the 15 bones of `lib/peo
 La mappa e la minimappa mostrano sempre tutti i posti visitabili o entrabili con l'edificio evidenziato (tinta ambra, bordo arancio). Una sola convenzione: niente stelle o altri segni. Ogni nuovo luogo va registrato in `lib/visitabili.js` o con `registerVisitable`.
 
 Chi è seduto su un arredo che si muove si alza (lib/indoor.js): nessuna persona deve sparire o restare a mezz'aria.
+
+# Missions
+
+`layers/missions.js` (optional, `ctx.missions`, `ctx.messages`) runs missions written as data. A new mission is a file in
+`lib/story/` exporting its definition, listed in `MISSIONS` of `lib/story/index.js` (with `CONTACTS` and `MESSAGES`): **the
+engine is not changed for a mission**. Rules in `lib/missions.js` (no DOM, testable with node), format below. Demo of every
+feature: `test/missione-demo.js`; checks: `node test/missioni.mjs`.
+
+```js
+export default {
+  id: 'consegna', title: 'Titolo',                  // the id is kept in the save: never rename it
+  requires: ['altra'],                              // missions already completed
+  when: { hours: [10, 14] },                        // any further condition
+  repeat: false,                                    // true: can be done again; runs are counted in the save
+  start: {                                          // how it is offered; none: only by proposal, effect or ctx.missions.start
+    at: [x, z], label: 'Parla', r: 2.2, dialog: 'offerta', person: { seed: .3 },   // a marker, E, then the conversation
+    // message: { from: 'tizio', text: '…', replies: [{ text: '…', effects: [{ start: 'consegna' }] }] },   // or a text message
+    // auto: true,                                  // or by itself as soon as it can (not with repeat)
+  },
+  dialogues: { offerta: [ /* nodes */ ] },
+  steps: [ /* objectives, in order */ ],
+  onStart: [], onComplete: [], onFail: [],          // effects
+};
+```
+
+**Objectives** (`id`, `type`, `text` for the HUD; optional `if` condition (else skipped), `next` (an id, `'end'`, or
+`(api) => id`; default: the following one), `limit` seconds, `person`, `enter` effects, `do` effects when done):
+
+| type | needs | done when |
+|---|---|---|
+| `goto` | `at`, `r` (3), `vehicle`: `'foot'`, `'two'` or any | the player gets there |
+| `pickup` | `at`, `items: { kind: 'pizza' \| 'box', n }`, `dialog?`, `label?` | E on foot (and the conversation ends well) |
+| `deliver` | `at`, `items?` (default all), `dialog?` | the same; what is carried is handed over |
+| `talk` | `at`, `dialog?` | the same |
+| `choose` | `dialog` | the conversation comes up by itself (E brings it back after Esc) |
+| `message` | `message` (object or id) | it is answered; with no `replies`, read |
+| `custom` | `begin(api)`, `tick(api, dt)`, `end(api)`, `on: { busEvent: (api, e) => … }` | `tick`/`on` returns `'done'` (or `'fail'`) |
+
+`at` is `[x, z]` in metres or `(ctx) => [x, z]`. `person` is what `ctx.people.spawn` takes (plus `pose`): somebody standing
+there while the player is near. A step on another storey than the street is not told apart: only `x, z` count.
+
+**Conversations**: a list of nodes read in order. `{ id?, who, text, if?, set?, effects?, goto?, end?, stop?, choices? }`,
+`choices: [{ text, if?, set?, effects?, goto?, end?, stop? }]` (nine at most). `who` in lower case is a contact's id,
+otherwise it is shown as written. `end` closes as done; `stop` closes as not done (a refusal). `set` and `effects` take
+effect only when the conversation ends as done: Esc or `stop` change nothing.
+
+**Conditions**: `(api) => bool`, or `{ choice: 'k', is: v }`, `{ done: id }`, `{ has: weaponId }`, `{ night: true }`,
+`{ hours: [from, to] }`, `{ not }`, `{ all: [] }`, `{ any: [] }`.
+
+**Effects** (objects in a list, each may carry `if`; or a function of `api`): `{ pay: 8 }`, `{ dock: 2.5 }`,
+`{ set: { k: v } }`, `{ weapon: id }`, `{ give: { kind, n } }`, `{ take: true | n }`, `{ message: {…} | id }`,
+`{ notify: {…} }` (lib/notify.js), `{ time: hour }`, `{ emit: busEvent }`, `{ start: missionId }`, `{ goto: stepId }`,
+`{ complete: true }`, `{ fail: 'why' }`.
+
+**Rules of the game**: one mission at a time (no offers or proposals meanwhile). Failing or giving up (menu) takes back the
+pay, the choices and the weapons of that run, and the mission is offered again. The player is on foot to talk, pick up and
+deliver. Boxes are carried in the arms, or seen on the rack of a two-wheeler. `custom` code that throws fails the mission.
+
+**Money**: `pay`/`dock` change the wallet of the bag when it is finite, and always a ledger in the save
+(`ctx.missions.earned`). The wallet is endless for now (`layers/tobacco.js`), so only the ledger moves.
+
+**Messages** (the phone's «Messaggi»; contacts write, they never call). A message is
+`{ id, from, text: string | [strings], replies?: [{ text, set?, effects?, answer? }] }`; the `id` is needed to refer to it.
+- Sent by a mission: the `message` effect, a `message` objective, or `start.message`.
+- Between missions, `MESSAGES`: `{ …, when }` sends it once when the condition holds; with `every: seconds` it comes back
+  (a repeatable invitation: accept is a reply with `{ start: id }`, decline one without), never during a mission nor while
+  the last one is unanswered.
+- **Proposals by the player**: `CONTACTS[id] = { name, color, proposals: [{ id, text, when?, start?: missionId,
+  answer?, refuse?: { when, text }, set?, effects? }] }`. Shown in that conversation while no mission is under way and `when`
+  holds (and the mission to start is available).
+
+**From another layer**: `ctx.missions.register(def, contacts)`, `addContact(id, c)`, `addMessage(m)`, `start(id)`,
+`talk(nodes, end)`, `done(id)`, `owns(weaponId)`, `choice(key)`, `active`, `step`, `items`, `markers` (read by the maps),
+`reset()`; `ctx.messages.send(m)`; bus `'mission'` `{ type: 'start'|'step'|'done'|'fail', id, step? }`. In a mission's own
+code `api` has `ctx`, `vars` (saved with the run), `choices`, `items`, `test(c)`, `apply(effects)`, `done()`, `fail(why)`,
+`save()`, `messages`.
+
+**Save**: `localStorage['bologna-missioni']`, versioned (`lib/mission-save.js`: a new format takes a `MIGRATE` entry);
+a broken one is set aside in `bologna-missioni-bak`. From the menu it can be reset, exported to a file and imported back.
+
+**Weapons**: a weapon given by a mission declares `owned: ctx => ctx.missions?.owns('id')` in `ARMOURY`.
+
+## Not covered by the engine yet
+Each of these needs its own work before a mission that uses it (most can be tried first as a `custom` objective):
+- a companion who walks or rides with the player;
+- police: reaction to crimes, chase, arrest, losing them;
+- stealth: who sees and hears the player, alarm;
+- new weapons (knife, bat) and keeping a weapon away until a mission gives it;
+- threatening or hurting somebody as an objective of its own (today: a choice in a conversation, or `custom` with events);
+- vehicles given, required by type (a van) or to be wrecked; machines and objects to sabotage;
+- places still to be built and the people in them with a look of their own;
+- several stops of one objective in any order, and more than one mission at a time;
+- cut scenes, fades, moving the camera or time passing on screen.
