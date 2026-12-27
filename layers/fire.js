@@ -169,7 +169,7 @@ export async function add(ctx) {
       const was = o.fire; damageVehicle(o, 4 + 10 * kk, m.x - dx / d * m.hw, m.z - dz / d * m.hw);
       // damage alone may light the engine (lib/vehicle-damage.js): the limits of the accident hold for that too
       if (was === undefined && o.fire !== undefined) { fx.quench(o); o.dmg = .92; if (fireCar(o, 3 + R() * 3, chain, inc)) continue; }
-      if (o.t.two) { if (kk > .5) later(.4, () => light({ kind: 'fuel', x: o.x, z: o.z, y: .2, r: .6, fuel: 14 }, 1, inc)); continue; }
+      if (o.t.two) { if (kk > .5 && !deep) later(.4, () => light({ kind: 'fuel', x: o.x, z: o.z, y: .2, r: .6, fuel: 14 }, 1, inc)); continue; }
       // the driver of a car that is about to burn gets out; the player has time to do the same
       if (kk > .42 && !quiet) fireCar(o, (player ? 4 : 1.2) + R() * 2 + d * .2, chain, inc);
       else if (o.fire !== undefined && o.incident === undefined) { o.chain = chain; o.incident = inc; }
