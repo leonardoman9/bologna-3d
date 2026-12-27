@@ -3,6 +3,11 @@
   "fixes": [
     "Piazza Scaravilli: dai portici dei vicini ora si passa davvero (via il muro invisibile), le colonne toccano terra, le volte poggiano su colonne o mensole e i muri di fondo si vedono",
     "In stazione, con una persona in spalla si cammina, la si posa e la si lancia anche su scale e sottopassaggi",
-    "Dai sottopassaggi, guardando su per le scale, si vedono banchine, pensiline e cielo invece di un riquadro bianco"
+    "Dai sottopassaggi, guardando su per le scale, si vedono banchine, pensiline e cielo invece di un riquadro bianco",
+    "Sotto terra razzi e proiettili colpiscono il piano su cui sono, anche sparati dall’alto delle scale, e non scoppiano più su un pavimento che non c’è",
+    "Un’esplosione sotto terra non si sente più in strada, e viceversa",
+    "Gli oggetti lasciati, lanciati o caduti sotto terra restano lì, non risalgono in strada",
+    "Chi viene posato in un treno parte insieme al treno",
+    "Pugni e calci arrivano anche alle auto ferme sotto terra"
   ]
 }
