@@ -385,6 +385,7 @@ Argomenti: Da fare per prima · Gameplay · Meccaniche (fisica, distruzione, com
 - [ ] Piazzale Est, binari 1-2: banchina o arredi si intersecano con i binari su cui devono passare i treni.
 - [ ] Memoriale della Shoah: tra il memoriale e la strada glitch e piani mancanti.
 - [ ] Glitch uscendo dai sottopassaggi (serve uno screenshot).
+- [ ] Fra i binari e via de’ Carracci non c’è niente: metterci ciò che c’è davvero (da controllare su Google Maps o simili), compreso ciò che divide la via dalla stazione e dai binari.
 
 ### Stazione Centrale rifatta (richiesta del 26/12, ramo stazione-centrale)
 
