@@ -365,7 +365,7 @@ await g.evaluate(`(bologna.phone.close(), 1)`); await size(1280, 720);
 await run('J: la missione risulta completata', `await key('KeyJ', 500); const t = $('#journal-done').textContent; await key('KeyJ'); return { ok: t.includes(T('titolo')), note: t };`);
 await run('esporta, azzera, importa: missione e soldi tornano', `const make = URL.createObjectURL, click = HTMLAnchorElement.prototype.click; let blob = null; URL.createObjectURL = o => { blob = o; return make(o); }; HTMLAnchorElement.prototype.click = function () { if (!this.download) click.call(this); };
   await key('Escape', 400); $('#menu-mission-export').click(); URL.createObjectURL = make; HTMLAnchorElement.prototype.click = click; const text = await blob.text();
-  const chats = () => JSON.stringify(Object.entries(JSON.parse(localStorage.getItem('bologna-missioni')).threads || {}).map(([k, v]) => [k, v])), before = chats();
+  const chats = () => JSON.stringify(Object.entries(JSON.parse(localStorage.getItem('bologna-missioni') || '{}').threads || {}).map(([k, v]) => [k, v])), before = chats();
   b.missions.reset(); const fresh = b.tobacco.state.money === 300 && !b.missions.done('pm-studenti') && !chats().includes('"text"');
   const t = new DataTransfer(); t.items.add(new File([text], 'x.json', { type: 'application/json' })); const f = $('#menu-mission-file'); f.files = t.files; f.dispatchEvent(new Event('change')); await sleep(400); $('#menu-mission-yes').click(); await sleep(300); await key('Escape', 400);
   return { ok: JSON.parse(text).wallet === 330 && fresh && b.missions.done('pm-studenti') && b.tobacco.state.money === 330 && before.includes('marco') && chats() === before, note: [JSON.parse(text).wallet, fresh, b.tobacco.state.money, before.length, chats().length] };`);
