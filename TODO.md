@@ -297,6 +297,10 @@ Argomenti: Da fare per prima · Gameplay · Meccaniche (fisica, distruzione, com
 - [ ] La cronologia di ogni chat dei messaggi si conserva.
 - [ ] Dialoghi meno freddi: riquadro più grande, testo che compare lettera per lettera, chi parla muove le labbra e gesticola (animazioni già pronte, con licenza adatta e crediti).
 - [ ] Durante i dialoghi la camera si muove dalla visuale a un primo piano sul volto di chi parla.
+- [ ] Cartoni delle pizze visibili sullo scooter, che calano a ogni consegna.
+- [ ] Rifare l’animazione di chi porta le pizze; con le pizze in mano non si può fare nulla con mani e armi.
+- [ ] In tutte le missioni, a fine lavoro: un suono e la ricompensa che sale a schermo (senza il tempo).
+- [ ] Chi parla si gira verso il giocatore e lo segue con la testa.
 - [ ] In futuro: rifinitura generale dell’interfaccia.
 
 ## Menu delle missioni (richiesta del 27/12)
