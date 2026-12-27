@@ -204,8 +204,9 @@ export async function add(ctx) {
   for (const [id, c] of Object.entries(STORY.CONTACTS)) messages.addContact(id, c);
   for (const def of STORY.MISSIONS) register(def);
   for (const m of STORY.MESSAGES) engine.addMessage(m);
-  // ?messaggi-di-prova: a few made-up conversations to judge the layout of the app; «Azzera» takes them away
-  if (new URLSearchParams(location.search).has('messaggi-di-prova') && !save.data.threads.anna) {
+  // until the story writes to the player: a few made-up conversations, to judge the layout of the app
+  if (STORY.MISSIONS.length || STORY.MESSAGES.length) for (const id of ['anna', 'capo', 'coinqui']) delete save.data.threads[id];
+  else if (!save.data.threads.anna) {
     messages.addContact('anna', { name: 'Anna (prova)', color: '#2f6b8a' }); messages.addContact('capo', { name: 'Capo (prova)', color: '#8a3b2f' }); messages.addContact('coinqui', { name: 'Coinquilino con un nome molto lungo (prova)', color: '#4d6138' });
     messages.send({ id: 'demo-coinqui', from: 'coinqui', text: 'Hai finito tu il latte?' });
     messages.send({ id: 'demo-capo', from: 'capo', text: ['Messaggio di prova.', 'Questo invece è molto lungo, per vedere come va a capo una nuvoletta: domani passa presto, ci sono tre consegne da fare, una in centro, una fuori porta e una che ancora non so dove sia. Non fare tardi come al solito, che poi mi tocca spiegare a tutti perché la pizza è fredda.'] });

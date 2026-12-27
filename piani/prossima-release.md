@@ -3,6 +3,7 @@
 Senza data. Aggiornata il 27/12. Il dettaglio di ciò che è fatto è in `CHANGELOG-next.json`.
 
 ## Deve esserci (deciso dall’autore)
+- [ ] Prima di uscire: i messaggi di prova in `layers/missions.js` spariscono da soli quando c’è la storia; controllare che sia così.
 - [ ] La **prima missione** di Pizza Mafia, con il motore delle missioni.
 - [ ] Le correzioni decise qui sotto.
 - [ ] **Menu delle missioni** (J) fatto per bene (voce in `TODO.md`).
