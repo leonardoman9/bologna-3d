@@ -17,11 +17,17 @@ import { T } from '../lib/vehicles.js';
 import { notify } from '../lib/notify.js';
 import { prewarm } from '../lib/prewarm.js';
 import * as STORY from '../lib/story/index.js';
+import { MODE } from '../lib/game-mode.js';
+import { debugPanel } from '../lib/debug-panel.js';
 
 const LABEL = { pickup: 'Ritira', deliver: 'Consegna', talk: 'Parla', choose: 'Decidi', stops: 'Consegna' };
 const near = { goto: 3, pickup: 2.2, deliver: 2.2, talk: 2.2 };
 
 export async function add(ctx) {
+  if (!MODE.missions) {
+    document.querySelector('#quickhelp [data-help=journal]')?.remove();
+    return;
+  }
   const save = createSave(), ui = missionUI(ctx), world = missionWorld(ctx), reader = noteReader(ctx);      // (the reader before the journal: it takes Esc first)
   const paid = reward(ctx), signs = lettering(ctx);
   const scene = ctx.shot = talkScene(ctx, ui);
@@ -427,6 +433,7 @@ export async function add(ctx) {
     messages.send({ id: 'demo-anna', from: 'anna', text: ['Ciao! (prova)', 'Stasera in Scaravilli? 🍕'], replies: [{ text: 'Ci sono', answer: 'Perfetto, alle nove.' }, { text: 'Non posso, devo studiare per un esame che ho rimandato due volte', answer: 'Terza volta porta bene.' }, { text: 'Forse' }] });
   }
 
+  if (MODE.panel) debugPanel(ctx, { engine, save, section, refresh: () => { world.empty(); refresh(); } });
   ctx.missions = {
     engine, markers, register, notes, reader,
     addNote(n) { const registered = notes.register(n); if (registered) dirty = true; return registered; },
@@ -468,9 +475,7 @@ export async function add(ctx) {
     if (!def.radio || tuned === def.id || !(ctx.driver && (ctx.traffic?.driving?.api === ctx.driver || ctx.driver.controlledByPlayer))) return;
     tuned = def.id; ctx.carRadio?.play?.();
   }
-  let explained = false;
   return dt => {
-    if (!explained && ctx.driver && ctx.traffic?.driving?.v?.t?.n === 'scooter' && ctx.driver === ctx.traffic.driving.api) { explained = true; ctx.carRadio?.explain?.(); }
     engine.update(dt); hands(); radio(); signs.update();
     if (dirty) { refresh(); slow = 1; }
     const s = engine.step;
