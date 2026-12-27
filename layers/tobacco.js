@@ -124,10 +124,11 @@ export async function add(ctx) {
   const puffs = Array.from({ length: 26 }, () => { const m = new THREE.SpriteMaterial({ map: puffTex, transparent: true, opacity: 0, depthWrite: false }); const s = new THREE.Sprite(m); s.visible = false; scene.add(s); return { s, life: 0, vy: 0, vx: 0, vz: 0, size: 0 }; });
   let smokingT = 0, smokeEmit = 0, smokeElapsed = 0; const emberPos = new THREE.Vector3();
   function smoke() {
+    if (ctx.handsBusy) { msg = 'Hai le mani occupate.'; drawInv(); return; }
     if (state.rolled < 1) { msg = 'Non hai sigarette rollate.'; drawInv(); return; }
     state.rolled--; save(); msg = 'Ti accendi una sigaretta…'; drawInv(); ctx.food?.away(); smokingT = 14; smokeElapsed = 0; smokeEmit = 0; smoking.show('cig'); smokeGroup.visible = true; ctx.audio?.play?.('lighter', .8);
   }
-  function smokeFx(seconds = 18, kind = 'cig') { ctx.food?.away(); smoking.show(kind); smokingT = seconds; smokeElapsed = 0; smokeEmit = 0; smokeGroup.visible = true; }
+  function smokeFx(seconds = 18, kind = 'cig') { if (ctx.handsBusy) return; ctx.food?.away(); smoking.show(kind); smokingT = seconds; smokeElapsed = 0; smokeEmit = 0; smokeGroup.visible = true; }
   function refreshHud() { drawInv(); hudText(); }
 
   // ---- the tobacconists: built into the ground-floor bays of existing buildings (under the porticoes where possible)

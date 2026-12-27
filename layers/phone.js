@@ -317,6 +317,7 @@ body.phone-open #quickhelp { opacity: 0; pointer-events: none; }
   }
   function openPhone() {
     if (open) return;
+    if (ctx.handsBusy) return notify({ app: 'Telefono', icon: '✋', title: 'Hai le mani occupate' });
     open = true; keyboardPhone = false; focusedView = ''; view = 'home'; mvStop = mvLine = mvRoute = null; rbSel = rbFreeSel = routeStop = null; bikeView = {}; routeView = {}; stopView = {}; routeMapId = stopMapId = null; galleryList = null; gallerySel = null; el.hidden = false; document.body.classList.add('phone-open'); setClock(); app.scrollTop = 0; render();
     ctx.setPhoneLook?.(true);   // free the mouse for the buttons without pausing the game or leaving the vehicle
   }

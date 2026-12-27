@@ -214,6 +214,17 @@ a broken one is set aside in `bologna-missioni-bak`. From the menu it can be res
 
 **Weapons**: a weapon given by a mission declares `owned: ctx => ctx.missions?.owns('id')` in `ARMOURY`.
 
+**Hands busy**: while a mission has something carried and the player is on foot, `ctx.handsBusy` is true: no punches,
+kicks, weapons, picking up, food, smoking or phone, and what was in the hands is put away. Any new action done with the
+hands asks `ctx.handsBusy` first.
+
+**Who must be there**: a person of a mission with `immortal: true` takes no damage, is not knocked down, frightened or
+carried off, and is put back if lost or pushed away (used for who waits for a delivery).
+
+**Outcome**: an effect may carry `if` (`{ pay: 30, if: { not: late } }`), and dialogue nodes too. On completion the engine
+plays a short chime and, if this run really paid, the sum rises up the screen (`lib/reward.js`). A mission with
+`radio: true` turns music on at the first ride (the car's radio in a closed cab, else the phone's).
+
 ## Notes
 
 Papers, photos and letters found in the world and read on screen. Rules in `lib/notes.js` (no DOM), the sheet they are read

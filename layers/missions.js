@@ -6,6 +6,7 @@ import { createSave, toFile, fromFile } from '../lib/mission-save.js';
 import { createEngine } from '../lib/missions.js';
 import { createNotes } from '../lib/notes.js';
 import { noteReader } from '../lib/note-reader.js';
+import { reward } from '../lib/reward.js';
 import { missionUI } from '../lib/mission-ui.js';
 import { missionWorld } from '../lib/mission-world.js';
 import { START } from '../lib/wallet.js';
@@ -20,6 +21,7 @@ const near = { goto: 3, pickup: 2.2, deliver: 2.2, talk: 2.2 };
 
 export async function add(ctx) {
   const save = createSave(), ui = missionUI(ctx), world = missionWorld(ctx), reader = noteReader(ctx);      // (the reader before the journal: it takes Esc first)
+  const paid = reward(ctx);
   const markers = [];      // read by the minimap and the big map: { x, z, kind: 'goal'|'offer', label }
   const offers = [];       // { def, x, z }
   const waiting = [];      // accepted, to be started by getting there
@@ -32,7 +34,7 @@ export async function add(ctx) {
       const st = ctx.tobacco?.state; if (!st || !Number.isFinite(st.money)) return 0;
       const was = st.money; st.money = Math.max(0, Math.round((was + amount) * 100) / 100); ctx.tobacco.save?.(); ctx.tobacco.refreshHud?.(); return st.money - was;
     },
-    notify, setTime: h => ctx.setTime?.(h), held: () => ui.talking || reader.isOpen,      // no clock runs while one talks or reads
+    notify, setTime: h => ctx.setTime?.(h), completed: (def, earned) => paid(earned), held: () => ui.talking || reader.isOpen,      // no clock runs while one talks or reads
     emit: (name, data) => ctx.bus?.emit(name, data),
     message(c, text) { ctx.audio?.play?.('door', .12); notify({ app: 'Messaggi', icon: '💬', image: c.face, color: 'linear-gradient(160deg, #5ad06a, #1f9e47)', title: c.name, text, onClick: () => ctx.phone?.openMessages?.(c.id) }); },
     changed() { dirty = true; ctx.phone?.refresh?.(); },
@@ -61,7 +63,13 @@ export async function add(ctx) {
     // whoever is no longer needed leaves only once the player has walked away: nobody vanishes under one's eyes
     for (const [key, p] of people) if (Math.hypot(P.x - p.x, P.z - p.z) > (wanted.has(key) ? 90 : 45)) { p.who.remove(); people.delete(key); }
     for (const [key, [spec, x, z]] of wanted) {
-      if (people.has(key) || Math.hypot(P.x - x, P.z - z) > 60) continue;
+      if (Math.hypot(P.x - x, P.z - z) > 60) continue;
+      const there = people.get(key);
+      if (there) {      // whoever must be there is there: put back if lost or pushed away
+        if (!spec.immortal) continue;
+        if (there.who.alive) { const [hx, hz] = place(spec.at) || [x, z]; if (Math.hypot(there.who.x - hx, there.who.z - hz) > .35) there.who.set(hx, hz, spec.yaw); continue; }
+        people.delete(key);
+      }
       const [px, pz] = place(spec.at) || [x, z], who = ctx.people?.spawn?.({ seed: .5, ...spec, x: px, z: pz });
       if (who) { who.bare?.(); who.setPose?.(spec.pose || 'stand'); people.set(key, { who, x, z }); }
     }
@@ -378,8 +386,22 @@ export async function add(ctx) {
 
   let slow = 1, chosen = null, goal = '', more = '';
   const clockText = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
+  // BOTH HANDS BUSY: whatever a mission has one carrying, on foot. The others ask ctx.handsBusy (CONTRACT.md, "Missions").
+  function hands() {
+    const busy = !!engine.items && ctx.mode === 'walk' && (!ctx.driver || ctx.driver.kind === 'walk' && !ctx.driver.seated);
+    if (busy === !!ctx.handsBusy) return;
+    ctx.handsBusy = busy; if (!busy) return;      // what was in them is put away
+    ctx.carry?.release?.(); ctx.food?.away?.(); ctx.tobacco?.stopSmoking?.(); ctx.phone?.close?.();
+  }
+  // a mission with `radio`: the first time one gets on a vehicle during it, music comes on (N still changes or stops it)
+  let tuned = null;
+  function radio() {
+    const def = engine.current; if (!def) { tuned = null; return; }
+    if (!def.radio || tuned === def.id || !(ctx.driver && (ctx.traffic?.driving?.api === ctx.driver || ctx.driver.controlledByPlayer))) return;
+    tuned = def.id; ctx.carRadio?.play?.();
+  }
   return dt => {
-    engine.update(dt);
+    engine.update(dt); hands(); radio();
     if (dirty) { refresh(); slow = 1; }
     const s = engine.step;
     if (s) {

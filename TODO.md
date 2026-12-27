@@ -320,7 +320,8 @@ Scaletta degli agenti: `piani/missioni-pizza-mafia.md`. Polizia e coltello hanno
 - [ ] La magnum arriva con **soli 6 colpi**; altri colpi si comprano, e dove lo scopre il giocatore (non lo dice nessun dialogo). Serve un posto che li venda.
 - [ ] Minacciare qualcuno e scegliere come farsi pagare.
 - [ ] Muoversi di nascosto di notte: chi ti vede e ti sente.
-- [~] Missione 1: tre consegne (Zamboni, Strada Maggiore, Torleone) in ordine libero, 5 minuti da quando si sale su un mezzo, paga 30 €, scooter della pizzeria, Marco e Silvia con i loro modelli e le facce in rubrica e nei messaggi. `lib/story/`, `lib/story-text.js`, `layers/pizzamafia.js`, `tools/bake-portraits.mjs`, `models/people/`.
+- [~] Missione 1: tre consegne (Zamboni, Strada Maggiore, Torleone) in ordine libero, 5 minuti da quando si sale su un mezzo, paga 30 € solo se si sta nei tempi (altrimenti la missione si compie senza paga e Marco fa un altro discorso, deciso il 27/12), scooter della pizzeria, Marco e Silvia con i loro modelli e le facce in rubrica e nei messaggi. `lib/story/`, `lib/story-text.js`, `layers/pizzamafia.js`, `tools/bake-portraits.mjs`, `models/people/`.
+- [~] Missione 1, rifiniture del 27/12: radio accesa alla prima salita sullo scooter, clienti immortali, cartoni sul bauletto, braccia che reggono i cartoni (prima e terza persona), mani occupate mentre li porti, suono e cifra che sale a fine missione; primo tocco di N sulla stazione già scelta. `lib/mission-world.js`, `lib/reward.js`, `lib/car-radio.js`, `layers/{missions,people,controls,weapons,carry,food,tobacco,phone}.js`.
 - [ ] Dialoghi della missione 1: li scrive l’autore in `lib/story/testi/01-studenti.md` (i dialoghi non li scrive mai un agente).
 - [~] Soldi finiti: si parte con 300 € per tutti, gli acquisti si rifiutano se non bastano, salvati anche nel file esportato. `lib/wallet.js`, `layers/{tobacco,food,…}.js`.
 - [ ] Le altre 6 missioni, la secondaria di Silvia e il finale.

@@ -17,7 +17,7 @@ export async function add(ctx) {
   const def = () => list().find(w => w.id === current) || HANDS;
 
   // on foot, indoors too; not driving, sitting, carrying or looking at the map
-  const onFoot = () => ctx.mode === 'walk' && !ctx.falling && (!ctx.driver || ctx.driver.kind === 'walk' && !ctx.driver.seated) && !ctx.carry?.holding;
+  const onFoot = () => ctx.mode === 'walk' && !ctx.falling && (!ctx.driver || ctx.driver.kind === 'walk' && !ctx.driver.seated) && !ctx.carry?.holding && !ctx.handsBusy;
   // the phone, food and a cigarette take a hand: the weapon goes down meanwhile
   const free = () => onFoot() && !ctx.phone?.isOpen && !ctx.food?.held && !ctx.tobacco?.smoking && ctx.photo?.state?.mode !== 'ext';
 
