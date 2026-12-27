@@ -409,9 +409,9 @@ Argomenti: Da fare per prima · Gameplay · Meccaniche (fisica, distruzione, com
 
 ## Luoghi ed edifici
 
-### Via Riva di Reno (richiesta del 27/12)
+### Piazza Verdi e largo Respighi (richiesta del 27/12)
 
-- [ ] Ricreare la via con la skill `decora-via`, compreso il canale: prima solo il piano in `piani/`, da approvare, poi il codice. In coda dopo proiettili, animazioni e voci, piani veri e vetro.
+- [ ] Skill `decora-via` su piazza Verdi (già decente: partire da cosa c’è e cosa differisce dal vero) e su largo Respighi: prima i piani in `piani/`, da approvare, poi il codice. In coda dopo proiettili, animazioni e voci, piani veri e vetro. Sostituisce via Riva di Reno.
 
 ### Facoltà di Ingegneria (richiesta del 27/12)
 
