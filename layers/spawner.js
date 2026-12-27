@@ -1,6 +1,7 @@
 // Z opens a list of vehicles; picking one puts it in front of the player, parked and ready to be driven.
 import { T, TYPES } from '../lib/vehicles.js';
 import { MODELS } from '../lib/model-cars.js';
+import { MODE } from '../lib/game-mode.js';
 
 const NAMES = { mini: 'Utilitaria', hatch: 'Compatta', saloon: 'Berlina', estate: 'Familiare', suv: 'SUV', van: 'Furgone', lorry: 'Camion', coach: 'Pullman', ferraresi: 'Sportiva', scooter: 'Scooter', moto: 'Moto', bike: 'Bici', ebike: 'Bici RideBolo', cargo: 'Cargo bike', kick: 'Monopattino' };
 const EXTRA = 12;          // how many spawned vehicles are kept: the oldest goes when there is one more
@@ -40,7 +41,8 @@ export async function add(ctx) {
     list.appendChild(b);
   }
   for (const ev of ['pointerdown', 'mousedown', 'click', 'wheel', 'touchstart']) box.addEventListener(ev, e => e.stopPropagation());
-  addEventListener('keydown', e => {
+  if (!MODE.tools) document.getElementById('help-spawn')?.remove();
+  else addEventListener('keydown', e => {
     const t = e.target; if (e.repeat || e.metaKey || e.ctrlKey || e.altKey || t?.tagName === 'INPUT' || t?.tagName === 'TEXTAREA') return;
     if (e.code === 'KeyZ' && (open || ctx.mode === 'walk')) { e.preventDefault(); toggle(!open); }
     else if (open && e.code === 'Escape') toggle(false);

@@ -6,6 +6,7 @@
 import { venue, sheet, frameAt } from '../lib/luoghi-kit.js';
 import { TEXTS } from '../lib/story/index.js';
 import { oldPhoto } from '../lib/story/foto.js';
+import { MODE } from '../lib/game-mode.js';
 
 const RUST = '#9c3a28', MINT = '#b9d8cc', TEAL = '#2f7a70', RED = '#c22a1e', BLACK = '#1c1a1a', STEEL = '#b9bec2', WOOD = '#8a5a30', BRICK = ['#a8583a', '#96482e', '#b2633f'];
 const X0 = -3.6, X1 = 3.6, ZB = -6, H = 3.3;
@@ -36,7 +37,7 @@ export async function add(ctx) {
     menu: [520, 640, '#f2ead6', (g, w, h, text) => { g.strokeStyle = TEAL; g.lineWidth = 12; g.strokeRect(10, 10, w - 20, h - 20); text('LE PIZZE', w / 2, 62, 46, RED); MENU.forEach(([n, p], i) => { g.fillStyle = BLACK; g.font = '600 30px Georgia'; g.textAlign = 'left'; g.fillText(n, 36, 150 + i * 68, w - 170); g.textAlign = 'right'; g.fillText(p.toFixed(2).replace('.', ','), w - 36, 150 + i * 68); }); text('cotte nel forno a legna', w / 2, 510, 28, TEAL); pie(g, w / 2, 580, 36, false); }],
     case: [260, 360, '#f4f1ea', (g, w, h, text) => { text('MENU', w / 2, 28, 26, BLACK); for (let i = 0; i < 4; i++) { pie(g, 62, 90 + i * 70, 28, false); g.fillStyle = '#8a857a'; for (let k = 0; k < 3; k++) g.fillRect(108, 72 + i * 70 + k * 16, 128 - k * 26, 6); } }],
     poster1: [240, 320, '#1f4a3c', (g, w, h, text) => { pie(g, w / 2, 170, 70); text('UN’OFFERTA', w / 2, 40, 30, '#f4e8d0'); text('che non si rifiuta', w / 2, 284, 24, '#f4e8d0', 'Georgia,serif', 400); }],
-    board: [420, 300, '#22302a', (g, w, h, text) => { g.strokeStyle = WOOD; g.lineWidth = 18; g.strokeRect(9, 9, w - 18, h - 18); text(TEXTS.studenti('lavagna.1'), w / 2, 112, 58, '#eef0e6', '"Marker Felt","Comic Sans MS",cursive', 400); text(TEXTS.studenti('lavagna.2'), w / 2, 196, 58, '#eef0e6', '"Marker Felt","Comic Sans MS",cursive', 400); g.strokeStyle = '#eef0e6'; g.lineWidth = 3; g.beginPath(); g.moveTo(90, 236); g.quadraticCurveTo(w / 2, 252, w - 90, 232); g.stroke(); }],
+    board: [420, 300, '#22302a', (g, w, h, text) => { g.strokeStyle = WOOD; g.lineWidth = 18; g.strokeRect(9, 9, w - 18, h - 18); text(MODE.missions ? TEXTS.studenti('lavagna.1') : '', w / 2, 112, 58, '#eef0e6', '"Marker Felt","Comic Sans MS",cursive', 400); text(TEXTS.studenti('lavagna.2'), w / 2, 196, 58, '#eef0e6', '"Marker Felt","Comic Sans MS",cursive', 400); g.strokeStyle = '#eef0e6'; g.lineWidth = 3; g.beginPath(); g.moveTo(90, 236); g.quadraticCurveTo(w / 2, 252, w - 90, 232); g.stroke(); }],
     office: [300, 90, '#e8e2d2', (g, w, h, text) => text('UFFICIO', w / 2, h / 2, 46, BLACK)],
     photo: [320, 220, null, oldPhoto],
     // (drawn lines stand for the writing: what a paper says is read on screen)

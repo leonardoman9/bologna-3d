@@ -21,7 +21,8 @@
     "Nei dialoghi la camera va in primo piano sul volto di chi parla, che si gira verso di te, muove la bocca e gesticola; poi la visuale torna la tua",
     "I dialoghi sono molto più grandi e il testo scorre lettera per lettera: un tasto o un tocco completa la frase, il successivo va avanti",
     "Marco, Silvia e i clienti delle missioni ti seguono con lo sguardo quando passi loro accanto",
-    "Le missioni portano i titoli di film italiani: la prima è «Il posto»"
+    "Le missioni portano i titoli di film italiani: la prima è «Il posto»",
+    "Pagina d’ingresso con la scelta fra Modalità Storia e Gioco Libero (tutte le armi, invincibili, teletrasporto e crea veicolo, senza missioni), ciascuna con i propri salvataggi"
   ],
   "fixes": [
     "Piazza Scaravilli: dai portici dei vicini ora si passa davvero (via il muro invisibile), le colonne toccano terra, le volte poggiano su colonne o mensole e i muri di fondo si vedono",
@@ -55,6 +56,7 @@
     "Chi aspetta le pizze resta al portone: non si fa male, non si spaventa e non scappa",
     "Se lo scooter, la moto o la bici si ribaltano mentre ci sei sopra, adesso cadi anche tu",
     "Chi scende da un veicolo ora si vede scendere (portiera che si apre, si alza dal sedile o dalla sella, gradino dal bus) invece di comparire di colpo lì accanto",
-    "La prima missione si chiama «Il posto»"
+    "La prima missione si chiama «Il posto»",
+    "Nella Modalità Storia non ci sono più teletrasporto, crea veicolo, riparazione, armi non guadagnate, ora e meteo a scelta"
   ]
 }

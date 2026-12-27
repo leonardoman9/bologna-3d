@@ -8,6 +8,8 @@ Tutto gira nel browser con **Three.js** (incluso in `vendor/`), senza build step
 
 **Online:** https://grandtheftbolo.archleo.net (GitHub Pages, dal ramo `main`).
 
+Il gioco è su `/play/` (Modalità Storia), `/play/?modo=libero` (Gioco Libero) e `/play/debug/`; la radice è la pagina d’ingresso.
+
 ## Come lanciare
 
 Serve un browser moderno con WebGL 2 (Chrome, Edge, Safari, Firefox) e Python 3.

@@ -16,6 +16,8 @@ import { T } from '../lib/vehicles.js';
 import { notify } from '../lib/notify.js';
 import { prewarm } from '../lib/prewarm.js';
 import * as STORY from '../lib/story/index.js';
+import { MODE } from '../lib/game-mode.js';
+import { debugPanel } from '../lib/debug-panel.js';
 
 const LABEL = { pickup: 'Ritira', deliver: 'Consegna', talk: 'Parla', choose: 'Decidi', stops: 'Consegna' };
 const near = { goto: 3, pickup: 2.2, deliver: 2.2, talk: 2.2 };
@@ -328,13 +330,15 @@ export async function add(ctx) {
   addEventListener('keydown', e => {
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     const open = !journal.hidden;
-    if (e.code === 'KeyJ' && !e.repeat && !/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) { e.preventDefault(); e.stopImmediatePropagation(); ctx.journal.toggle(); return; }
+    if (MODE.missions && e.code === 'KeyJ' && !e.repeat && !/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) { e.preventDefault(); e.stopImmediatePropagation(); ctx.journal.toggle(); return; }
     if (!open) return;
     e.stopImmediatePropagation();      // the game gets no keys meanwhile; Tab, Enter and Space still work the buttons
     if (e.code === 'Escape') { e.preventDefault(); closeJournal(); }
   }, true);
   // closing the menu (Esc too) drops a question left unanswered
   { const menu = document.getElementById('menu'); if (menu) new MutationObserver(() => { if (menu.hidden) { unask(); menuDraw(); } }).observe(menu, { attributes: true, attributeFilter: ['hidden'] }); }
+  // no story: no journal to open, nothing of it to save
+  if (!MODE.missions) { section.style.display = 'none'; document.querySelector('#quickhelp [data-help=journal]')?.remove(); }
   menuDraw();
   $m('#menu-mission-drop').addEventListener('click', () => { engine.abandon(); world.empty(); refresh(); });
   $m('#menu-mission-reset').addEventListener('click', () => {
@@ -350,12 +354,16 @@ export async function add(ctx) {
     if (!engine.register(def)) return false;
     listen(def); dirty = true; return true;
   }
-  for (const [id, c] of Object.entries(STORY.CONTACTS)) messages.addContact(id, c);
-  for (const def of STORY.MISSIONS) register(def);
-  for (const n of STORY.NOTES || []) notes.register(n);
-  for (const m of STORY.MESSAGES) engine.addMessage(m);
+  // free play has no story: nothing is registered, so no marker, note, contact or message ever shows
+  if (MODE.missions) {
+    for (const [id, c] of Object.entries(STORY.CONTACTS)) messages.addContact(id, c);
+    for (const def of STORY.MISSIONS) register(def);
+    for (const n of STORY.NOTES || []) notes.register(n);
+    for (const m of STORY.MESSAGES) engine.addMessage(m);
+  }
   // until the story writes to the player: a few made-up conversations, to judge the layout of the app
-  if (STORY.MISSIONS.length || STORY.MESSAGES.length) for (const id of ['anna', 'capo', 'coinqui']) delete save.data.threads[id];
+  if (!MODE.missions);
+  else if (STORY.MISSIONS.length || STORY.MESSAGES.length) for (const id of ['anna', 'capo', 'coinqui']) delete save.data.threads[id];
   else if (!save.data.threads.anna) {
     messages.addContact('anna', { name: 'Anna (prova)', color: '#2f6b8a' }); messages.addContact('capo', { name: 'Capo (prova)', color: '#8a3b2f' }); messages.addContact('coinqui', { name: 'Coinquilino con un nome molto lungo (prova)', color: '#4d6138' });
     messages.send({ id: 'demo-coinqui', from: 'coinqui', text: 'Hai finito tu il latte?', replies: [{ text: 'Sì, scusa', answer: 'Allora lo ricompri tu.' }, { text: 'Non sono stato io', answer: 'Certo. Come sempre.' }] });
@@ -363,6 +371,7 @@ export async function add(ctx) {
     messages.send({ id: 'demo-anna', from: 'anna', text: ['Ciao! (prova)', 'Stasera in Scaravilli? 🍕'], replies: [{ text: 'Ci sono', answer: 'Perfetto, alle nove.' }, { text: 'Non posso, devo studiare per un esame che ho rimandato due volte', answer: 'Terza volta porta bene.' }, { text: 'Forse' }] });
   }
 
+  if (MODE.panel) debugPanel(ctx, { engine, save, section, refresh: () => { world.empty(); refresh(); } });
   ctx.missions = {
     engine, markers, register, notes, reader,
     addNote: n => notes.register(n),

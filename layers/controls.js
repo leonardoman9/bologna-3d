@@ -10,6 +10,7 @@ import { punchSurface, punchSound, loadGround } from '../lib/punch-hit.js';
 import { createVehiclePunch } from '../lib/vehicle-punch.js';
 import { panes } from '../lib/panes.js';
 import { savePhoto as storePhoto } from '../lib/photo-store.js';
+import { MODE, saveKey } from '../lib/game-mode.js';
 const EYE = 1.7, R = .4;
 // walk: stand at [x, z] looking at [x, y, z]; fly: camera and target
 const PLACES = [
@@ -65,7 +66,7 @@ export async function add(ctx) {
       <div class="menu-field"><span title="Più veloce: disegna al 70% e ingrandisce tenendo i bordi nitidi">Nitida veloce</span><div id="menu-sharp" role="group" aria-label="Nitida veloce"><button data-r="-70" title="Più veloce: disegna al 70% e ingrandisce tenendo i bordi nitidi"></button></div></div>
       <div class="menu-field"><span>Densità di veicoli e persone</span><div id="menu-density" role="group" aria-label="Densità di veicoli e persone"><button data-d="0">Bassa</button><button data-d="1">Media</button><button data-d="2">Alta</button><button data-d="3">Elevata</button></div></div>
       <div class="menu-field"><span>Mappa</span><div id="menu-modes" role="group" aria-label="Mappa"><button data-m="fly">Apri la mappa (M)</button></div></div>
-      <h3>Vai a</h3>
+      <h3 id="menu-go">Vai a</h3>
       <div id="menu-places">${PLACES.map((p, i) => `<button data-p="${i}">${p.n}</button>`).join('')}</div>
     </div>
     <div id="menu-cmds" hidden>
@@ -108,6 +109,9 @@ export async function add(ctx) {
     </div>
   </section>`;
   document.body.append(menu);
+  // what only free play and the test bench offer: choosing the hour, being taken somewhere. The menu leads back to the choice of game
+  if (!MODE.tools) for (const s of ['.menu-field:has(#menu-time)', '#menu-go', '#menu-places']) menu.querySelector(s).style.display = 'none';
+  menu.querySelector('#menu-resume').insertAdjacentHTML('afterend', '<a id="menu-home" class="menu-big" href="./" style="display:block;text-align:center;text-decoration:none;box-sizing:border-box">Menu principale</a>');
   const $menu = s => menu.querySelector(s);
   { const st = document.createElement('style'); st.textContent = 'body.map-open #drive, body.map-open #drivekeys, body.map-open #drivepad, body.map-open #transit-hud, body.map-open #rb-status, body.map-open #tobacco-hud { display: none !important; }'; document.head.append(st); }
   // ---- photo mode: free camera around the player, filters, time of day and a clean PNG
@@ -117,6 +121,7 @@ export async function add(ctx) {
     <div class="ph-filters" id="photo-filters" role="group" aria-label="Filtro"></div>
     <div class="ph-row"><span class="ph-help" id="photo-help">Trascina per guardare · rotella per FOV · K/Esc per uscire</span><span id="photo-msg" class="ph-msg" aria-live="polite"></span><button id="photo-save" type="button">Salva sul telefono</button></div>`;
   document.body.append(photoUI);
+  if (!MODE.tools) photoUI.querySelector('#photo-time').closest('label').style.display = 'none';
   { const st = document.createElement('style'); st.textContent = `body.photo-mode #quickhelp, body.photo-mode #street-now, body.photo-mode #tobacco-hud, body.photo-mode #poi-menu, body.photo-mode #minimap, body.photo-mode #minimap-info, body.photo-mode #act, body.photo-mode #punch, body.photo-mode #hint, body.photo-mode #dot, body.photo-mode #pin, body.photo-mode #transit-hud, body.photo-mode #rb-status, body.photo-mode #menu, body.photo-mode #phone, body.photo-mode #eat-bar, body.photo-mode #verdi-hud { display: none !important; }
     #photo-ui { position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 8; display: flex; flex-direction: column; gap: 8px; width: min(540px, calc(100vw - 24px)); padding: 10px 12px; background: #1c1714e6; color: #fff8ee; border-radius: 12px; box-shadow: 0 8px 34px #0008; font-size: 13px; }
     #photo-ui[hidden] { display: none; } #photo-ui .ph-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
@@ -328,11 +333,11 @@ export async function add(ctx) {
     $('#dot').hidden = !(walk && playing()); ui.classList.toggle('playing', walk && playing()); if (!picking) cv.style.cursor = walk && soft ? 'none' : '';
   }
   // ---- choose a starting point from above
-  const KEY = 'bologna-start', save = s => { try { s ? localStorage.setItem(KEY, JSON.stringify(s)) : localStorage.removeItem(KEY); } catch {} };
+  const KEY = saveKey('bologna-start'), save = s => { try { s ? localStorage.setItem(KEY, JSON.stringify(s)) : localStorage.removeItem(KEY); } catch {} };
   const saved = () => { try { const s = JSON.parse(localStorage.getItem(KEY)); return s && [s.x, s.z, s.yaw].every(Number.isFinite) ? s : null; } catch { return null; } };
   function openMap() {
     const cx = ctx.mode === 'walk' ? x : clampX(map.target.x), cz = ctx.mode === 'walk' ? z : clampZ(map.target.z);
-    unlock(); camera.position.set(cx, 330, cz + 40); map.target.set(cx, 0, cz); apply('fly'); picking = true; cv.style.cursor = 'crosshair'; hint();
+    unlock(); camera.position.set(cx, 330, cz + 40); map.target.set(cx, 0, cz); apply('fly'); picking = true; cv.style.cursor = MODE.tools ? 'crosshair' : ''; hint();
   }
   // The old Fly view is now simply the map: M (or the Map button) opens and closes it
   const toggleMap = () => { if (ctx.mode === 'fly' || picking) { apply('walk'); lock(); } else openMap(); };
@@ -411,6 +416,7 @@ export async function add(ctx) {
   const ray = new THREE.Raycaster(), ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
   const solids = () => { const l = []; ctx.scene.traverseVisible(o => { if (o.isMesh && !o.isInstancedMesh && o.castShadow) l.push(o); }); return l; };
   function pickAt(px, py) {
+    if (!MODE.tools) return;      // the story: the map shows, it does not carry one there
     ray.setFromCamera(new THREE.Vector2(px / innerWidth * 2 - 1, 1 - py / innerHeight * 2), camera);
     let hit;
     if (T) { const o = ray.ray.origin; o.y += T.lift; const g = T.hit(o, ray.ray.direction), b = T.pick(ray.ray, solids(), g ?? 1e9), d = b ?? g; hit = d === null ? null : ray.ray.at(d, new THREE.Vector3()); }

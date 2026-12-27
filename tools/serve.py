@@ -21,7 +21,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 
 def state():
     stamp = 0
-    for top in ("index.html", "main.js", "style.css", "layers", "lib", "data", "models", "sounds"):
+    for top in ("index.html", "play", "main.js", "style.css", "layers", "lib", "data", "models", "sounds"):
         path = os.path.join(ROOT, top)
         if os.path.isfile(path): stamp = max(stamp, os.path.getmtime(path))
         for folder, _, files in os.walk(path):
