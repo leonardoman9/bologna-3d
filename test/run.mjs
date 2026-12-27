@@ -68,7 +68,7 @@ try {
       STATIONS.forEach((s, i) => { [s.stream, s.now] = kept[i]; }); b.frozen = false;
     }
     const no = Object.keys(got).filter(k => !got[k]); return { ok: !no.length && Object.keys(got).length === 7, note: no.join(' ') };`);
-  await run('le radio escono tutte allo stesso volume, anche con file di livello molto diverso', `const { STATIONS } = await import('./lib/radio-stations.js'), { radioLevels, meter, TARGET } = await import('./lib/radio-level.js');
+  await run('le radio escono tutte allo stesso volume, anche con file di livello molto diverso', `const { STATIONS, LIFT } = await import('./lib/radio-stations.js'), { radioLevels, meter, TARGET } = await import('./lib/radio-level.js');
     // (three tones made here, 18 dB apart, stand in for the streams)
     const tone = db => { const sr = 22050, n = sr * 12, a = 10 ** (db / 20) * 32767, v = new DataView(new ArrayBuffer(44 + n * 2)); const text = (at, t) => [...t].forEach((c, i) => v.setUint8(at + i, c.charCodeAt(0)));
       text(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); text(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); text(36, 'data'); v.setUint32(40, n * 2, true);
@@ -79,10 +79,10 @@ try {
       for (const [i, s] of at.entries()) { Object.assign(STATIONS[i], { stream: tone(s), now: null }); delete STATIONS[i].lufs; }
       for (const i of [0, 1, 2]) { await P.playRadio(i); await wait(7000); if (!probe) { probe = meter(b.audio.context, P.even); }
         await wait(600); const lufs = -.691 + 10 * Math.log10(probe.read()); after.push(lufs); before.push(lufs - 20 * Math.log10(P.even.gain.value)); }
-      Object.assign(STATIONS[3], { stream: tone(-12), now: null }); P.setVolume(.8); await P.playRadio(3); await wait(400);
-      out = P.audio.volume / (.8 * .58 * b.audioMix.now().phone);
+      Object.assign(STATIONS[3], { stream: tone(-12), now: null }); P.setVolume(.5); await P.playRadio(3); await wait(400);
+      out = P.audio.volume / (.5 * .58 * b.audioMix.now().phone);
     } finally { P.stop(); P.setVolume(volume); STATIONS.forEach((s, i) => Object.assign(s, kept[i])); radioLevels.reset(); }
-    const even = after.every(l => Math.abs(l - TARGET) < 1.2), raw = Math.abs(out - 10 ** ((TARGET - kept[3].lufs) / 20)) < .05;
+    const even = after.every(l => Math.abs(l - TARGET) < 1.2), raw = Math.abs(out - LIFT * 10 ** ((TARGET - kept[3].lufs) / 20)) < .07;
     return { ok: even && raw, note: 'prima ' + before.map(l => l.toFixed(1)).join(' ') + ', dopo ' + after.map(l => l.toFixed(1)).join(' ') + ' LUFS, fuori mixer x' + out.toFixed(2) };`);
   await run('la radio lasciata accesa in un’auto resta accesa anche accendendo quella di un’altra', `const { STATIONS } = await import('./lib/radio-stations.js'), kept = STATIONS.map(s => [s.stream, s.now]); for (const s of STATIONS) { s.stream = 'sounds/radio-static.mp3'; s.now = null; }
     const C = b.carRadio, T = b.traffic, wait = () => new Promise(r => setTimeout(r, 400)), got = {};

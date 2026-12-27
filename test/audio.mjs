@@ -2,7 +2,7 @@
 // The table they follow is piani/audio-conflitti.md.
 import { levels, onBoard, streetVoices, VENUE_HEARD, SHARE_ON } from '../lib/audio-mix.js';
 import { createLevels, gainFor, TARGET } from '../lib/radio-level.js';
-import { STATIONS } from '../lib/radio-stations.js';
+import { STATIONS, LIFT } from '../lib/radio-stations.js';
 
 let failed = 0; const check = (name, ok, note = '') => { if (!ok) failed++; console.log(`${ok ? 'ok  ' : 'NO  '} ${name}${note ? ` (${note})` : ''}`); };
 const at = s => levels({ stopped: false, phone: null, video: false, cab: null, venue: 0, deep: false, ...s });
@@ -26,7 +26,7 @@ check('al massimo due radio di strada insieme', streetVoices(2) === 2 && streetV
 check('il 70% delle auto ha la radio accesa', SHARE_ON === .7);
 const db = g => 20 * Math.log10(g), out = (lufs, g) => lufs + db(g);
 check('ogni emittente vera arriva allo stesso livello', STATIONS.every(s => Math.abs(out(s.lufs, gainFor(s.lufs)) - TARGET) < .01), STATIONS.map(s => `${s.lufs} → ${out(s.lufs, gainFor(s.lufs)).toFixed(1)}`).join(', '));
-check('una radio che non si può leggere si alza senza superare il massimo', STATIONS.filter(s => s.raw).every(s => gainFor(s.lufs) * .58 <= 1));
+check('una radio che non si può leggere arriva al suo livello al volume di partenza (entro mezzo dB)', STATIONS.filter(s => s.raw).every(s => db(.7 * .58 * gainFor(s.lufs) * LIFT) < .5));
 const power = l => 10 ** ((l + .691) / 10), L = createLevels([{ name: 'a', lufs: -10 }, { name: 'b' }, { name: 'c', lufs: -20, raw: true }], null);
 for (let i = 0; i < 3000; i++) for (const k of [0, 1, 2]) L.feed(k, power(-22), .1);
 check('l’ascolto dal vivo corregge la misura fissa', Math.abs(L.lufs(0) + 22) < 1.5 && Math.abs(L.lufs(1) + 22) < .1, `${L.lufs(0).toFixed(1)}, ${L.lufs(1).toFixed(1)}`);
