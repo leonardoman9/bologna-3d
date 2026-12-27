@@ -61,7 +61,7 @@ export async function add(ctx) {
     for (const [key, [spec, x, z]] of wanted) {
       if (people.has(key) || Math.hypot(P.x - x, P.z - z) > 60) continue;
       const [px, pz] = place(spec.at) || [x, z], who = ctx.people?.spawn?.({ seed: .5, ...spec, x: px, z: pz });
-      if (who) { who.setPose?.(spec.pose || 'stand'); people.set(key, { who, x, z }); }
+      if (who) { who.bare?.(); who.setPose?.(spec.pose || 'stand'); people.set(key, { who, x, z }); }
     }
   }
 
