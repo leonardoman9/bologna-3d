@@ -52,6 +52,8 @@ codice finché l'utente non lo approva.
 9. Rischi e bug prevedibili (lista sotto).
 10. Lavoro diviso in blocchi pubblicabili, con una stima, e **domande per l'utente** (foto che servono, scelte da fare).
 
+**Prima si cerca, poi si crea (obbligatorio, per ogni prop):** prima di costruire un prop, un arredo o un oggetto nuovo si cerca in rete un modello 3D già pronto, bello e utilizzabile (Poly Haven, Kenney, Quaternius, OpenGameArt, Sketchfab e simili; skill `threejs-assets`). Vale solo con licenza che permette la redistribuzione (CC0, CC BY, pubblico dominio), verificata sulla pagina del modello, con i crediti; va alleggerito e deve rompersi come il resto. Si costruisce da zero solo se non si trova nulla di buono, e nel piano si scrive per ogni prop: modello trovato (link e licenza) oppure dove si è cercato senza esito. Se il modello giusto richiede un account per scaricarlo, si dà il link all’utente.
+
 **Si può sviluppare tutto ciò che serve:** se quello che c'è nel gioco non basta a rendere la via uguale, si fanno props
 nuovi, texture nuove, pavimentazioni nuove, modelli di lampioni, portoni, capitelli, insegne, arredi, suoni. Procedurali e
 di qualità (niente modellini sbrigativi); asset scaricati solo con licenza che permette la redistribuzione, con i crediti.
