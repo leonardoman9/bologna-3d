@@ -6,9 +6,18 @@ Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/b
 
 Argomenti: Da fare per prima · Gameplay · Meccaniche (fisica, distruzione, combattimento, armi) · Missioni · Audio e radio · Grafica · Luoghi ed edifici · Veicoli e traffico · Personaggi e animali · Interfaccia e telefono · Prestazioni e motore · Infrastruttura e pubblicazione · Storico e voci miste.
 
-## Prossima release (decisa il 27/12, senza data)
+## Prossima release: 0.4.0 (27/12, in preparazione su develop)
 
-- [ ] Deve avere almeno la **prima missione** di Pizza Mafia (quindi il motore delle missioni) e le correzioni decise fin qui.
+- [~] Deve avere almeno la **prima missione** di Pizza Mafia (quindi il motore delle missioni) e le correzioni decise fin qui. Versione 0.4.0 pronta in `CHANGELOG.json` su `develop`; restano la prova manuale e il merge su `main`.
+
+## Prossima versione: 0.4.1 (fix release, dopo la 0.4.0)
+
+Voci rimandate dalla 0.4.0, da fare dopo il rilascio:
+- [ ] **Licenza e donazioni**: `LICENSE`, donazione e decisione su AGPL-3.0 / nome. Dettagli nella sezione qui sotto.
+- [ ] **Salvataggi rimasti**: capire cosa salvare di preciso (posizione, ora, meteo, ecc.) e salvare tutte le scelte; dettagli nella sezione «Salvataggi».
+- [ ] **Menu impostazioni fatto per bene** (sezioni ordinate, volumi separati, ecc.).
+- [ ] **Menu missioni (J)**: rifinitura completa (disponibili, in corso, fallite, dettagli, ecc.).
+- [ ] **Test automatici**: riallineare `test/missioni.mjs` al tutorial radio bloccante e rilanciare `test/run.mjs`.
 
 ### Correzioni rapide prima della release (richiesta del 27/12)
 
@@ -27,7 +36,7 @@ Argomenti: Da fare per prima · Gameplay · Meccaniche (fisica, distruzione, com
 
 ## Gameplay
 
-### Menu impostazioni (richiesta del 27/12)
+### Menu impostazioni (richiesta del 27/12, **0.4.1**)
 
 - [ ] Un menu impostazioni fatto per bene: ordinato per sezioni (grafica, audio con i volumi separati, comandi, gioco), chiaro, usabile con mouse, tastiera e telefono, con le scelte salvate e il ritorno ai valori iniziali.
 
@@ -289,7 +298,7 @@ Argomenti: Da fare per prima · Gameplay · Meccaniche (fisica, distruzione, com
   Da fare: in terza persona (modalità foto) il giocatore non mima i colpi; le mani di chi si copre restano aperte; reazioni non da mocap (CMU non ha colpi subiti); provare l'audio a orecchio e su telefono; a terra la posa di caduta resta quella del ragdoll di prima.
   File: `lib/fp-fight.js`, `lib/fight-data.js`, `lib/hit-react.js`, `tools/bake-fight.mjs`, `models/people/Male_Adult_04-fists.glb` (nuovi), `tools/bake-people.py`, `lib/first-person-arm.js` (tolto), `layers/people.js`, `layers/controls.js`, `layers/audio.js`, `layers/pigeons.js`, `lib/people-shader.js`, `lib/people-health.js`, `sounds/`.
 
-## Salvataggi (richiesta del 27/12, per la prossima release)
+## Salvataggi (richiesta del 27/12: salvataggio automatico nella 0.4.0, il resto nella 0.4.1)
 
 - [~] Salvataggio automatico nel browser dopo ogni missione completata: in alto al centro compare «Salvataggio automatico: in corso...» e poi «Salvataggio automatico: completato»; alla prima volta un riquadro bloccante (come quello della radio) spiega i salvataggi automatici e i file manuali. Nel menu Esc c’è anche il pulsante «Salvataggio veloce» per salvare subito nel browser. I salvataggi manuali su file restano «Esporta/Importa salvataggio» dal menu Esc. Regola scritta in `AGENTS.md`. File: `lib/autosave.js`, `layers/missions.js`, `lib/ui-scale.js`, `AGENTS.md`. Da provare a mano.
 - [ ] Capire cosa salvare di preciso e salvarlo, anche nel file esportato. Oggi: soldi delle missioni, stato delle missioni, scelte, armi date dalle missioni, messaggi. Da decidere: inventario e zaino, soldi veri del portafoglio (oggi infiniti), munizioni, posizione, ora e meteo, veicolo, impostazioni grafiche e audio, danni alla città.
@@ -349,10 +358,10 @@ Argomenti: Da fare per prima · Gameplay · Meccaniche (fisica, distruzione, com
 - [~] Pagina d’ingresso su grandtheftbolo.archleo.net: presentazione del gioco, «Play», scelta fra **Modalità Storia** (il gioco vero) e **Gioco Libero**.
 - [~] **Gioco Libero:** nessuna missione né cose della storia; tutte le armi, invincibile, vita e munizioni infinite, teletrasporto, crea veicolo, ora e meteo.
 - [~] **Debug** a `/play/debug` (missioni completate e rimettibili, variabili di prova), non collegato dal menu.
-- Fatto in `menu-principale`: `index.html`, `play/`, `play/debug/`, `lib/game-mode.js`, `lib/debug-panel.js` (vedi `CONTRACT.md`, “Game modes”). In Gioco Libero il layer missioni non viene installato, i commessi della pizzeria sono generici e le note non compaiono; salvataggi e galleria separati anche in prova locale. **Da provare a mano dal proprietario** (su richiesta niente altre prove automatiche) e da riscrivere il testo di presentazione.
+- Fatto in `menu-principale`: `index.html`, `play/`, `play/debug/`, `lib/game-mode.js`, `lib/debug-panel.js` (vedi `CONTRACT.md`, “Game modes”). In Gioco Libero il layer missioni non viene installato, i commessi della pizzeria sono generici e le note non compaiono; salvataggi e galleria separati anche in prova locale. **Da provare a mano dal proprietario** (su richiesta niente altre prove automatiche).
 - Indirizzi: GitHub Pages pubblica `main` dalla radice; bastano `play/index.html` e `play/debug/index.html`. Salvataggi separati per modalità. Chi conosce l’indirizzo del debug può aprirlo (il sito è statico e il codice pubblico).
 
-## Licenza e donazioni (richiesta del 27/12, **ultima cosa della release**)
+## Licenza e donazioni (richiesta del 27/12, **rimandata alla 0.4.1**)
 
 - [ ] Gioco «donationware»: gratuito, con un invito a donare. Aggiungere `LICENSE` e il collegamento per le donazioni.
   - Proposta, da confermare: codice **AGPL-3.0**; storia, testi e personaggi **tutti i diritti riservati**; modelli, suoni e librerie di altri con le loro licenze.
@@ -362,7 +371,7 @@ Argomenti: Da fare per prima · Gameplay · Meccaniche (fisica, distruzione, com
 
 - [ ] Un autobus fermo troppo a lungo, per recuperare la fermata, riparte a velocità enorme e travolge tutto ciò che trova. Probabile causa: la posizione segue l’orario; deve ripartire a velocità normale, accumulando ritardo.
 
-## Menu delle missioni (richiesta del 27/12)
+## Menu delle missioni (richiesta del 27/12, **rifinitura rimandata alla 0.4.1**)
 
 - Flusso deciso (tipo Cyberpunk 2077): si accettano e restano in attesa nel diario e nel mondo; si avviano solo andandoci di persona; dal diario si sceglie quale seguire, e di quella si vedono il percorso su minimappa e mappa e l’obiettivo a schermo.
 - [~] Missioni accettate in attesa (partono andando sul posto), una seguita con percorso su mappa e minimappa, categoria «Missioni» nei punti di interesse (27/12). `lib/missions.js`, `layers/{missions,navigation,minimap,maplabels,poimenu}.js`, `lib/mission-save.js`.
