@@ -92,6 +92,7 @@ weapons/bazooka.glb: "Bazooka" by CreativeTrio, CC0 1.0 (public domain), from ht
 
 Dropkick animation (lib/dropkick-data.js): CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu), subject 90 trial 07, BVH conversion by B. Hahne; free to use; NSF EIA-0196217. Adapted: both legs kicking, body level (tools/bake-dropkick.mjs).
 Slide animation (lib/slide-data.js): Slide_Start, Slide_Loop, Slide_Exit from Quaternius, "Universal Animation Library 2" [Standard], CC0 1.0 (public domain), https://quaternius.itch.io/universal-animation-library-2
+Getting out of vehicles (lib/alight-data.js): {m,f}_sit_stand_up_chair_{left,right} animations of the Microsoft Rocketbox Avatar Library, MIT License, (c) 2020 Microsoft, https://github.com/microsoft/Microsoft-Rocketbox (Assets/Animations/all_animations_max_motextr_xyz). Changed: thirteen body points, trimmed, turned, 15 fps (tools/bake-alight.mjs).
 Changed: reduced to the thirteen body points of the game with its own bone lengths (tools/bake-slide.mjs). The source GLB is not in the repository.
 
 

@@ -295,6 +295,10 @@ Argomenti: Da fare per prima · Gameplay · Meccaniche (fisica, distruzione, com
 
 - [ ] Fare per bene il menu delle missioni (J): vederle separate (disponibili, in corso, completate, fallite), scegliere quale seguire, tracciarla sulla mappa e a schermo, leggere i dettagli di ognuna.
 
+## Chi scende dai veicoli (richiesta del 27/12)
+
+- [~] **Chi scende dai veicoli** si vede scendere: auto (si apre la portiera), scooter, moto, bici, passeggeri di bus e tram, autista del bus. Animazioni Rocketbox (MIT), `lib/alight.js`, `tools/bake-alight.mjs`, `layers/people.js`. **Resta da collaudare a occhio**; sulle due ruote la gamba che scavalca è disegnata dal codice (nessuna registrazione libera trovata).
+
 ## Fuga dagli spari (richiesta del 27/12)
 
 - [ ] Chi è su un veicolo (auto, moto, bici, qualsiasi) e sente spari vuole solo fuggire: contromano, accelerando, passando col rosso, superando, rischiando incidenti e investimenti; oppure a piedi.
