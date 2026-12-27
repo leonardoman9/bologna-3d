@@ -3,7 +3,7 @@
 // lib/missions.js; the missions themselves in lib/story/.
 import { Color, Vector3 } from 'three';
 import { createSave, toFile, fromFile } from '../lib/mission-save.js';
-import { createEngine } from '../lib/missions.js';
+import { createEngine, titleOf } from '../lib/missions.js';
 import { createNotes } from '../lib/notes.js';
 import { noteReader } from '../lib/note-reader.js';
 import { reward } from '../lib/reward.js';
@@ -103,6 +103,7 @@ export async function add(ctx) {
     v.mode = 3; v.driver = false; v.flags = 0; if (M) { v.model = want.model; v.hl = v.m.hl = M.length / 2; v.hw = v.m.hw = M.width / 2; }
     if (want.paint) v.paint = new Color(want.paint);
     if (want.lettering) signs.add(v, want.lettering);
+    v.keepParts = { load: true };      // the delivery box stays on a mission's ride: the lettering is on it
     traffic.clear?.(v); traffic.reg(v, true); traffic.drop(v, true); ride = v; rideOf = def.id;
   }
 
@@ -113,8 +114,8 @@ export async function add(ctx) {
     // 'offer' what has not been accepted yet, small and on the maps only
     const s = engine.step, def = engine.current, mine = engine.follow;
     followed = null; waiting.length = 0;
-    if (def && s?.at) { const p = place(s.at); if (p) { target = { x: p[0], z: p[1] }; if (mine === def.id) markers.push({ x: p[0], z: p[1], kind: 'goal', label: def.title }); } }
-    if (def && mine === def.id) for (const stop of engine.stops) { const p = place(stop.at); if (p) markers.push({ x: p[0], z: p[1], kind: 'goal', label: stop.text || def.title }); }
+    if (def && s?.at) { const p = place(s.at); if (p) { target = { x: p[0], z: p[1] }; if (mine === def.id) markers.push({ x: p[0], z: p[1], kind: 'goal', label: titleOf(def) }); } }
+    if (def && mine === def.id) for (const stop of engine.stops) { const p = place(stop.at); if (p) markers.push({ x: p[0], z: p[1], kind: 'goal', label: stop.text || titleOf(def) }); }
     for (const d of engine.defs.values()) {
       if (d === def) continue;
       const taken = engine.accepted(d.id), follows = mine === d.id;
@@ -124,7 +125,7 @@ export async function add(ctx) {
       const entry = { def: d, x: p[0], z: p[1], text: taken ? d.steps[0].text : d.start.label };
       if (taken) waiting.push(entry); else if (engine.available(d)) offers.push(entry);
       if (follows) followed = entry;
-      markers.push({ x: p[0], z: p[1], kind: follows ? 'goal' : taken ? 'accepted' : 'offer', label: d.title });
+      markers.push({ x: p[0], z: p[1], kind: follows ? 'goal' : taken ? 'accepted' : 'offer', label: titleOf(d) });
     }
     const far = o => Math.hypot(o.x - ctx.player.x, o.z - ctx.player.z);
     if (offers.length > 1) offers.sort((a, b) => far(a) - far(b));
@@ -273,7 +274,7 @@ export async function add(ctx) {
   function rows(box, list, note) {
     box.replaceChildren(...(list.length ? list.map(d => {
       const row = document.createElement('div'), name = document.createElement('span'), b = document.createElement('button');
-      row.className = 'menu-field'; row.dataset.mission = d.id; name.textContent = d.title; b.type = 'button'; followButton(b, d.id);
+      row.className = 'menu-field'; row.dataset.mission = d.id; name.textContent = titleOf(d); b.type = 'button'; followButton(b, d.id);
       const why = note(d); if (why) name.append(Object.assign(document.createElement('small'), { textContent: why }));
       row.append(name, b); const found = noteList(d.id); if (!found) return row;
       const both = document.createElement('div'); both.append(row, found); return both;
@@ -333,11 +334,11 @@ export async function add(ctx) {
     const offered = all.filter(d => d.start?.at && engine.unlocked(d));
     const done = all.filter(d => save.data.missions[d.id]?.done);
     const elsewhere = new Set([def, ...accepted, ...offered, ...done]);
-    $m('#menu-mission-name').textContent = def ? def.title : 'Nessuna missione in corso';
+    $m('#menu-mission-name').textContent = def ? titleOf(def) : 'Nessuna missione in corso';
     $m('#journal-goal').textContent = def && engine.step ? [engine.step.text || LABEL[engine.step.type] || '', ...engine.stops.map(p => p.text)].filter(Boolean).join(' · ') : '';
     const mine = def && noteList(def.id); $m('#journal-mine').replaceChildren(...(mine ? [mine] : []));
     $m('#journal-done').replaceChildren(...(done.length ? done : [null]).map(d => {
-      const li = Object.assign(document.createElement('li'), { textContent: d ? d.title : 'Ancora nessuna' });
+      const li = Object.assign(document.createElement('li'), { textContent: d ? titleOf(d) : 'Ancora nessuna' });
       // A repeatable mission keeps its notes in the waiting or available row when it has one.
       const found = d && d !== def && !accepted.includes(d) && !offered.includes(d) && noteList(d.id);
       if (found) li.append(found); return li;
@@ -352,7 +353,7 @@ export async function add(ctx) {
     for (const d of all) if (!elsewhere.has(d)) {
       const found = noteList(d.id); if (!found) continue;
       const row = document.createElement('div'), title = document.createElement('strong');
-      title.textContent = d.title; row.append(title, found); otherNotes.push(row);
+      title.textContent = titleOf(d); row.append(title, found); otherNotes.push(row);
     }
     $m('#journal-other-notes').replaceChildren(...otherNotes);
     $m('#journal-resources').hidden = !otherNotes.length;
@@ -508,6 +509,6 @@ export async function add(ctx) {
       if (target) { const d = dist(target.x, target.z); more = d > 950 ? (d / 1000).toFixed(1).replace('.', ',') + ' km' : d > 8 ? Math.round(d / 5) * 5 + ' m' : ''; if (ctx.driver && !afoot() && d < 25 && LABEL[now.type]) more = 'Scendi dal mezzo'; }
       if (now.limit) more += (more ? ' · ' : '') + (engine.left > 0 ? clockText(engine.left) : 'in ritardo');
     }
-    ui.hud(def?.title || '', ui.talking ? '' : goal, more);
+    ui.hud(def ? titleOf(def) : '', ui.talking ? '' : goal, more);
   };
 }

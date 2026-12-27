@@ -54,7 +54,6 @@ export async function add(ctx) {
     <button type="button" data-help="bag"><kbd>I</kbd><span>Inventario</span></button>
     <button type="button" data-help="phone"><kbd>P</kbd><span>Telefono</span></button>
     <button type="button" data-help="journal"><kbd>J</kbd><span>Missioni</span></button>
-    <button type="button" data-help="photo"><kbd>K</kbd><span>Foto</span></button>
     <button type="button" data-help="map"><kbd>M</kbd><span>Mappa</span></button><button type="button" id="help-spawn"><kbd>Z</kbd><span>Crea veicolo</span></button>
   </aside>
   <div id="stick" hidden><i></i></div><div id="dot" hidden></div><p id="hint" role="status" hidden></p><p id="act" hidden></p><button id="punch" hidden>Punch</button>
@@ -494,7 +493,6 @@ export async function add(ctx) {
     if (b.dataset.help === 'bag') { ctx.tobacco?.openInv?.(); return; }
     if (b.dataset.help === 'phone') { ctx.phone?.open?.(); return; }
     if (b.dataset.help === 'journal') { ctx.journal?.open(); return; }
-    if (b.dataset.help === 'photo') { togglePhoto(); return; }
     if (b.dataset.help === 'map') { toggleMap(); return; }
     else if (e.detail) cv.focus({ preventScroll: true }); });
   // ---- menu behaviour: live time slider, sound, graphics quality, modes and places
@@ -651,7 +649,7 @@ export async function add(ctx) {
     if (menuOpen || isTyping(e.target) || e.metaKey || e.ctrlKey || e.altKey) return; if (e.code.startsWith('Arrow') && e.target === $menu('#menu-time')) return; keys.add(e.code);
     // the phone keeps the game running: its keys still walk, run and drive, but never type into focused phone buttons
     if (ctx.mode === 'walk' && (playing() || phoneLook) && /^(Key[WASDFMEQT]|Shift|Digit|Space|Quote|Slash)/.test(e.code)) e.preventDefault();   // no browser shortcuts while playing
-    if (!e.repeat) { if (e.code === 'KeyK') { togglePhoto(); return; } if (e.code === 'KeyM') { toggleMap(); return; }
+    if (!e.repeat) { if (e.code === 'KeyM') { toggleMap(); return; }
       if (e.code === 'Space' && ctx.mode === 'walk' && (phoneLook || e.target.tagName !== 'BUTTON') && (lift === 0 || perched && !rise) && !ctx.driver?.seated && !vault && !drop) {
         if (crouched) standUp();                               // first stand up
         else { if (!ctx.driver && !ctx.carry?.noRun) vault = planClimb(ctx, x, z, yaw, lift); if (!vault) takeoff = lift, rise = 4.9 * (ctx.high?.jump ?? 1) * (ctx.carry?.jump ?? 1); } }

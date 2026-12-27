@@ -10,6 +10,14 @@ Argomenti: Da fare per prima · Gameplay · Meccaniche (fisica, distruzione, com
 
 - [ ] Deve avere almeno la **prima missione** di Pizza Mafia (quindi il motore delle missioni) e le correzioni decise fin qui.
 
+### Correzioni rapide prima della release (richiesta del 27/12)
+
+- [~] Nei titoli delle missioni di film compare l’anno: «Il posto (1961)» (diario, avvisi, mappa, HUD, pannello debug). `lib/missions.js` (`titleOf`), `lib/story/studenti.js` (`filmYear`), `layers/missions.js`, `lib/debug-panel.js`.
+- [~] Tolta «Foto» dai comandi rapidi e la modalità foto non si apre più con K (resta l’app Foto sul telefono). `layers/controls.js`.
+- [~] Le risposte ai messaggi arrivano subito, anche quando lo schermo ha già tre notifiche: quella dei Messaggi scavalca le altre. `lib/notify.js`.
+- [~] Sullo scooter della missione il bauletto con la scritta «mafia» non cade più: resta sempre attaccato al veicolo. `lib/model-cars.js` (`keepParts`), `layers/missions.js`.
+- [~] In Modalità Storia non compare più «R ripara» (né l’avviso «Premi R per riparare il veicolo») quando un veicolo si rompe. `lib/driving.js`.
+
 ## Da fare per prima
 
 ### Da fare per PRIMA da Claude (sessione principale, al riavvio 18:10)
@@ -458,6 +466,10 @@ Scelte del proprietario (27/12):
   - **Testing e autoring**: validatore schema, missione demo end-to-end (giver → obiettivo → ricompensa), criteri di accettazione e documentazione in `CONTRACT.md`/README.
 
 ## Audio e radio
+
+### Suono degli scooter (richiesta del 27/12)
+
+- [ ] Il suono degli scooter «fa schifo» (segnalato dal proprietario dopo la prova del 27/12): da rifare o sostituire con registrazioni migliori. Oggi in `lib/engine-two.js`, `layers/audio.js`; vedi anche «Rumore scooter/moto» qui sotto.
 
 ### Voci della gente (richiesta del 27/12)
 

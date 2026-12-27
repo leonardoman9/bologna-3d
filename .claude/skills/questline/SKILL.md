@@ -30,7 +30,7 @@ La traccia sta in `sceneggiatura.md` e, quando la missione è nel gioco, come co
 
 ## I titoli delle missioni: film italiani
 
-Principio dell’autore (27/12): **ogni missione, di qualunque questline, secondarie comprese, ha per titolo il titolo di un film italiano**, scelto perché dica qualcosa di ciò che succede (per la missione sul primo lavoro, «Il posto»). Per ogni missione nuova ne proponi due o tre, con il perché; decide l’autore. Si controlla che non sia già usato (elenco in `quest/indice.md`, da aggiornare).
+Principio dell’autore (27/12): **ogni missione, di qualunque questline, secondarie comprese, ha per titolo il titolo di un film italiano**, scelto perché dica qualcosa di ciò che succede (per la missione sul primo lavoro, «Il posto»). Per ogni missione nuova ne proponi due o tre, con il perché; decide l’autore. Si controlla che non sia già usato (elenco in `quest/indice.md`, da aggiornare). Nel gioco il titolo compare con l’anno fra parentesi — «Il posto (1961)» — perché si capisca che è un film: nella definizione della missione, oltre a `title`, si indica `filmYear`.
 
 ## I giornali seguono il mondo e raccontano la lore
 
