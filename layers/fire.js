@@ -94,7 +94,9 @@ export async function add(ctx) {
   }
   // amount of health lost; (dx, dz) away from the cause; blow 0..1
   body.hit = (amount, dx = 0, dz = 0, blow = 0) => {
-    if (ctx.mode !== 'walk') return; if (!MODE.invincible) body.health = Math.max(0, body.health - amount);      // (still shaken and thrown) body.last = clock; body.shake = Math.max(body.shake, Math.min(1, blow + amount * 2));
+    if (ctx.mode !== 'walk') return;
+    if (!MODE.invincible) body.health = Math.max(0, body.health - amount);
+    body.last = clock; body.shake = Math.max(body.shake, Math.min(1, blow + amount * 2));      // still shaken and thrown
     if (ctx.driver) { body.health = Math.max(.2, body.health); return; }      // already thrown (or climbing out): no worse than that
     if (blow > .45 || body.health <= 0) { const out = body.health <= 0; knockdown(dx, dz, 4 + 7 * blow, out ? 5.5 : 1.7 + blow); if (out) body.health = .35; }
     else if (blow > .08) { body.vx += dx * blow * 9; body.vz += dz * blow * 9; }

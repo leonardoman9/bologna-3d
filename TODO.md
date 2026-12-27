@@ -339,7 +339,7 @@ Argomenti: Da fare per prima · Gameplay · Meccaniche (fisica, distruzione, com
 - [~] Pagina d’ingresso su grandtheftbolo.archleo.net: presentazione del gioco, «Play», scelta fra **Modalità Storia** (il gioco vero) e **Gioco Libero**.
 - [~] **Gioco Libero:** nessuna missione né cose della storia; tutte le armi, invincibile, vita e munizioni infinite, teletrasporto, crea veicolo, ora e meteo.
 - [~] **Debug** a `/play/debug` (missioni completate e rimettibili, variabili di prova), non collegato dal menu.
-- Fatto in `menu-principale`: `index.html`, `play/`, `play/debug/`, `lib/game-mode.js`, `lib/debug-panel.js` (vedi `CONTRACT.md`, “Game modes”). **Resta da collaudare a occhio** e da riscrivere il testo di presentazione.
+- Fatto in `menu-principale`: `index.html`, `play/`, `play/debug/`, `lib/game-mode.js`, `lib/debug-panel.js` (vedi `CONTRACT.md`, “Game modes”). In Gioco Libero il layer missioni non viene installato, i commessi della pizzeria sono generici e le note non compaiono; salvataggi e galleria separati anche in prova locale. **Da provare a mano dal proprietario** (su richiesta niente altre prove automatiche) e da riscrivere il testo di presentazione.
 - Indirizzi: GitHub Pages pubblica `main` dalla radice; bastano `play/index.html` e `play/debug/index.html`. Salvataggi separati per modalità. Chi conosce l’indirizzo del debug può aprirlo (il sito è statico e il codice pubblico).
 
 ## Licenza e donazioni (richiesta del 27/12, **ultima cosa della release**)

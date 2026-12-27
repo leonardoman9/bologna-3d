@@ -4,12 +4,12 @@ import { surf, patchWeather, Roofs } from '../lib/weather-surface.js';
 import { makeFall } from '../lib/weather-fall.js';
 import { makeWeatherAudio } from '../lib/weather-audio.js';
 import { makeUmbrellas } from '../lib/weather-umbrellas.js';
-import { MODE } from '../lib/game-mode.js';
+import { MODE, saveKey } from '../lib/game-mode.js';
 // The weather: the chosen state (or a slow automatic cycle) is approached gradually; everything else follows from
 // a handful of numbers. Other layers read ctx.weather (rain, wet, grip, covered) and ctx.weatherCrowd.
 const KEYS = ['cover', 'over', 'dark', 'fog', 'rain', 'snow', 'wind', 'storm', 'far'];
 const { clamp, smoothstep } = THREE.MathUtils;
-const KEY = 'bologna-weather';
+const KEY = saveKey('bologna-weather');
 
 export async function add(ctx) {
   patchWeather();                                       // sky.js has done it already; harmless twice

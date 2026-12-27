@@ -1,4 +1,5 @@
 import { devTag } from './lib/dev-tag.js';
+import { MODE } from './lib/game-mode.js';
 import * as THREE from 'three';
 import { Geo } from './lib/geo.js';
 import { Tiles } from './lib/tiles.js';
@@ -60,7 +61,7 @@ async function start() {
     movers: new Movers(), bus: new Bus(), quality: touch ? 0 : 2,       // 0 phone, 1 slow computer, 2 normal
     density: 3,                              // 0 bassa, 1 media, 2 alta, 3 elevata (Impostazioni); starts at the highest
     player: { x: 0, z: 0, yaw: 0, lift: 0, speed: 0 }, driver: null, actions: [],
-    zone: ZONES[new URLSearchParams(location.search).get('zona')] || null,
+    zone: MODE.tools ? ZONES[new URLSearchParams(location.search).get('zona')] || null : null,
   };
   ctx.geo.add(landmarks);
   // Must come before the layers: it teaches every shader the height of the ground. Without it the city is simply flat.

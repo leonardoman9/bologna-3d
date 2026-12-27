@@ -9,6 +9,7 @@ Tutto gira nel browser con **Three.js** (incluso in `vendor/`), senza build step
 **Online:** https://grandtheftbolo.archleo.net (GitHub Pages, dal ramo `main`).
 
 Il gioco è su `/play/` (Modalità Storia), `/play/?modo=libero` (Gioco Libero) e `/play/debug/`; la radice è la pagina d’ingresso.
+La Storia inizia con 300 € e sblocca le armi attraverso le missioni. In Gioco Libero e debug sono disponibili tutte le armi, munizioni infinite, invincibilità e strumenti di esplorazione; Gioco Libero esclude la storia, mentre debug permette anche di impostarne lo stato. I progressi di ciascuna modalità sono separati.
 
 ## Come lanciare
 
@@ -43,7 +44,7 @@ Il primo caricamento scarica i dati locali (`data/`); non serve alcuna connessio
 | Pugno e calcio | `Q` o clic (pulsante Punch su touch). Premuto di seguito fa la combinazione: diretto sinistro, diretto destro, gancio, montante, calcio. Guardando in basso si colpisce chi è a terra. Il suono cambia con ciò che si colpisce; i veicoli si ammaccano, vetri e fari si crepano e poi si rompono, moto e bici cadono, le auto suonano l’allarme o il conducente reagisce |
 | Interagire (negozi, portali, mezzi, oggetti) | `E` (o tap sul pulsante azione) |
 | Borsa / inventario | `I` |
-| Cambiare arma | rotellina o `Tab` (a piedi): mani, bazooka o Magnum, già nello zaino. Con un’arma in mano `Q` o clic spara (pulsante Fuoco su touch); Magnum e bazooka hanno 200 colpi a testa; la Magnum ne ha sei nel tamburo: tieni premuto il tasto destro per mirare, `R` o il pulsante Ricarica riempie il tamburo. Su touch si cambia arma toccando l’etichetta in basso |
+| Cambiare arma | rotellina o `Tab` (a piedi): mani e armi disponibili. Con un’arma in mano `Q` o clic spara (pulsante Fuoco su touch); la Magnum ne ha sei nel tamburo: tieni premuto il tasto destro per mirare, `R` o il pulsante Ricarica riempie il tamburo. Su touch si cambia arma toccando l’etichetta in basso |
 | Ruota delle armi | a piedi: tieni premuto `Tab` (il gioco si ferma), punta col mouse e lascia; al centro le mani. Un tocco di `Tab` passa all’arma dopo |
 | Telefono (Moviti, RideBolo, Musica, Parvenza) | `P`; frecce e `Invio` per navigare tra app e controlli |
 | Mappa grande (volo) | `M` (o `F`); in volo un clic mostra “Walk here” |
@@ -55,9 +56,9 @@ Il primo caricamento scarica i dati locali (`data/`); non serve alcuna connessio
 
 Con il telefono aperto le frecce e `Invio` navigano nel telefono; `W` `A` `S` `D` continuano a muovere il personaggio o il veicolo. L’app **Musica** legge file audio personali e cartelle con sottocartelle direttamente dal dispositivo. Nei browser che supportano il collegamento alle cartelle salva solo il riferimento e può chiedere di nuovo il permesso; negli altri occorre riselezionare i file a ogni visita. I brani importati prima di questa modifica rimangono nel browser finché non vengono rimossi; può riprodurli in ordine casuale anche a telefono chiuso. Finché un brano è selezionato il personaggio indossa auricolari con filo. Dal banner: `1` precedente, `2` pausa/riprendi, `3` successivo, `4`/`5` volume, `0` ferma e chiude. **Parvenza** mostra la festa di Piazza Scaravilli quando è in corso (23:00–05:00) e permette di impostare il navigatore.
 
-Nel menu (Esc → **Impostazioni**) si regolano ora del giorno, suono, qualità grafica, **densità di veicoli e persone** (Bassa / Media / Alta / Elevata) e si apre la mappa. Le scelte di qualità e densità sono salvate in `localStorage`.
+Nel menu (Esc → **Impostazioni**) si regolano suono, qualità grafica e **densità di veicoli e persone** (Bassa / Media / Alta / Elevata) e si apre la mappa. Le scelte di qualità e densità sono salvate in `localStorage`.
 
-**Meteo** (Esc → Impostazioni → Meteo): Auto (ciclo lento, default), Sereno, Poco nuvoloso, Coperto, Pioggia, Temporale, Nebbia, Neve (solo da menu). Il meteo attuale si legge anche sul telefono; per le prove si può aprire `?weather=storm`.
+**Ora e Meteo**, in Gioco Libero e debug (Esc → Impostazioni): Auto (ciclo lento, default), Sereno, Poco nuvoloso, Coperto, Pioggia, Temporale, Nebbia, Neve (solo da menu). Il meteo attuale si legge anche sul telefono; per le prove si può aprire `?weather=storm`.
 
 In alto a destra c’è una piccola **legenda dei comandi rapidi** (cliccabile): Menu e impostazioni, Inventario, Telefono. La barra in basso è stata rimossa: tutte le funzioni restano accessibili da tastiera (`Esc`, `I`, `P`, `M`) o dal menu.
 
@@ -66,7 +67,7 @@ In alto a destra c’è una piccola **legenda dei comandi rapidi** (cliccabile):
 ## Struttura del progetto
 
 ```
-index.html, style.css      pagina unica, import map per Three.js
+index.html, play/, style.css   pagina d’ingresso e gioco, import map per Three.js
 main.js                    bootstrap: renderer, scena, ctx, caricamento ordinato dei layer
 layers/                    funzionalità della città (un modulo per layer)
 lib/                       librerie condivise (geometria, terreno, veicoli, persone, rete, ecc.)

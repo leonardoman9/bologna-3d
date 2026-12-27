@@ -284,7 +284,7 @@ The root of the site is the landing page (`index.html`); the game is `play/index
 | `play/debug/` | `debug` | yes | yes | yes | yes | yes | yes |
 | `play/?modo=prova` (this computer only: tests and tools) | `prova` | yes | yes | yes | | | |
 
-- `missions`: the story is registered (missions, notes, contacts, messages, journal, saved progress in the menu).
+- `missions`: the story layer is installed (missions, notes, contacts, messages, journal, saved progress in the menu); in free play the pizzeria has regular workers and no story notes or board.
 - `tools`: «Vai a», jumping to points of interest and from the map, new vehicles (Z), repairing (R), hour and weather.
 - A new feature reads `MODE`, never the address. Anything the player earns or does is saved under `saveKey(name)`: one set per mode, the story keeping the plain names. Settings are shared.
 - The page's methods (`ctx.goTo`, `ctx.spawner.spawn`, `ctx.placePlayer` …) are not restricted: only what the player can reach is.
