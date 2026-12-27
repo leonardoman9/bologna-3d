@@ -149,7 +149,7 @@ export async function add(ctx) {
     if (e.metaKey || e.ctrlKey || e.altKey || typing(e.target) || ctx.mode !== 'walk') return;
     const eat = () => { e.preventDefault(); e.stopImmediatePropagation(); };
     if (!S.current) {
-      if (e.code !== 'KeyE' || e.repeat || blocked() || carrying()) return;
+      if (e.code !== 'KeyE' || e.repeat || blocked() || carrying() || ctx.missions?.claimsE?.()) return;      // the job in hand comes first
       target = S.gaze(); if (target?.free) { eat(); S.sit(target.seat); }
       return;
     }
@@ -190,7 +190,7 @@ export async function add(ctx) {
     }
     if ((tick += dt) < .12) return; tick = 0;
     const on = ctx.mode === 'walk' && (!ctx.driver || ctx.driver.kind === 'walk') && !blocked() && !carrying();
-    target = on ? S.gaze() : null;
+    target = on && !ctx.missions?.claimsE?.() ? S.gaze() : null;
     look.hidden = !target;
     if (target) { const text = !target.free ? 'Posto occupato' : ctx.touch ? 'Siediti' : 'E · Siediti'; if (look.textContent !== text) look.textContent = text; look.disabled = !target.free; }
   };

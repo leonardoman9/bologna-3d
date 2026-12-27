@@ -23,7 +23,7 @@ export async function add(ctx) {
   const verb = id => FOOD[id].drink ? 'Bevi' : 'Mangia';
   function draw() { bar.hidden = !held; if (!held) return; const n = view.steps(held), k = 1 - (part[held] || 0)/n; bar.innerHTML = `<span class="eb-n"><b>${FOOD[held].name}</b><span class="eb-p"><i style="width:${k*100}%"></i></span></span><button data-eat>${verb(held)}<kbd>B</kbd></button><button data-away>Metti via<kbd>X</kbd></button>`; bar.querySelector('[data-eat]').onclick = bite; bar.querySelector('[data-away]').onclick = away; }
   function away() { held = null; view.hide(); draw(); }
-  function hold(id) { if (!known(id) || !(box[id] > 0)) return false; T.stopSmoking?.(); held = id; view.show(id, part[id] || 0); draw(); return true; }
+  function hold(id) { if (ctx.handsBusy || !known(id) || !(box[id] > 0)) return false; T.stopSmoking?.(); held = id; view.show(id, part[id] || 0); draw(); return true; }
   function bite() {
     if (!held) return; const id = held, F = FOOD[id]; view.take(step => { ctx.audio?.sip?.(F.drink); const n = view.steps(id); part[id] = step; if (F.alc) ctx.high?.drink?.(F.alc/n); if (F.water) ctx.high?.drink?.(-.12/n);
       if (step >= n) { box[id]--; delete part[id]; T.say?.(AFTER[id] || AFTER.def); if (F.coffee) ctx.high?.wake?.(); T.save(); T.refreshHud(); setTimeout(() => { if (held === id) away(); }, 700); } else T.save(); draw(); });
@@ -31,11 +31,12 @@ export async function add(ctx) {
   const api = ctx.food = { FOOD, hold, bite, away, get held() { return held; }, get lift() { return view.lift; }, get step() { return view.step; },
     add(id, n = 1) { known(id); box[id] = (box[id] || 0) + n; T.save(); T.refreshHud(); },
     // returns the message for the shop panel
+    can(price) { return !(st.money + 1e-6 < price); },
     buy(id, price) { if (Number.isFinite(st.money)) { if (st.money + 1e-6 < price) return 'Non hai abbastanza soldi.'; st.money = Math.round((st.money - price)*100)/100; } api.add(id); return `${FOOD[id].name}: è nello zaino.`; },
     rows() { const have = Object.keys(FOOD).filter(id => box[id] > 0); return `<h2>Cibo e bevande</h2>` + (have.length ? have.map(id => `<div class="tc-row"><span><b>${FOOD[id].name}</b> × ${box[id]}${part[id] ? ' <small>(iniziato)</small>' : ''}</span><button class="tc-btn" data-food="${id}">${verb(id)}</button></div>`).join('') : '<p class="tc-sub">Niente per ora: compra qualcosa in un bar.</p>'); } };
   T.refreshHud();
   addEventListener('keydown', e => { if (e.code === 'KeyX' && held && !e.repeat && e.target.tagName !== 'INPUT') return away();
     if (e.code === 'KeyB' && held && !e.metaKey && !e.ctrlKey && !e.altKey && e.target.tagName !== 'INPUT') { e.preventDefault(); if (!e.repeat) bite(); } });
   // on foot, sitting, driving or riding (lib/held-consumable.js); seen from outside, the figure holds it instead (ctx.outside, layers/firstperson.js)
-  return dt => { if (!held) return; if (!canConsume(ctx)) return away(); view.seen(!ctx.outside); view.animate(Math.min(dt, .05)); };
+  return dt => { if (!held) return; if (!canConsume(ctx) || ctx.handsBusy) return away(); view.seen(!ctx.outside); view.animate(Math.min(dt, .05)); };
 }

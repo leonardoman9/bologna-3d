@@ -74,7 +74,13 @@ People (models/people/): 32 avatars from the Microsoft Rocketbox Avatar Library,
 (models/people/LICENSE.txt). Source: https://github.com/microsoft/Microsoft-Rocketbox, Assets/Avatars/{Adults,Professions,Children}/<name>.
 Male_Adult_01..06, 08..10, 12..14, 18, 20; Female_Adult_01..04, 06..09, 11, 12, 14, 17; Business_Female_02, 03; Male_Child_01, 02; Female_Child_01, 02.
 Changed by tools/bake-people.py: re-posed into the game's rest pose, skeleton folded into 15 bones, three levels of detail,
-colour textures packed into one reduced atlas (WebP); normal and specular maps and facial rigs not used.
+colour textures packed into one reduced atlas (WebP); normal and specular maps not used. Of the facial rigs only the jaw:
+people/mouth.json (tools/bake-people.py --mouth). Gestures in conversations (lib/talk-data.js, tools/bake-talk.py): talking and
+listening animations of the same library (Assets/Animations), MIT, turned into the game's pose angles.
+
+Two story characters (same library, licence, tool and changes), loaded only near their place and never used in the crowd:
+Professions/Business_Male_04 and Adults/Female_Adult_13. people/faces/*.webp are head-and-shoulders pictures of these two
+models, rendered by tools/bake-portraits.mjs (their contact pictures in the phone).
 
 Vans and trucks, by Vinish.Dev, CC BY 4.0. Changed with tools/build-vehicles.mjs (ratio 0.22; 0.18 for the two premium trucks).
 cars/city-van.glb: https://vinish-models.pages.dev/vans/city-van.glb
@@ -92,6 +98,7 @@ weapons/bazooka.glb: "Bazooka" by CreativeTrio, CC0 1.0 (public domain), from ht
 
 Dropkick animation (lib/dropkick-data.js): CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu), subject 90 trial 07, BVH conversion by B. Hahne; free to use; NSF EIA-0196217. Adapted: both legs kicking, body level (tools/bake-dropkick.mjs).
 Slide animation (lib/slide-data.js): Slide_Start, Slide_Loop, Slide_Exit from Quaternius, "Universal Animation Library 2" [Standard], CC0 1.0 (public domain), https://quaternius.itch.io/universal-animation-library-2
+Getting out of vehicles (lib/alight-data.js): {m,f}_sit_stand_up_chair_{left,right} animations of the Microsoft Rocketbox Avatar Library, MIT License, (c) 2020 Microsoft, https://github.com/microsoft/Microsoft-Rocketbox (Assets/Animations/all_animations_max_motextr_xyz). Changed: thirteen body points, trimmed, turned, 15 fps (tools/bake-alight.mjs).
 Changed: reduced to the thirteen body points of the game with its own bone lengths (tools/bake-slide.mjs). The source GLB is not in the repository.
 
 

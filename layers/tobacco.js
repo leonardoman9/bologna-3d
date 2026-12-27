@@ -9,6 +9,7 @@ import { getTracks } from '../lib/tracks.js';
 import { smokingView } from '../lib/smoking-view.js';
 import { highness } from '../lib/high.js';
 import { canConsume } from '../lib/held-consumable.js';
+import { createWallet } from '../lib/wallet.js';
 const NONE = 4096;
 const PRODUCTS = [
   { id: 'chiara', name: 'Tabacco Chiara Valle', price: 5 },
@@ -28,7 +29,7 @@ const PACKS = ['#c33b2f', '#e0a12e', '#2f5d8a', '#3d7a4a', '#d9d2c3', '#6a3b7a',
 export async function add(ctx) {
   const { scene, camera, geo } = ctx, tracks = await getTracks(ctx);
   try { if (document.getElementById('minimap')) document.getElementById('minimap').style.bottom = '44px'; } catch {}
-  const save = () => { try { localStorage.setItem('bologna-smoke', JSON.stringify({ ...state, money: Number.isFinite(state.money) ? state.money : 50 })); } catch {} };
+  const save = () => { try { localStorage.setItem('bologna-smoke', JSON.stringify(state)); } catch {} };
   const state = (() => { try { const s = JSON.parse(localStorage.getItem('bologna-smoke')); if (s && typeof s.money === 'number') return Object.assign({ money: 50, chiara: 0, pueblo: 0, oro: 0, papers: 3, filters: 3, rolled: 0, lastRoll: '', erba: 0, hashish: 0, joints: 0 }, s); } catch {} return { money: 50, chiara: 0, pueblo: 0, oro: 0, papers: 3, filters: 3, rolled: 0, lastRoll: '', erba: 0, hashish: 0, joints: 0 }; })();
 
   // ---- DOM: inventory and shop panels, plus a button in the tools bar
@@ -53,7 +54,9 @@ export async function add(ctx) {
   const toast = document.createElement('div'); toast.id = 'high-note'; toast.hidden = true; document.body.append(toast); let toastT = 0; const say = t => { toast.textContent = t; toast.hidden = false; toastT = 5; };
   const high = ctx.high = highness(ctx, say);
   let openShopRef = null, msg = '', shopMsg = '';
-  state.money = Infinity;       // infinite money for now
+  // the money is the wallet's (lib/wallet.js): every seller writes state.money, which is saved and shown from here
+  const wallet = createWallet();
+  Object.defineProperty(state, 'money', { enumerable: true, get: () => wallet.money, set: v => { wallet.money = v; hudText(); } });
   const money = () => Number.isFinite(state.money) ? '€' + state.money.toFixed(2).replace('.', ',') : '∞';
   let lastHigh = ''; function hudText() { const st = high.text; if (st) hud.innerHTML = `${money()} · <span class="tc-high">${st}</span>`; else hud.textContent = money(); }
   function drawInv() {
@@ -121,10 +124,11 @@ export async function add(ctx) {
   const puffs = Array.from({ length: 26 }, () => { const m = new THREE.SpriteMaterial({ map: puffTex, transparent: true, opacity: 0, depthWrite: false }); const s = new THREE.Sprite(m); s.visible = false; scene.add(s); return { s, life: 0, vy: 0, vx: 0, vz: 0, size: 0 }; });
   let smokingT = 0, smokeEmit = 0, smokeElapsed = 0; const emberPos = new THREE.Vector3();
   function smoke() {
+    if (ctx.handsBusy) { msg = 'Hai le mani occupate.'; drawInv(); return; }
     if (state.rolled < 1) { msg = 'Non hai sigarette rollate.'; drawInv(); return; }
     state.rolled--; save(); msg = 'Ti accendi una sigaretta…'; drawInv(); ctx.food?.away(); smokingT = 14; smokeElapsed = 0; smokeEmit = 0; smoking.show('cig'); smokeGroup.visible = true; ctx.audio?.play?.('lighter', .8);
   }
-  function smokeFx(seconds = 18, kind = 'cig') { ctx.food?.away(); smoking.show(kind); smokingT = seconds; smokeElapsed = 0; smokeEmit = 0; smokeGroup.visible = true; }
+  function smokeFx(seconds = 18, kind = 'cig') { if (ctx.handsBusy) return; ctx.food?.away(); smoking.show(kind); smokingT = seconds; smokeElapsed = 0; smokeEmit = 0; smokeGroup.visible = true; }
   function refreshHud() { drawInv(); hudText(); }
 
   // ---- the tobacconists: built into the ground-floor bays of existing buildings (under the porticoes where possible)

@@ -5,7 +5,22 @@
     "Spari ed esplosioni spaventano chi guida: c’è chi scappa accelerando, chi fa manovra o retromarcia e chi lascia l’auto e fugge a piedi",
     "Nel panico la gente scappa in direzioni e velocità diverse: qualcuno si blocca, si copre o si accovaccia prima di correre",
     "Nel telefono c’è l’app Messaggi, pronta per chi ti scriverà nelle prossime missioni",
-    "I progressi delle missioni si salvano da soli; dal menu Esc si possono azzerare, scaricare in un file e ricaricare"
+    "I progressi delle missioni si salvano da soli; dal menu Esc si possono azzerare, scaricare in un file e ricaricare",
+    "La prima missione: alla pizzeria di via San Vitale Marco ha un lavoro per te, tre pizze in tre vie, cinque minuti, 30 €",
+    "Marco e Silvia hanno un volto loro, anche nella rubrica e nei messaggi",
+    "Le missioni si accettano e restano in attesa: partono quando ci vai; dal diario (J) scegli quale seguire e mappa e minimappa mostrano la strada",
+    "Nei punti di interesse c’è la voce Missioni",
+    "I soldi ora finiscono: si parte con 300 € e quello che non ti puoi permettere non si compra",
+    "Dietro la pizzeria c’è l’ufficio di Marco: si entra, si corre e gli oggetti si urtano",
+    "Fogli e foto da trovare: si leggono con E e si ritrovano nel diario (J), sotto la loro missione",
+    "Mentre porti le pizze le reggi davvero con le braccia, e hai le mani occupate: niente pugni, armi, telefono o cibo",
+    "Sullo scooter delle consegne i cartoni stanno sul bauletto, uno in meno a ogni consegna",
+    "Alla prima salita sullo scooter della missione parte la musica alla radio",
+    "A missione compiuta un suono, e la paga sale sullo schermo",
+    "Nella prima missione Marco ti paga solo se consegni tutto in tempo",
+    "Nei dialoghi la camera va in primo piano sul volto di chi parla, che si gira verso di te, muove la bocca e gesticola; poi la visuale torna la tua",
+    "I dialoghi sono molto più grandi e il testo scorre lettera per lettera: un tasto o un tocco completa la frase, il successivo va avanti",
+    "Marco, Silvia e i clienti delle missioni ti seguono con lo sguardo quando passi loro accanto"
   ],
   "fixes": [
     "Piazza Scaravilli: dai portici dei vicini ora si passa davvero (via il muro invisibile), le colonne toccano terra, le volte poggiano su colonne o mensole e i muri di fondo si vedono",
@@ -35,6 +50,9 @@
     "Alla Montagnola le due torri in mattoni della scuola non si attraversano più",
     "Chi sente gli spari ora pensa solo a scappare da chi spara: con i colpi alle spalle accelera senza mai girarsi, va anche contromano o sul marciapiede, passa col rosso e gira attorno agli ostacoli; si gira solo se ha i colpi davanti",
     "Anche bici, moto e scooter scappano dagli spari (in bici si pedala forte); bus e tram di linea saltano le fermate e accelerano, oppure restano fermi se gli spari sono davanti",
-    "Se lo scooter, la moto o la bici si ribaltano mentre ci sei sopra, adesso cadi anche tu"
+    "Il primo tocco di N accende la radio sulla stazione già scelta, non su quella dopo",
+    "Chi aspetta le pizze resta al portone: non si fa male, non si spaventa e non scappa",
+    "Se lo scooter, la moto o la bici si ribaltano mentre ci sei sopra, adesso cadi anche tu",
+    "Chi scende da un veicolo ora si vede scendere (portiera che si apre, si alza dal sedile o dalla sella, gradino dal bus) invece di comparire di colpo lì accanto"
   ]
 }

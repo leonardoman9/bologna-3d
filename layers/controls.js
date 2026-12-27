@@ -189,14 +189,14 @@ export async function add(ctx) {
   }
   function punch(power = 1) {
     if (drop) return;
-    if (ctx.carry?.holding) return;                                      // while carrying, E throws and G puts down (Q does not punch)
+    if (ctx.carry?.holding || ctx.handsBusy) return;                     // while carrying, E throws and G puts down (Q does not punch)
     if (ctx.weapons?.armed) { ctx.weapons.fire(); return; }              // a weapon in hand: the same click and Q fire it
     if (!afoot() || !ctx.people?.punch) return;
     takenHands(); fight.press({ low: pitch < -.5, power });   // looking well down: at somebody on the ground
   }
   // the right button (or Punch held down, on a touch screen)
   function kick(power = 1) {
-    if (ctx.carry?.holding || ctx.weapons?.armed || !afoot() || !ctx.people?.punch) return;
+    if (ctx.carry?.holding || ctx.handsBusy || ctx.weapons?.armed || !afoot() || !ctx.people?.punch) return;
     if (drop) return;
     if (airborne() && !vault && lift > .12) return dropkick(power);      // in the air: both feet
     takenHands(); fight.press({ kick: true, power });
@@ -209,7 +209,7 @@ export async function add(ctx) {
   const drawBack = () => { charge = null; meter.hidden = true; fight.windup(0); };
   function begin(kind) {
     // a weapon, or both feet in the air: there is nothing to wind up
-    if (ctx.weapons?.armed || ctx.carry?.holding || drop || !afoot() || !ctx.people?.punch || (kind === 'kick' && airborne() && !vault && lift > .12)) return kind === 'kick' ? kick() : punch();
+    if (ctx.weapons?.armed || ctx.carry?.holding || ctx.handsBusy || drop || !afoot() || !ctx.people?.punch || (kind === 'kick' && airborne() && !vault && lift > .12)) return kind === 'kick' ? kick() : punch();
     charge ||= { kind, at: performance.now() };
   }
   function letGo(kind) {
@@ -221,7 +221,7 @@ export async function add(ctx) {
   addEventListener('blur', drawBack);
   function winding() {
     if (!charge) return;
-    if (!afoot() || ctx.carry?.holding || ctx.weapons?.armed) return drawBack();
+    if (!afoot() || ctx.carry?.holding || ctx.handsBusy || ctx.weapons?.armed) return drawBack();
     const c = power(); takenHands(); fight.windup(c); meter.hidden = !c; meter.firstChild.style.width = c * 100 + '%'; meter.firstChild.style.background = c >= 1 ? '#ff4a2e' : '#ffb02e';
   }
   // ---- the dropkick: the jump carries on along the way one looks, at the speed one had (lib/dropkick.js)
@@ -273,8 +273,8 @@ export async function add(ctx) {
     // one's own arms go only when the fists are there instead
     ctx.punching = fight.active && fight.drawn ? 2 : 0;
     ctx.kicking = fight.drawn && !!MOVES[fight.state.move]?.leg;
-    if (touch) { const hidden = !afoot() || !ctx.people?.punch || !!ctx.carry?.holding; if (punchButton.hidden !== hidden) punchButton.hidden = hidden; const word = ctx.weapons?.armed ? 'Fuoco' : 'Punch'; if (punchButton.textContent !== word) punchButton.textContent = word; }
-    if (!afoot() || ctx.carry?.holding || ctx.weapons?.armed) { if (fight.active) fight.cancel(); return; }
+    if (touch) { const hidden = !afoot() || !ctx.people?.punch || !!ctx.carry?.holding || !!ctx.handsBusy; if (punchButton.hidden !== hidden) punchButton.hidden = hidden; const word = ctx.weapons?.armed ? 'Fuoco' : 'Punch'; if (punchButton.textContent !== word) punchButton.textContent = word; }
+    if (!afoot() || ctx.carry?.holding || ctx.handsBusy || ctx.weapons?.armed) { if (fight.active) fight.cancel(); return; }
     takenHands(); fight.update(dt);
     if (fight.state.move) calm = 0; else if (winded && (calm += dt) > .7) { if (winded > 3) ctx.audio?.play?.('breath'); winded = 0; }
   }
@@ -309,7 +309,7 @@ export async function add(ctx) {
     if (locked()) { if (!want) { unlock(); return; } gotAt = performance.now(); soft = false; wasLocked = true; }
     else {
       const was = wasLocked && !mine; wasLocked = mine = false;
-      const panel = document.getElementById('mission-talk')?.hidden === false || document.getElementById('journal')?.hidden === false || !document.getElementById('tobacco-panel')?.hidden || document.getElementById('verdi-panel')?.hidden === false || !document.getElementById('shop-panel')?.hidden || !document.getElementById('phone')?.hidden || !document.getElementById('dealer-panel')?.hidden || !document.getElementById('bar-panel')?.hidden || document.getElementById('rave-bar')?.hidden === false || document.getElementById('caffe-panel')?.hidden === false || document.getElementById('cinema-bar')?.hidden === false || document.getElementById('sit-menu')?.hidden === false || document.getElementById('sit-paper')?.hidden === false || document.getElementById('sb-bar')?.hidden === false;
+      const panel = document.getElementById('mission-talk')?.hidden === false || document.getElementById('journal')?.hidden === false || document.getElementById('note')?.hidden === false || !document.getElementById('tobacco-panel')?.hidden || document.getElementById('verdi-panel')?.hidden === false || !document.getElementById('shop-panel')?.hidden || !document.getElementById('phone')?.hidden || !document.getElementById('dealer-panel')?.hidden || !document.getElementById('bar-panel')?.hidden || document.getElementById('rave-bar')?.hidden === false || document.getElementById('caffe-panel')?.hidden === false || document.getElementById('cinema-bar')?.hidden === false || document.getElementById('sit-menu')?.hidden === false || document.getElementById('sit-paper')?.hidden === false || document.getElementById('sb-bar')?.hidden === false;
       // the browser can swallow Esc while the mouse is captured: losing the capture without us asking means "open the menu"
       if (was && !menuOpen && performance.now() - unlockAt > 300 && !panel) openMenu();
       else if (performance.now() - gotAt < 500) goSoft();
@@ -355,7 +355,7 @@ export async function add(ctx) {
     if (!ctx.people?.spawn) return;
     const faceYaw = photo.aim;                                                  // towards what one was looking at: that is what is being photographed
     standIn = ctx.people.spawn({ x: photo.px, z: photo.pz, yaw: faceYaw, seed: .42, me: true });
-    if (standIn) { standIn.setPose?.(ctx.player.duck > .3 ? 'crouch' : ctx.carry?.holding ? 'stand' : 'shoot'); try { standIn.face?.(faceYaw); } catch {} if (ctx.player.duck > .3 && ctx.player.lift > 0) standIn.set?.(photo.px, photo.pz, faceYaw, ctx.player.lift); }
+    if (standIn) { standIn.setPose?.(ctx.player.duck > .3 ? 'crouch' : ctx.handsBusy ? 'carry' : ctx.carry?.holding ? 'stand' : 'shoot'); try { standIn.face?.(faceYaw); } catch {} if (ctx.player.duck > .3 && ctx.player.lift > 0) standIn.set?.(photo.px, photo.pz, faceYaw, ctx.player.lift); }
   }
   function setPhotoMode(m) {
     if (!photo) return; const mode = m === 'ext' ? 'ext' : 'fp'; if (photo.mode === mode) return; photo.mode = mode;
@@ -392,7 +392,7 @@ export async function add(ctx) {
     else { const ce = Math.cos(p.el), se = Math.sin(p.el), sy = Math.sin(p.yaw), cy = Math.cos(p.yaw); camera.position.set(p.px + sy * ce * p.dist, p.anchorY + se * p.dist + .15, p.pz + cy * ce * p.dist); camera.rotation.order = 'YXZ'; camera.lookAt(p.px, p.anchorY + .15, p.pz); }
     const clip = slide || drop, sliding = clip && clip.k > .5 && standIn?.person;      // caught mid-slide: the figure is in the pose of the clip
     if (p.mode === 'ext' && sliding) ctx.people.figure?.(standIn.person, Slide.worldPoints(clip, p.px, p.pz, figurePts).map((v, i) => i % 3 === 1 && drop ? v + (ctx.player.lift || 0) : v));
-    if (p.mode === 'ext' && !ctx.carry?.holding && !sliding) inHand.follow(ctx, standIn?.person); else inHand.hide();
+    if (p.mode === 'ext' && !ctx.carry?.holding && !ctx.handsBusy && !sliding) inHand.follow(ctx, standIn?.person); else inHand.hide();
     if (Math.abs(camera.fov - p.fov) > .01) { camera.fov = p.fov; camera.updateProjectionMatrix(); }
   }
   function savePhoto() {
@@ -609,7 +609,7 @@ export async function add(ctx) {
   addEventListener('keydown', e => {
     if (e.code !== 'Escape') return;
     if (photo) { e.preventDefault(); e.stopPropagation(); leavePhoto(); return; }
-    const panel = document.getElementById('mission-talk')?.hidden === false || document.getElementById('journal')?.hidden === false || !document.getElementById('tobacco-panel')?.hidden || document.getElementById('verdi-panel')?.hidden === false || !document.getElementById('shop-panel')?.hidden || !document.getElementById('phone')?.hidden || !document.getElementById('dealer-panel')?.hidden || !document.getElementById('bar-panel')?.hidden || document.getElementById('rave-bar')?.hidden === false || document.getElementById('caffe-panel')?.hidden === false || document.getElementById('cinema-bar')?.hidden === false || document.getElementById('sit-menu')?.hidden === false || document.getElementById('sit-paper')?.hidden === false || document.getElementById('sb-bar')?.hidden === false;
+    const panel = document.getElementById('mission-talk')?.hidden === false || document.getElementById('journal')?.hidden === false || document.getElementById('note')?.hidden === false || !document.getElementById('tobacco-panel')?.hidden || document.getElementById('verdi-panel')?.hidden === false || !document.getElementById('shop-panel')?.hidden || !document.getElementById('phone')?.hidden || !document.getElementById('dealer-panel')?.hidden || !document.getElementById('bar-panel')?.hidden || document.getElementById('rave-bar')?.hidden === false || document.getElementById('caffe-panel')?.hidden === false || document.getElementById('cinema-bar')?.hidden === false || document.getElementById('sit-menu')?.hidden === false || document.getElementById('sit-paper')?.hidden === false || document.getElementById('sb-bar')?.hidden === false;
     if (panel) return;                                   // the bag, shop or phone closes itself on Esc
     e.preventDefault(); if (menuOpen) closeMenu(); else openMenu();
   }, true);

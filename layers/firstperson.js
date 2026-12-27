@@ -76,7 +76,7 @@ export async function add(ctx) {
         // which of one's arms are busy elsewhere: -1 left, 1 right, 2 both
     let busy = k > .12 ? side : 0; if (right) busy = busy === -1 ? 2 : 1; if (ctx.punching) busy = busy && busy !== ctx.punching ? 2 : ctx.punching;
     const taken = ctx.carry?.arms;                                          // arms drawn by layers/carry.js
-    if (taken === 2) busy = 2; else if (taken === 1) busy = busy && busy !== 1 ? 2 : 1;
+    if (taken === 2 || ctx.handsBusy) busy = 2; else if (taken === 1) busy = busy && busy !== 1 ? 2 : 1;
 
     if (ctx.weapons?.drawn) busy = 2;                                     // both arms on the weapon (lib/weapon-*.js)
     const D = ctx.traffic?.driving, M = ctx.transit?.manual, driver = ctx.driver;

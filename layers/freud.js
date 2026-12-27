@@ -194,7 +194,7 @@ export async function add(ctx) {
 
   // ================================================================ ordering
   const panel = counterPanel(ctx);
-  const open = () => panel.open({ title: 'Bar Freud', sub: 'Piazza Verdi 4/a', items: ITEMS, verb: 'Ordina', note: 'Finisce tutto nello zaino (I).', buy: ([n, p, id]) => { const answer = ctx.food?.buy(id, p); ctx.food?.hold(id); return answer || `Ordinato: ${n}`; } });
+  const open = () => panel.open({ title: 'Bar Freud', sub: 'Piazza Verdi 4/a', items: ITEMS, verb: 'Ordina', note: 'Finisce tutto nello zaino (I).', buy: ([n, p, id]) => { const paid = ctx.food?.can(p), answer = ctx.food?.buy(id, p); if (paid) ctx.food.hold(id); return answer || `Ordinato: ${n}`; } });
   const act = { label: 'Ordina al banco del Bar Freud', dist: .5, run: open };
   ctx.actions.push(() => {
     if (ctx.driver || ctx.mode !== 'walk' || !P.open) return null;

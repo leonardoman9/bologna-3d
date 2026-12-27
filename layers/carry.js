@@ -36,7 +36,7 @@ export async function add(ctx) {
   let held = null, target = null, scanT = 0, yaw = 0, pitch = 0, lastX = 0, lastZ = 0;
   const flights = [];
 
-  const walking = () => ctx.mode === 'walk' && (!ctx.driver || ctx.driver.kind === 'walk' && !ctx.driver.seated);
+  const walking = () => ctx.mode === 'walk' && !ctx.handsBusy && (!ctx.driver || ctx.driver.kind === 'walk' && !ctx.driver.seated);
   function look() {
     eye.copy(camera.position); camera.getWorldDirection(dir); e.setFromQuaternion(camera.quaternion, 'YXZ'); yaw = e.y; pitch = e.x;
     fwd.set(-Math.sin(yaw), 0, -Math.cos(yaw)); right.set(Math.cos(yaw), 0, -Math.sin(yaw)); feet.y = eye.y - EYE - (ctx.player.lift || 0);

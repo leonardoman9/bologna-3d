@@ -461,7 +461,7 @@ export async function add(ctx) {
     panel.innerHTML = `<h2>La Scuderia</h2><p class="bsub">${title} · Piazza Verdi 2 · portafoglio: <b>${money()}</b></p>
       ${items.map(([n, p], i) => `<div class="brow"><span>${n}<small>€${p.toFixed(2).replace('.', ',')}</small></span><button class="bbtn" data-o="${i}">Ordina</button></div>`).join('')}
       <p class="bmsg">${msg}</p><div class="bfoot"><span class="bsub">Finisce tutto nello zaino (I).</span><button id="bar-close">Chiudi</button></div>`;
-    panel.querySelectorAll('[data-o]').forEach(b => b.onclick = () => { const [n, p, id] = items[+b.dataset.o]; msg = ctx.food?.buy(id, p) || `Ordinato: ${n}`; ctx.food?.hold(id); drawBar(); });
+    panel.querySelectorAll('[data-o]').forEach(b => b.onclick = () => { const [n, p, id] = items[+b.dataset.o]; const paid = ctx.food?.can(p); msg = ctx.food?.buy(id, p) || `Ordinato: ${n}`; if (paid) ctx.food.hold(id); drawBar(); });
     panel.querySelector('#bar-close').onclick = closeBar;
   }
   function openBar(which) { counter = MENU[which] ? which : 'bar'; msg = ''; drawBar(); panel.hidden = false; document.exitPointerLock?.(); }
