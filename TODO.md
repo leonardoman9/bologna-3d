@@ -110,6 +110,7 @@ Argomenti: Da fare per prima · Gameplay · Meccaniche (fisica, distruzione, com
 
 ## Meccaniche (fisica, distruzione, combattimento, armi)
 
+- [ ] Bazooka: animazione della ricarica tra un razzo e l’altro (un razzo alla volta è giusto, ma oggi non si vede ricaricare). Per dopo. (richiesta del 27/12)
 - [ ] Razzo nel sottopasso: dopo lo scoppio restano su muri e pavimento delle forme scure a zigzag, e il fuoco in alto si vede attraverso il soffitto (visto in prova il 27/12). Capire cosa sono (sangue, detriti o geometria rotta).
 - [ ] **Coltello** (richiesta del 27/12, per la questline Pizza Mafia): arma nuova, con la skill `crea-arma`; Marco lo dà al protagonista dopo la missione 3.
 ### Principio del 26/12: tutto il mondo distruttibile con la stessa fisica (`AGENTS.md`)
