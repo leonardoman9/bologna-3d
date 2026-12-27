@@ -13,7 +13,7 @@ import { heldConsumable } from '../lib/held-consumable.js';
 import { RoadPaint } from '../lib/roadgraph-paint.js';
 import { frontLights, rearLights } from '../lib/vehicle-damage.js';
 import { getTracks } from '../lib/tracks.js';
-import { unstick, occupied } from '../lib/unstick.js';
+import { unstick, occupied, clear } from '../lib/unstick.js';
 // Puts the pieces together: road graph, lights, moving traffic, parked vehicles, driving, and one draw list for all.
 const NAMES = { scooter: 'Prendi lo scooter', moto: 'Prendi la moto', bike: 'Prendi la bici', ebike: 'Prendi la bici RideBolo', cargo: 'Prendi la cargo bike', kick: 'Prendi il monopattino', van: 'Guida il furgone', lorry: 'Guida il camion', coach: 'Guida il pullman', suv: 'Guida il SUV', mini: 'Guida l’auto', hatch: 'Guida l’auto', saloon: 'Guida l’auto', estate: 'Guida l’auto', ferraresi: 'Guida l’auto' };
 const hash = (x, z, k) => { const v = Math.abs(Math.sin(x * 12.9898 + z * 78.233 + k * 37.7) * 43758.5453); return v - Math.floor(v); };
@@ -30,11 +30,16 @@ export async function add(ctx) {
     p.m = { x: p.x, z: p.z, yaw: p.yaw, hw: p.t.hw, hl: p.t.hl, vx: 0, vz: 0, kind: p.t.kind, ref: p }; p.driver = false;
     // a parked vehicle is one of the new models
     if ((ctx.quality ?? 2) > 0) { p.model = parkedModel(p.t.hl * 2, hash(p.x, p.z, 4), ctx.carModels?.ready.size > 6 ? ctx.carModels.ready : null, (p.t.two || p.type === T.van) && p.t.n); p.paint = paintOf(hash(p.x, p.z, 6), p.model); p.hw = p.m.hw = MODELS[p.model].width / 2; p.hl = p.m.hl = MODELS[p.model].length / 2; } };
+  const touch = { d: 0, nx: 0, nz: 0, x: 0, z: 0 };
+  const overParked = p => { for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const q of graph.parked.get((Math.floor(p.x/100)+i)*8192 + Math.floor(p.z/100)+j) || []) if (q !== p && q.checked && !q.gone && Math.abs(q.x - p.x) < 7 && Math.abs(q.z - p.z) < 7 && boxes(p.m, q.m, touch) && touch.d > (p.t.two && q.t.two ? .15 : .05)) return true; return false; };
   // a parked vehicle must fit where the data put it, or close by; where it does not, the place stays empty
   const stand = p => {
     p.checked = true; const x = p.x, z = p.z, yaw = p.yaw;
     if (!unstick(ctx, p, 1.5) || (p.x !== x || p.z !== z || p.yaw !== yaw) && occupied(ctx, p)(p.x, p.z, p.yaw)) { p.gone = true; return false; }
-    if (p.x !== x || p.z !== z || p.yaw !== yaw) { Object.assign(p.m, { x: p.x, z: p.z, yaw: p.yaw }); if (p.on) ctx.movers.update(p.m); }
+    Object.assign(p.m, { x: p.x, z: p.z, yaw: p.yaw });
+    // the model is what is seen: it must fit too, and not over one already standing here
+    if (!clear(ctx.geo, p.x, p.z, p.yaw, { hw: p.hw - .05, hl: p.hl - .08 }) && p.hw || overParked(p)) { p.gone = true; return false; }
+    if (p.on) ctx.movers.update(p.m);
     return true;
   };
   // whatever has been left somewhere or has come to rest after a knock is moved out of the walls, once per resting place
