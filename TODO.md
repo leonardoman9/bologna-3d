@@ -110,6 +110,7 @@ Argomenti: Da fare per prima · Gameplay · Meccaniche (fisica, distruzione, com
 
 ## Meccaniche (fisica, distruzione, combattimento, armi)
 
+- [ ] Bazooka: animazione della ricarica tra un razzo e l’altro (un razzo alla volta è giusto, ma oggi non si vede ricaricare). Per dopo. (richiesta del 27/12)
 - [ ] Razzo nel sottopasso: dopo lo scoppio restano su muri e pavimento delle forme scure a zigzag, e il fuoco in alto si vede attraverso il soffitto (visto in prova il 27/12). Capire cosa sono (sangue, detriti o geometria rotta).
 - [ ] **Coltello** (richiesta del 27/12, per la questline Pizza Mafia): arma nuova, con la skill `crea-arma`; Marco lo dà al protagonista dopo la missione 3.
 ### Principio del 26/12: tutto il mondo distruttibile con la stessa fisica (`AGENTS.md`)
@@ -284,9 +285,15 @@ Argomenti: Da fare per prima · Gameplay · Meccaniche (fisica, distruzione, com
 - [ ] Capire cosa salvare di preciso e salvarlo, anche nel file esportato. Oggi: soldi delle missioni, stato delle missioni, scelte, armi date dalle missioni, messaggi. Da decidere: inventario e zaino, soldi veri del portafoglio (oggi infiniti), munizioni, posizione, ora e meteo, veicolo, impostazioni grafiche e audio, danni alla città.
 - [ ] Salvare **tutte le scelte** fatte nelle missioni, comprese quelle a scelta multipla nei dialoghi e nelle risposte ai messaggi (il motore tiene già quelle dichiarate dalla missione: controllare che non ne sfugga nessuna).
 
+## Missione 1: tre consegne (deciso il 27/12)
+
+- [ ] Tre pizze in tre vie (Zamboni, Strada Maggiore, Torleone), in ordine libero: salendo su un veicolo si accendono i tre segnalini (sul bordo della minimappa se fuori), senza percorso, con 5 minuti; il tempo si ferma mentre si parla; sforando non si fallisce.
+
 ## Menu delle missioni (richiesta del 27/12)
 
+- Flusso deciso (tipo Cyberpunk 2077): si accettano e restano in attesa nel diario e nel mondo; si avviano solo andandoci di persona; dal diario si sceglie quale seguire, e di quella si vedono il percorso su minimappa e mappa e l’obiettivo a schermo.
 - [~] Missioni accettate in attesa (partono andando sul posto), una seguita con percorso su mappa e minimappa, categoria «Missioni» nei punti di interesse (27/12). `lib/missions.js`, `layers/{missions,navigation,minimap,maplabels,poimenu}.js`, `lib/mission-save.js`.
+
 - [ ] Fare per bene il menu delle missioni (J): vederle separate (disponibili, in corso, completate, fallite), scegliere quale seguire, tracciarla sulla mappa e a schermo, leggere i dettagli di ognuna.
 
 ## Fuga dagli spari (richiesta del 27/12)
@@ -310,6 +317,7 @@ Scaletta degli agenti: `piani/missioni-pizza-mafia.md`. Polizia e coltello hanno
 - [ ] Luoghi: porte dei clienti, il fornitore, le case popolari, il locale della catena (dentro e fuori, forno sabotabile, furgoni).
 - [ ] Mazza da baseball (skill `crea-arma`).
 - [ ] La magnum non più disponibile dall’inizio: la dà la questline.
+- [ ] La magnum arriva con **soli 6 colpi**; altri colpi si comprano, e dove lo scopre il giocatore (non lo dice nessun dialogo). Serve un posto che li venda.
 - [ ] Minacciare qualcuno e scegliere come farsi pagare.
 - [ ] Muoversi di nascosto di notte: chi ti vede e ti sente.
 - [~] Missione 1: tre consegne (Zamboni, Strada Maggiore, Torleone) in ordine libero, 5 minuti da quando si sale su un mezzo, paga 30 €, scooter della pizzeria, Marco e Silvia con i loro modelli e le facce in rubrica e nei messaggi. `lib/story/`, `lib/story-text.js`, `layers/pizzamafia.js`, `tools/bake-portraits.mjs`, `models/people/`.
@@ -382,6 +390,7 @@ Scelte del proprietario (27/12):
 ### Annunci dei treni in stazione (richiesta del 27/12)
 
 - [ ] «Il treno regionale X per Y è in arrivo al binario Z»: annunci montati a pezzi con i dati veri dei treni (tipo, numero, orario, destinazione o provenienza, binario), din-don ed eco dell’altoparlante, solo voce (nessuna notifica a schermo). Voce sintetica libera (es. Piper «Paola», licenza da ricontrollare); le registrazioni RFI e Loquendo non si usano senza autorizzazione. Prima un annuncio di prova da far ascoltare.
+- Il sottofondo dell’atrio (`sounds/train-hall.mp3`, registrazione di Torino Porta Nuova) si tiene: al proprietario piace l’atmosfera (27/12). Quando ci saranno gli annunci veri, controllare che non si accavallino con quelli della registrazione.
 
 ### Audio ambientali (richiesta del 27/12)
 
