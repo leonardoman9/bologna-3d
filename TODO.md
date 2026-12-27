@@ -614,12 +614,12 @@ Piano approvato in `piani/stazione-centrale.md`: blocchi pubblicabili, ognuno co
 
 ### Folla a grappoli (richiesta del 27/12)
 
-- [ ] In via delle Moline e nelle altre vie affollate la gente va bene come quantità, ma compare in grappoli troppo grandi e ridicoli: spargerla di più, in gruppi di al massimo 5-6 persone, ben distanziati, in tutta la mappa.
+- [~] In via delle Moline e nelle altre vie affollate la gente va bene come quantità, ma compare in grappoli troppo grandi e ridicoli: spargerla di più, in gruppi di al massimo 5-6 persone, ben distanziati, in tutta la mappa. *Fatto nel branch `folla-panico`, da pubblicare. Causa principale in via delle Moline: `layers/moline.js` non riconosceva più le persone create e ne aggiungeva all’infinito. Inoltre spazio libero tra le compagnie, nodi che si sciolgono camminando, gruppi notturni da 4. Controllo: `node tools/vivo.mjs tools/check-folla.js`. Restano qualche gruppetto di 7-13 passanti che si incrociano. File: `layers/people.js`, `layers/moline.js`, `layers/nightlife.js`, `tools/check-folla.js`.*
 
 ### Panico dei pedoni (richiesta del 27/12)
 
 - [ ] Più animazioni di panico e paura, scaricate (licenza ridistribuibile), provate e belle.
-- [ ] Nel panico si corre in direzioni più varie, non tutti allo stesso modo.
+- [~] Nel panico si corre in direzioni più varie, non tutti allo stesso modo. *Fatto nel branch `folla-panico`, da pubblicare: direzioni e velocità diverse, partenze sfalsate, chi si rannicchia o resta impietrito e poi scappa (`flee` in `layers/people.js`).*
 
 ### Personaggi, fisica e animazioni
 
