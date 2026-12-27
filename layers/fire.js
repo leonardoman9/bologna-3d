@@ -191,7 +191,7 @@ export async function add(ctx) {
     ctx.people?.wake?.(x, z, RADIUS, deep ? low + 1 : undefined);
     const folk = ctx.people?.list;
     if (folk) for (const p of folk) { const dx = p.x - x, dz = p.z - z; if (Math.abs(dx) > RADIUS || Math.abs(dz) > RADIUS) continue; const d = Math.hypot(dx, dz) || 1, kk = clamp(1 - (Math.hypot(d, high) - 2) / (RADIUS - 2), 0, 1); if (kk < .12 || p.hidden || otherLevel(p.fl || 0, low, deep) || !deep && !p.own?.room && blocked(x, z, p.x, p.z)) continue;
-      const s = 3 + 8 * kk; ctx.people.knock(p, dx / d * s, dz / d * s, kk > .6 ? 1 : 0, { h: 1.1, spread: 1.4, base: .7, up: .8 + 2.4 * kk, max: 12 }); ctx.people.hurt?.(p, 170 * kk - 10, dx / d, dz / d, 1); stats.people++; }
+      const s = 3 + 8 * kk; ctx.people.knock(p, dx / d * s, dz / d * s, kk > .6 ? 1 : 0, { h: 1.1, spread: 1.4, base: .7, up: .8 + 2.4 * kk, max: 12 }); ctx.people.hurt?.(p, 170 * kk - 10, dx / d, dz / d, 1, 'explosion'); stats.people++; }
     if (!deep) { ctx.people?.panic?.(x, z, 16, 4); ctx.bus.emit('bang', { x, z, r: 70, kind: 'blast' }); }
     // the player on foot
     if (ctx.mode === 'walk' && !indoors() && !otherLevel(ctx.player.floor || 0, low, deep)) { const p = ctx.player, dx = p.x - x, dz = p.z - z, d = Math.hypot(dx, dz) || 1, kk = k(d);
@@ -244,7 +244,7 @@ export async function add(ctx) {
     // burning fuel thrown about, the mark on the road, the ring and the flash
     if (height < 3 && !deep) scorch(x, z, 6.5);
     for (let i = 0, n = deep ? 0 : 1 + (R() < .5 ? 1 : 0); i < n; i++) { const a = R() * 6.28, r = .8 + R() * 2.4, fx_ = x + Math.cos(a) * r, fz = z + Math.sin(a) * r; if (!geo.inBuilding(fx_, fz) && !blocked(x, z, fx_, fz)) later(.2 + i * .3, () => light({ kind: 'fuel', x: fx_, z: fz, y: .1, r: .5 + R() * .45, fuel: 14 + R() * 12 }, 1, inc)); }
-    boom.burst(x, z, { height, power }); if (height < 3 && !deep && !geo.inBuilding(x, z)) boom.smoulder(x, z, 14);
+    boom.burst(x, z, { height: deep && source ? low + (source.t?.h ?? 1.6) * .5 : height, power, deep }); if (height < 3 && !deep && !geo.inBuilding(x, z)) boom.smoulder(x, z, 14);
     const see = Math.hypot(camera.position.x - x, camera.position.z - z); if (see < 45) body.flash = Math.max(body.flash, .7 * (1 - see / 45));
     stats.ms = performance.now() - t0; return true;
   }
