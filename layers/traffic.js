@@ -114,7 +114,7 @@ export async function add(ctx) {
       v.lastShotBleed = clock;
       for (const [health, key] of [[v.shotHealth.driver, v.dr || v], [v.shotHealth.passenger, v.m]]) {
         if (health == null || health >= 60) continue; const q = riders.look(key); if (!q) continue;
-        ctx.people?.blood?.drop?.(q.x, q.row[1] + 1.15 * q.scale - (ctx.geo.height?.(q.x,q.z) || 0), q.z, 0, -.2, 0, ctx.geo.floor?.(q.x,q.z) || 0, .012);
+        ctx.people?.blood?.drop?.(q.x, q.row[1] + 1.15 * q.scale - (ctx.geo.height?.(q.x,q.z) || 0), q.z, 0, -.2, 0, ctx.geo.floor?.(q.x,q.z,q.row[1] - (ctx.geo.height?.(q.x,q.z) || 0)) || 0, .012);
       }
     }
     if (lifted) { v.y = y0; v.pitch = p0; v.rollS = r0; }

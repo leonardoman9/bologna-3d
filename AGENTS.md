@@ -97,8 +97,12 @@ Il menu del gioco mostra `CHANGELOG.json`.
 - **Prestazioni:** rispetta i budget in `CONTRACT.md` (instancing, geometrie unite, niente allocazioni per frame, nessun ridisegno ombre dell'intera città per frame).
 - **Rigenerazione dati:** segui `README.md` (build-city → build-props → build-transit → build-roadgraph → build-crowd → terrain → patch). Dopo ogni rebuild esegui le patch idempotenti (`patch-montagnola`, `patch-scaravilli`, `patch-cuore`, `patch-galliera`, `patch-portici`, `patch-vie`, `patch-lanterns`).
 
-- **Dislivelli (obbligatorio, ogni volta che c'è una scala, una rampa, una trincea, un sottopassaggio, un piano sopra o sotto):** il motore ha **un solo pavimento per punto** (`geo.floor(x, z)` non sa a che altezza si è), finché non si fa la voce «piani veri» del TODO. Quindi si controlla sempre, camminando e non solo caricando:
-  - saltare dentro ogni apertura dal lato profondo e dai parapetti: si deve cadere giù (registrare l'apertura in `geo.openings`, come `layers/binari.js`);
+- **Dislivelli (obbligatorio, ogni volta che c'è una scala, una rampa, una trincea, un sottopassaggio, un piano sopra o sotto):** `geo.floor(x, z)` è il pavimento della **strada**; `geo.floor(x, z, y)` è quello di chi sta all'altezza `y` (metri sul suolo locale). Tutto ciò che sta sotto il piano stradale, o lo taglia, si dichiara con `geo.addStorey` (vedi `CONTRACT.md`, «Levels»: stazione in `lib/binari-storey.js`, cinema in `layers/modernissimo.js`). Regole:
+  - chi chiede un pavimento, un muro o «cosa colpisco» passa **l'altezza del punto**, mai lo stato della telecamera (`ctx.deep` serve solo a disegnare);
+  - un effetto (scoppio, urto, pugno, sangue, fuoco) non passa da un piano all'altro: `otherLevel` in `lib/geo.js`, o il confronto delle altezze;
+  - `node test/piani.mjs` prova `geo.floor(x, z, y)`; `node test/run.mjs` prova razzi, scoppi, oggetti, persone e treni sui loro piani: un sotterraneo nuovo si aggiunge a queste prove.
+  Si controlla sempre, camminando e non solo caricando:
+  - saltare dentro ogni apertura dal lato profondo e dai parapetti: si deve cadere giù (`storey.fall`, come `layers/binari.js`);
   - salire e scendere guardando in su e in giù: niente lastre, buchi neri o pezzi di città che mancano;
   - ogni funzione passata a `geo.addSurface` risponde sempre un numero (0 fuori dalla sua zona);
   - su ogni piano: un razzo deve volare e colpire cose e persone di quel piano, non quelle sopra; la mappa (M) si apre e si richiude;

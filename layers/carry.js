@@ -358,13 +358,12 @@ export async function add(ctx) {
 
   // ---- over the shoulder
   // the floors under whoever is carried: those of the room that walks the carrier (driver.floors), or, anywhere else
-  // below the street, a flat one at the carrier's feet. null: the city's own ground
-  let flat = null, flatY = 0;
+  // below the street, the engine's (geo.floor, with the height), and level with the carrier's feet where it knows none.
+  // null: the city's own ground
+  const below = { floor: (x, z, who) => { const at = who?.fl ?? feet.y, f = geo.floor?.(x, z, at) || 0; return f < -.4 ? f : feet.y; }, deep: true };
   function ground() {
     const own = ctx.driver?.floors?.(); if (own) return own;
-    const P = ctx.player; if (feet.y > (geo.floor?.(P.x, P.z) || 0) - .4) return null;
-    const y = feet.y + H(P.x, P.z); if (!flat || Math.abs(y - flatY) > .3) { flatY = y; flat = { floor: (x, z) => flatY - H(x, z), deep: true }; }
-    return flat;
+    const P = ctx.player; return feet.y > (geo.floor?.(P.x, P.z) || 0) - .4 ? null : below;
   }
   const frame = { x: 0, z: 0, floor: 0, yaw: 0, scale: 1, fp: true, indoors: false };
   let dip = 0, posedFigure = null;

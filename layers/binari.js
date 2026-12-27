@@ -15,6 +15,7 @@ import { figures } from '../lib/binari-people.js';
 import { stationCrowd } from '../lib/station-crowd.js';
 import { taxiRank } from '../lib/taxi-rank.js';
 import { stationBelow } from '../lib/station-below.js';
+import { stationStorey } from '../lib/binari-storey.js';
 import { portalDepthReset } from '../lib/interior.js';
 import { binariProps } from '../lib/indoor-places.js';
 import { carveProps, indoorProps } from '../lib/indoor.js';
@@ -58,6 +59,7 @@ export async function add(ctx) {
   function onStation(u, d) { const E = P.ENTRANCE; return (u > ROOF.west && u < ROOF.gate && d > ROOF.south && d < 158.8) || PLATFORMS.some(p => u > p.u0 - 3 && u < p.u1 + 3 && d > P.edge0(p, u) - 1.5 && d < P.edge1(p, u) + 1.5) || (u > -240 && u < 205 && d > 18.5 && d < 30) || (u > FENCE && u < E.u1 && d > E.d0 && d < E.d1 + 2); }
 
   solids(geo, at);
+  const storey = geo.addStorey?.(stationStorey(base, H));
   geo.addSurface?.((x, z) => { const [u, d] = local(x, z); return platformY(u, d); });
 
   const cars = drive(ctx, base, mouths); for (const [x, d] of cars.columns) P.block(x, d, .8, .8, K);
@@ -239,16 +241,16 @@ export async function add(ctx) {
   }
 
   // over an opening anywhere but at its head (jumped over the parapet or the deep end): there is no floor there, one
-  // falls in. The walking code asks, each frame one stands on the ground (geo.openings)
+  // falls in. The walking code asks each storey, each frame one stands on the ground
   let spare = null;
-  (geo.openings ||= []).push((x, z, floor) => {
+  storey.fall = (x, z, floor) => {
     if (spare) { if (Math.hypot(x - spare[0], z - spare[1]) < 1.5) return false; spare = null; }
     const [a, b] = local(x, z), from = floor + H(x, z) - base;
     const S = mouths.find(S => { const f = S.f; return a > f[0] + .1 && a < f[1] - .1 && b > f[2] + .1 && b < f[3] - .1 && from - stairY(S, S.axis === 'u' ? a : b) > .8; });
     const q = !S && P.driveAt(a, b, -.4), to = S ? stairY(S, S.axis === 'u' ? a : b) : q && q.s[5] && from - P.rampY(q) > .8 ? P.rampY(q) : null;
     if (to === null || !enter(a, b, to)) return false;
     ey = from; fall = 0; if (q) was = q.t; return true;
-  });
+  };
 
   // getting out of a vehicle below the street
   ctx.below = (x, z, yaw, v) => { const [a, b] = local(x, z); if (v?.stair) return void enter(a, b, v.uy); const q = P.inKiss(a, b) ? null : P.driveAt(a, b, 2); enter(a, b, q ? P.rampY(q) : K); };
@@ -257,10 +259,10 @@ export async function add(ctx) {
   // (from px, py real, pz: walls, columns, ceilings, signs and rails are met where they are drawn, and break there: lib/binari-damage.js.
   // The ray looks one step further on: the walkable floor ends a little before a wall does)
   const damage = stationDamage(ctx, base, Object.values(zones));
-  ctx.underground = (x, y, z, px, py, pz) => { const Y = y + H(x, z) - base, face = px !== undefined && damage.ray(px, py - base, pz, 2 * x - px, 2 * Y - py + base, 2 * z - pz); if (face) return face; const [a, b] = local(x, z); return P.airAt(a, b, Y) === null ? { kind: 'room' } : null; };
+  storey.hit = (x, y, z, px, py, pz) => { const Y = y + H(x, z) - base, was = py + H(px, pz) - base, face = damage.ray(px, was, pz, 2 * x - px, 2 * Y - was, 2 * z - pz); if (face) return face; const [a, b] = local(x, z); return P.airAt(a, b, Y) === null ? { kind: 'room' } : null; };
   // a blow takes the pieces of the escalators' balustrades with it, glass and handrail; they are put back once one is far
   const smash = (x, y, z) => { const [a, b] = local(x, z), n = P.breakRails(a, b, y, 1.3); if (n) { damage.rubble(x, y, z, y - .8, 0, 0, 3 + n); ctx.audio?.play?.('glass', 1, { x, z }); ctx.shadowsDirty = true; } return n; };
-  ctx.stationBlast = (x, y, z, n, aim, loose) => { smash(x, y, z); return damage.blast(x, y, z, n, aim, loose); };
+  ctx.stationBlast = storey.blast = (x, y, z, n, aim, loose) => { smash(x, y, z); return damage.blast(x, y, z, n, aim, loose); };
   // a car going up below the street (layers/fire.js)
   ctx.stationWreck = (x, z, v) => { const Y = geo.vfloor(v, x, z) + H(x, z) - base + 1, [a, b] = local(x, z); if (P.breakRails(a, b, Y, 3.5)) ctx.shadowsDirty = true; return damage.wreck(x, Y, z); };
   // Fists and feet of somebody walking down there. A balustrade just ahead goes at one blow, like any glass (true: the

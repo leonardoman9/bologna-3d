@@ -83,6 +83,43 @@ try {
     const native = c.width === Math.floor(innerWidth * devicePixelRatio), h = all.filter(x => !x.hidden && +x.dataset.r).map(x => +x.dataset.r);
     all.find(x => +x.dataset.r === 720)?.click(); const low = innerHeight * devicePixelRatio <= 720 || c.height === 720; all[0].click();
     return { ok: native && low && h.every(r => r < innerHeight * devicePixelRatio), note: all.filter(x => !x.hidden).map(x => x.textContent).join(', ') };`);
+  await run('razzi: sotto terra il piano è il loro, anche guardando dalla strada', `for (let i = 0; i < 100 && !b.binari; i++) await sleep(500); b.binari.leave(); b.placePlayer(20, 20, 0); await sleep(400);
+    b.weapons.select('bazooka'); const w = b.weapons.get('bazooka'); for (let i = 0; i < 100 && !w.ready; i++) await sleep(100); b.weapons.select('hands');
+    const P = await import('./lib/binari-plan.js'), H = (x, z) => b.geo.height(x, z), base = b.binari.base, U = P.LEVEL.under;
+    const probe = (u, d, y, u0 = u - .3, d0 = d, y0 = y) => { const [x, z] = P.at(u, d), [px, pz] = P.at(u0, d0); return w.probe(x, y + base - H(x, z), z, px, pz, y0 + base - H(px, pz))?.kind || 'aria'; };
+    const got = [probe(-97, 50, U + 1.5), probe(-97, 50, U - .3), probe(-93.6, 50, U + 1.5, -94.5), probe(-97, 50, 2.5), probe(-97, 122, P.LEVEL.kiss + 2)];
+    { const S = P.STAIRS.find(S => S.surf && S.corridor === 1 && S.platform === P.ISLANDS[0]), m = (S.b0 + S.b1) / 2, a = S.a0 + (S.a1 - S.a0) * .75; got.push(probe(a, m, P.LEVEL.top - .1, a - .3)); }
+    return { ok: got[0] === 'aria' && got[1] === 'room' && got[2] !== 'aria' && got[3] === 'aria' && got[4] === 'aria' && got[5] === 'aria', note: got.join(' ') };`);
+  await run('scoppi: quello sotto terra non si sente in strada, quello in strada non arriva sotto', `for (let i = 0; i < 100 && !(b.binari && b.fire); i++) await sleep(500); b.binari.leave();
+    const P = await import('./lib/binari-plan.js'), U = P.LEVEL.under, [x, z] = P.at(-97, 50), [px, pz] = P.at(-97, 52); b.placePlayer(px, pz, 0); await sleep(1200);
+    const h = b.people.spawn({ x, z, yaw: 0, age: 1 }); await sleep(300); const down = b.people.spawn({ x, z, yaw: 0, age: 1 }); if (!h || !down) return { ok: false, note: 'nessun posto libero' };
+    const q = down.person; b.people.carriedTo(q, { floor: () => U + b.binari.base - b.geo.height(q.x, q.z), deep: true }); await sleep(600);
+    b.hurt.health = 1; b.fire.blast(x, z, { power: 1.7, height: U + b.binari.base - b.geo.height(x, z), deep: true }); await sleep(700);
+    const up = h.person.state === 'fall', low = q.state === 'fall', me = b.hurt.health; 
+    b.people.drop(q); b.people.drop(h.person); await sleep(300); b.hurt.health = 1;
+    return { ok: !up && low && me > .99, note: 'su ' + up + ', sotto ' + low + ', salute ' + me.toFixed(2) };`);
+  await run('sotto terra ciò che si lascia o si lancia resta sul suo piano, non risale in strada', `for (let i = 0; i < 100 && !(b.binari && b.physics && b.dropped); i++) await sleep(500);
+    const P = await import('./lib/binari-plan.js'), [x, z] = P.at(-97, 50), U = P.LEVEL.under + b.binari.base - b.geo.height(x, z); b.binari.enter(-97, 52, P.LEVEL.under) || b.binari.resume(-97, 52, P.LEVEL.under); await sleep(600);
+    const it = b.dropped.drop('phone', x, 0, z, 0, 0); it.y = U + 1; it.rest = false;
+    const pool = b.physics.pool(1), body = pool.add({ x: x + .8, y: U + .8, z }, { min: { x: -.2, y: -.2, z: -.2 }, max: { x: .2, y: .2, z: .2 } }, 5, 0, 0, 0, 0, 0, 0);
+    for (let i = 0; i < 25; i++) { await sleep(100); if (body.on) pool.step(.1); }
+    const a = it.y - U, c = body.py - U; b.dropped.remove(it); pool.sleep(body); b.physics.forget(body.o); b.binari.leave(); b.placePlayer(20, 20, 0);
+    return { ok: a > -.1 && a < .4 && c > 0 && c < .5, note: 'oggetto a ' + a.toFixed(2) + ' m dal pavimento, corpo a ' + c.toFixed(2) };`);
+  await run('chi è posato in un treno che parte va con il treno', `for (let i = 0; i < 100 && !b.trains?.board; i++) await sleep(500); b.binari?.leave(); b.placePlayer(20, 20, 0); await sleep(300);
+    const c = b.trains.walk.find(c => !c.av && c.run.phase === 'stop' && !c.run.manual); if (!c) return { ok: false, note: 'nessun treno fermo' };
+    b.trains.board(c, 0, 0); await sleep(800); const h = b.people.spawn({ x: b.player.x, z: b.player.z, yaw: 0, age: 1 }); if (!h) return { ok: false, note: 'nessun posto' };
+    const p = h.person; p.x = b.player.x; p.z = b.player.z; b.people.carriedTo(p, b.driver.floors?.() || null); await sleep(500);
+    const from = [c.x, c.z], gap = Math.hypot(p.x - c.x, p.z - c.z); c.run.timer = -20; let startled = false; for (let i = 0; i < 150 && Math.hypot(c.x - from[0], c.z - from[1]) < 8; i++) { await sleep(100);
+      // (startled as it pulls out: the spot they go back to afterwards is in the car, not where the car was)
+      if (!startled && c.run.phase === 'leave') { startled = true; b.bus.emit('impact', { x: p.x + .9, z: p.z, r: .5, vx: -1.8, vz: 0 }); } }
+    for (let i = 0; i < 60 && p.state === 'dodge'; i++) await sleep(100); await sleep(2500);
+    const moved = Math.hypot(c.x - from[0], c.z - from[1]), drift = Math.abs(Math.hypot(p.x - c.x, p.z - c.z) - gap);
+    b.people.drop(p); b.placePlayer(20, 20, 0); return { ok: moved >= 8 && drift < .5, note: 'treno ' + moved.toFixed(0) + ' m, scarto ' + drift.toFixed(2) };`);
+  await run('i pugni arrivano anche alle auto ferme sotto terra', `for (let i = 0; i < 100 && !b.binari; i++) await sleep(500); const P = await import('./lib/binari-plan.js'), { punchSurface } = await import('./lib/punch-hit.js');
+    b.binari.leave(); b.binari.enter(-112, 135, P.LEVEL.kiss); await sleep(2500);
+    const m = [...b.movers.all].find(m => m.kind === 'car' && m.ref?.deep && Math.abs(P.local(m.x, m.z)[0] + 112) < 6); if (!m) return { ok: false, note: 'nessuna auto' };
+    const [u, d] = P.local(m.x, m.z); b.binari.resume(u, d - m.hw - .7, P.LEVEL.kiss); await sleep(300); const yaw = Math.atan2(b.player.x - m.x, b.player.z - m.z); b.look(yaw, -.55); await sleep(600);
+    const hit = punchSurface(b, yaw, -.55); b.binari.leave(); b.placePlayer(20, 20, 0); return { ok: !!hit && /vehicle/.test(hit.what), note: hit ? hit.what + ' ' + hit.surface : 'niente' };`);
   const errors = g.errors.filter(e => !IGNORE.some(r => r.test(e)));
   check('console senza errori né avvisi', !errors.length, errors.slice(0, 5).join(' | '));
 } catch (e) { check('il gioco si carica', false, e.message + ' ' + g.errors.slice(0, 3).join(' | ')); }

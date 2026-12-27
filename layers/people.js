@@ -497,7 +497,7 @@ export async function add(ctx) {
   function goHome(p) {
     const h = p.home; p.ejected = false; if (h.go) return resume(p);
     p.state = 'return'; p.base = POSE.stand; p.gest = 0; p.blend = 7; p.vx = p.vz = 0; p.t = 8 + Math.hypot(h.x - p.x, h.z - p.z) * 1.5; p.back = null; p.bi = 0;
-    if (nav.blocked(p.x, p.z, h.x, h.z)) { const ok = n => n.L.length && nav.connected(n), a = nav.nearest(p.x, p.z, 14, n => ok(n) && !nav.blocked(p.x, p.z, n.x, n.z)), b = nav.nearest(h.x, h.z, 14, n => ok(n) && !nav.blocked(h.x, h.z, n.x, n.z)), r = a && b && nav.route(a, b); if (r) { p.back = []; for (const n of r) p.back.push(n.x, n.z); } }
+    if (!p.own && nav.blocked(p.x, p.z, h.x, h.z)) { const ok = n => n.L.length && nav.connected(n), a = nav.nearest(p.x, p.z, 14, n => ok(n) && !nav.blocked(p.x, p.z, n.x, n.z)), b = nav.nearest(h.x, h.z, 14, n => ok(n) && !nav.blocked(h.x, h.z, n.x, n.z)), r = a && b && nav.route(a, b); if (r) { p.back = []; for (const n of r) p.back.push(n.x, n.z); } }
   }
   function resume(p) {                                 // take up again whatever they were doing
     const h = p.home; p.home = p.back = null; p.state = 'script'; p.base = h.base; p.gest = h.gest; p.blend = h.blend; p.lockPose = h.lock; p.wantYaw = h.wantYaw; p.y = h.y; p.t = 10; p.vx = p.vz = 0; p.flags = h.flags; p.row[ROW.flags] = h.flags;
@@ -635,7 +635,8 @@ export async function add(ctx) {
   // city's ground. Those a layer had lent (p.own) are not handed back: they stay where they are put down
   function carriedTo(p, place) {
     if (!p.on || p.place === place) return; p.place = place; const out = p.own?.out || p.gone;
-    if (place) { p.own = { floor: place.floor, room: place.room, out, kept: true }; p.deep = !!place.deep; p.gone = null; p.was = null; p.touched = clock; if (!owned.includes(p)) owned.push(p); }
+    if (p.held) p.home = p.back = null;      // (taken elsewhere: there is no going back to where they stood)
+    if (place) { p.own = { floor: place.floor, room: place.room, frame: place.frame, out, kept: true }; p.deep = !!place.deep; p.gone = null; const c = place.frame?.(); p.was = c ? [c.x, c.z, c.turn] : null; p.touched = clock; if (!owned.includes(p)) owned.push(p); }
     else if (p.own) { p.own = null; p.deep = false; p.gone = out; if (!p.crowd) { p.script = false; p.crowd = true; crowd++; } }
   }
   const placeJoints = (p, out) => dolls.place(p, out);
@@ -677,13 +678,16 @@ export async function add(ctx) {
     const carry = (v, i, j) => { const dx = v[i] - x0, dz = v[j] - z0, lx = dx * a - dz * b, lz = dx * b + dz * a; v[i] = c.x + lx * C + lz * S; v[j] = c.z - lx * S + lz * C; };
     const at = [p.x, p.z]; carry(at, 0, 1); p.x = at[0]; p.z = at[1]; p.yaw += c.turn - t0;
     if (p.rag) for (let i = 0; i < 39; i += 3) { carry(p.rag.x, i, i + 2); carry(p.rag.o, i, i + 2); }
+    // the spot they go back to after a fright is in the car too
+    const h = p.home; if (h) { at[0] = h.x; at[1] = h.z; carry(at, 0, 1); h.x = at[0]; h.z = at[1]; h.yaw += c.turn - t0; if (h.wantYaw !== null && h.wantYaw !== undefined) h.wantYaw += c.turn - t0; }
     p.was[0] = c.x; p.was[1] = c.z; p.was[2] = c.turn; movers.update(p); ground(p);
   }
   function letBack() {
     for (let i = owned.length - 1; i >= 0; i--) {
       const p = owned[i];
       if (!p.on || !p.own) { owned.splice(i, 1); continue; }
-      if (p.held) continue;
+      // (held, the carrier takes them along: the car's own motion counts only from where they are let go)
+      if (p.held) { if (p.was) { const c = p.own.frame(); p.was[0] = c.x; p.was[1] = c.z; p.was[2] = c.turn; } continue; }
       if (p.own.lost?.() || !p.own.kept && p.hp >= 100 && !p.dead && p.state === 'idle' && !(p.fleeT > 0) && clock - p.touched > .5 || p.state !== 'fall' && !p.dead && clock - p.touched > 25 && hiddenAt(p.x, p.z)) { owned.splice(i, 1); drop(p); continue; }
       if (p.was) ride(p);
     }
