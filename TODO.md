@@ -341,6 +341,10 @@ Argomenti: Da fare per prima · Gameplay · Meccaniche (fisica, distruzione, com
 
 ## Grafica
 
+### Strada e marciapiedi (richiesta del 27/12)
+
+- [ ] Dividere meglio la strada dai marciapiedi: marciapiede leggermente rialzato in tutta la mappa dove c’è davvero. I pedoni non vanno in mezzo alla strada se non costretti o sulle strisce. Attenzione alle altezze: dopo non ci devono essere pedoni, props, veicoli, portici o altro compenetrati nel marciapiede o nella strada. Più bello, e con una fisica di veicoli e passi che renda bene salire e scendere, senza rompere nulla. Prima un piano, con una via campione.
+
 ### Vetro e rotture (richiesta del 27/12)
 
 - [ ] Rendere più realistico il vetro, e la sua rottura, in ogni tipo di vetro: finestrini di auto e treni, parabrezza, vetrine, porte a vetri, finestre, pensiline, lucernari (riflessi e trasparenza; crepe dal punto colpito, schegge e frammenti, comportamento diverso tra temperato e stratificato, suono).
