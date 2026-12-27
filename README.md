@@ -154,6 +154,8 @@ dialoghi di `lib/story-text.js` (`dialogue`) la inseriscono da soli. Un messaggi
 telefono conserva il testo di quando è arrivato. Nello stesso file ci sono le note da trovare: ogni riga `nota.<nome>.1`, `.2`, …
 (fino a `.6`) è un paragrafo del foglio.
 
+La sintassi completa dei dialoghi a copione (`## Dialogo: offerta`, battute `marco: ...`, scelte, rami, `[fine]`/`[stop]`, `[se ...]`/`[set ...]`, `tu: ...`) è in **`DIALOGHI.md`**.
+
 `node test/missioni.mjs` prova il motore delle missioni: le regole da sole e poi un giro intero in gioco con la missione finta di `test/missione-demo.js` (i giocatori non la vedono). Con `SHOTS=/una/cartella` salva anche le schermate. Il formato delle missioni è in `CONTRACT.md`, «Missions».
 
 `node tools/smoke-quadrilatero.mjs` (pagina `test/smoke-quadrilatero.html`) è una prova veloce dei layer del Quadrilatero (`layers/quadrilatero*.js`) senza caricare la città né usare la GPU: costruisce un `ctx` finto con il vero THREE, i veri moduli `lib/` e i veri perimetri degli edifici, esegue `add()` e `update()` di giorno e di notte, e stampa `ok` / `NO` per errori lanciati, `console.error`/`warn`, import falliti e il messaggio «layer switched off», con conteggi di mesh, triangoli e draw call per layer (i layer non ancora scritti risultano «missing», senza far fallire). Porta fissa con `SMOKE_PORT`.

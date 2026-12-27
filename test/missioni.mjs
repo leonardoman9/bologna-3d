@@ -11,6 +11,7 @@ import { createEngine, problems } from '../lib/missions.js';
 import { createWallet, START, KEY as WALLET } from '../lib/wallet.js';
 import { MISSIONS, CONTACTS as STORY_CONTACTS } from '../lib/story/index.js';
 import { parseTexts, loadTexts, dialogue } from '../lib/story-text.js';
+import { runDialog } from '../lib/mission-dialog.js';
 import * as studenti from '../lib/story/studenti.js';
 import { createNotes } from '../lib/notes.js';
 import { NOTES } from '../lib/story/index.js';
@@ -161,6 +162,22 @@ let failed = 0; const check = (name, ok, note = '') => { if (!ok) failed++; cons
   { const raw = parseTexts('- y.1 = a\n- y.1b =\n- y.2 = c\n'), tt = k => raw[k] ?? `[DA SCRIVERE: ${k}]`; tt.keys = raw.keys;
     const d = dialogue(tt, 'y', 'marco', [{ key: 'y.1' }, { key: 'y.2' }]);
     check('testi: una riga nuova vuota compare come DA SCRIVERE', d.map(n => n.text).join('|') === 'a|[DA SCRIVERE: y.1b]|c'); }
+  { const raw = parseTexts(`# prova\n## Dialogo: prova\n> nota\nmarco: Uno.\nsilvia: Due.\n- Sì\n  silvia: Tre.\n- No [stop]\nmarco: Quattro.\n`);
+    const tt = k => raw[k] ?? `[DA SCRIVERE: ${k}]`; tt.keys = raw.keys; tt.dialogues = raw.dialogues;
+    const nodes = dialogue(tt, 'prova', '', [], {}), play = picks => { const r = runDialog(nodes, () => true), got = []; let i = 0; while (r.node) { got.push(`${r.node.who}:${r.node.text}${r.choices.length ? '?' : ''}`); if (r.choices.length) r.choose(picks[i++]); else r.advance(); } return { got: got.join(), result: r.result }; };
+    const yes = play([0]), no = play([1]);
+    check('dialoghi: copione con personaggi, scelta, ramo e ritorno insieme', yes.got === 'marco:Uno.,silvia:Due.?,silvia:Tre.,marco:Quattro.' && yes.result === 'done' && no.got === 'marco:Uno.,silvia:Due.?' && no.result === 'stop', yes.got + ' / ' + no.result); }
+  { const raw = parseTexts(`## Dialogo: scelte\nmarco: Domanda.\n- A [set scelto]\n  marco: A1.\n  - X\n    marco: AX.\n  - Y\n    marco: AY.\n  marco: A2.\n- B\n  tu: Scelgo B.\nmarco: Fine.\n[se scelto] marco: Ricordo A.\n`);
+    const tt = k => raw[k] ?? `[DA SCRIVERE: ${k}]`; tt.keys = raw.keys; tt.dialogues = raw.dialogues;
+    const nodes = dialogue(tt, 'scelte', '', [], {}), test = (c, more) => c.choice ? !!(more && more[c.choice]) : c.all ? c.all.every(x => test(x, more)) : c.not ? !test(c.not, more) : true;
+    const play = picks => { const r = runDialog(nodes, test), got = []; let i = 0; while (r.node) { got.push(`${r.node.who}:${r.node.text}`); if (r.choices.length) r.choose(picks[i++]); else r.advance(); } return { got: got.join(' | '), result: r.result, set: r.pending.set }; };
+    const a = play([0, 0]), b = play([1]);
+    check('dialoghi: scelte annidate, tu, set e se', a.got === 'marco:Domanda.? | marco:A1.? | marco:AX. | marco:A2. | marco:Fine. | marco:Ricordo A.' && b.got === 'marco:Domanda.? | tu:Scelgo B. | marco:Fine.' && a.set.scelto === true && b.result === 'done', a.got + ' / ' + b.got); }
+  { const raw = parseTexts(`## Dialogo: fine\nmarco:\n- Sì\n  marco: Fatto.\n  [fine]\n- No [stop]\nmarco: Mai visto.\n`);
+    const tt = k => raw[k] ?? `[DA SCRIVERE: ${k}]`; tt.keys = raw.keys; tt.dialogues = raw.dialogues;
+    const nodes = dialogue(tt, 'fine', '', [], {}), play = pick => { const r = runDialog(nodes, () => true), got = []; while (r.node) { got.push(`${r.node.who}:${r.node.text}`); if (r.choices.length) r.choose(pick); else r.advance(); } return { got: got.join(' | '), result: r.result }; };
+    const yes = play(0), no = play(1);
+    check('dialoghi: riga vuota, [fine] e [stop] saltano il seguito comune', /^marco:\[DA SCRIVERE: fine\.riga2\] \| marco:Fatto\.$/.test(yes.got) && yes.result === 'done' && /riga2/.test(no.got) && no.result === 'stop' && !/Mai visto/.test(yes.got + no.got), yes.got + ' / ' + no.result); }
   const warn = console.warn; console.warn = () => {}; const none = await loadTexts(new URL('./non-esiste.md', import.meta.url)); console.warn = warn;
   const bare = studenti.mission(none);
   check('senza il file si gioca lo stesso, e si vede cosa manca', !problems(bare).length && bare.title === '[DA SCRIVERE: titolo]' && bare.dialogues.offerta[0].text === '[DA SCRIVERE: offerta.1]');

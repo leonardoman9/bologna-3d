@@ -18,6 +18,10 @@ Regola dell’autore (27/12), da cui dipende la qualità del gioco: **non scrivi
 - Dopo che l’autore li ha scritti puoi, se te lo chiede, correggere refusi o segnalare cose che non tornano; non riscrivi.
 - Vale anche per gli agenti che programmano le missioni: nel passargli il lavoro, scriviglielo.
 
+### Come si scrivono i dialoghi nel gioco
+
+Nel gioco i dialoghi si scrivono **solo nel Markdown della missione** (`lib/story/testi/NN-missione.md`) con la sintassi in **`DIALOGHI.md`** (nella radice del progetto): blocchi `## Dialogo: <nome>`, battute `personaggio: testo` in ordine di file, scelte come elenco Markdown con i rami indentati sotto (togliendo il rientro i rami tornano insieme), `[fine]`/`[stop]` per chiudere un ramo, `[se ...]`/`[set ...]` per condizioni e variabili. Cambiando il nome del personaggio cambia da sola l’inquadratura (primo piano su chi parla); `tu: testo` è una battuta del giocatore. Le vecchie righe `- chiave = testo` restano per etichette, obiettivi, note e per i dialoghi non ancora passati alla sintassi nuova. Sul server locale il gioco rilegge il file appena lo salvi, senza ricaricare la pagina. Quando prepari la traccia in `sceneggiatura.md`, indica chi parla e cosa deve esprimere, mai le parole: le battute le scrive l’autore.
+
 ### La traccia per scrivere
 
 Il giro è questo: prima si ragiona e si progetta la missione (con domande e proposte), **poi i dialoghi li scrive l’autore**, con davanti una traccia che gli prepari tu, **sezione per sezione**, perché non si scordi cosa voleva dire. Per ogni sezione (ogni scena, scelta, messaggio):

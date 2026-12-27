@@ -52,7 +52,7 @@ export async function add(ctx) {
   };
   const engine = createEngine({ save, host, ctx }), messages = ctx.messages = engine.messages;
   // `who` of a line: a contact's id (lower case) or a name written out
-  const speaker = id => /^[a-z]/.test(id) ? messages.contact(id).name : id;
+  const speaker = id => id === 'tu' || id === 'io' ? 'Tu' : /^[a-z]/.test(id) ? messages.contact(id).name : id;
 
   // a place is [x, z] in metres, or a function of ctx that gives one (a door of a layer that may move)
   const place = at => { try { const p = typeof at === 'function' ? at(ctx) : at; return Array.isArray(p) && p.every(Number.isFinite) ? p : null; } catch { return null; } };
