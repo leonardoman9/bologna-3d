@@ -118,7 +118,7 @@ export async function add(ctx) {
 
   // ---- the bar: what is bought goes into the bag
   const css = document.createElement('style'); css.textContent = `
-#rave-bar { position: fixed; left: 50%; top: 50%; transform: translate(-50%,-50%); z-index: 7; background: #1b1022; color: #f3ecff; border-radius: 12px; box-shadow: 0 8px 40px #000a; width: min(360px, calc(100vw - 28px)); max-height: 84vh; overflow: auto; padding: 16px 18px 14px; }
+#rave-bar { position: fixed; left: 50%; top: 50%; transform: translate(-50%,-50%); z-index: 7; background: #1b1022; color: #f3ecff; border-radius: 12px; box-shadow: 0 8px 40px #000a; width: min(360px, calc(calc(100vw / var(--ui, 1)) - 28px)); max-height: calc(84vh / var(--ui, 1)); overflow: auto; padding: 16px 18px 14px; }
 #rave-bar[hidden] { display: none; } #rave-bar h2 { margin: 0 0 6px; font-size: 20px; color: #ffd34a; } #rave-bar .rr { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 7px 0; border-top: 1px solid #3a2a4a; font-size: 14px; }
 #rave-bar button { border: 0; border-radius: 6px; padding: 6px 12px; background: #ffd34a; color: #1b1022; cursor: pointer; font: inherit; font-size: 13px; font-weight: 700; } #rave-bar p { min-height: 1.2em; margin: 10px 0; font-size: 13px; color: #ffd34a; }`;
   document.head.append(css);

@@ -1,11 +1,11 @@
 // Always shows the street (or square) the player, or the map target in Fly mode, is standing on.
 export async function add(ctx) {
   const css = document.createElement('style'); css.textContent = `
-#street-now { position: fixed; left: 14px; top: calc(12px + env(safe-area-inset-top)); z-index: 2; display: flex; align-items: center; gap: 8px; max-width: min(420px, calc(100vw - 28px)); padding: 7px 13px 7px 11px; border-radius: 10px; background: var(--paper); color: var(--ink); box-shadow: 0 2px 14px #2b1d1640; font-size: 15px; font-weight: 600; line-height: 1.25; pointer-events: none; transition: opacity .2s; }
+#street-now { position: fixed; left: 14px; top: calc(12px + env(safe-area-inset-top)); z-index: 2; display: flex; align-items: center; gap: 8px; max-width: min(420px, calc(calc(100vw / var(--ui, 1)) - 28px)); padding: 7px 13px 7px 11px; border-radius: 10px; background: var(--paper); color: var(--ink); box-shadow: 0 2px 14px #2b1d1640; font-size: 15px; font-weight: 600; line-height: 1.25; pointer-events: none; transition: opacity .2s; }
 #street-now .pin { flex: 0 0 auto; width: 22px; height: 22px; border-radius: 50%; background: var(--brick); color: #fff8ee; display: grid; place-items: center; font-size: 12px; }
 #street-now .txt { display: flex; flex-direction: column; min-width: 0; } #street-now .nm { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #street-now .sub { font-size: 11.5px; font-weight: 500; color: #8a6f5c; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-@media (max-width: 640px) { #street-now { left: 8px; top: calc(8px + env(safe-area-inset-top)); font-size: 13.5px; padding: 6px 10px 6px 8px; max-width: calc(100vw - 16px); } #street-now .pin { width: 19px; height: 19px; font-size: 10px; } }`;
+@media (max-width: 640px) { #street-now { left: 8px; top: calc(8px + env(safe-area-inset-top)); font-size: 13.5px; padding: 6px 10px 6px 8px; max-width: calc(calc(100vw / var(--ui, 1)) - 16px); } #street-now .pin { width: 19px; height: 19px; font-size: 10px; } }`;
   document.head.append(css);
   const box = document.createElement('div'); box.id = 'street-now'; box.setAttribute('role', 'status');
   box.innerHTML = `<span class="pin">◎</span><span class="txt"><span class="nm">Bologna</span><span class="sub">centro storico</span></span>`;

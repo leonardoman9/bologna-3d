@@ -148,3 +148,7 @@ Registrazioni da freesound.org; modifiche: tagliate, in mono, livellate, con dis
 - `train-under.mp3`: «Underground Train Station Ambience» di florianreichelt, CC0 1.0, https://freesound.org/s/451720/
 - `train-hall.mp3`: «Porta Nuova Railway Station Atrium - Turin» di lucavitt, CC BY 3.0, https://freesound.org/s/403322/
 - `train-bump.mp3`: «A freight train violently shunting cars» di serøutōnin--deprivəd, CC0 1.0, https://freesound.org/s/723528/
+
+## Suono «obiettivo fatto» (sounds/objective-done.wav)
+
+«confirmation_001» dal pacchetto «Interface Sounds» di Kenney, https://kenney.nl/assets/interface-sounds, CC0 1.0. Modificato: riverbero e sfumatura in calando.
