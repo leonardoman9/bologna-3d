@@ -313,7 +313,7 @@ export async function add(ctx) {
     return (dx * FV.x + dz * FV.z) / d > .35;
   }
   function initBird(b, g) {
-    b.active = true; b.group = g; b.slot = -1; b.queued = false; b.perch = null; b.land = 'ground';
+    b.active = true; b.owed = 0; b.group = g; b.slot = -1; b.queued = false; b.perch = null; b.land = 'ground';
     b.scale = .92 + g.rng() * .18; b.yaw = g.rng() * TAU; b.pitch = 0; b.roll = 0; b.vx = b.vy = b.vz = 0; b.spin = 0;
     b.t = 0; b.fade = 0; b.phase = g.rng() * TAU; b.glide = false; b.glideT = 0; b.laySide = g.rng() < .5 ? 1 : -1;
     b.wanderR = g.kind === 'zone' ? Math.min(26, Math.max(9, g.r * .5)) : 14;
@@ -939,7 +939,14 @@ export async function add(ctx) {
     if (lodT <= 0) { lodT = .12; assignLod(); }
     updateGroups(dt);
     checkPlayer();
-    for (let i = 0; i < MAX; i++) { const b = birds[i]; if (b.active) updateBird(b, dt); }
+    // standing or waiting birds that are far off or behind the viewer live at a quarter of the rate
+    const c = ctx.camera; c.getWorldDirection(ahead);
+    for (let i = 0; i < MAX; i++) { const b = birds[i]; if (!b.active) continue;
+      if (!b.queued && (b.state === 'ground' || b.state === 'perch' || b.state === 'wait')) {
+        const dx = b.x - c.position.x, dz = b.z - c.position.z, d2 = dx * dx + dz * dz;
+        if ((d2 > 1600 || d2 > 144 && dx * ahead.x + dz * ahead.z < 0) && (frame + i & 3)) { b.owed = (b.owed || 0) + dt; continue; }
+      }
+      const owed = dt + (b.owed || 0); b.owed = 0; updateBird(b, Math.min(owed, .12)); }
     vehT -= dt;
     if (vehT <= 0) { vehT = .05; checkVehicles(); }
     updateFeathers(dt);
