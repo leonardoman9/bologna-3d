@@ -50,6 +50,30 @@ try {
       b.binari.leave(); b.placePlayer(20, 20, 0); await sleep(500); if (b.binari.state.inside) return { ok: false, note: 'non si torna in strada' };
       b.placePlayer(...P.at(u, d), 0); await sleep(700); const q = b.binari.state; if (!q.inside || Math.hypot(q.u - u, q.d - d) > 2 || Math.abs(q.y - P.stairY(s, al)) > .6) no.push(i); }
     b.binari.leave(); b.placePlayer(20, 20, 0); return { ok: S.length > 0 && !no.length, note: no.length ? 'restano su: ' + no.join(' ') + ' di ' + S.length : S.length + ' scale' };`);
+  await run('da sotto, ai piedi di ogni uscita: sopra si vede quello che c\'è, non un buco bianco', `b.binari.leave(); const P = await import('./lib/binari-plan.js'), S = P.STAIRS.filter(S => S.surf || S.street), no = [];
+    for (const s of S) { const up = Math.sign(s.a1 - s.a0), a = s.a0 - up * 1.5, m = (s.b0 + s.b1) / 2, u = s.axis === 'u' ? a : m, d = s.axis === 'u' ? m : a;
+      if (!b.binari.state.inside) b.binari.enter(u, d, s.y0); b.binari.resume(u, d, s.y0); await sleep(150); if (!(b.camera.layers.mask & 1)) no.push(P.STAIRS.indexOf(s)); }
+    b.binari.leave(); return { ok: !no.length, note: no.length ? 'cieche: ' + no.join(' ') : S.length + ' uscite' };`);
+  await run('su ogni scala, con una persona in spalla si cammina e la si lancia o posa', `const P = await import('./lib/binari-plan.js'), B = b.binari, no = [];
+    const key = (code, type) => dispatchEvent(new KeyboardEvent(type, { code, key: code, bubbles: true }));
+    const until = async (f, n = 60) => { for (let i = 0; i < n && !f(); i++) await sleep(100); return f(); };
+    for (const [i, s] of P.STAIRS.entries()) {
+      const up = Math.sign(s.a1 - s.a0), m = s.esc && s.b1 - s.b0 < 3 ? s.b0 + .65 : (s.b0 + s.b1) / 2, a = (s.a0 + s.a1) / 2, u = s.axis === 'u' ? a : m, d = s.axis === 'u' ? m : a, y = P.stairY(s, a);
+      b.carry.release(); b.setTime(11); if (!B.state.inside) B.enter(u, d, y); B.resume(u, d, y);
+      const [x0, z0] = P.at(0, 0), [x1, z1] = s.axis === 'u' ? P.at(-up, 0) : P.at(0, -up), yaw = Math.atan2(x0 - x1, z0 - z1); b.look(yaw, -.5); await sleep(300);
+      const x = b.player.x - Math.sin(yaw) * .9, z = b.player.z - Math.cos(yaw) * .9, [U, D] = P.local(x, z), h = P.floorAt(U, D, y) ?? y;
+      const c = B.crowd.people.find(p => !p.out && p.age === 1 && p.case < 0 && Math.hypot(p.u - u, p.d - d) > 25); c.u = U; c.d = D; c.y = h; c.wait = 30; await sleep(150);
+      b.people.wake(x, z, .4, h + B.base - b.geo.height(x, z));
+      const q = b.people.list.find(p => p.own && p.on && p.age !== 0 && Math.hypot(p.x - x, p.z - z) < .7); if (!q) { no.push(i + ' nessuno'); continue; }
+      b.people.knock(q, -Math.sin(yaw), -Math.cos(yaw)); await sleep(200); q.lie = 60; await sleep(900);
+      const aim = () => { const r = q.rag?.x, e = b.camera.position, bx = r ? (r[0] + r[6]) / 2 : q.x, bz = r ? (r[2] + r[8]) / 2 : q.z; b.look(Math.atan2(e.x - bx, e.z - bz), Math.atan2((r ? r[1] : .2) + (q.fl || 0) - e.y, Math.hypot(bx - e.x, bz - e.z))); };
+      aim(); if (!await until(() => (aim(), b.carry.target?.p === q), 30)) { no.push(i + ' non si prende'); continue; }
+      b.carry.pick(); await until(() => b.carry.held?.shoulder?.phase === 'carry'); b.look(yaw, -.1);
+      let far = 0; for (const code of ['KeyS', 'KeyW']) { const u0 = B.state.u, d0 = B.state.d; key(code, 'keydown'); await sleep(400); key(code, 'keyup'); far = Math.max(far, Math.hypot(B.state.u - u0, B.state.d - d0)); }
+      const code = i % 2 ? 'KeyG' : 'KeyE'; key(code, 'keydown'); key(code, 'keyup'); const free = await until(() => !b.carry.holding);
+      if (far < .3 || !free) no.push(i + (far < .3 ? ' fermi' : ' non si libera'));
+    }
+    b.carry.release(); B.leave(); b.placePlayer(20, 20, 0); return { ok: !no.length, note: no.length ? no.join(', ') + ' di ' + P.STAIRS.length : P.STAIRS.length + ' scale' };`);
   await run('un treno si guida: parte con W e si ferma', `for (let i = 0; i < 100 && !b.trains?.drive?.take; i++) await sleep(500); const D = b.trains.drive; b.placePlayer(20, 20, 0); await sleep(300);
     const r = b.trains.run.runs.find(r => !r.t.av && r.phase === 'stop' && !r.off), wall = r.own[1].walls[0], from = [wall.a[0], wall.a[1]]; D.take(r, 1);
     const key = (code, type) => dispatchEvent(new KeyboardEvent(type, { code, key: code, bubbles: true })); key('KeyW', 'keydown'); for (let i = 0; i < 100 && Math.abs(r.v) < 2; i++) await sleep(200); key('KeyW', 'keyup');

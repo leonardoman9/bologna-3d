@@ -30,4 +30,7 @@ check('dal sottopassaggio si arriva a ogni piano', wanted.every(n => levels.has(
 const reached = (u, d, y) => seen.has(key(u, d, y));
 const islands = [P.FIRST, ...P.ISLANDS].filter(p => !P.STAIRS.some(S => S.platform === p && reached(...(S.axis === 'u' ? [S.a1, Math.round((S.b0 + S.b1) / 2 / STEP) * STEP] : [(S.b0 + S.b1) / 2, S.a1]), S.y1)));
 check('dal sottopassaggio si sale a ogni banchina', !islands.length, islands.map(p => p.tracks).join(', '));
+const blind = P.STAIRS.filter(S => S.surf || S.street).filter(S => { const m = (S.b0 + S.b1) / 2, up = Math.sign(S.a1 - S.a0); return [S.a0 - up * 3, S.a0, (S.a0 + S.a1) / 2].some(a => !P.seesUp(S, ...(S.axis === 'u' ? [a, m] : [m, a]), P.stairY(S, a))); });
+check('dai piedi di ogni uscita si disegna ciò che c\'è sopra', !blind.length, blind.map(S => P.STAIRS.indexOf(S)).join(' '));
+
 console.log(failed ? `\n${failed} prove fallite` : '\ntutto a posto'); process.exit(failed ? 1 : 0);
