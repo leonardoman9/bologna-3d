@@ -120,6 +120,9 @@ export async function add(ctx) {
         for (const e of poisFor(cat)) for (const q of (cat.split && e.parts ? e.parts : [e])) { const x = (q.x - px) * k, y = (q.z - pz) * k, X = R + x * c - y * s, Y = R + x * s + y * c;
           if (Math.hypot(X - R, Y - R) > R - 8 * DPR || used.some(u => Math.abs(u[0] - X) < gap && Math.abs(u[1] - Y) < gap)) continue; used.push([X, Y]);
           g.globalAlpha = 1; g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(spr.c, X + spr.x * f, Y + spr.y * f, spr.w * f, spr.h * f); } } }
+    // the missions: on the rim when farther than the circle shows
+    const marks = ctx.missions?.markers; if (marks) for (let i = 0; i < marks.length; i++) { const m = marks[i], x = (m.x - px) * k, y = (m.z - pz) * k; let X = x * c - y * s, Y = x * s + y * c; const d = Math.hypot(X, Y), edge = R - 9 * DPR; if (d > edge) { X *= edge / d; Y *= edge / d; }
+      g.setTransform(1, 0, 0, 1, R + X, R + Y); g.globalAlpha = 1; g.beginPath(); g.moveTo(0, -7 * DPR); g.lineTo(6 * DPR, 0); g.lineTo(0, 7 * DPR); g.lineTo(-6 * DPR, 0); g.closePath(); g.fillStyle = m.kind === 'offer' ? '#ffb020' : '#e8590c'; g.fill(); g.lineWidth = 2 * DPR; g.strokeStyle = '#fff8ee'; g.stroke(); }
     // the player: always in the centre, always pointing up
     g.globalAlpha = 1; g.setTransform(1, 0, 0, 1, R, R);
     const cone = g.createRadialGradient(0, 0, 2, 0, 0, R * .55); cone.addColorStop(0, '#a8432a55'); cone.addColorStop(1, '#a8432a00'); g.fillStyle = cone; g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, R * .55, -Math.PI / 2 - .48, -Math.PI / 2 + .48); g.closePath(); g.fill();
