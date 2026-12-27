@@ -409,6 +409,10 @@ Argomenti: Da fare per prima · Gameplay · Meccaniche (fisica, distruzione, com
 
 ## Luoghi ed edifici
 
+### Facoltà di Ingegneria (richiesta del 27/12)
+
+- [ ] La sede di viale Risorgimento: esterni e interni fedeli a quelli veri, percorribili, e il parco davanti. Prima rilievo e piano.
+
 ### Porte delle mura (richiesta del 27/12)
 
 - [ ] Sistemare tutte le porte della città sul perimetro delle mura (le porte storiche): fedeli a quelle vere, rilievo porta per porta con foto, ai posti e alle quote giuste, percorribili dove lo sono, senza glitch né muri invisibili, con la distruttibilità della città. Prima un controllo di come sono oggi.
