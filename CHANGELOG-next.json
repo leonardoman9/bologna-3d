@@ -1,4 +1,6 @@
 {
-  "features": [],
+  "features": [
+    "Molotov: si lancia con clic o Q e si rompe in vetri, scintille e benzina accesa; il fuoco si allarga a auto, persone, alberi e arredi"
+  ],
   "fixes": []
 }

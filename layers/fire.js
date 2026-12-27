@@ -257,7 +257,40 @@ export async function add(ctx) {
 
   // marks on a wall that is no longer there
   const unscar = gone => { const m = new THREE.Matrix4(), none = new THREE.Matrix4().makeScale(0, 0, 0); for (let i = 0; i < smudges.count; i++) { smudges.getMatrixAt(i, m); if (gone(m.elements[12], m.elements[13], m.elements[14])) smudges.setMatrixAt(i, none); } smudges.instanceMatrix.needsUpdate = true; };
-  ctx.fire = { unscar, scar, blast, light, lightTree, lightProp, fireCar, scorch, fires, stats, particles: P, get burning() { return fires.length; } };
+  // Molotov: a pool of burning fuel where the bottle breaks, splashes around it, and what stands close catches
+  function molotov(x, z, { floor = 0, deep = false, vehicle = null, power = 1 } = {}) {
+    const t0 = performance.now(), inc = incident(); inc.cars = 2; stats.molotovs = (stats.molotovs || 0) + 1;
+    if (Math.hypot(x - ctx.focus.x, z - ctx.focus.z) >= 260) return true;
+    // make room if the fire budget is full: the oldest fuel fire goes out
+    const clearFuel = () => {
+      while (fires.length >= FIRES[q()]) {
+        let best = -1, old = Infinity;
+        fires.forEach((f, i) => { const score = (f.kind === 'fuel' ? 0 : 1000) + f.t; if (score < old) { old = score; best = i; } });
+        if (best < 0) return false;
+        const f = fires[best]; if (f.obj) lit.delete(f.obj); fires.splice(best, 1);
+      }
+      return true;
+    };
+    if (!clearFuel()) return false;
+    light({ kind: 'fuel', x, z, y: floor, r: 1.2 * power, fuel: 24 + R() * 7 }, 0, inc);
+    const splashes = 2 + (R() < .6 ? 1 : 0);
+    for (let i = 0; i < splashes; i++) {
+      const a = R() * 6.28, d = .8 + R() * 1.5, sx = x + Math.cos(a) * d, sz = z + Math.sin(a) * d;
+      if (!geo.inBuilding(x, z) && blocked(x, z, sx, sz)) continue;
+      if (fires.length >= FIRES[q()] && !clearFuel()) break;
+      light({ kind: 'fuel', x: sx, z: sz, y: floor, r: .4 + R() * .32, fuel: 10 + R() * 10 }, 1, inc);
+    }
+    // what is right at the impact catches at once rather than waiting for the heat
+    if (ctx.props?.near) { ctx.props.near(x, z, 2.4, props); for (const o of props) if (FLAM[o.type] && o.state < 3 && !lit.has(o) && !spent.has(o) && R() < .55) lightProp(o, 1, inc); }
+    for (const p of geo.posts.near(x, z, 2.1)) if (p.tree && !p.off && !lit.has(p) && !spent.has(p) && R() < .5) lightTree(p, 1, inc);
+    ctx.movers.near(x, z, 2.6, around);
+    for (const m of around) { if (m.kind !== 'car') continue; const o = vehicleOf(m); if (!o || o.burnt) continue; const d = Math.hypot(m.x - x, m.z - z); if (d < 2.3 || o === vehicle) { const v = o.slot ? ctx.traffic?.wake(o) : o; if (v && !v.t.two) fireCar(v, o === vehicle ? 3.2 + R() * 1.5 : 5 + R() * 3, 1, inc); } }
+    if (vehicle && vehicle.t && !vehicle.t.two && !vehicle.burnt) { const v = vehicle.slot ? ctx.traffic?.wake(vehicle) : vehicle; if (v && v.fire === undefined) fireCar(v, 3.2 + R() * 1.6, 1, inc); }
+    if (floor < 3 && !deep && !geo.inBuilding(x, z) && geo.floor) scorch(x, z, 4.2);
+    ctx.people?.panic?.(x, z, 14, 4);
+    stats.ms = performance.now() - t0; return true;
+  }
+  ctx.fire = { unscar, scar, blast, molotov, light, lightTree, lightProp, fireCar, scorch, fires, stats, particles: P, get burning() { return fires.length; } };
 
   // ---- heat: what stands near a fire warms up, and catches when warm enough
   const trees = new Set(), props = [];
