@@ -21,6 +21,7 @@ Voci rimandate dalla 0.4.0, da fare dopo il rilascio:
 
 ### Correzioni rapide prima della release (richiesta del 27/12)
 
+- [ ] **Mani quando fuma e modelli del personaggio principale** (richiesta del 27/12): sistemare le mani mentre si fuma (sigaretta, canna) e rivedere in generale tutti i modelli del personaggio principale, in prima e terza persona (braccia, mani, corpo, oggetti in mano). File principali: `lib/fp-kit.js`, `lib/fp-fight.js`, `lib/fp-rig.js`, `lib/held-consumable.js`, `layers/firstperson.js`, `layers/tobacco.js`.
 - [~] Nei titoli delle missioni di film compare l’anno: «Il posto (1961)» (diario, avvisi, mappa, HUD, pannello debug). `lib/missions.js` (`titleOf`), `lib/story/studenti.js` (`filmYear`), `layers/missions.js`, `lib/debug-panel.js`.
 - [~] Tolta «Foto» dai comandi rapidi e la modalità foto non si apre più con K (resta l’app Foto sul telefono). `layers/controls.js`.
 - [~] Le risposte ai messaggi arrivano dopo 3–5 secondi, non all’istante, con «sta scrivendo…» nella chat e nella lista; l’avviso non resta in coda dietro altre notifiche. `lib/messages.js`, `lib/missions.js`, `lib/mission-save.js`, `lib/phone-messages.js`, `lib/notify.js`.
@@ -28,6 +29,10 @@ Voci rimandate dalla 0.4.0, da fare dopo il rilascio:
 - [~] In Modalità Storia non compare più «R ripara» (né l’avviso «Premi R per riparare il veicolo») quando un veicolo si rompe. `lib/driving.js`.
 
 ## Da fare per prima
+
+### Cartelli del sottopasso della stazione (richiesta del 27/12, importantissimo, prima del prologo)
+
+- [ ] **Cartelli sbagliati nel sottopasso della stazione.** Il cartello di **Piazza delle Medaglie d’Oro** è vicino all’uscita per **via de’ Carracci**, e quello di **via de’ Carracci** è vicino all’uscita per **Piazza delle Medaglie d’Oro**: vanno invertiti/messi ciascuno alla propria uscita. Inoltre i cartelli **Kiss & Ride** devono vedersi camminando **verso nord** nel sottopasso e **non** camminando verso sud; il cartello di **Piazza delle Medaglie d’Oro** invece deve vedersi camminando **verso sud**. Da controllare a piedi nei due sensi, anche la faccia/il verso dei pannelli. File da guardare: `lib/station-av-fit.js`, `lib/binari-under.js`, `lib/binari-plan.js`, `lib/station-carracci.js`, `layers/binari.js`.
 
 ### Da fare per PRIMA da Claude (sessione principale, al riavvio 18:10)
 
@@ -433,6 +438,10 @@ Scaletta degli agenti: `piani/missioni-pizza-mafia.md`. Polizia e coltello hanno
 - [ ] Aggiornare progressivamente i giornali leggibili nel gioco (oggi «La Gazzetta del Portico», `lib/sit-paper.js`) in base agli eventi della città, all’avanzamento delle questline, agli esiti e alle scelte del giocatore. Le notizie devono riflettere i fatti già accaduti nella partita, rispettando ciò che può essere noto in quel momento.
 - [ ] Usare i giornali anche per raccontare la storia del mondo, il contesto e dettagli di lore che non emergono o non devono essere esplicitati nei dialoghi e nelle scene. Per ogni missione valutare quali notizie o approfondimenti aggiungere, anche se facoltativi per il giocatore. Regola salvata nella skill `questline`.
 
+### Scheda missione nel diario (richiesta del 27/12)
+
+- [ ] Nel menu Missioni (J), per ogni missione presente nel diario, una «i» che apre una scheda con tutto quello che sappiamo sulla missione: una spiegazione, lo stato e gli obiettivi, e tutti i documenti eventuali trovati a riguardo (note, fogli, foto), rileggibili da lì.
+
 ### Diario diviso per questline (richiesta del 27/12)
 
 - [~] Nel menu Missioni (J) le questline hanno una scheda con le missioni in corso, accettate, da accettare e completate, e le relative note e risorse. Le missioni senza linea sono in «Altre missioni». Le schede in cima sono sotto l’intestazione «Questline», così si capisce che Pizza Mafia e le altre sono le questline. File: `layers/missions.js`, `lib/story/{index,studenti}.js`, `CONTRACT.md`. Da verificare manualmente (nessuna prova eseguita per richiesta dell’autore).
@@ -446,6 +455,14 @@ Scaletta degli agenti: `piani/missioni-pizza-mafia.md`. Polizia e coltello hanno
 ### Elezioni comunali (richiesta del 27/12)
 
 - [ ] Una questline sulle elezioni comunali di Bologna, che saranno a breve. È già seminata in Pizza Mafia (il candidato Tepore, i buoni «se vince», il collettivo): da lì si riparte. Candidati, liste e collettivi inventati.
+
+### Prologo: arrivo alla stazione e casa in via Belmeloro (richiesta del 27/12, prima missione)
+
+- [ ] **Prima missione, il prologo.** Il protagonista arriva a Bologna in treno: il treno di arrivo ferma al **binario 1 est** e si scende da lì. Dalla banchina del binario 1 est si va verso la **nuova casa in affitto**, da fare in **via Belmeloro** (vicino all’università e al futuro lavoro di Pizza Mafia). Da definire e costruire: la scena dell’arrivo con il treno al binario 1 est, il percorso a piedi dal binario alla casa, la casa in affitto in via Belmeloro e l’aggancio all’inizio della Modalità Storia. Serve anche per la questline dei coinquilini. Il tragitto mostra sia il percorso a piedi sia quello con i mezzi pubblici (vedi «Percorsi delle missioni»).
+
+### Percorsi delle missioni: a piedi e con i mezzi pubblici (richiesta del 27/12)
+
+- [ ] Le missioni, dal prologo e poi tutte le altre, devono mostrare accanto al percorso **a piedi** anche il **percorso con i mezzi pubblici** (bus e tram), così il giocatore decide come andare: a piedi, con i mezzi, in bici o prendendo/rubando un veicolo. Il percorso con i mezzi deve comparire dove compare quello a piedi (mappa grande, minimappa e navigatore della missione) e aggiornarsi man mano; il percorso a piedi resta sempre disponibile. File da guardare: `lib/missions.js`, `layers/missions.js`, `layers/navigation.js`, `layers/minimap.js`, `lib/navigation-data.js`.
 
 ### Prime linee di missioni (dal proprietario, 27/12)
 
@@ -462,7 +479,7 @@ Scelte del proprietario (27/12):
   - Dal suo punto di vista le attività illegali e gli incarichi che affida sono perfettamente leciti, perché «il fine giustifica i mezzi»; non si rende conto che stanno tutti dentro una logica di sopraffazione e di mafia.
   - Il fine è amaro, come in ogni satira: niente scopo simpatico, niente redenzione, niente lieto fine.
   - Scheda in scrittura in `quest/pizza-mafia/` (skill `questline`).
-- [ ] **Coinquilini:** il protagonista vive in una casa (dove, da decidere) con dei coinquilini, ognuno con le sue missioni secondarie: feste in casa, problemi vari, eccetera.
+- [ ] **Coinquilini:** il protagonista vive nella nuova casa in affitto di **via Belmeloro** (vicino all’università e al futuro lavoro di Pizza Mafia; vedi «Prologo»), con dei coinquilini, ognuno con le sue missioni secondarie: feste in casa, problemi vari, eccetera.
 
 ### Missioni: infrastruttura di gioco (da progettare e creare)
 
@@ -966,6 +983,10 @@ Quando farlo: a nessun agente al lavoro sugli stessi file; un passo alla volta, 
 - [ ] **Versione per smartphone, sempre da browser**: rendere il gioco pienamente giocabile da smartphone/tablet direttamente dal browser, senza app né installazione (WebGL mobile): controlli touch completi (joystick sinistro, trascinamento per guardare, pulsanti azione/salto/corsa/E/G/Q, guida e freno), menu, telefono, mappa, inventario e foto adattivi e leggibili su schermi piccoli, orientamento portrait/landscape e schermo intero, niente effetti hover/pointer lock, audio sbloccato al primo tocco, qualità grafica/densità automatiche e modalità prestazioni per non scaldare troppo o consumare batteria, caricamento più leggero e progressivo dei dati/modelli/suoni, test reali su iOS Safari e Android Chrome (touch, FPS, memoria, rotazione, ritorno dalla sospensione), crediti e link condivisibili.
 
 - [x] **Sito online**: `grandtheftbolo.archleo.net` (GitHub Pages da `main`, `CNAME`, `.nojekyll`); in attesa del certificato HTTPS, poi “Enforce HTTPS”.
+
+### Changelog senza spoiler delle missioni (richiesta del 27/12)
+
+- [ ] Nel changelog che compare nel gioco (quello che si apre da solo dopo un aggiornamento) le missioni si nominano soltanto: al massimo «Aggiunta missione <titolo>» o «Corretta missione <titolo>», senza trama, obiettivi, personaggi, luoghi, dialoghi, scelte o finali. I dettagli precisi delle missioni vanno nel changelog del sito, che chi vuole va a leggere lì; in gioco resta vago. Regola aggiunta in `AGENTS.md`. Da fare: separare il changelog mostrato in gioco da quello dettagliato del sito (e pubblicarlo sul sito), aggiornare `tools/changelog.mjs` e il controllo, e ripulire le righe della 0.4.0 già scritte che spoilerano. File: `tools/changelog.mjs`, `CHANGELOG.json`, `layers/controls.js`, sito.
 
 ### Crediti e documentazione
 

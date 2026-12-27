@@ -40,6 +40,8 @@ All'inizio di **ogni** sessione, prima di modificare qualsiasi cosa, leggi in qu
 
 **Le novità si scrivono dalla più grossa alla più piccola (obbligatorio).** In `features` viene prima ciò che per chi gioca pesa di più (un luogo o un sistema nuovo), poi il resto a scendere, fino ai dettagli. `--next` aggiunge in fondo: dopo averlo usato si sposta la riga al suo posto in `CHANGELOG-next.json`, e prima di `--release` si ricontrolla l’ordine di tutta la lista.
 
+**Niente spoiler delle missioni nel changelog che si vede nel gioco (obbligatorio).** Il changelog del gioco compare da solo all’apertura dopo un aggiornamento, quindi non deve rivelare niente delle missioni: per una missione nuova o corretta si scrive al massimo «Aggiunta missione <titolo>» oppure «Corretta missione <titolo>», senza trama, obiettivi, personaggi, luoghi, dialoghi, scelte o finali. I dettagli precisi vanno solo nel changelog del sito, dove chi vuole può leggerli.
+
 **1. Ogni lavoro → PR verso `develop`.** Si parte da `develop` in un branch proprio e si aggiungono le righe del changelog (in italiano, per chi gioca):
 
 ```sh
