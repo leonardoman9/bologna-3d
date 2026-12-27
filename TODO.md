@@ -616,9 +616,9 @@ Piano approvato in `piani/stazione-centrale.md`: blocchi pubblicabili, ognuno co
 
 ## Personaggi e animali
 
-### Protezioni dei bambini in un solo file (27/12)
+### Protezioni in un solo file (27/12)
 
-- [ ] Raccogliere in un unico file le regole che proteggono i bambini (non si feriscono, non si colpiscono, non si sollevano), oggi sparse in più punti, con una prova che le verifichi. Sempre attive, senza interruttore.
+- [ ] Raccogliere in `lib/protection.js` le regole dei personaggi che non si possono ferire, colpire né sollevare (età 0), oggi sparse in più punti, con una prova che le verifichi. Sempre attive, senza interruttore.
 
 ### Folla a grappoli (richiesta del 27/12)
 
