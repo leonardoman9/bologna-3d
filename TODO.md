@@ -605,6 +605,10 @@ Piano approvato in `piani/stazione-centrale.md`: blocchi pubblicabili, ognuno co
 
 ## Veicoli e traffico
 
+### Cappottamenti (richiesta del 27/12)
+
+- [ ] I ribaltamenti delle auto più realistici e fisici, non cartoneschi e ridicoli: peso e inerzia veri, meno rimbalzi e giravolte, strisciate, lamiere che si ammaccano, vetri, suoni. Restano una conseguenza della fisica, rari e naturali.
+
 ### Bus che trapassano (richiesta del 27/12)
 
 - [ ] I bus, per rispettare gli orari, attraversano tutto (veicoli, persone, oggetti). Non devono perdere i passaggi, ma serve un modo più elegante: ostacoli veri, attesa e clacson, sorpasso o scostamento, recupero del ritardo lontano dalla vista.
