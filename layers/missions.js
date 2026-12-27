@@ -9,6 +9,7 @@ import { noteReader } from '../lib/note-reader.js';
 import { reward } from '../lib/reward.js';
 import { missionUI } from '../lib/mission-ui.js';
 import { missionWorld } from '../lib/mission-world.js';
+import { talkScene } from '../lib/talk.js';
 import { START } from '../lib/wallet.js';
 import { MODELS } from '../lib/model-cars.js';
 import { T } from '../lib/vehicles.js';
@@ -22,6 +23,7 @@ const near = { goto: 3, pickup: 2.2, deliver: 2.2, talk: 2.2 };
 export async function add(ctx) {
   const save = createSave(), ui = missionUI(ctx), world = missionWorld(ctx), reader = noteReader(ctx);      // (the reader before the journal: it takes Esc first)
   const paid = reward(ctx);
+  const scene = ctx.shot = talkScene(ctx, ui);
   const markers = [];      // read by the minimap and the big map: { x, z, kind: 'goal'|'offer', label }
   const offers = [];       // { def, x, z }
   const waiting = [];      // accepted, to be started by getting there
@@ -71,7 +73,7 @@ export async function add(ctx) {
         people.delete(key);
       }
       const [px, pz] = place(spec.at) || [x, z], who = ctx.people?.spawn?.({ seed: .5, ...spec, x: px, z: pz });
-      if (who) { who.bare?.(); who.setPose?.(spec.pose || 'stand'); people.set(key, { who, x, z }); }
+      if (who) { if (who.person) who.person.mission = true; who.bare?.(); who.setPose?.(spec.pose || 'stand'); people.set(key, { who, x, z }); }
     }
   }
 
@@ -132,8 +134,10 @@ export async function add(ctx) {
   const dist = (x, z) => Math.hypot(ctx.player.x - x, ctx.player.z - z);
   let talkAt = null;      // where the open conversation takes place: it closes if one is taken away from there
   function converse(nodes, at, end) {
+    if (ui.talking) return false;
     talkAt = at;
-    return ui.open(nodes, { test: engine.test, names: speaker, end: (done, pending) => { talkAt = null; if (done) end(pending); } });
+    scene.begin(at && people.get(at[0] + '/' + at[1])?.who);      // who stands there, for the lines of nobody with a face of their own
+    return ui.open(nodes, { test: engine.test, names: speaker, end: (done, pending) => { talkAt = null; scene.end(); if (done) end(pending); } });
   }
   function settle(pending) { Object.assign(save.data.choices, pending.set); if (pending.effects.length) engine.api.apply(pending.effects); save.write(); }
   // handing over to somebody standing there: they are left holding what they were given
@@ -414,6 +418,7 @@ export async function add(ctx) {
       const w = waiting[i], first = w.def.steps[0];
       if (dist(w.x, w.z) < (first.r ?? near[first.type] ?? 3) && engine.start(w.def.id)) break;
     }
+    scene.update(dt);
     world.update(dt, engine.items);
     if ((slow += dt) < .25) return; slow = 0;
     if (engine.defs.size) { refresh(); if (!journal.hidden && state() !== drawn) menuDraw(); }      // hours and choices change what is on offer
