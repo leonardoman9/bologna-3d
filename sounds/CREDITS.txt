@@ -500,3 +500,5 @@ train-escalator.mp3: "Escalator sounds_running escalator 2.wav" by sleppane, CC0
 train-under.mp3: "Underground Train Station Ambience" by florianreichelt, CC0 1.0  https://freesound.org/s/451720/
 train-hall.mp3: "Porta Nuova Railway Station Atrium - Turin" by lucavitt, CC BY 3.0  https://freesound.org/s/403322/
 train-bump.mp3: "A freight train violently shunting cars" by serøutōnin--deprivəd, CC0 1.0  https://freesound.org/s/723528/
+
+type-tick.wav: “typewriter.wav” by BMacZero, https://freesound.org/s/160678/ — CC0 1.0; HQ preview, trimmed to 55 ms, mono, filtered, faded and raised in level.
