@@ -116,6 +116,7 @@ trains/commuter-train.glb: https://vinish-models.pages.dev/trains/commuter-train
 trains/electric-locomotive.glb: https://vinish-models.pages.dev/trains/electric-locomotive.glb
 
 trains/rock-cab.glb, trains/rock-coach.glb: made for this game (tools/blender/train-rock.py), no third-party material.
+Driver's cab interior and desk: made for this game (lib/train-cab.js), no third-party material (photos looked at for reference only, none included).
 
 "Simple Italian Train 3D model" (ALn 663) by pasticcia (https://sketchfab.com/pasticciona), CC BY 4.0
 (http://creativecommons.org/licenses/by/4.0/). Changed: textures reduced to 512 px, only the colour maps kept, compressed.
