@@ -43,6 +43,31 @@ try {
   await run('furgone in retromarcia: il cicalino suona', `const before = b.reverseBeep.stats.beeps; b.audio.start?.(); for (let i = 0; i < 40; i++) b.reverseBeep.update(.1, { u: -2, t: { n: 'van' } });
     b.reverseBeep.update(.1, { u: -2, t: { n: 'hatch' } }); const n = b.reverseBeep.stats.beeps - before; return { ok: n >= 3 && n <= 6, note: n + ' bip in 4 s' };`);
   await run('il fruscio della radio è leggibile', `b.audio.start?.(); const a = await b.audio.context.decodeAudioData(await (await fetch('sounds/radio-static.mp3')).arrayBuffer()); return { ok: a.duration > 20, note: a.duration.toFixed(0) + ' s' };`);
+  await run('radio: due dalle auto vicine; telefono, autoradio, musica e menu non si pestano', `const { STATIONS } = await import('./lib/radio-stations.js');      // (the streams are stood in for by a file of the game: no network)
+    const kept = STATIONS.map(s => [s.stream, s.now]); for (const s of STATIONS) { s.stream = 'sounds/radio-static.mp3'; s.now = null; }
+    const P = b.phoneMusic, C = b.carRadio, T = b.traffic, wait = () => new Promise(r => setTimeout(r, 400)), got = {};
+    b.placePlayer(20, 20, 0); await wait(); b.audio.start(); await wait(); b.frozen = true;
+    const cars = T.cars.filter(c => c.t.kind === 'car' && !c.burnt).slice(0, 4), was = T.cars.map(c => [c, c.radio, c.x, c.z]), dropped = T.dropped.map(c => [c, c.radio]);
+    const step = () => { C.update(.1); C.update(.1); };
+    try {
+      for (const [c] of was) c.radio = null; for (const [c] of dropped) c.radio = null;
+      const eye = b.camera.position; cars.slice(0, 3).forEach((c, i) => { c.x = eye.x + 5 + i * 3; c.z = eye.z; c.radio = i; c.hid = false; });
+      await wait(); step(); const on = () => C.voices.filter(v => v.playing >= 0 && v.mix.gain > 0).map(v => v.playing).sort().join();
+      got.due = on() === '0,1';
+      P.playRadio(3); await wait(); step(); got.telefonoNonZittisce = !P.audio.paused && on() === '0,1';
+      const mine = cars[3]; mine.radio = 4; T.driving.v = mine; step(); got.salendoSiSpegne = P.audio.paused && !P.radio && C.own === 4;
+      step(); got.soloAutoradio = C.voices[1].playing === -1;
+      P.playRadio(3); await wait(); step(); got.telefonoDopo = C.own === null && !P.audio.paused;
+      P.stop(); T.driving.v = null; step();
+      await P.add([new File([await (await fetch('sounds/radio-static.mp3')).blob()], 'prova.mp3', { type: 'audio/mpeg' })]); await P.play(P.tracks.findIndex(t => t.name === 'prova'));
+      mine.radio = 4; T.driving.v = mine; step(); got.musicaInPausa = P.audio.paused && P.index >= 0; T.driving.v = null; step();
+      P.toggle(); await wait(); b.audioMix.pause(true); const held = P.audio.paused; b.audioMix.pause(false); await wait(); got.menu = held && !P.audio.paused;
+      await P.remove(P.tracks.find(t => t.name === 'prova').id);
+    } finally {
+      T.driving.v = null; P.stop(); for (const [c, radio, x, z] of was) { c.radio = radio; c.x = x; c.z = z; } for (const [c, radio] of dropped) c.radio = radio;
+      STATIONS.forEach((s, i) => { [s.stream, s.now] = kept[i]; }); b.frozen = false;
+    }
+    const no = Object.keys(got).filter(k => !got[k]); return { ok: !no.length && Object.keys(got).length === 7, note: no.join(' ') };`);
   await run('qualità Elevata: riflessi accesi e spenti', `b.setTime(11); b.setFine(true); await sleep(2500); const on = !!b.facade.envMap; b.setTime(22); await sleep(2500); b.setFine(false); await sleep(1000); return { ok: on && !b.facade.envMap && !b.fine };`);
   await run('ogni scala della stazione: saltandoci dentro si scende', `for (let i = 0; i < 100 && !b.binari; i++) await sleep(500);
     const P = await import('./lib/binari-plan.js'), S = b.binari.stairs.filter(S => !S.indoor && (S.surf || S.street)), no = [];

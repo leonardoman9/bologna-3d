@@ -107,7 +107,7 @@ export async function add(ctx) {
     }
     if (!s.src) return;
     if (!on) { const { src, gain } = s; s.src = s.buffer = null; gain.gain.setTargetAtTime(0, ac.currentTime, .2); src.stop(ac.currentTime + 1); src.onended = () => gain.disconnect(); return; }
-    s.gain.gain.setTargetAtTime(level, ac.currentTime, .35);
+    s.gain.gain.setTargetAtTime(level * (ctx.audioMix?.now().venue ?? 1), ac.currentTime, .35);
     const P = ctx.player, dx = s.x - camera.position.x, dz = s.z - camera.position.z, d = Math.hypot(dx, dz) || 1;
     s.pan.pan.setTargetAtTime(Math.max(-1, Math.min(1, (dx * Math.cos(P.yaw) - dz * Math.sin(P.yaw)) / d)) * .8, ac.currentTime, .1);
   }
@@ -134,6 +134,7 @@ export async function add(ctx) {
       }
       for (const s of spots) {
         const near = Math.max(0, 1 - Math.hypot(s.d, cam.y - 1.7) / REACH);
+        if (s === loud && open) ctx.audioMix?.venue('busker', near * near * .85);
         sound(s, open && !!s.players?.length && s.d < REACH + 12, s === loud ? near * near * .85 : 0);
       }
     }

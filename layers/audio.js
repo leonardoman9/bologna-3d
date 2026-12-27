@@ -2,6 +2,7 @@
 // at random, never the same twice in a row. They are fetched only once the sound has started (lib/sound-bank.js): the
 // short ones quietly in the background, the long loops when something first needs them. Car and bus engines loop a real
 // idle recording and change pitch through simulated gearboxes; scooters and motorbikes are lib/engine-two.js.
+import { createAudioMix } from '../lib/audio-mix.js';
 import { engineBank, TWO } from '../lib/engine-two.js';
 import { createPropAudio } from '../lib/prop-audio.js';
 import { buffers, load, chooser, series } from '../lib/sound-bank.js';
@@ -452,12 +453,13 @@ export async function add(ctx) {
       load(Math.max(0, now() - since));
     }
     function end() { if (!el) return; const e = el, g = gain, n = node, b = blob; el = null; blob = null; e.onended = e.onerror = e.onplaying = null; g.gain.setTargetAtTime(0, ac.currentTime, .3); setTimeout(() => { e.pause(); e.removeAttribute('src'); e.load(); n.disconnect(); if (b) URL.revokeObjectURL(b); }, 1500); }
-    m.tick = () => { if (!m.on) return 0; if (!el) begin(); if (!el || !ac) return 0; const L = listen(x, z), d = L.distance, near = Math.max(0, 1 - d/reach), k = ac.currentTime; if (!el.paused && el.currentTime > 0) since = now() - el.currentTime; else if (el.src && el.paused && !el.ended && !el.error && !document.hidden) el.play().catch(() => {}); gain.gain.setTargetAtTime(near*near*.95/(1 + (d/38)**2), k, .15); lp.frequency.setTargetAtTime(d < 18 ? 18000 : Math.max(170, 18000*Math.exp(-(d-18)/14)), k, .15); pan.pan.setTargetAtTime(L.pan*Math.min(1, d/12), k, .1); an.getByteFrequencyData(bins); return (bins[1]+bins[2])/510; };
+    m.tick = () => { if (!m.on) return 0; if (!el) begin(); if (!el || !ac) return 0; const L = listen(x, z), d = L.distance, near = Math.max(0, 1 - d/reach), k = ac.currentTime, loud = near*near*.95/(1 + (d/38)**2); ctx.audioMix.venue(tracks[0].url, loud); if (!el.paused && el.currentTime > 0) since = now() - el.currentTime; else if (el.src && el.paused && !el.ended && !el.error && !document.hidden) el.play().catch(() => {}); gain.gain.setTargetAtTime(loud * ctx.audioMix.now().venue, k, .15); lp.frequency.setTargetAtTime(d < 18 ? 18000 : Math.max(170, 18000*Math.exp(-(d-18)/14)), k, .15); pan.pan.setTargetAtTime(L.pan*Math.min(1, d/12), k, .1); an.getByteFrequencyData(bins); return (bins[1]+bins[2])/510; };
     return m;
   }
   const pause = on => { paused = on; if (ac) (on ? ac.suspend() : ac.resume()).catch(() => {}); };
   ctx.audio = { pause, sip, music, start, play: pulse, prop: propSound, get engines() { return voices.filter(v => v.two).map(v => ({ kind: v.two.kind, takes: v.two.takes, player: v.mover?.ref === 'player', ...v.two.state, doppler: v.doppler, pops: v.two.pops, gain: v.gain.gain.value, levels: v.two.levels })); }, get context() { return ac; }, get output() { return master; }, get enabled() { return !muted; }, get level() { return muted || paused || document.hidden ? 0 : .58; }, get state() { return ac?.state || 'waiting'; }, get loaded() { return Object.keys(buffers).length; }, groups: ALL, stats };
   ctx.propAudio ||= createPropAudio(ctx);
+  ctx.audioMix = createAudioMix(ctx);
   return dt => {
     if (!init || muted || document.hidden || ac.state !== 'running') return;
     if ((elapsed += dt) >= (ctx.traffic?.driving?.v && ctx.driver ? .06 : .12)) { elapsed = 0; refresh(); tyres(); fire(); speakers(); }

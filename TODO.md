@@ -289,10 +289,11 @@ Argomenti: Da fare per prima · Gameplay · Meccaniche (fisica, distruzione, com
 
 ### Radio e conflitti audio (richiesta del 27/12)
 
-- [ ] Si sentono poche auto con la radio accesa: aumentarle.
-- [ ] La radio del telefono accesa **non** deve zittire le radio altrui (auto degli altri, locali): non è mai stato chiesto.
-- [ ] Entrando in un’auto con la radio accesa, la radio del telefono si spegne.
-- [ ] Gestire bene tutti i conflitti tra radio del telefono, autoradio, radio altrui, musica dei locali e dei musicisti, video e app del telefono: prima una tabella di chi suona, chi si abbassa e chi si spegne in ogni caso, da approvare, poi il codice con le prove.
+- [~] Si sentono poche auto con la radio accesa: aumentarle. Fino a due insieme, più auto con la radio, udibili da più lontano.
+- [~] La radio del telefono accesa **non** deve zittire le radio altrui (auto degli altri, locali): non è mai stato chiesto.
+- [~] Entrando in un’auto con la radio accesa, la radio del telefono si spegne (la Musica va in pausa).
+- [~] Conflitti audio gestiti in un solo posto. **La tabella `piani/audio-conflitti.md` è da approvare**; nessuno ha ancora ascoltato a orecchio.
+  File: `lib/{audio-mix,car-radio,phone-music,weather-audio,modernissimo-film}.js`, `layers/{audio,buskers,controls,modernissimo,sanpetronio}.js`, `test/{audio,run}.mjs`.
 
 ### Annunci dei treni in stazione (richiesta del 27/12)
 

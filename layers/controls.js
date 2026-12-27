@@ -575,11 +575,8 @@ export async function add(ctx) {
     syncMenu(); hint(); $menu('#menu-resume').focus({ preventScroll: true });
   }
   // the menu is the pause: the city, its sounds and what one was listening to all stand still until it is closed
-  let playingThen = false;
   function pause(on) {
-    ctx.paused = on; ctx.carRadio?.closeWheel?.(); ctx.audio?.pause?.(on);
-    const music = ctx.phoneMusic?.audio; if (!music) return;
-    if (on) { playingThen = !music.paused; music.pause(); } else if (playingThen) music.play().catch(() => {});
+    ctx.paused = on; ctx.carRadio?.closeWheel?.(); ctx.audio?.pause?.(on); ctx.audioMix?.pause(on);      // (the phone and the videos: lib/audio-mix.js)
   }
   function closeMenu() {
     if (!menuOpen) return; menuOpen = false; pause(false); menu.hidden = true; hint();
