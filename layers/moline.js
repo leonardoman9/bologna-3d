@@ -240,7 +240,7 @@ export async function add(ctx) {
       .map(([name, m, title, sub, items]) => { const f = face(name), [x, z] = f.F.at(f.at(m), .9); return { x, z, title, sub, items }; });
     ctx.actions.push(() => { if (ctx.driver || ctx.mode !== 'walk' || !isOpen((((ctx.time ?? 12) % 24) + 24) % 24)) return null;
       const P = ctx.player; for (const s of SHOPS) { const d = Math.hypot(P.x - s.x, P.z - s.z); if (d > 1.3) continue; act.label = `Ordina · ${s.title}`; act.dist = d * .4;
-        act.run = () => panel.open({ title: s.title, sub: s.sub, items: s.items, verb: 'Ordina', note: 'B per mangiare o bere, X per metterlo via.', buy: ([, price, id]) => { if (!ctx.food) return 'La cassa non va.'; const msg = ctx.food.buy(id, price); return ctx.food.hold(id) ? `${ctx.food.FOOD[id].name}: ecco a te.` : msg; } });
+        act.run = () => panel.open({ title: s.title, sub: s.sub, items: s.items, verb: 'Ordina', note: 'B per mangiare o bere, X per metterlo via.', buy: ([, price, id]) => { if (!ctx.food) return 'La cassa non va.'; const paid = ctx.food.can(price), msg = ctx.food.buy(id, price); return paid && ctx.food.hold(id) ? `${ctx.food.FOOD[id].name}: ecco a te.` : msg; } });
         return act; } return null; }); }
 
   // ---------------------------------------------------------------- the street's day: a van unloading in the morning, a resident's car

@@ -286,6 +286,7 @@ Argomenti: Da fare per prima · Gameplay · Meccaniche (fisica, distruzione, com
 
 ## Menu delle missioni (richiesta del 27/12)
 
+- [~] Missioni accettate in attesa (partono andando sul posto), una seguita con percorso su mappa e minimappa, categoria «Missioni» nei punti di interesse (27/12). `lib/missions.js`, `layers/{missions,navigation,minimap,maplabels,poimenu}.js`, `lib/mission-save.js`.
 - [ ] Fare per bene il menu delle missioni (J): vederle separate (disponibili, in corso, completate, fallite), scegliere quale seguire, tracciarla sulla mappa e a schermo, leggere i dettagli di ognuna.
 
 ## Fuga dagli spari (richiesta del 27/12)
@@ -311,7 +312,10 @@ Scaletta degli agenti: `piani/missioni-pizza-mafia.md`. Polizia e coltello hanno
 - [ ] La magnum non più disponibile dall’inizio: la dà la questline.
 - [ ] Minacciare qualcuno e scegliere come farsi pagare.
 - [ ] Muoversi di nascosto di notte: chi ti vede e ti sente.
-- [ ] Le 7 missioni, la secondaria di Silvia e il finale.
+- [~] Missione 1: tre consegne (Zamboni, Strada Maggiore, Torleone) in ordine libero, 5 minuti da quando si sale su un mezzo, paga 30 €, scooter della pizzeria, Marco e Silvia con i loro modelli e le facce in rubrica e nei messaggi. `lib/story/`, `lib/story-text.js`, `layers/pizzamafia.js`, `tools/bake-portraits.mjs`, `models/people/`.
+- [ ] Dialoghi della missione 1: li scrive l’autore in `lib/story/testi/01-studenti.md` (i dialoghi non li scrive mai un agente).
+- [~] Soldi finiti: si parte con 300 € per tutti, gli acquisti si rifiutano se non bastano, salvati anche nel file esportato. `lib/wallet.js`, `layers/{tobacco,food,…}.js`.
+- [ ] Le altre 6 missioni, la secondaria di Silvia e il finale.
 - [ ] Prezzi di Pizza Mafia molto bassi.
 - [ ] In Messaggi e in Contatti ogni persona ha come immagine del profilo il suo volto, preso dal suo modello nel gioco.
 - [ ] Soldi finiti (oggi infiniti): a inizio gioco si hanno **300 €** (deciso il 27/12).

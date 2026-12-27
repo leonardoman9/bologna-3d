@@ -49,7 +49,7 @@ Twenty-one two-wheelers (scooters, mopeds, motorcycles, bicycles, cargo bikes, k
 
 ## People (models/people/)
 
-[Microsoft Rocketbox Avatar Library](https://github.com/microsoft/Microsoft-Rocketbox), MIT License, © 2020 Microsoft (models/people/LICENSE.txt). 32 avatars, converted by tools/bake-people.py; details in models/CREDITS.txt.
+[Microsoft Rocketbox Avatar Library](https://github.com/microsoft/Microsoft-Rocketbox), MIT License, © 2020 Microsoft (models/people/LICENSE.txt). 32 avatars, converted by tools/bake-people.py, plus two story characters (`Business_Male_04`, `Female_Adult_13`) loaded only near their place; their contact pictures in `models/people/faces/` are renders of the same models (tools/bake-portraits.mjs). Details in models/CREDITS.txt.
 
 Five vans and three trucks by [Vinish.Dev](https://vinish.dev/free-3d-models/vans), CC BY 4.0. Files and changes listed in models/CREDITS.txt.
 

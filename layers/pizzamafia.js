@@ -4,10 +4,14 @@
 // lettering, the pizza with a hat and the people are ours.
 // Local frame: origin on the shop wall under the portico, +x to the reader's right, +z out towards the street.
 import { venue, sheet, frameAt } from '../lib/luoghi-kit.js';
+import { TEXTS } from '../lib/story/index.js';
 
 const RUST = '#9c3a28', MINT = '#b9d8cc', TEAL = '#2f7a70', RED = '#c22a1e', BLACK = '#1c1a1a', STEEL = '#b9bec2', WOOD = '#8a5a30', BRICK = ['#a8583a', '#96482e', '#b2633f'];
 const X0 = -3.6, X1 = 3.6, ZB = -6, H = 3.3;
 const DOOR = { x: 1.3, w: 1.6, h: 2.6 }, WIN = [-2.6, -.15, .8, 2.55];
+
+// where the two of them stand, and where one stands to talk to them (the frame of the room; used by lib/story/)
+const SPOT = { marco: [1.45, -4.35], boss: [1.45, -3.55], silvia: [-.95, -4.45], counter: [-.95, -2.85], scooter: [-5.2, 1.15] };
 
 const MENU = [['Trancio di margherita', 3.5, 'pizza'], ['Pizza intera', 8, 'pizzaintera'], ['Bibita', 2, 'bibita'], ['Birra media', 4, 'birramedia'], ['Acqua', 1, 'acqua']];
 
@@ -27,12 +31,13 @@ export async function add(ctx) {
     menu: [520, 640, '#f2ead6', (g, w, h, text) => { g.strokeStyle = TEAL; g.lineWidth = 12; g.strokeRect(10, 10, w - 20, h - 20); text('LE PIZZE', w / 2, 62, 46, RED); MENU.forEach(([n, p], i) => { g.fillStyle = BLACK; g.font = '600 30px Georgia'; g.textAlign = 'left'; g.fillText(n, 36, 150 + i * 68, w - 170); g.textAlign = 'right'; g.fillText(p.toFixed(2).replace('.', ','), w - 36, 150 + i * 68); }); text('cotte nel forno a legna', w / 2, 510, 28, TEAL); pie(g, w / 2, 580, 36, false); }],
     case: [260, 360, '#f4f1ea', (g, w, h, text) => { text('MENU', w / 2, 28, 26, BLACK); for (let i = 0; i < 4; i++) { pie(g, 62, 90 + i * 70, 28, false); g.fillStyle = '#8a857a'; for (let k = 0; k < 3; k++) g.fillRect(108, 72 + i * 70 + k * 16, 128 - k * 26, 6); } }],
     poster1: [240, 320, '#1f4a3c', (g, w, h, text) => { pie(g, w / 2, 170, 70); text('UN’OFFERTA', w / 2, 40, 30, '#f4e8d0'); text('che non si rifiuta', w / 2, 284, 24, '#f4e8d0', 'Georgia,serif', 400); }],
+    board: [420, 300, '#22302a', (g, w, h, text) => { g.strokeStyle = WOOD; g.lineWidth = 18; g.strokeRect(9, 9, w - 18, h - 18); text(TEXTS.studenti('lavagna.1'), w / 2, 112, 58, '#eef0e6', '"Marker Felt","Comic Sans MS",cursive', 400); text(TEXTS.studenti('lavagna.2'), w / 2, 196, 58, '#eef0e6', '"Marker Felt","Comic Sans MS",cursive', 400); g.strokeStyle = '#eef0e6'; g.lineWidth = 3; g.beginPath(); g.moveTo(90, 236); g.quadraticCurveTo(w / 2, 252, w - 90, 232); g.stroke(); }],
     poster2: [240, 320, '#e8d8a8', (g, w, h, text) => { g.fillStyle = TEAL; g.fillRect(16, 60, w - 32, 190); g.fillStyle = '#c99a5a'; g.fillRect(50, 90, 140, 130); g.fillStyle = BLACK; g.beginPath(); g.arc(120, 175, 36, Math.PI, 0); g.fill(); text('DAL 1900 E TANTI', w / 2, 36, 20, BLACK); text('forno a legna', w / 2, 284, 26, RED); }],
     clock: [200, 200, null, (g, w, h) => { g.fillStyle = '#f4f1ea'; g.beginPath(); g.arc(100, 100, 92, 0, 7); g.fill(); g.strokeStyle = WOOD; g.lineWidth = 14; g.stroke(); g.fillStyle = BLACK; for (let i = 0; i < 12; i++) g.fillRect(96 + Math.sin(i / 12 * 6.283) * 74, 96 - Math.cos(i / 12 * 6.283) * 74, 8, 8); g.lineWidth = 8; g.strokeStyle = BLACK; g.beginPath(); g.moveTo(100, 100); g.lineTo(100, 45); g.moveTo(100, 100); g.lineTo(138, 118); g.stroke(); }],
   });
   const v = venue(ctx, { id: 'pizzamafia', F, name: 'PIZZA MAFIA', sub: 'Via San Vitale 45/a', cat: 'locali', x0: X0, x1: X1, zb: ZB, H, top: 3.6, doors: [DOOR], windows: [WIN], atlas,
     light: 'shop', lightMore: { gap: 2.2 }, lamp: .32, walls: MINT, floor: ['#b9694a', '#ae5f42', '#c07352'], tile: .5, ceiling: '#eceae2', reveal: '#6d6f72', doorColour: '#5a5e62',
-    open: h => h >= 11 || h < 1 });
+    open: h => h >= 11 || h < 1 || !!ctx.missions?.active?.startsWith('pm-') });      // nobody is left outside with the money to hand in
   const { b, o } = v;
 
   // ================================================================ the front under the portico
@@ -82,7 +87,7 @@ export async function add(ctx) {
     b.glass(.012, 1.62, .74, x - .32, 1.03, z); b.box(.04, .5, .04, x - .35, 1.1, z - .28, BLACK); v.block(x, z, .66, .82, 2.0); }
   // the walls: clock, sign, posters, the long red bench on the right with the coat hooks
   b.card('clock', .46, .46, X0 + .02, 2.55, -2.1, Math.PI / 2); b.card('poster1', .6, .8, X0 + .02, 1.8, -.95, Math.PI / 2); b.card('poster2', .6, .8, X0 + .02, 1.8, -3.0, Math.PI / 2);
-  b.card('name', 1.3, .46, X1 - .02, 2.35, -2.4, -Math.PI / 2); b.card('poster2', .5, .66, X1 - .02, 1.7, -4.2, -Math.PI / 2);
+  b.card('name', 1.3, .46, X1 - .02, 2.35, -2.4, -Math.PI / 2); b.card('board', .92, .66, X1 - .03, 1.72, -4.15, -Math.PI / 2);
   b.box(.4, .46, 3.2, X1 - .21, .23, -2.45, '#7a1a14'); b.box(.44, .08, 3.2, X1 - .23, .5, -2.45, RED); b.box(.08, .5, 3.2, X1 - .06, .85, -2.45, RED);
   v.block(X1 - .23, -2.45, .46, 3.2, .52, { walls: false });
   b.box(.04, .08, 1.4, X0 + .03, 1.45, -4.6, WOOD); for (let i = 0; i < 4; i++) b.box(.09, .02, .02, X0 + .08, 1.45, -5.1 + i * .34, STEEL);
@@ -99,8 +104,9 @@ export async function add(ctx) {
   function seatAt(x, z, a, tx) { const [wx, wz] = F.at(x, z), [ax, az] = F.at(tx, z); return { x: wx, z: wz, floor: v.base, h: .55, yaw: F.yaw + a + Math.PI, venue: bar, table: { x: ax, z: az, top: .76 } }; }
 
   // who bakes and who serves
-  v.person(-.85, -4.6, Math.PI - .4, { role: 'clerk' });
-  v.person(-.3, -4.35, 0, { role: 'clerk' });
+  // Silvia at the counter, Marco beside it: two faces of their own (lib/people-avatars.js, CHARACTERS)
+  v.person(...SPOT.silvia, 0, { role: 'clerk', char: 'silvia' });
+  v.person(...SPOT.marco, 0, { role: 'clerk', char: 'marco' });
   v.service(-.1, -2.85, { r: 1.5, title: 'PIZZA MAFIA · al banco', menu: MENU });
   v.service(-2.1, -2.85, { r: 1.3, title: 'PIZZA MAFIA · al banco', menu: MENU });
   v.person(-2.0, -2.85, Math.PI, { role: 'customer' }); v.person(.45, -2.95, Math.PI + .3, { role: 'customer' });
@@ -111,6 +117,7 @@ export async function add(ctx) {
     for (const s of [-1, 1]) { n++; v.chair(x + s * .5, .55, -s * Math.PI / 2, { outside: true, colour: BLACK, legs: STEEL, seatVenue: bar, table: { x: x + s * .12, z: .55, top: .75 }, person: n % 3 === 0 ? 'guest' : null }); } }
 
   const api = v.done();
+  api.spot = k => F.at(...SPOT[k]); api.yaw = F.yaw;
   ctx.pizzamafia = api;
   return api.update;
 }

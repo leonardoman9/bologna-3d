@@ -122,19 +122,20 @@ export default {
   requires: ['altra'],                              // missions already completed
   when: { hours: [10, 14] },                        // any further condition
   repeat: false,                                    // true: can be done again; runs are counted in the save
-  start: {                                          // how it is offered; none: only by proposal, effect or ctx.missions.start
+  start: {                                          // how it is offered; none: only by proposal, effect or ctx.missions.accept
     at: [x, z], label: 'Parla', r: 2.2, dialog: 'offerta', person: { seed: .3 },   // a marker, E, then the conversation
     // message: { from: 'tizio', text: '…', replies: [{ text: '…', effects: [{ start: 'consegna' }] }] },   // or a text message
     // auto: true,                                  // or by itself as soon as it can (not with repeat)
   },
   dialogues: { offerta: [ /* nodes */ ] },
   steps: [ /* objectives, in order */ ],
+  ride: { at, yaw, type: 'scooter', model, paint },  // a vehicle parked there once the mission is under way
   onStart: [], onComplete: [], onFail: [],          // effects
 };
 ```
 
 **Objectives** (`id`, `type`, `text` for the HUD; optional `if` condition (else skipped), `next` (an id, `'end'`, or
-`(api) => id`; default: the following one), `limit` seconds, `person`, `enter` effects, `do` effects when done):
+`(api) => id`; default: the following one), `limit` seconds (with `soft: true` running out does not fail: it adds one to `api.vars.late`), `person`, `enter` effects, `do` effects when done):
 
 | type | needs | done when |
 |---|---|---|
@@ -145,6 +146,10 @@ export default {
 | `choose` | `dialog` | the conversation comes up by itself (E brings it back after Esc) |
 | `message` | `message` (object or id) | it is answered; with no `replies`, read |
 | `custom` | `begin(api)`, `tick(api, dt)`, `end(api)`, `on: { busEvent: (api, e) => … }` | `tick`/`on` returns `'done'` (or `'fail'`) |
+| `stops` | `stops: [{ id, at, r?, label?, text?, dialog?, person?, take? (1; 0 = nothing), do? }]`, `on?` | E at each, in any order; the last one closes the objective |
+
+A step with `route: false` has its markers but no way drawn to them on the maps. Stops done and time left are saved. The
+clock of a `limit` waits while a conversation is open and while the game is paused.
 
 `at` is `[x, z]` in metres or `(ctx) => [x, z]`. `person` is what `ctx.people.spawn` takes (plus `pose`): somebody standing
 there while the player is near. A step on another storey than the street is not told apart: only `x, z` count.
@@ -162,12 +167,31 @@ effect only when the conversation ends as done: Esc or `stop` change nothing.
 `{ notify: {…} }` (lib/notify.js), `{ time: hour }`, `{ emit: busEvent }`, `{ start: missionId }`, `{ goto: stepId }`,
 `{ complete: true }`, `{ fail: 'why' }`.
 
-**Rules of the game**: one mission at a time (no offers or proposals meanwhile). Failing or giving up (menu) takes back the
+**Accepting, starting, following** (like a quest log): accepting (the offer's conversation, a reply, a proposal, the
+`start` effect, `ctx.missions.accept`) does not start anything. Accepted missions wait, several at once, and one starts when
+the player gets to the place of its first objective, within its `when`; only then do timers, items and `ride` begin (a first
+objective with no place starts as soon as nothing else runs). One mission is **followed** (saved; chosen in the journal, J;
+accepting follows it if nothing else is): it has the HUD objective, the marker and the route on map and minimap
+(`ctx.nav.follow`). Accepted ones keep a marker; offers not yet accepted a small one on the maps only. All of them are in
+the points of interest under «Missioni».
+
+**Words**: the story keeps no text in code. Each mission has a Markdown file in `lib/story/testi/`, lines `- key = text`
+(everything else is notes), read by `lib/story-text.js`; a missing or empty one shows `[DA SCRIVERE: key]`. Dialogue is
+written by the owner only: an agent adds empty lines with a note on what they must convey.
+
+**Rules of the game**: one mission under way at a time (no offers or proposals meanwhile). Failing or giving up (menu) takes back the
 pay, the choices and the weapons of that run, and the mission is offered again. The player is on foot to talk, pick up and
 deliver. Boxes are carried in the arms, or seen on the rack of a two-wheeler. `custom` code that throws fails the mission.
 
-**Money**: `pay`/`dock` change the wallet of the bag when it is finite, and always a ledger in the save
-(`ctx.missions.earned`). The wallet is endless for now (`layers/tobacco.js`), so only the ledger moves.
+**Money**: one finite wallet (`lib/wallet.js`, starts at 300 €, `localStorage['bologna-portafoglio']`), read and written
+as `ctx.tobacco.state.money`: writing it saves it and updates the HUD. A seller checks before giving
+(`ctx.food.can(price)`; `ctx.food.buy` refuses by itself and says so) and never hands over what was not paid. `pay`/`dock`
+change the wallet and a ledger in the save (`ctx.missions.earned`). The wallet goes into the exported save and back.
+
+**Story people**: a character with a face of their own is an entry of `CHARACTERS` in `lib/people-avatars.js` (never part
+of the crowd, fetched when first asked for), placed with `ctx.people.spawn({ character: 'marco', … })` (null until
+loaded) or `venue.person(x, z, a, { char: 'marco' })`. A contact may have `face` (a picture baked from that model by
+`tools/bake-portraits.mjs`), `role`, and `known`, a condition: the Contatti app lists who is known or has written.
 
 **Messages** (the phone's «Messaggi»; contacts write, they never call). A message is
 `{ id, from, text: string | [strings], replies?: [{ text, set?, effects?, answer? }] }`; the `id` is needed to refer to it.
@@ -180,7 +204,7 @@ deliver. Boxes are carried in the arms, or seen on the rack of a two-wheeler. `c
   holds (and the mission to start is available).
 
 **From another layer**: `ctx.missions.register(def, contacts)`, `addContact(id, c)`, `addMessage(m)`, `start(id)`,
-`talk(nodes, end)`, `done(id)`, `owns(weaponId)`, `choice(key)`, `active`, `step`, `items`, `markers` (read by the maps),
+`accept(id)`, `places()`, `talk(nodes, end)`, `done(id)`, `owns(weaponId)`, `choice(key)`, `active`, `step`, `items`, `markers` (read by the maps),
 `reset()`; `ctx.messages.send(m)`; bus `'mission'` `{ type: 'start'|'step'|'done'|'fail', id, step? }`. In a mission's own
 code `api` has `ctx`, `vars` (saved with the run), `choices`, `items`, `test(c)`, `apply(effects)`, `done()`, `fail(why)`,
 `save()`, `messages`.
@@ -199,5 +223,5 @@ Each of these needs its own work before a mission that uses it (most can be trie
 - threatening or hurting somebody as an objective of its own (today: a choice in a conversation, or `custom` with events);
 - vehicles given, required by type (a van) or to be wrecked; machines and objects to sabotage;
 - places still to be built and the people in them with a look of their own;
-- several stops of one objective in any order, and more than one mission at a time;
+- more than one mission under way at a time;
 - cut scenes, fades, moving the camera or time passing on screen.

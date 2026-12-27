@@ -291,7 +291,7 @@ export async function add(ctx) {
       job.t += dt;
       if (k > job.list.length) { const j = job; job = null; const [x, z] = F.to(ctx.player.x, ctx.player.z);
         // whoever walked off before it was ready has not paid
-        if (inRoom(x, z) || Math.hypot(x, z) < 8) { ctx.food.buy(j.id, j.price); ctx.food.hold(j.id); ctx.tobacco?.say?.('«Ecco a te!» · B per mangiare'); } }
+        if (inRoom(x, z) || Math.hypot(x, z) < 8) { if (ctx.food.can(j.price)) { ctx.food.buy(j.id, j.price); ctx.food.hold(j.id); ctx.tobacco?.say?.('«Ecco a te!» · B per mangiare'); } else ctx.tobacco?.say?.('Non hai abbastanza soldi.'); } }
     }
     const step = Math.max(-dt * 1.3, Math.min(dt * 1.3, goal - at)), walking = Math.abs(step) > dt * .5; at += step;
     crew.move(server, BEHIND, at, walking ? (step > 0 ? 0 : Math.PI) : Math.PI / 2, walking);

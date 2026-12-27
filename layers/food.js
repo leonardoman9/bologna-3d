@@ -31,6 +31,7 @@ export async function add(ctx) {
   const api = ctx.food = { FOOD, hold, bite, away, get held() { return held; }, get lift() { return view.lift; }, get step() { return view.step; },
     add(id, n = 1) { known(id); box[id] = (box[id] || 0) + n; T.save(); T.refreshHud(); },
     // returns the message for the shop panel
+    can(price) { return !(st.money + 1e-6 < price); },
     buy(id, price) { if (Number.isFinite(st.money)) { if (st.money + 1e-6 < price) return 'Non hai abbastanza soldi.'; st.money = Math.round((st.money - price)*100)/100; } api.add(id); return `${FOOD[id].name}: è nello zaino.`; },
     rows() { const have = Object.keys(FOOD).filter(id => box[id] > 0); return `<h2>Cibo e bevande</h2>` + (have.length ? have.map(id => `<div class="tc-row"><span><b>${FOOD[id].name}</b> × ${box[id]}${part[id] ? ' <small>(iniziato)</small>' : ''}</span><button class="tc-btn" data-food="${id}">${verb(id)}</button></div>`).join('') : '<p class="tc-sub">Niente per ora: compra qualcosa in un bar.</p>'); } };
   T.refreshHud();

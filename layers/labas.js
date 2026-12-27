@@ -72,7 +72,7 @@ export async function add(ctx) {
 
   // ---- ordering: at the bar, at the stalls, and from any seat
   const panel = counterPanel(ctx);
-  const shop = (title, items) => panel.open({ title, sub: 'Làbas · Vicolo Bolognetti 2', items, verb: 'Ordina', note: 'Finisce tutto nello zaino (I).', buy: ([n, p, id]) => { const answer = ctx.food?.buy(id, p); ctx.food?.hold(id); return answer || `Ordinato: ${n}`; } });
+  const shop = (title, items) => panel.open({ title, sub: 'Làbas · Vicolo Bolognetti 2', items, verb: 'Ordina', note: 'Finisce tutto nello zaino (I).', buy: ([n, p, id]) => { const paid = ctx.food?.can(p), answer = ctx.food?.buy(id, p); if (paid) ctx.food.hold(id); return answer || `Ordinato: ${n}`; } });
   const atBar = { label: 'Ordina al bar di Làbas', dist: .5, run: () => shop('Bar di Làbas', BARLIST) }, atStall = { label: 'Compra al banco del mercato', dist: .6, run: () => shop('Mercato contadino', STALL) };
   ctx.actions.push(() => {
     if (ctx.driver || ctx.mode !== 'walk') return null;

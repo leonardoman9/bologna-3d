@@ -4,7 +4,7 @@ import { scrollUI } from '../lib/phone-scroll.js';
 import { musicUI } from '../lib/phone-music-ui.js';
 import { fitMap, mountPhoneMap } from '../lib/phone-map.js';
 import { listPhotos, deletePhoto } from '../lib/photo-store.js';
-import { MESSAGES_CSS, renderMessages } from '../lib/phone-messages.js';
+import { MESSAGES_CSS, renderMessages, renderContacts } from '../lib/phone-messages.js';
 export async function add(ctx) {
   const css = document.createElement('style'); css.textContent = `
 #phone { position: fixed; top: 0; right: 0; height: 100%; max-width: 100vw; z-index: 5; display: flex; align-items: center; padding: 12px max(14px, env(safe-area-inset-right)) 12px 0; pointer-events: none; }
@@ -312,7 +312,7 @@ body.phone-open #quickhelp { opacity: 0; pointer-events: none; }
     const oldItems = oldFocus ? phoneItems() : []; const oldIndex = oldItems.indexOf(oldFocus); const oldView = focusedView;
     mapHandle = null;
     if (view !== 'music' && view !== 'radio') music.deactivate();
-    if (view === 'music') { music.render(app); bind(); } else if (view === 'radio') { music.renderRadio(app); bind(); } else if (view === 'home') renderHome(); else if (view === 'parvenza') renderParvenza(); else if (view === 'scroll') feed.render(app, bind, () => { if (open && view === 'scroll') render(); }); else if (view === 'moviti') renderMoviti(); else if (view === 'gallery') renderGallery(); else if (view === 'messaggi' && ctx.messages) renderMessages(app, ctx, msgView, bind, () => render()); else if (view === 'contatti') renderSoon('Contatti'); else if (view === 'telefono') renderSoon('Telefono'); else renderRidebolo();
+    if (view === 'music') { music.render(app); bind(); } else if (view === 'radio') { music.renderRadio(app); bind(); } else if (view === 'home') renderHome(); else if (view === 'parvenza') renderParvenza(); else if (view === 'scroll') feed.render(app, bind, () => { if (open && view === 'scroll') render(); }); else if (view === 'moviti') renderMoviti(); else if (view === 'gallery') renderGallery(); else if (view === 'messaggi' && ctx.messages) renderMessages(app, ctx, msgView, bind, () => render()); else if (view === 'contatti' && ctx.messages) renderContacts(app, ctx, bind, who => { view = 'messaggi'; msgView.who = who; app.scrollTop = 0; render(); app.scrollTop = app.scrollHeight; }); else if (view === 'contatti') renderSoon('Contatti'); else if (view === 'telefono') renderSoon('Telefono'); else renderRidebolo();
     if (open && keyboardPhone) { const items = phoneItems(); const index = oldView === view && oldIndex >= 0 ? Math.min(oldIndex, items.length - 1) : 0; if (items[index]) items[index].focus({ preventScroll: true }); focusedView = view; }
   }
   function openPhone() {

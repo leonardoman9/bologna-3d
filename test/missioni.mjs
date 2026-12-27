@@ -3,11 +3,15 @@
 // SHOTS=/folder also saves screenshots, on a computer's window and a phone's.
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:net';
-import { writeFileSync } from 'node:fs';
+import { writeFileSync, existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { open } from './chrome.mjs';
 import { createSave, toFile, fromFile, KEY, BACKUP } from '../lib/mission-save.js';
 import { createEngine, problems } from '../lib/missions.js';
+import { createWallet, START, KEY as WALLET } from '../lib/wallet.js';
+import { MISSIONS, CONTACTS as STORY_CONTACTS } from '../lib/story/index.js';
+import { parseTexts, loadTexts } from '../lib/story-text.js';
+import * as studenti from '../lib/story/studenti.js';
 import { demo, prova2, promemoria, giro, invito, proposte } from './missione-demo.js';
 
 let failed = 0; const check = (name, ok, note = '') => { if (!ok) failed++; console.log(`${ok ? 'ok  ' : 'NO  '} ${name}${note ? ` (${note})` : ''}`); };
@@ -46,9 +50,9 @@ let failed = 0; const check = (name, ok, note = '') => { if (!ok) failed++; cons
   post.register(byPost('uno')); post.register(byPost('due')); post.update(1);
   const M = post.messages, at = ref => M.thread('prova').findIndex(m => m.ref === ref && !m.me);
   check('missione offerta con un messaggio', M.unread === 2 && !post.current && M.reply('prova', at('uno:start'), 0) && post.current?.id === 'uno');
-  check('con un incarico in corso non se ne accetta un altro, e la risposta resta lì', !M.reply('prova', at('due:start'), 0) && !!M.repliesOf(M.thread('prova')[at('due:start')]));
-  const warn = console.warn; console.warn = () => {}; post.update(.1); console.warn = warn;
-  check('il codice rotto di una missione la fa fallire, non ferma il motore', !post.current);
+  check('con un incarico in corso se ne accetta un altro, che aspetta', M.reply('prova', at('due:start'), 0) && post.current?.id === 'uno' && post.accepted('due'));
+  const warn = console.warn; console.warn = () => {}; post.update(.1); const failedOne = post.current?.id !== 'uno'; post.update(1); post.update(1); console.warn = warn;
+  check('il codice rotto di una missione la fa fallire, non ferma il motore', failedOne && !post.current);
   for (let i = 0; i < 12; i++) post.update(1);
   check('dopo un fallimento viene offerta di nuovo', M.thread('prova').filter(m => m.ref === 'uno:start' && !m.me).length === 2);
   box.clear();
@@ -70,6 +74,69 @@ let failed = 0; const check = (name, ok, note = '') => { if (!ok) failed++; cons
   clock.messages.read('prova'); check('un messaggio senza risposte vale appena letto, gli obiettivi non dovuti si saltano, l’ora si può cambiare', clock.step?.id === 'poi' && hour === 10);
 }
 
+// the money and the story, on their own
+{
+  const box = new Map(), storage = { getItem: k => box.get(k) ?? null, setItem: (k, v) => box.set(k, String(v)), removeItem: k => box.delete(k) };
+  box.set('bologna-smoke', JSON.stringify({ money: 50 }));
+  const w = createWallet(storage); check('portafoglio: 300 € per tutti, anche per chi giocava già', START === 300 && w.money === 300 && JSON.parse(box.get(WALLET)).money === 300);
+  w.money -= 12.5; w.money = Infinity; const again = createWallet(storage); check('e da lì in poi è quello salvato', again.money === 287.5, String(again.money));
+  again.money = -3; check('non va sotto zero', again.money === 0);
+  const file = toFile(createSave(storage).data, 41.5); check('il file esportato porta anche i soldi', fromFile(file).wallet === 41.5 && fromFile(toFile(createSave(storage).data)).wallet === undefined);
+  check('le missioni della storia sono scritte bene', MISSIONS.length > 0 && MISSIONS.every(m => !problems(m).length));
+  check('ogni contatto della storia ha la sua faccia', Object.values(STORY_CONTACTS).every(c => c.face && existsSync(new URL('../' + c.face, import.meta.url))));
+  box.clear();
+  const soft = createEngine({ save: createSave(storage), host: { time: () => 11, money: () => 0 } });
+  soft.register({ id: 'molle', title: 'Molle', steps: [{ id: 'a', type: 'custom', limit: 2, soft: true }] }); soft.start('molle'); for (let i = 0; i < 10; i++) soft.update(.5);
+  check('un tempo «morbido» scaduto non fa fallire: si è solo in ritardo', soft.current?.id === 'molle' && soft.api.vars.late === 1);
+}
+
+// accepting is not starting; one is followed
+{
+  const box = new Map(), storage = { getItem: k => box.get(k) ?? null, setItem: (k, v) => box.set(k, String(v)), removeItem: k => box.delete(k) };
+  let hour = 11; const make = () => { const e = createEngine({ save: createSave(storage), host: { time: () => hour, money: () => 0 } });
+    for (const id of ['a', 'b']) e.register({ id, title: id, when: { hours: [10, 14] }, start: { at: [0, 0] }, steps: [{ id: 's', type: 'pickup', at: [5, 0], limit: 1, items: { kind: 'pizza', n: 1 } }] });
+    return e; };
+  const e = make(); e.accept('a'); e.accept('b'); for (let i = 0; i < 6; i++) e.update(1);
+  check('accettare non avvia: le missioni aspettano, più d’una, e il tempo non corre', !e.current && !e.items && e.accepted('a') && e.accepted('b'));
+  check('si segue la prima accettata, e si può cambiare o non seguire', e.follow === 'a' && (e.setFollow('b'), e.follow === 'b') && (e.setFollow(null), e.follow === null) && (e.setFollow('b'), true));
+  const again = make(); check('accettate e seguita sono salvate', again.accepted('a') && again.accepted('b') && again.follow === 'b');
+  hour = 20; const shut = !again.start('a'); hour = 11;
+  check('si avvia nelle sue ore, una alla volta, e diventa quella seguita', shut && again.start('a') && again.follow === 'a' && !again.start('b') && again.accepted('b'));
+  again.abandon(); check('lasciata, si può riaccettare', !again.accepted('a') && again.follow === null && again.accept('a'));
+  box.set(KEY, JSON.stringify({ v: 1, missions: { a: { state: 'active', step: 's' } }, active: 'a' }));
+  check('un salvataggio di prima segue la missione che era in corso', createSave(storage).data.follow === 'a');
+}
+
+// several stops in any order, with a clock that waits while someone talks
+{
+  const box = new Map(), storage = { getItem: k => box.get(k) ?? null, setItem: (k, v) => box.set(k, String(v)), removeItem: k => box.delete(k) };
+  let held = false; const def = { id: 'tre', title: 'Tre', steps: [{ id: 'giro', type: 'stops', limit: 100, soft: true, enter: [{ give: { kind: 'pizza', n: 3 } }], stops: ['a', 'b', 'c'].map(id => ({ id, at: [0, 0] })) }, { id: 'fine', type: 'goto', at: [0, 0] }] };
+  const make = () => { const e = createEngine({ save: createSave(storage), host: { time: () => 11, money: () => 0, held: () => held } }); e.register(def); return e; };
+  const e = make(); e.start('tre'); for (let i = 0; i < 20; i++) e.update(1); held = true; for (let i = 0; i < 20; i++) e.update(1); held = false;
+  check('il tempo si ferma mentre si parla', Math.abs(e.left - 80) < 1e-6, String(e.left));
+  check('le tappe si fanno in qualsiasi ordine', e.finishStop(e.step, 'c') && !e.finishStop(e.step, 'c') && e.stops.map(s => s.id).join() === 'a,b' && e.items.n === 2);
+  const again = make(); check('ricaricando restano le tappe mancanti, le pizze e il tempo', again.stops.map(s => s.id).join() === 'a,b' && again.items.n === 2 && again.left > 79 && again.left <= 80.001, String(again.left));
+  for (let i = 0; i < 100; i++) again.update(1);
+  check('sforare non fa fallire', again.current?.id === 'tre' && again.api.vars.late === 1);
+  again.finishStop(again.step, 'b'); again.finishStop(again.step, 'a');
+  check('fatta l’ultima si va avanti', again.step?.id === 'fine' && !again.items && !again.stops.length);
+}
+
+// the words are in Markdown files the author writes: nothing there can break the game
+{
+  const t = parseTexts('# Titolo\n> **nota** = no\n- a.b = ciao = sì\n- va\\_bene = ok\\!\n- vuota =\n- riga storta\n');
+  check('i testi: righe «- chiave = testo», il resto sono note', t['a.b'] === 'ciao = sì' && t.va_bene === 'ok!' && Object.keys(t).length === 2, JSON.stringify(t));
+  const warn = console.warn; console.warn = () => {}; const none = await loadTexts(new URL('./non-esiste.md', import.meta.url)); console.warn = warn;
+  const bare = studenti.mission(none);
+  check('senza il file si gioca lo stesso, e si vede cosa manca', !problems(bare).length && bare.title === '[DA SCRIVERE: titolo]' && bare.dialogues.offerta[0].text === '[DA SCRIVERE: offerta.1]');
+  const file = new URL('../lib/story/testi/01-studenti.md', import.meta.url);
+  if (existsSync(file)) {
+    const keys = new Set([...readFileSync(file, 'utf8').matchAll(/^- ([\w.]+)\s*=/gm)].map(m => m[1])), asked = new Set(['lavagna.1', 'lavagna.2']);
+    const spy = key => (asked.add(key), ''); studenti.contacts(spy); studenti.mission(spy);
+    check('nel file c’è una riga per ogni testo che il gioco chiede', [...asked].every(k => keys.has(k)), [...asked].filter(k => !keys.has(k)).join(', '));
+  }
+}
+
 // ---------------------------------------------------------------- in the game
 const root = fileURLToPath(new URL('..', import.meta.url));
 let server = null, url = process.env.URL;
@@ -79,11 +146,14 @@ if (!url) {
   url = `http://127.0.0.1:${port}/`; await new Promise(r => setTimeout(r, 800));
 }
 const g = await open(url, { size: '1280,720' });
+// the city loads more than the 250 files the browser remembers by default: the checks on what was fetched need them all
+await g.send('Page.addScriptToEvaluateOnNewDocument', { source: 'performance.setResourceTimingBufferSize(5000)' });
 const AT = [20, 20];
 const setup = `(async () => { window.b = bologna; window.sleep = ms => new Promise(r => setTimeout(r, ms));
   window.key = async (code, ms = 250) => { const t = document.activeElement || document.body; t.dispatchEvent(new KeyboardEvent('keydown', { code, key: code, bubbles: true, cancelable: true })); (document.activeElement || document.body).dispatchEvent(new KeyboardEvent('keyup', { code, key: code, bubbles: true })); await sleep(ms); };
   window.go = async (x, z, ms = 500) => { b.placePlayer(x, z, 0); await sleep(ms); };
   window.$ = s => document.querySelector(s);
+  window.unread = () => b.messages.thread('prova').filter(m => !m.read).length;      // (not the sample conversations' ones)
   window.seen = () => ({ talk: !$('#mission-talk').hidden, hud: $('#mission-hud').hidden ? '' : $('#mission-hud').textContent, act: $('#act').hidden ? '' : $('#act').textContent, menu: !$('#menu').hidden, journal: !$('#journal').hidden });
   window.D = await import('./test/missione-demo.js'); b.setTime(11); return 1; })()`;
 const load = async () => { await g.until('window.bologna && bologna.farReady && !!bologna.missions', 300000); await g.evaluate(setup); };
@@ -92,6 +162,9 @@ const shot = async name => { if (!process.env.SHOTS) return; const { data } = aw
 const size = async (w, h, mobile) => { await g.send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: !!mobile }); await new Promise(r => setTimeout(r, 900)); };
 
 await load();
+// the engine's own checks run with the demo mission only: the story is put aside until its turn
+const aside = () => g.evaluate(`(bologna.missions.engine.defs.delete('pm-studenti'), 1)`);
+await aside();
 await run('senza missioni non si vede niente', `await go(${AT}, 1500); const s = seen(); return { ok: !s.hud && !s.talk && !b.missions.markers.length && !b.missions.active && !!b.messages, note: s };`);
 await run('J apre le missioni, J ed Esc le chiudono senza aprire il menu', `await key('KeyJ'); const ok = seen().journal && !seen().menu && !!$('#journal-done li') && !!$('#quickhelp [data-help=journal]'); await key('KeyJ'); const shut = !seen().journal; await key('KeyJ'); await key('Escape'); const closed = !seen().journal && !seen().menu; await key('Escape'); const saves = seen().menu && !!$('#menu-mission-reset').getClientRects().length; await key('Escape'); return { ok: ok && shut && closed && saves, note: seen() };`);
 await run('offerta: segnalino e azione', `b.missions.reset(); localStorage.setItem('bologna-muted', '1'); await go(${AT[0]}, ${AT[1] + 1.2});
@@ -102,8 +175,9 @@ await run('mentre si parla il giocatore non si muove', `await key('KeyE', 500); 
   return { ok: seen().talk && Math.hypot(b.player.x - x, b.player.z - z) < .05, note: b.player.z - z };`);
 await shot('dialogo');
 await run('rifiutare non avvia niente', `await key('KeyE'); await key('Digit2', 500); return { ok: !seen().talk && !b.missions.active && !b.missions.choice('prova.accettato'), note: seen() };`);
-await run('accettare avvia la missione', `await key('KeyE', 500); await key('Enter'); await key('Digit1', 900); const s = seen(); return { ok: b.missions.active === 'prova' && b.missions.step === 'ritiro' && b.missions.choice('prova.accettato') === true && /scatole di prova/.test(s.hud) && b.missions.markers[0]?.kind === 'goal', note: s };`);
-await run('ritiro: le scatole in braccio', `await go(${AT[0]}, ${AT[1] - 3}, 900); await key('KeyE', 900); const arms = b.camera.children.some(o => o.visible && o.userData.show); return { ok: b.missions.items?.n === 3 && b.missions.step === 'via' && arms, note: [b.missions.step, b.missions.items, arms] };`);
+await run('accettare non avvia: la missione aspetta, seguita', `await key('KeyE', 500); await key('Enter'); await key('Digit1', 900); const s = seen(); return { ok: !b.missions.active && b.missions.engine.accepted('prova') && b.missions.engine.follow === 'prova' && b.missions.choice('prova.accettato') === true && /scatole di prova/.test(s.hud) && b.missions.markers[0]?.kind === 'goal', note: s };`);
+await run('sul minimappa e mappa c’è il percorso fino a lì', `await sleep(2500); const r = b.nav.goalRoute; return { ok: r?.points?.length > 1 && !b.nav.waypoint, note: r?.points?.length };`);
+await run('si avvia andando sul posto; lì le scatole in braccio', `await go(${AT[0]}, ${AT[1] - 3}, 900); const on = b.missions.active === 'prova' && b.missions.step === 'ritiro'; await key('KeyE', 900); const arms = b.camera.children.some(o => o.visible && o.userData.show); return { ok: on && b.missions.items?.n === 3 && b.missions.step === 'via' && arms, note: [b.missions.step, b.missions.items, arms] };`);
 await shot('scatole-e-obiettivo');
 await run('arrivare in un posto', `await go(${AT[0]}, ${AT[1] - 30}, 900); return { ok: b.missions.step === 'consegna', note: b.missions.step };`);
 await run('consegna con scelta, salto nel dialogo e paga', `await go(${AT[0]}, ${AT[1] - 33}, 900); await key('KeyE', 500); await key('Digit2', 500); const jumped = /dopo la seconda/.test($('#mission-talk').textContent); await key('KeyE', 900);
@@ -111,13 +185,13 @@ await run('consegna con scelta, salto nel dialogo e paga', `await go(${AT[0]}, $
 await run('il messaggio arriva, con avviso', `await sleep(300); return { ok: b.messages.unread === 1 && /Contatto di prova/.test($('#notices')?.textContent || ''), note: [b.messages.unread, $('#notices')?.textContent] };`);
 
 // reload: the city again, the same save
-await g.evaluate(`location.reload()`); await new Promise(r => setTimeout(r, 1500)); await load();
-await run('dopo il ricaricamento si riprende', `await go(${AT[0] + 15}, ${AT[1]}, 800); const before = b.messages.unread; b.missions.register(D.demo([${AT}]), D.CONTACTS); b.missions.addMessage(D.promemoria); await sleep(900);
+await g.evaluate(`location.reload()`); await new Promise(r => setTimeout(r, 1500)); await load(); await aside();
+await run('dopo il ricaricamento si riprende', `await go(${AT[0] + 15}, ${AT[1]}, 800); const before = unread(); b.missions.register(D.demo([${AT}]), D.CONTACTS); b.missions.addMessage(D.promemoria); await sleep(900);
   return { ok: before === 1 && b.missions.active === 'prova' && b.missions.step === 'messaggio' && b.missions.earned === 8, note: [before, b.missions.active, b.missions.step, b.missions.earned] };`);
 await run('telefono: app Messaggi con il numero da leggere', `await key('KeyP', 700); const ok = !!$('[data-app="messaggi"] .p-badge'); return { ok, note: $('#phone-app').textContent.slice(0, 80) };`);
 await shot('telefono-home');
 await run('leggere e rispondere', `$('[data-app="messaggi"]').click(); await sleep(300); const list = /Contatto di prova/.test($('#phone-app').textContent); $('[data-who="prova"]').click(); await sleep(400);
-  return { ok: list && b.messages.unread === 0 && !!$('[data-reply="1"]') && b.missions.step === 'messaggio', note: [list, b.messages.unread, b.missions.step] };`);
+  return { ok: list && unread() === 0 && !!$('[data-reply="1"]') && b.missions.step === 'messaggio', note: [list, unread(), b.missions.step] };`);
 await shot('telefono-conversazione');
 await run('la risposta vale come scelta e chiude l’obiettivo', `$('[data-reply="0"]').click(); await sleep(900); return { ok: b.missions.choice('prova.risposta') === 1 && b.missions.step === 'fine' && /ricevuto/.test($('#phone-app').textContent) && !$('[data-reply]'), note: [b.missions.step, $('#phone-app').textContent] };`);
 await run('fine: arma, trattenuta, messaggi tra una missione e l’altra', `await key('Escape', 400); await go(${AT}, 1500); await sleep(800);
@@ -128,7 +202,7 @@ await run('obiettivo su misura con eventi, scelta che si apre da sola', `b.missi
 await run('Esc non decide; E riapre; scegliere di fallire', `await key('Escape', 500); const shut = !seen().talk && b.missions.step === 'scelta' && /Decidi/.test(seen().act); await key('KeyE', 500); await key('Digit1', 600); return { ok: shut && !b.missions.active && !b.missions.done('prova-tempo'), note: [shut, b.missions.step] };`);
 await run('e riprovare fino in fondo', `b.missions.start('prova-tempo'); await sleep(200); b.bus.emit('prova-evento', {}); b.bus.emit('prova-evento', {}); await sleep(900); await key('Digit2', 600); return { ok: b.missions.done('prova-tempo'), note: b.missions.step };`);
 await run('con un portafoglio vero la paga arriva nello zaino', `b.tobacco.state.money = 20; b.missions.register({ id: 'soldi', title: 'Soldi di prova', steps: [{ id: 'a', type: 'custom', tick: () => 'done', do: [{ pay: 2.5 }] }] }); b.missions.start('soldi'); await sleep(600);
-  const m = b.tobacco.state.money; b.tobacco.state.money = Infinity; return { ok: m === 22.5 && b.missions.done('soldi'), note: m };`);
+  const m = b.tobacco.state.money; b.tobacco.state.money = 300; return { ok: m === 22.5 && b.missions.done('soldi'), note: m };`);
 await run('mappa grande: si apre con un segnalino senza errori', `b.missions.register({ id: 'mappa', title: 'Segnalino di prova', start: { at: [${AT[0] + 40}, ${AT[1]}] }, steps: [{ id: 'a', type: 'goto', at: [0, 0] }] }); await sleep(600); await key('KeyM', 1500); return { ok: b.mode === 'fly' && b.missions.markers.length === 1, note: [b.mode, b.missions.markers] };`);
 await shot('mappa');
 await run('minimappa e scooter: le scatole stanno sul portapacchi', `await key('KeyM', 800); b.missions.register({ id: 'moto', title: 'Scooter di prova', steps: [{ id: 'a', type: 'custom', enter: [{ give: { kind: 'pizza', n: 4 } }], text: 'Obiettivo di prova' }] }); await go(${AT}, 600); b.missions.start('moto'); await sleep(300);
@@ -154,7 +228,7 @@ await run('importare: confermando si torna dove si era', `await give(window.save
 await shot('menu-importa');
 await run('e la missione riprende, con i messaggi', `$('#menu-mission-yes').click(); await key('Escape', 500); return { ok: b.missions.active === 'prova' && b.missions.step === 'ritiro' && b.messages.thread('prova').some(m => /nel file/.test(m.text)) && !seen().menu, note: [b.missions.active, b.missions.step] };`);
 await run('azzerare dal menu, in due passi, senza toccare il resto', `b.driver?.leave(); await sleep(300); await key('Escape', 400); const r = $('#menu-mission-reset'); r.click(); const still = !!localStorage.getItem('bologna-missioni'); r.click(); await sleep(300);
-  const ok = still && !localStorage.getItem('bologna-missioni') && !b.missions.done('prova') && !b.messages.thread('prova').length && !b.missions.earned && localStorage.getItem('bologna-muted') === '1' && !!localStorage.getItem('bologna-smoke'); await key('Escape', 300); return { ok, note: [still, localStorage.getItem('bologna-missioni')] };`);
+  const ok = still && !localStorage.getItem('bologna-missioni') && !b.missions.done('prova') && !b.messages.thread('prova').length && !b.missions.earned && b.tobacco.state.money === 300 && localStorage.getItem('bologna-muted') === '1' && !!localStorage.getItem('bologna-smoke'); await key('Escape', 300); return { ok, note: [still, localStorage.getItem('bologna-missioni')] };`);
 
 // a phone: touch only
 await size(390, 844, true);
@@ -165,10 +239,85 @@ await run('telefono piccolo: offerta, dialogo a tocco, obiettivo', `b.missions.r
   const fit = box.left >= 0 && box.right <= innerWidth && box.bottom <= innerHeight; return { ok: seen().talk && fit, note: [seen(), box.left, box.right, innerWidth] };`);
 await shot('telefonino-dialogo');
 await run('telefono piccolo: si accetta toccando', `$('#mission-talk .mt-choices button').click(); await sleep(300); $('#mission-talk .mt-choices button').click(); await sleep(900); const h = $('#mission-hud').getBoundingClientRect(), hit = s => { const r = $(s)?.getBoundingClientRect(); return !!r && !!r.width && getComputedStyle($(s)).opacity !== '0' && r.left < h.right && r.right > h.left && r.top < h.bottom && r.bottom > h.top; };
-  const over = ['#quickhelp', '#street-now', '#tobacco-hud', '#minimap', '#poi-menu'].filter(hit); return { ok: b.missions.active === 'prova' && !over.length, note: [b.missions.active, over] };`);
+  const over = ['#quickhelp', '#street-now', '#tobacco-hud', '#minimap', '#poi-menu'].filter(hit); return { ok: b.missions.engine.accepted('prova') && !over.length && h.width > 0, note: [b.missions.active, over] };`);
 await shot('telefonino-obiettivo');
 await run('telefono piccolo: messaggi', `b.messages.send({ id: 'x', from: 'prova', text: 'Messaggio di prova piuttosto lungo, per vedere che va a capo come si deve nella conversazione.', replies: [{ text: 'Risposta di prova uno' }, { text: 'Risposta di prova due' }] }); await sleep(600); b.phone.openMessages('prova'); await sleep(600); return { ok: !!$('[data-reply]'), note: '' };`);
 await shot('telefonino-messaggi');
+
+// ---------------------------------------------------------------- mission 1 of the story, from a fresh start
+await size(1280, 720);
+// (the changelog seen is kept: otherwise it opens by itself, with the city paused behind it)
+await g.evaluate(`(window.seenLog = localStorage.getItem('bologna-version'), localStorage.clear(), localStorage.setItem('bologna-version', window.seenLog), localStorage.setItem('bologna-muted', '1'), localStorage.setItem('bologna-smoke', JSON.stringify({ money: 50, papers: 3 })),
+  localStorage.setItem('bologna-missioni', JSON.stringify({ v: 1, threads: { anna: [{ ref: 'demo-anna', text: 'prova' }] } })), location.reload())`); await new Promise(r => setTimeout(r, 1500)); await load();
+const story = `window.P = b.pizzamafia; window.S = await import('./lib/story/studenti.js'); window.T = (await import('./lib/story/index.js')).TEXTS.studenti; window.spot = k => P.spot(k);
+  window.to = async (k, ms = 900) => go(...spot(k), ms); window.has = f => performance.getEntriesByType('resource').some(e => e.name.includes(f));
+  window.say = async (...codes) => { for (const c of codes) await key(c, 450); };
+  window.scooter = () => b.traffic.dropped.filter(v => v.model === 'food-delivery-scooter' && !v.burnt);
+  b.setTime(12); return 1;`;
+const tell = () => g.evaluate(`(async () => { ${story} })()`); await tell();
+await run('i messaggi di prova spariscono da soli, e si parte con 300 €', `return { ok: !b.messages.thread('anna').length && b.tobacco.state.money === 300 && /300,00/.test($('#tobacco-hud').textContent), note: [b.messages.thread('anna').length, b.tobacco.state.money] };`);
+await run('lontano dalla pizzeria i due personaggi non sono scaricati', `await go(-37, -94, 2000); return { ok: !has('Business_Male_04') && !has('Female_Adult_13') && b.missions.markers[0]?.kind === 'offer', note: b.missions.markers };`);
+await run('in pizzeria ci sono Marco e Silvia', `await to('boss', 6000); const chars = b.people.list.filter(p => ['shirt', 'tee'].includes(p.oname) && p.script && !p.flags && Math.hypot(p.x - spot('boss')[0], p.z - spot('boss')[1]) < 6).length;
+  return { ok: has('Business_Male_04.glb') && has('Female_Adult_13.glb') && chars === 2 && !scooter().length && seen().act.includes(T('offerta.tasto')), note: [chars, scooter().length, seen().act] };`);
+await run('rifiutare, poi accettare: non parte, aspetta in diario', `await say('KeyE', 'Space', 'Space', 'Digit2'); const no = !b.missions.engine.accepted('pm-studenti'); await say('KeyE', 'Space', 'Space', 'Digit1'); await say('KeyJ'); const row = $('#journal-waiting [data-mission="pm-studenti"]')?.textContent || ''; await say('KeyJ');
+  return { ok: no && !b.missions.active && b.missions.engine.accepted('pm-studenti') && b.missions.engine.follow === 'pm-studenti' && row.includes(T('titolo')) && row.includes('Non seguire') && !scooter().length, note: [no, row] };`);
+await g.evaluate(`(async () => { b.placePlayer(spot('boss')[0], spot('boss')[1] - 1.2, Math.PI); await sleep(1500); return 1; })()`); await shot('pm-marco');
+await run('andando al banco parte; J la mostra in corso, con lo scooter fuori', `await to('counter', 3000); const on = b.missions.active === 'pm-studenti' && b.missions.step === 'banco'; await say('KeyJ'); const name = $('#menu-mission-name').textContent, goal = $('#journal-goal').textContent; $('#menu-mission-follow').click(); await sleep(400); const off = b.missions.engine.follow === null && !b.missions.markers.some(m => m.kind === 'goal'); $('#menu-mission-follow').click(); await sleep(400); await say('KeyJ');
+  return { ok: on && name === T('titolo') && goal === T('banco.obiettivo') && off && b.missions.engine.follow === 'pm-studenti' && scooter().length === 1, note: [on, name, goal, off, scooter().length] };`);
+await run('lo scooter è accanto al locale, fuori dai muri', `const v = scooter()[0]; const free = [-1, 0, 1].every(k => b.geo.free(v.x - Math.sin(v.yaw) * k * v.hl, v.z - Math.cos(v.yaw) * k * v.hl, v.hw)); return { ok: free && Math.hypot(v.x - P.door[0], v.z - P.door[1]) < 8, note: [free, v.x, v.z, P.door] };`);
+await run('Silvia al banco: tre pizze in braccio', `await say('KeyE', 'Space', 'Space', 'Digit1', 'Space'); return { ok: b.missions.step === 'mezzo' && b.missions.items?.n === 3 && b.missions.choice('pm.silvia') === true, note: [b.missions.step, b.missions.items, seen()] };`);
+await g.evaluate(`(async () => { const [x, z] = spot('counter'), [a, c] = spot('silvia'); b.placePlayer(x, z - .3, Math.atan2(x - a, z - c)); await sleep(1500); return 1; })()`); await shot('pm-silvia-pizze');
+await run('salendo sullo scooter con le pizze si accendono le tre consegne e il tempo, senza percorso', `await to('scooter', 3000); const v = scooter()[0]; await go(v.x, v.z - 1, 900); await key('KeyE', 3000); const on = b.traffic.driving?.v === v;
+  const m = b.missions.markers.filter(m => m.kind === 'goal'); return { ok: on && b.missions.step === 'giro' && m.length === 3 && !b.nav.goalRoute && b.missions.engine.left > 285 && /3 da consegnare · [45]:\\d\\d/.test(seen().hud), note: [on, b.missions.step, m.length, !!b.nav.goalRoute, seen().hud] };`);
+await shot('pm-giro');
+await run('nei punti di interesse c’è «Missioni», con le tre consegne', `await say('KeyM'); await sleep(1500); $('#poi-toggle').click(); const row = $('[aria-label="Elenco Missioni"]'); row.click(); await sleep(400); const list = row.closest('.poi-row').nextElementSibling.textContent;
+  return { ok: !row.closest('.poi-row').hidden && ['porta1', 'porta2', 'porta3'].every(k => list.includes(T(k + '.obiettivo'))), note: list };`);
+await shot('pm-mappa-missioni');
+await g.evaluate(`(async () => { $('#poi-toggle').click(); await key('KeyM', 1200); b.driver?.leave(); await sleep(1500); return 1; })()`);
+const atDoor = k => g.evaluate(`(async () => { b.setTime(13); const D = S.DOORS.${k}; const [x, z] = D.at, [a, c] = D.person; b.placePlayer(x + (x - a) * .8, z + (z - c) * .8, Math.atan2(x - a, z - c)); await sleep(5000); b.placePlayer(x, z, Math.atan2(x - a, z - c)); await sleep(1500); return 1; })()`);
+const customer = k => `const [a, c] = S.DOORS.${k}.person, there = b.people.list.some(p => p.on && Math.hypot(p.x - a, p.z - c) < .5)`;
+await atDoor('maggiore'); await shot('pm-porta-maggiore');
+await run('in Strada Maggiore il cliente è al portone; mentre si parla il tempo è fermo', `${customer('maggiore')}; const act = seen().act.includes(T('porta.tasto')); await say('KeyE'); const was = b.missions.engine.left; await sleep(2500); const still = b.missions.engine.left === was; for (let i = 0; i < 4 && seen().talk; i++) await say('Space', 'Digit1');
+  return { ok: there && act && still && b.missions.step === 'giro' && b.missions.items?.n === 2 && b.missions.engine.stops.length === 2, note: [there, act, still, b.missions.items, b.missions.engine.stops.length] };`);
+await shot('pm-consegnata');
+
+// half way: the page is loaded again
+const before = await g.evaluate(`bologna.missions.engine.left`);
+await g.evaluate(`location.reload()`); await new Promise(r => setTimeout(r, 1500)); await load(); await tell();
+await run('ricaricando a metà: due consegne, due pizze, stesso tempo, soldi e scelte', `await sleep(300); const left = b.missions.engine.left; return { ok: b.missions.active === 'pm-studenti' && b.missions.step === 'giro' && b.missions.engine.stops.length === 2 && b.missions.items?.n === 2 && b.tobacco.state.money === 300 && b.missions.choice('pm.silvia') === true && left < ${before} + 6 && left > ${before} - 40, note: [left, ${before}, b.missions.items] };`);
+await run('un urto con lo scooter viene ricordato, e sforare non fa fallire', `await to('scooter', 3000); const made = b.spawner.spawn((await import('./lib/vehicles.js')).TYPES.findIndex(t => t.n === 'scooter')); await sleep(900); const v = b.traffic.dropped.at(-1); await go(v.x + 1, v.z, 900); await key('KeyE', 3000); const on = b.traffic.driving?.v === v; b.bus.emit('crash', { speed: 8, vehicle: v }); await sleep(200);
+  b.missions.engine.update(400); await sleep(600); const hud = seen().hud; b.driver?.leave(); await sleep(1500); return { ok: on && b.missions.active === 'pm-studenti' && /in ritardo/.test(hud), note: [on, hud] };`);
+await atDoor('torleone'); await shot('pm-porta-torleone');
+await run('via Torleone, con la protesta per i cartoni', `${customer('torleone')}; await say('KeyE'); const t = $('#mission-talk').textContent; for (let i = 0; i < 5 && seen().talk; i++) await say('Space', 'Digit1'); return { ok: there && t.includes(T('porta3.ammaccati')) && b.missions.engine.stops.length === 1, note: [there, t, b.missions.engine.stops.length] };`);
+await atDoor('zamboni'); await shot('pm-porta-zamboni');
+await run('via Zamboni per ultima: poi si torna da Marco', `${customer('zamboni')}; await say('KeyE'); for (let i = 0; i < 5 && seen().talk; i++) await say('Space', 'Digit1'); await sleep(600); return { ok: there && b.missions.step === 'cassa' && !b.missions.items && b.missions.markers.filter(m => m.kind === 'goal').length === 1, note: [there, b.missions.step, b.missions.items] };`);
+await run('da Marco: la paga di 30 € arriva nel portafoglio', `b.setTime(14); await to('boss', 6000); await say('KeyE'); for (let i = 0; i < 5 && seen().talk; i++) await say('Space', 'Digit1');
+  return { ok: b.missions.done('pm-studenti') && !b.missions.active && b.tobacco.state.money === 330 && b.missions.earned === 30 && /330,00/.test($('#tobacco-hud').textContent), note: [b.missions.step, b.tobacco.state.money, b.missions.earned] };`);
+await shot('pm-pagato');
+await run('arriva il messaggio di Marco, con la sua faccia', `await sleep(300); b.phone.openMessages(); await sleep(500); const img = $('#phone-app [data-who="marco"] .p-who img'); await img?.decode(); return { ok: !!img && img.naturalWidth > 0, note: $('#phone-app').textContent.slice(0, 120) };`);
+await shot('pm-messaggi');
+await run('la risposta è salvata', `$('[data-who="marco"]').click(); await sleep(400); $('[data-reply="0"]').click(); await sleep(400); return { ok: b.missions.choice('pm.risposta1') === 'grazie' && /pm\.risposta1/.test(localStorage.getItem('bologna-missioni')), note: b.missions.choice('pm.risposta1') };`);
+await shot('pm-conversazione');
+await run('rubrica: Marco e Silvia con le loro facce', `b.phone.close(); await sleep(300); await key('KeyP', 500); $('[data-app="contatti"]').click(); await sleep(500); const imgs = [...document.querySelectorAll('#phone-app [data-contact] img')]; await Promise.all(imgs.map(i => i.decode()));
+  return { ok: imgs.length === 2 && imgs.every(i => i.naturalWidth > 0), note: $('#phone-app').textContent };`);
+await shot('pm-contatti');
+await size(390, 844, true); await shot('pm-telefonino-contatti');
+await run('telefono piccolo: la rubrica ci sta, e da lì si scrive', `const r = $('[data-contact="silvia"]').getBoundingClientRect(); $('[data-contact="silvia"]').click(); await sleep(500); window.th = $('#phone-app').textContent; return { ok: r.width > 200 && r.right <= innerWidth && /Silvia/.test(window.th) && !!$('#phone-app .p-head .p-who img'), note: [r.width, window.th] };`);
+await run('telefono piccolo: messaggi', `b.phone.openMessages(); await sleep(500); return { ok: !!$('[data-who="marco"] img'), note: '' };`);
+await shot('pm-telefonino-messaggi');
+await g.evaluate(`(bologna.phone.close(), 1)`); await size(1280, 720);
+await run('J: la missione risulta completata', `await key('KeyJ', 500); const t = $('#journal-done').textContent; await key('KeyJ'); return { ok: t.includes(T('titolo')), note: t };`);
+await run('esporta, azzera, importa: missione e soldi tornano', `const make = URL.createObjectURL, click = HTMLAnchorElement.prototype.click; let blob = null; URL.createObjectURL = o => { blob = o; return make(o); }; HTMLAnchorElement.prototype.click = function () { if (!this.download) click.call(this); };
+  await key('Escape', 400); $('#menu-mission-export').click(); URL.createObjectURL = make; HTMLAnchorElement.prototype.click = click; const text = await blob.text();
+  b.missions.reset(); const fresh = b.tobacco.state.money === 300 && !b.missions.done('pm-studenti');
+  const t = new DataTransfer(); t.items.add(new File([text], 'x.json', { type: 'application/json' })); const f = $('#menu-mission-file'); f.files = t.files; f.dispatchEvent(new Event('change')); await sleep(400); $('#menu-mission-yes').click(); await sleep(300); await key('Escape', 400);
+  return { ok: JSON.parse(text).wallet === 330 && fresh && b.missions.done('pm-studenti') && b.tobacco.state.money === 330, note: [JSON.parse(text).wallet, fresh, b.tobacco.state.money] };`);
+await run('senza abbastanza soldi si rifiuta, anche se si ha già la stessa cosa nello zaino', `const had = b.tobacco.state.money; b.food.add('pizza'); b.tobacco.state.money = 1; b.setTime(14); await to('counter', 1200); b.actions.map(f => f()).find(a => a && /^Ordina/.test(a.label))?.run(); await sleep(500); const btn = [...document.querySelectorAll('button')].find(x => x.textContent === 'Ordina' && x.getClientRects().length); btn?.click(); await sleep(300);
+  const t = document.body.textContent; await say('Escape'); const ok = !!btn && /Non hai abbastanza soldi/.test(t) && !/Trancio di margherita: ecco a te/.test(t) && b.tobacco.state.money === 1; b.tobacco.state.money = had; return { ok, note: [!!btn, b.tobacco.state.money] };`);
+await run('lasciata a metà si può rifare, senza paga, con lo scooter di nuovo al suo posto', `b.missions.reset(); b.setTime(12); await to('boss', 4000); await say('KeyE', 'Space', 'Space', 'Digit1'); await to('counter', 3000); const v = scooter()[0]; const at = spot('scooter');
+  b.missions.engine.abandon(); await sleep(600); const offered = !b.missions.active && b.missions.markers[0]?.kind === 'offer' && b.tobacco.state.money === 300;
+  v.x += 60; b.traffic.sync(v); await to('boss', 1500); await say('KeyE', 'Space', 'Space', 'Digit1'); await to('counter', 3000);
+  const near = scooter().filter(s => Math.hypot(s.x - at[0], s.z - at[1]) < 3).length; return { ok: offered && b.missions.active === 'pm-studenti' && near === 1, note: [offered, b.missions.active, near, scooter().map(s => [s.x, s.z])] };`);
 
 const errors = g.errors.filter(e => !/tobacconists placed/.test(e));
 check('nessun errore in console', !errors.length, errors.slice(0, 5).join(' | '));
