@@ -59,21 +59,37 @@ In cima: stato (**idea**, **in scrittura**, **approvata**, **nel gioco**), quale
 
 Scene numerate: luogo, ora, chi c'è, cosa fa il giocatore, battute (`NOME: battuta`), scelte con dove portano, messaggi sul telefono. Battute brevi, si leggono a schermo mentre si gioca.
 
-## 4. Controlli prima di consegnare
+## 4. Metodo
 
-- Il giocatore **fa** qualcosa: non è solo andare da un punto a un altro ad ascoltare.
-- Dentro la questline le missioni non si somigliano, e la tensione sale (costo, rischio, cose che non si possono più disfare), non solo il rumore.
-- Ogni cosa seminata viene raccolta; nessun personaggio sa ciò che non può sapere.
+**Una missione** si costruisce in quest’ordine; se un anello manca, è la domanda da fare:
+perché al giocatore importa **adesso** → cosa **fa** (verbi: consegnare, pedinare, convincere, scappare, scegliere…) → obiettivo → ostacolo → complicazione (cambia l’obiettivo, ciò che si sa, la posta, i modi di riuscire o un rapporto) → decisione → esito → **cosa resta diverso** dopo.
+
+**La tensione** di una questline sale a gradini (da 3 a 7). Per ogni gradino: cosa preme di nuovo, cosa diventa più caro, quale scelta si perde, se si può tornare indietro. Cambia il **tipo** di pressione (soldi, tempo, faccia in pubblico, rapporti, compromesso morale, pericolo, responsabilità per altri), non solo la quantità.
+
+**Le scelte** si scrivono come un dilemma, non come battute: ogni opzione esprime un’intenzione diversa, costa qualcosa di diverso e nessuna è migliore in tutto. Il gioco fa vedere subito che ha capito e, se conta, se lo ricorda dopo. Niente punizioni che non si potevano immaginare.
+
+**I rapporti** si descrivono nelle due direzioni: cosa A vuole da B, cosa gli rimprovera, cosa teme, cosa ha frainteso, che leva ha su di lui. Il cambio di rapporto si vede da un fatto, non da un punteggio.
+
+**Le scene** hanno un compito dichiarato (far avanzare, rivelare un personaggio, seminare, raccogliere, scegliere, dare respiro) e lasciano qualcosa di diverso da com’era. Ognuno vuole qualcosa adesso, teme qualcosa e nasconde qualcosa; per le battute che contano: cosa dice, cosa vuole ottenere, cosa si capisce sotto, che effetto fa.
+
+## 5. Controlli prima di consegnare
+
+- **Varietà:** le missioni non ripetono gli stessi verbi, la stessa sequenza, gli stessi luoghi, lo stesso tipo di complicazione o di premio; ciò che si fa corrisponde al tema (una storia politica non fatta solo di consegne).
+- **Semine:** ciò che è messo in evidenza torna; ciò che risolve era stato preparato; dopo un colpo grosso il mondo se ne ricorda.
+- **Chi sa cosa:** nessuno usa ciò che non può sapere, anche sui rami facoltativi.
+- **Voci:** lunghezza delle frasi, lessico, intercalari e modo di scherzare diversi; si riconosce chi parla senza il nome, e cambia con chi ha davanti.
+- **Scene:** togliendola si perde qualcosa? Se no, si toglie.
 - La satira si capisce da ciò che succede: nessuno spiega la morale.
-- Ogni voce dei personaggi si riconosce senza leggere il nome.
 
-## 5. Regole fisse
+Per un controllo più approfondito, se sul computer esiste `~/.claude/riferimenti/narrative-design-skills/skills/` (materiale di terzi senza licenza: si legge, **non** si copia nel repository), leggi il `SKILL.md` che serve (`design-…` per costruire, `audit-…` per controllare).
+
+## 6. Regole fisse
 
 - Scelte dell'autore già prese: protagonista di 19 anni, fuori sede dal Sud, senza genere («car3»), parte indifferente alla politica e la scopre dal basso; un solo finale, almeno all'inizio; tono alla GTA, divertente con un sottotono serio e di satira; finali amari.
 - Persone, partiti, collettivi, aziende e locali **inventati** o con il nome storpiato; nessuna persona reale, nessun fatto di cronaca con vittime vere. Vie, piazze e palazzi restano veri.
 - I personaggi di età 0 non compaiono in scene di violenza, armi, droga o sesso.
 - Armi, droga e criminalità si raccontano come in un videogioco di satira, senza istruzioni che funzionino nella realtà.
 
-## 6. Alla fine
+## 7. Alla fine
 
 Aggiorna `quest/indice.md` e la voce in `TODO.md`, poi rispondi in poche righe: cosa hai scritto e dove, cosa è proposta da approvare, le domande rimaste. Ricorda, la prima volta, che il repository è pubblico: chi lo apre può leggere la storia in anticipo.
