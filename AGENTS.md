@@ -40,6 +40,8 @@ All'inizio di **ogni** sessione, prima di modificare qualsiasi cosa, leggi in qu
 
 **Le novità si scrivono dalla più grossa alla più piccola (obbligatorio).** In `features` viene prima ciò che per chi gioca pesa di più (un luogo o un sistema nuovo), poi il resto a scendere, fino ai dettagli. `--next` aggiunge in fondo: dopo averlo usato si sposta la riga al suo posto in `CHANGELOG-next.json`, e prima di `--release` si ricontrolla l’ordine di tutta la lista.
 
+**Niente spoiler delle missioni nel changelog che si vede nel gioco (obbligatorio).** Il changelog del gioco compare da solo all’apertura dopo un aggiornamento, quindi non deve rivelare niente delle missioni: per una missione nuova o corretta si scrive al massimo «Aggiunta missione <titolo>» oppure «Corretta missione <titolo>», senza trama, obiettivi, personaggi, luoghi, dialoghi, scelte o finali. I dettagli precisi vanno solo nel changelog del sito, dove chi vuole può leggerli.
+
 **1. Ogni lavoro → PR verso `develop`.** Si parte da `develop` in un branch proprio e si aggiungono le righe del changelog (in italiano, per chi gioca):
 
 ```sh
@@ -67,6 +69,7 @@ Quando la versione arriva in `main`, la GitHub Action `release` crea da sola il 
 - **PATCH** (`0.1.1` → `0.1.2`): correzioni e piccole aggiunte. È il default di `--release`.
 - **MINOR** (`0.1.2` → `0.2.0`): un blocco grosso di novità (`--release --minor`).
 - **MAJOR** (`0.x` → `1.0.0`): il lancio vero o una svolta incompatibile (`--release --major`); lo decide solo il proprietario.
+- **Quarto numero** (`0.4.0` → `0.4.0.1`): solo per una pubblicazione intermedia chiesta dal proprietario (`--release --version 0.4.0.1`); la release successiva torna a tre numeri (`0.4.1`).
 
 Il menu del gioco mostra `CHANGELOG.json`.
 
@@ -82,6 +85,7 @@ Il menu del gioco mostra `CHANGELOG.json`.
 ## 4. Regole del progetto
 
 - **Skill del progetto:** stanno tutte in `.claude/skills/` (`decora-via`, `ricreare-interni`, `auto-veicoli`, `graffiti`, `crea-arma`, `questline`): valgono per ogni agente, si leggono prima del lavoro che coprono.
+- **Dialoghi delle missioni:** si scrivono nel Markdown della missione (`lib/story/testi/`, blocchi `## Dialogo: <id>`) con la sintassi definita in **`DIALOGHI.md`** nella radice: battute `personaggio: testo` in ordine di file, scelte Markdown con i rami indentati (i rami si ricongiungono togliendo il rientro), `[fine]`/`[stop]`, `[se ...]`/`[set ...]`, `tu: testo` per il giocatore. L’inquadratura cambia da sola quando cambia il personaggio. Le battute le scrive sempre l’autore (skill `questline`); sul server locale il file viene riletto in tempo reale, senza ricaricare la pagina.
 - **Ricreare una via:** si segue la skill `.claude/skills/decora-via/SKILL.md`: prima il piano in `piani/`, approvato dall'utente, poi il codice.
 - **Tutto come la strada (principio dell'utente):** in ogni interno, esistente o futuro, si corre e si salta come fuori, e props e arredi sono fisici: se ci vai addosso veloce si muovono. Niente finti oggetti statici intoccabili né muri invisibili. Si usa `lib/indoor.js` (vedi `CONTRACT.md`, “Everything is like the street”).
 - **Tutto si rompe, ovunque, con la stessa fisica (principio dell'utente):** ogni oggetto di ogni luogo del mondo, esistente o futuro, fuori, dentro e sottoterra, è il più possibile distruttibile, senza bug (niente pezzi sospesi, muri invisibili o cadute nel vuoto). Si usano i sistemi comuni, mai una fisica scritta per un luogo solo: `registerProp` e `carveProps` (`lib/indoor.js`), arredi di strada (`layers/streetlife.js`), vetri (`lib/panes.js`), sfondamenti (`lib/breach.js`). Resta intatto solo ciò che regge altro: non esistono zone protette, anche i memoriali si rompono come il resto.

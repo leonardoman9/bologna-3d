@@ -10,7 +10,8 @@ import { createSave, toFile, fromFile, KEY, BACKUP } from '../lib/mission-save.j
 import { createEngine, problems } from '../lib/missions.js';
 import { createWallet, START, KEY as WALLET } from '../lib/wallet.js';
 import { MISSIONS, CONTACTS as STORY_CONTACTS } from '../lib/story/index.js';
-import { parseTexts, loadTexts } from '../lib/story-text.js';
+import { parseTexts, loadTexts, dialogue } from '../lib/story-text.js';
+import { runDialog } from '../lib/mission-dialog.js';
 import * as studenti from '../lib/story/studenti.js';
 import { createNotes } from '../lib/notes.js';
 import { NOTES } from '../lib/story/index.js';
@@ -57,6 +58,11 @@ let failed = 0; const check = (name, ok, note = '') => { if (!ok) failed++; cons
   const s = createSave(storage).data;
   check('salvataggio con campi sbagliati: si tengono solo quelli buoni', s.money === 0 && !Object.keys(s.missions).length && s.active === null && s.weapons.join() === 'x' && s.threads.q.length === 1);
   check('missioni scritte male: rifiutate con il motivo', problems({ id: 'z', title: 'z', steps: [{ id: 'a', type: 'goto' }, { id: 'a', type: 'volo' }] }).length === 3 && !problems(demo([0, 0])).length && !problems(prova2()).length);
+  { const e = createEngine({ save: createSave(storage), host: { time: () => 11, money: () => 0 } });
+    const a = { id: 'r', title: 'Prima', steps: [{ id: 's', type: 'goto', at: [0, 0], text: 'vecchio' }] };
+    e.register(a); e.start('r'); const same = e.defs.get('r');
+    e.replace({ id: 'r', title: 'Dopo', steps: [{ id: 's', type: 'goto', at: [0, 0], text: 'nuovo' }] });
+    check('testi: rileggendo i testi la missione in corso prende le parole nuove senza perdere l’obiettivo', e.defs.get('r') === same && same.title === 'Dopo' && e.step.id === 's' && e.step.text === 'nuovo'); }
   box.clear();
   const engine = createEngine({ save: createSave(storage), host: { time: () => 11, money: () => 0 } });
   engine.register(demo([0, 0])); engine.start('prova');
@@ -147,13 +153,45 @@ let failed = 0; const check = (name, ok, note = '') => { if (!ok) failed++; cons
 {
   const t = parseTexts('# Titolo\n> **nota** = no\n- a.b = ciao = sì\n- va\\_bene = ok\\!\n- vuota =\n- riga storta\n');
   check('i testi: righe «- chiave = testo», il resto sono note', t['a.b'] === 'ciao = sì' && t.va_bene === 'ok!' && Object.keys(t).length === 2, JSON.stringify(t));
+  { const raw = parseTexts('- offerta.1 = a\n- offerta.1b = b\n- offerta.2 = c\n- offerta.si = sì\n'), tt = k => raw[k] ?? `[DA SCRIVERE: ${k}]`; tt.keys = raw.keys; tt.has = k => Object.hasOwn(raw, k);
+    const d = dialogue(tt, 'offerta', 'marco', [{ key: 'offerta.1' }, { key: 'offerta.2', choices: [{ text: tt('offerta.si'), end: true }] }]);
+    check('testi: una riga nuova con lettera entra da sola fra le due vicine', d.length === 3 && d.map(n => n.text).join() === 'a,b,c' && d.every(n => n.who === 'marco') && d[2].choices?.length === 1, d.map(n => n.text).join()); }
+  { const raw = parseTexts('- x.1 = a\n- x.1b = b\n- x.1c = c\n- x.si = sì\n'), tt = k => raw[k] ?? `[DA SCRIVERE: ${k}]`; tt.keys = raw.keys;
+    const d = dialogue(tt, 'x', 'marco', [{ key: 'x.1', choices: [{ text: tt('x.si'), end: true }] }]);
+    check('testi: le scelte restano in coda alle righe dello stesso numero', d.length === 3 && d.map(n => n.text).join() === 'a,b,c' && !d[0].choices && !d[1].choices && d[2].choices?.length === 1); }
+  { const raw = parseTexts('- y.1 = a\n- y.1b =\n- y.2 = c\n'), tt = k => raw[k] ?? `[DA SCRIVERE: ${k}]`; tt.keys = raw.keys;
+    const d = dialogue(tt, 'y', 'marco', [{ key: 'y.1' }, { key: 'y.2' }]);
+    check('testi: una riga nuova vuota compare come DA SCRIVERE', d.map(n => n.text).join('|') === 'a|[DA SCRIVERE: y.1b]|c'); }
+  { const raw = parseTexts(`# prova\n## Dialogo: prova\n> nota\nmarco: Uno.\nsilvia: Due.\n- Sì\n  silvia: Tre.\n- No [stop]\nmarco: Quattro.\n`);
+    const tt = k => raw[k] ?? `[DA SCRIVERE: ${k}]`; tt.keys = raw.keys; tt.dialogues = raw.dialogues;
+    const nodes = dialogue(tt, 'prova', '', [], {}), play = picks => { const r = runDialog(nodes, () => true), got = []; let i = 0; while (r.node) { got.push(`${r.node.who}:${r.node.text}${r.choices.length ? '?' : ''}`); if (r.choices.length) r.choose(picks[i++]); else r.advance(); } return { got: got.join(), result: r.result }; };
+    const yes = play([0]), no = play([1]);
+    check('dialoghi: copione con personaggi, scelta, ramo e ritorno insieme', yes.got === 'marco:Uno.,silvia:Due.?,silvia:Tre.,marco:Quattro.' && yes.result === 'done' && no.got === 'marco:Uno.,silvia:Due.?' && no.result === 'stop', yes.got + ' / ' + no.result); }
+  { const raw = parseTexts(`## Dialogo: scelte\nmarco: Domanda.\n- A [set scelto]\n  marco: A1.\n  - X\n    marco: AX.\n  - Y\n    marco: AY.\n  marco: A2.\n- B\n  tu: Scelgo B.\nmarco: Fine.\n[se scelto] marco: Ricordo A.\n`);
+    const tt = k => raw[k] ?? `[DA SCRIVERE: ${k}]`; tt.keys = raw.keys; tt.dialogues = raw.dialogues;
+    const nodes = dialogue(tt, 'scelte', '', [], {}), test = (c, more) => c.choice ? !!(more && more[c.choice]) : c.all ? c.all.every(x => test(x, more)) : c.not ? !test(c.not, more) : true;
+    const play = picks => { const r = runDialog(nodes, test), got = []; let i = 0; while (r.node) { got.push(`${r.node.who}:${r.node.text}`); if (r.choices.length) r.choose(picks[i++]); else r.advance(); } return { got: got.join(' | '), result: r.result, set: r.pending.set }; };
+    const a = play([0, 0]), b = play([1]);
+    check('dialoghi: scelte annidate, tu, set e se', a.got === 'marco:Domanda.? | marco:A1.? | marco:AX. | marco:A2. | marco:Fine. | marco:Ricordo A.' && b.got === 'marco:Domanda.? | tu:Scelgo B. | marco:Fine.' && a.set.scelto === true && b.result === 'done', a.got + ' / ' + b.got); }
+  { const raw = parseTexts(`## Dialogo: fine\nmarco:\n- Sì\n  marco: Fatto.\n  [fine]\n- No [stop]\nmarco: Mai visto.\n`);
+    const tt = k => raw[k] ?? `[DA SCRIVERE: ${k}]`; tt.keys = raw.keys; tt.dialogues = raw.dialogues;
+    const nodes = dialogue(tt, 'fine', '', [], {}), play = pick => { const r = runDialog(nodes, () => true), got = []; while (r.node) { got.push(`${r.node.who}:${r.node.text}`); if (r.choices.length) r.choose(pick); else r.advance(); } return { got: got.join(' | '), result: r.result }; };
+    const yes = play(0), no = play(1);
+    check('dialoghi: riga vuota, [fine] e [stop] saltano il seguito comune', /^marco:\[DA SCRIVERE: fine\.riga2\] \| marco:Fatto\.$/.test(yes.got) && yes.result === 'done' && /riga2/.test(no.got) && no.result === 'stop' && !/Mai visto/.test(yes.got + no.got), yes.got + ' / ' + no.result); }
+  { const mk = md => { const raw = parseTexts(md), tt = k => raw[k] ?? `[DA SCRIVERE: ${k}]`; tt.keys = raw.keys; tt.dialogues = raw.dialogues; return dialogue(tt, 'd', '', [], {}); };
+    const r = runDialog(mk('## Dialogo: d\nmarco: Uno.\nmarco: Due.\n'), () => true); r.advance();
+    const same = r.replace(mk('## Dialogo: d\nmarco: Uno.\nmarco: Due.\nmarco: Tre.\n')), stayed = !same && r.node.text === 'Due.'; r.advance();
+    const next = r.node?.text === 'Tre.'; const r2 = runDialog(mk('## Dialogo: d\nmarco: Uno.\nmarco: Due.\n'), () => true); r2.advance();
+    const changed = r2.replace(mk('## Dialogo: d\nmarco: Uno.\nmarco: Due cambiato.\n'));
+    check('dialoghi: un dialogo aperto prende le battute nuove senza ricominciare', stayed && next && changed && r2.node.text === 'Due cambiato.', [stayed, next, changed, r2.node.text].join('/')); }
   const warn = console.warn; console.warn = () => {}; const none = await loadTexts(new URL('./non-esiste.md', import.meta.url)); console.warn = warn;
   const bare = studenti.mission(none);
   check('senza il file si gioca lo stesso, e si vede cosa manca', !problems(bare).length && bare.title === '[DA SCRIVERE: titolo]' && bare.dialogues.offerta[0].text === '[DA SCRIVERE: offerta.1]');
   const file = new URL('../lib/story/testi/01-studenti.md', import.meta.url);
   if (existsSync(file)) {
-    const keys = new Set([...readFileSync(file, 'utf8').matchAll(/^- ([\w.]+)\s*=/gm)].map(m => m[1])), asked = new Set(['lavagna.1', 'lavagna.2']);
-    const spy = key => (asked.add(key), ''); studenti.contacts(spy); studenti.mission(spy);
+    const real = await loadTexts(file), keys = new Set([...readFileSync(file, 'utf8').matchAll(/^- ([\w.]+)\s*=/gm)].map(m => m[1])), asked = new Set(['lavagna.1', 'lavagna.2']);
+    const spy = key => (asked.add(key), real(key)); Object.assign(spy, { has: real.has, keys: real.keys, dialogues: real.dialogues });
+    studenti.contacts(spy); studenti.mission(spy);
     check('nel file c’è una riga per ogni testo che il gioco chiede', [...asked].every(k => keys.has(k)), [...asked].filter(k => !keys.has(k)).join(', '));
   }
 }

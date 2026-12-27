@@ -21,6 +21,14 @@ const DOOR = { x: 1.3, w: 1.6, h: 2.6 }, WIN = [-2.6, -.15, .8, 2.55];
 const SPOT = { marco: [1.45, -4.35], boss: [1.45, -3.55], silvia: [-.95, -4.45], counter: [-.95, -2.85], scooter: [-5.2, 1.15] };
 
 const MENU = [['Trancio di margherita', 3.5, 'pizza'], ['Pizza intera', 8, 'pizzaintera'], ['Bibita', 2, 'bibita'], ['Birra media', 4, 'birramedia'], ['Acqua', 1, 'acqua']];
+// The blackboard in the shop is painted from the text file; drawn again when the text is re-read live.
+function drawBoard(g, w, h) {
+  g.strokeStyle = WOOD; g.lineWidth = 18; g.strokeRect(9, 9, w - 18, h - 18);
+  const text = (s, tx, ty, px, color, font, weight = 400) => { g.font = `${weight} ${px}px ${font}`; g.fillStyle = color; g.fillText(s, tx, ty, w - 12); };
+  text(MODE.missions ? TEXTS.studenti('lavagna.1') : '', w / 2, 112, 58, '#eef0e6', '"Marker Felt","Comic Sans MS",cursive');
+  text(MODE.missions ? TEXTS.studenti('lavagna.2') : '', w / 2, 196, 58, '#eef0e6', '"Marker Felt","Comic Sans MS",cursive');
+  g.strokeStyle = '#eef0e6'; g.lineWidth = 3; g.beginPath(); g.moveTo(90, 236); g.quadraticCurveTo(w / 2, 252, w - 90, 232); g.stroke();
+}
 
 export async function add(ctx) {
   const F = frameAt([779.1, -28.3], .054, -.998);
@@ -38,7 +46,7 @@ export async function add(ctx) {
     menu: [520, 640, '#f2ead6', (g, w, h, text) => { g.strokeStyle = TEAL; g.lineWidth = 12; g.strokeRect(10, 10, w - 20, h - 20); text('LE PIZZE', w / 2, 62, 46, RED); MENU.forEach(([n, p], i) => { g.fillStyle = BLACK; g.font = '600 30px Georgia'; g.textAlign = 'left'; g.fillText(n, 36, 150 + i * 68, w - 170); g.textAlign = 'right'; g.fillText(p.toFixed(2).replace('.', ','), w - 36, 150 + i * 68); }); text('cotte nel forno a legna', w / 2, 510, 28, TEAL); pie(g, w / 2, 580, 36, false); }],
     case: [260, 360, '#f4f1ea', (g, w, h, text) => { text('MENU', w / 2, 28, 26, BLACK); for (let i = 0; i < 4; i++) { pie(g, 62, 90 + i * 70, 28, false); g.fillStyle = '#8a857a'; for (let k = 0; k < 3; k++) g.fillRect(108, 72 + i * 70 + k * 16, 128 - k * 26, 6); } }],
     poster1: [240, 320, '#1f4a3c', (g, w, h, text) => { pie(g, w / 2, 170, 70); text('UN’OFFERTA', w / 2, 40, 30, '#f4e8d0'); text('che non si rifiuta', w / 2, 284, 24, '#f4e8d0', 'Georgia,serif', 400); }],
-    board: [420, 300, '#22302a', (g, w, h, text) => { g.strokeStyle = WOOD; g.lineWidth = 18; g.strokeRect(9, 9, w - 18, h - 18); text(MODE.missions ? TEXTS.studenti('lavagna.1') : '', w / 2, 112, 58, '#eef0e6', '"Marker Felt","Comic Sans MS",cursive', 400); text(MODE.missions ? TEXTS.studenti('lavagna.2') : '', w / 2, 196, 58, '#eef0e6', '"Marker Felt","Comic Sans MS",cursive', 400); g.strokeStyle = '#eef0e6'; g.lineWidth = 3; g.beginPath(); g.moveTo(90, 236); g.quadraticCurveTo(w / 2, 252, w - 90, 232); g.stroke(); }],
+    board: [420, 300, '#22302a', drawBoard],
     office: [300, 90, '#e8e2d2', (g, w, h, text) => text('UFFICIO', w / 2, h / 2, 46, BLACK)],
     photo: [320, 220, null, oldPhoto],
     // (drawn lines stand for the writing: what a paper says is read on screen)
@@ -177,6 +185,11 @@ export async function add(ctx) {
   const api = v.done();
   furnish(ctx, v, { x: -.95, z: -8.45, lamp: [-1.93, .788, -8.62] }).catch(e => console.warn('pizzamafia: office models', e?.message || e));
   api.spot = k => F.at(...SPOT[k]); api.yaw = F.yaw;
+  api.reloadTexts = () => {
+    const [px, py, w, h] = atlas.regions.board, canvas = atlas.texture.image, g = canvas.getContext('2d');
+    g.save(); g.translate(px, py); g.beginPath(); g.rect(0, 0, w, h); g.clip(); g.fillStyle = '#22302a'; g.fillRect(0, 0, w, h); g.textAlign = 'center'; g.textBaseline = 'middle';
+    drawBoard(g, w, h); g.restore(); atlas.texture.needsUpdate = true;
+  };
   const at = Object.fromEntries(Object.entries(NOTES).map(([k, p]) => [k, F.at(...p)]));      // (asked every frame: worked out once)
   api.note = k => MODE.missions ? at[k] ?? null : null;
   ctx.pizzamafia = api;

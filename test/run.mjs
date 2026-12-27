@@ -40,6 +40,12 @@ try {
     for (let i=0; i<6; i++) { let shot = false; await until(() => shot = b.weapons.fire()); if (!shot) return { ok:false, note:'sparo ' + i }; }
     const empty = w.rounds === 0 && !b.weapons.fire(); const started = b.weapons.reload(); await sleep(300); b.weapons.select('hands'); b.weapons.select('magnum'); await sleep(3700); const cancelled = w.rounds === 0 && !w.reloading;
     const restart = b.weapons.reload(); await until(() => !w.reloading); const full = w.rounds === 6 && w.spare === 188; let again = false; await until(() => again = b.weapons.fire()); const fired = again && w.rounds === 5; b.weapons.select('hands'); return { ok:empty && started && cancelled && restart && full && fired, note: [empty,started,cancelled,restart,full,fired].join('/') };`);
+  await run('Molotov: si lancia, si rompe e brucia', `b.placePlayer(20, 20, 0); b.look(0, -.2); b.weapons.select('molotov'); const w = b.weapons.get('molotov'); for (let i = 0; i < 100 && !w.ready; i++) await sleep(100); if (!w.ready) return { ok:false, note:'modello non caricato' };
+    await sleep(500); const m0 = b.fire.stats.molotovs || 0, a0 = w.ammoLabel; const fired = b.weapons.fire();
+    for (let i = 0; i < 250 && (b.fire.stats.molotovs || 0) <= m0; i++) await sleep(50); await sleep(400);
+    const burned = (b.fire.stats.molotovs || 0) > m0 && b.fire.fires.length > 0 && w.ammoLabel !== a0, n = b.fire.fires.length;
+    b.fire.fires.splice(0);      // the fires of this check must not warm the checks that follow
+    b.weapons.select('hands'); b.look(0, 0); return { ok: fired && burned, note: [fired, a0 + ' -> ' + w.ammoLabel, n].join('/') };`);
   await run('furgone in retromarcia: il cicalino suona', `const before = b.reverseBeep.stats.beeps; b.audio.start?.(); for (let i = 0; i < 40; i++) b.reverseBeep.update(.1, { u: -2, t: { n: 'van' } });
     b.reverseBeep.update(.1, { u: -2, t: { n: 'hatch' } }); const n = b.reverseBeep.stats.beeps - before; return { ok: n >= 3 && n <= 6, note: n + ' bip in 4 s' };`);
   await run('il fruscio della radio è leggibile', `b.audio.start?.(); const a = await b.audio.context.decodeAudioData(await (await fetch('sounds/radio-static.mp3')).arrayBuffer()); return { ok: a.duration > 20, note: a.duration.toFixed(0) + ' s' };`);

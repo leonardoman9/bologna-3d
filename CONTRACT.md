@@ -88,7 +88,7 @@ The terrain layer adds real elevation. Everybody else keeps working in flat coor
 lib/impact.js is the one law for a vehicle meeting a loose thing: `collide()` gives an impulse only while the two are closing and takes it off the vehicle, so several systems may look at one contact. A `'crash'` of kind `'post'` carries `need` and the vehicle: whoever drops the post (lib/fallers.js) sets `e.taken`. Heavy things falling or thrown onto a vehicle damage it once per blow (lib/lying.js `falls`).
 
 # Fire and blast
-`ctx.fire` (layers/fire.js): `blast(x, z, {source, own})` = an explosion (lib/vehicle-fx.js calls it); `light({kind: 'fuel', x, z, y, r, fuel})`, `lightTree(post)`, `lightProp(record)`, `fireCar(vehicle, fuse, chain, incident)`; `fires`, `stats`. `ctx.hurt.hit(amount, dx, dz, blow)` hurts the player (never kills). `ctx.props.char(o)` and `ctx.felling.char(post)` leave a thing burnt. `ctx.people.panic(x, z, r, t)` makes people run from a spot. The explosion also emits `'impact'` with `by: 'explosion'`: layers that settle the blast themselves ignore it.
+`ctx.fire` (layers/fire.js): `blast(x, z, {source, own})` = an explosion (lib/vehicle-fx.js calls it); `molotov(x, z, {floor, deep, vehicle, power})` = a Molotov's burning fuel (pool, splashes and what stands close catches); `light({kind: 'fuel', x, z, y, r, fuel})`, `lightTree(post)`, `lightProp(record)`, `fireCar(vehicle, fuse, chain, incident)`; `fires`, `stats`. `ctx.hurt.hit(amount, dx, dz, blow)` hurts the player (never kills). `ctx.props.char(o)` and `ctx.felling.char(post)` leave a thing burnt. `ctx.people.panic(x, z, r, t)` makes people run from a spot. The explosion also emits `'impact'` with `by: 'explosion'`: layers that settle the blast themselves ignore it.
 
 # Carrying by hand
 layers/carry.js (`ctx.carry`: `holding`, `target`, `pace`, `noRun`, `jump`, `key(code)`, `release()`). Nothing to register: whatever is a body of lib/physics.js, a prop of lib/indoor.js, a standing light street prop or a fallen person can be picked up. An action with `alt: 'g'` gives way on E to any other action there and takes that key instead. A thrown body has `body.thrown === body.o` while it flies (people.js leaves its blows to carry.js); a held one `body.carried === body.o` (lib/lying.js leaves it alone). A fallen person (not a child) goes over the right shoulder (lib/shoulder.js): posed, not simulated, while held; `ctx.people.hold`/`joints`/`posed`/`letGo`. `ctx.carry.dip` and `ctx.carry.arms` tell lib and layers how far the knees are bent and how many arms are busy.
@@ -159,6 +159,11 @@ there while the player is near. A step on another storey than the street is not 
 `choices: [{ text, if?, set?, effects?, goto?, end?, stop? }]` (nine at most). `who` in lower case is a contact's id,
 otherwise it is shown as written. `end` closes as done; `stop` closes as not done (a refusal). `set` and `effects` take
 effect only when the conversation ends as done: Esc or `stop` change nothing.
+Dialogue nodes built with `dialogue(t, prefix, who, base)` in `lib/story-text.js` also pick up extra numbered lines written
+in the mission's Markdown file (`offerta.1b`, `porta1.1b`, …) and insert them in order without changing the mission code.
+A `## Dialogo: <id>` block written with the script syntax in `DIALOGHI.md` (`who: text` lines, indented choices, `[fine]`/
+`[stop]`/`[se ...]`/`[set ...]`, `tu:` for the player) replaces that dialogue's old numbered lines automatically; the parser
+turns it into these nodes, with each speaker change driving the close-up in `lib/talk.js`.
 
 **Conversations on screen** (`lib/mission-ui.js`, `lib/talk.js`): nothing to write in a mission, it follows from the
 nodes. Each line is typed letter by letter; E, Enter, Space or a tap complete it, the next one goes on (choices show when

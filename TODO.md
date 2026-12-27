@@ -21,6 +21,7 @@ Voci rimandate dalla 0.4.0, da fare dopo il rilascio:
 
 ### Correzioni rapide prima della release (richiesta del 27/12)
 
+- [ ] **Mani quando fuma e modelli del personaggio principale** (richiesta del 27/12): sistemare le mani mentre si fuma (sigaretta, canna) e rivedere in generale tutti i modelli del personaggio principale, in prima e terza persona (braccia, mani, corpo, oggetti in mano). File principali: `lib/fp-kit.js`, `lib/fp-fight.js`, `lib/fp-rig.js`, `lib/held-consumable.js`, `layers/firstperson.js`, `layers/tobacco.js`.
 - [~] Nei titoli delle missioni di film compare l’anno: «Il posto (1961)» (diario, avvisi, mappa, HUD, pannello debug). `lib/missions.js` (`titleOf`), `lib/story/studenti.js` (`filmYear`), `layers/missions.js`, `lib/debug-panel.js`.
 - [~] Tolta «Foto» dai comandi rapidi e la modalità foto non si apre più con K (resta l’app Foto sul telefono). `layers/controls.js`.
 - [~] Le risposte ai messaggi arrivano dopo 3–5 secondi, non all’istante, con «sta scrivendo…» nella chat e nella lista; l’avviso non resta in coda dietro altre notifiche. `lib/messages.js`, `lib/missions.js`, `lib/mission-save.js`, `lib/phone-messages.js`, `lib/notify.js`.
@@ -28,6 +29,10 @@ Voci rimandate dalla 0.4.0, da fare dopo il rilascio:
 - [~] In Modalità Storia non compare più «R ripara» (né l’avviso «Premi R per riparare il veicolo») quando un veicolo si rompe. `lib/driving.js`.
 
 ## Da fare per prima
+
+### Cartelli del sottopasso della stazione (richiesta del 27/12, importantissimo, prima del prologo)
+
+- [ ] **Cartelli sbagliati nel sottopasso della stazione.** Il cartello di **Piazza delle Medaglie d’Oro** è vicino all’uscita per **via de’ Carracci**, e quello di **via de’ Carracci** è vicino all’uscita per **Piazza delle Medaglie d’Oro**: vanno invertiti/messi ciascuno alla propria uscita. Inoltre i cartelli **Kiss & Ride** devono vedersi camminando **verso nord** nel sottopasso e **non** camminando verso sud; il cartello di **Piazza delle Medaglie d’Oro** invece deve vedersi camminando **verso sud**. Da controllare a piedi nei due sensi, anche la faccia/il verso dei pannelli. File da guardare: `lib/station-av-fit.js`, `lib/binari-under.js`, `lib/binari-plan.js`, `lib/station-carracci.js`, `layers/binari.js`.
 
 ### Da fare per PRIMA da Claude (sessione principale, al riavvio 18:10)
 
@@ -131,7 +136,7 @@ Voci rimandate dalla 0.4.0, da fare dopo il rilascio:
 - [ ] Bazooka: animazione della ricarica tra un razzo e l’altro (un razzo alla volta è giusto, ma oggi non si vede ricaricare). Per dopo. (richiesta del 27/12)
 - [~] Razzo nel sottopasso (27/12): il fotogramma precedente mostrava i getti di sangue collegati in volo; ora le esplosioni producono gocce separate, conservando macchie e pozze. Polvere, scintille e fiamme partono alla quota del colpo, limitate dal pavimento e dal soffitto; niente bagliore o detriti stradali sopra lo scoppio sotterraneo. File: `lib/{blast-fx,vehicle-fx,weapon-bazooka,blood,people-health}.js`, `layers/{binari,fire}.js`. Da verificare a mano nel sottopasso e al Kiss&Ride.
 - [ ] **Coltello** (richiesta del 27/12, per la questline Pizza Mafia): arma nuova, con la skill `crea-arma`; Marco lo dà al protagonista dopo la missione 3.
-- [ ] **Molotov** (richiesta del 27/12): arma nuova, con la skill `crea-arma`; si ricevono nella quest dei collettivi.
+- [~] **Molotov** (richiesta del 27/12, sul branch `nuovo-lavoro`, da provare): arma nuova fatta con la skill `crea-arma`. 12 bottiglie in tutto (infinite in Gioco Libero/Debug), si lancia con clic o `Q`; in mano ha la pezzuola accesa, il lancio segue un’animazione reale (gameasset.net, CC0) adattata alle braccia in prima persona. Dove si rompe: vetri verdi, scintille, fiamme, benzina accesa che si allarga in più focolai; il fuoco usa il sistema di `layers/fire.js` (brucia persone, auto che poi esplodono, alberi e arredi e lascia bruciature), non è un’esplosione. Modello “Molotov” di CreativeTrio (CC0, Poly Pizza), file invariato. Manca: la quest dei collettivi che la dà al giocatore (`{ weapon: 'molotov' }`); prova visiva finale. File: `lib/weapon-molotov.js`, `lib/molotov-throw-data.js`, `tools/bake-molotov-throw.mjs`, `models/weapons/molotov.glb`, `layers/fire.js` (`molotov`), `layers/weapons.js`, `layers/controls.js`, `CREDITS.md`, `models/CREDITS.txt`, `test/run.mjs`.
 ### Principio del 26/12: tutto il mondo distruttibile con la stessa fisica (`AGENTS.md`)
 - [ ] Dopo la stazione: inventario di ciò che nel resto della città è ancora fisso (luoghi, locali, piazze, monumenti esclusi quelli della memoria) e passaggio ai sistemi comuni.
 
@@ -433,6 +438,14 @@ Scaletta degli agenti: `piani/missioni-pizza-mafia.md`. Polizia e coltello hanno
 - [ ] Aggiornare progressivamente i giornali leggibili nel gioco (oggi «La Gazzetta del Portico», `lib/sit-paper.js`) in base agli eventi della città, all’avanzamento delle questline, agli esiti e alle scelte del giocatore. Le notizie devono riflettere i fatti già accaduti nella partita, rispettando ciò che può essere noto in quel momento.
 - [ ] Usare i giornali anche per raccontare la storia del mondo, il contesto e dettagli di lore che non emergono o non devono essere esplicitati nei dialoghi e nelle scene. Per ogni missione valutare quali notizie o approfondimenti aggiungere, anche se facoltativi per il giocatore. Regola salvata nella skill `questline`.
 
+### Dialoghi nel Markdown: battute, personaggi, scelte e inquadrature (richiesta del 27/12)
+
+- [~] Scrivere i dialoghi delle missioni **solo nel Markdown**, senza codice: sintassi completa in `DIALOGHI.md` (blocchi `## Dialogo: <id>`, righe `personaggio: testo` in ordine, scelte Markdown con rami indentati che si ricongiungono togliendo il rientro, `[fine]`/`[stop]` anche su riga sola, `[se ...]`/`[set ...]`, `tu:` per il giocatore). Implementato: parser e compilatore in `lib/story-text.js` (`compileDialogue`/`scriptDialogue`), i dialoghi della missione usano il blocco di copione se c’è (altrimenti restano le vecchie chiavi), la camera segue il personaggio in `lib/talk.js` (primo piano su `marco`/`silvia`, `tu:` torna alla visuale del giocatore, persone generiche con `name` in `layers/people.js`), il server locale rilegge il file in tempo reale e aggiorna la missione in corso (`layers/missions.js`, `lib/missions.js`), test in `test/missioni.mjs`. Da convertire i dialoghi vecchi della missione 1 se e quando serve, e provare a occhio l’inquadratura con `tu:`. File: `DIALOGHI.md`, `lib/story-text.js`, `lib/story/studenti.js`, `lib/mission-dialog.js`, `lib/talk.js`, `layers/missions.js`, `layers/people.js`, `test/missioni.mjs`, `AGENTS.md`, `.claude/skills/questline/SKILL.md`.
+
+### Scheda missione nel diario (richiesta del 27/12)
+
+- [ ] Nel menu Missioni (J), per ogni missione presente nel diario, una «i» che apre una scheda con tutto quello che sappiamo sulla missione: una spiegazione, lo stato e gli obiettivi, e tutti i documenti eventuali trovati a riguardo (note, fogli, foto), rileggibili da lì.
+
 ### Diario diviso per questline (richiesta del 27/12)
 
 - [~] Nel menu Missioni (J) le questline hanno una scheda con le missioni in corso, accettate, da accettare e completate, e le relative note e risorse. Le missioni senza linea sono in «Altre missioni». Le schede in cima sono sotto l’intestazione «Questline», così si capisce che Pizza Mafia e le altre sono le questline. File: `layers/missions.js`, `lib/story/{index,studenti}.js`, `CONTRACT.md`. Da verificare manualmente (nessuna prova eseguita per richiesta dell’autore).
@@ -446,6 +459,14 @@ Scaletta degli agenti: `piani/missioni-pizza-mafia.md`. Polizia e coltello hanno
 ### Elezioni comunali (richiesta del 27/12)
 
 - [ ] Una questline sulle elezioni comunali di Bologna, che saranno a breve. È già seminata in Pizza Mafia (il candidato Tepore, i buoni «se vince», il collettivo): da lì si riparte. Candidati, liste e collettivi inventati.
+
+### Prologo: arrivo alla stazione e casa in via Belmeloro (richiesta del 27/12, prima missione)
+
+- [ ] **Prima missione, il prologo.** Il protagonista arriva a Bologna in treno: il treno di arrivo ferma al **binario 1 est** e si scende da lì. Dalla banchina del binario 1 est si va verso la **nuova casa in affitto**, da fare in **via Belmeloro** (vicino all’università e al futuro lavoro di Pizza Mafia). Da definire e costruire: la scena dell’arrivo con il treno al binario 1 est, il percorso a piedi dal binario alla casa, la casa in affitto in via Belmeloro e l’aggancio all’inizio della Modalità Storia. Serve anche per la questline dei coinquilini. Il tragitto mostra sia il percorso a piedi sia quello con i mezzi pubblici (vedi «Percorsi delle missioni»).
+
+### Percorsi delle missioni: a piedi e con i mezzi pubblici (richiesta del 27/12)
+
+- [ ] Le missioni, dal prologo e poi tutte le altre, devono mostrare accanto al percorso **a piedi** anche il **percorso con i mezzi pubblici** (bus e tram), così il giocatore decide come andare: a piedi, con i mezzi, in bici o prendendo/rubando un veicolo. Il percorso con i mezzi deve comparire dove compare quello a piedi (mappa grande, minimappa e navigatore della missione) e aggiornarsi man mano; il percorso a piedi resta sempre disponibile. File da guardare: `lib/missions.js`, `layers/missions.js`, `layers/navigation.js`, `layers/minimap.js`, `lib/navigation-data.js`.
 
 ### Prime linee di missioni (dal proprietario, 27/12)
 
@@ -462,7 +483,7 @@ Scelte del proprietario (27/12):
   - Dal suo punto di vista le attività illegali e gli incarichi che affida sono perfettamente leciti, perché «il fine giustifica i mezzi»; non si rende conto che stanno tutti dentro una logica di sopraffazione e di mafia.
   - Il fine è amaro, come in ogni satira: niente scopo simpatico, niente redenzione, niente lieto fine.
   - Scheda in scrittura in `quest/pizza-mafia/` (skill `questline`).
-- [ ] **Coinquilini:** il protagonista vive in una casa (dove, da decidere) con dei coinquilini, ognuno con le sue missioni secondarie: feste in casa, problemi vari, eccetera.
+- [ ] **Coinquilini:** il protagonista vive nella nuova casa in affitto di **via Belmeloro** (vicino all’università e al futuro lavoro di Pizza Mafia; vedi «Prologo»), con dei coinquilini, ognuno con le sue missioni secondarie: feste in casa, problemi vari, eccetera.
 
 ### Missioni: infrastruttura di gioco (da progettare e creare)
 
@@ -957,11 +978,19 @@ Quando farlo: a nessun agente al lavoro sugli stessi file; un passo alla volta, 
 
 - [ ] **Ambiente develop pubblicato** (da fare più avanti): mantenere GitHub Pages per la produzione su `main` e valutare Cloudflare Pages per pubblicare automaticamente un ramo `develop` su un sito separato, dove testare le nuove funzionalità prima del merge su `main`. Verificare prima i limiti del piano gratuito, in particolare numero e dimensione dei file, e provare caricamento, audio e prestazioni sul sito pubblicato. Valutare anche le anteprime per singoli rami o pull request.
 
+### Comando unico per avviare tutto (richiesta del 27/12)
+
+- [ ] Un modo più semplice di lanciare tutto con un **singolo comando** invece di `python3 tools/serve.py`: anche solo un file shell (es. `./start` o `./avvia`), con molte opzioni e parametri utili (porta, apertura automatica del browser, modalità/percorso, server già in uso, arresto, ecc. da definire). Tutto spiegato bene nel `README.md`, con attenzione anche alle **dipendenze** (cosa serve, come controllarle e messaggi chiari se manca qualcosa).
+
 ### Pubblicazione online
 
 - [ ] **Versione per smartphone, sempre da browser**: rendere il gioco pienamente giocabile da smartphone/tablet direttamente dal browser, senza app né installazione (WebGL mobile): controlli touch completi (joystick sinistro, trascinamento per guardare, pulsanti azione/salto/corsa/E/G/Q, guida e freno), menu, telefono, mappa, inventario e foto adattivi e leggibili su schermi piccoli, orientamento portrait/landscape e schermo intero, niente effetti hover/pointer lock, audio sbloccato al primo tocco, qualità grafica/densità automatiche e modalità prestazioni per non scaldare troppo o consumare batteria, caricamento più leggero e progressivo dei dati/modelli/suoni, test reali su iOS Safari e Android Chrome (touch, FPS, memoria, rotazione, ritorno dalla sospensione), crediti e link condivisibili.
 
 - [x] **Sito online**: `grandtheftbolo.archleo.net` (GitHub Pages da `main`, `CNAME`, `.nojekyll`); in attesa del certificato HTTPS, poi “Enforce HTTPS”.
+
+### Changelog senza spoiler delle missioni (richiesta del 27/12)
+
+- [ ] Nel changelog che compare nel gioco (quello che si apre da solo dopo un aggiornamento) le missioni si nominano soltanto: al massimo «Aggiunta missione <titolo>» o «Corretta missione <titolo>», senza trama, obiettivi, personaggi, luoghi, dialoghi, scelte o finali. I dettagli precisi delle missioni vanno nel changelog del sito, che chi vuole va a leggere lì; in gioco resta vago. Regola aggiunta in `AGENTS.md`. Da fare: separare il changelog mostrato in gioco da quello dettagliato del sito (e pubblicarlo sul sito), aggiornare `tools/changelog.mjs` e il controllo, e ripulire le righe della 0.4.0 già scritte che spoilerano. File: `tools/changelog.mjs`, `CHANGELOG.json`, `layers/controls.js`, sito.
 
 ### Crediti e documentazione
 

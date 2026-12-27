@@ -3,11 +3,12 @@
 // update(dt, up) } } and put it in ARMOURY: the wheel, the bag, the label and firing follow by themselves.
 import { bazooka } from '../lib/weapon-bazooka.js';
 import { magnum } from '../lib/weapon-magnum.js';
+import { molotov } from '../lib/weapon-molotov.js';
 import { createCraters } from '../lib/craters.js';
 import { radioWheel } from '../lib/radio-wheel.js';
 import { MODE } from '../lib/game-mode.js';
 
-const ARMOURY = [bazooka, magnum];
+const ARMOURY = [bazooka, magnum, molotov];
 const HANDS = { id: 'hands', name: 'Mani', owned: () => true };
 
 export async function add(ctx) {
