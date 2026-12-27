@@ -379,6 +379,13 @@ Argomenti: Da fare per prima · Gameplay · Meccaniche (fisica, distruzione, com
 
 ## Luoghi ed edifici
 
+### Treni: interni di guida e binari 1-2 Est (richiesta del 27/12)
+
+- [ ] Interni della cabina di guida troppo finti: rifarli, con modelli veri presi in rete (licenza ridistribuibile) se esistono.
+- [ ] Piazzale Est, binari 1-2: banchina o arredi si intersecano con i binari su cui devono passare i treni.
+- [ ] Memoriale della Shoah: tra il memoriale e la strada glitch e piani mancanti.
+- [ ] Glitch uscendo dai sottopassaggi (serve uno screenshot).
+
 ### Stazione Centrale rifatta (richiesta del 26/12, ramo stazione-centrale)
 
 Piano approvato in `piani/stazione-centrale.md`: blocchi pubblicabili, ognuno con PR verso `develop`.
