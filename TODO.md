@@ -301,6 +301,7 @@ Argomenti: Da fare per prima · Gameplay · Meccaniche (fisica, distruzione, com
 - [ ] Rifare l’animazione di chi porta le pizze; con le pizze in mano non si può fare nulla con mani e armi.
 - [ ] In tutte le missioni, a fine lavoro: un suono e la ricompensa che sale a schermo (senza il tempo).
 - [ ] Chi parla si gira verso il giocatore e lo segue con la testa.
+- [ ] Se non si consegna entro il tempo, Marco non paga e si apre un dialogo diverso (sostituisce «sforando non si fallisce, Marco brontola»).
 - [ ] In futuro: rifinitura generale dell’interfaccia.
 
 ## Menu delle missioni (richiesta del 27/12)
