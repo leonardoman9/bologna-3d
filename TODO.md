@@ -2,6 +2,10 @@
 
 Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/bologna-3d`), quelle `[~]` sono in stage e vanno testate/pubblicate.
 
+## Audio ambientali (richiesta del 27/12)
+
+- [ ] Sistemare gli audio ambientali (quelli che ci sono: capire quali non vanno o suonano male) e aggiungerne altri, registrazioni vere con licenza ridistribuibile e crediti.
+
 ## Piazza delle Medaglie d'Oro (blocco 6)
 - [~] **Prove più veloci** (richiesta 26/12): `?zona=stazione` (`main.js`, `layers/stream.js`), browser sempre aperto (`tools/vivo.mjs`, `test/chrome.mjs`), controllo dei piani senza browser (`test/piani.mjs`).
 - [~] **Stazione Centrale · treni guidabili** (richiesta 26/12, blocco 11 di `piani/stazione-centrale.md`; branch `stazione-guida`, da pubblicare): E alla testa o in coda di ogni treno (dal marciapiede o da dentro), cabina e vista esterna, binari veri con scambi (A/D), fine binario e urti che fermano, porte, fari, fischio, AV sotto terra (poche decine di metri: finiscono i binari), i muri seguono il treno, lasciato lontano torna all'orario. File: `lib/train-{drive,cab,sound,run,deck}.js`, `lib/rail-graph.js`, `lib/rail-net.js`, `lib/geo.js` (`moveWall`), `layers/treni.js`, `layers/controls.js`, `test/run.mjs`. Restano: sentire i suoni con le orecchie, fps sul Mac durante la guida, chi sale o scende alle fermate di un treno guidato, tasti su telefono.
