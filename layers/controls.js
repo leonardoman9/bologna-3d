@@ -38,8 +38,8 @@ export async function add(ctx) {
   // ---- pause menu, opened with Esc (or the Menu button): settings, places and the list of commands
   const menu = document.createElement('div'); menu.id = 'menu'; menu.hidden = true;
   const COMMANDS = touch
-    ? `<p><b>Cammina</b> Il pollice sinistro ti muove, il destro gira lo sguardo.</p><p><b>Lotta</b> Tocca Punch per i pugni, tienilo premuto per un calcio (alto, al corpo o basso secondo dove miri).</p><p><b>Mappa</b> Apri la mappa con il tasto Mappa: un dito la muove, due dita zoom e rotazione. Tocca un punto e scegli Walk here.</p><p><b>Armi</b> Il pulsante in basso cambia fra le mani e il bazooka; con il bazooka tocca Fuoco.</p><p><b>Lotta</b> Tocca Punch; toccalo di seguito per la combinazione (diretto, diretto, gancio, montante, calcio).</p><p><b>Prendere e lanciare</b> Guarda una persona caduta o un oggetto e tocca Prendi; tocca Lascia per posarlo o Lancia per scagliarlo.</p>`
-    : `<p><b>Cammina</b> <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> per camminare; tieni <kbd>Shift</kbd> (o attiva <kbd>Caps Lock</kbd>) per correre, <kbd>Ctrl</kbd> o <kbd>⌘</kbd> per andare piano, <kbd>Space</kbd> per saltare (davanti a un’auto, un muro o un ostacolo alto ci si aggrappa e ci si sale sopra), <kbd>C</kbd> per accovacciarsi (mentre corri fa una scivolata, in volo raccoglie le gambe senza perdere lo slancio). Clicca la vista e il mouse gira lo sguardo; <kbd>Esc</kbd> apre questo menu.</p><p><b>Lotta</b> Clic o <kbd>Q</kbd> pugni, <kbd>tasto destro</kbd> calci: alto, al corpo o basso secondo dove miri; alternati a tempo fanno combinazioni.</p><p><b>Armi</b> La <kbd>rotellina</kbd> cambia fra le mani e il bazooka (munizioni infinite); con il bazooka in spalla clic o <kbd>Q</kbd> spara. Si sceglie anche dallo zaino (<kbd>I</kbd>).</p><p><b>Veicoli</b> <kbd>Z</kbd> apre l'elenco dei veicoli da far comparire davanti a te.</p><p><b>Mappa</b> <kbd>M</kbd> apre la mappa dall'alto: trascina per muoverti, tasto destro per ruotare, rotella per lo zoom (anche <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd>). Clicca un punto e scegli <b>Walk here</b> (o <kbd>Enter</kbd>) per andare lì a piedi; <kbd>M</kbd> di nuovo per chiuderla.</p><p><b>Guida</b> <kbd>E</kbd> accanto a un veicolo lento o parcheggiato per salire, <kbd>E</kbd> per scendere. <kbd>Space</kbd> è il freno a mano, <kbd>V</kbd> cambia visuale, <kbd>H</kbd> è il clacson, <kbd>R</kbd> ti rimette in strada.</p><p><b>Acrobazie</b> In bici (non elettrica) o in moto tieni <kbd>Q</kbd> per impennare (in moto con <kbd>W</kbd>): dosa il tasto per restare in equilibrio, <kbd>Space</kbd> o <kbd>S</kbd> rimettono giù la ruota; se esageri ti ribalti. In bici <kbd>C</kbd> fa il salto (tienilo un attimo per saltare più in alto): atterra con il manubrio dritto.</p><p><b>Bus e tram</b> A una fermata <kbd>E</kbd> sale come passeggero e <kbd>E</kbd> scende. Vicino a un bus o tram <kbd>T</kbd> prende il volante e <kbd>E</kbd> scende: <kbd>W</kbd>/<kbd>S</kbd> guida, <kbd>Space</kbd> freno a mano, <kbd>V</kbd> visuale, <kbd>H</kbd> clacson, <kbd>R</kbd> torna in linea.</p><p><b>Lotta</b> <kbd>Q</kbd> o clic: pugno. Premi di seguito per la combinazione: diretto sinistro, diretto destro, gancio, montante, calcio. Guarda in basso per colpire chi è a terra.</p><p><b>Prendere e lanciare</b> Guarda una persona caduta o un oggetto a terra e premi <kbd>E</kbd> per sollevarlo (<kbd>G</kbd> per sedie, tavolini e altro ancora in piedi, se <kbd>E</kbd> serve ad altro). <kbd>E</kbd> lo posa, un clic o <kbd>Q</kbd> lo lancia. Le cose pesanti rallentano o si trascinano.</p><p><b>Zaino e tabaccherie</b> <kbd>I</kbd> apre lo zaino; vicino a una tabaccheria <kbd>E</kbd> entra e compra.</p><p><b>Telefono</b> <kbd>P</kbd> apre il telefono: <b>Moviti</b> per fermate, orari e percorsi di bus e tram, <b>RideBolo</b> per le bici condivise.</p><p><b>Bici RideBolo</b> Vicino a una stazione o a una e-bike parcheggiata in giro <kbd>E</kbd> prende una bici; pedala con <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> e lasciala con <kbd>E</kbd> vicino a una stazione per restituirla e ricaricarla (altrove resta dove l'hai lasciata, con la batteria che le rimane).</p><p><b>Mappa grande</b> Tasto destro sulla mappa per fissare una destinazione.</p>`;
+    ? `<p><b>Cammina</b> Il pollice sinistro ti muove, il destro gira lo sguardo.</p><p><b>Lotta</b> Tocca Punch per i pugni, tienilo premuto per un calcio (alto, al corpo o basso secondo dove miri).</p><p><b>Mappa</b> Apri la mappa con il tasto Mappa: un dito la muove, due dita zoom e rotazione. Tocca un punto e scegli Walk here.</p><p><b>Armi</b> Il pulsante in basso cambia arma; tocca Fuoco per sparare, tieni Mira per mirare e tocca Ricarica per riempire il tamburo della Magnum.</p><p><b>Lotta</b> Tocca Punch; toccalo di seguito per la combinazione (diretto, diretto, gancio, montante, calcio).</p><p><b>Prendere e lanciare</b> Guarda una persona caduta o un oggetto e tocca Prendi; tocca Lascia per posarlo o Lancia per scagliarlo.</p>`
+    : `<p><b>Cammina</b> <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> per camminare; tieni <kbd>Shift</kbd> (o attiva <kbd>Caps Lock</kbd>) per correre, <kbd>Ctrl</kbd> o <kbd>⌘</kbd> per andare piano, <kbd>Space</kbd> per saltare (davanti a un’auto, un muro o un ostacolo alto ci si aggrappa e ci si sale sopra), <kbd>C</kbd> per accovacciarsi (mentre corri fa una scivolata, in volo raccoglie le gambe senza perdere lo slancio). Clicca la vista e il mouse gira lo sguardo; <kbd>Esc</kbd> apre questo menu.</p><p><b>Lotta</b> Clic o <kbd>Q</kbd> pugni, <kbd>tasto destro</kbd> calci: alto, al corpo o basso secondo dove miri; alternati a tempo fanno combinazioni.</p><p><b>Armi</b> La <kbd>rotellina</kbd> o <kbd>Tab</kbd> cambiano fra mani, bazooka e Magnum; tieni <kbd>Tab</kbd> per la ruota delle armi; clic o <kbd>Q</kbd> spara. Con la Magnum tieni premuto il <kbd>tasto destro</kbd> per mirare e clicca il sinistro per sparare; ha sei colpi e riserva infinita, <kbd>R</kbd> ricarica. Si sceglie anche dallo zaino (<kbd>I</kbd>).</p><p><b>Veicoli</b> <kbd>Z</kbd> apre l'elenco dei veicoli da far comparire davanti a te.</p><p><b>Mappa</b> <kbd>M</kbd> apre la mappa dall'alto: trascina per muoverti, tasto destro per ruotare, rotella per lo zoom (anche <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd>). Clicca un punto e scegli <b>Walk here</b> (o <kbd>Enter</kbd>) per andare lì a piedi; <kbd>M</kbd> di nuovo per chiuderla.</p><p><b>Guida</b> <kbd>E</kbd> accanto a un veicolo lento o parcheggiato per salire, <kbd>E</kbd> per scendere. <kbd>Space</kbd> è il freno a mano, <kbd>V</kbd> cambia visuale, <kbd>H</kbd> è il clacson, <kbd>R</kbd> ti rimette in strada.</p><p><b>Treni</b> In stazione, alla testa o in coda di un treno (dal marciapiede o da dentro) <kbd>E</kbd> prende i comandi: <kbd>W</kbd> vai, <kbd>S</kbd> frena e poi retromarcia, <kbd>Space</kbd> frenata rapida, <kbd>A</kbd>/<kbd>D</kbd> scelgono il prossimo scambio, <kbd>O</kbd> porte a treno fermo, <kbd>L</kbd> fari, <kbd>H</kbd> fischio, <kbd>V</kbd> visuale, <kbd>E</kbd> scende.</p><p><b>Acrobazie</b> In bici (non elettrica) o in moto tieni <kbd>Q</kbd> per impennare (in moto con <kbd>W</kbd>): dosa il tasto per restare in equilibrio, <kbd>Space</kbd> o <kbd>S</kbd> rimettono giù la ruota; se esageri ti ribalti. In bici <kbd>C</kbd> fa il salto (tienilo un attimo per saltare più in alto): atterra con il manubrio dritto.</p><p><b>Bus e tram</b> A una fermata <kbd>E</kbd> sale come passeggero e <kbd>E</kbd> scende. Vicino a un bus o tram <kbd>T</kbd> prende il volante e <kbd>E</kbd> scende: <kbd>W</kbd>/<kbd>S</kbd> guida, <kbd>Space</kbd> freno a mano, <kbd>V</kbd> visuale, <kbd>H</kbd> clacson, <kbd>R</kbd> torna in linea.</p><p><b>Lotta</b> <kbd>Q</kbd> o clic: pugno. Premi di seguito per la combinazione: diretto sinistro, diretto destro, gancio, montante, calcio. Guarda in basso per colpire chi è a terra.</p><p><b>Prendere e lanciare</b> Guarda una persona caduta o un oggetto a terra e premi <kbd>E</kbd> per sollevarlo (<kbd>G</kbd> per sedie, tavolini e altro ancora in piedi, se <kbd>E</kbd> serve ad altro). <kbd>E</kbd> lo posa, un clic o <kbd>Q</kbd> lo lancia. Le cose pesanti rallentano o si trascinano.</p><p><b>Zaino e tabaccherie</b> <kbd>I</kbd> apre lo zaino; vicino a una tabaccheria <kbd>E</kbd> entra e compra.</p><p><b>Telefono</b> <kbd>P</kbd> apre il telefono: <b>Moviti</b> per fermate, orari e percorsi di bus e tram, <b>RideBolo</b> per le bici condivise.</p><p><b>Bici RideBolo</b> Vicino a una stazione o a una e-bike parcheggiata in giro <kbd>E</kbd> prende una bici; pedala con <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> e lasciala con <kbd>E</kbd> vicino a una stazione per restituirla e ricaricarla (altrove resta dove l'hai lasciata, con la batteria che le rimane).</p><p><b>Mappa grande</b> Tasto destro sulla mappa per fissare una destinazione.</p>`;
   // the fight combinations, step by step: S a punch, D a kick (on touch: a tap, a long press)
   const [S, D] = touch ? ['tocco', 'premi'] : ['S', 'D'];
   const COMBOS = [['Jab, cross, calcio al corpo', 'S S D', 'busto'], ['Jab, cross, calcio basso', 'S S D', 'gambe'], ['Jab, cross, calcio alto', 'S S D', 'testa'], ['Jab, cross, gancio, calcio', 'S S S D', 'busto o gambe'],
@@ -58,7 +58,10 @@ export async function add(ctx) {
       <h3>Impostazioni</h3>
       <label class="menu-field"><span>Ora del giorno <output id="menu-hour"></output></span><input id="menu-time" type="range" min="5.5" max="23" step="0.05" aria-label="Ora del giorno"></label>
       <div class="menu-field"><span>Suono</span><button id="menu-sound" aria-pressed="true">On</button></div>
-      <div class="menu-field"><span>Qualità grafica</span><div id="menu-quality" role="group" aria-label="Qualità grafica"><button data-q="2">Alta</button><button data-q="1">Media</button><button data-q="0">Bassa</button></div></div>
+      <div class="menu-field"><span>Qualità grafica</span><div id="menu-quality" role="group" aria-label="Qualità grafica"><button data-q="3">Elevata</button><button data-q="2">Alta</button><button data-q="1">Media</button><button data-q="0">Bassa</button></div></div>
+      <div class="menu-field"><span title="Colore da film, con qualità Elevata">Bologna Cinematic</span><div id="menu-cinema" role="group" aria-label="Bologna Cinematic"><button data-c="1">On</button><button data-c="0">Off</button></div></div>
+      <div class="menu-field"><span title="Righe disegnate (la larghezza segue la forma della finestra): meno è più veloce, più sfocato">Risoluzione</span><div id="menu-res" role="group" aria-label="Risoluzione"><button data-r="0"></button><button data-r="2160"></button><button data-r="1440"></button><button data-r="1080"></button><button data-r="720"></button></div></div>
+      <div class="menu-field"><span title="Più veloce: disegna al 70% e ingrandisce tenendo i bordi nitidi">Nitida veloce</span><div id="menu-sharp" role="group" aria-label="Nitida veloce"><button data-r="-70" title="Più veloce: disegna al 70% e ingrandisce tenendo i bordi nitidi"></button></div></div>
       <div class="menu-field"><span>Densità di veicoli e persone</span><div id="menu-density" role="group" aria-label="Densità di veicoli e persone"><button data-d="0">Bassa</button><button data-d="1">Media</button><button data-d="2">Alta</button><button data-d="3">Elevata</button></div></div>
       <div class="menu-field"><span>Mappa</span><div id="menu-modes" role="group" aria-label="Mappa"><button data-m="fly">Apri la mappa (M)</button></div></div>
       <h3>Vai a</h3>
@@ -83,17 +86,21 @@ export async function add(ctx) {
       <div class="credit-list">
         <p><b>Dati della città</b> © OpenStreetMap contributors, licenza <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">ODbL</a>.</p>
         <p><b>Terreno</b> DTM 5×5 LiDAR della <a href="https://geoportale.regione.emilia-romagna.it/" target="_blank" rel="noopener">Regione Emilia-Romagna</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>.</p>
-        <p><b>Motore</b> Three.js (MIT, © three.js authors) · Rapier 3D (Apache 2.0, © Dimforge) · GLTFLoader, SkeletonUtils e BufferGeometryUtils (Three.js, MIT) · cannon-es (MIT) · meshoptimizer (MIT, © Arseny Kapoulkine).</p>
+        <p><b>Motore</b> Three.js (MIT, © three.js authors) · Rapier 3D (Apache 2.0, © Dimforge) · GLTFLoader, SkeletonUtils e BufferGeometryUtils (Three.js, MIT) · cannon-es (MIT) · meshoptimizer (MIT, © Arseny Kapoulkine) · FidelityFX Super Resolution 1 (MIT, © Advanced Micro Devices, Inc.).</p>
         <p><b>Veicoli</b> (auto, due ruote, furgoni, camion): modelli di <a href="https://vinish.dev/free-3d-models/" target="_blank" rel="noopener">Vinish.Dev</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Modificati: alleggeriti, ricolorati, divisi in parti (dettagli in models/CREDITS.txt).</p>
+        <p><b>Treni</b>: High-Speed Train, Passenger Coach, Commuter Train, Electric Locomotive di <a href="https://vinish.dev/free-3d-models/trains" target="_blank" rel="noopener">Vinish.Dev</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Modificati: alleggeriti, ridipinti e adattati alla stazione. Automotrice ALn 663: <a href="https://sketchfab.com/3d-models/simple-italian-train-3d-model-2ce6f009744b4807a25ef5f7b4e36b8b" target="_blank" rel="noopener">Simple Italian Train 3D model</a> di <a href="https://sketchfab.com/pasticciona" target="_blank" rel="noopener">pasticcia</a>, CC BY 4.0, con texture ridotte.</p>
         <p><b>Cani 3D</b>: Labrador Retriever, Golden Retriever, German Shepherd, Border Collie, Beagle, Dachshund, Corgi, French Bulldog by <a href="https://vinish.dev/free-3d-models/" target="_blank" rel="noopener">vinish.dev</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> — <a href="https://vinish.dev/free-3d-models/dogs" target="_blank" rel="noopener">sorgente</a>. Modificati: orientamento e LOD per il gioco, scala reale.</p>
         <p><b>Piccioni 3D</b>: "Pigeon" by <a href="https://vinish.dev/free-3d-models/" target="_blank" rel="noopener">vinish.dev</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> — <a href="https://vinish.dev/free-3d-models/birds#pigeon" target="_blank" rel="noopener">sorgente</a>. Modificato: ridotto/riscalato per il gioco, LOD.</p>
         <p><b>Animazioni per pugni, calci e calcio volante, per rialzarsi e per caricarsi in spalla</b>: CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu), conversione BVH di B. Hahne; finanziamento NSF EIA-0196217.</p>
         <p><b>Bici elettrica</b>: “Cargo bike drive turn clean-constant” di Eelke, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> (tagliata e amplificata), freesound.org/s/523605.</p>
+        <p><b>Magnum</b>: “<a href="https://sketchfab.com/3d-models/gameready-colt-python-revolver-3def6e3980e64dfa832f298004ce1b94" target="_blank" rel="noopener">GameReady: Colt Python Revolver</a>” di HYQQM, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>; adattato da SuperactiveGames e con materiali modificati.</p>
+        <p><b>Braccia Magnum</b>: “<a href="https://sketchfab.com/3d-models/fps-pistol-animations-0d7a343dcb6f401197a73c91aee93f6d" target="_blank" rel="noopener">FPS pistol animations</a>” di Cransh, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>; texture, materiali e posa adattati.</p>
         <p><b>Suoni</b>: registrazioni da freesound.org (CC0 e CC BY), autori elencati in <a href="sounds/CREDITS.txt" target="_blank" rel="noopener">sounds/CREDITS.txt</a>; canto gregoriano di pubblico dominio (Internet Archive).</p>
-        <p><b>Radio</b> (telefono e veicoli), in diretta dai loro server: <a href="https://www.radiocittafujiko.it/" target="_blank" rel="noopener">Radio Città Fujiko</a>, <a href="https://www.radiosanluchino.it/" target="_blank" rel="noopener">Radio San Luchino</a>, <a href="https://neuradio.it/" target="_blank" rel="noopener">Neu Radio</a>.</p>
+        <p><b>Radio</b> (telefono e veicoli), in diretta dai loro server: <a href="https://www.radiocittafujiko.it/" target="_blank" rel="noopener">Radio Città Fujiko</a>, <a href="https://www.radiosanluchino.it/" target="_blank" rel="noopener">Radio San Luchino</a>, <a href="https://neuradio.it/" target="_blank" rel="noopener">Neu Radio</a>, <a href="https://www.ondarossa.info/" target="_blank" rel="noopener">Radio Onda Rossa</a>, <a href="https://www.radiondadurto.org/" target="_blank" rel="noopener">Radio Onda d’Urto</a>, <a href="https://www.sherwood.it/" target="_blank" rel="noopener">Radio Sherwood</a>.</p>
         <p><b>Musica techno</b> (Piazza Scaravilli e casse in strada; estratti tagliati e livellati): “Terror and torture”, “What went wrong in Roswell”, “Fireeee” di Volvo Motorboys (<a href="https://archive.org/details/onmp120" target="_blank" rel="noopener">ON-Mix</a>, <a href="https://creativecommons.org/licenses/by/3.0/nl/" target="_blank" rel="noopener">CC BY 3.0 NL</a>) · “Tetotas” di F5 (<a href="https://archive.org/details/onmp194" target="_blank" rel="noopener">ON-Mix</a>), “OUT” di Woopekken on Babbochjas (<a href="https://archive.org/details/onmp171" target="_blank" rel="noopener">ON-Mix</a>), “Sklave” di Spoiled Egg (<a href="https://archive.org/details/onmp179" target="_blank" rel="noopener">ON-Mix</a>), <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a> · “Abducted 1” di Raszia (<a href="https://archive.org/details/ZIMMER080" target="_blank" rel="noopener">Zimmer</a>, <a href="https://creativecommons.org/licenses/by/3.0/de/" target="_blank" rel="noopener">CC BY 3.0 DE</a>).</p>
         <p><b>Suoni CC BY</b> (tagliati, in mono e livellati): “spring accordion_180312.wav” di miastodzwiekow, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, freesound.org/s/149254 · “accordion street musician 01 121205_00.wav” di klankbeeld, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, freesound.org/s/172314 · “Urban Arrow Ebike drive” di Eelke, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, freesound.org/s/523601 · “Electric bicycle in forest 0108 PM 250304_1053” di klankbeeld, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, freesound.org/s/791973 · “Electric bicycle in forest 0109 PM 250304_1053” di klankbeeld, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, freesound.org/s/791978 · “Motorcycle riding on Plymouth st.” di j.choi03, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, freesound.org/s/868514 · “street violinist Rade Jovanovic Vrcinac.wav” di Tomlija, <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>, freesound.org/s/98263 · “26.07.19- Street Ambiance - Street Violinist, Traffic, Birdsongs, and Pedestrians” di Valerie-Vivegnis, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, freesound.org/s/864399.</p>
         <p><b>Graffiti</b> ritagliati da fotografie di Wikimedia Commons (prospettiva, muro tolto, luce): “<a href="https://commons.wikimedia.org/wiki/File:Graffiti_BZ_NORD.jpg" target="_blank" rel="noopener">Graffiti BZ NORD</a>” di Bartleby08, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> · “Bombs” di Vitoria F Silva (CC0) e “Garage door graffiti-vandalism” di Francki (pubblico dominio).</p>
+        <p><b>Suoni di treni e stazione</b> (tagliati, in mono e livellati): “Fast Freight Train Clickety-Clack over Track Joint” di WeenyBeany, CC BY 4.0, freesound.org/s/769890 · “Skytrain Acceleration FS.wav” di Sailor55, CC BY 4.0, freesound.org/s/87317 · “Porta Nuova Railway Station Atrium - Turin” di lucavitt, CC BY 3.0, freesound.org/s/403322.</p>
         <p><b>Altri crediti</b>: <a href="CREDITS.md" target="_blank" rel="noopener">CREDITS.md</a> · <a href="README.md" target="_blank" rel="noopener">README.md</a>.</p>
       </div>
       <button id="menu-credits-back" class="menu-big">← Indietro</button>
@@ -159,8 +166,10 @@ export async function add(ctx) {
     const at = !mv.leg || name === 'highkick' ? pitch : Math.min(pitch, name === 'lowkick' ? -.6 : -.3);
     const power = fight.state.power, times = 1 + Math.round((power - 1) * 1.5);      // a wound-up blow counts for several
     ctx.blowBonus = fight.state.bonus * power; ctx.blowPower = power;
+    if (mv.leg && name !== 'highkick') ctx.carry?.boot?.(yaw, power);      // what lies about is sent flying
     const person = ctx.people.punch(yaw, pitch, name); ctx.blowBonus = ctx.blowPower = 1; fight.state.struck = person;
     if (person) { rebound((power - 1) * 1.2); return fight.connect(mv.daze * power, side); }
+    if (ctx.stationKick?.(yaw, mv.leg)) { fight.connect(mv.daze * power, side); return rebound((power - 1) * 2); }
     let hit = punchSurface(ctx, yaw, at); if (!hit && name === 'lowkick') hit = punchSurface(ctx, yaw, Math.min(pitch, -.3));
     ctx.punched = hit; if (!hit) return;
     fight.connect(mv.daze * power, side); rebound((power - 1) * 2.8);
@@ -168,6 +177,7 @@ export async function add(ctx) {
     if (mv.leg) ctx.audio?.play?.(mv.sound, .5, { x: hit.x, z: hit.z });
     for (let i = 0; i < times; i++) ctx.colonne?.punch?.(hit);        // masonry gives way to enough blows
     glazing.punch(hit);                                               // and glass to one
+    ctx.stationStrike?.(hit, mv.leg ? times * 2 : times);             // the station underground too
     if (hit.vehicle) for (let i = 0; i < times; i++) fists.punch({ ...hit.vehicle, x: hit.x, y: hit.y, z: hit.z, shove: name === 'teep' || power > 2 });
     if (hit.bike && hit.bike.state === 0) ctx.props?.knock?.(hit.bike, -Math.sin(yaw) * 1.3 * power, -Math.cos(yaw) * 1.3 * power, 0, .6);      // over it goes
   }
@@ -187,7 +197,7 @@ export async function add(ctx) {
   function kick(power = 1) {
     if (ctx.carry?.holding || ctx.weapons?.armed || !afoot() || !ctx.people?.punch) return;
     if (drop) return;
-    if (airborne() && !vault && lift > .12) return dropkick();      // in the air: both feet
+    if (airborne() && !vault && lift > .12) return dropkick(power);      // in the air: both feet
     takenHands(); fight.press({ kick: true, power });
   }
   // ---- blows are wound up while the button is held and given when it is let go: a quick click is the ordinary blow
@@ -215,27 +225,31 @@ export async function add(ctx) {
   }
   // ---- the dropkick: the jump carries on along the way one looks, at the speed one had (lib/dropkick.js)
   let drop = null;
-  function dropkick() {
-    const v = Math.max(4.5, Math.min(11, Math.hypot(vel.x, vel.z) + 1.5));
+  function dropkick(power = 1) {      // wound up on the ground and let go in the air, it flies farther and hits harder
+    const v = Math.max(4.5, Math.min(11, Math.hypot(vel.x, vel.z) + 1.5)) * (1 + (power - 1) * .2);
     fight.cancel(); crouched = false; slide = momentum = null;
-    drop = Dropkick.start(-Math.sin(yaw), -Math.cos(yaw), v);
-    rise = Math.max(rise, 1.6);
+    drop = Dropkick.start(-Math.sin(yaw), -Math.cos(yaw), v); drop.power = power;
+    rise = Math.max(rise, 1.6 + (power - 1) * .35);
     ctx.audio?.play?.('swingHeavy'); ctx.audio?.play?.('effort', 1);
   }
   // the feet have reached something: once, whoever is there, else whatever is there
   function dropStrike(blocked) {
     if (drop.phase !== 'fly' || drop.hit || drop.t < .1) return;
-    if (ctx.people?.dropkick?.(drop.ux, drop.uz)) { drop.hit = true; drop.v *= .2; fight.connect(2.4, 1); return; }
+    const power = drop.power || 1;
+    if (!drop.booted && drop.t > .3) { drop.booted = true; ctx.carry?.boot?.(drop.yaw, power); }
+    ctx.blowPower = power; const felled = ctx.people?.dropkick?.(drop.ux, drop.uz); ctx.blowPower = 1;
+    if (felled) { drop.hit = true; drop.v *= .2; fight.connect(2.4 * power, 1); return; }
     // looking for objects walks the whole scene: only a couple of times, and on running into something
     if (!blocked && !(drop.probes < 2 && drop.t > (drop.probes ? .36 : .2))) return;
     drop.probes++;
     let hit = null;
     if (ctx.people?.punch?.(drop.yaw, -.1, 'highkick')) drop.hit = true;      // pigeons, and the figures other layers own
+    else if (ctx.stationKick?.(drop.yaw, true)) drop.hit = true;
     else if ((hit = punchSurface(ctx, drop.yaw, -.35)) && hit.t < 1.45) {
       drop.hit = true; ctx.punched = hit; punchSound(ctx, hit); ctx.audio?.play?.('hitKick', 1, { x: hit.x, z: hit.z });
-      for (let i = 0; i < 3; i++) ctx.colonne?.punch?.(hit);
-      glazing.punch(hit);
-      if (hit.vehicle) for (let i = 0; i < 2; i++) fists.punch({ ...hit.vehicle, x: hit.x, y: hit.y, z: hit.z, shove: true });
+      for (let i = 0; i < Math.round(3 * power); i++) ctx.colonne?.punch?.(hit);
+      glazing.punch(hit); ctx.stationStrike?.(hit, Math.round(4 * power));
+      if (hit.vehicle) for (let i = 0; i < Math.round(2 * power); i++) fists.punch({ ...hit.vehicle, x: hit.x, y: hit.y, z: hit.z, shove: true });
       if (hit.bike && hit.bike.state === 0) ctx.props?.knock?.(hit.bike, drop.ux * 4, drop.uz * 4, 0, .6);
     }
     if (drop.hit) { drop.v = hit ? 0 : drop.v * .2; fight.connect(2.4, 1); }
@@ -458,12 +472,48 @@ export async function add(ctx) {
     const h = Math.floor(t + 1e-6), m = Math.floor((t - h) * 60 / 5 + 1e-6) * 5; $menu('#menu-hour').textContent = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
   }
   $menu('#menu-time').addEventListener('input', e => { ctx.setTime(+e.target.value); syncTime(); });
-  function setQuality(q, quiet) {
-    ctx.quality = q; renderer.setPixelRatio(Math.min(devicePixelRatio, q === 2 ? (touch ? 1.5 : 2) : q === 1 ? 1.25 : 1)); dispatchEvent(new Event('resize'));
+  // resolution: 0 = the screen's own pixels (the usual, with any quality level); 2160, 1440, 1080, 720 = that many rows, the
+  // width following the window's shape; -70 = «Nitida veloce»: the city drawn at 70% and enlarged by lib/upscale.js
+  // (without «Elevata», just the smaller picture)
+  const SHARP = -70, ROWS = [2160, 1440, 1080, 720], rows = () => Math.floor(innerHeight * devicePixelRatio);
+  let res = 0; try { res = +localStorage.getItem('bologna-res') || 0; } catch {}
+  if (res === 100) res = 0;
+  else if (res > 0 && res <= 100) {      // a percentage chosen before: the nearest of today's sizes
+    const want = rows() * res / 100, near = [rows(), ...ROWS.filter(r => r < rows())].reduce((a, c) => Math.abs(c - want) < Math.abs(a - want) ? c : a);
+    res = near === rows() ? 0 : near; try { localStorage.setItem('bologna-res', String(res)); } catch {}
+  }
+  const shown = () => res > 0 && res >= rows() ? 0 : res;      // a size the window does not reach is drawn native
+  // the pixel ratio for a choice; half a row more, or rounding can lose one
+  const ratio = (r, q) => r > 0 ? (r + .5) / innerHeight : r < 0 && q !== 3 ? devicePixelRatio * -r / 100 : devicePixelRatio;
+  let applied = 0;
+  function sharpen(q) {
+    ctx.upscale = shown() === SHARP && q === 3 ? -SHARP / 100 : 1;
+    renderer.setPixelRatio(applied = ratio(shown(), q)); dispatchEvent(new Event('resize'));
+  }
+  // each button says the pixels it draws in this window (rounded as three.js and lib/fine-pass.js do)
+  function labelRes() {
+    const q = ctx.fine ? 3 : ctx.quality;
+    for (const b of menu.querySelectorAll('[data-r]')) {
+      const r = +b.dataset.r, k = ratio(r, q), size = v => r === SHARP && q === 3 ? Math.round(Math.floor(v * k) * -SHARP / 100) : Math.floor(v * k), px = `${size(innerWidth)} × ${size(innerHeight)}`;
+      b.innerHTML = r === SHARP ? `disegna ${px}` : `${r ? r + 'p' : 'Nativa'} <small>${px}</small>`;
+      b.hidden = r > 0 && r >= rows();
+      b.setAttribute('aria-pressed', String(r === shown()));
+    }
+  }
+  // the window resized, full screen, another screen: the labels change, and what is drawn if it no longer fits the choice
+  // (only then: tools/perf-page.js sets a ratio of its own and resizes)
+  function refit() { const q = ctx.fine ? 3 : ctx.quality; if (Math.abs(ratio(shown(), q) - applied) > 1e-6) sharpen(q); labelRes(); }
+  addEventListener('resize', refit);
+  (function watch() { matchMedia(`(resolution: ${devicePixelRatio}dppx)`).addEventListener('change', () => { refit(); watch(); }, { once: true }); })();
+  function setRes(r) { res = r; try { localStorage.setItem('bologna-res', String(r)); } catch {} sharpen(ctx.fine ? 3 : ctx.quality); }
+  function setQuality(q, quiet) {      // 3, «Elevata», is quality 2 plus reflections: layers index their tables with 0-2
+    ctx.setFine?.(q === 3); ctx.quality = Math.min(q, 2); sharpen(q);
     if (!quiet) { try { localStorage.setItem('bologna-quality', String(q)); } catch {} }
   }
-  { let q = null; try { const v = localStorage.getItem('bologna-quality'); if (v !== null && v !== '') q = Math.max(0, Math.min(2, Math.round(+v))); } catch {}
-    if (q !== null && q !== ctx.quality) setQuality(q, true); }
+  sharpen(ctx.quality);
+  { let q = null; try { const v = localStorage.getItem('bologna-quality'); if (v !== null && v !== '') q = Math.max(0, Math.min(3, Math.round(+v))); } catch {}
+    if (q === null && !touch) q = 3;      // nothing chosen yet: «Elevata» (with «Bologna Cinematic»), not on phones
+    if (q !== null && q !== ctx.quality) setQuality(q, true); }      // (3 is never equal: switched on again)
   function setDensity(d, quiet) {
     ctx.density = Math.max(0, Math.min(3, Math.round(+d || 0)));
     if (!quiet) { try { localStorage.setItem('bologna-density', String(ctx.density)); } catch {} }
@@ -475,7 +525,9 @@ export async function add(ctx) {
     const sound = $menu('#menu-sound'), a = document.getElementById('audio-toggle');
     if (!a) sound.hidden = true; else { sound.hidden = false; const on = a.getAttribute('aria-pressed') !== 'false'; sound.setAttribute('aria-pressed', String(on)); sound.textContent = on ? 'On' : 'Off'; }
     menu.querySelectorAll('#menu-modes [data-m]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.m === ctx.mode)));
-    menu.querySelectorAll('#menu-quality [data-q]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.q === ctx.quality)));
+    menu.querySelectorAll('#menu-quality [data-q]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.q === (ctx.fine ? 3 : ctx.quality))));
+    { const on = !!(ctx.fine && ctx.cinematic); menu.querySelectorAll('#menu-cinema [data-c]').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.c === '1') === on))); }
+    labelRes();
     menu.querySelectorAll('#menu-density [data-d]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.d === ctx.density)));
   }
   // The changelog (CHANGELOG.json, written at every push: tools/changelog.mjs); its first entry is the version being played
@@ -541,6 +593,8 @@ export async function add(ctx) {
     else if (b.id === 'menu-log-btn') { $menu('#menu-main').hidden = true; $menu('#menu-log').hidden = false; b.setAttribute('aria-expanded', 'true'); showLog(); $menu('#menu-log-back').focus({ preventScroll: true }); }
     else if (b.id === 'menu-log-back') { $menu('#menu-log').hidden = true; $menu('#menu-main').hidden = false; $menu('#menu-log-btn').setAttribute('aria-expanded', 'false'); $menu('#menu-log-btn').focus({ preventScroll: true }); }
     else if (b.id === 'menu-credits-back') { $menu('#menu-credits').hidden = true; $menu('#menu-main').hidden = false; $menu('#menu-credits-btn').setAttribute('aria-expanded', 'false'); $menu('#menu-credits-btn').focus({ preventScroll: true }); }
+    else if (b.dataset.c !== undefined) { const on = b.dataset.c === '1'; if (on && !ctx.fine) setQuality(3); ctx.setCinematic?.(on); syncMenu(); }      // switching it on also switches «Elevata» on
+    else if (b.dataset.r !== undefined) { setRes(+b.dataset.r); syncMenu(); }
     else if (b.id === 'menu-sound') { document.getElementById('audio-toggle')?.click(); syncMenu(); }
     else if (b.dataset.q !== undefined) { setQuality(+b.dataset.q); syncMenu(); }
     else if (b.dataset.d !== undefined) { setDensity(+b.dataset.d); syncMenu(); }
@@ -697,6 +751,8 @@ export async function add(ctx) {
       dropStep(dt, Math.hypot(x - x0, z - z0), Math.hypot(mx, mz));
       animateSlide(dt);
       const floor = geo.floor?.(x,z) ?? 0; P.x = x; P.z = z; P.yaw = yaw; P.floor = floor; P.lift = lift; P.perched = perched || !!vault; P.speed = dt ? Math.hypot(x - x0, z - z0) / dt : 0;
+      // the ground is one height for each (x, z): whoever owns an opening in it (stairwell, trench) takes over from here
+      if (lift < .05 && !ctx.driver) for (let i = 0; i < (geo.openings?.length || 0); i++) if (geo.openings[i](x, z, floor)) return;
       camera.position.set(x, floor + EYE - duck + lift + (lift || slide ? 0 : Math.sin(bob) * .025), z); camera.rotation.set(pitch - (vault ? Math.sin(Math.PI * vault.t) * .28 : 0), yaw, vault ? Math.sin(Math.PI * vault.t) * .06 : 0, 'YXZ'); tilt(); fight.sway(camera); ctx.focus.set(x, 0, z); nearPlane(.2);
     } else {
       // lib/map-camera.js eases everything over time; the ground level under the view must change before it, never after

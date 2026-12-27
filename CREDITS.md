@@ -2,6 +2,8 @@
 
 ## Modelli 3D
 
+- **Braccia animate della Magnum** — «FPS pistol animations» di [Cransh](https://sketchfab.com/3d-models/fps-pistol-animations-0d7a343dcb6f401197a73c91aee93f6d), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); materiali sostituiti (colori di pelle e manica del giocatore, ombra fissa nelle pieghe), spalle tagliate, arma originale nascosta, dita ripiegate a mano attorno al manico della Magnum e braccio sinistro mosso con una cinematica inversa a due ossa. Copia sorgente da [ZERO_FRAME](https://github.com/xssl9/ZERO_FRAME/tree/main/assets/weapons/pistol).
+
 - **Piccioni** — `models/pigeon.glb`:
   **"Pigeon" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0**
   - Sorgente: https://vinish.dev/free-3d-models/birds#pigeon
@@ -17,9 +19,11 @@
 - **Portici di Via Zamboni, San Vitale, Petroni e Pratello** (`tools/queries/portici-comune.json`): Comune di Bologna, Open Data, dataset “Origini di Bologna - portici”, CC BY 4.0 — https://opendata.comune.bologna.it/explore/dataset/origini-di-bologna-portici/ (ridotto alle quattro vie e convertito in metri di gioco). Dallo stesso dataset il portico di Via delle Moline.
 - **Terreno**: DTM 5×5 LiDAR della Regione Emilia-Romagna, CC BY 4.0.
 - **Three.js** e esempi (`vendor/GLTFLoader.js`, `vendor/BufferGeometryUtils.js`, `vendor/SkeletonUtils.js`, `vendor/three.module.js`): MIT.
+- **AMD FidelityFX Super Resolution 1** (FSR 1, [sorgente](https://github.com/GPUOpen-Effects/FidelityFX-FSR)), © 2021 Advanced Micro Devices, Inc.: MIT (`vendor/fsr1-LICENSE`). Modifiche: EASU e RCAS riscritti in GLSL per WebGL2 (`lib/upscale.js`), con `texelFetch` al posto di `textureGather`.
 - **Rapier 3D**: Apache 2.0, © Dimforge.
 - **Suoni e musica**: tutte registrazioni vere (CC0 o CC BY), elenco completo in `sounds/CREDITS.txt`.
 - **Campane delle chiese** (`sounds/church-bells-1.mp3`, `sounds/church-bells-2.mp3`): registrazioni CC0 1.0 di AGC66 ([mourezebellsHPF1.wav](https://freesound.org/s/394657/)) e JarredGibb ([Church Clock Strikes 12.wav](https://freesound.org/s/219044/)); anteprime HQ tagliate a 14 secondi, convertite in mono, livellate e sfumate in uscita.
+- **Fruscio di sintonia dell’autoradio** (`sounds/radio-static.mp3`): “FM Radio Tuning Sweep” di davidbain, CC0 1.0, https://freesound.org/s/259706/ ; anteprima HQ, mono, volume livellato.
 - **Pugni** (`sounds/hit-*.mp3`: aria, corpo, mattoni/intonaco, pietra, legno, metallo, carrozzeria, vetro, plastica, albero, terra): registrazioni CC0 da freesound.org, tagliate e portate allo stesso volume; autori e link in `sounds/CREDITS.txt`.
 - **Lotta** (`sounds/hit-heavy-*`, `hit-kick-*`, `effort-m-*`, `breath-m-*`, `fall-*`): registrazioni CC0 da freesound.org; autori e link in `sounds/CREDITS.txt`.
 - **Scivolata** (`lib/slide-data.js`): clip `Slide_Start`, `Slide_Loop`, `Slide_Exit` della [Universal Animation Library 2](https://quaternius.com/packs/universalanimationlibrary2.html) [Standard] di Quaternius, CC0 1.0. Ridotte ai tredici punti del corpo del gioco, con le sue lunghezze delle ossa, girate e campionate a 30 fotogrammi al secondo con `tools/bake-slide.mjs`; il file originale non è nel repo.
@@ -48,6 +52,14 @@ Twenty-one two-wheelers (scooters, mopeds, motorcycles, bicycles, cargo bikes, k
 [Microsoft Rocketbox Avatar Library](https://github.com/microsoft/Microsoft-Rocketbox), MIT License, © 2020 Microsoft (models/people/LICENSE.txt). 32 avatars, converted by tools/bake-people.py; details in models/CREDITS.txt.
 
 Five vans and three trucks by [Vinish.Dev](https://vinish.dev/free-3d-models/vans), CC BY 4.0. Files and changes listed in models/CREDITS.txt.
+
+## Trains
+
+The driver's cab interior (`lib/train-cab.js`) was made for this game: no third-party model or image.
+
+"Simple Italian Train 3D model" (ALn 663) by [pasticcia](https://sketchfab.com/pasticciona), [Sketchfab](https://sketchfab.com/3d-models/simple-italian-train-3d-model-2ce6f009744b4807a25ef5f7b4e36b8b), CC BY 4.0, textures reduced.
+
+High-Speed Train, Passenger Coach, Commuter Train and Electric Locomotive by [Vinish.Dev](https://vinish.dev/free-3d-models/trains), CC BY 4.0. Files and changes listed in models/CREDITS.txt.
 
 ## meshoptimizer (vendor/meshopt_simplifier.js)
 
@@ -78,6 +90,12 @@ Stream ufficiali ascoltati in diretta dai server delle emittenti; nessun audio �
 - [Radio San Luchino](https://www.radiosanluchino.it/)
 - [Neu Radio](https://neuradio.it/)
 
+Di altre città, aggiunte il 26/12/2026: il proprietario dichiara di aver verificato le licenze.
+
+- [Radio Onda Rossa](https://www.ondarossa.info/) (Roma), `https://s.streampunk.cc/ondarossa.mp3`
+- [Radio Onda d’Urto](https://www.radiondadurto.org/) (Brescia), `https://hochimin.urtostream.org:8443/radiondadurto.mp3`
+- [Radio Sherwood](https://www.sherwood.it/) (Padova), `https://radiosherwood.ice.infomaniak.ch/radiosherwood-96.mp3`
+
 ## Graffiti (textures/graffiti.webp)
 
 Ritagli da foto di Wikimedia Commons, scaricate il 25/12/2026. Modifiche: ritagliata la sola vernice (muro reso trasparente), luminosità e saturazione, usura, ridimensionati e riuniti in un'unica immagine.
@@ -85,3 +103,43 @@ Ritagli da foto di Wikimedia Commons, scaricate il 25/12/2026. Modifiche: ritagl
 - [Bombs.jpg](https://commons.wikimedia.org/wiki/File:Bombs.jpg), Vitoria F Silva, CC0.
 - [Garage door graffiti-vandalism.jpg](https://commons.wikimedia.org/wiki/File:Garage_door_graffiti-vandalism.jpg), Francki, pubblico dominio.
 - [Graffiti BZ NORD.jpg](https://commons.wikimedia.org/wiki/File:Graffiti_BZ_NORD.jpg), Bartleby08, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+## Superfici (textures/pbr/) — qualità «Elevata»
+
+Texture fotografiche di [ambientCG](https://ambientcg.com) (Lennart Demes), licenza [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/), scaricate il 26/12/2026 (versione 1K-JPG). Modifiche: convertite in WebP; colore e normale a 1024 px; occlusione, ruvidità e rilievo riuniti in una sola immagine da 512 px (R, G, B). Nel gioco il colore di muri e strade resta quello di Bologna: la texture ne dà solo la grana.
+
+| file | originale |
+|---|---|
+| plaster | [Plaster003](https://ambientcg.com/view?id=Plaster003) |
+| brick | [Bricks097](https://ambientcg.com/view?id=Bricks097) |
+| roof | [RoofingTiles014B](https://ambientcg.com/view?id=RoofingTiles014B) |
+| setts | [PavingStones070](https://ambientcg.com/view?id=PavingStones070) |
+| pebbles | [Rocks023](https://ambientcg.com/view?id=Rocks023) |
+| stone | [Concrete034](https://ambientcg.com/view?id=Concrete034) |
+| asphalt | [Asphalt031](https://ambientcg.com/view?id=Asphalt031) |
+| grass | [Grass004](https://ambientcg.com/view?id=Grass004) |
+| gravel | [Ground054](https://ambientcg.com/view?id=Ground054) |
+| patches | [PaintedPlaster006](https://ambientcg.com/view?id=PaintedPlaster006) |
+| wood | [Wood051](https://ambientcg.com/view?id=Wood051) |
+
+- Revolver cocking: [egomassive](https://freesound.org/people/egomassive/sounds/536805/), CC0 1.0, based on Dredile's CC0 recording; MP3 preview.
+
+- Magnum shots: [Jon285](https://freesound.org/people/Jon285/sounds/49512/), CC0 1.0; six individual shots cut from the MP3 preview with short fades.
+
+- Magnum: “GameReady: Colt Python Revolver” by [HYQQM](https://sketchfab.com/3d-models/gameready-colt-python-revolver-3def6e3980e64dfa832f298004ce1b94), CC BY 4.0; adapted by [SuperactiveGames](https://superactivegames.com/legal/lisanslar), materials replaced at runtime.
+
+
+## Treni e stazione (sounds/train-*.mp3)
+
+Registrazioni da freesound.org; modifiche: tagliate, in mono, livellate, con dissolvenze.
+
+- `train-horn.mp3`: «Train Horn 70 (Clean).mp3» di FunWithSound, CC0 1.0, https://freesound.org/s/591874/ (un fischio, allungato unendone dei pezzi)
+- `train-doors.mp3`: «Opening and closing the train door.flac» di jrosin, CC0 1.0, https://freesound.org/s/209969/
+- `train-brake.mp3`: «Braking Train.WAV» di jonsept, CC0 1.0, https://freesound.org/s/449912/
+- `train-roll.mp3`: «Fast Freight Train Clickety-Clack over Track Joint» di WeenyBeany, CC BY 4.0, https://freesound.org/s/769890/
+- `train-motor.mp3`: «Skytrain Acceleration FS.wav» di Sailor55, CC BY 4.0, https://freesound.org/s/87317/
+- `train-chime.mp3`: «Elevator Ding» di collierhs_colinlib, CC0 1.0, https://freesound.org/s/588718/
+- `train-escalator.mp3`: «Escalator sounds_running escalator 2.wav» di sleppane, CC0 1.0, https://freesound.org/s/499519/
+- `train-under.mp3`: «Underground Train Station Ambience» di florianreichelt, CC0 1.0, https://freesound.org/s/451720/
+- `train-hall.mp3`: «Porta Nuova Railway Station Atrium - Turin» di lucavitt, CC BY 3.0, https://freesound.org/s/403322/
+- `train-bump.mp3`: «A freight train violently shunting cars» di serøutōnin--deprivəd, CC0 1.0, https://freesound.org/s/723528/

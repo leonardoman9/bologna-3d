@@ -1,3 +1,4 @@
+import { surfaced, SF } from '../lib/surfaces.js';
 import * as THREE from 'three';
 import { local } from '../lib/bridge-plan.js';
 import { local as span, BRIDGE as SPAN } from '../lib/stalingrado-plan.js';
@@ -52,9 +53,20 @@ export class Flat {                                 // collects flat shapes at y
     const o = new THREE.Mesh(g, m); o.renderOrder = order; o.receiveShadow = true; return o;
   }
 }
+// The edge of ponds and canals: a wet line with a stone coping in the streets, bare damp earth where the water lies in a park.
+// The band runs along the outline with the water always on its positive side.
+function banks(land, list) {
+  const area = r => r.reduce((s, p, i) => s + p[0] * r[(i + 1) % r.length][1] - r[(i + 1) % r.length][0] * p[1], 0);
+  const within = (x, z, r) => { let odd = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) if ((r[i][1] > z) !== (r[j][1] > z) && x < (r[j][0] - r[i][0]) * (z - r[i][1]) / (r[j][1] - r[i][1]) + r[i][0]) odd = !odd; return odd; };
+  const green = list.filter(l => !l.w && (l.k === 3 || l.k === 8));
+  for (const l of list) if (!l.w && l.k === 9) { const r = l.p[0], x = r.reduce((s, p) => s + p[0], 0) / r.length, z = r.reduce((s, p) => s + p[1], 0) / r.length, park = green.some(g => within(x, z, g.p[0]));
+    l.p.forEach((ring, i) => { const q = (area(ring) > 0) === (i === 0) ? [...ring] : [...ring].reverse(); q.push(q[0]); land.ribbon(q, park ? .6 : .42, .2, park ? 28 : 27, 0, 2, 12); }); }
+}
+const wade = { value: new THREE.Vector4(0, 0, 0, 0) };      // who is moving through water: x, z, how much
 function groundMaterial() {
   const m = new THREE.MeshLambertMaterial();
   m.onBeforeCompile = s => {
+    s.uniforms.uWade = wade;
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aKind; attribute vec3 aUv; varying float vK; varying vec2 vP; varying vec3 vU;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvK = aKind; vP = position.xz; vU = aUv;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
 varying float vK; varying vec2 vP; varying vec3 vU;
@@ -62,9 +74,10 @@ float h2(vec2 p){ p = fract(p*vec2(123.34,456.21)); p += dot(p,p+45.32); return 
 float n2(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y); }
 vec3 slabs(vec3 c, vec2 p, vec2 sz, float amt){ float row=floor(p.y/sz.y); vec2 q=vec2(p.x/sz.x+.5*mod(row,2.),p.y/sz.y), f=abs(fract(q)-.5), w=fwidth(p)/sz;
   float fade=clamp(1.3-max(w.x,w.y)*2.2,0.,1.); vec2 j=smoothstep(.5-.018/sz-w,vec2(.5),f); float t=h2(floor(q));
+  sfBump=fade*((vec2(t,fract(t*7.31))-.5).x*(q.x-floor(q.x)-.5)*.006 + (fract(t*7.31)-.5)*(fract(q.y)-.5)*.006 - .005*max(j.x,j.y));      // each slab sits a little askew, the joints are sunk
   return c*(1.+fade*((t-.5)*amt + (t>.93?-.16:0.) - max(j.x,j.y)*.34)); }
 vec3 pebbles(vec3 c, vec2 p, float sz){ vec2 q=p/sz, i=floor(q), f=fract(q); if(max(fwidth(q.x),fwidth(q.y))>.78) return c*.86; float d=9., id=0.; for(int y=-1;y<2;y++) for(int x=-1;x<2;x++){ vec2 g=vec2(float(x),float(y)); float h=h2(i+g); vec2 o=g+.5+(vec2(h,fract(h*57.))-.5)*.55-f; float e=dot(o,o); if(e<d){ d=e; id=fract(h*91.); } }
-  float w=max(fwidth(q.x),fwidth(q.y)), fade=clamp(1.4-w*1.8,0.,1.); return c*mix(.86,(.62+.5*smoothstep(.42,.05,d))*(.78+.44*id),fade); }
+  float w=max(fwidth(q.x),fwidth(q.y)), fade=clamp(1.4-w*1.8,0.,1.); sfBump=fade*sz*.16*smoothstep(.52,.08,d); return c*mix(.86,(.62+.5*smoothstep(.42,.05,d))*(.78+.44*id),fade); }
 float crack(vec2 p){ vec2 q=p*.55+vec2(n2(p*1.3)+n2(p*6.)*.25,n2(p*1.3+7.)+n2(p*6.+3.)*.25)*.8; float w=fwidth(p.x)+fwidth(p.y), v=n2(q)-.5, d=abs(v)/max(fwidth(v),1e-5)*w; return smoothstep(.016+w*.7,.004,d)*smoothstep(.55,.75,n2(p*.09+31.))*clamp(1.2-w*9.,0.,1.); }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
 { float k=floor(vK+.5); vec2 r=mat2(.978,-.206,.206,.978)*vP; bool own=vU.z>.01; vec2 q=own?vU.xy:r; float big=n2(vP*.13), px=fwidth(vP.x)+fwidth(vP.y), sm=px<1.5?n2(vP*1.7):.5; vec3 c;   // px: metres of ground under one pixel; detail finer than that is not worth computing
@@ -79,7 +92,7 @@ float crack(vec2 p){ vec2 q=p*.55+vec2(n2(p*1.3)+n2(p*6.)*.25,n2(p*1.3+7.)+n2(p*
   else if(k<6.5) c=mix(vec3(.30,.285,.25),vec3(.20,.235,.12),smoothstep(.35,.7,n2(vP*.045)))*(.9+.2*sm);
   else if(k<7.5) { float f=h2(floor(vP/vec2(170.,110.))); c=mix(vec3(.30,.29,.14),vec3(.17,.24,.08),f)*(.9+.2*sm); }
   else if(k<8.5) c=mix(vec3(.06,.11,.03),vec3(.11,.16,.05),sm);
-  else if(k<9.5) c=mix(vec3(.09,.17,.18),vec3(.13,.22,.22),n2(vP*.5));
+  else if(k<9.5) c=mix(vec3(.045,.085,.065),vec3(.085,.125,.085),n2(vP*.23)*.7+n2(vP*1.1)*.3);      // canal water: what one sees into it, the surface is added at the end
   else if(k<10.5) c=vec3(.24,.21,.185)*(.75+.5*n2(vP*3.));
   else if(k<11.5) c=vec3(.36,.325,.265)*(.80+.2*sm+.25*n2(r*13.)*clamp(1.2-(fwidth(vP.x)+fwidth(vP.y))*24.,0.,1.));
   else if(k<12.5) c=vec3(.36,.17,.11);
@@ -90,6 +103,9 @@ float crack(vec2 p){ vec2 q=p*.55+vec2(n2(p*1.3)+n2(p*6.)*.25,n2(p*1.3+7.)+n2(p*
   else if(k<17.5) c=mix(vec3(.42,.13,.08),vec3(.10,.22,.33),step(.5,fract(floor(r.x/3.+n2(r*.2)*2.)*.5)))*(.9+.2*sm);
   else if(k<18.5) c=slabs(vec3(.39,.36,.32),q,vec2(.8,.4),.2);
   else if(k<19.5) c=vec3(.20,.195,.185)*(.85+.25*sm+.12*n2(vP*17.));
+  else if(k>27.5) { float y=vU.y; c=mix(mix(vec3(.19,.15,.095),vec3(.13,.16,.06),smoothstep(.45,.75,n2(vP*2.3))),vec3(.055,.06,.035),smoothstep(-.22,.05,y))*(.85+.3*sm); }      // park bank: earth and weeds, dark where it is wet
+  else if(k>26.5) { float y=vU.y, w=fwidth(vU.y)+.004, j=abs(fract(vU.x/.95)-.5); c=vec3(.43,.40,.355)*(.86+.28*h2(vec2(floor(vU.x/.95),3.)))*(1.-.35*smoothstep(.485-fwidth(vU.x),.5,j));      // canal coping: lengths of stone
+    c*=1.-.45*smoothstep(-.07-w,-.07,y)*smoothstep(-.02+w,-.02,y); c=mix(c,vec3(.07,.075,.05)*(.8+.5*sm),smoothstep(-.03-w,-.03+w,y)); }
   else if(k>25.5) { float y=-vU.y, w=fwidth(vU.y)+.004; vec3 red=slabs(vec3(.33,.16,.115),q,vec2(.55,.34),.3); c=slabs(vec3(.285,.27,.25),q,vec2(.8,.42),.22);      // Via delle Moline, past Capo di Lucca: grey slabs, a gutter, red porphyry with the bike dashes
     if(own){ float side=smoothstep(.35-w,.35+w,y); c=mix(c,red,side); float g=smoothstep(.07+w,.07,abs(y-.35)); c=mix(c,vec3(.075,.07,.065)*(.7+.6*step(.5,fract(vU.x*9.))),g); float dash=smoothstep(.06+w,.06,abs(y-1.15))*step(fract(vU.x/1.6),.45); c=mix(c,vec3(.62,.6,.55),dash*.85); } }
   else if(k>24.5) { float e=own?vU.z-abs(vU.y):9., w=fwidth(vU.y)+.004; c=slabs(vec3(.155,.145,.14),q,vec2(.13,.11),.6);      // and its first stretch: dark setts between bands of red porphyry
@@ -104,7 +120,37 @@ float crack(vec2 p){ vec2 q=p*.55+vec2(n2(p*1.3)+n2(p*6.)*.25,n2(p*1.3+7.)+n2(p*
     float r2=smoothstep(.075+wx,.075-wx,abs(x-.7525)), r1=smoothstep(.034+wx,.034-wx,abs(x-.7525)); c=mix(c,vec3(.16,.095,.06),r2*min(1.,.15/wx)); c=mix(c,vec3(.60,.61,.63),r1*min(1.,.07/wx+.12)); if (vU.z<.0) discard; }
   else { vec2 a=abs(vU.xy)-vec2(30.,21.); float e=-max(a.x,a.y); vec2 g=abs(mod(vU.xy+vec2(5.,5.25),vec2(10.,10.5))-vec2(5.,5.25)); float band=step(min(g.x,g.y),.55); c=slabs(mix(vec3(.46,.31,.265),vec3(.44,.425,.40),max(band,step(e,1.7))),vU.xy,vec2(1.05,.55),.2);
     float w=fwidth(e); c=mix(c,vec3(.52,.49,.45),smoothstep(.42+w,.42,e)); c*=mix(.35,1.,smoothstep(.05,.07+w,e)); }
+  if(sfOn>.5) {      // the grain of the real material under the colour and the laying drawn above
+    float layer=${SF.STONE}., m=1.7, amount=.6, relief=.55;
+    if(k>.5&&k<1.5){ layer=${SF.ASPHALT}.; m=2.4; amount=.8; relief=.9; }
+    else if((k>2.5&&k<3.5)||(k>5.5&&k<8.5)){ layer=${SF.GRASS}.; m=1.8; amount=.85; relief=1.; }
+    else if(k>9.5&&k<11.5){ layer=${SF.GRAVEL}.; m=1.6; amount=.8; relief=1.; }
+    else if(k>8.5&&k<9.5) layer=-1.;
+    if(layer>=0.) c*=sfPut(layer,vP/m,dFdx(vP)/m,dFdy(vP)/m,amount,relief,0.);
+  }
   diffuseColor.rgb=c*(.85+.3*big); }`);
+    surfaced(s);
+    // the surface of the canals: two sets of ripples carried north by the current, the sky and the house fronts mirrored
+    s.fragmentShader = s.fragmentShader.replace('void main() {', 'uniform vec4 uWade;\nvoid main() {').replace('#include <opaque_fragment>', `if (vK > 8.5 && vK < 9.5) {
+  float t = wxA.w, px = fwidth(vP.x) + fwidth(vP.y), e = .09; vec2 a = vP * 1.6 + vec2(-.28, .42) * t, b = vP * 4.3 + vec2(.1, .75) * t;
+  float h0 = n2(a) + n2(b) * .45; vec2 g = vec2(n2(a + vec2(e, 0.)) + n2(b + vec2(e, 0.)) * .45 - h0, n2(a + vec2(0., e)) + n2(b + vec2(0., e)) * .45 - h0) * (.9 * clamp(1.3 - px * 2.5, .12, 1.));
+  // rain: rings opening where the drops hit
+  if (wxB.w > .02 && px < .09) for (int i = 0; i < 3; i++) { vec2 q = vP * (2.1 + float(i) * .8) + float(i) * 17.3, id = floor(q); float k = h2(id), age = fract(t * (1.2 + k * .6) + k * 9.);
+    vec2 d = fract(q) - .5 - (vec2(h2(id + 3.), h2(id + 9.)) - .5) * .4; float r = length(d), w = (1. - smoothstep(0., .07, abs(r - age * .45))) * (1. - age) * step(1. - wxB.w, fract(k * 7.3) * .999 + .001); g += d / (r + .02) * w * .55; }
+  // waves and froth round whoever wades through
+  float froth = 0.;
+  if (uWade.z > .02) { vec2 d = vP - uWade.xy; float r = length(d) + 1e-3; g += d / r * sin(r * 11. - t * 9.) * exp(-r * .9) * uWade.z * .55;
+    froth = .55 * uWade.z * smoothstep(.95, .2, r) * smoothstep(.5, .85, n2(vP * 17. + t * vec2(1.3, -1.7)) * .6 + n2(vP * 41. - t * vec2(2.1, .9)) * .4); }
+  vec3 N = normalize(vec3(-g.x, 1., -g.y)), E = normalize(vViewPosition * mat3(viewMatrix)), R = reflect(-E, N); R.y = abs(R.y);
+  float F = .025 + .975 * pow(1. - clamp(dot(N, E), 0., 1.), 4.);
+  vec3 sky = mix(wxHor, wxZen, pow(clamp(R.y, 0., 1.), .5)), fronts = wxHor * vec3(.55, .34, .22) * (.55 + .9 * n2(vec2(atan(R.z, R.x) * 9., 1.)));
+  vec3 refl = mix(fronts, sky, smoothstep(.1, .5, R.y + (n2(vP * .7) - .5) * .12));
+  float sunSeen = clamp(dot(reflectedLight.directDiffuse, vec3(.333)) / max(.02, dot(diffuseColor.rgb, vec3(.333))), 0., 1.);
+  if (lampA.w > 0.) { vec2 q = vP + R.xz * min(3. / max(R.y, .08), 18.), l = (q - lampA.xy) * lampA.z; if (max(abs(l.x), abs(l.y)) < .5) refl += textureLod(lampNear, l + .5, 0.).rgb * lampA.w * .3; }
+  outgoingLight = outgoingLight * (1. - F) + refl * F * 1.25 + refl * .05 + vec3(1., .92, .75) * pow(max(dot(R, wxSun.xyz), 0.), 260.) * wxSun.w * sunSeen * 3.;
+  outgoingLight = mix(outgoingLight, wxHor * .9 + .08, clamp(froth, 0., .8));
+}
+#include <opaque_fragment>`);
   };
   return m;
 }
@@ -116,6 +162,7 @@ export async function add(ctx) {
   const base = new Flat(), grid = [-30000]; for (let i = -12000; i <= 12000; i += 200) grid.push(i); grid.push(30000);
   { const n = grid.length; for (const z of grid) for (const x of grid) base.v(x, z, 7); for (let j = 1; j < n; j++) for (let i = 1; i < n; i++) { const a = (j-1)*n+i-1; base.idx.push(a, a+n, a+n+1, a, a+n+1, a+1); } }
   const land = new Flat(); for (const l of data.land) l.w ? land.ribbon(l.p[0], l.w/2, l.w/2, l.k, 5, 2, 40) : land.poly(l.p, l.k, null, LAND_CUT);
+  banks(land, data.land); const wet = data.land.filter(l => !l.w && l.k === 9).map(l => l.p);
   const track = new Flat(); for (const [k, w, ...c] of data.roads) if (k === 10) { const p = []; for (let i = 0; i < c.length; i += 2) p.push([c[i], c[i+1]]); track.ribbon(p, 1.75, 1.75, 21, 0, 1, 12); }      // sleepers and rails on the ballast
   const roads = new Flat(); for (const [k, w, ...c] of data.roads) { const p = []; for (let i = 0; i < c.length; i += 2) p.push([c[i], c[i+1]]); for (const q of k === 10 ? [p] : offBridge(p)) roads.ribbon(q, w/2, w/2, k, w > 5 ? 3 : 0, w > 5 ? 2 : 1, p[0][1] > 300 ? 40 : 400); }
   for (const f of [land, roads]) f.uv.fill(0);         // far shapes use the map's axes
@@ -164,7 +211,13 @@ export async function add(ctx) {
   });
   const keyOf = t => { for (const [k, v] of ctx.tiles.subs) if (v === t) return k; };
   pd.load('0_0'); pd.load('-1_0'); pd.load('-1_-1'); pd.load('0_-1');
-  let tick = 0; return dt => {
+  // the ponds and canals, to tell whether the walker is in one
+  const pools = wet.map(r => { let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (const [x, z] of r[0]) { a = Math.min(a, x); c = Math.max(c, x); b = Math.min(b, z); d = Math.max(d, z); } return { r, a, b, c, d }; });
+  const inWater = (x, z) => { for (let n = 0; n < pools.length; n++) { const q = pools[n]; if (x < q.a || x > q.c || z < q.b || z > q.d) continue; let odd = false; for (const ring of q.r) for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) if ((ring[i][1] > z) !== (ring[j][1] > z) && x < (ring[j][0] - ring[i][0]) * (z - ring[i][1]) / (ring[j][1] - ring[i][1]) + ring[i][0]) odd = !odd; if (odd) return true; } return false; };
+  let tick = 0, wx = 0, wz = 0; return dt => {
+    { const P = ctx.player, W = wade.value; if (P) { const moved = Math.hypot(P.x - wx, P.z - wz); wx = P.x; wz = P.z;
+      const on = moved > .004 && moved < 8 && (ctx.viewHigh || 0) < 3 && inWater(P.x, P.z) ? Math.min(1, moved / Math.max(dt, .001) / 3) : 0;
+      W.z += (on - W.z) * Math.min(1, dt * (on > W.z ? 9 : 1.2)); if (on) { W.x = P.x; W.y = P.z; } } }
     if ((tick += dt) > .3) { tick = 0; pd.ahead(ctx.focus.x, ctx.focus.z, 620); }
     if (!late.length) return; const t0 = performance.now(); while (late.length && performance.now() - t0 < 3) { const j = late[0]; if (ctx.nearTiles.get(j.k) !== j.e || j.it.next().done) late.shift(); }
   };

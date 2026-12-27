@@ -6,6 +6,7 @@ import { GEO, propMaterial } from '../lib/props-geo.js';
 import { createPhysics } from '../lib/physics.js';
 import { Pieces } from '../lib/debris-pieces.js';
 import { getTracks } from '../lib/tracks.js';
+import { windUniform, flagWind as flags } from '../lib/weather-state.js';
 import { collide, tear, contact, motion, boxInertia } from '../lib/impact.js';
 import { clear } from '../lib/unstick.js';
 import { materialFor } from '../lib/prop-audio.js';
@@ -15,7 +16,7 @@ import { materialFor } from '../lib/prop-audio.js';
 const INF = 1e9, T = {
   bench: [90, 1500, 150, 200, [-.55, 0, .28], [.55, 0, .28]], bin: [22, 320, 130, 120, [0, 0, .24]], bollard: [220, 9000, 120, 300, [0, 0, .09]], rack: [40, 2600, 95, 260], bike: [14, 60, 110, 260], recycle: [170, 1700, 190, 160, [-.3, 0, .55], [.3, 0, .55]],
   post: [60, 1500, 90, 12, [0, 0, .22]], fountain: [150, 3600, 110, 24, [0, 0, .24]], planter: [95, 1200, 140, 160, [-.25, 0, .28], [.25, 0, .28]], table: [9, 40, 110, 260], chair: [4, 12, 85, 420], parasol: [13, 60, 160, 160], menu: [6, 15, 80, 60], crate: [9, 40, 90, 140], flowers: [7, 40, 90, 160], box: [2, 6, 90, 90], cone: [2, 6, 110, 60], barrier: [12, 45, 120, 40],
-  sign: [26, 900, 170, 260, [0, .03, .05]], poster: [80, 2200, 180, 30, [-1, 0, .1], [1, 0, .1], [0, 0, .1]], kiosk: [2500, INF, 260, 8, [-.9, 0, .95], [0, 0, 1], [.9, 0, .95]], stall: [130, 1500, 230, 110, [-1.1, -.3, .5], [0, -.3, .5], [1.1, -.3, .5]], fence: [25, 1100, 130, 260, [-.7, 0, .12], [0, 0, .12], [.7, 0, .12]],
+  sign: [26, 900, 170, 260, [0, .03, .05]], flagpole: [140, 5200, 200, 24, [0, 0, .1]], poster: [80, 2200, 180, 30, [-1, 0, .1], [1, 0, .1], [0, 0, .1]], kiosk: [2500, INF, 260, 8, [-.9, 0, .95], [0, 0, 1], [.9, 0, .95]], stall: [130, 1500, 230, 110, [-1.1, -.3, .5], [0, -.3, .5], [1.1, -.3, .5]], fence: [25, 1100, 130, 260, [-.7, 0, .12], [0, 0, .12], [.7, 0, .12]],
   slide: [300, INF, 180, 14, [0, .9, .5]], swing: [200, INF, 180, 14, [-1.45, 0, .1], [1.45, 0, .1]], spring: [60, INF, 110, 20, [0, 0, .25]], carousel: [250, INF, 160, 10, [0, 0, .8]], statue: [9000, INF, 420, 3], pool: [9000, INF, 220, 4], shrub: [0, INF, 105, 700], hedge: [0, INF, 120, 520] };
 // How each type behaves as a rigid body: collider parts (see lib/physics.js; default one box), bounce, friction
 const B = (x, y, z, w, h, d, m) => [0, x, y, z, w/2, h/2, d/2, m], C = (x, y, z, r, h, m) => [1, x, y, z, r, h/2, 0, m];
@@ -28,6 +29,8 @@ const BODY = {
   // a bicycle stands inside its rack: the two never collide with each other (Rapier groups: member bits high, filter low)
   rack: { groups: 0x0002fff9, restitution: .2 },
   bike: { groups: 0x0004fffd, shapes: [B(0, .34, 0, .06, .62, 1.68, .7), B(0, .77, 0, .06, .22, .8, .2), B(0, .99, -.22, .54, .05, .08, .08), B(0, .02, .05, .24, .04, .2, .02), B(0, .92, -.52, .32, .2, .22, .03)], restitution: .3, friction: .6 },
+  // the flag's cloth hangs off the top of the mast
+  flagpole: { shapes: [C(0, .1, 0, .2, .2, .25), C(0, 4.5, 0, .06, 9, .7), B(.62, 8.2, 0, 1.2, .8, .05, .05)], restitution: .2 },
   bin: { shape: 'cylinder', restitution: .3, friction: .55 }, bollard: { shape: 'cylinder', restitution: .2 }, fountain: { shape: 'cylinder', restitution: .15 }, post: { restitution: .2 },
   sign: { shapes: [C(0, 1.2, .03, .04, 2.4, .6), B(0, 2.45, .03, .62, .6, .06, .4)], restitution: .35, calm: .9 },
   cone: { shapes: [B(0, .02, 0, .36, .04, .36, .5), C(0, .33, 0, .08, .58, .5)], restitution: .45 },
@@ -38,7 +41,7 @@ const TINT = { chair: CLOTH, table: CLOTH, parasol: CLOTH, bike: BIKE, recycle: 
 const CELL = 20, cellKey = (x, z) => Math.floor(x/CELL)*8192 + Math.floor(z/CELL), hash = (x, z) => Math.abs(Math.sin(x*12.9898 + z*78.233)*43758.5453) % 1;
 export async function add(ctx) {
   const { scene, geo } = ctx, tracks = await getTracks(ctx), pd = propData(ctx), cells = new Map(), models = [], byType = {}, known = new Set(), jobs = [], down = [];
-  const mat = propMaterial(ctx.uniforms.uNight, atlas()), leafM = bushMaterial();
+  const mat = propMaterial(ctx.uniforms.uNight, atlas(), flags), leafM = bushMaterial();
   // ---- models: the variants of one type share its limits
   const add1 = (type, key, g, m = mat) => { const [mass, hold, far, cap, ...posts] = T[type]; if (posts.length === 0 && type === 'statue') posts.push([0, 0, 1.25]); const q = ctx.quality, n = cap, mesh = new THREE.InstancedMesh(g, m, n), iv = new THREE.InstancedBufferAttribute(new Float32Array(n*4), 4); iv.setUsage(THREE.DynamicDrawUsage); g.setAttribute('iV', iv);
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); mesh.frustumCulled = false; mesh.count = 0; mesh.visible = false; mesh.castShadow = !/hedge/.test(type) || q === 2; mesh.receiveShadow = true; scene.add(mesh); g.computeBoundingBox(); const M = { type, key, mass, hold, far, cap: n, full: false, max: n, reach: far, posts, mesh, iv, box: g.boundingBox, list: [], n: 0, live: 0, r: Math.max(g.boundingBox.max.x, g.boundingBox.max.z, .1) }; models.push(M); (byType[type] ||= {})[key] = M; return M; };
@@ -206,7 +209,7 @@ export async function add(ctx) {
   let I = null; const strike = (o, dx, dz) => {
     const sp = Math.hypot(I.vx, I.vz); if (o.state >= 3) return; if (o.M.mass === 0) { if ((I.mass || 80)*sp > 1600 && sp > 3) { o.home ||= [o.x, o.z]; o.state = 3; o.t = 0; o.lying = true; down.push(o); flush(o.M); shadowT ||= .5; chips.burst(o.x, o.z, .5, I.vx*.4, I.vz*.4, 16, 2, null); } return; } const p = (I.mass || 80)*sp; if (o.state !== 2 && p < o.hold) return;
     const share = 1.25*(I.mass || 80)/((I.mass || 80)+o.M.mass), d = Math.hypot(dx, dz) || 1, side = .18*sp, a = share*(.75+hash(o.x, sp)*.35); knock(o, I.vx*a+dx/d*side, I.vz*a+dz/d*side, p); };
-  ctx.bus.on('impact', e => { if (e.veh || e.by === 'explosion') return; I = e; around(e.x, e.z, e.r || 1, strike); });      // vehicles settle their own, in traffic()
+  ctx.bus.on('impact', e => { if (e.veh || e.deep || e.by === 'explosion') return; I = e; around(e.x, e.z, e.r || 1, strike); });      // vehicles settle their own, in traffic()
   // ---- shared with the other layers
   const out = []; let oo = null; const collect = o => { if (o.state === 0 && (o.posts || o.M.mass >= 60)) oo.push(o); };
   const seats = []; let so = null; const seat = o => { if (o.state === 0 && (o.type === 'chair' || o.type === 'bench')) so.push(o); };
@@ -235,6 +238,7 @@ export async function add(ctx) {
   return (dt, now) => {
     const P = ctx.player, walk = ctx.mode === 'walk', x = walk ? P.x : ctx.focus.x, z = walk ? P.z : ctx.focus.z, high = !walk && ctx.camera.position.y > 260;
     leafM.userData.time.value = now % 3600;
+    { const b = flags.blow.value = .25 + .75 * Math.min(1, Math.max(0, (windUniform.value - .75) / 3.6)); flags.phase.value = (flags.phase.value + dt * (3 + 9 * b)) % 157.0796; }      // 25 turns of the flapping, 3 of the gust
     if ((tick += dt) > .25) { tick = 0; if (!high) want(x, z); }
     if (jobs.length) { const t0 = performance.now(); let n = jobs.length; while (n-- > 0 && performance.now()-t0 < 1.2) { const j = jobs.shift(), r = j.next(); if (!r.done) r.value ? jobs.push(j) : (jobs.unshift(j), n++); } }
     if (high) { if (fx !== 1e9) { fx = 1e9; for (const M of models) M.mesh.visible = false; } } else if (dirty && !jobs.length || Math.hypot(x-fx, z-fz) > 9) { dirty = false; fx = x; fz = z; refill(x, z); }
@@ -249,24 +253,37 @@ export async function add(ctx) {
       if (b.hit > 2.5 && b.age > .1) chips.dust(b.px, b.pz, b.vx*.3, b.vz*.3, 1); } }
     for (const M of models) M.full = false; chips.update(dt); bits.update(dt);
     if (shadowT && (shadowT -= dt) <= 0) { shadowT = 0; ctx.shadowsDirty = true; }          // the static shadow map is redrawn once, not while things roll
-    if ((slow += dt) > 1) { for (let i = down.length-1; i >= 0; i--) { const o = down[i]; if (o.state !== 2 && o.state !== 3) continue; o.t += slow; if (o.t > 20 && Math.hypot(o.home[0]-x, o.home[1]-z) > 140 && Math.hypot(o.x-x, o.z-z) > 140) { forget(o); rehome(o, o.home[0], o.home[1]); o.m = o.q = null; o.open = 1; o.state = 0; o.lying = false; o.t = 0; block(o, true); down.splice(i, 1); dirty = true; } } slow = 0; }
+    if ((slow += dt) > 1) { for (let i = down.length-1; i >= 0; i--) { const o = down[i]; if (o.state !== 2 && o.state !== 3) continue; o.t += slow; if (o.t > 20 && Math.hypot(o.home[0]-x, o.home[1]-z) > 140 && Math.hypot(o.x-x, o.z-z) > 140 && (ctx.outOfSight?.(o.x, o.z) ?? true) && (ctx.outOfSight?.(o.home[0], o.home[1]) ?? true)) { forget(o); rehome(o, o.home[0], o.home[1]); o.m = o.q = null; o.open = 1; o.state = 0; o.lying = false; o.t = 0; block(o, true); down.splice(i, 1); dirty = true; } } slow = 0; }
   };
 }
 // Bushes and clipped hedges: a lumpy mass with a leafy look from the shader, like the trees
 function bush(hedge) {
   const p = [], n = [], idx = []; const add = (g, f) => { const a = g.attributes.position, m = new Map(), v = new THREE.Vector3(), ids = []; for (let i = 0; i < a.count; i++) { v.fromBufferAttribute(a, i); const k = v.toArray().map(q => q.toFixed(3)).join(); let id = m.get(k); if (id === undefined) { id = p.length/3; const w = f(v); p.push(w[0], w[1], w[2]); n.push(w[3], w[4], w[5]); m.set(k, id); } ids.push(id); } for (let i = 0; i < ids.length; i += 3) if (ids[i] !== ids[i+1] && ids[i+1] !== ids[i+2]) idx.push(ids[i], ids[i+1], ids[i+2]); };
   if (hedge) add(new THREE.BoxGeometry(1.62, 1, .72, 3, 2, 1).toNonIndexed(), v => { const L = Math.hypot(v.x*.2, v.y, v.z) || 1; return [v.x, v.y+.5+(v.y > 0 ? hash(v.x*9, v.z)*.07 : 0), v.z*(1+hash(v.x, v.y)*.1), v.x*.2/L, v.y/L+.2, v.z/L]; });
-  else for (const [x, y, z, r] of [[0, .42, 0, .52], [.34, .3, .16, .36], [-.28, .32, -.2, .38]]) add(new THREE.IcosahedronGeometry(1, 1), v => { const k = r*(.85+.3*hash(v.x*5+x, v.y*7+v.z*3)); return [x+v.x*k, Math.max(0, y+v.y*k), z+v.z*k, v.x, v.y+.3, v.z]; });
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setIndex(idx); return g;
+  else for (const [x, y, z, r] of [[0, .42, 0, .52], [.34, .3, .16, .36], [-.28, .32, -.2, .38]]) add(new THREE.IcosahedronGeometry(1, 1), v => { const k = r*(.68+.24*hash(v.x*5+x, v.y*7+v.z*3)); return [x+v.x*k, Math.max(0, y+v.y*k), z+v.z*k, v.x, v.y+.3, v.z]; });
+  // real leaves all over the mass, sticking a little out of it: aL.xy runs over the leaf, aL.z says it is one
+  const L = new Array(p.length).fill(0), count = hedge ? 420 : 320, r = i => Math.abs(Math.sin(i*12.9898+(hedge ? 4 : 1))*43758.5453) % 1, at = new THREE.Vector3(), out = new THREE.Vector3(), X = new THREE.Vector3(), Y = new THREE.Vector3();
+  for (let i = 0; i < count; i++) {
+    if (hedge) { const face = i % 7, x = (r(i)-.5)*1.62, y = r(i+300); if (face < 2) { at.set(x, 1.02, (r(i+600)-.5)*.72); out.set(0, 1, 0); } else if (face < 6) { const side = face % 2 ? 1 : -1; at.set(x, .06+y*.95, side*.39); out.set(0, .25, side); } else { const side = i % 2 ? 1 : -1; at.set(side*.82, .06+y*.95, (r(i+600)-.5)*.7); out.set(side, .25, 0); } }
+    else { const [cx, cy, cz, R] = [[0, .42, 0, .52], [.34, .3, .16, .36], [-.28, .32, -.2, .38]][i % 5 < 3 ? 0 : i % 5 - 2], a = i*2.39996, u = -.45+1.45*r(i+300), s = Math.sqrt(1-u*u); out.set(Math.cos(a)*s, u, Math.sin(a)*s); at.set(cx, cy, cz).addScaledVector(out, R*(.86+.34*r(i+600))); }
+    X.set(r(i+700)-.5, r(i+800)-.5, r(i+900)-.5).cross(out).normalize(); Y.copy(out).cross(X).normalize().addScaledVector(out, .5*r(i+950)).normalize();
+    const size = (hedge ? .11 : .125)*(.75+.5*r(i+990)), s = p.length/3;
+    for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { p.push(at.x+(X.x*a+Y.x*b)*size, at.y+(X.y*a+Y.y*b)*size, at.z+(X.z*a+Y.z*b)*size); n.push(out.x, out.y+.3, out.z); L.push(a, b, 1); }
+    idx.push(s, s+1, s+2, s, s+2, s+3);
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setAttribute('aL', new THREE.Float32BufferAttribute(L, 3)); g.setIndex(idx); return g;
 }
 function bushMaterial() {
-  const m = new THREE.MeshLambertMaterial(), time = m.userData.time = { value: 0 };
-  m.onBeforeCompile = s => { s.uniforms.uTime = time; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 iV; uniform float uTime; varying vec3 vO, vEye; varying vec4 vI;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvO=position; vI=iV; transformed.xz+=position.y*.03*vec2(sin(uTime*1.6+instanceMatrix[3].x),cos(uTime*1.3+instanceMatrix[3].z));').replace('#include <project_vertex>', '#include <project_vertex>\nvEye=-mvPosition.xyz;');
+  const m = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }), time = m.userData.time = { value: 0 };
+  m.onBeforeCompile = s => { s.uniforms.uTime = time; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 iV; attribute vec3 aL; uniform float uTime; varying vec3 vO, vEye, vL; varying vec4 vI;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvO=position; vI=iV; vL=aL; transformed.xz+=position.y*.03*vec2(sin(uTime*1.6+instanceMatrix[3].x),cos(uTime*1.3+instanceMatrix[3].z));').replace('#include <project_vertex>', '#include <project_vertex>\nvEye=-mvPosition.xyz;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-varying vec3 vO, vEye; varying vec4 vI; float bh(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
+varying vec3 vO, vEye, vL; varying vec4 vI; float bh(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
 float bn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(bh(i),bh(i+vec2(1,0)),f.x),mix(bh(i+vec2(0,1)),bh(i+vec2(1,1)),f.x),f.y); }`).replace('#include <color_fragment>', `#include <color_fragment>
-{ vec3 w=fwidth(vO), q=vO+vI.z*9.; float k=clamp(1.3-(w.x+w.y+w.z)*5.,0.,1.), t=(bn(q.xy*15.)+bn(q.yz*17.+3.)+bn(q.zx*16.+7.)-1.5)*.7+.5; float rim=abs(dot(normalize(vNormal),normalize(vEye))); if(rim<.55*(t-.05)*k) discard;
- vec3 c=mix(vec3(.085,.16,.035),vec3(.14,.20,.055),fract(vI.y*.37+vI.z*.3)); c*=vI.x*(.42+.75*clamp(vO.y,0.,1.))*mix(1.,.4+1.15*t,k); float f=step(.93,bh(floor(q.xz*11.)+floor(q.y*11.)*3.))*step(4.5,vI.y)*k; diffuseColor.rgb=mix(c,vec3(.75,.35,.5),f); }`); };
+float leafId=-1.; if(vL.z>.5){ for(int i=0;i<7;i++){ float a=float(i)*2.39996+vI.z, rr=i==0?0.:.6; vec2 d=vL.xy-vec2(cos(a),sin(a))*rr; float c=cos(a+.4), s=sin(a+.4); d=vec2(c*d.x+s*d.y,-s*d.x+c*d.y); if(abs(d.y)<.21*(1.-d.x*d.x/.16)&&abs(d.x)<.4){ leafId=float(i); break; } } if(leafId<0.) discard; }      // a spray of seven pointed leaves on each card
+{ vec3 w=fwidth(vO), q=vO+vI.z*9.; float k=clamp(1.3-(w.x+w.y+w.z)*5.,0.,1.), t=(bn(q.xy*15.)+bn(q.yz*17.+3.)+bn(q.zx*16.+7.)-1.5)*.7+.5; float rim=abs(dot(normalize(vNormal),normalize(vEye))); if(vL.z<.5&&rim<.55*(t-.05)*k) discard;
+ vec3 c=mix(vec3(.085,.16,.035),vec3(.14,.20,.055),fract(vI.y*.37+vI.z*.3)); c*=vI.x*(.42+.75*clamp(vO.y,0.,1.))*mix(1.,.4+1.15*t,k); float f=step(.93,bh(floor(q.xz*11.)+floor(q.y*11.)*3.))*step(4.5,vI.y)*k; diffuseColor.rgb=mix(c,vec3(.75,.35,.5),f);
+ if(vL.z>.5) diffuseColor.rgb=mix(vec3(.07,.14,.03),vec3(.18,.27,.065),fract(bh(floor(vO.xz*7.)+vI.z)+leafId*.381))*vI.x*(.55+.7*clamp(vO.y,0.,1.)); else diffuseColor.rgb*=.95; }
+`).replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal=normalize(vNormal);'); };
   return m;
 }
 // Splinters, leaves, fruit and dust: two small pools

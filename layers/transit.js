@@ -1,7 +1,6 @@
 // Buses and trams: timetable for the whole city, real simulation and drawing only near the viewer, rides for the player.
 import { tumble } from '../lib/rollover.js';
 import { damageVehicle } from '../lib/vehicle-damage.js';
-import { isProtected } from '../lib/protected.js';
 import * as THREE from 'three';
 import { saloonLining } from '../lib/fp-lining.js';
 import { BRAKE, Net, crowd, runs } from '../lib/transit-net.js';
@@ -97,7 +96,7 @@ export async function add(ctx) {
     const inside = (x, z, grow) => Math.abs((x - o.x) * dx + (z - o.z) * dz) < h + grow && Math.abs((x - o.x) * -dz + (z - o.z) * dx) < w + grow;
     hitPosts.length = 0; for (const p of geo.posts.near(o.x, o.z, h + 2)) hitPosts.push(p);
     for (const p of hitPosts) {
-      if (p.off || !(p.r > 0) || p.owner || !inside(p.x, p.z, p.r + .15) || isProtected(p.x, p.z, 1.5)) continue;
+      if (p.off || !(p.r > 0) || p.owner || !inside(p.x, p.z, p.r + .15)) continue;
       const ux = o.vx / speed, uz = o.vz / speed;
       if (p.tree || p.col) { if (ctx.breakables?.hit(p, null, Math.max(8, speed), -ux, -uz, p.x, p.z, mass)) { hurt(p.x, p.z, speed); o.vx *= .82; o.vz *= .82; } continue; }
       const need = p.pole ? p.need : p.lamp !== undefined ? 4200 : p.stopHit?.need || p.wireHit?.need || p.signHit?.need || p.snap?.need || 0; if (!need || mass * speed < need) continue;
@@ -128,7 +127,7 @@ export async function add(ctx) {
       let x = q.a[0] + ex * t, z = q.a[1] + ez * t;
       if (Math.abs((x - o.x) * dx + (z - o.z) * dz) > h || Math.abs((x - o.x) * -dz + (z - o.z) * dx) > w) continue;
       let nx = -ez / Math.sqrt(L2), nz = ex / Math.sqrt(L2); if (nx * ux + nz * uz > 0) { nx = -nx; nz = -nz; }
-      if (-(nx * ux + nz * uz) < .15 || isProtected(x, z, 2) || struck.some(p => Math.hypot(p.x - x, p.z - z) < 3)) continue;
+      if (-(nx * ux + nz * uz) < .15 || struck.some(p => Math.hypot(p.x - x, p.z - z) < 3)) continue;
       struck.push({ q, x, z, nx, nz });
     }
     if (!struck.length) return false; o.walled = clock;
@@ -162,7 +161,8 @@ export async function add(ctx) {
     });
     v.v = fastest;
   }
-  ctx.bus?.on('impact', e => {
+  ctx.bus?.on('impact', e => { if (e.deep) return;      // (below the street: not up here)
+     
     const s = Math.hypot(e.vx || 0, e.vz || 0); if (s < 5 || e.by === 'explosion' || e.by === 'wagon') return;
     for (const v of list) if (v.sec.some((q, i) => { const t = v.r.type.sec[i], dx = e.x - q.x, dz = e.z - q.z; return Math.abs(dx * q.dx + dz * q.dz) < (t.b - t.a) / 2 + 1.2 && Math.abs(-dx * q.dz + dz * q.dx) < v.r.type.w / 2 + 1.2; })) { if (!derail(v, e.x, e.z, e.vx / s, e.vz / s, s * (e.mass || 1300) / 6000)) alarm(v, e.x, e.z); }
   });
@@ -273,7 +273,7 @@ export async function add(ctx) {
   const at = { x: 0, z: 0, y: 0, yaw: 0, roll: 0, pitch: 0, t: { two: false } }, fig = figure(), cap = [36, 80, 130]; let aboard = 0;
   function drive1(v, d) {                    // whoever is at the controls, with the hands on the wheel
     const D = M[v.r.type.sec[0].m].driver, e = v.sec[0], me = v === manual.v; if (!D || !ctx.riders || v.abandoned || me && manual.first) return;
-    const p = me ? ctx.riders.who('player', .6137, 'player') : ctx.riders.who(v.key, rnd(v.seed + 5), 'bus'); if (!p) return; if (me && p.hel) { p.hel = false; ctx.riders.wear(p, 'player'); } const s = p.scale, c = Math.cos(e.yaw), n = Math.sin(e.yaw), st = v.manualPose ? v.manualPose.steer : clamp(wrap(v.r.yaw(v.s + 1.5) - e.yaw), -.4, .4);
+    const p = me ? ctx.riders.who('player', .6137, 'player') : ctx.riders.who(v.key, rnd(v.seed + 5), 'bus'); if (!p || !me && v.shotKilled?.has('driver')) return; if (!me) { p.shotVehicle = v; p.shotSection = e.m; p.shotSeat = 'driver'; } if (me && p.hel) { p.hel = false; ctx.riders.wear(p, 'player'); } const s = p.scale, c = Math.cos(e.yaw), n = Math.sin(e.yaw), st = v.manualPose ? v.manualPose.steer : clamp(wrap(v.r.yaw(v.s + 1.5) - e.yaw), -.4, .4);
     at.x = e.x + c*D.x + n*D.z; at.z = e.z - n*D.x + c*D.z; at.yaw = e.yaw; seated(fig, 0, D.y, 0, s, .5); fig[F.pitch] = -.1; fig[F.nod] = .04; fig[F.turn] = clamp(st * 1.2, -.6, .6) + (me ? 0 : .12 * Math.sin(clock * .4 + v.seed)); fig[F.grip] = D.tram ? .5 : 1;
     for (const k of [-1, 1]) { const w = k < 0 ? F.hL : F.hR, a = (k > 0 ? .25 : Math.PI - .25) + clamp(st * 2.6, -.8, .8); if (D.tram) { fig[w] = k * .24; fig[w+1] = D.wy + .02; fig[w+2] = D.wz - D.z; } else { fig[w] = Math.cos(a) * D.r; fig[w+1] = D.wy + Math.sin(a) * D.r * .48 + .02; fig[w+2] = D.wz - D.z - Math.sin(a) * D.r * .88; } const f = k < 0 ? F.fL : F.fR; fig[f] = k * .13; fig[f+1] = FLOOR + .09; fig[f+2] = -.44 * s; }
     if (me) { ctx.riders.phone(p, fig, clock); ctx.riders.thing?.hand(fig, s); }
@@ -282,9 +282,9 @@ export async function add(ctx) {
   function passengers(v, i, e, m, yaw, mine) {
     const T = v.r.type, S = ctx.riders, f = v.load / T.cap, c = Math.cos(yaw), s = Math.sin(yaw), px = mine ? camera.position.x : 1e9, pz = camera.position.z; let k = 0; if (!S) return; at.yaw = yaw;
     const jolt = v.alarm ? Math.max(0, 1 - (clock - v.alarm.t) / 2.5) * .2 : 0, spot = (lx, lz) => { at.x = e.x + c*lx + s*lz + Math.sin(clock * 21 + lz * 7 + lx * 13) * jolt; at.z = e.z - s*lx + c*lz + Math.cos(clock * 17 + lz * 5) * jolt; return Math.hypot(at.x - camera.position.x, at.z - camera.position.z); }, who = n => S.who(v.key * 1000 + i * 100 + n + 1e10, rnd(v.seed + i * 61 + n * 3.1), 'bus');
-    for (const [lx, lz] of m.seats) { k++; if (aboard >= cap[ctx.quality] || rnd(v.seed + i * 61 + k * 2.7) > f * 1.05) continue; const d = spot(lx, lz); if (mine && d < .7) continue; const p = who(k); if (!p) return; aboard++; seated(fig, 0, FLOOR + .57, .03, p.scale, p.seed); fig[F.fL+1] = fig[F.fR+1] = FLOOR + .09; S.pose(p, fig, at); S.draw(p, d); }
+    for (const [lx, lz] of m.seats) { k++; if (aboard >= cap[ctx.quality] || rnd(v.seed + i * 61 + k * 2.7) > f * 1.05) continue; const d = spot(lx, lz); if (mine && d < .7) continue; const p = who(k); if (!p) return; if (v.shotKilled?.has(`${i}:${k}`)) continue; p.shotVehicle = v; p.shotSection = e.m; p.shotSeat = `${i}:${k}`; aboard++; seated(fig, 0, FLOOR + .57, .03, p.scale, p.seed); fig[F.fL+1] = fig[F.fR+1] = FLOOR + .09; S.pose(p, fig, at); S.draw(p, d); }
     // standing: one hand on the rail, the body giving a little with the ride
-    for (const [lx, lz] of m.stand) { k++; if (aboard >= cap[ctx.quality] || rnd(v.seed + i * 31 + k * 1.9) > (f - .45) * 1.1) continue; const d = spot(lx, lz); if (mine && Math.hypot(at.x - px, at.z - pz) < 1.1) continue; const p = who(k); if (!p) return; aboard++;
+    for (const [lx, lz] of m.stand) { k++; if (aboard >= cap[ctx.quality] || rnd(v.seed + i * 31 + k * 1.9) > (f - .45) * 1.1) continue; const d = spot(lx, lz); if (mine && Math.hypot(at.x - px, at.z - pz) < 1.1) continue; const p = who(k); if (!p) return; if (v.shotKilled?.has(`${i}:${k}`)) continue; p.shotVehicle = v; p.shotSection = e.m; p.shotSeat = `${i}:${k}`; aboard++;
       const y = (lx > 0 ? -1.57 : 1.57) + (p.seed - .5) * 1.6, X = Math.sign(lx) * .42 - lx, h = Math.cos(y) * X + Math.sin(y) * .06 > 0 ? F.hR : F.hL, sway = Math.sin(clock * 1.7 + p.seed * 30) * .012 * Math.min(1, v.v); standing(fig, 0, 0, y, p.scale, FLOOR); fig[F.x] += sway; fig[h] = X; fig[h+1] = 2.27; fig[h+2] = -.06; fig[F.nod] = p.seed > .6 ? .3 : 0; fig[F.turn] = (p.seed * 7 % 1 - .5) * .8; S.pose(p, fig, at); S.draw(p, d); }
   }
 

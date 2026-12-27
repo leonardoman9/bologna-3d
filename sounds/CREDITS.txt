@@ -26,6 +26,8 @@ glass.mp3         "Breaking Glass #3.wav"        by abstraktgeneriert       http
 door.mp3          "door01_close"                 by JohnyTud                https://freesound.org/s/710063/
 wood.mp3          "crate_break3"                 by K-Forces                https://freesound.org/s/856630/
 
+radio-static.mp3  "FM Radio Tuning Sweep"         by davidbain               https://freesound.org/s/259706/ — CC0 1.0; HQ preview, mono, loudness-normalised.
+
 choir.ogg         "chantsloop1mp3"  (Gregorian chant loop)  Internet Archive, public domain mark 1.0   https://archive.org/details/chantsloop1mp3
 Used by layers/sanpetronio.js as the ambient choir inside the basilica.
 
@@ -482,3 +484,19 @@ fall-4.mp3: "Falling body hits the floor" di courtneyeck  https://freesound.org/
 Bazooka (CC0, da freesound.org, tagliati, portati in mono e allo stesso volume):
 rocket-1.mp3: "Rocket Launch" di Jarusca  https://freesound.org/s/521377/
 rocket-2.mp3: "Rocket Launch" di gracenew  https://freesound.org/s/857959/
+
+magnum-cock-1.mp3: “Gun.ogg” by egomassive, https://freesound.org/people/egomassive/sounds/536805/ — CC0 1.0; MP3 preview, based on “Revolver Cock 1” by Dredile (CC0).
+
+magnum-1.mp3 – magnum-6.mp3: six shots cut from “357Mag.wav” by Jon285, https://freesound.org/people/Jon285/sounds/49512/ — CC0 1.0; MP3 preview, individual shots trimmed with a short fade.
+
+Trains and station (freesound.org, HQ previews; cut, mono, loudness-normalised, faded):
+train-horn.mp3: "Train Horn 70 (Clean).mp3" by FunWithSound, CC0 1.0 (one blast, held longer by joining pieces of it)  https://freesound.org/s/591874/
+train-doors.mp3: "Opening and closing the train door.flac" by jrosin, CC0 1.0  https://freesound.org/s/209969/
+train-brake.mp3: "Braking Train.WAV" by jonsept, CC0 1.0  https://freesound.org/s/449912/
+train-roll.mp3: "Fast Freight Train Clickety-Clack over Track Joint" by WeenyBeany, CC BY 4.0  https://freesound.org/s/769890/
+train-motor.mp3: "Skytrain Acceleration FS.wav" by Sailor55, CC BY 4.0  https://freesound.org/s/87317/
+train-chime.mp3: "Elevator Ding" by collierhs_colinlib, CC0 1.0  https://freesound.org/s/588718/
+train-escalator.mp3: "Escalator sounds_running escalator 2.wav" by sleppane, CC0 1.0  https://freesound.org/s/499519/
+train-under.mp3: "Underground Train Station Ambience" by florianreichelt, CC0 1.0  https://freesound.org/s/451720/
+train-hall.mp3: "Porta Nuova Railway Station Atrium - Turin" by lucavitt, CC BY 3.0  https://freesound.org/s/403322/
+train-bump.mp3: "A freight train violently shunting cars" by serøutōnin--deprivəd, CC0 1.0  https://freesound.org/s/723528/

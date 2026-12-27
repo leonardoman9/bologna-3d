@@ -8,6 +8,10 @@ description: Ricreare in Bologna in 3D una via intera uguale a quella vera. Argo
 Argomento: il nome della via (anche un solo tratto: «Via San Vitale, da piazza Aldrovandi alla porta»). Se manca o è
 ambiguo, chiedere. Leggere prima AGENTS.md e CONTRACT.md.
 
+**Tutto si rompe (richiesto da Leonardo, vale per OGNI cosa aggiunta o ritoccata):** il più possibile è distruttibile,
+ogni singolo oggetto, senza creare bug (niente pezzi sospesi, muri invisibili, buchi su cose che reggono un piano,
+cadute nel vuoto). Vale per strade, interni, sottoterra e stazioni, e anche per ciò che nel luogo c'era già.
+
 **Regola d'oro:** la prima uscita è SOLO il piano in `piani/via-<nome>.md`, con un riassunto breve in chat. Non si tocca il
 codice finché l'utente non lo approva.
 
@@ -44,9 +48,11 @@ codice finché l'utente non lo approva.
 8. **Distruttibilità**, voce per voce, per tutto ciò che si aggiunge: cosa si rompe, con che cosa (pugni e calci, anche
    caricati, auto, bazooka, fuoco, una torre che crolla), come si rompe (in pezzi fisici, non sparendo), cosa resta solido,
    cosa regge o cade di ciò che ci sta sopra o appeso, quando torna a posto (lontano dalla vista). Ciò che resta
-   indistruttibile va elencato con il perché (luoghi della memoria: sempre).
+   indistruttibile va elencato con il perché (niente zone protette: anche i memoriali si rompono).
 9. Rischi e bug prevedibili (lista sotto).
 10. Lavoro diviso in blocchi pubblicabili, con una stima, e **domande per l'utente** (foto che servono, scelte da fare).
+
+**Prima si cerca, poi si crea (obbligatorio, per ogni prop):** prima di costruire un prop, un arredo o un oggetto nuovo si cerca in rete un modello 3D già pronto, bello e utilizzabile (Poly Haven, Kenney, Quaternius, OpenGameArt, Sketchfab e simili; skill `threejs-assets`). Vale solo con licenza che permette la redistribuzione (CC0, CC BY, pubblico dominio), verificata sulla pagina del modello, con i crediti; va alleggerito e deve rompersi come il resto. Si costruisce da zero solo se non si trova nulla di buono, e nel piano si scrive per ogni prop: modello trovato (link e licenza) oppure dove si è cercato senza esito. Se il modello giusto richiede un account per scaricarlo, si dà il link all’utente.
 
 **Si può sviluppare tutto ciò che serve:** se quello che c'è nel gioco non basta a rendere la via uguale, si fanno props
 nuovi, texture nuove, pavimentazioni nuove, modelli di lampioni, portoni, capitelli, insegne, arredi, suoni. Procedurali e
@@ -67,6 +73,8 @@ Il nuovo si fa riusabile, per le vie successive. Meglio un pezzo nuovo fatto ben
   o muri invisibili dove qualcosa è caduto.
 
 ## 4. Dopo l'approvazione
+- Ogni cosa nuova nasce rompibile: arredi con `registerProp` o nel sistema degli arredi di strada (`layers/streetlife.js`),
+  vetri con `lib/panes.js`, muri con lo sfondamento (`lib/breach.js`). Mesh fisse fuse solo per ciò che regge altro.
 - Un blocco alla volta. Per locali e palazzi con interni usare la skill `ricreare-interni`; per i veicoli `auto-veicoli`.
 - Confronto foto/gioco dalla stessa inquadratura, poi passeggiata nei due sensi, di giorno e di notte.
 - Aggiornare il piano (fatto / non fatto / non verificato), TODO.md, crediti e changelog. Si pubblica solo se lo chiede
@@ -91,12 +99,23 @@ prima di farla, la si annota qui sotto, in «Lezioni», con la data, la via e la
 Se è generale (vale per altre vie), la si porta anche nel passo giusto qui sopra o nella lista dei rischi, così la volta
 dopo è nel piano. Non si cancellano lezioni: si accorpano le doppie. Prima di scrivere un piano nuovo, rileggerle tutte.
 
+## Insegne e cartelli (regola fissa, 2026-12-26, Quadrilatero)
+- **Mai una scritta piatta su fondo piatto.** Ogni insegna, targa, lavagna e menu ha: un **carattere diverso** (serif, sans, corsivo, a mano, stretto, largo, maiuscolo, maiuscoletto), **colori diversi**, **fondi diversi** (legno, righe, piastrelle, marmo, metallo, assi, losanghe, intonaco scrostato), **cornici diverse**, **disegni** coerenti con ciò che si vende (pane, pesce, formaggio, bottiglia, forchetta, libro, gioiello, fiore…), scritte in rilievo con ombra, usura e colature.
+- **Prima si copia lo stile vero** (colori della fascia, tipo di lettera, righe, medaglione) da foto o Street View, poi si storpia il nome. Ciò che non si è visto si marca «supposto» nel piano e si dice all'utente.
+- Lavagne: gesso scritto a mano con prezzi e puntini; cartelli dipinti con punti di guida. Ogni nome ha il suo aspetto (si decide dal nome, non a caso).
+- Strumento riusabile: `lib/quadrilatero-sign.js` (`signEntry`, `boardEntry`), stili veri in `lib/quadrilatero-styles.js`.
+- Le insegne non devono finire coperte da tende o sporgenze: tende sotto, insegna sopra.
+
 ## Sempre
 - Fedeltà prima di tutto: proporzioni e disposizione, poi materiali, poi dettagli.
 - Niente lapidi o targhe inventate, niente ritratti di persone reali, niente loghi ricalcati dalle immagini.
 
 ## Lezioni (ciò che l'analisi non aveva previsto)
 Formato: `- AAAA-MM-GG, via: cosa ha chiesto l'utente → cosa controllare in analisi`
+- 2026-12-26, Quadrilatero: «le insegne devono copiare lo stile vero, non essere generiche; font, colori, sfondi, disegni diversi» → raccogliere in analisi la foto di ogni insegna (anche solo i 20 negozi più visibili) e scrivere nel piano lo stile per ciascuna; ogni cartello e lavagna ha un aspetto proprio.
+- 2026-12-26, Quadrilatero: «tavolini e sedie attaccati non mi piacciono» → ogni arredo è un modello separato e fisico (tavolo, sedia, sgabello), mai fusi in un solo pezzo.
+- 2026-12-26, Quadrilatero: «i commessi sono compenetrati» → in analisi disegnare la pianta di ogni locale con ingombri (forno, banco, scaffali) e controllare che commesso e clienti stiano fuori da ogni mobile; le tende non coprono le insegne.
+- 2026-12-26, Quadrilatero: un difetto già presente (cielo visibile dal passaggio dei Banchi) emerge solo dalla nuova via → guardare in analisi anche i palazzi storici già fatti che la via attraversa.
 - 2026-12-25, in generale: chiesta la distruttibilità → ragionarla nel piano per ogni cosa aggiunta (punto 8).
 - 2026-12-25, via delle Moline: «i graffiti sono troppo banali, non in stile writer» → guardare i muri veri da vicino e scrivere nel piano quali tipi di graffito ci sono, dove e quanto fitti.
 - 2026-12-25, via delle Moline: «i nomi dei locali vanno modificati come tutti quelli del gioco» → mettere nel piano la tabella dei nomi storpiati.
@@ -104,3 +123,8 @@ Formato: `- AAAA-MM-GG, via: cosa ha chiesto l'utente → cosa controllare in an
 - 2026-12-25, via delle Moline: «c'è poca gente, sono le 21.30» → decidere nel piano quanta gente ha la via a ogni ora (la sera in zona universitaria è piena: capannelli davanti ai locali, gente che passa) e verificarlo nel gioco di sera.
 - 2026-12-25, via delle Moline: «rendi visitabili anche la crêperie e il libanese» → proporre come visitabili tutti i posti dove si mangia o si beve, anche i più piccoli, non solo i locali con sala.
 - 2026-12-25, via delle Moline: «i graffiti copiali dalle foto online con un po' di post-produzione» → cercare in analisi foto libere dei muri, con licenza e crediti.
+- 2026-12-26, Stazione Centrale: «se sono treni italiani e hanno la licenza libera, preferisco quelli piuttosto che crearli da zero» (e i modelli di TurboSquid e Cults3D?) → in analisi cercare i modelli su più siti (non solo Sketchfab), elencare quelli trovati con la licenza e perché gli altri non si possono usare; i modelli veri scaricati vengono prima di quelli fatti in casa.
+- 2026-12-26, Stazione Centrale (prova dei treni): binari alla stessa quota delle pensiline → in analisi misurare i dislivelli veri (ferro, banchina, pavimento del treno) e scriverli nel piano; rampe e piani sotterranei: controllare quota per quota anche salto, sgommate, persone sedute e tabelloni vuoti.
+- 2026-12-26, stazione centrale: «rendi il più possibile le cose distruttibili, senza buggare nulla, ogni singola cosa; ricontrolla anche Kiss&Ride, AV e stazione» → in analisi fare l'inventario di tutto ciò che è fisso (anche di quello già fatto) e dire per ogni voce come si rompe o perché regge; alla fine provarlo davvero (razzo, auto, pugni) in ogni piano.
+- 2026-12-26, stazione centrale: «cancella tutte le zone protette, eliminalo come principio» → non prevedere zone indistruttibili; anche memoriali e lapidi si rompono.
+- 2026-12-26, stazione centrale: «cammino in mezzo al pavimento, i razzi non partono sottoterra, l'atrio non si rompe» → in analisi e a fine blocco misurare dove stanno i piedi e sparare un razzo su ogni piano, non fidarsi del caricamento senza errori.

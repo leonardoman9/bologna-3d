@@ -108,7 +108,7 @@ export async function add(ctx) {
     } else if (walk && driver?.sitting) seated = true;
     else if (walk && (!driver || driver.kind === 'walk' && !driver.seated || driver.kind === 'bus' || driver.kind === 'tram')) standing = true;
     if (shown && shown !== now) shown.root.visible = false;
-    const musicOn = (ctx.phoneMusic?.index ?? -1) >= 0;
+    const musicOn = (ctx.phoneMusic?.index ?? -1) >= 0 || !!ctx.phoneMusic?.radio;      // music or radio: earphones in
     if (now) {
       now.root.visible = true; now.earphones.visible = musicOn;
       if (musicOn) { now.root.updateMatrixWorld(true); eyeAt.set(camera.position.x, camera.position.y + H(camera.position.x, camera.position.z), camera.position.z); now.root.worldToLocal(eyeAt); now.earphones.position.set(eyeAt.x, eyeAt.y - 1.65, eyeAt.z + .1); }

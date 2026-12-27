@@ -1,5 +1,5 @@
 // The towers of the city can be brought down with the bazooka (fiction, of course). Every rocket that strikes one is counted:
-// it cracks and sheds dust, and past its measure it breaks where it is weakest and falls (lib/towers-fall.js). Places of remembrance are never touched.
+// it cracks and sheds dust, and past its measure it breaks where it is weakest and falls (lib/towers-fall.js).
 import * as THREE from 'three';
 import { towerList, edge } from '../lib/towers-list.js';
 import { towerFall } from '../lib/towers-fall.js';

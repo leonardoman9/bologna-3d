@@ -164,6 +164,28 @@ export async function add(ctx) {
     };
   }
 
+  // ---- a kick sends flying whatever on the ground has a body: fallen things, what was dropped, the light furniture of
+  // the street and of rooms. power: 1 a plain kick, up to 2.6 wound up all the way.
+  const booted = [], lying = [];
+  function boot(yaw, power = 1) {
+    look();
+    const P = ctx.player, ux = -Math.sin(yaw), uz = -Math.cos(yaw), reach = 1.5 + (power - 1) * .25;
+    const ahead = (x, z, size = 0) => { const dx = x - P.x, dz = z - P.z, d = Math.hypot(dx, dz); return d < reach + size && (d < .5 + size || (dx * ux + dz * uz) / d > .5); };
+    const send = h => {
+      if (!h || h.mass > 400) return; const k = clamp(30 / (h.mass + 15), .2, 1.15), v = (3.2 + 3.8 * (power - 1)) * k;
+      h.free(ux * v + (Math.random() - .5), (1.7 + 2 * (power - 1)) * k, uz * v + (Math.random() - .5), 3 + 4 * power); booted.push(h);
+    };
+    booted.length = 0;
+    lying.length = 0; for (const e of ctx.loose?.near?.(P.x, P.z, reach + 1) || []) lying.push(e);      // (waking one changes the list)
+    for (const e of lying) { if (e.carried || !ahead((e.x0 + e.x1) / 2, (e.z0 + e.z1) / 2, Math.min(.8, (e.x1 - e.x0 + e.z1 - e.z0) / 4))) continue; const b = e.on === undefined ? ctx.loose.wake(e) : e; if (b) send(bodyHold(b)); }
+    for (const o of ctx.props?.near?.(P.x, P.z, reach + 1, near) || []) { if (o.state !== 0 || !o.M.mass || o.M.mass > 120 || o.hold > 160 * power || !ahead(o.x, o.z, o.r)) continue; const b = ctx.props.grab(o); if (b) send(bodyHold(b)); }
+    for (const p of [...ctx.indoorProps?.live || []]) { if (!p.rb || p.opt.fixed || p.carried || !ahead(p.at.x, p.at.z, Math.max(p.rx, p.rz))) continue; send(indoorHold(p)); }
+    for (const it of ctx.dropped?.items || []) if (!it.held && !it.gone && ahead(it.x, it.z, .2)) send(itemHold(it, .6));
+    ctx.people?.boot?.(P.x, P.z, ux, uz, 2.5 + 3.3 * (power - 1), 1.5 + 2.1 * (power - 1), reach);
+    if (booted.length) ctx.audio?.play?.('hitKick', Math.min(1, .4 + power * .25));
+    return booted.length;
+  }
+
   function pick() {
     const t = target; if (!t || held || !walking()) return;
     look();
@@ -397,7 +419,7 @@ export async function add(ctx) {
     // for one's own body (layers/firstperson.js): how far the knees are bent, and how many arms are busy with what is held
     // one's own arms go only while the others are drawn
     get dip() { return dip; }, get arms() { return !held || !rig.visible ? 0 : held.kind === 'person' && held.shoulder.reaching < .05 ? 1 : 2; },
-    pick, put, toss, release,
+    pick, put, toss, release, boot,
     // keys are taken here first, so that rooms that walk the player themselves get them too
     key(code) {
       if (!walking()) return false;

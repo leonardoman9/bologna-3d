@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { Kit, placeMaterial, STONE, METAL, CONCRETE, FENCE, GLASS } from '../lib/places-kit.js';
 import { Flat } from './streets.js';
 import { BRIDGE, at, deck, lift } from '../lib/bridge-plan.js';
-const { W0, W1, S, N, from, to } = BRIDGE, BED = -21.2, THICK = 1.0, PIERS = [66, 78, 97, 115.2, 135.6, 155];      // piers stand between the tracks
+const { W0, W1, S, N, from, to } = BRIDGE, BED = -21.2, THICK = .5, GIRDER = .65, PIERS = [66, 78, 97, 115.2, 135.6, 155];      // piers stand between the tracks
 export async function add(ctx) {
   const { geo, scene } = ctx, H = (x, z) => geo.height?.(x, z) ?? 0; if (!geo.height) return;
   geo.roadFloor = (x, z) => lift(x, z, H(x, z));
@@ -13,11 +13,11 @@ export async function add(ctx) {
   for (let u = from; u < to; u += 4) { const v = Math.min(to, u+4), a = D(u), b = D(v), f = -.035;
     q([u,a+f,W1], [v,b+f,W1], [v,b+f,W0], [u,a+f,W0], CONCRETE, dark);
     for (const [w, s] of [[W1, 1], [W0, -1]]) { const o = w + .22*s, F = (y0, y1, x, c, k = CONCRETE) => s > 0 ? q([u,a+y0,x], [v,b+y0,x], [v,b+y1,x], [u,a+y1,x], k, c) : q([v,b+y0,x], [u,a+y0,x], [u,a+y1,x], [v,b+y1,x], k, c);
-      F(-1.25, -.28, w, con); F(-.28, .1, o, sand, STONE); if (s > 0) q([u,a-.28,w], [v,b-.28,w], [v,b-.28,o], [u,a-.28,o].slice(), CONCRETE, dark); q(...(s > 0 ? [[u,a+.1,o], [v,b+.1,o], [v,b+.1,w-.3], [u,a+.1,w-.3]] : [[v,b+.1,o], [u,a+.1,o], [u,a+.1,w+.3], [v,b+.1,w+.3]]), STONE, sand); }
+      F(-GIRDER, -.28, w, con); F(-.28, .1, o, sand, STONE); if (s > 0) q([u,a-.28,w], [v,b-.28,w], [v,b-.28,o], [u,a-.28,o].slice(), CONCRETE, dark); q(...(s > 0 ? [[u,a+.1,o], [v,b+.1,o], [v,b+.1,w-.3], [u,a+.1,w-.3]] : [[v,b+.1,o], [u,a+.1,o], [u,a+.1,w+.3], [v,b+.1,w+.3]]), STONE, sand); }
     q([v,b-THICK,W1], [u,a-THICK,W1], [u,a-THICK,W0], [v,b-THICK,W0], CONCRETE, '#7d776e');
-    for (let w = W0+.2; w < W1; w += 2.94) for (const [x, s] of [[w, -1], [w+.45, 1]]) { const y0 = -1.25, y1 = -THICK; s > 0 ? q([u,a+y0,x], [v,b+y0,x], [v,b+y1,x], [u,a+y1,x], CONCRETE, '#918a80') : q([v,b+y0,x], [u,a+y0,x], [u,a+y1,x], [v,b+y1,x], CONCRETE, '#918a80'); if (s > 0) q([v,b+y0,x], [u,a+y0,x], [u,a+y0,w], [v,b+y0,w], CONCRETE, '#857f75'); } }
+    for (let w = W0+.2; w < W1; w += 2.94) for (const [x, s] of [[w, -1], [w+.45, 1]]) { const y0 = -GIRDER, y1 = -THICK; s > 0 ? q([u,a+y0,x], [v,b+y0,x], [v,b+y1,x], [u,a+y1,x], CONCRETE, '#918a80') : q([v,b+y0,x], [u,a+y0,x], [u,a+y1,x], [v,b+y1,x], CONCRETE, '#918a80'); if (s > 0) q([v,b+y0,x], [u,a+y0,x], [u,a+y0,w], [v,b+y0,w], CONCRETE, '#857f75'); } }
   // ---- piers: a cross beam on five columns with a low wall against the trains; abutments
-  for (const u of PIERS) { const t = D(u, -1.25); K.box(u-.75, u+.75, t-.75, t, W0+.1, W1-.1, CONCRETE, con, { bottom: true, back: true }); for (let i = 0; i < 5; i++) { const w = W0+1.6+i*(W1-W0-3.2)/4; K.box(u-.5, u+.5, BED, t-.75, w-.55, w+.55, CONCRETE, con, { back: true }); K.box(u-.62, u+.62, BED, -18.7, w-.67, w+.67, STONE, dark, { back: true }); } K.box(u-.4, u+.4, BED, -19.2, W0+1, W1-1, CONCRETE, dark, { back: true }); }
+  for (const u of PIERS) { const t = D(u, -GIRDER); K.box(u-.75, u+.75, t-.75, t, W0+.1, W1-.1, CONCRETE, con, { bottom: true, back: true }); for (let i = 0; i < 5; i++) { const w = W0+1.6+i*(W1-W0-3.2)/4; K.box(u-.5, u+.5, BED, t-.75, w-.55, w+.55, CONCRETE, con, { back: true }); K.box(u-.62, u+.62, BED, -18.7, w-.67, w+.67, STONE, dark, { back: true }); } K.box(u-.4, u+.4, BED, -19.2, W0+1, W1-1, CONCRETE, dark, { back: true }); }
   K.box(S-3, S, BED-1, D(S, -.3), W0-.6, W1+.6, STONE, '#b0a595', { back: true }); K.box(N, N+3, BED-1, D(N, -.3), W0-.6, W1+.6, STONE, '#b0a595', { back: true });
   // ---- parapets: solid with a coping, lamp pillars, and the high screens where trains run below
   const rail = (w, s, a, b, high = [1e9, 0]) => { const x0 = Math.min(w, w-.32*s), x1 = Math.max(w, w-.32*s); for (let u = a; u < b; u += 4) { const v = Math.min(b, u+4), y0 = Math.max(D(u), -99), y1 = D(v), F = (h0, h1, x, k, c) => { q([u,y0+h0,x], [v,y1+h0,x], [v,y1+h1,x], [u,y0+h1,x], k, c); }, B = (h0, h1, x, k, c) => q([v,y1+h0,x], [u,y0+h0,x], [u,y0+h1,x], [v,y1+h1,x], k, c);

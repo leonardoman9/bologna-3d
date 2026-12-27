@@ -1,0 +1,59 @@
+<!doctype html><meta charset="utf-8"><title>smoke quadrilatero</title>
+<script type="importmap">{"imports":{"three":"../vendor/three.module.js"}}</script>
+<body>Smoke test of the Quadrilatero layers: run it with node tools/smoke-quadrilatero.mjs (result in window.smokeResult).
+<script type="module">
+// A fake ctx made of the real THREE, the real lib modules and the real building rings, without the city and without the GPU.
+import * as THREE from 'three';
+const R = { errors: [], warnings: [], layers: {}, done: false };
+window.smokeResult = R;
+const note = (list, a) => list.push(a.map(x => x instanceof Error ? (x.stack || x.message) : typeof x === 'object' ? JSON.stringify(x) : String(x)).join(' ').slice(0, 900));
+const oe = console.error.bind(console), ow = console.warn.bind(console);
+console.error = (...a) => { note(R.errors, a); oe(...a); }; console.warn = (...a) => { note(R.warnings, a); ow(...a); };
+addEventListener('error', e => note(R.errors, ['uncaught: ' + e.message + ' @ ' + (e.filename || '').split('/').slice(-2).join('/') + ':' + e.lineno]));
+addEventListener('unhandledrejection', e => note(R.errors, ['unhandled rejection: ', e.reason]));
+
+try {
+  // ---- the real buildings around the Quadrilatero
+  const blds = [];
+  for (const f of ['0_0', '0_-1', '0_1']) { const j = await (await fetch(`../data/t/${f}.json`)).json(); for (const k of Object.keys(j)) for (const b of j[k].b || []) { const ring = b.p?.[0]; if (!ring) continue; let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const [x, z] of ring) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); } blds.push({ b, ring, x0, x1, z0, z1 }); } }
+  R.buildings = blds.length;
+  const inside = (ring, x, z) => { let c = false; for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) { const [xi, zi] = ring[i], [xj, zj] = ring[j]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) c = !c; } return c; };
+  const calls = { addWall: 0, addFloor: 0, addPost: 0, addSurface: 0, solid: 0, walkIn: 0 };
+  const geo = { height: () => 0, inBuilding: (x, z) => { for (const q of blds) if (x >= q.x0 && x <= q.x1 && z >= q.z0 && z <= q.z1 && inside(q.ring, x, z)) return q.b; return null; }, indoors: () => false, walkIn: [], under: null, walls: { near: () => [] },
+    addWall: () => (calls.addWall++, {}), addFloor: () => (calls.addFloor++, {}), addPost: () => (calls.addPost++, {}), addSurface: () => (calls.addSurface++, {}), removeWall() {}, removeFloor() {}, removePost() {} };
+  const listeners = {};
+  const bus = { on: (n, f) => { (listeners[n] ||= []).push(f); }, emit: (n, e) => (listeners[n] || []).forEach(f => f(e)) };
+  const camera = new THREE.PerspectiveCamera(60, 1.6, .1, 2000); camera.position.set(130, 1.7, 40);
+  const scene = new THREE.Scene(); let current = null; const owned = {}; const sceneAdd = scene.add.bind(scene); scene.add = (...o) => { if (current) (owned[current] ||= []).push(...o); return sceneAdd(...o); };
+  const ctx = { scene, camera, renderer: { domElement: document.createElement('canvas'), capabilities: { getMaxAnisotropy: () => 4 }, shadowMap: {}, getPixelRatio: () => 1 }, uniforms: { uNight: { value: 0 }, uTime: { value: 0 } },
+    time: 11, geo, bus, tiles: { ready: () => true }, lights: { added: 0, add() { this.added++; return {}; } }, actions: [], menders: [],
+    people: { list: [], spawn: () => null, spawnGroup: () => [], POSE: { sit: {}, stand: {} } }, food: { FOOD: new Proxy({}, { get: () => ({ name: 'x' }) }), buy: () => '', hold: () => true },
+    audio: { play() {} }, traffic: { cars: [], driving: {} }, props: {}, poi: { cats: [], refresh() {} }, tobacco: { shops: [] }, player: { x: 130, z: 40 }, mode: 'walk', driver: null, quality: 2,
+    walker: { get: () => ({ yaw: 0, pitch: 0 }), set() {} }, outOfSight: () => true, physics: { crossed: () => false }, balconies: { hit: () => 0 }, propAudio: { indoor() {} }, openings: new Set() };
+  window.ctx = ctx;
+  const stats = root => { let meshes = 0, tris = 0; root.traverse(o => { if (o.isMesh) { meshes++; const g = o.geometry; const n = g.index ? g.index.count : g.attributes.position.count; tris += (n / 3) * (o.isInstancedMesh ? o.count : 1); } }); return { meshes, tris: Math.round(tris) }; };
+  const setHour = h => { ctx.time = h; ctx.uniforms.uNight.value = h >= 19 || h < 6 ? 1 : 0; };
+  const names = ['quadrilatero', 'quadrilatero-locali', 'quadrilatero-locali2', 'quadrilatero-locali3', 'quadrilatero-vita'];
+  const updates = [];
+  for (const n of names) {
+    const L = R.layers[n] = { status: 'ok', errors: [] };
+    let mod; try { mod = await import(`../layers/${n}.js`); } catch (e) { const msg = String(e?.message || e); if (/Failed to fetch|404|error loading dynamically/i.test(msg)) { L.status = 'missing'; L.errors.push(msg); } else { L.status = 'fail'; L.errors.push('import: ' + (e?.stack || msg)); } continue; }
+    if (typeof mod.add !== 'function') { L.status = 'missing'; continue; }
+    current = n; const t0 = performance.now(), e0 = R.errors.length;
+    try { const up = await mod.add(ctx); if (typeof up === 'function') updates.push([n, up]); L.addMs = Math.round(performance.now() - t0); } catch (e) { L.status = 'fail'; L.errors.push('add(): ' + (e?.stack || e)); }
+    current = null;
+  }
+  // the lazy layers build when the camera is near; step the clock
+  const step = (n, name) => { for (let i = 0; i < n; i++) for (const [k, up] of updates) { const t0 = performance.now(), e0 = R.errors.length; try { current = k; up(1, performance.now() / 1000); } catch (e) { R.layers[k].status = 'fail'; R.layers[k].errors.push('update(): ' + (e?.stack || e)); } current = null; if (performance.now() - t0 > 50) R.layers[k].buildMs = Math.round(performance.now() - t0); } };
+  const snap = () => { const q = ctx.quadrilatero; return q ? stats(scene) : stats(scene); };
+  setHour(11); step(6);
+  for (const [n, L] of Object.entries(R.layers)) { L.meshes = 0; L.tris = 0; for (const o of owned[n] || []) { const q = stats(o); L.meshes += q.meshes; L.tris += q.tris; } L.drawCalls = L.meshes; }
+  R.day = { built: ctx.quadrilatero?.state().built ?? false, scene: stats(scene) }; R.dayState = ctx.quadrilatero?.state?.();
+  setHour(22); step(3);
+  R.night = { scene: stats(scene) }; R.nightState = ctx.quadrilatero?.state?.();
+  R.calls = calls; R.lights = ctx.lights.added; R.visitable = (ctx.visitable || []).length; R.sceneStats = stats(scene);
+  R.built = !!ctx.quadrilatero?.state().built;
+  for (const [n, L] of Object.entries(R.layers)) if (L.status !== 'missing' && n !== 'quadrilatero') { /* per-layer counts were taken after add() */ }
+} catch (e) { note(R.errors, ['smoke harness: ', e]); }
+R.done = true;
+</script>

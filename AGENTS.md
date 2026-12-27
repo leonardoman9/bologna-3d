@@ -13,6 +13,7 @@ All'inizio di **ogni** sessione, prima di modificare qualsiasi cosa, leggi in qu
 
 ## 2. Come agire con il TODO
 
+- **`TODO.md` è diviso per argomento e va tenuto così, sempre:** un titolo `##` per argomento (Da fare per prima, Gameplay, Meccaniche, Missioni, Audio e radio, Grafica, Luoghi ed edifici, Veicoli e traffico, Personaggi e animali, Interfaccia e telefono, Prestazioni e motore, Infrastruttura e pubblicazione, Storico) e dentro un blocco `###` per richiesta. Ogni voce nuova va sotto il suo argomento, mai in fondo al file; se nessuno va bene, si aggiunge un argomento. Vale anche per chi unisce i branch.
 - **Leggi `TODO.md` a ogni nuova sessione e prima di ogni blocco di lavoro.** Non improvvisare richieste che non siano tracciate: se l'utente chiede una cosa nuova, aggiungila a `TODO.md` prima di iniziare.
 - La sezione **“Da fare per PRIMA da Claude”** va eseguita per prima dalla sessione principale di Claude (es. *Scaravilli di notte*): gli altri agenti non la toccano salvo richiesta esplicita dell'utente.
 - Scegli le voci in base a ciò che chiede l'utente; se non specificato, parti dalle voci più semplici/rapide e procedi a blocchi piccoli e pubblicabili.
@@ -36,6 +37,8 @@ All'inizio di **ogni** sessione, prima di modificare qualsiasi cosa, leggi in qu
 `main` è il gioco pubblicato; `develop` raccoglie le novità. **Niente push diretti su `main`.**
 
 **Novità e correzioni sono sempre separate (obbligatorio).** Ogni riga va sotto `--feature` (cosa che prima non c’era) oppure `--fix` (cosa che c’era già e non andava). Vale per `CHANGELOG-next.json` (`{"features": [], "fixes": []}`), per `CHANGELOG.json` dalla 0.1.0 in poi, per il menu del gioco e per le release; lo strumento e il controllo rifiutano una lista unica.
+
+**Le novità si scrivono dalla più grossa alla più piccola (obbligatorio).** In `features` viene prima ciò che per chi gioca pesa di più (un luogo o un sistema nuovo), poi il resto a scendere, fino ai dettagli. `--next` aggiunge in fondo: dopo averlo usato si sposta la riga al suo posto in `CHANGELOG-next.json`, e prima di `--release` si ricontrolla l’ordine di tutta la lista.
 
 **1. Ogni lavoro → PR verso `develop`.** Si parte da `develop` in un branch proprio e si aggiungono le righe del changelog (in italiano, per chi gioca):
 
@@ -69,12 +72,21 @@ Il menu del gioco mostra `CHANGELOG.json`.
 
 **Controlli.** In un clone nuovo: `git config core.hooksPath .githooks`. L'hook e la GitHub Action `changelog` bloccano o segnalano: verso `develop` senza righe nuove; verso `main` senza una versione nuova o con righe ancora in `CHANGELOG-next.json`.
 
+### Provare in fretta (mentre si lavora)
+
+- **Browser sempre aperto:** `node tools/vivo.mjs [--zona stazione] [--shot foto.jpg] 'return bologna.player'` (o un file `.js`, corpo di una funzione async con `b` e `sleep`). Il gioco si carica una volta; i comandi dopo rispondono in mezzo secondo; se il codice cambia si ricarica da sé. Ognuno il suo, per copia del progetto; a fine lavoro `node tools/vivo.mjs stop`.
+- **Solo la zona** (`?zona=stazione`, voci in `main.js` → `ZONES`): niente vista lontana né luoghi altrui, giocatore già sul posto. Carica in circa 10 s invece di 24. Per una zona nuova si aggiunge una voce.
+- **Senza browser:** `node test/piani.mjs` (10 s): scale percorribili e piani raggiungibili sotto terra. Non vede ciò che è disegnato.
+- **Prima di consegnare** restano obbligatori `node test/run.mjs` (gioco intero) e guardare le immagini.
+
 ## 4. Regole del progetto
 
 - **Ricreare una via:** si segue la skill `.claude/skills/decora-via/SKILL.md`: prima il piano in `piani/`, approvato dall'utente, poi il codice.
 - **Tutto come la strada (principio dell'utente):** in ogni interno, esistente o futuro, si corre e si salta come fuori, e props e arredi sono fisici: se ci vai addosso veloce si muovono. Niente finti oggetti statici intoccabili né muri invisibili. Si usa `lib/indoor.js` (vedi `CONTRACT.md`, “Everything is like the street”).
+- **Tutto si rompe, ovunque, con la stessa fisica (principio dell'utente):** ogni oggetto di ogni luogo del mondo, esistente o futuro, fuori, dentro e sottoterra, è il più possibile distruttibile, senza bug (niente pezzi sospesi, muri invisibili o cadute nel vuoto). Si usano i sistemi comuni, mai una fisica scritta per un luogo solo: `registerProp` e `carveProps` (`lib/indoor.js`), arredi di strada (`layers/streetlife.js`), vetri (`lib/panes.js`), sfondamenti (`lib/breach.js`). Resta intatto solo ciò che regge altro: non esistono zone protette, anche i memoriali si rompono come il resto.
 - **Crediti obbligatori:** ogni modello, suono, texture, animazione o libreria che entra nel repo va documentato nello stesso commit, con autore, fonte (URL), licenza e modifiche fatte: in `CREDITS.md` (suoni anche in `sounds/CREDITS.txt`, modelli in `models/CREDITS.txt`), nel pannello Crediti del gioco (`layers/controls.js`) se la licenza chiede l'attribuzione, e il file di licenza in `vendor/` per le librerie. Solo licenze che permettono la redistribuzione (CC0, CC BY, MIT, Apache, pubblico dominio); se la licenza non è chiara, non si usa.
-- **Nessuna dipendenza esterna**: solo Three.js in `vendor/`, librerie locali e campioni in `sounds/`; niente CDN o asset remoti a runtime. Unica eccezione, voluta dal proprietario: i meme dell'app «Scroll», che stanno nel suo repo `italypilled-memes` (GitHub Pages) e si caricano solo aprendo l'app; e le radio di Bologna di `lib/radio-stations.js` (app «Radio» e autoradio), ascoltate dai loro server solo mentre suonano.
+- **Nessuna dipendenza esterna**: solo Three.js in `vendor/`, librerie locali e campioni in `sounds/`; niente CDN o asset remoti a runtime. Unica eccezione, voluta dal proprietario: i meme dell'app «Scroll», che stanno nel suo repo `italypilled-memes` (GitHub Pages) e si caricano solo aprendo l'app; e le radio di `lib/radio-stations.js` (app «Radio» e autoradio: quelle di Bologna più Onda Rossa, Onda d’Urto e Sherwood), ascoltate dai loro server solo mentre suonano.
+- **Insegne e cartelli** (regola dell'utente, 26/12/2026): mai testo piatto su fondo piatto; ogni insegna ha carattere, colori, fondo, cornice e disegni propri, copiati dallo stile vero (poi nome storpiato). Vedi `.claude/skills/decora-via/SKILL.md` e `lib/quadrilatero-sign.js`.
 - **Grafica procedurale** e di qualità: niente modellini rozzi/sbrigativi; l'utente rifiuta i modelli brutti. I monumenti devono stare sui footprint OSM reali e non duplicare edifici generici.
 - **Layer opzionali:** ogni layer in `layers/` esporta `async add(ctx)` e può restituire `update(dt, now)`; se un layer “vivo” fallisce, la mappa deve continuare a funzionare. Usa `ctx.x?.y`.
 - **Terreno:** i layer lavorano in coordinate piatte (`y` = altezza dal suolo locale); `lib/terrain.js` alza gli shader. Materiali camera-attached/particelle: `material.userData.noTerrain = true`.
@@ -84,6 +96,13 @@ Il menu del gioco mostra `CHANGELOG.json`.
 - **Crediti obbligatori:** mantieni `© OpenStreetMap contributors` (ODbL) e i crediti DTM (CC BY 4.0) nei Crediti del menu (non sullo schermo di gioco: l'angolo in basso a destra è delle notifiche, `lib/notify.js`) e `sounds/CREDITS.txt`.
 - **Prestazioni:** rispetta i budget in `CONTRACT.md` (instancing, geometrie unite, niente allocazioni per frame, nessun ridisegno ombre dell'intera città per frame).
 - **Rigenerazione dati:** segui `README.md` (build-city → build-props → build-transit → build-roadgraph → build-crowd → terrain → patch). Dopo ogni rebuild esegui le patch idempotenti (`patch-montagnola`, `patch-scaravilli`, `patch-cuore`, `patch-galliera`, `patch-portici`, `patch-vie`, `patch-lanterns`).
+
+- **Dislivelli (obbligatorio, ogni volta che c'è una scala, una rampa, una trincea, un sottopassaggio, un piano sopra o sotto):** il motore ha **un solo pavimento per punto** (`geo.floor(x, z)` non sa a che altezza si è), finché non si fa la voce «piani veri» del TODO. Quindi si controlla sempre, camminando e non solo caricando:
+  - saltare dentro ogni apertura dal lato profondo e dai parapetti: si deve cadere giù (registrare l'apertura in `geo.openings`, come `layers/binari.js`);
+  - salire e scendere guardando in su e in giù: niente lastre, buchi neri o pezzi di città che mancano;
+  - ogni funzione passata a `geo.addSurface` risponde sempre un numero (0 fuori dalla sua zona);
+  - su ogni piano: un razzo deve volare e colpire cose e persone di quel piano, non quelle sopra; la mappa (M) si apre e si richiude;
+  - i piedi stanno sul pavimento disegnato (né dentro né sospesi), veicoli compresi.
 
 ## 5. Cosa non fare
 
@@ -99,3 +118,46 @@ Il menu del gioco mostra `CHANGELOG.json`.
 - Rompibili: semafori (`lib/signals.js`), lampioni (`layers/effects.js`), fermate/pensiline/totem/pali filobus (`lib/transit-fixed.js`), cartelli con nomi di vie (`layers/signs.js`); collisione auto in `lib/driving.js` (`post.pole`, `post.lamp`, `post.stopHit`, `post.wireHit`, `post.signHit`).
 - Niente pop visibile: `lib/vehicles-ai.js` (`seen`, regole di despawn/spawn) e `layers/people.js` (fade invece di drop a vista).
 - UI: legenda comandi rapidi in alto a destra (`#quickhelp` in `layers/controls.js`), niente barra strumenti in basso; menu con Esc.
+
+## 7. Quando si aggiunge una funzione o un luogo: cose da ricordare
+
+### Lista rapida per un luogo nuovo
+
+- Fedele alla realtà: verificare com'è davvero prima di inventare dettagli o cambiare colori di una zona.
+- Ha la sua voce sulla mappa / nei punti d'interesse, nella categoria giusta.
+- Tutto interagibile e fisico, anche dentro (si corre e si salta come in strada), ingressi e gradini secondo `CONTRACT.md`.
+- Veicoli nuovi: parti che si aprono e si staccano (skill `.claude/skills/auto-veicoli`).
+- `TODO.md`, righe di changelog, crediti degli asset, `node test/run.mjs`.
+- Rispettare la lista prestazioni qui sotto e i budget di `CONTRACT.md`.
+
+### Prestazioni (lezioni misurate su MacBook Air M4, «Elevata»)
+
+L'obiettivo è 45–60 fps e **non è ancora raggiunto**: in Piazza Maggiore un frame costa oltre 30 ms. Con la pioggia pesa la scheda grafica (costo di ogni pixel); in Piazza Maggiore e Verdi, tolti i `discard`, il limite è diventato la CPU: **ogni disegno in più conta** (circa 1.700 per frame).
+
+**Disegno**
+- Evitare superfici trasparenti grandi e passaggi a schermo intero nuovi.
+- **Non usare `frustumCulled = false`** se non è indispensabile (vertici spostati dallo shader fuori dal loro ingombro). Le geometrie a quota fissa usano `aGround`, di cui il controllo di visibilità tiene conto. Con `InstancedMesh`, ricalcolare `boundingSphere` quando le istanze si spostano.
+- Istanze e geometrie unite **per zona**, non un blocco unico grande come la città: altrimenti non si può scartare ciò che è fuori vista.
+- Gli oggetti opachi si disegnano dal più vicino al più lontano (`main.js`): l'ordine di creazione non decide chi copre chi. Per superfici sovrapposte usare `renderOrder` o un piccolo distacco.
+- LOD o niente disegno per i dettagli lontani.
+
+**Luci, ombre, shader**
+- Niente nuove luci che proiettano ombre: ogni luce costa su ogni pixel, anche se è nera.
+- **`discard` negli shader della città costa molto** sulle GPU Apple: la scheda non può più saltare ciò che è nascosto. I test dei muri sfondati e dei crateri si compilano solo quando ce n'è uno (`lib/breach-switch.js`, fino a un quarto di frame ciascuno). Non aggiungerne altri nei materiali che coprono molto schermo.
+- Condividere i materiali; `customProgramCacheKey` per quelli modificati; non accendere e spegnere `defines` durante il gioco (ogni variante è uno shader da compilare, e sono già oltre 200).
+
+**Texture e memoria**
+- Quasi tutta la memoria delle texture (circa 750 MB al massimo) viene da **canvas disegnati dal gioco**, non da file.
+- Dimensione pari a ciò che si vede: 512 di norma, 2048 solo se serve davvero da vicino. Scritte e insegne piccole in un atlante comune.
+- Le texture non usate per una ventina di secondi vengono tolte dalla scheda grafica (`lib/tex-release.js`) e ricaricate da sole: **non svuotare né rimpicciolire il canvas dopo il caricamento**. Per un locale nuovo, meglio disegnarle quando il giocatore si avvicina, non all'avvio.
+
+**CPU**
+- Nessuna allocazione per frame: niente `const [a, b] = f()` o funzioni interne che catturano numeri che cambiano, nei cicli caldi.
+- Oggetti fermi: `matrixAutoUpdate = false`.
+
+**Come misurare**
+- `node tools/perf.mjs <etichetta>`: finestra vera, Mac fermo, nessun altro carico pesante.
+- Il Mac non ha ventola e le misure oscillano: confrontare prima e dopo **nella stessa sessione, alternando più volte**.
+- Per cambi che non devono vedersi: stessa scena ferma (`ctx.frozen`) prima e dopo, e confronto pixel per pixel.
+- Niente strumentazione temporanea nella copia di lavoro servita su `:8017`.
+- Le impostazioni grafiche **non cambiano mai da sole**: una risoluzione automatica, se si farà, è una scelta esplicita del giocatore.

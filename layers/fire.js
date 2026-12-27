@@ -2,13 +2,13 @@
 // and go off in turn after a few seconds), people, street furniture, lamps, signals and signs, trees, portico supports and walls.
 // Fire then creeps over what can burn (trees, bushes, wooden and plastic things, other vehicles), within hard limits: so many
 // flames at once, a budget of ignitions for each accident, every fire running out of fuel, rain putting it out sooner.
-// What burnt stays black. Nothing at all happens in the places of remembrance (lib/protected.js).
+// What burnt stays black.
 import { ON } from '../lib/vehicles.js';
 import * as THREE from 'three';
 import { prewarm } from '../lib/prewarm.js';
-import { Particles, SMOKE, FLAME, SPARK } from '../lib/vehicle-fx.js';
+import { Particles, SMOKE, FLAME, SPARK, EMBER } from '../lib/vehicle-fx.js';
+import { blastFX } from '../lib/blast-fx.js';
 import { damageVehicle } from '../lib/vehicle-damage.js';
-import { isProtected } from '../lib/protected.js';
 import { inPoly } from '../lib/geo.js';
 
 const R = Math.random, clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b - a) * t;
@@ -24,13 +24,14 @@ function blotch() {                              // a ragged round patch of soot
   const dot = (x, y, s, a) => { const q = g.createRadialGradient(x, y, 0, x, y, s); q.addColorStop(0, `rgba(255,255,255,${a})`); q.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = q; g.fillRect(x - s, y - s, s * 2, s * 2); };
   dot(64, 64, 52, .95); for (let i = 0; i < 60; i++) { const a = r() * 6.28, d = 10 + r() * 34; dot(64 + Math.cos(a) * d, 64 + Math.sin(a) * d, 5 + r() * 15, .25 + r() * .45); }
   for (let i = 0; i < 46; i++) { const a = r() * 6.28, d = 30 + r() * 24; dot(64 + Math.cos(a) * d, 64 + Math.sin(a) * d, 2 + r() * 5, .4); }
+  g.lineCap = 'round'; for (let i = 0; i < 70; i++) { const a = r() * 6.28, from = 8 + r() * 24, to = from + 6 + r() * 26; g.strokeStyle = `rgba(255,255,255,${.12 + r() * .3})`; g.lineWidth = .6 + r() * 2.6; g.beginPath(); g.moveTo(64 + Math.cos(a) * from, 64 + Math.sin(a) * from); g.lineTo(64 + Math.cos(a) * to, 64 + Math.sin(a) * to); g.stroke(); }   // what was thrown out
   return new THREE.CanvasTexture(c);
 }
 
 export async function add(ctx) {
   const { geo, scene, camera, bus } = ctx;
   if (!ctx.fx) return;
-  const fx = ctx.fx, P = new Particles(ctx, 800), fires = [], tasks = [], lit = new Set(), spent = new WeakSet(), heat = new Map();
+  const fx = ctx.fx, P = new Particles(ctx, 900), fires = [], tasks = [], lit = new Set(), spent = new WeakSet(), heat = new Map();
   const stats = { blasts: 0, ignited: 0, chained: 0, props: 0, posts: 0, trees: 0, columns: 0, walls: 0, people: 0, ms: 0 };
   let clock = 0;
   const q = () => clamp(ctx.quality ?? 2, 0, 2), floor = (x, z) => geo.roadFloor?.(x, z) || 0;
@@ -61,19 +62,18 @@ export async function add(ctx) {
   }
   const spots = [];
   function scorch(x, z, size) {
-    if (isProtected(x, z, size / 2) || geo.inBuilding(x, z) || ctx.craters?.at(x, z, .3)) return;      // a crater is burnt black by itself
+    if (geo.inBuilding(x, z) || ctx.craters?.at(x, z, .3)) return;      // a crater is burnt black by itself
     for (const s of spots) if (Math.hypot(s.x - x, s.z - z) < Math.min(s.size, size) * .3) return;       // already black
     spots.push({ x, z, size }); if (spots.length > 48) spots.shift();
     // steps of paving (the Crescentone) are part of the floor
     place(marks, x, Math.max(geo.floor?.(x, z) || 0, floor(x, z)) + .03, z, R() * 6.28, size, size * (.8 + R() * .3), true);
   }
 
-  // ---- the shock seen: a ring of dust that races outwards, and the flash
-  const rings = Array.from({ length: 3 }, () => { const m = new THREE.Mesh(new THREE.RingGeometry(.82, 1, 56).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#d9c7a4', transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide })); m.visible = false; m.frustumCulled = false; scene.add(m); return { m, t: 1 }; });
-  let ringI = 0;
+  // ---- the explosion seen (lib/blast-fx.js), and the flash in the eyes
+  const boom = blastFX(ctx, P);
   const veil = document.createElement('div'), red = document.createElement('div');
   for (const [el, bg] of [[veil, '#ffe7bd'], [red, 'radial-gradient(ellipse at center, rgba(90,0,0,0) 38%, rgba(130,8,0,.72) 100%)']]) { el.style.cssText = `position:fixed;inset:0;pointer-events:none;z-index:4;opacity:0;display:none;background:${bg}`; document.body.append(el); }
-  const flashLight = { h: null, k: 0 }, glows = [];
+  const glows = [];
 
   // ---- the player: hurt, shaken, thrown down, never killed
   const body = ctx.hurt = { health: 1, last: -99, flash: 0, shake: 0, vx: 0, vz: 0 };
@@ -102,7 +102,7 @@ export async function add(ctx) {
   const incident = () => ({ left: BUDGET, cars: MORE });
   // t: {kind: 'tree'|'prop'|'fuel', obj, x, z, y, r, fuel (seconds)}
   function light(t, gen = 0, inc = incident()) {
-    if (gen > GEN || inc.left <= 0 || fires.length >= FIRES[q()] || isProtected(t.x, t.z, t.r + 1) || t.obj && (lit.has(t.obj) || spent.has(t.obj))) return false;
+    if (gen > GEN || inc.left <= 0 || fires.length >= FIRES[q()] || t.obj && (lit.has(t.obj) || spent.has(t.obj))) return false;
     inc.left--; stats.ignited++; if (t.obj) { lit.add(t.obj); heat.delete(t.obj); }
     fires.push({ ...t, gen, inc, t: 0, I: 0, fl: 0, sm: 0, em: 0, phase: R() * 9 });
     if (t.kind === 'fuel') scorch(t.x, t.z, t.r * 3);
@@ -119,14 +119,15 @@ export async function add(ctx) {
   }
   function burnOut(f) {
     if (f.obj) { lit.delete(f.obj); spent.add(f.obj); }
+    boom.smoulder(f.x, f.z, f.t < f.fuel * .35 ? 8 : 18);
     if (f.t < f.fuel * .35) return;                       // put out early: only singed
     if (f.kind === 'tree') { ctx.felling?.char(f.obj); scorch(f.x, f.z, 2.6); }
     else if (f.kind === 'prop') { ctx.props?.char(f.obj); scorch(f.obj.x, f.obj.z, Math.max(1.2, f.r * 2.6)); }
   }
   // set a vehicle alight: the engine burns and it goes off `fuse` seconds later
   function fireCar(o, fuse, chain, inc) {
-    if (!o) return false; if (o.slot) { if (isProtected(o.m?.x ?? o.x, o.m?.z ?? o.z, 2)) return false; o = ctx.traffic?.wake(o); }
-    if (!o?.t || o.t.two || o.burnt || o.dead || o.fire !== undefined || chain > CHAIN || isProtected(o.x, o.z, 2) || fx.burning.length >= CARS[q()] || inc && inc.cars <= 0) return false;
+    if (!o) return false; if (o.slot) { o = ctx.traffic?.wake(o); }
+    if (!o?.t || o.t.two || o.burnt || o.dead || o.fire !== undefined || chain > CHAIN || fx.burning.length >= CARS[q()] || inc && inc.cars <= 0) return false;
     if (inc && chain) inc.cars--; o.chain = chain; o.incident = inc; o.dmg = Math.max(o.dmg || 0, .78); o.fire = 0; fx.ignite(o); o.fuse = fuse; if (chain) stats.chained++; return true;
   }
   const vehicleOf = m => m.ref === 'player' ? ctx.traffic?.driving?.v : m.ref;
@@ -135,22 +136,28 @@ export async function add(ctx) {
   const around = [], things = [], posts = [];
   const later = (delay, f, heavy = false) => tasks.push({ at: clock + delay, f, heavy });
   // power: a warhead brings down more than a car going up; height: a blast high on a wall reaches less far down the street
-  function blast(x, z, { source = null, own = false, power = 1, height = 0, quiet = false } = {}) {
-    if (isProtected(x, z, 1)) return false;
+  function blast(x, z, { source = null, own = false, power = 1, height = 0, quiet = false, deep = !!source?.deep } = {}) {
     const t0 = performance.now(), inc = source?.incident || incident(), chain = (source?.chain || 0) + 1, f = ctx.focus, near = Math.hypot(x - f.x, z - f.z) < 260; stats.blasts++;
     const high = Math.max(0, height - 2), k = d => clamp(1 - ((high ? Math.hypot(d, high) : d) - 1.6) / (RADIUS - 1.6), 0, 1), wave = d => d / 55;
     if (!near) return true;
-    ctx.balconies?.hit(x, height, z, 4.5);      // what hangs on the walls comes down (layers/buildings.js)
-    ctx.lights?.blast?.(x, height, z, 6);
-    ctx.signBlast?.(x, height, z, 6);
+    // below the street (`deep`) the same blast meets the same things, but only those down there: the street, its
+    // furniture and its walls stand on the same (x, z), one floor up
+    if (!deep) {
+      ctx.balconies?.hit(x, height, z, 4.5);      // what hangs on the walls comes down (layers/buildings.js)
+      ctx.lights?.blast?.(x, height, z, 6);
+      ctx.signBlast?.(x, height, z, 6);
+    }
+    // a car going up below the street breaks what is round it (a rocket does it where it strikes: lib/weapon-bazooka.js)
+    if (deep && source) ctx.stationWreck?.(x, z, source);
     // vehicles: shoved, dented, and the close ones catch
     ctx.movers.near(x, z, RADIUS + 3, around);
     for (const m of around.slice()) {
       if (m.kind === 'tram' || m.kind === 'bus') { const d = Math.hypot(m.x - x, m.z - z) || 1, kt = k(d - m.hl); if (kt > .05) ctx.transit?.derail?.(m.ref, x, z, (m.x - x) / d, (m.z - z) / d, 7 * kt * power); }
       if ((m.kind === 'bus' || m.kind === 'tram') && k(Math.hypot(m.x - x, m.z - z) - m.hl) > .05) ctx.transit?.alarm?.(m.ref, x, z);
+      if (!!m.ref?.deep !== deep && m.ref !== 'player') continue;
       if (m === source?.m || m.kind === 'ped' || m.kind === 'bus' || m.kind === 'tram') continue;
       let o = vehicleOf(m); if (!o) continue; const dx = m.x - x, dz = m.z - z, d = Math.hypot(dx, dz) || 1, kk = k(d - (m.hl + m.hw) / 2);
-      if (kk <= .05 || isProtected(m.x, m.z, 1) || blocked(x, z, m.x, m.z)) continue;
+      if (kk <= .05 || !deep && blocked(x, z, m.x, m.z)) continue;
       if (o.slot) o = ctx.traffic?.wake(o); if (!o?.t || o.burnt) continue;
       const player = o === ctx.traffic?.driving?.v, push = kk * Math.min(7, 9000 / o.t.mass); o.vx += dx / d * push; o.vz += dz / d * push;
       if (!player) ctx.traffic.knock(o, o.vx, o.vz, (R() - .5) * 2.4 * kk);
@@ -167,7 +174,7 @@ export async function add(ctx) {
     // whatever lies about (rubble, broken bits, knocked over things) jumps and tumbles
     const fling = (at, m) => { const dx = at[0] - x, dz = at[2] - z, d = Math.hypot(dx, dz) || 1, s = (6 + 9 * power) * clamp(1 - d / 7, .15, 1) / (1 + m / 60); return { x: dx / d * s + (R() - .5) * 2, y: s * (.45 + R() * .5), z: dz / d * s + (R() - .5) * 2 }; };
     const spin = () => ({ x: (R() - .5) * 14, y: (R() - .5) * 10, z: (R() - .5) * 14 });
-    if (height < 3) for (const t of [...(ctx.loose?.near(x, z, 6) || [])]) {
+    if (height < 3 && !deep) for (const t of [...(ctx.loose?.near(x, z, 6) || [])]) {
       const b = t.on === undefined ? ctx.loose.wake(t) : t; if (!b?.on || !b.rb || b.carried) continue; const v = fling([b.px, b.py, b.pz], b.mass || 1);
       b.rb.setLinvel(v, true); b.rb.setAngvel(spin(), true); b.vx = v.x; b.vy = v.y; b.vz = v.z; b.cap = Math.hypot(v.x, v.y, v.z) + 4; b.calm = 0; b.young = 0; b.age = 0;
     }
@@ -176,20 +183,23 @@ export async function add(ctx) {
       q.rb.wakeUp?.(); q.rb.setLinvel(v, true); q.rb.setAngvel(spin(), true); ctx.indoorProps.displaced?.(q);
     }
     // people: thrown down near, running further off
+    // (below the street `height` is the floor's, or that of the vehicle that went up)
+    const under = deep ? height || (source ? geo.vfloor(source, x, z) : 0) : 0;
+    ctx.people?.wake?.(x, z, RADIUS, deep ? under + 1 : undefined);
     const folk = ctx.people?.list;
-    if (folk) for (const p of folk) { const dx = p.x - x, dz = p.z - z; if (Math.abs(dx) > RADIUS || Math.abs(dz) > RADIUS) continue; const d = Math.hypot(dx, dz) || 1, kk = clamp(1 - (Math.hypot(d, high) - 2) / (RADIUS - 2), 0, 1); if (kk < .12 || p.hidden || isProtected(p.x, p.z) || blocked(x, z, p.x, p.z)) continue;
+    if (folk) for (const p of folk) { const dx = p.x - x, dz = p.z - z; if (Math.abs(dx) > RADIUS || Math.abs(dz) > RADIUS) continue; const d = Math.hypot(dx, dz) || 1, kk = clamp(1 - (Math.hypot(d, high) - 2) / (RADIUS - 2), 0, 1); if (kk < .12 || p.hidden || !!p.deep !== deep || deep && under && Math.abs((p.fl || 0) - under) > 3 || !deep && !p.own?.room && blocked(x, z, p.x, p.z)) continue;
       const s = 3 + 8 * kk; ctx.people.knock(p, dx / d * s, dz / d * s, kk > .6 ? 1 : 0, { h: 1.1, spread: 1.4, base: .7, up: .8 + 2.4 * kk, max: 12 }); ctx.people.hurt?.(p, 170 * kk - 10, dx / d, dz / d, 1); stats.people++; }
-    ctx.people?.panic?.(x, z, 16, 4);
+    if (!deep) ctx.people?.panic?.(x, z, 16, 4);
     // the player on foot
     if (ctx.mode === 'walk' && !indoors()) { const p = ctx.player, dx = p.x - x, dz = p.z - z, d = Math.hypot(dx, dz) || 1, kk = k(d);
-      if (kk > .02 && !isProtected(p.x, p.z) && !blocked(x, z, p.x, p.z)) body.hit(kk * (own ? .3 : .75) /* thrown clear of one's own car: nothing worse */, dx / d, dz / d, kk);
+      if (kk > .02 && (deep || !blocked(x, z, p.x, p.z))) body.hit(kk * (own ? .3 : .75) /* thrown clear of one's own car: nothing worse */, dx / d, dz / d, kk);
       if (d < 16) ctx.audio?.play?.('ring', clamp(1 - d / 16, .15, 1)); }
     // street furniture, nearest first
-    if (ctx.props?.near) {
+    if (!deep && ctx.props?.near) {
       ctx.props.near(x, z, RADIUS, things); things.sort((a, b) => (a.x - x) ** 2 + (a.z - z) ** 2 - ((b.x - x) ** 2 + (b.z - z) ** 2));
       let n = [10, 22, 40][q()];
       for (const o of things) {
-        if (n <= 0) break; if (o.state >= 3 || isProtected(o.x, o.z, 1)) continue; const d = Math.hypot(o.x - x, o.z - z) || 1, kk = k(d); if (kk < .08) continue; n--;
+        if (n <= 0) break; if (o.state >= 3) continue; const d = Math.hypot(o.x - x, o.z - z) || 1, kk = k(d); if (kk < .08) continue; n--;
         later(wave(d), () => {
           if (o.state >= 3 || blocked(x, z, o.x, o.z)) return; const push = 11000 * power * kk * kk, mass = o.M.mass, dx = o.x - x, dz = o.z - z, l = Math.hypot(dx, dz) || 1;
           if (mass > 0 && (o.state === 2 || push >= o.hold)) { const s = kk * 11 * Math.min(1, Math.sqrt(25 / Math.max(4, mass))) + kk * 2; if (ctx.props.knock(o, dx / l * s, dz / l * s, push, kk * 5.5)) stats.props++; }
@@ -198,9 +208,9 @@ export async function add(ctx) {
       }
     }
     // what is rooted: lamps, signals, signs and stops snap; trees lose boughs or come down; portico supports chip or give way
-    posts.length = 0; for (const p of geo.posts.near(x, z, RADIUS)) posts.push(p);
+    posts.length = 0; if (!deep) for (const p of geo.posts.near(x, z, RADIUS)) posts.push(p);
     for (const p of posts) {
-      if (p.off || !(p.r > 0) || p.owner) continue; const dx = x - p.x, dz = z - p.z, d = Math.hypot(dx, dz) || 1, kk = k(d); if (kk < .15 || isProtected(p.x, p.z, 1.5)) continue;
+      if (p.off || !(p.r > 0) || p.owner) continue; const dx = x - p.x, dz = z - p.z, d = Math.hypot(dx, dz) || 1, kk = k(d); if (kk < .15) continue;
       if (p.tree || p.col) { const col = !!p.col;
         later(wave(d), () => { if (p.off || blocked(x, z, p.x, p.z)) return; const speed = 3 + 8 * kk, momentum = (col ? 27000 : 19000) * power * kk * kk;
           if (ctx.breakables?.hit(p, null, speed, dx / d, dz / d, p.x + dx / d * p.r, p.z + dz / d * p.r, momentum / speed)) stats[col ? 'columns' : 'trees']++;
@@ -212,11 +222,11 @@ export async function add(ctx) {
     }
     // walls: the nearest faces are breached (layers/breach.js); the others are blackened
     const walls = [];
-    if (!quiet) for (const w of geo.walls.near(x, z, 7)) {      // (falling masonry does its own damage to walls: lib/towers-crush.js)
+    if (!quiet && !deep) for (const w of geo.walls.near(x, z, 7)) {      // (falling masonry does its own damage to walls: lib/towers-crush.js)
       if (w.off || !w.building || w.kind === 1 || w.kind === 2) continue; const ex = w.b[0] - w.a[0], ez = w.b[1] - w.a[1], L = Math.hypot(ex, ez); if (L < 1) continue;
       const u = clamp(((x - w.a[0]) * ex + (z - w.a[1]) * ez) / (L * L), 0, 1), cx = w.a[0] + ex * u, cz = w.a[1] + ez * u, d = Math.hypot(x - cx, z - cz); if (d > 6.5 || d < .1) continue;
       let nx = -ez / L, nz = ex / L; if (nx * (x - cx) + nz * (z - cz) < 0) { nx = -nx; nz = -nz; }
-      if ((nx * (x - cx) + nz * (z - cz)) / d < .55 || isProtected(cx, cz, 2) || blocked(x, z, cx, cz, w)) continue;
+      if ((nx * (x - cx) + nz * (z - cz)) / d < .55 || blocked(x, z, cx, cz, w)) continue;
       walls.push({ w, u, L, cx, cz, nx, nz, d });
     }
     walls.sort((a, b) => a.d - b.d); let breached = 0, black = 0; const hit = [];
@@ -229,16 +239,15 @@ export async function add(ctx) {
     }
     if (quiet) { stats.ms = performance.now() - t0; return true; }      // a blow without an explosion (falling masonry): no fire, no flash
     // burning fuel thrown about, the mark on the road, the ring and the flash
-    if (height < 3) scorch(x, z, 6.5);
-    for (let i = 0, n = 1 + (R() < .5 ? 1 : 0); i < n; i++) { const a = R() * 6.28, r = .8 + R() * 2.4, fx_ = x + Math.cos(a) * r, fz = z + Math.sin(a) * r; if (!geo.inBuilding(fx_, fz) && !blocked(x, z, fx_, fz)) later(.2 + i * .3, () => light({ kind: 'fuel', x: fx_, z: fz, y: .1, r: .5 + R() * .45, fuel: 14 + R() * 12 }, 1, inc)); }
-    const ring = rings[ringI++ % 3]; ring.t = 0; ring.m.position.set(x, floor(x, z) + Math.max(.35, height), z); ring.m.visible = true;
-    const see = Math.hypot(camera.position.x - x, camera.position.z - z); if (see < 45) body.flash = Math.max(body.flash, .55 * (1 - see / 45));
-    if (ctx.lights) { flashLight.h ||= ctx.lights.add({ x, y: 3, z, color: '#ffb45a', intensity: 3, radius: 36, night: true }); Object.assign(flashLight.h, { x, z, on: true }); flashLight.k = 1; }
+    if (height < 3 && !deep) scorch(x, z, 6.5);
+    for (let i = 0, n = deep ? 0 : 1 + (R() < .5 ? 1 : 0); i < n; i++) { const a = R() * 6.28, r = .8 + R() * 2.4, fx_ = x + Math.cos(a) * r, fz = z + Math.sin(a) * r; if (!geo.inBuilding(fx_, fz) && !blocked(x, z, fx_, fz)) later(.2 + i * .3, () => light({ kind: 'fuel', x: fx_, z: fz, y: .1, r: .5 + R() * .45, fuel: 14 + R() * 12 }, 1, inc)); }
+    boom.burst(x, z, { height, power }); if (height < 3 && !deep && !geo.inBuilding(x, z)) boom.smoulder(x, z, 14);
+    const see = Math.hypot(camera.position.x - x, camera.position.z - z); if (see < 45) body.flash = Math.max(body.flash, .7 * (1 - see / 45));
     stats.ms = performance.now() - t0; return true;
   }
 
   // a black wound on a wall that does not open: (x, y, z) its middle, yaw the way it faces
-  const scar = (x, y, z, yaw, w, h) => { if (!isProtected(x, z, 2)) place(smudges, x, y, z, yaw, w, h, false); };
+  const scar = (x, y, z, yaw, w, h) => { place(smudges, x, y, z, yaw, w, h, false); };
 
   // marks on a wall that is no longer there
   const unscar = gone => { const m = new THREE.Matrix4(), none = new THREE.Matrix4().makeScale(0, 0, 0); for (let i = 0; i < smudges.count; i++) { smudges.getMatrixAt(i, m); if (gone(m.elements[12], m.elements[13], m.elements[14])) smudges.setMatrixAt(i, none); } smudges.instanceMatrix.needsUpdate = true; };
@@ -269,18 +278,18 @@ export async function add(ctx) {
   const acc = (f, key, rate, dt) => { f[key] += rate * dt; const n = Math.floor(f[key]); f[key] -= n; return n; };
   function emit(f, dt, scale) {
     const rain = rainAt(f.x, f.z), w = f.I * (.45 + f.r * .5), tree = f.kind === 'tree', o = f.kind === 'prop' ? f.obj : f, x = o.x, z = o.z;
-    for (let n = acc(f, 'fl', 24 * w * scale * (tree ? 1.5 : 1), dt); n > 0; n--) {
-      let a = R() * 6.28, d = Math.sqrt(R()) * f.r, y = f.y * R(), size = .3 + Math.min(f.r, 1.6) * .27;
+    for (let n = acc(f, 'fl', 34 * w * scale * (tree ? 1.5 : 1), dt); n > 0; n--) {
+      let a = R() * 6.28, d = Math.sqrt(R()) * f.r, y = f.y * R(), size = .28 + Math.min(f.r, 1.6) * .27;
       // a crown burns on the outside, where it can be seen: flames on a shell round the leaves, a few up the trunk
       if (tree) { if (R() < .16) { d = R() * .2; y = .4 + R() * f.y * .7; size = .4; } else { const h = R() * 1.7 - .7; d = f.r * 1.3 * Math.sqrt(Math.max(.15, 1 - h * h * .8)) * (.8 + R() * .3); y = f.y + h * f.r * 1.15; size = .75; } }
       P.add(FLAME, x + Math.cos(a) * d, y + .1, z + Math.sin(a) * d, (R() - .5) * .5, .9 + R() * 1.3 + (tree ? .4 : 0), (R() - .5) * .5, size * (.7 + R() * .6) * (.55 + .45 * f.I), .42 + R() * .42, 0, .95);
     }
-    for (let n = acc(f, 'sm', (1.6 + 1.6 * f.r) * f.I * scale * (1 + rain), dt); n > 0; n--) P.add(SMOKE, x + (R() - .5) * f.r, f.y + f.r * .5 + R() * .4, z + (R() - .5) * f.r, .45 + (R() - .5) * .5, .9 + R() * .8, .42 + (R() - .5) * .5, .25 + f.r * .28, 2.6 + R() * 2.4, rain > .2 ? 0x9b9894 : 0x282522, .42, 3.1);
-    if (acc(f, 'em', 3 * w * scale * (1 - rain), dt)) P.add(SPARK, x + (R() - .5) * f.r, f.y + R() * .4, z + (R() - .5) * f.r, (R() - .5) * 2, 2.4 + R() * 3.4, (R() - .5) * 2, .012, .6 + R() * .8);
+    for (let n = acc(f, 'sm', (2.6 + 2 * f.r) * f.I * scale * (1 + rain), dt); n > 0; n--) P.add(SMOKE, x + (R() - .5) * f.r, f.y + f.r * .5 + R() * .4, z + (R() - .5) * f.r, .45 + (R() - .5) * .5, .9 + R() * .8, .42 + (R() - .5) * .5, .25 + f.r * .28, 2.6 + R() * 2.4, rain > .2 ? 0x9b9894 : 0x3b3531, .55, 3.1);
+    for (let n = acc(f, 'em', 9 * w * scale * (1 - rain), dt); n > 0; n--) P.add(EMBER, x + (R() - .5) * f.r, f.y + R() * .6, z + (R() - .5) * f.r, (R() - .5) * 1.2, .8 + R() * 2.2, (R() - .5) * 1.2, .012 + R() * .022, 1 + R() * 2.2);
   }
 
   // shaders are made ready while nothing happens, one object every few frames, so that the first explosion does not stall one
-  const cold = () => [marks, smudges, P.m, fx.p.m, rings[0].m, ...fx.loose.map(k => k.m)];
+  const cold = () => [marks, smudges, P.m, fx.p.m, ...boom.meshes(), ...fx.loose.map(k => k.m)];
   let todo = null;
   let tick = 0, panicT = 0, frames = 0, drawn = [];
   return dt => {
@@ -300,14 +309,12 @@ export async function add(ctx) {
     const cam = camera.position, walk = ctx.mode === 'walk';
     drawn.length = 0; let weight = 0; for (const f of fires) { f.d = Math.hypot(f.x - cam.x, f.z - cam.z); if (f.d < 170) { drawn.push(f); weight += .45 + f.r * .5; } }
     const scale = Math.min(1, FLAMES[q()] / (weight || 1)); for (const f of drawn) emit(f, dt, scale * (f.d > 90 ? .4 : 1));
-    P.update(dt, ctx.focus, geo.roadFloor);
+    boom.update(dt); P.update(dt, ctx.focus, geo.roadFloor);
     // night: the nearest fires light the street
     if (ctx.lights) {
-      drawn.sort((a, b) => a.d - b.d); const n = Math.min(drawn.length, [2, 3, 4][q()]);
+      drawn.sort((a, b) => a.d - b.d); boom.fires(drawn); const n = Math.min(drawn.length, [2, 3, 4][q()]);
       for (let i = 0; i < 4; i++) { if (i >= n) { if (glows[i]) glows[i].on = false; continue; } const f = drawn[i], l = glows[i] ||= ctx.lights.add({ x: f.x, y: 1.6, z: f.z, color: '#ff8a2e', intensity: 1, radius: 12, night: true }); l.on = true; l.x = f.x; l.z = f.z; l.radius = 7 + f.r * 4; l.intensity = f.I * (1 + .25 * Math.sin(clock * 17 + f.phase) + .15 * Math.sin(clock * 41 + f.phase * 3)); }
-      if (flashLight.k > 0) { flashLight.k -= dt * 2.6; flashLight.h.intensity = 3.5 * Math.max(0, flashLight.k); flashLight.h.on = flashLight.k > 0; }
     }
-    for (const g of rings) if (g.t < 1) { g.t += dt / .42; const s = .5 + g.t * RADIUS; g.m.scale.set(s, 1, s); g.m.material.opacity = .5 * Math.max(0, 1 - g.t) ** 2; g.m.visible = g.t < 1; }
     // people keep away; the player who stands in it gets burnt and pushed out
     if ((panicT += dt) > .7) { panicT = 0; for (const f of fires) if (f.I > .3) ctx.people?.panic?.(f.x, f.z, f.r + 6, 3); for (const v of fx.burning) ctx.people?.panic?.(v.x, v.z, 8, 3); }
     if (walk && !indoors()) {
@@ -319,7 +326,7 @@ export async function add(ctx) {
     { const k = Math.exp(-5 * dt); body.vx *= k; body.vz *= k; }
     if (clock - body.last > 4 && body.health < 1) body.health = Math.min(1, body.health + dt * .07);
     if (body.shake > .01 && walk && !ctx.driver?.kind) { const a = body.shake * .03; camera.rotation.z += Math.sin(clock * 47) * a; camera.rotation.x += Math.sin(clock * 39) * a * .7; }
-    body.shake *= Math.exp(-4 * dt); body.flash *= Math.exp(-5 * dt);
+    body.shake *= Math.exp(-4 * dt); body.flash *= Math.exp(-9 * dt);
     const hurt = walk ? clamp((1 - body.health) * 1.1 + body.shake * .25, 0, 1) : 0;
     for (const [el, o] of [[veil, body.flash], [red, hurt]]) { const on = o > .015; if (on) el.style.opacity = o.toFixed(2); if (on !== (el.style.display !== 'none')) el.style.display = on ? 'block' : 'none'; }
     stats.frame = Math.max((stats.frame || 0) * .99, performance.now() - t0);

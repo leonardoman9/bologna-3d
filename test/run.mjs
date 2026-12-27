@@ -1,0 +1,66 @@
+// node test/run.mjs — loads the game headless from a server of its own and checks the main things. Exit code 1 if any fails.
+// URL=http://127.0.0.1:8017/ node test/run.mjs checks a server already running instead.
+import { spawn } from 'node:child_process';
+import { createServer } from 'node:net';
+import { fileURLToPath } from 'node:url';
+import { open } from './chrome.mjs';
+
+const root = fileURLToPath(new URL('..', import.meta.url));
+const IGNORE = [/tobacconists placed/];      // said on purpose at every load
+let server = null, url = process.env.URL;
+if (!url) {      // a free port: a server left running elsewhere would serve another copy
+  const port = await new Promise(r => { const s = createServer().listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => r(p)); }); });
+  server = spawn('python3', ['tools/serve.py'], { cwd: root, env: { ...process.env, PORT: port }, stdio: 'ignore' }); process.on('exit', () => server.kill());
+  url = `http://127.0.0.1:${port}/`; await new Promise(r => setTimeout(r, 800));
+}
+let failed = 0; const check = (name, ok, note = '') => { if (!ok) failed++; console.log(`${ok ? 'ok  ' : 'NO  '} ${name}${note ? ` (${note})` : ''}`); };
+const g = await open(url, { size: '900,600' });
+try {
+  await g.until('window.bologna && bologna.farReady');
+  check('il gioco si carica', true);
+  await g.evaluate(`(()=>{ const b = bologna; b.setTime(11); b.placePlayer(325, -494, -2.11); window.sleep = ms => new Promise(r => setTimeout(r, ms)); return 1; })()`);
+  await new Promise(r => setTimeout(r, 8000));
+  const run = async (name, code) => { try { const r = await g.evaluate(`(async()=>{ const b = bologna; ${code} })()`); check(name, r.ok, r.note); } catch (e) { check(name, false, e.message.split('\n')[0]); } };
+  await run('i layer principali ci sono', `const want = ['people','traffic','transit','props','carry','weapons','audio','indoorProps','lights','terrain'];
+    const miss = want.filter(k => !b[k]); return { ok: !miss.length, note: miss.join(', ') };`);
+  await run('passanti e traffico', `return { ok: b.people.list.length > 20 && b.traffic.cars.length > 5, note: b.people.list.length + ' persone, ' + b.traffic.cars.length + ' veicoli' };`);
+  await run('si cammina', `b.placePlayer(20, 20, 0); await sleep(1500); const x = b.player.x, z = b.player.z; dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyW', key: 'w' })); await sleep(900); dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyW', key: 'w' }));
+    const d = Math.hypot(b.player.x - x, b.player.z - z); return { ok: d > .5, note: d.toFixed(1) + ' m' };`);
+  await run('il calcio fa volare un paletto', `const p = b.indoorProps.props.filter(p => p.mass === 35).sort((a, c) => Math.hypot(a.at.x - 325, a.at.z + 494) - Math.hypot(c.at.x - 325, c.at.z + 494))[0];
+    b.placePlayer(p.at.x, p.at.z + 1.1, 0); await sleep(1500); const x = p.at.x, z = p.at.z; b.carry.boot(0, 2.6); await sleep(1500); const d = Math.hypot(p.at.x - x, p.at.z - z); return { ok: d > 1, note: d.toFixed(1) + ' m' };`);
+  await run('chi è a terra vola con un calcio', `const h = b.people.spawn({ x: b.player.x, z: b.player.z - 3, yaw: 0, age: 1 }); if (!h) return { ok: false, note: 'nessun posto libero' };
+    await sleep(300); b.people.knock(h.person, .1, -.1); await sleep(2500); const p = h.person, x = p.x, z = p.z; b.placePlayer(x, z + 1, 0); const n = b.people.boot(x, z + 1, 0, -1, 8, 4, 2); await sleep(1500); const d = Math.hypot(p.x - x, p.z - z); return { ok: n > 0 && d > 1, note: d.toFixed(1) + ' m' };`);
+  await run('bus e tram si ammaccano', `const v = b.transit.list[0]; if (!v) return { ok: false, note: 'nessun mezzo' }; const s = v.sec[0]; return { ok: b.transit.dent(v, s.x + 1.3, s.z, 9, 1.2) };`);
+  await run('la mappa si apre e si chiude', `const key = () => dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyM', key: 'm', bubbles: true })); key(); await sleep(600); const fly = b.mode; key(); await sleep(600); return { ok: fly === 'fly' && b.mode === 'walk', note: fly + ' -> ' + b.mode };`);
+  await run('la ruota delle armi si apre e sceglie', `b.placePlayer(20, 20, 0); await sleep(500); const key = t => document.body.dispatchEvent(new KeyboardEvent(t, { code: 'Tab', key: 'Tab', bubbles: true, cancelable: true }));
+    key('keydown'); await sleep(500); const open = b.weapons.wheel.open && b.frozen; dispatchEvent(new PointerEvent('pointermove', { movementY: -120 })); key('keyup'); await sleep(200);
+    const got = b.weapons.current; b.weapons.select('hands'); return { ok: open && got === 'bazooka' && !b.frozen, note: got };`);
+  await run('Magnum: sei colpi, ricarica e interruzione', `b.placePlayer(20, 20, 0); b.weapons.select('magnum'); await sleep(900); const w = b.weapons.get('magnum'); if (!w.ready) return { ok:false, note:'modello non caricato' };
+    const until = async f => { for (let k = 0; k < 300 && !f(); k++) await sleep(100); };
+    for (let i=0; i<6; i++) { let shot = false; await until(() => shot = b.weapons.fire()); if (!shot) return { ok:false, note:'sparo ' + i }; }
+    const empty = w.rounds === 0 && !b.weapons.fire(); const started = b.weapons.reload(); await sleep(300); b.weapons.select('hands'); b.weapons.select('magnum'); await sleep(3700); const cancelled = w.rounds === 0 && !w.reloading;
+    const restart = b.weapons.reload(); await until(() => !w.reloading); const full = w.rounds === 6 && w.spare === 188; let again = false; await until(() => again = b.weapons.fire()); const fired = again && w.rounds === 5; b.weapons.select('hands'); return { ok:empty && started && cancelled && restart && full && fired, note: [empty,started,cancelled,restart,full,fired].join('/') };`);
+  await run('furgone in retromarcia: il cicalino suona', `const before = b.reverseBeep.stats.beeps; b.audio.start?.(); for (let i = 0; i < 40; i++) b.reverseBeep.update(.1, { u: -2, t: { n: 'van' } });
+    b.reverseBeep.update(.1, { u: -2, t: { n: 'hatch' } }); const n = b.reverseBeep.stats.beeps - before; return { ok: n >= 3 && n <= 6, note: n + ' bip in 4 s' };`);
+  await run('il fruscio della radio è leggibile', `b.audio.start?.(); const a = await b.audio.context.decodeAudioData(await (await fetch('sounds/radio-static.mp3')).arrayBuffer()); return { ok: a.duration > 20, note: a.duration.toFixed(0) + ' s' };`);
+  await run('qualità Elevata: riflessi accesi e spenti', `b.setTime(11); b.setFine(true); await sleep(2500); const on = !!b.facade.envMap; b.setTime(22); await sleep(2500); b.setFine(false); await sleep(1000); return { ok: on && !b.facade.envMap && !b.fine };`);
+  await run('ogni scala della stazione: saltandoci dentro si scende', `for (let i = 0; i < 100 && !b.binari; i++) await sleep(500);
+    const P = await import('./lib/binari-plan.js'), S = b.binari.stairs.filter(S => !S.indoor && (S.surf || S.street)), no = [];
+    for (const [i, s] of S.entries()) { const al = s.a0 + (s.a1 - s.a0) * .25, mid = (s.b0 + s.b1) / 2, u = s.axis === 'u' ? al : mid, d = s.axis === 'u' ? mid : al;
+      b.binari.leave(); b.placePlayer(20, 20, 0); await sleep(500); if (b.binari.state.inside) return { ok: false, note: 'non si torna in strada' };
+      b.placePlayer(...P.at(u, d), 0); await sleep(700); const q = b.binari.state; if (!q.inside || Math.hypot(q.u - u, q.d - d) > 2 || Math.abs(q.y - P.stairY(s, al)) > .6) no.push(i); }
+    b.binari.leave(); b.placePlayer(20, 20, 0); return { ok: S.length > 0 && !no.length, note: no.length ? 'restano su: ' + no.join(' ') + ' di ' + S.length : S.length + ' scale' };`);
+  await run('un treno si guida: parte con W e si ferma', `for (let i = 0; i < 100 && !b.trains?.drive?.take; i++) await sleep(500); const D = b.trains.drive; b.placePlayer(20, 20, 0); await sleep(300);
+    const r = b.trains.run.runs.find(r => !r.t.av && r.phase === 'stop' && !r.off), wall = r.own[1].walls[0], from = [wall.a[0], wall.a[1]]; D.take(r, 1);
+    const key = (code, type) => dispatchEvent(new KeyboardEvent(type, { code, key: code, bubbles: true })); key('KeyW', 'keydown'); for (let i = 0; i < 100 && Math.abs(r.v) < 2; i++) await sleep(200); key('KeyW', 'keyup');
+    const fast = Math.abs(r.v); key('Space', 'keydown'); for (let i = 0; i < 100 && r.v; i++) await sleep(200); key('Space', 'keyup'); const moved = Math.hypot(wall.a[0] - from[0], wall.a[1] - from[1]), driving = b.driver?.kind === 'train';
+    key('KeyE', 'keydown'); await sleep(500); return { ok: driving && fast >= 2 && !r.v && moved > 2 && b.driver?.kind !== 'train', note: fast.toFixed(1) + ' m/s, muri spostati di ' + moved.toFixed(1) + ' m' };`);
+  await run('risoluzione: nativa di partenza, altezze standard più piccole, senza doppioni', `b.setFine(false); const c = b.renderer.domElement, all = [...document.querySelectorAll('#menu-res [data-r]')]; all[0].click();
+    const native = c.width === Math.floor(innerWidth * devicePixelRatio), h = all.filter(x => !x.hidden && +x.dataset.r).map(x => +x.dataset.r);
+    all.find(x => +x.dataset.r === 720)?.click(); const low = innerHeight * devicePixelRatio <= 720 || c.height === 720; all[0].click();
+    return { ok: native && low && h.every(r => r < innerHeight * devicePixelRatio), note: all.filter(x => !x.hidden).map(x => x.textContent).join(', ') };`);
+  const errors = g.errors.filter(e => !IGNORE.some(r => r.test(e)));
+  check('console senza errori né avvisi', !errors.length, errors.slice(0, 5).join(' | '));
+} catch (e) { check('il gioco si carica', false, e.message + ' ' + g.errors.slice(0, 3).join(' | ')); }
+await g.close(); server?.kill();
+console.log(failed ? `\n${failed} prove fallite` : '\ntutto a posto'); process.exit(failed ? 1 : 0);
