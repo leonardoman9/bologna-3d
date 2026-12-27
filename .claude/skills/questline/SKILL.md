@@ -111,7 +111,7 @@ Per un controllo più approfondito, se sul computer esiste `~/.claude/riferiment
 
 ## 6. Regole fisse
 
-- Scelte dell'autore già prese: protagonista di 19 anni, fuori sede dal Sud, senza genere («car3»), parte indifferente alla politica e la scopre dal basso; un solo finale, almeno all'inizio; tono alla GTA, divertente con un sottotono serio e di satira; finali amari.
+- Scelte dell'autore già prese: protagonista di 19 anni, fuori sede dal Sud, un uomo, di centro e liberale, che parte indifferente alla politica e la scopre dal basso; un solo finale, almeno all'inizio; tono alla GTA, divertente con un sottotono serio e di satira; finali amari.
 - Persone, partiti, collettivi, aziende e locali **inventati** o con il nome storpiato; nessuna persona reale, nessun fatto di cronaca con vittime vere. Vie, piazze e palazzi restano veri.
 - I personaggi di età 0 non compaiono in scene di violenza, armi, droga o sesso.
 - Armi, droga e criminalità si raccontano come in un videogioco di satira, senza istruzioni che funzionino nella realtà.
