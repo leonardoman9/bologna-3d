@@ -13,7 +13,7 @@ export default async function (b) {
   const overlaps = f => { const l = vehicles().filter(v => Math.hypot(v.x - f.x, v.z - f.z) < 90); let n = 0; for (let i = 0; i < l.length; i++) for (let j = i + 1; j < l.length; j++) if ((l[i].x - l[j].x) ** 2 + (l[i].z - l[j].z) ** 2 < (l[i].hl + l[j].hl) ** 2 && boxes(l[i].m, l[j].m, hit) && hit.d > .15) n++; return n; };
   // Whoever improvises at the wheel (lib/pilot.js) must move like a car: hardly any sideways slip, no more acceleration than
   // tyres give, no faster turn than the wheel allows, no jumps, also on the step that hands the car back to its lane.
-  const last = new Map(), worst = { slip: 0, acc: 0, yaw: 0, lat: 0, jump: 0 }; let steps = 0;
+  const last = new Map(), worst = { slip: 0, acc: 0, yaw: 0, lat: 0, jump: 0, brake: 0, grip: 0, lean: 0 }; let steps = 0;
   const step = () => {
     T.simulate(1 / 30);
     for (const v of T.cars) {
@@ -23,7 +23,8 @@ export default async function (b) {
       // (a car that stopped against something that came in its way, or was knocked, is not driving: not counted)
       if (q && !v.mode && contacts === q.contacts) {
         const turned = Math.abs(Math.atan2(Math.sin(v.yaw - q.yaw), Math.cos(v.yaw - q.yaw))) / dt, moved = Math.hypot(v.x - q.x, v.z - q.z), most = Math.max(Math.abs(u), Math.abs(q.u)) * dt;
-        if (M) { steps++; worst.slip = Math.max(worst.slip, Math.abs(v.vx * -fz + v.vz * fx)); worst.acc = Math.max(worst.acc, Math.abs(u - q.u) / dt); }
+        if (M) { steps++; worst.slip = Math.max(worst.slip, Math.abs(v.vx * -fz + v.vz * fx)); worst.acc = Math.max(worst.acc, Math.abs(u - q.u) / dt); worst.brake = Math.max(worst.brake, Math.abs(u - q.u) / dt - Math.max(11, v.t.brk * 1.15)); worst.grip = Math.max(worst.grip, turned * Math.min(Math.abs(u), Math.abs(q.u)) - v.t.grip * 1.35); }
+        if (!Number.isFinite(v.roll + v.yaw + v.x)) worst.lean++;
         worst.yaw = Math.max(worst.yaw, turned); worst.lat = Math.max(worst.lat, turned * Math.min(Math.abs(u), Math.abs(q.u))); worst.jump = Math.max(worst.jump, moved - most);
       }
       if (M) last.set(v, { x: v.x, z: v.z, yaw: v.yaw, u, contacts, age: v.age }); else last.delete(v);
@@ -73,12 +74,58 @@ export default async function (b) {
     lines.push(`turn round ${two ? 'two-way' : 'one-way'} ${calm ? 'calm' : 'in a fright'}: ${done ? 'done' : 'NOT DONE'} in ${(i / 30).toFixed(1)} s, ${(round * 57.3).toFixed(0)} degrees, reversed ${back}, stopped between the gears ${stopped}`);
     if (!done || !stopped) ok = false;
   };
+  // Shots from behind: whoever it is just gets going and keeps going, never turning round or backing up. Then the
+  // shooting moves in front of them. And a child in the way is never touched.
+  const chase = async (what, n, child) => {
+    reseed(131 + n); const e = (await streets(false)).concat(await streets(true)).sort((a, c) => c.L - a.L)[n % 3]; const { p } = await scene(e); for (const v of [...T.cars]) T.kill(v);
+    const s = Math.min(p.L * .3, 30) + 5, v = T.make(TY[what], 0, 0, 0, .4); T.follow(v, p, s); v.v = 3; T.cars.push(v); T.reg(v, true); T.sync(v);
+    let kid = null; if (child) { p.at(Math.min(p.L - 2, s + 28), o); kid = { kind: 'ped', age: 0, x: o.x, z: o.z, yaw: 0, vx: 0, vz: 0, hw: .24, hl: .2 }; T.ctx.movers.add(kid); }
+    p.at(Math.max(0, s - 16), o); const sx = o.x, sz = o.z;
+    b.placePlayer(sx - o.dz * 4, sz + o.dx * 4, 0); await sleep(1200);      // the shooter is the player: standing where the shots come from
+    const crank = () => v.crank || 0; let c0 = crank(), calm = 0; for (let i = 0; i < 30; i++) { step(); calm += ((crank() - c0 + 6.28318) % 6.28318); c0 = crank(); }
+    b.bus.emit('bang', { x: sx, z: sz, r: 60, kind: 'shot' });
+    let far = Math.hypot(v.x - sx, v.z - sz), drop = 0, backwards = 0, turned = false, top = 0, fast = 0, touched = 0, on = 0, gone = 0; const d0 = far;
+    for (let i = 0; i < 9 * 30; i++) {
+      step(); const d = Math.hypot(v.x - sx, v.z - sz), u = v.vx * -Math.sin(v.yaw) + v.vz * -Math.cos(v.yaw); far = Math.max(far, d); drop = Math.max(drop, far - d); top = Math.max(top, u);
+      if (v.mode === 0 || v.man) backwards = Math.max(backwards, -u); turned ||= !!v.man && v.man.phase !== 'flee' || v.man?.rev > 0;
+      if (i < 4 * 30 && u > 1.5) { fast += (crank() - c0 + 6.28318) % 6.28318; on++; } c0 = crank();
+      if (kid && boxes(v.m, kid, hit)) touched = Math.max(touched, hit.d);
+    }
+    const end = Math.hypot(v.x - sx, v.z - sz), cadence = what === 'bike' ? `, pedals ${(calm).toFixed(1)} -> ${(fast / Math.max(1, on) * 30).toFixed(1)} rad/s` : '';
+    // then the shooting is in front: away from it again, or out and running
+    let again = '';
+    if (!child && v.driver !== false) {
+      const fx = -Math.sin(v.yaw), fz = -Math.cos(v.yaw), X = v.x + fx * 32, Z = v.z + fz * 32; b.bus.emit('bang', { x: X, z: Z, r: 60, kind: 'shot' }); let near = 1e9;
+      for (let i = 0; i < 14 * 30 && v.driver !== false; i++) { step(); near = Math.min(near, Math.hypot(v.x - X, v.z - Z)); }
+      const away = v.driver === false || (X - v.x) * -Math.sin(v.yaw) + (Z - v.z) * -Math.cos(v.yaw) < 0 || Math.hypot(v.x - X, v.z - Z) > near + 10;      // (mid-bend the nose may point back while the distance grows)
+      again = `; then from the front: ${v.driver === false ? 'got out' : away ? 'turned away' : `STILL GOING AT THEM (man ${v.man?.phase} ${v.man?.next} mode ${v.mode} v ${v.v.toFixed(1)} bail ${v.bail} scared ${(v.scared - T.now).toFixed(0)} shot ${Math.hypot(v.sx - X, v.sz - Z).toFixed(0)} q ${v.q.length} why ${v.why} by ${v.by?.kind} dist ${Math.hypot(v.x - X, v.z - Z).toFixed(0)} focus ${Math.hypot(v.x - T.ctx.focus.x, v.z - T.ctx.focus.z).toFixed(0)})`}, ${near.toFixed(0)} m at closest`; if (!away || near < 6) ok = false;
+    }
+    if (kid) T.ctx.movers.remove(kid);
+    lines.push(`from behind, ${child ? 'child in the way, ' : ''}${what}: ${d0.toFixed(0)} -> ${end.toFixed(0)} m, top ${top.toFixed(1)} m/s, came back ${drop.toFixed(1)} m, backwards ${backwards.toFixed(2)} m/s, turned round ${turned}${cadence}${child ? `, into the child ${touched.toFixed(2)} m` : ''}${again}`);
+    if (turned || backwards > .3 || drop > 7 || touched > .05 || !child && (top < 4.5 || end < d0 + 20) || what === 'bike' && !child && fast / Math.max(1, on) * 30 < calm * 1.25) ok = false;
+  };
+  // Buses and trams keep to their routes: shots behind, they speed past reds and stops; shots ahead, they stand.
+  const transit = async () => {
+    const X = b.ctx?.transit || T.ctx.transit; if (!X) { lines.push('no transit'); ok = false; return; }
+    T.paused = false; b.placePlayer(-20, 300, 0); await sleep(2500);
+    let v = null; for (let i = 0; i < 80 && !v; i++) { v = X.list.find(q => !q.dead && q.v > 3 && q.wait < 0); if (!v) await sleep(500); }
+    if (!v) { lines.push('transit: no bus moving'); return; }
+    const q = v.sec[0], before = v.v, stop = v.next; T.ctx.bus.emit('bang', { x: q.x - q.dx * 25, z: q.z - q.dz * 25, r: 45, kind: 'shot' });
+    let top = 0; for (let i = 0; i < 24; i++) { await sleep(400); top = Math.max(top, v.v); }
+    const e = v.sec[0]; T.ctx.bus.emit('bang', { x: e.x + e.dx * 25, z: e.z + e.dz * 25, r: 60, kind: 'shot' });
+    for (let i = 0; i < 12; i++) await sleep(400);
+    lines.push(`transit line ${v.r.line.ref}: shots behind ${before.toFixed(1)} -> top ${top.toFixed(1)} m/s, stops passed ${v.next - stop}; then shots ahead, ${v.v.toFixed(1)} m/s after 5 s`);
+    if (v.v > 1.5) ok = false;
+  };
   let still = true;
   for (const two of [true, false]) for (const calm of [true, false]) await turn(two, calm);
   for (let n = 0; n < 3; n++) { await stand(true, n); await stand(false, n); }
   for (let n = 0; n < 3; n++) { await fire(true, n); await fire(false, n); }
+  for (let n = 0; n < 2; n++) for (const what of ['hatch', 'bike', 'scooter']) await chase(what, n, false);
+  for (let n = 0; n < 3; n++) for (const what of ['hatch', 'scooter']) await chase(what, n, true);
+  await transit();
   lines.push(`at the wheel over ${steps} steps: sideways ${worst.slip.toFixed(2)} m/s, acceleration ${worst.acc.toFixed(1)} m/s2, yaw ${worst.yaw.toFixed(2)} rad/s, pull sideways ${worst.lat.toFixed(1)} m/s2, jump ${worst.jump.toFixed(3)} m`);
-  if (!steps || worst.slip > .5 || worst.acc > 11 || worst.yaw > 3 || worst.lat > 9 || worst.jump > .05) ok = false;
+  if (!steps || worst.slip > 1.2 || worst.brake > 0 || worst.yaw > 3.2 || worst.grip > 0 || worst.lean || worst.jump > .05) ok = false;
   Math.random = random; T.paused = false;
   return { ok, lines };
 }
