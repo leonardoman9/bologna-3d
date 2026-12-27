@@ -48,7 +48,7 @@ Argomenti: Da fare per prima · Gameplay · Meccaniche (fisica, distruzione, com
 - [ ] **Musicisti di strada**: più artisti/musicisti in giro per la città (chitarra, fisarmonica, violino, bongos, sax, ecc.) con musica vera posizionale, mance e pubblico; ampliare/migliorare i 4 artisti già presenti in `layers/studentlife.js`.
 - [ ] **Offrire canne e bevande alla gente**: poter offrire ai personaggi/NPC una canna (erba/hashish) o qualcosa da bere preso dall'inventario, con reazioni sensate (accettano/rifiutano, si siedono/chiacchierano, effetti su di loro, ecc.).
 
-- [ ] **Semafori e simili in mezzo alla strada**: ce ne sono un po' ovunque; spostarli fuori dalla carreggiata (sul bordo/pavimento corretto) e controllare pali, cartelli, fermate e lampioni che finiscono in strada. — Misurato il 25/12 (area intorno al centro): 0 semafori, 7 lampioni su 7989, 12 pensiline/paline su 1963 oltre il bordo carreggiata. Non prioritario: correggere solo se se ne vede uno.
+- [~] **Semafori e simili in mezzo alla strada** (da vedere dall’utente): controllo su tutta la città (`node test/strada.mjs`). In carreggiata prima → dopo: semafori 123 → 5, pedonali 218 → 0, fermate bus 126 → 1, lampioni 61 → 18, panchine 4 → 0, cestini 6 → 1. I semafori si piazzano al caricamento (`lib/signals.js`), il resto nei dati (`tools/patch-kerbs.mjs`, da rilanciare dopo build-transit e build-lamps). Le banchine del tram in mezzo alla strada sono vere e restano. **Aperto:** tavolini, sedie, fioriere e ombrelloni che il controllo dà in carreggiata (circa 330 pezzi, dehors sulle vie strette).
 
 ### Impennata e salto (clone r2-acrobazie, da testare)
 
