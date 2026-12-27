@@ -131,6 +131,7 @@ Voci rimandate dalla 0.4.0, da fare dopo il rilascio:
 - [ ] Bazooka: animazione della ricarica tra un razzo e l’altro (un razzo alla volta è giusto, ma oggi non si vede ricaricare). Per dopo. (richiesta del 27/12)
 - [~] Razzo nel sottopasso (27/12): il fotogramma precedente mostrava i getti di sangue collegati in volo; ora le esplosioni producono gocce separate, conservando macchie e pozze. Polvere, scintille e fiamme partono alla quota del colpo, limitate dal pavimento e dal soffitto; niente bagliore o detriti stradali sopra lo scoppio sotterraneo. File: `lib/{blast-fx,vehicle-fx,weapon-bazooka,blood,people-health}.js`, `layers/{binari,fire}.js`. Da verificare a mano nel sottopasso e al Kiss&Ride.
 - [ ] **Coltello** (richiesta del 27/12, per la questline Pizza Mafia): arma nuova, con la skill `crea-arma`; Marco lo dà al protagonista dopo la missione 3.
+- [ ] **Molotov** (richiesta del 27/12): arma nuova, con la skill `crea-arma`; si ricevono nella quest dei collettivi.
 ### Principio del 26/12: tutto il mondo distruttibile con la stessa fisica (`AGENTS.md`)
 - [ ] Dopo la stazione: inventario di ciò che nel resto della città è ancora fisso (luoghi, locali, piazze, monumenti esclusi quelli della memoria) e passaggio ai sistemi comuni.
 
@@ -422,6 +423,10 @@ Scaletta degli agenti: `piani/missioni-pizza-mafia.md`. Polizia e coltello hanno
 - [ ] Fare anche la **questura**, con gli interni della questura visitabili: edificio reale con ingressi, atrio, uffici e stanze secondo com’è davvero; tutto fisico e interagibile come gli altri interni (si corre, si salta, gli arredi si spostano). Serve alla questline della polizia.
 
 ## Missioni
+
+### Missione secondaria RideBolo (richiesta del 27/12)
+
+- [ ] Arriva un messaggio nell'app RideBolo (bike sharing): c'è un lavoro, portare in giro per la città le bici e lasciarle in una stazione RideBolo qualsiasi; ogni consegna dà dei soldi; le bici sono un numero finito; si sblocca una missione secondaria e, una volta finita, in regalo una bici.
 
 ### Giornali e racconto del mondo (richiesta del 27/12)
 
