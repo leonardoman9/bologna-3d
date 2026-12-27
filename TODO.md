@@ -67,6 +67,7 @@ Argomenti: Da fare per prima · Gameplay · Meccaniche (fisica, distruzione, com
 - [x] **Consumare mentre si guida o si viaggia** (auto, moto, scooter, bici, bus, tram; conducente e passeggero): cibo, bevande, sigarette e canne restano in mano (B/X/I, nessun conflitto coi tasti di guida), in prima persona con la mano destra e l’altra sul volante; nella vista esterna li tiene il personaggio; stessi effetti che a piedi (lo sterzo alterato resta di auto/moto/bici, non di bus e tram). File: `lib/held-consumable.js`, `layers/food.js`, `layers/tobacco.js`, `layers/firstperson.js`, `layers/controls.js`, `layers/traffic.js`, `layers/transit.js`, `lib/riders.js`, `lib/food-view.js`.
 
 ### Sedersi nei bar, consumare, leggere il giornale (clone r2-sedersi, da testare)
+- [~] **Tavoli sospesi e gente seduta male** (27/12, via delle Moline): nei locali ricavati nei muri (`lib/luoghi-kit.js`, `venue()`) tavolini e sedie fuori erano disegnati alla quota del pavimento interno (il punto più alto del terreno sotto la sala), non a quella del marciapiede lì sotto: fino a 42 cm per aria, con la gente seduta alla quota giusta. Ora ogni pezzo esterno poggia sul suo terreno (anche i pali degli ombrelloni dell’Orso); l’arredo di strada dei caffè sul Crescentone sta sopra i 10 cm di rialzo (`layers/streetlife.js`, `lib/props-physics.js`, `layers/sit.js`). Controllo di tutta la città: `node test/tavoli.mjs`.
 
 - [x] **Un solo sistema per sedersi** (`lib/sit.js`): si guarda una sedia, uno sgabello o una panca libera, E per sedersi (prima persona, braccia e gambe visibili), E / Spazio / movimento per alzarsi; posto occupato rifiutato; se la sedia viene urtata ci si alza. Si ordina al tavolo o al banco (O), l'oggetto compare sul tavolo, B per consumare; giornale di fantasia «La Gazzetta del Portico» (G, 4 pagine), telefono (P), chiacchiera (C). Vale per i quattro bar di Piazza Maggiore, Bar Freud, Scuderia, Stazione (Caffetteria, Caffè del Piazzale, Burger Kong, atrio, attesa, panche dei binari), treni, Autostazione, Salaborsa, Modernissimo, sedie e panchine di strada.
   Non collegati: sedie e panche di San Petronio (chiesa). Le tabaccherie non hanno posti.
@@ -273,6 +274,23 @@ Argomenti: Da fare per prima · Gameplay · Meccaniche (fisica, distruzione, com
   File: `lib/fp-fight.js`, `lib/fight-data.js`, `lib/hit-react.js`, `tools/bake-fight.mjs`, `models/people/Male_Adult_04-fists.glb` (nuovi), `tools/bake-people.py`, `lib/first-person-arm.js` (tolto), `layers/people.js`, `layers/controls.js`, `layers/audio.js`, `layers/pigeons.js`, `lib/people-shader.js`, `lib/people-health.js`, `sounds/`.
 
 ## Missioni
+
+### Prime linee di missioni (dal proprietario, 27/12)
+
+Scelte del proprietario (27/12):
+- Il protagonista parte sostanzialmente indifferente alla politica, «centrista», e ne scopre le sfaccettature dal basso, vivendola.
+- Non sceglie il genere, il genere non c’è: nei testi «ciao car3» e simili, alla bolognese; cambia anche secondo chi parla.
+- Un solo finale, almeno all’inizio.
+- Tono alla GTA: divertente, con un sottotono serio e di satira.
+
+- [ ] **Storia principale:** un ragazzo o una ragazza di 19 anni, fuori sede dal Sud, arriva a Bologna per studiare e viene trascinato nella vita politica attiva della città.
+- [ ] **Università:** studiare, dare esami, missioni in università.
+- [ ] **Pizza Mafia:** un lavoretto part time per mettere da parte soldi. Si comincia con le consegne, poi incarichi sempre più loschi e illegali. È la linea che fa guadagnare e quella con cui si «trovano» le armi del gioco.
+  - *Lore:* in apparenza una normale pizzeria d’asporto. La chiamano mafiosa per il nome e per i prezzi bassissimi, che non si capisce come reggano. All’inizio il proprietario se ne offende: fa solo concorrenza. È un imprenditore neoliberista fino al midollo e un critico feroce della mafia, ma non si accorge di essere lui a portarla: nel modo di fare affari, di trattare i dipendenti e di usare l’attività vengono fuori, lungo la questline, metodi mafiosi. Il senso: la mafia non è solo quella degli stereotipi, è dentro la società, l’impresa, la politica, il lavoro, anche quando si pensa di no.
+  - Dal suo punto di vista le attività illegali e gli incarichi che affida sono perfettamente leciti, perché «il fine giustifica i mezzi»; non si rende conto che stanno tutti dentro una logica di sopraffazione e di mafia.
+  - Il fine è amaro, come in ogni satira: niente scopo simpatico, niente redenzione, niente lieto fine.
+  - Scheda in scrittura in `quest/pizza-mafia/` (skill `questline`).
+- [ ] **Coinquilini:** il protagonista vive in una casa (dove, da decidere) con dei coinquilini, ognuno con le sue missioni secondarie: feste in casa, problemi vari, eccetera.
 
 ### Missioni: infrastruttura di gioco (da progettare e creare)
 
@@ -618,6 +636,8 @@ Piano approvato in `piani/stazione-centrale.md`: blocchi pubblicabili, ognuno co
 - [x] **Salaborsa, dentro non ci si muoveva**: dal sistema comune per sedersi (`d02da34`) la variabile `S` in `layers/salaborsa.js` copriva il seno della rotazione della sala: ogni passo dava NaN e si restava fermi all’ingresso. Corretto; al bancone «E · Ordina al bar» compare solo se E non fa sedere su uno sgabello; Esc sul pannello del bar non apre più anche il menu. Provato a piedi nel clone (due porte, tre piani, scavi, bar, sedie, menu mappa). File: `layers/salaborsa.js`, `layers/controls.js`.
 
 ## Veicoli e traffico
+
+- [ ] Le auto che scappano o fanno manovra (dopo gli spari, davanti a un ostacolo) sembrano finte: devono guidare con la fisica normale dei veicoli, solo su percorsi improvvisati e alternativi, senza animazioni a parte (richiesta del 27/12, dopo il collaudo).
 
 ### Cappottamenti (richiesta del 27/12)
 

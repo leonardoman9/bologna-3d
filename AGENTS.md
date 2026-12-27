@@ -81,7 +81,7 @@ Il menu del gioco mostra `CHANGELOG.json`.
 
 ## 4. Regole del progetto
 
-- **Skill del progetto:** stanno tutte in `.claude/skills/` (`decora-via`, `ricreare-interni`, `auto-veicoli`, `graffiti`, `crea-arma`): valgono per ogni agente, si leggono prima del lavoro che coprono.
+- **Skill del progetto:** stanno tutte in `.claude/skills/` (`decora-via`, `ricreare-interni`, `auto-veicoli`, `graffiti`, `crea-arma`, `questline`): valgono per ogni agente, si leggono prima del lavoro che coprono.
 - **Ricreare una via:** si segue la skill `.claude/skills/decora-via/SKILL.md`: prima il piano in `piani/`, approvato dall'utente, poi il codice.
 - **Tutto come la strada (principio dell'utente):** in ogni interno, esistente o futuro, si corre e si salta come fuori, e props e arredi sono fisici: se ci vai addosso veloce si muovono. Niente finti oggetti statici intoccabili né muri invisibili. Si usa `lib/indoor.js` (vedi `CONTRACT.md`, “Everything is like the street”).
 - **Tutto si rompe, ovunque, con la stessa fisica (principio dell'utente):** ogni oggetto di ogni luogo del mondo, esistente o futuro, fuori, dentro e sottoterra, è il più possibile distruttibile, senza bug (niente pezzi sospesi, muri invisibili o cadute nel vuoto). Si usano i sistemi comuni, mai una fisica scritta per un luogo solo: `registerProp` e `carveProps` (`lib/indoor.js`), arredi di strada (`layers/streetlife.js`), vetri (`lib/panes.js`), sfondamenti (`lib/breach.js`). Resta intatto solo ciò che regge altro: non esistono zone protette, anche i memoriali si rompono come il resto.
