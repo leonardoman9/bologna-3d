@@ -312,7 +312,7 @@ Argomenti: Da fare per prima · Gameplay · Meccaniche (fisica, distruzione, com
 
 - [ ] **Gioco vero:** usa i salvataggi, parte da zero, niente teletrasporto, niente armi o colpi infiniti, niente scorciatoie.
 - [ ] **Debug** (solo in `develop`/in locale, mai sul sito pubblicato): teletrasporto; tutte le missioni segnate completate, con la possibilità di rimetterne una da fare e seguirla, scegliendo anche le variabili (scelte fatte, soldi, ora, esito) per provarle una alla volta.
-  - Proposta di ripartizione, da confermare. **Solo in debug:** «Vai a» e teletrasporto da mappa e punti di interesse, volo, crea veicolo (Z), cursore dell’ora e meteo, armi tutte e colpi infiniti, soldi a piacere, stato delle missioni e dei rapporti, affitto pagato o no, azzera ricercato e vita piena, sbloccare note, tempi fermi, contatori di prestazioni.
+  - Proposta di ripartizione, da confermare. **Solo in debug:** «Ripara», «Vai a» e teletrasporto da mappa e punti di interesse, volo, crea veicolo (Z), cursore dell’ora e meteo, armi tutte e colpi infiniti, soldi a piacere, stato delle missioni e dei rapporti, affitto pagato o no, azzera ricercato e vita piena, sbloccare note, tempi fermi, contatori di prestazioni.
   - **In entrambi:** menu, grafica, audio, comandi, densità di traffico e folla, foto (con l’ora solo nella foto), mappa e percorso, diario, telefono, inventario, salvataggio scarica/ricarica, crediti e changelog.
   - **Solo nel gioco vero:** partenza con 300 € e senza armi, missioni da sbloccare in ordine, «si paga» quando si finisce male.
   - Salvataggi **separati**: il debug non deve mai toccare la partita vera.
@@ -320,6 +320,11 @@ Argomenti: Da fare per prima · Gameplay · Meccaniche (fisica, distruzione, com
 ## Dimensione dell’interfaccia (richiesta del 27/12)
 
 - [ ] Nelle impostazioni, la dimensione generale dell’HUD, che scala bene tutti gli elementi.
+
+## Guida e tempo (richiesta del 27/12)
+
+- [ ] La prima volta sullo scooter, i suggerimenti dei comandi spiegano come funziona la radio.
+- [ ] Con la mappa aperta il tempo delle missioni non scorre.
 
 ## Menu delle missioni (richiesta del 27/12)
 
