@@ -112,7 +112,7 @@ Argomenti: Da fare per prima · Gameplay · Meccaniche (fisica, distruzione, com
 
 - [ ] Salto + scavalco: riuscire a superare anche le recinzioni. Obiettivo di prova: quelle tra via de’ Carracci e i binari della stazione. Per dopo. (richiesta del 27/12)
 - [ ] Bazooka: animazione della ricarica tra un razzo e l’altro (un razzo alla volta è giusto, ma oggi non si vede ricaricare). Per dopo. (richiesta del 27/12)
-- [ ] Razzo nel sottopasso: dopo lo scoppio restano su muri e pavimento delle forme scure a zigzag, e il fuoco in alto si vede attraverso il soffitto (visto in prova il 27/12). Capire cosa sono (sangue, detriti o geometria rotta).
+- [~] Razzo nel sottopasso (27/12): il fotogramma precedente mostrava i getti di sangue collegati in volo; ora le esplosioni producono gocce separate, conservando macchie e pozze. Polvere, scintille e fiamme partono alla quota del colpo, limitate dal pavimento e dal soffitto; niente bagliore o detriti stradali sopra lo scoppio sotterraneo. File: `lib/{blast-fx,vehicle-fx,weapon-bazooka,blood,people-health}.js`, `layers/{binari,fire}.js`. Da verificare a mano nel sottopasso e al Kiss&Ride.
 - [ ] **Coltello** (richiesta del 27/12, per la questline Pizza Mafia): arma nuova, con la skill `crea-arma`; Marco lo dà al protagonista dopo la missione 3.
 ### Principio del 26/12: tutto il mondo distruttibile con la stessa fisica (`AGENTS.md`)
 - [ ] Dopo la stazione: inventario di ciò che nel resto della città è ancora fisso (luoghi, locali, piazze, monumenti esclusi quelli della memoria) e passaggio ai sistemi comuni.
