@@ -103,12 +103,12 @@ export async function add(ctx) {
     if (ac) { ac.resume?.().catch(() => {}); return; }
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
     try { ac = new AC(); } catch { ac = null; return; }
-    master = ac.createGain(); master.gain.value = 0; master.connect(ac.destination); ac.resume?.().catch(() => {});
+    ctx.audioMix?.own(ac); master = ac.createGain(); master.gain.value = 0; master.connect(ac.destination); ac.resume?.().catch(() => {});
     choirIn = ac.createBiquadFilter(); choirIn.type = 'lowpass'; choirIn.frequency.value = 2600; const warm = ac.createGain(); warm.gain.value = .85; choirIn.connect(warm); warm.connect(master);
     const conv = ac.createConvolver(), wet = ac.createGain(); wet.gain.value = .32; warm.connect(conv); conv.connect(wet); wet.connect(master);
     load(ac, 'church-ir-1').then(b => { if (b) conv.buffer = b; });
   }
-  const unlock = () => { startChoir(); };
+  const unlock = () => { if (!ctx.paused) startChoir(); };
   addEventListener('pointerdown', unlock, { passive: true }); addEventListener('keydown', unlock, { passive: true });
   ctx.sanpetronio = { at, local, group: g, stats: { props: furniture.count, meshes: meshes.length + furniture.meshes.length, triangles: meshes.reduce((s, m) => s + m.geometry.index.count / 3, 0) + furniture.meshes.reduce((s, m) => s + m.geometry.index.count / 3 * m.count, 0) }, get audio() { return { started: !!ac, state: ac?.state || 'off', sample: !!choirBuf, playing: !!choirSrc, volume: +vol.toFixed(3), inside: choirOn }; } };
 
@@ -128,7 +128,7 @@ export async function add(ctx) {
     folk(dt, p.y < 60 && (inside ? true : cd <= 0 && Math.hypot(cu - M, cd) < 90), p.y < 60 && cu > -110 && cu < W + 110 && cd > -110 && cd < D + 110);
     // choir level follows how far inside the church the listener is
     const [u, d] = local(ctx.player.x, ctx.player.z), inNow = ctx.mode === 'walk' && !ctx.driver && u > 2 && u < W - 2 && d > 2 && d < D - 2 && ctx.audio?.enabled !== false;
-    choirOn = inNow; if (inNow && ac?.state === 'running') playChoir(); const target = inNow ? .34 : 0;
+    choirOn = inNow; if (inNow) ctx.audioMix?.venue('choir', 1); if (inNow && ac?.state === 'running') playChoir(); const target = inNow ? .34 : 0;
     if (Math.abs(target - vol) > .002) { vol += (target - vol) * Math.min(1, dt * 1.2); if (ac && ac.state === 'running') { master.gain.setTargetAtTime(vol, ac.currentTime, .3); } }
     else if (!ac) vol = target;
   };

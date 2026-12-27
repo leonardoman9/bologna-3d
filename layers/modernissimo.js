@@ -631,6 +631,6 @@ export async function add(ctx) {
     for (const c of curtains) { c.g.scale.z = 1 - .82 * k; c.g.position.z = WC + c.side * 5.45 * .82 * k; }
     screenMat.color.setScalar(.14 + .86 * open); beamMat.opacity = .05 * open; beamMat.userData.mesh.visible = open > .05;
     if (hallG.visible && open > .3 && (frame += dt) > .05) { frame = 0; film.draw(Math.max(0, clock - 2.5)); }
-    const wantSound = show && open > .5 && ctx.audio?.enabled !== false && !document.hidden; if (wantSound || sounding) { film.sound(wantSound); sounding = wantSound; }
+    const wantSound = show && open > .5 && ctx.audio?.enabled !== false && !document.hidden; if (wantSound || sounding) { film.sound(wantSound, ctx.audioMix?.own); sounding = wantSound; } if (wantSound) ctx.audioMix?.venue('film', 1);
   };
 }

@@ -1,5 +1,7 @@
 {
-  "features": [],
+  "features": [
+    "Più auto con la radio accesa, udibili da più lontano, anche due insieme"
+  ],
   "fixes": [
     "Piazza Scaravilli: dai portici dei vicini ora si passa davvero (via il muro invisibile), le colonne toccano terra, le volte poggiano su colonne o mensole e i muri di fondo si vedono",
     "In stazione, con una persona in spalla si cammina, la si posa e la si lancia anche su scale e sottopassaggi",
@@ -11,6 +13,9 @@
     "Pugni e calci arrivano anche alle auto ferme sotto terra",
     "Semafori, fermate del bus, lampioni e panchine non stanno più in mezzo alla strada: sono tornati sul bordo",
     "Tolti muri invisibili: nei giardini di Santo Stefano e sotto il portico curvo della scuola della Montagnola, dove anche le colonnine ora toccano terra",
-    "Il sangue è più realistico: più scuro, schizzi e pozze irregolari che crescono piano e poi seccano, macchie su muri, scalini, pelle e vestiti; un pugno ne fa uscire meno di uno sparo"
+    "Il sangue è più realistico: più scuro, schizzi e pozze irregolari che crescono piano e poi seccano, macchie su muri, scalini, pelle e vestiti; un pugno ne fa uscire meno di uno sparo",
+    "Con la radio o la musica del telefono accesa si sentono ancora le radio delle auto e i locali",
+    "Salendo in un’auto con la radio accesa la radio del telefono si spegne, invece di suonare insieme all’autoradio",
+    "In pausa e a scheda nascosta tacciono anche coro, carillon, pioggia e video del telefono"
   ]
 }

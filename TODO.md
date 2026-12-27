@@ -283,6 +283,18 @@ Argomenti: Da fare per prima · Gameplay · Meccaniche (fisica, distruzione, com
 
 ## Audio e radio
 
+### Voci della gente (richiesta del 27/12)
+
+- [ ] Più audio delle persone, registrazioni vere scaricate con licenza ridistribuibile: brusio e ambiente, dialoghi, urla e paura nel panico.
+
+### Radio e conflitti audio (richiesta del 27/12)
+
+- [~] Si sentono poche auto con la radio accesa: aumentarle. Fino a due insieme, più auto con la radio, udibili da più lontano.
+- [~] La radio del telefono accesa **non** deve zittire le radio altrui (auto degli altri, locali): non è mai stato chiesto.
+- [~] Entrando in un’auto con la radio accesa, la radio del telefono si spegne (la Musica va in pausa).
+- [~] Conflitti audio gestiti in un solo posto. **La tabella `piani/audio-conflitti.md` è da approvare**; nessuno ha ancora ascoltato a orecchio.
+  File: `lib/{audio-mix,car-radio,phone-music,weather-audio,modernissimo-film}.js`, `layers/{audio,buskers,controls,modernissimo,sanpetronio}.js`, `test/{audio,run}.mjs`.
+
 ### Annunci dei treni in stazione (richiesta del 27/12)
 
 - [ ] «Il treno regionale X per Y è in arrivo al binario Z»: annunci montati a pezzi con i dati veri dei treni (tipo, numero, orario, destinazione o provenienza, binario), din-don ed eco dell’altoparlante, solo voce (nessuna notifica a schermo). Voce sintetica libera (es. Piper «Paola», licenza da ricontrollare); le registrazioni RFI e Loquendo non si usano senza autorizzazione. Prima un annuncio di prova da far ascoltare.
@@ -341,6 +353,19 @@ Argomenti: Da fare per prima · Gameplay · Meccaniche (fisica, distruzione, com
 
 ## Grafica
 
+### Strada e marciapiedi (richiesta del 27/12)
+
+- [ ] Dividere meglio la strada dai marciapiedi: marciapiede leggermente rialzato in tutta la mappa dove c’è davvero. I pedoni non vanno in mezzo alla strada se non costretti o sulle strisce. Attenzione alle altezze: dopo non ci devono essere pedoni, props, veicoli, portici o altro compenetrati nel marciapiede o nella strada. Più bello, e con una fisica di veicoli e passi che renda bene salire e scendere, senza rompere nulla. Prima un piano, con una via campione.
+- [ ] Auto parcheggiate (insieme ai marciapiedi): non devono invadere troppo né la carreggiata né il marciapiede; dove non ci stanno si tolgono; dove ha senso possono stare con due ruote sul marciapiede e due sulla strada (inclinate, con la fisica giusta). Rivede la PR #91, che toglieva tutte quelle sul marciapiede.
+
+### Fori e danni dei proiettili (richiesta del 27/12)
+
+- [ ] Non si vedono i colpi dei proiettili né i danni che fanno: crearli e renderli realistici su case, palazzi, finestre, finestrini, props e tutto il resto (fori, scheggiature, intonaco saltato, polvere e schegge all’impatto, lamiera bucata, legno, pietra, vetro crepato), cercando riferimenti e asset online con licenza ridistribuibile. Prima controllare cosa c’è già e perché non si vede.
+
+### Vetro e rotture (richiesta del 27/12)
+
+- [ ] Rendere più realistico il vetro, e la sua rottura, in ogni tipo di vetro: finestrini di auto e treni, parabrezza, vetrine, porte a vetri, finestre, pensiline, lucernari (riflessi e trasparenza; crepe dal punto colpito, schegge e frammenti, comportamento diverso tra temperato e stratificato, suono).
+
 ### Sangue realistico (richiesta del 27/12)
 
 - [~] Rendere realistico il sangue (schizzi, macchie, pozze, su persone, muri e pavimenti, con ogni arma e urto). Ramo `sangue`: colori più scuri, macchie e schizzi più vari (8 forme), pozze irregolari che crescono in mezzo minuto e seccano, gocce che finiscono sul pavimento vero (scalini), niente schizzi su muri di altri piani, macchie su pelle e vestiti, un pugno ne fa meno di un colpo d’arma; le macchie vecchie spariscono quando non si guardano. Visto in headless a Piazza Maggiore, a terra e su un muro, di giorno e di notte. Restano: nei treni il sangue cade sui binari e non sul pavimento della carrozza; fps non misurati. Non c’è un’impostazione per spegnere il sangue. File: `lib/{blood,people-health,people-shader}.js`.
@@ -383,6 +408,14 @@ Argomenti: Da fare per prima · Gameplay · Meccaniche (fisica, distruzione, com
 - [ ] **Vento** (da aggiungere in seguito): oscillazione di chiome, erba, oggetti leggeri, effetti atmosferici. In parte: le chiome oscillano secondo il meteo, pioggia e neve sono inclinate, c’è il suono del vento; restano erba e oggetti leggeri.
 
 ## Luoghi ed edifici
+
+### Facoltà di Ingegneria (richiesta del 27/12)
+
+- [ ] La sede di viale Risorgimento: esterni e interni fedeli a quelli veri, percorribili, e il parco davanti. Prima rilievo e piano.
+
+### Porte delle mura (richiesta del 27/12)
+
+- [ ] Sistemare tutte le porte della città sul perimetro delle mura (le porte storiche): fedeli a quelle vere, rilievo porta per porta con foto, ai posti e alle quote giuste, percorribili dove lo sono, senza glitch né muri invisibili, con la distruttibilità della città. Prima un controllo di come sono oggi.
 
 ### Scale, sottopassaggi e Scaravilli (richiesta del 27/12)
 
@@ -572,6 +605,15 @@ Piano approvato in `piani/stazione-centrale.md`: blocchi pubblicabili, ognuno co
 
 ## Veicoli e traffico
 
+### Bus che trapassano (richiesta del 27/12)
+
+- [ ] I bus, per rispettare gli orari, attraversano tutto (veicoli, persone, oggetti). Non devono perdere i passaggi, ma serve un modo più elegante: ostacoli veri, attesa e clacson, sorpasso o scostamento, recupero del ritardo lontano dalla vista.
+
+### Code, ostacoli e panico nel traffico (richiesta del 27/12)
+
+- [ ] Niente code infinite: se un ostacolo (o il giocatore fermo) blocca la strada, chi è dietro non resta lì per sempre né si compenetra: suona, sorpassa, fa manovra, torna indietro, cambia strada o scende.
+- [ ] Il traffico reagisce agli spari: panico, accelera o scappa, oppure scende dall’auto e fugge a piedi.
+
 ### Veicoli
 
 - [ ] **Aumentare il parco auto e moto** e renderle più belle e dettagliate, ispirandosi a modelli reali (più varietà di auto, scooter, moto; forme, fari, dettagli interni/esterni curati).
@@ -582,6 +624,19 @@ Piano approvato in `piani/stazione-centrale.md`: blocchi pubblicabili, ognuno co
 - [x] **RideBolo e-bike sparse (in stage, da testare)**: 56 e-bike sparse in 26 zone, deterministiche, batteria 10–45%, presa con E/prompt con carica, lasciate dove si vuole o restituite/ricaricate in stazione; app RideBolo (“In giro”), POI e marker mappa (`layers/bikeshare.js`, `layers/traffic.js`, `layers/phone.js`, `lib/phone-map.js`, `layers/poimenu.js`).: trovare e-bike in giro anche fuori dalle stazioni, in punti casuali (marciapiedi, angoli, vicino ai portici), ma con batteria più scarica (es. 10–45%); prelevabili e restituibili come le altre.
 
 ## Personaggi e animali
+
+### Protezioni in un solo file (27/12)
+
+- [ ] Raccogliere in `lib/protection.js` le regole dei personaggi che non si possono ferire, colpire né sollevare (età 0), oggi sparse in più punti, con una prova che le verifichi. Sempre attive, senza interruttore.
+
+### Folla a grappoli (richiesta del 27/12)
+
+- [ ] In via delle Moline e nelle altre vie affollate la gente va bene come quantità, ma compare in grappoli troppo grandi e ridicoli: spargerla di più, in gruppi di al massimo 5-6 persone, ben distanziati, in tutta la mappa.
+
+### Panico dei pedoni (richiesta del 27/12)
+
+- [ ] Più animazioni di panico e paura, scaricate (licenza ridistribuibile), provate e belle.
+- [ ] Nel panico si corre in direzioni più varie, non tutti allo stesso modo.
 
 ### Personaggi, fisica e animazioni
 
