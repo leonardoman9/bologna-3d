@@ -15,6 +15,7 @@ import { figures } from '../lib/binari-people.js';
 import { stationCrowd } from '../lib/station-crowd.js';
 import { taxiRank } from '../lib/taxi-rank.js';
 import { stationBelow } from '../lib/station-below.js';
+import { stationStorey } from '../lib/binari-storey.js';
 import { portalDepthReset } from '../lib/interior.js';
 import { binariProps } from '../lib/indoor-places.js';
 import { carveProps, indoorProps } from '../lib/indoor.js';
@@ -58,6 +59,7 @@ export async function add(ctx) {
   function onStation(u, d) { const E = P.ENTRANCE; return (u > ROOF.west && u < ROOF.gate && d > ROOF.south && d < 158.8) || PLATFORMS.some(p => u > p.u0 - 3 && u < p.u1 + 3 && d > P.edge0(p, u) - 1.5 && d < P.edge1(p, u) + 1.5) || (u > -240 && u < 205 && d > 18.5 && d < 30) || (u > FENCE && u < E.u1 && d > E.d0 && d < E.d1 + 2); }
 
   solids(geo, at);
+  const storey = geo.addStorey?.(stationStorey(base, H));
   geo.addSurface?.((x, z) => { const [u, d] = local(x, z); return platformY(u, d); });
 
   const cars = drive(ctx, base, mouths); for (const [x, d] of cars.columns) P.block(x, d, .8, .8, K);

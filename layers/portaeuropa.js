@@ -31,7 +31,7 @@ export async function add(ctx) {
     const [u, w] = local(x, z), st = P.stairAt(u, w); if (st !== null) return st; if (!P.onDeck(u, w)) return 0;
     const s = walker.pe, isUp = !s || (x - s.x)**2 + (z - s.z)**2 > 64 ? !driving() : s.up || s.h > H - 1.6; return isUp ? H + P.gardenRise(u, w) : 0;
   };
-  geo.floor = (x, z) => P.near(x, z) ? Math.max(peek(x, z), floor0?.(x, z) || 0) : floor0?.(x, z) || 0;
+  geo.floor = (x, z, y) => P.near(x, z) ? Math.max(peek(x, z), floor0?.(x, z, y) || 0) : floor0?.(x, z, y) || 0;
   geo.floorFor = (p, x, z) => P.near(x, z) ? P.height(p, x, z) : floorFor0 ? floorFor0(p, x, z) : floor0?.(x, z) || 0;
   const underRoad = (u, w) => u < 96 && Math.abs(w) < 17.5 && u > P.southEdge(w);
   geo.ceiling = (x, z) => {

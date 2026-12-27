@@ -19,6 +19,7 @@ import { closed } from '../lib/places-common.js';
 import { cinemaPeople } from '../lib/modernissimo-people.js';
 import { registerProp } from '../lib/indoor.js';
 import { canopyBreak, bayOf, NEED } from '../lib/canopy-break.js';
+import { STEP } from '../lib/geo.js';
 
 // canopy centre: on the palace side of Piazza Re Enzo, where OpenStreetMap has the customers' stair (way 572205224, from
 // 49.4,-69.7 to 50.9,-76.6), clear of the carriageway the buses of line A take down the other side of the square
@@ -472,6 +473,17 @@ export async function add(ctx) {
   broken.post('lift', 1.75, 3.9, 1.15, NEED.lift); broken.post('column', 1.3, 2.2, .5, NEED.column);
   closed(geo, [[-2.9, -4.6], [.3, -4.6], [.3, 5.35], [-2.9, 5.35]].map(q => world(...q)));      // passers-by are never put down over the stair
   addPit(geo, [[-2.9, -4.6], [-.2, -4.6], [-.2, 5.4], [-2.9, 5.4]].map(q => world(...q)));
+  // the cinema as the engine sees it (lib/geo.js): its floors by height, the stair cut into the square
+  geo.addStorey?.({
+    name: 'modernissimo',
+    has(x, z) { const dx = x - PLACE[0], dz = z - PLACE[1]; return dx > -20 && dx < 62 && dz > -20 && dz < 30; },
+    floor(x, z, y) {
+      const [u, w] = local(x, z), up = H0 - (geo.height?.(x, z) ?? 0); let best = null;
+      for (let i = 0; i < AREAS.length; i++) { const a = AREAS[i]; if (u < a[0] || u > a[1] || w < a[2] || w > a[3]) continue; const f = yOf(a, u, w) + up; if (f <= y + STEP && (best === null || f > best)) best = f; }
+      return best;
+    },
+    cut(x, z) { const [u, w] = local(x, z); return u > -2.85 && u < -.25 && w > -4.55 && w < 5.35; },
+  });
   // warm light on the square at night
   const lamps = () => { if (!ctx.lights) return; for (const [u, w] of [[-1.4, -2], [-1.4, 3.5], [1.8, -3]]) { const [x, z] = world(u, w); ctx.lights.add({ x, y: 2.8, z, color: '#ffd9a0', intensity: 1.1, radius: 9, night: true }); } };
 

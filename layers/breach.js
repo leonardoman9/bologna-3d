@@ -377,7 +377,7 @@ export async function add(ctx) {
     return best;
   }
   const floor0 = geo.floor, vfloor0 = geo.vfloor;
-  geo.floor = (x, z) => (floor0?.(x, z) || 0) + (list.length ? heapHeight(x, z) : 0);
+  geo.floor = (x, z, y) => { const f = floor0?.(x, z, y) || 0; return list.length && !(f < -1.5) ? f + heapHeight(x, z) : f; };
   geo.vfloor = function (v, x, z) { return vfloor0.call(this, v, x, z) + (list.length && !v?.deep ? heapHeight(x, z) : 0); };
   if (geo.floorFor) { const floorFor0 = geo.floorFor; geo.floorFor = (p, x, z) => floorFor0(p, x, z) + (list.length ? heapHeight(x, z) : 0); }      // people on foot climb them too
   // loose things rest on the same shape (a hull for the side on the street, one for the side in the room)
