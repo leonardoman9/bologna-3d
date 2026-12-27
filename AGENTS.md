@@ -13,6 +13,7 @@ All'inizio di **ogni** sessione, prima di modificare qualsiasi cosa, leggi in qu
 
 ## 2. Come agire con il TODO
 
+- **`TODO.md` è diviso per argomento e va tenuto così, sempre:** un titolo `##` per argomento (Da fare per prima, Gameplay, Meccaniche, Missioni, Audio e radio, Grafica, Luoghi ed edifici, Veicoli e traffico, Personaggi e animali, Interfaccia e telefono, Prestazioni e motore, Infrastruttura e pubblicazione, Storico) e dentro un blocco `###` per richiesta. Ogni voce nuova va sotto il suo argomento, mai in fondo al file; se nessuno va bene, si aggiunge un argomento. Vale anche per chi unisce i branch.
 - **Leggi `TODO.md` a ogni nuova sessione e prima di ogni blocco di lavoro.** Non improvvisare richieste che non siano tracciate: se l'utente chiede una cosa nuova, aggiungila a `TODO.md` prima di iniziare.
 - La sezione **“Da fare per PRIMA da Claude”** va eseguita per prima dalla sessione principale di Claude (es. *Scaravilli di notte*): gli altri agenti non la toccano salvo richiesta esplicita dell'utente.
 - Scegli le voci in base a ciò che chiede l'utente; se non specificato, parti dalle voci più semplici/rapide e procedi a blocchi piccoli e pubblicabili.

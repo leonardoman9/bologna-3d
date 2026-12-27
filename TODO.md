@@ -2,384 +2,20 @@
 
 Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/bologna-3d`), quelle `[~]` sono in stage e vanno testate/pubblicate.
 
-## Audio ambientali (richiesta del 27/12)
+È diviso per argomento (`##`); ogni richiesta è un blocco `###` dentro il suo argomento (regola in `AGENTS.md`).
 
-- [ ] Sistemare gli audio ambientali (quelli che ci sono: capire quali non vanno o suonano male) e aggiungerne altri, registrazioni vere con licenza ridistribuibile e crediti.
+Argomenti: Da fare per prima · Gameplay · Meccaniche (fisica, distruzione, combattimento, armi) · Missioni · Audio e radio · Grafica · Luoghi ed edifici · Veicoli e traffico · Personaggi e animali · Interfaccia e telefono · Prestazioni e motore · Infrastruttura e pubblicazione · Storico e voci miste.
 
-## Piazza delle Medaglie d'Oro (blocco 6)
-- [~] **Prove più veloci** (richiesta 26/12): `?zona=stazione` (`main.js`, `layers/stream.js`), browser sempre aperto (`tools/vivo.mjs`, `test/chrome.mjs`), controllo dei piani senza browser (`test/piani.mjs`).
-- [~] **Stazione Centrale · treni guidabili** (richiesta 26/12, blocco 11 di `piani/stazione-centrale.md`; branch `stazione-guida`, da pubblicare): E alla testa o in coda di ogni treno (dal marciapiede o da dentro), cabina e vista esterna, binari veri con scambi (A/D), fine binario e urti che fermano, porte, fari, fischio, AV sotto terra (poche decine di metri: finiscono i binari), i muri seguono il treno, lasciato lontano torna all'orario. File: `lib/train-{drive,cab,sound,run,deck}.js`, `lib/rail-graph.js`, `lib/rail-net.js`, `lib/geo.js` (`moveWall`), `layers/treni.js`, `layers/controls.js`, `test/run.mjs`. Restano: sentire i suoni con le orecchie, fps sul Mac durante la guida, chi sale o scende alle fermate di un treno guidato, tasti su telefono.
-- [ ] **Piani veri nel motore** (fix definitivo di pavimenti invisibili, razzi e scoppi sotto terra; richiesta 26/12): (1) una sola funzione per i pavimenti che tiene conto dell'altezza e delle aperture (`geo.floor(x, z, y)`), ogni sotterraneo dichiara piani e buchi; (2) muri e soffitti con un'altezza; (3) camminata, salti, persone, veicoli, razzi, esplosioni e oggetti usano quella, e spariscono i casi speciali (`ctx.underground`, `deep`, `geo.openings`, il driver a parte di `layers/binari.js`). Ramo a sé, un sistema alla volta, test prima. Ore di lavoro.
-- [~] **Rampa di via Serlio** (26/12): la faccia sopra l’imbocco lontano della galleria ora arriva al terreno, niente più striscia di cielo (`lib/binari-drive.js`). Da guardare guidando.
-- [~] Selciato, aiuola con il memoriale della ruota, pennoni, pensiline, paletti, taxi, facciata (`layers/piazzale.js`, `lib/piazzale-plan.js`, `layers/stazione.js`). Aggiunti (ramo `stazione-piazzale`): 4 lampioni alti a disco, cartelli, biglietterie automatiche, defibrillatore, idrante, pali con telecamere, paletti e bici sul cordolo dell’isola (`lib/piazzale-things.js`, `lib/piazzale-plan.js`). Rastrelliere non messe (nessuna in OSM né nelle foto).
-- [~] Passaggio pedonale fra piazza XX Settembre e viale Pietramellara (senza nome, scelta del proprietario): pavimento a onde, ballatoi d’acciaio con scale, tende, mattoni (`layers/stazione-passaggio.js`). Il ballatoio dei residenti è chiuso da un cancello in cima alle scale.
+## Da fare per prima
 
-## Stazione, blocco 7: interni e tutti gli edifici (richiesta del 26/12: «tutti gli interni fatti bene e tutti i plessi sensati come nella realtà»)
-- [~] 7a binario 1 e atrio (26/12): tettoia a capriate, vetrine, lampioni, marmo, biglietterie, chioschi, tabacchi, tattile. Da fare: 7b scale mobili e ascensori, 7c Carracci, 7d sala AV, 7e sottopassaggi e Kiss&Ride, 7f edifici fuori, 7g passaggio XX Settembre.
-- [~] 7b scale mobili e ascensori usabili (26/12, ramo `stazione-scale`), posizioni da OpenStreetMap: rampe di Kiss&Ride, sala AV, binari AV, via de' Carracci, sottopassaggio centrale–banchine, sottopassaggi–Kiss&Ride; ascensori atrio–sottopassaggio, 4 banchine, Carracci (3 piani), 2 sala–binari AV. Non fatti (in OSM ma dove il gioco non ha quel piano): scale mobili AV a u -147…-262, ascensori a u -203 e u 174. File: `lib/station-lifts.js`, `lib/station-escalators.js` (nuovi), `lib/binari-plan.js`, `lib/binari-under.js`, `layers/binari.js`, `lib/station-crowd.js`, `lib/station-inside.js`, `layers/stazione.js`, `lib/binari-surface.js`. `tools/vivo.mjs` ora porta la scheda in primo piano (senza, i fotogrammi non giravano).
-- [~] 7d e 7e (ramo `stazione-av`): sala AV, banchine AV, sottopassaggi e Kiss&Ride arredati (macchinette, negozi, banchi, cartelli gialli e blu, tabelloni con orologio, granito, scala dell’atrio in marmo). File: `lib/station-av-fit.js` (nuovo), `lib/binari-under.js`, `lib/binari-kit.js`, `lib/binari-plan.js`, `layers/binari.js`. Da fare: fps, servizi, vani vetrati alti.
-- [~] 7c ingresso di via de' Carracci (26/12, ramo `stazione-carracci`): atrio sull'impronta OSM (way 447910981), porte a u -70/-45/-14, scorrevoli, pensilina curva scura, marciapiede con paletti e percorso tattile, rete traforata a ovest, atrio con colonne, biglietterie, distributori, tabellone, panche, gente; vetri, paletti, rete e arredi si rompono. Non fatti: seconde scale mobili a u -92…-74 e -4…15, scale esterne a u -9…18, stazione sopraelevata del Marconi Express, tornelli. File: `lib/station-carracci.js` (nuovo), `lib/binari-plan.js`, `lib/binari-surface.js`, `layers/binari.js`, `lib/station-crowd.js`, `lib/canopy-break.js`, `lib/visitabili.js`.
-- [ ] Rilievo piano per piano ed edificio per edificio (`piani/stazione-interni.md`), poi atrio e ali, sottopassaggi, Kiss&Ride, sala AV e banchine AV, ingresso Carracci, piazzali Ovest ed Est, anche da fuori.
-
-- [ ] Galleria che collega piazza XX Settembre a viale Pietramellara (richiesta del 26/12, in questo lavoro): rilievo, poi percorribile, fedele e rompibile.
-
-## Stazione: passata finale (26/12 notte, ramo `stazione-finale`)
-- [~] Rimasti dei blocchi: pugni e calci sulla struttura e sui parapetti, auto che esplodono sotto terra, anima delle colonne spezzate, pali sovrapposti nell’atrio, tabelloni PARTENZE/ARRIVI dai treni veri, notifiche sopra la barra del treno, scale di Carracci e interne che mostrano la sala vera, cielo nelle trincee, pedoni sopra le scale aperte, numeri dei binari AV in mezzo alle scale. File: `lib/{binari-damage,binari-drive,binari-under,notify,pits,station-est,station-furnish,train-drive}.js`, `layers/{binari,controls,fire,people}.js`.
-- [ ] Restano: fps sul Mac (`tools/perf.mjs`); suoni da ascoltare; percorsi a piedi e in auto da fare a mano; vetrine sotto la pensilina ovest non entrabili; lapidi della facciata da confrontare con foto; scale mobili AV a u -147…-262 e seconde di Carracci non fatte.
-
-## Principio del 26/12: tutto il mondo distruttibile con la stessa fisica (`AGENTS.md`)
-- [ ] Dopo la stazione: inventario di ciò che nel resto della città è ancora fisso (luoghi, locali, piazze, monumenti esclusi quelli della memoria) e passaggio ai sistemi comuni.
-
-## Richiesta del 26/12: tutto distruttibile (stazione)
-- [~] Ogni oggetto della stazione si rompe (piazzale, facciata, atrio, sottopassaggi, Kiss&Ride, AV, banchine, treni, Carracci, piazzali Ovest ed Est), senza bug; nessuna zona protetta (richiesta 26/12, anche i memoriali).
-- [~] Sottopassaggi, Kiss&Ride, sala e banchine AV (sotto terra, non l'atrio dell'edificio): ora si rompono anche muri (nicchie con mattoni), pilastri e colonne (moncone), soffitti (squarcio e macerie), pareti delle scale, cartelli e ringhiere; pavimenti e gradini restano. File: `lib/binari-damage.js`, `lib/shatter.js`, `lib/weapon-bazooka.js`, `layers/binari.js`. Anche pugni e calci ora sfondano i muri (dopo 8 colpi) e staccano i parapetti delle scale mobili. Le banchine in superficie non sono state riprovate.
-- [~] Guasti segnalati il 26/12 e corretti sul ramo: pavimenti rialzati, razzi sottoterra, razzi attraverso gli arredi, mappa dai treni, cartelli sui treni. Da fare: atrio (scale dove sono davvero e ciò che manca), audio muto da riprodurre.
-- [~] Atrio principale rifatto dalle foto dell'utente (26/12): scala del sottopasso al suo posto (muro ovest) con lampadario e cartello, ascensore e tabaccheria, biglietteria vetrata a est, tabelloni, desk Itallo, totem, percorso tattile; ala ovest sul piazzale. Da fare: interni dei negozi sotto la pensilina. File: `lib/station-inside.js`, `lib/station-art.js`, `lib/station-model.js`, `lib/station-plan.js`, `lib/station-breakables.js`, `lib/indoor-places.js`, `layers/stazione.js`, `lib/binari-plan.js`, `layers/binari.js` (ritocchi).
-
-## Stazione Centrale rifatta (richiesta del 26/12, ramo stazione-centrale)
-
-Piano approvato in `piani/stazione-centrale.md`: blocchi pubblicabili, ognuno con PR verso `develop`.
-
-- [~] 0. Rilievo (gioco e OpenStreetMap fatti; foto e Street View blocco per blocco).
-- [~] 1. Kiss&Ride: uscita delle auto su via Serlio, rami dall'asse Nord-Sud, rampa di via de' Carracci solo per taxi (`lib/binari-{plan,drive,under}.js`, `layers/binari.js`, `lib/roadgraph.js`). Guidato in Chrome headless da via Svampa e dall'asse Nord-Sud fino a via Serlio.
-- [~] 2. Taxi vivi in fila, sotto e nel piazzale (`lib/taxi-rank.js`, `lib/station-crowd.js`): tassista a bordo, il primo carica un passante e parte, gli altri avanzano; taxi ridipinti di bianco.
-- [~] 3. Tutti i binari sul tracciato vero, con scambi, pali e filo (`tools/build-rail.mjs`, `data/rail.json`, `lib/rail-net.js`).
-- [~] 4. Treni: modelli scaricati dove ci sono (Vinish.Dev CC BY, ALn 663 di pasticcia), preferiti ai modelli fatti in casa (richiesta del 26/12); Rokk e Vivalta a due piani in Blender (`lib/train-models.js`, `models/trains/`).
-- [~] 5. Treni rifatti, partono e arrivano, si viaggia a bordo. Fatto nel branch `stazione-treni` (da pubblicare): carrozze collegate e tutte aperte, porte che scorrono, gente che sale e scende, tabelloni e annunci sugli orari veri, meno treni di notte, AV in movimento, interno dei due piani allineato (`layers/treni.js`, `lib/train-{run,deck,people,board,models}.js`, `lib/trains.js`). Vagone sospeso al binario 3: non riprodotto (carrelli più pieni da lontano). Poi: treni guidabili (`ctx.trains.run.take(i)`: mancano muri che seguono il treno fuori dal posto e la scelta dello scambio).
-- [~] Prova del 26/12: banchine rialzate (`lib/binari-surface.js`), ruote del Rokk/Vivalta (`tools/blender/train-rock.py`), tetto, passeggeri sui sedili veri (`lib/train-models.js`, `lib/binari-people.js`), manifesti e foglio dei cartelli pieno (`lib/binari-kit.js`), città visibile sulle rampe aperte (`layers/binari.js`), sgommate e pezzi alla quota della rampa (`lib/vehicle-fx.js`).
-- [ ] Kiss&Ride: altri piani invisibili o quote sbagliate da localizzare con l'utente; (binari visti dal piano di sopra del Rokk: finestrini alzati nel branch `stazione-treni`).
-- [ ] 6. Piazza delle Medaglie d'Oro e facciata.
-- [ ] 7. Piani interni.
-- [~] 8. Passata finale (percorsi, crediti, mappa fatti; prestazioni non misurate). Il fast food si chiama «Burger Kong» ovunque nel gioco.
-## Via Pescherie Vecchie e il Quadrilatero (richiesta del 26/12, ramo via-pescherie-vecchie)
-
-- [x] **Piano** in `piani/via-pescherie-vecchie.md` (skill `decora-via`): approvato dall'utente il 26/12/2026. Mercato di Mezzo solo piano terra.
-- [~] **Blocchi 1-4 fatti, da provare tutti insieme** (ramo `via-pescherie-vecchie`, commit locali, non pubblicato): facciate, insegne, serrande con graffiti, banchi, tavoli/sgabelli/sedie separati e fisici, pavimenti per via, lanterne, stelle del jazz (`layers/quadrilatero.js`); 12 locali dove entrare (`layers/quadrilatero-locali{,2,3}.js`); gente e ritmi (`layers/quadrilatero-vita.js`); dati e strumenti (`lib/quadrilatero-{plan,faces,palette,styles}.js`, `tools/{build,patch}-quadrilatero.mjs`); prova senza gioco `node tools/smoke-quadrilatero.mjs`.
-  Palazzo dei Banchi: soffitto sotto il tetto (il cielo si vedeva dai passaggi). File: `lib/places-maggiore.js`.
-  Non verificato: tutto a vista nel gioco vero. Insegne: circa 15 viste su Street View, le altre supposte (elenco in `piani/via-pescherie-vecchie.md` 2f-2g).
-  Da fare: banchi che spariscono o si coprono di notte; più insegne viste da vicino; Cibo Veloce (Caprarie) e Caffè Masino (fuori dalle vie del piano); scatto di 0,37 s alla prima costruzione di `quadrilatero.js` (da spezzare); 88 disegni nel layer delle facciate (budget 60).
-
-## Radio del telefono (richiesta del 26/12)
-
-- [~] N e ruota delle radio (fatto, da provare): anche a piedi e sui mezzi aperti; niente barra in alto per la radio (resta per la musica); auricolari al personaggio anche con la radio.
-- [~] Titolo e artista in onda in basso a destra, per le radio che li pubblicano (Neu Radio, Città Fujiko; San Luchino non li lascia leggere al browser).
-
-## Radio: un solo riquadro (richiesta del 26/12)
-
-- [~] Titolo in onda e «N» in un riquadro solo, che in guida sta sopra velocità, barra dei danni e avvisi; notifiche e pulsanti touch salgono di conseguenza. File: `lib/{on-air,car-radio,notify,driving}.js`. Da provare su telefono.
-
-## Menu: risoluzione nativa (richiesta del 26/12, sostituisce la PR #81)
-
-- [~] Nativa (predefinita con ogni qualità) più 2160p, 1440p, 1080p, 720p quando sono più piccole, coi pixel veri sotto; si aggiornano col ridimensionamento; «Nitida veloce» a parte; 80/65/50% salvati passano alla misura più vicina. File: `layers/controls.js`, `style.css`, `test/run.mjs`. Fps prima e dopo non misurati (misure interrotte su richiesta).
-
-## Prestazioni: 45–60 fps (richiesta del 26/12, MacBook Air 13" M4 16 GB)
-
-- [ ] Profiling in finestra vera (fps, 1% low, CPU per layer, GPU per passaggio, draw call, memoria, GC), ottimizzazioni misurate una per commit a parità di qualità e popolazione, risoluzione dinamica graduale (senza cambiare le impostazioni del menu), tabella prima/dopo per scenario. Ramo `grafica-rendering`, PR #77. Non pubblicare su main.
-- [~] Texture: quelle non usate si liberano dalla scheda grafica (`lib/tex-release.js`; dopo un giro 575 → 273 MB). Disegno delle insegne al caricamento: 0,38 s su 12, non vale un lavoro layer per layer.
-- [ ] Caricamento (10,7 s headless): il layer terrain vale 2,2 s; geometrie 568 MB, Chrome 3,5 GB residenti.
-- [~] Test dei varchi nei muri compilato solo quando un varco esiste (lib/breach-switch.js): Maggiore −8%, Verdi −11%, pioggia −23% di tempo per frame. Il primo sfondamento blocca 0,36 s invece di 0,22.
-- [~] Test dei crateri nel terreno compilato solo quando c'è un cratere: era il 14–27% di un frame. Ringhiere e binari: nessun costo misurabile.
-- [~] Misurati gli interni visti da fuori: stanze nello shader 1–4 ms, arredi piccoli (circa 100 disegni) non misurabili. Non sono un collo di bottiglia.
-- [ ] Circa 6.400 materiali in scena: vedere quali si possono condividere.
-- [~] (richiesta 26/12, «Nitida veloce», lib/upscale.js) Voce «Risoluzione» nel menu con ingrandimento intelligente (AMD FSR 1, spento di default); immagini affiancate e fps prima e dopo.
-- [ ] CPU: a Maggiore e Verdi il frame è quasi tutto CPU (invio dei disegni 15–20 ms, persone 4–5, traffico 2, piccioni 1,6). Ridurre i disegni: arredi interni lontani (~300), unire materiali.
-- [~] (richiesta 26/12) CPU, in ordine: 1) persone, traffico e piccioni lontani o fuori vista aggiornati meno spesso (FATTO: `layers/people.js`, `lib/vehicles-ai.js`, `layers/traffic.js`, `layers/pigeons.js`); 2) interni e dettagli non visibili non disegnati, per zone (DA FARE: non ancora nascosto nulla per zone); 3) unione degli oggetti (FATTO: palazzi lontani a blocchi di nove riquadri in `layers/stream.js`, pezzi fermi fuori da Salaborsa, strisce del memoriale; treni fuori vista non disegnati, `layers/treni.js`). Restano gli arredi fisici della stazione (sedie, tavoli, panche: circa 40 disegni). Il disegno su un secondo processore si valuta dopo. Ramo `prestazioni-cpu`, non pubblicato.
-
-  Misure in Chrome headless a 1100×700, «Elevata», stessa sessione, versioni alternate, mediana (schermo del Mac bloccato: **gli fps in finestra vera restano da misurare** con `tools/perf.mjs`). CPU = somma dei tempi per frame di `bologna.prof`; disegni = `renderer.info` (ombre comprese). Maggiore: 5 giri; gli altri: 3.
-
-  | Luogo | CPU ms prima → dopo | Disegni prima → dopo | Persone ms | Traffico ms | Triangoli (M) |
-  |---|---|---|---|---|---|
-  | Piazza Maggiore | 10,9 → 9,6 | 866 → 719 | 1,9 → 1,5 | 0,6 → 0,6 | 4,8 → 5,2 |
-  | Piazza Verdi | 11,0 → 9,0 | 699 → 560 | 2,5 → 2,0 | 0,5 → 0,4 | 4,1 → 4,1 |
-  | Piazzale stazione | 10,8 → 9,2 | 635 → 539 | 1,5 → 1,1 | 1,5 → 1,0 | 3,4 → 3,7 |
-  | Binario | 15,3 → 9,9 | 748 → 583 | 2,5 → 0,9 | 2,5 → 1,4 | 4,1 → 4,3 |
-  | Atrio | 10,5 → 8,7 | 589 → 490 | 1,6 → 1,0 | 1,6 → 1,0 | 3,4 → 3,7 |
-
-  Non è servito: matrici degli oggetti fermi non ricalcolate (voce sotto), blocchi dei palazzi lontani di quattro riquadri invece di nove.
-- [ ] (richiesta 26/12) Piccioni più belli: fino a 16 col corpo (modello pieno solo ai 3 più vicini, versione leggera lib/pigeon-lite.js agli altri), sagome più tonde.
-- [ ] Scartata per ora: matrici degli oggetti fermi non ricalcolate (piani/perf/matrici-ferme.js, non attivo). Provata il 26/12 con profilo headless: la quota di CPU per le matrici passa da circa 12,5% a 9–11,5% e il totale per frame non migliora (il confronto su ~9.400 oggetti costa quasi quanto il ricalcolo). Restano: interni nascosti prima (oggi 220–480 m), oggetti piccoli lontani.
-
-## Magnum
-
-- [x] Le gomme sgonfie devono peggiorare moderatamente sterzo, aderenza e velocità, senza rendere l'auto quasi inguidabile; verificare con una e più gomme.
-- [x] Correggere anche la presa della mano destra sul bazooka durante la corsa, mantenendola sul punto di impugnatura mentre oscilla. FATTO in stage: la mano avvolge l'impugnatura in corsa (`lib/weapon-bazooka.js`); da provare nel gioco.
-- [x] Le ruote colpite si sgonfiano visibilmente; il sangue resta nell'abitacolo e, rubando un'auto con il guidatore morto, il giocatore ne estrae il corpo prima di salire. Riprovare e correggere corsa e ricarica.
-- [x] Stato stage: deformazione delle gomme e macchie provate in scena isolata su un modello 3D e shader dei veicoli procedurali compilato; estrazione del conducente verificata con simulazione isolata. La prova completa della città in Chrome headless scade in caricamento. Ricarica, mani e presa del bazooka richiedono ancora verifica in movimento e qualità visiva; non pubblicare come completate.
-- [x] Correggere ricarica cercando animazioni online, mano in mira, particelle dalla volata, rinculo della visuale e corsa a una mano con oscillazione orizzontale ben visibile. FATTO in stage: ricarica scritta a mano (tamburo che si apre, bossoli, caricatore rapido inserito dalla mano sinistra con IK, chiusura) su braccia riggate; `lib/fp-rig.js`, `lib/weapon-magnum.js`. Da provare nel gioco.
-- [x] Migliorare braccia e mani con modelli 3D ridistribuibili: impugnatura a una mano, due in mira con transizione fluida, corsa a una mano simile al bazooka; aggiungere effetti e integrare la grafica presente su develop. Verificare visivamente nel gioco. FATTO in stage: braccia Cransh (CC BY) con l'arma figlia della mano destra, IK a due ossa per la sinistra, una mano senza mira, due in mira, corsa di traverso sul petto.
-- [x] Magnum scarica: al clic sinistro riprodurre un clic meccanico udibile; verificare anche la caduta con un solo colpo e gli occupanti dei veicoli.
-- [x] Rendere colpibili dalla Magnum anche piccioni e animali presenti nel gioco.
-
-- [x] Magnum: modello e audio sostituiti, mira con zoom e clic sinistro verificati in scena isolata; restano da completare e provare ricarica realistica, mani, impatti su vetri, ruote e occupanti e prova completa nel gioco. File: `lib/weapon-magnum.js`, `layers/{weapons,controls,audio}.js`, `models/weapons/`, `sounds/`, crediti, test e changelog.
-
-- [ ] Magnum, rifiniture: scheggie di legno vicino al manico a metà ricarica (le dita attraversano il legno); posa delle dita della mano sinistra in mira (usa ancora quella della Glock); luce e ombre da riguardare di notte.
-
-## Notte del 26/12 (ramo notte-26-12)
-
-`[x]` sotto = pubblicato fino alla 0.2.0; `[~]` = fatto ma non ancora pubblicato.
-
-- [~] Fps in via delle Moline la sera: le cose piccole lontane (Porta Europa, treni, stazione) non si disegnano più (`lib/far-cull.js`); paletti e lampioni della via istanziati (`layers/moline.js`). Da via delle Moline le draw call passano da circa 1070 a 700. Il calo a 47-50 fps non si riproduce nel Chrome senza schermo: da confermare sul Mac di Leonardo.
-- [~] Niente più cose «immortali» (accorpa «bus immortali» e «personaggi investibili»; da provare anche ciò che si colpisce guidando un mezzo pubblico): bus e tram si ammaccano sotto pugni e calci (razzi, auto e crolli già li colpivano); passeggeri alle fermate tutti veri (tolte le sagome intoccabili); le comparse di sotterranei, cinema e stazione cadono anche per razzi e colpi forti. Restano fermi per scelta: bambini, luoghi della memoria, treni in sosta, statue.
-- [~] Calci (specie caricati): props, corpi a terra, arredi, oggetti caduti e tutto ciò che ha fisica volano via (`ctx.carry.boot`).
-- [~] Dropkick caricato: tieni premuto il destro a terra, salta e rilascia in aria: va più lontano, colpisce più persone e più forte.
-- [~] Fruscio di sintonia quando si cambia stazione in auto (`lib/car-radio.js`).
-- [~] Oggetti rotti coerenti dopo lo scaricamento della zona: balconi, tende e insegne staccati restano staccati (`layers/buildings.js`); arredi spostati tornano a posto solo lontano e fuori vista (`layers/streetlife.js`, `lib/indoor.js`, `layers/mend.js`).
-- [~] Prove automatiche: `node test/run.mjs` (`test/`, documentate in `README.md`).
-- [~] Ruota delle armi: tieni premuto `Tab` (`lib/radio-wheel.js`, `layers/weapons.js`).
-- [~] Cicalino della retromarcia per furgoni e camion (`lib/reverse-beep.js`).
-
-## Cani e guinzagli (branch feat/cani-guinzagli)
-
-- [x] Otto razze animate Vinish.Dev (CC BY 4.0), LOD con massimo 8 rig, guinzaglio fisico Verlet a 16 nodi. Verificati in Chrome headless a Piazza Maggiore e in scena isolata: otto razze, sei clip, caduta, riciclo, nessun errore nuovo, 58 FPS in Piazza Maggiore (1000×650). Da provare a mano: camminare accanto ai cani, correre, osservare il guinzaglio teso e morbido su pendenze e durante investimenti, prestazioni su telefono. Limiti: collisione del guinzaglio con terreno, fallback procedurale mentre si carica il GLB o si supera il budget. File: `lib/{people-dogs,leash,people-props}.js`, `layers/{people,controls}.js`, `models/dogs/`, `CREDITS.md`, `models/CREDITS.txt`.
-
-- [x] Corretto lo spawn naturale dei cani (`lib/people-look.js`): la probabilità diurna era quasi interamente occupata dai passeggini. Test in Chrome senza spawn forzati: da 0 a 9 cani all’avvio, 10 a Piazza Maggiore (8 entro 90 m), nessun errore nuovo.
-
-- [x] Se il padrone muore o rimane a terra per 0,4 s, lascia la presa; il cane fugge trascinando il guinzaglio, evita gli ostacoli e viene riciclato lontano. Test Chrome in Piazza Maggiore: padrone morto e padrone abbattuto, cani liberi in corsa a 25,6 m e 18 m dalla partenza, nessun errore nuovo; prova isolata del rilascio, animazione Run e riciclo superata. File: `layers/people.js`, `lib/{people-props,people-dogs,leash}.js`.
-
-## Correzioni del 25/12 (pomeriggio)
-- [x] **Muri trasparenti dopo un razzo** (via San Vitale): una tenda o un tubo colpito faceva cadere l'intero blocco di portici (`lib/falling.js`, `layers/signs.js`).
-- [x] **Arco del torresotto bazookato**: compare un muro bianco che si attraversa (`lib/breach-wall.js`).
-- [x] **Corsa con l'arma**: correndo col bazooka, posa classica con l'arma di traverso (`lib/weapon-bazooka.js`).
-- [x] **Vetrine rompibili a pugni** (`lib/panes.js`): nei negozi e locali con vetro, anche da chiusi; dentro non c'è nessuno che serve.
-- [x] **Scavalcare muretti e recinzioni** (`lib/parkour.js`): la scavalcata vale anche per muretti e recinzioni (es. in autostazione).
-- [x] **Navigatore** (`lib/navigation-data.js`, `layers/navigation.js`, `layers/minimap.js`): a piedi la rotta migliore, a piedi o con i mezzi; in auto, se il punto non si raggiunge, auto fin vicino e poi a piedi (tempo totale minimo); in bici breve e sulle ciclabili.
-- [x] **Locali chiusi**: non ci si siede e non si prende niente attraverso porte e muri (`lib/reach.js`, `lib/sit.js`, `layers/carry.js`).
-- [x] **Musica sul telefono, tasti**: `4` precedente, `5` play/pausa, `6` successivo, `-` e `+` volume (`lib/phone-music-ui.js`).
-
-## Calci e combinazioni (branch calci)
-
-- [x] **Calci contestuali e combo** (tasto destro, touch: Punch tenuto premuto): basso / spinta / corpo / alto secondo la mira; jab-cross-calcio, spinta-diretto, jab-low-cross, gancio-low, question mark (spinta poi di nuovo calcio). Scritto ma non provato: solo controllo di sintassi.
-  Da provare a mano/orecchio: forma della gamba nei quattro calci (è il calcio frontale CMU piegato a mano), soglie della mira testa/busto/gambe, finestra delle combo, suoni, inciampo da low kick, spinta su auto e moto, muri, touch (pressione lunga su iOS/Android), tasto destro su trackpad.
-  File: `lib/fp-fight.js`, `layers/{controls,people,audio}.js`, `lib/{hit-react,vehicle-punch,station-crowd}.js`.
-
-- [x] **Sangue più abbondante e fluido**: fiotti a fili con velocità ereditata, gravità e attrito, schizzi orientati su terra e muri (con colature), pozze che crescono e si fondono, gocciolio dai feriti. Viste in headless due scene prima dell'ultimo ritocco allo spessore delle gocce; mai viste le macchie sui muri. Poi rifatto come liquido (capsule fuse e a filamenti, bordi a menisco, riflessi del cielo, quantità molto maggiore): mai provato, solo sintassi. Da provare a mano: che gli shader compilino, aspetto, quantità, muri e portici, pendenze, notte, prestazioni nelle mischie.
-  File: `lib/blood.js`, `lib/people-health.js`.
-
-- [x] **Dropkick** (tasto destro in aria): volo da mocap CMU 90_07 adattato a due piedi, caduta di schiena e rialzata; non provato, solo sintassi. Da provare: forma del corpo in prima persona e in foto, telecamera, colpo su persone, auto e muri, al chiuso. Su touch manca il salto, quindi non si può fare.
-  File: `lib/dropkick.js`, `lib/dropkick-data.js`, `tools/bake-dropkick.mjs`, `layers/{controls,people}.js`.
-
-## Armi e bazooka (branch bazooka)
-
-- [x] **«Il bazooka, prima arma»**: nell'inventario di tutti fin dall'inizio, munizioni infinite, rotellina fra le armi (0 mani/pugni, 1 bazooka); distrugge persone, pavimento (cratere), palazzi, veicoli, arredi. Modello preso in rete con licenza libera. Sistema fatto per aggiungere altre armi (`layers/weapons.js`).
-  Limiti: monumenti, palazzi storici e muri alti non si aprono (bruciatura e macerie); bus e tram si ammaccano ma non esplodono; niente cratere su ponti, pavimentazioni rialzate e interni; da provare a mano con mouse e trackpad, i suoni a orecchio, e il touch.
-  File: `layers/weapons.js`, `lib/weapon-bazooka.js`, `lib/craters.js`, `models/weapons/`, `sounds/rocket-*.mp3`, `layers/{controls,fire,breach,audio,tobacco,firstperson,streets,terrain}.js`, `main.js`.
-
-- [x] **Torri abbattibili col lanciarazzi** (richiesta del proprietario, branch `torri`): tutte le torri e i campanili isolati della mappa (`k === 'tower'`) contano i razzi per altezza e lato, si crepano e si spezzano dove sono più colpite, cadendo da quella parte (un solo corpo sul cardine fino all’urto, poi tronconi e macerie che restano; le case sotto sfondate con lib/towers-crush.js). Nessuna notifica. Fatto, da provare a mano. Limiti: la torre resta abbattuta fino al ricaricamento; le macerie sui tetti e i tronconi a riposo sono solo in parte calpestabili; si sfonda dal tetto, non fino al piano terra; massimo 64 varchi insieme (poi il più vecchio si richiude); gli Asinelli abbattuti non si scalano più.
-  File: `layers/towers.js`, `lib/towers-{list,cut,fall,fx}.js` (nuovi), `layers/{asinelli,fire}.js`, `lib/{indoor,weapon-bazooka}.js`, `main.js`.
-
-## Lotta realistica (clone lotta)
-
-- [x] **«Creare animazioni di lotta realistiche… ora sono troppo molli, gommose, finte, e meccaniche»**: in prima persona braccia e gamba vere (dal personaggio Rocketbox, pugni chiusi) mosse da mocap CMU di boxe e calcio frontale; combinazione diretto, diretto, gancio, montante, calcio; arresto all'impatto e contraccolpo della visuale. Chi è colpito reagisce per zona (testa, busto, gambe) e direzione: testa e busto scattano (molle smorzate), arretra con passi veri (piedi fermi a terra, gambe risolte dai piedi), si copre con le braccia (non alza più il pugno), cade dopo più colpi. Panico solo per chi è vicino. Suoni registrati per tipo di colpo, voce e respiro, caduta. Osso in più non aggiunto: nel vertex shader la schiena ora si piega e torce per gradi e le spalle si alzano.
-  Da fare: in terza persona (modalità foto) il giocatore non mima i colpi; le mani di chi si copre restano aperte; reazioni non da mocap (CMU non ha colpi subiti); provare l'audio a orecchio e su telefono; a terra la posa di caduta resta quella del ragdoll di prima.
-  File: `lib/fp-fight.js`, `lib/fight-data.js`, `lib/hit-react.js`, `tools/bake-fight.mjs`, `models/people/Male_Adult_04-fists.glb` (nuovi), `tools/bake-people.py`, `lib/first-person-arm.js` (tolto), `layers/people.js`, `layers/controls.js`, `layers/audio.js`, `layers/pigeons.js`, `lib/people-shader.js`, `lib/people-health.js`, `sounds/`.
-
-## Personaggi realistici (clone personaggi)
-
-- [x] **«I personaggi sono veramente brutti»**: passanti, gente seduta, piloti e folle ora sono 32 persone della libreria Microsoft Rocketbox (MIT), adattate alle 15 ossa del gioco (camminata, seduta, veicoli, ragdoll, rialzarsi, spalla invariati).
-  Da fare: preti/frati/suora restano le figure di prima; braccia e corpo in prima persona restano quelli di prima (da allineare al realismo); stazione e altri interni visti solo in parte; prova su telefono (texture a metà risoluzione).
-  File: `lib/people-avatars.js`, `tools/bake-people.py` (nuovi), `models/people/`, `lib/people-body.js`, `lib/people-shader.js`, `lib/people-view.js`, `lib/people-look.js`, `lib/riders.js`.
-
-## Scalini, ingressi per i veicoli, Modernissimo e Piazza Verdi rompibili (clone r2-ingressi)
-
-- [x] **Scalini**: una sola legge per tutti i veicoli (`lib/treads.js`); auto salgono fino a ~25 cm, bus 12 cm. Regola in CONTRACT.md, controllo in `tools/check-steps.js`.
-- [x] **Modernissimo**: la pensilina si rompe a pezzi (montanti, copertura per campate, vetri, muro rosso, ascensore); l'interno è invariato.
-- [x] **Colonne di Piazza Verdi** (arcata del Teatro Comunale) rompibili come quelle dei portici.
-- [ ] Vetrine e porte strette (Freud, tabaccherie, Torinese, Bar Romano) non si rompono: ci passano scooter e moto, non le auto. Torre Asinelli, Salaborsa: nessun passaggio per veicoli.
-- [ ] Chiostro del Conservatorio: le sue arcate restano fisse.
-  File: `lib/treads.js`, `lib/canopy-break.js`, `tools/check-steps.js` (nuovi), `lib/driving.js`, `lib/vehicle-hit.js`, `lib/transit-driving.js`, `lib/physics.js`, `lib/props-physics.js`, `lib/stunts.js`, `lib/geo.js`, `lib/unstick.js`, `lib/places-verdi.js`, `lib/autostazione-poles.js`, `layers/traffic.js`, `layers/transit.js`, `layers/controls.js`, `layers/firstperson.js`, `layers/colonne.js`, `layers/modernissimo.js`, `CONTRACT.md`.
-
-## Persona presa in spalla (clone r2-spalla)
-
-- [x] **«Le persone che prendo con G devono essere prese IN SPALLA»**: presa da pompiere (ci si china, si solleva, si carica sulla spalla destra; gambe davanti tenute dal braccio, busto e testa dietro), si cammina senza correre, `G` posa accucciandosi, `E` lancia dalla spalla; in modalità foto il personaggio regge il corpo. Il corpo è posato, non simulato, finché lo si tiene. Portatore da mocap CMU (115_07, 69_75, 113_26); in CMU non c’è una clip di persona trasportata, il corpo è animato a mano. I bambini non si prendono.
-  Limiti: nei sottopassi della stazione la persona non si vede (i livelli sotterranei non disegnano le persone) e non si può posare; Salaborsa non provata.
-  File: `lib/shoulder.js`, `lib/carry-data.js`, `tools/bake-carry.mjs`, `tools/mocap.mjs` (nuovi), `tools/bake-getup.mjs`, `layers/carry.js`, `layers/people.js`, `lib/ragdoll.js`, `layers/firstperson.js`, `layers/controls.js`, `README.md`, `CONTRACT.md`.
-
-## Refactoring del motore (scritto il 24/12 — NON iniziare finché non lo chiede Leonardo)
-
-Obiettivo: modifiche più rapide e meno bug, senza cambiare motore (restano Three.js, Rapier, moduli ES) e **senza cambiare niente di ciò che si vede o si fa giocando**. Ogni passo si pubblica da solo e lascia il gioco funzionante.
-Regole che restano valide: quelle di AGENTS.md/CONTRACT.md (densità e minimi, niente pop, giorno/notte, rompibili, POI/minimappa/telefono, sostanze, braccia, niente pointer lock su Firefox/Zen, Esc, console pulita), risorse locali senza CDN.
-Quando farlo: a nessun agente al lavoro sugli stessi file; un passo alla volta, mai in parallelo sugli stessi moduli.
-
-- [~] **0. Prove automatiche** (per prime, proteggono tutto il resto). Una cartella `test/` nel repo con un solo comando che lancia: caricamento pulito (console e layer), guida auto/pullman/bus/bici, urto contro muro, palo e veicolo, lasciare e riprendere un mezzo, pugni fino alla morte e rialzata, prendi/lascia/lancia, lancio su pedone e ciclista, entrata a piedi e in veicolo in ogni edificio entrabile, mappa e tempo fermo. Partire dagli script oggi fuori repo (`/private/tmp/bologna-work/phys/`, cartella temporanea: copiarli presto). Fatto il primo pezzo (`node test/run.mjs`: caricamento, console, layer, funzioni principali); mancano le prove di guida.
-  Fatto quando: il comando dice passa/non passa senza guardare screenshot.
-- [ ] **1. Un solo sistema per ogni cosa** (uno alla volta, ciascuno con la sua prova):
-  - [ ] veicoli: una sola fisica d'urto per auto del giocatore, traffico sbalzato, pullman, bus, moto e bici (oggi `lib/driving.js`, `slide` in `lib/vehicles-ai.js`, `lib/transit-driving.js`, `lib/vehicle-hit.js`);
-  - [ ] colpi e danni: un unico punto «qualcuno/qualcosa è colpito» (chi, forza, direzione, causa) usato da pugni, lanci, veicoli, esplosioni e detriti, per persone, ciclisti, oggetti e vetrine;
-  - [ ] oggetti solidi e rompibili: un'unica registrazione (muri, pali, arredi, colonne) valida per piedi, veicoli e lanci;
-  - [ ] ingressi e scalini: un unico modo di dichiarare una porta/soglia, valido per tutti gli edifici presenti e futuri.
-  Fatto quando: per cambiare un comportamento si tocca un solo file.
-- [ ] **2. Codice leggibile**: spezzare le righe lunghissime e i file troppo grandi (`layers/people.js`, `lib/driving.js`, `layers/transit.js`, `layers/controls.js`), niente commenti a metà riga (ne è già nato un bug), formattazione automatica come solo strumento di sviluppo, commit separati «solo forma».
-  Fatto quando: prove identiche prima e dopo.
-- [ ] **3. Librerie pronte, solo dove conviene** (incluse in `vendor/` con licenza e crediti; prima una prova misurata, poi si decide): `recast-navigation` per far camminare le persone, `three-mesh-bvh` per collisioni e mira precise, modelli e animazioni glTF al posto di quelli costruiti nel codice (legato al lavoro sulla grafica).
-  Fatto quando: per ciascuna c'è un sì/no motivato con fps, memoria e tempo di caricamento.
-
-## Suoni: tante registrazioni vere per tutto ciò che suona (clone r2-suoni)
-
-- [x] **«Scarica tanti suoni con lo stesso criterio, per cose che ci sono già»** (licenze usabili, 4–5 varianti per tipo, niente suoni sintetizzati): 285 nuove registrazioni (CC0, 8 CC BY) per clacson, campanelli, motori, strada, gomme, pioggia, vento, tuoni, fuoco, esplosioni, crolli, passi, porte, monete, accendino, cibo, oggetti, piccioni, folla, casse, musicisti, carillon, coro. Caricamento pigro (`lib/sound-bank.js`). **Da ascoltare a orecchio**: nessuna è stata ascoltata.
-  File: `layers/{audio,buskers,pigeons,sanpetronio,tobacco,controls}.js`, `lib/{sound-bank,engine-two,weather-audio,busker-music,modernissimo-film}.js`, `sounds/`, `CREDITS.md`.
-
-## Pugni: suoni realistici per materiale e danni ai veicoli (clone r2-pugni, da testare)
-
-- [x] **«I suoni dei pugni più realistici, e diversi a seconda di cosa colpisco»**: registrazioni CC0 da freesound (aria, corpo, muro, pietra, legno, metallo, carrozzeria, vetro, plastica, albero, terra, più quelle dei props per cartone, stoffa, gomma, ceramica); il materiale è quello di ciò che il pugno colpisce davvero (veicoli, arredi, muri e vetrine dal modello disegnato, anche negli interni, dove ora si può tirare pugni). **«I pugni dovrebbero danneggiare i veicoli»**: segno nel punto colpito, pannello che cede poco (mai fuoco), vetri e fari che si crepano e al terzo/secondo colpo si rompono, moto e bici a terra, allarme delle auto vuote, clacson e frenata del conducente che al quarto colpo scende.
-  Da provare a orecchio: i suoni non sono stati ascoltati.
-  File: `lib/punch-hit.js`, `lib/vehicle-punch.js` (nuovi), `lib/vehicle-damage.js`, `lib/vehicles.js`, `lib/openings.js`, `layers/controls.js`, `layers/audio.js`, `layers/traffic.js`, `sounds/`, `README.md`, `CREDITS.md`.
-
-## Prendere, posare e lanciare oggetti e persone (clone r2-prendere, da testare)
-
-- [x] **«Prendere con E oggetti o persone da terra, per poi lasciarle o lanciarle con abbastanza forza»**: si guarda una persona caduta o un oggetto e si preme E (G per sedie e arredi in piedi quando E serve a sedersi o ad altro); braccia in prima persona; E posa, clic o Q lancia. Fino a 5 kg con una mano, fino a 45 kg con due, persone in braccio (si cammina piano), 45–140 kg si trascinano, oltre non si alza. Ciò che è lanciato colpisce persone, veicoli e vetrine secondo la quantità di moto. Nel gioco non esistono persone morte: si prendono quelle cadute.
-  File: `layers/carry.js`, `main.js`, `layers/controls.js`, `layers/people.js`, `lib/ragdoll.js`, `lib/lying.js`, `lib/indoor.js`, `layers/streetlife.js`, `layers/destruction.js`, `layers/sit.js`, `layers/firstperson.js`, `CONTRACT.md`.
-
-## Impennata e salto (clone r2-acrobazie, da testare)
-
-- [x] **«Movimenti in bici (non elettrica): impennata (anche in moto), salto»**: `Q` (tenuto) impennata in bici e in moto (in moto serve `W`), con indicatore di equilibrio sotto il tachimetro; tenuto troppo ci si ribalta, `Space`/`S` rimettono giù la ruota, sterzando forte o quasi fermi si cade. `C` salto in bici (si carica fino a 0,3 s); atterrando col manubrio girato, di muso o dall’alto si cade; urti in volo fanno cadere; oggetti bassi e persone a terra si scavalcano. Le due ruote ora salgono sui gradini del pavimento (Crescentone compreso, aggiunto a `geo.floor`) e se ne scendono in volo; un gradino alto preso di petto senza saltare fa cadere. Corpo del pilota e mani in prima persona seguono. Touch: pulsanti Impenna e Salta.
-  I marciapiedi in mappa sono piatti (solo disegnati), non ci sono dossi nei dati: nessuna geometria nuova.
-  Da provare a mano: sensazione dell’equilibrio a frame rate normale, pulsanti touch, gradinata di San Petronio e del Nettuno.
-  File: `lib/stunts.js` (nuovo), `lib/driving.js`, `lib/riders.js`, `lib/fp-cockpit.js`, `layers/firstperson.js`, `layers/traffic.js`, `layers/controls.js`, `layers/streetlife.js`, `lib/lying.js`, `lib/ragdoll.js`, `lib/places-maggiore.js`, `layers/fire.js`, `README.md`.
-
-## Làbas, vicolo Bolognetti 2 (clone r2-labas, da testare)
-
-- [x] **«Fare il Làbas»**: lo spazio sociale nell’ex convento dei Santi Leonardo e Orsola. Cortile con archi su colonne sui quattro lati, finestre con tende rosse, striscione, bandierine, tavoli da birreria, tavolini pieghevoli, banchi del mercato contadino con gazebo, gallerie voltate, ciclofficina Labike, ingresso dal vicolo con scritta a spruzzo, bar. Si siede, si ordina al banco, al mercato o dal posto, si consuma; arredi, casse e gazebo spostabili; persone secondo l’ora; luce, pioggia fuori dai portici, edificio evidenziato in mappa.
-  Verificato da foto: cortile e portici, striscione, arredi, gazebo, muro dipinto sul vicolo. **Senza foto:** interno del bar (inventato), posizione di ingresso/bar/ciclofficina, orientamento delle facce del cortile. Murales e grafica originali; prezzi inventati. Mercato sempre montato (nella realtà è un giorno a settimana). Il cancello sul retro visto in una foto non è modellato.
-  File: `layers/labas.js`, `lib/labas-{plan,arch,things,art}.js`, `main.js`.
-
-## Incendi ed esplosioni (clone r2-incendi, da testare)
-
-- [x] **«Incendi, esplosioni, esplosioni che distruggono altre cose»**: l'esplosione di un'auto ora spinge e ammacca i veicoli vicini, che prendono fuoco ed esplodono a loro volta dopo qualche secondo (al massimo 3 per incidente); butta a terra e fa scappare le persone; rovescia e rompe l'arredo, abbatte lampioni, semafori, cartelli; strappa rami o abbatte alberi, scheggia o fa crollare le colonne dei portici, apre brecce nei muri delle case, annerisce gli altri muri e l'asfalto. Il fuoco passa a siepi, arredi in legno e plastica, alberi (restano scheletri neri) e auto, si spegne da sé, la pioggia lo accorcia. Il giocatore si ferisce (bordo rosso, scossa, fischio), se è vicino cade e si rialza: non muore mai. Nei luoghi della memoria (Memoriale della Shoah, ala della stazione con sala d'attesa, lapidi e orologio, Sacrario e lapidi di Piazza del Nettuno) niente fuoco né distruzione.
-  Non compresi: autobus, tram e corriere (non bruciano né si spostano), arredi degli interni, moto e bici (vengono sbalzate, non esplodono), oggetti già a terra.
-  Da provare: lo scoppio provocato guidando (nei test è chiamato da codice), il suono a orecchio, i fps su un Mac scarico.
-  File: `layers/fire.js`, `lib/protected.js` (nuovi), `lib/vehicle-fx.js`, `lib/vehicle-damage.js`, `lib/props-geo.js`, `layers/streetlife.js`, `layers/felling.js`, `layers/breach.js`, `layers/people.js`, `layers/audio.js`, `main.js`, `CONTRACT.md`.
-
-## Porta Europa, l’edificio-ponte su via Stalingrado (clone r2-portaeuropa, da testare)
-
-- [x] **«In via Stalingrado c’è un ponte di Bologna Fiere, o di CUBO… fallo uguale»**: era Porta Europa (piazza Sergio Vieira de Mello). Via Stalingrado ora passa sotto a livello strada (auto nei due sensi, traffico, pedoni); sopra, la piazza rialzata con i giardini e quattro scale, il portale con ponte degli uffici e passerella vetrata, il padiglione curvo a sud, le ali con la griglia rossa, le torri in pietra, l’insegna storpiata «Unibol GRUBBO» e due sale «CUBBO» visitabili (reception, opere, mediateca con posti a sedere). Sulla mappa è evidenziato.
-  Da controllare a mano: quote e proporzioni (stimate da foto), fps sul posto, passaggio dei bus di linea sotto la piazza.
-  Dopo una ricostruzione dei dati: `node tools/patch-portaeuropa.mjs data`.
-  File: `layers/portaeuropa.js`, `lib/portaeuropa-plan.js`, `lib/portaeuropa-kit.js`, `tools/patch-portaeuropa.mjs`, `lib/roadgraph.js`, `layers/people.js`, `main.js`, `data/t/1_-2.json`, `data/t/1_-3.json`, `data/props/1_-2.json`, `data/props/1_-3.json`, `data/far.json`, `data/lamps.json`, `lib/weather-surface.js` (coperture non-edificio: `ctx.roofs`), `README.md`.
-
-## Galleria Accursio (clone r2-accursio, da testare)
-
-- [x] **«Fai anche realistici gli interni di Galleria Accursio»**: rifatti i passaggi di Palazzo d’Accursio chiamati così da OpenStreetMap: Cortile d’Onore con portici su tre lati, fronte rinascimentale con orologio, ingressi da Piazza Maggiore (portale e porta nord), dal portico della Farmacia Comunale, da ovest; Farmacia Comunale e URP entrabili; arredi mobili, persone, luci, edificio evidenziato in mappa. Misure stimate. Il sottopassaggio di via Rizzoli (l’odonimo ufficiale «Galleria Accursio») NON è stato toccato.
-  File: `layers/galleria.js`, `lib/galleria-plan.js`, `lib/galleria-arch.js`, `lib/galleria-shops.js`, `lib/places-maggiore.js`, `layers/buildings.js`, `lib/portico-trim.js`, `main.js`, `.claude/skills/ricreare-interni/SKILL.md`.
-
-## Consumabili sui veicoli
-
-- [x] **Consumare mentre si guida o si viaggia** (auto, moto, scooter, bici, bus, tram; conducente e passeggero): cibo, bevande, sigarette e canne restano in mano (B/X/I, nessun conflitto coi tasti di guida), in prima persona con la mano destra e l’altra sul volante; nella vista esterna li tiene il personaggio; stessi effetti che a piedi (lo sterzo alterato resta di auto/moto/bici, non di bus e tram). File: `lib/held-consumable.js`, `layers/food.js`, `layers/tobacco.js`, `layers/firstperson.js`, `layers/controls.js`, `layers/traffic.js`, `layers/transit.js`, `lib/riders.js`, `lib/food-view.js`.
-
-## Sedersi nei bar, consumare, leggere il giornale (clone r2-sedersi, da testare)
-
-- [x] **Un solo sistema per sedersi** (`lib/sit.js`): si guarda una sedia, uno sgabello o una panca libera, E per sedersi (prima persona, braccia e gambe visibili), E / Spazio / movimento per alzarsi; posto occupato rifiutato; se la sedia viene urtata ci si alza. Si ordina al tavolo o al banco (O), l'oggetto compare sul tavolo, B per consumare; giornale di fantasia «La Gazzetta del Portico» (G, 4 pagine), telefono (P), chiacchiera (C). Vale per i quattro bar di Piazza Maggiore, Bar Freud, Scuderia, Stazione (Caffetteria, Caffè del Piazzale, Burger Kong, atrio, attesa, panche dei binari), treni, Autostazione, Salaborsa, Modernissimo, sedie e panchine di strada.
-  Non collegati: sedie e panche di San Petronio (chiesa). Le tabaccherie non hanno posti.
-  File nuovi: `lib/sit.js`, `lib/sit-body.js`, `lib/sit-paper.js`, `layers/sit.js`. Modificati: `main.js`, `lib/indoor.js` (sedersi/alzarsi non spinge più le sedie), `lib/station-furnish.js`, `layers/stazione.js`, `layers/binari.js`, `layers/treni.js`, `layers/autostazione.js`, `layers/caffe.js`, `layers/freud.js`, `layers/scuderia.js`, `layers/salaborsa.js`, `layers/modernissimo.js`, `layers/people.js`, `layers/controls.js`, `layers/food.js`.
-
-## Gelateria Giannino, Due Torri (clone r2-giannino, da testare)
-- [x] Gelateria entrabile in via San Vitale 2/a, angolo via Zamboni (parodia della Gelateria Gianni): facciata verso le torri e porta dal portico, banco con 24 gusti dai cartellini veri, cono o coppetta a scelta preparati dal gelataio, da mangiare camminando o seduti, arredi fisici, sulla mappa tra i posti visitabili. File: `layers/giannino.js`, `lib/gelato.js`, `lib/food-view.js`, `layers/food.js`, `layers/vie.js`, `main.js`.
-- [ ] Nessuna foto pubblicata di interno e facciata di questa sede: la sala riprende quella di via Montegrappa (unica foto ufficiale), banco, facciata, disposizione e prezzi sono supposti. Da rifinire se l’utente manda foto.
-## Caricamento
-
-- [x] **Blocco su “Releasing the pigeons”**: il modello dettagliato ora si carica in background e non blocca l’avvio; sagome disponibili subito. Verificato in Chromium e confermato dall’utente in locale (`layers/pigeons.js`).
-
-## Telefono
-
-- [x] **Parvenza**: app eventi con festa in Piazza Scaravilli quando è in corso (23–05), stato vuoto fuori orario e pulsante per il navigatore; verificata in Chromium e confermata dall’utente in locale (`layers/phone.js`).
-
-- [x] **Navigazione del telefono da tastiera**: frecce e Invio selezionano app e controlli senza muovere personaggio o veicolo; WASD rimane disponibile. Verificata in Chromium e confermata dall’utente in locale (`layers/phone.js`, `layers/controls.js`, `lib/driving.js`, `lib/phone-music-ui.js`).
-
-- [x] **Schermata iniziale più pulita**: griglia di quattro app per riga con icone grandi e relativi nomi, senza saluto, descrizioni o testo aggiuntivo; verificata in Chromium desktop e mobile e confermata dall’utente in locale (`layers/phone.js`).
-
-## Radio e musica
-
-- [x] **App Musica**: brani importati e conservati sul dispositivo, riproduzione casuale, banner e scorciatoie 1–5 e 0 per fermare e chiudere. Tolti i vecchi spostamenti con 1–4. Verificata in Chromium e confermata dall’utente in locale (`lib/phone-music.js`, `lib/phone-music-ui.js`, `layers/phone.js`, `layers/audio.js`).
-
-- [x] **Radio nei veicoli e app Radio** (`lib/car-radio.js`, `lib/radio-stations.js`; permessi: il proprietario ha deciso di non chiederli, 2026-12-25): stazioni web in auto e sul telefono, auto parcheggiate inizialmente spente e auto del traffico eventualmente accese, audio esterno ovattato con passabasso dinamico; da realizzare in seguito.
-
-- [~] **Tre radio in più** (richiesta 2026-12-26): Radio Onda Rossa (Roma), Radio Onda d’Urto (Brescia) e Radio Sherwood (Padova) nell’app Radio, in auto e nella ruota; licenze verificate dal proprietario. Il server di Onda Rossa non manda CORS: in auto non è ovattata, cambia solo il volume (`raw` in `lib/radio-stations.js`, `lib/car-radio.js`, `lib/phone-music.js`, `layers/audio.js`, `layers/controls.js`).
-
-## Infrastruttura
-
-- [ ] **Ambiente develop pubblicato** (da fare più avanti): mantenere GitHub Pages per la produzione su `main` e valutare Cloudflare Pages per pubblicare automaticamente un ramo `develop` su un sito separato, dove testare le nuove funzionalità prima del merge su `main`. Verificare prima i limiti del piano gratuito, in particolare numero e dimensione dei file, e provare caricamento, audio e prestazioni sul sito pubblicato. Valutare anche le anteprime per singoli rami o pull request.
-
-## Benzinai e carburante
-
-- [ ] **Benzinai fedeli agli originali, senza marchi**: ricostruire distributori realmente presenti a Bologna, rispettando posizione, struttura, accessi e disposizione delle pompe, ma senza loghi né marchi; usare arredi fisici e mantenere percorribili le aree di servizio.
-- [ ] **Carburante**: aggiungere serbatoio, indicatore e consumo ai veicoli, con comportamento chiaro quando il carburante finisce; permettere il rifornimento alle pompe.
-- [ ] **Servizi a pagamento**: pagare il carburante e riparare a pagamento i veicoli danneggiati presso i benzinai, integrando saldo, costo e ripristino con i sistemi esistenti. Definire prezzi e interazione prima dell'implementazione.
-
-## Missioni: infrastruttura di gioco (da progettare e creare)
-
-- [ ] **Schema e infrastruttura missioni** (in futuro; da fare prima di scrivere missioni):
-  - **Schema di una missione**: id, titolo, descrizione, luogo/giver (NPC o marker), trigger di avvio, obiettivi/passi (con contatori, luoghi, oggetti, bersagli), condizioni (ora, meteo, giorno/notte, missioni prerequisite, stato mondo), dipendenze/blocchi (`requires`, `unlocks`, catene e missioni secondarie), fallimento/timeout/ritentabilità, ricompense, stato (locked/available/active/completed/failed), salvataggio.
-  - **Mission manager** (`lib/missions.js` + layer opzionale `layers/missions.js`): registro missioni, macchina a stati per obiettivo, eventi (`ctx.bus`: consegna oggetto, raggiungi luogo, parla con NPC, sopravvivi, ecc.), salvataggio/caricamento in `localStorage`, validazione dello schema, esempi di prova.
-  - **HUD missioni**: pannello compatto con missione attiva, obiettivi e progresso (es. 2/5), timer, toast di aggiornamento/completamento/fallimento, stile coerente con l’HUD esistente; mostra/nascondi.
-  - **Selezione e diario missioni**: menu per vedere disponibili/attive/completate/bloccate, prerequisiti, avvio da giver o menu, tracciamento della missione selezionata.
-  - **Mappa e POI**: mostrare giver e obiettivi sulla mappa grande, minimappa e menu Punti di interesse (icone dedicate, missione attiva evidenziata), waypoint/percorso verso l’obiettivo; integrazione con `ctx.poi` e `ctx.nav`.
-  - **Dipendenze e mondo**: sbloccare missioni secondarie/eventi in base a missioni completate, stato del mondo, ora/meteo; integrazione con eventi casuali, telefono e interazioni `ctx.actions`/E.
-  - **Testing e autoring**: validatore schema, missione demo end-to-end (giver → obiettivo → ricompensa), criteri di accettazione e documentazione in `CONTRACT.md`/README.
-
-## Vita in città (nuove richieste 24 dic)
-
-- [ ] **People Mover / Marconi Express** (chiamato scherzosamente “people pleaser”): monorotaia sopraelevata dalla Stazione Centrale all’Aeroporto con fermata intermedia Lazzaretto, tracciato e stazioni realistici, navette che vanno e vengono, orari, biglietti/ingresso e possibilità di salire a bordo; integrazione con la mappa e i POI.
-
-- [x] **Piccioni (in stage, da testare)**: modello Vinish “Pigeon” CC BY 4.0 (`models/pigeon.glb`, crediti in `CREDITS.md`, menu Esc, README), `layers/pigeons.js`: 13 zone + stormi locali, volo/appollaiamento su tetti/cornicioni/Nettuno/Stazione, beccheggio/camminata/volo, fuga da giocatore/veicoli, colpibili da pugni/veicoli con piume, LOD (max 4 riggati vicini + sagome instanced), audio leggero. **Piccioni**: girano per la città, si appollaiano su tetti/muri/statue/pavimento, volano in gruppo o da soli, reagiscono a rumori/auto/persone e possono essere colpiti (pugni, veicoli, ecc.); curare stormi, atterraggio/decollo e varietà.
-- [ ] **Eventi casuali nelle piazze e nei luoghi principali**: in Piazza Maggiore, piazzale davanti alla Stazione Centrale, Scaravilli, Via Zamboni, Piazza San Francesco, Via del Pratello, Via Mascarella e altri luoghi, in certe condizioni (giorno/notte, meteo, orario, stagione) possono svolgersi eventi casuali. Esempi: **proteste** (studenti contro polizia), **artisti di strada**, **cinema in piazza** (a Piazza Maggiore come nella realtà), **concerti** in venue tipo Labas (coda, ingresso, folla), **musica in giro** (artisti di strada o artisti più famosi con piccolo palco, tipo l'evento attuale a Scaravilli), più altri eventi che verranno proposti all'utente.
-
-## Piazza Maggiore viva: quattro bar e musicisti di strada (clone r2-piazza, da testare)
-
-- [x] **Bar veri, con sala percorribile, banco, barista, clienti e dehors** (si ordina al banco o al tavolo, B per consumare): Caffè Vittorio Emanuele (Piazza Maggiore 1), La Torinese (Piazza Re Enzo 1/c), Bidibo (Piazza Maggiore 2/d), Bar Romano (Via de’ Pignattari 1). 56 tavolini, tutto mobile; chi è seduto su una sedia urtata si alza. Nomi e posizioni da OpenStreetMap e siti di recensioni (fonti nel README), **non** da Google Maps; interni, colori, listini e insegne sono inventati. Da confermare che siano aperti e come sono dal vivo.
-- [x] **Musicisti di strada**: fisarmonica (davanti ai Banchi), violino (Nettuno), chitarra e cajón (lato Palazzo Comunale), con pubblico, custodia per le monete (E) e musica registrata (più brani per strumento, a caso); si sente solo il più vicino. **Da ascoltare a orecchio.**
-  Tolti i tre caffè anonimi che `layers/centro.js` metteva in piazza.
-  File: `layers/caffe.js`, `lib/caffe-data.js`, `layers/buskers.js`, `lib/busker-music.js`, `lib/busker-spots.js`, `main.js`, `layers/centro.js`, `layers/poimenu.js`, `layers/controls.js`, `layers/food.js`, `lib/food-view.js`, `lib/crowd-nav.js`, `lib/openings.js` (8→16 aperture, come r2-freud), `README.md`, `sounds/CREDITS.txt`.
-
-## Piazza Verdi: Bar Freud e UniBo Store (clone r2-freud, da testare)
-
-- [x] **Bar Freud**: portico delle Scuderie aperto davanti al bar (nei dati mancava), due porte, sala percorribile con banco (E per ordinare), barista, clienti, dehors con sedie nere, arredi mobili. Insegne «Bar Freud» e «Bar Freud & Cantoncino»: nelle foto trovate l’insegna è ancora «Bar Piccolo&Sublime», da confermare sul posto.
-- [x] **UniBo Store**: dietro la serranda dipinta «Cooperativa Libraria» nel murale (si apre 10–19, chiusa il murale è identico a prima), commesso, clienti, si compra al banco e il capo finisce nello zaino.
-  I graffiti del muro d’angolo sono arretrati di 3,2 m sul nuovo fondo del portico; tolti i tre dove ora ci sono le porte del bar.
-  Dopo una ricostruzione dei dati: `node tools/patch-freud.mjs` (dopo `patch-scuderia` e `build-props`).
-  File: `layers/freud.js`, `layers/unibostore.js`, `lib/verdi-kit.js`, `tools/patch-freud.mjs`, `data/t/0_-1.json`, `data/props/0_-1.json`, `layers/graffiti.js`, `layers/streetlife.js`, `layers/tobacco.js`, `layers/poimenu.js`, `layers/controls.js`, `lib/openings.js` (8→16 aperture), `main.js`.
-
-## Stazione, secondo giro (clone r2-stazione, da testare)
-
-- [~] **Kiss&Ride: uscita sbagliata**: l’uscita non esce affatto in via de’ Carracci ma in via Serlio (dove c’è già una strada); verificare online/com’è nella realtà e correggere l’uscita del Kiss&Ride.
-
-- [x] **Sottopassaggio**: chi entrava dal fianco di una scala restava bloccato. Sistemato.
-- [x] **Kiss&Ride e taxi**: corsia a senso unico con rampe da e per via de’ Carracci (pianta da OpenStreetMap), guidabile; 22 taxi e 5 auto sono veicoli veri. Sotto il piano stradale i veicoli hanno griglie di collisione proprie (`v.deep`, `geo.under`, `geo.vfloor`). Il traffico automatico non ci passa.
-- [x] **Via Matteotti**: sul ponte i veicoli erano nascosti e senza collisioni (bandiera HIDDEN data ai ponti di OSM); tolti anche i pali invisibili dei piloni sotto l’impalcato.
-- [x] **Memoriale della Shoah**: piazza ristretta, fuori da carreggiate e marciapiede di via de’ Carracci.
-- [x] **Ingresso di via de’ Carracci** arretrato dalla strada.
-- [x] **Palazzo ovest e padiglioni sul piazzale** (Caffè del Piazzale, Burger Kong, atrio, sala d’attesa, Polfer, bagni e bagagli): interni percorribili; si ordina al banco dei caffè e del Burger Kong; arredi registrati con `registerProp` (qui `lib/indoor.js` è uno stub).
-  File: `lib/binari-drive.js`, `lib/binari-plan.js`, `lib/binari-under.js`, `layers/binari.js`, `lib/station-furnish.js`, `lib/station-plan.js`, `lib/station-model.js`, `lib/station-inside.js`, `layers/stazione.js`, `lib/driving.js`, `lib/vehicle-hit.js`, `lib/vehicles-ai.js`, `lib/unstick.js`, `lib/riders.js`, `lib/geo.js`, `lib/roadgraph.js`, `layers/traffic.js`, `layers/bridge.js`, `lib/shoah-plan.js`, `layers/food.js`, `lib/food-view.js`, `layers/poimenu.js`, `lib/visitabili.js` (copia da stage-physics), `lib/indoor.js` (stub).
-
-## Treni fermi ai binari
-
-- [x] 11 treni di superficie e 2 Frecciarosa all'Alta Velocità, lunghezze reali: Intercittà (E.464), Frecciarosa 1000 e 500, Frecciabanca, Rokk, Popp, Vivalta, OBBB Reiljet e nightget. Marchi storpiati.
-- [x] Una carrozza per treno a porte aperte: si sale, si cammina, si siede (E); qualche passeggero; segnati in mappa.
-- [ ] Salita al piano superiore di Rokk e Vivalta (si percorre solo il piano basso).
-- [ ] Verificare su telefono, Firefox e livelli di densità bassi. Frecciabanca: non confermato che nel 2026 fermi ancora a Bologna.
-- File: lib/trains.js, layers/treni.js (nuovi); main.js (layer "treni"), lib/binari-plan.js (floorArea, binari AV), lib/binari-under.js (tolto il vecchio treno finto), layers/binari.js (seduti sottoterra), layers/traffic.js (niente prompt taxi dal piano AV).
-
-## Stazione: Kiss&Ride e Alta Velocità
-
-- [x] Kiss&Ride: ingresso da via Domenico Svampa come su OpenStreetMap (rampa curva, galleria sotto via de' Carracci), uscita su via de' Carracci a est; rampe percorse in auto nei due sensi e a piedi (`lib/binari-plan.js`, `lib/binari-drive.js`, `layers/binari.js`).
-- [~] Kiss&Ride: ingresso nord e sud dall’asse Nord-Sud e prosecuzione a est (OSM): disegnati (ramo stazione-centrale).
-- [x] Alta Velocità: tolte le barriere invisibili ai bordi delle banchine (si scende sui binari e si risale) e oltre le testate (`lib/binari-plan.js`, `lib/binari-under.js`, `layers/treni.js`, `layers/binari.js`).
-
-## Da fare per PRIMA da Claude (sessione principale, al riavvio 18:10)
+### Da fare per PRIMA da Claude (sessione principale, al riavvio 18:10)
 
 - [x] **Scaravilli di notte** (23:00–05:00, angolo nord-ovest del cortile): DJ e console, 5 casse, LED wall e fasci di luce, traccia techno CC0 “Going Deep” posizionale, folla che balla, banchetto drink (E) che mette le bevande nello zaino. File: `layers/rave.js`, `lib/merge.js`, `main.js`, `sounds/rave-going-deep.ogg`; corretto `ctx.audio.music` (`layers/audio.js`) e aggiunto `age` a `ctx.people.spawn`.
 - [x] **Più canzoni al set di Scaravilli**: 13 tracce CC0 in ordine casuale, una dopo l’altra, in streaming; il set prosegue anche quando ci si allontana. Da ascoltare. File: `layers/rave.js`, `layers/audio.js`, `sounds/rave-*`, `sounds/CREDITS.txt`.
 
-## In corso / richieste già fatte in precedenza
+## Gameplay
 
-- [x] **Modalità foto** (`K` o app **Foto** nel telefono): si apre in **prima persona** (dal POV del giocatore, trascina per guardare, rotella per FOV); con il pulsante **Estesa** si passa alla camera libera attorno al personaggio, che diventa visibile (trascina per ruotare, rotella per zoom). FOV, ora del giorno, filtri (Caldo, B/n, Vintage, Vivido, Blu notte), HUD nascosto; le foto si salvano nella **Galleria** del telefono (IndexedDB) e da lì si possono scaricare sul PC o eliminare. App telefono aggiunte anche **Contatti** e **Telefono** (“Momentaneamente non disponibile”). File: `layers/controls.js`, `layers/phone.js`, `lib/photo-store.js`.
-
-- [x] **Densità di veicoli e persone**: 4 livelli (Bassa / Media / Alta / Elevata) in Menu → Impostazioni, con salvataggio in `localStorage` (`layers/controls.js`, `lib/density.js`).
-- [x] **Minimi garantiti**: sempre pedoni e auto nelle strade dove si trova il giocatore, anche di notte, in zone tranquille e con densità Bassa (`PEOPLE_MIN`, `CARS_MIN`, `LOCAL_CARS` in `lib/density.js`; spawn locale in `lib/vehicles-ai.js`).
-- [x] **Ciclo giorno/notte da 10 minuti a testa**: `DAY_SECONDS = 600`, `NIGHT_SECONDS = 600` in `layers/sky.js` (10 min di giorno + 10 min di notte).
-- [x] **Fermate bus e lampioni rompibili**: paline, totem, pensiline (bus e tram), pali filobus e lampioni solidi che si piegano/cadono come i semafori (`lib/transit-fixed.js`, `lib/transit-models.js`, `layers/effects.js`, `lib/driving.js`).
-- [x] **Rumore scooter/moto**: rifatto (`lib/engine-two.js`, `layers/audio.js`): variatore per gli scooter, marce con frizzione per le moto, strati da registrazioni CC0 a grani + sintesi, scoppiettii in rilascio, Doppler. Pubblicato; da tarare ascoltando.
-- [x] **Auto e persone che compaiono/scompaiono**: niente pop visibile di veicoli o pedoni mentre si cammina/guida, a qualsiasi densità (spawn/despawn fuori vista o con occlusione, niente comparsa a vista).
-
-## Fix e miglioramenti gameplay
+### Fix e miglioramenti gameplay
 
 - [x] **NPC reattivi in tutte le piazze**: tutti i personaggi scriptati (`ctx.people.spawn`, quindi bar, dehors, bancarelle, artisti di strada, piazze, chiese, stazioni, interni, ecc.) ora sono reattivi di default: scappano/panico, schivano e guardano come la folla normale quando succede qualcosa; poi tornano al loro posto. Anche chi è fuori dalla rete pedonale (interni/cortili) fugge libero con `geo.move` e rientra. `reactive: false` resta come opt-out esplicito. File: `layers/people.js`, `CONTRACT.md`.
 
@@ -414,178 +50,80 @@ Quando farlo: a nessun agente al lavoro sugli stessi file; un passo alla volta, 
 
 - [ ] **Semafori e simili in mezzo alla strada**: ce ne sono un po' ovunque; spostarli fuori dalla carreggiata (sul bordo/pavimento corretto) e controllare pali, cartelli, fermate e lampioni che finiscono in strada. — Misurato il 25/12 (area intorno al centro): 0 semafori, 7 lampioni su 7989, 12 pensiline/paline su 1963 oltre il bordo carreggiata. Non prioritario: correggere solo se se ne vede uno.
 
-## Veicoli
+### Impennata e salto (clone r2-acrobazie, da testare)
 
-- [ ] **Aumentare il parco auto e moto** e renderle più belle e dettagliate, ispirandosi a modelli reali (più varietà di auto, scooter, moto; forme, fari, dettagli interni/esterni curati).
-- [ ] **Auto parcheggiate**: spawnarle bene negli stalli lungo la strada, senza compenetrazioni tra auto né con edifici, marciapiedi, pali, fermate, props o altre vetture; rispettare i parcheggi reali e la larghezza della carreggiata.
-- [x] **Auto più resistenti e danno realistico**: danno in base a velocità, massa e zona colpita (`lib/vehicle-damage.js`).
-- [x] **Ferraresi da sistemare**: pubblicati su main prompt generico come le altre auto, ingresso/uscita dal lato guida e sedili dentro la carrozzeria (`layers/traffic.js`, `lib/vehicles.js`, `lib/boarding.js`). **Ancora un po' buggata dopo il primo fix: da rifinire/verificare** (modello, interni, camera/guida, ecc.).
-- [x] **Bici RideBolo visivamente distinte, uguali alle RideMovi** (in stage su :8160, da pubblicare): nuovo modello procedurale ispirato alla flotta RideMovi (telaio grigio metallizzato step-through, cerchi arancio, gomme nere, parafanghi neri, cestino frontale nero traforato con badge arancione, copricatena/motore arancione, batteria nera sul portapacchi posteriore con etichetta arancio/ciano, sella nera, manopole con anelli arancio, luci, cavalletto). Uguale sia per le bici in stazione (`RIDEBIKE` in `lib/props-geo.js`, usato da `layers/bikeshare.js`) sia per le e-bike in strada/da guidare (`ebike()` in `lib/vehicles.js`, colore `#b9bec2` in `layers/bikeshare.js` e `lib/vehicles-ai.js`); le bici normali restano invariate. Testato su :8160: stazione Piazza Maggiore, e-bike sparse, presa con E e guida, 0 errori in console.
-- [x] **RideBolo e-bike sparse (in stage, da testare)**: 56 e-bike sparse in 26 zone, deterministiche, batteria 10–45%, presa con E/prompt con carica, lasciate dove si vuole o restituite/ricaricate in stazione; app RideBolo (“In giro”), POI e marker mappa (`layers/bikeshare.js`, `layers/traffic.js`, `layers/phone.js`, `lib/phone-map.js`, `layers/poimenu.js`).: trovare e-bike in giro anche fuori dalle stazioni, in punti casuali (marciapiedi, angoli, vicino ai portici), ma con batteria più scarica (es. 10–45%); prelevabili e restituibili come le altre.
+- [x] **«Movimenti in bici (non elettrica): impennata (anche in moto), salto»**: `Q` (tenuto) impennata in bici e in moto (in moto serve `W`), con indicatore di equilibrio sotto il tachimetro; tenuto troppo ci si ribalta, `Space`/`S` rimettono giù la ruota, sterzando forte o quasi fermi si cade. `C` salto in bici (si carica fino a 0,3 s); atterrando col manubrio girato, di muso o dall’alto si cade; urti in volo fanno cadere; oggetti bassi e persone a terra si scavalcano. Le due ruote ora salgono sui gradini del pavimento (Crescentone compreso, aggiunto a `geo.floor`) e se ne scendono in volo; un gradino alto preso di petto senza saltare fa cadere. Corpo del pilota e mani in prima persona seguono. Touch: pulsanti Impenna e Salta.
+  I marciapiedi in mappa sono piatti (solo disegnati), non ci sono dossi nei dati: nessuna geometria nuova.
+  Da provare a mano: sensazione dell’equilibrio a frame rate normale, pulsanti touch, gradinata di San Petronio e del Nettuno.
+  File: `lib/stunts.js` (nuovo), `lib/driving.js`, `lib/riders.js`, `lib/fp-cockpit.js`, `layers/firstperson.js`, `layers/traffic.js`, `layers/controls.js`, `layers/streetlife.js`, `lib/lying.js`, `lib/ragdoll.js`, `lib/places-maggiore.js`, `layers/fire.js`, `README.md`.
 
-## Personaggi, fisica e animazioni
+### Consumabili sui veicoli
 
-- [x] **Piazza Verdi viva: giovani, interazione e panico** (in stage su :8160, da pubblicare): gli studenti di Piazza Verdi, Via Zamboni e Via Petroni non sono più script immobili e vecchi. Ora sono persone del crowd normale con look chiaramente giovane/studentesco (`why: 2`, `age: 1`, `student: true`: niente anziani/grigi/impermeabili, vestiti casual e colorati, zaini), formano cerchietti che si girano verso il centro e si alternano a parlare con gesti (`spawnGroup` in `layers/people.js`, stato `chat`), e ci sono anche alcuni camminatori. Artisti di strada e spacciatori sono `reactive`: scappano in caso di panico/pugni/incidenti e poi tornano al loro posto. Aggiornati anche i gruppi notturni (`layers/nightlife.js`: giovani e reattivi). File: `layers/studentlife.js`, `layers/people.js`, `lib/people-look.js`, `layers/nightlife.js`, `CONTRACT.md`.
+- [x] **Consumare mentre si guida o si viaggia** (auto, moto, scooter, bici, bus, tram; conducente e passeggero): cibo, bevande, sigarette e canne restano in mano (B/X/I, nessun conflitto coi tasti di guida), in prima persona con la mano destra e l’altra sul volante; nella vista esterna li tiene il personaggio; stessi effetti che a piedi (lo sterzo alterato resta di auto/moto/bici, non di bus e tram). File: `lib/held-consumable.js`, `layers/food.js`, `layers/tobacco.js`, `layers/firstperson.js`, `layers/controls.js`, `layers/traffic.js`, `layers/transit.js`, `lib/riders.js`, `lib/food-view.js`.
 
-- [ ] **Sistema fisico e di animazioni migliore** e **personaggi più realistici**: corpi/volti/abiti più curati, proporzioni e movimenti più naturali (camminata, corsa, gesti, reazioni, cadute, salite/discese), fisica più credibile per urti, cadute, veicoli e props.
+### Sedersi nei bar, consumare, leggere il giornale (clone r2-sedersi, da testare)
 
-## Grafica generale
+- [x] **Un solo sistema per sedersi** (`lib/sit.js`): si guarda una sedia, uno sgabello o una panca libera, E per sedersi (prima persona, braccia e gambe visibili), E / Spazio / movimento per alzarsi; posto occupato rifiutato; se la sedia viene urtata ci si alza. Si ordina al tavolo o al banco (O), l'oggetto compare sul tavolo, B per consumare; giornale di fantasia «La Gazzetta del Portico» (G, 4 pagine), telefono (P), chiacchiera (C). Vale per i quattro bar di Piazza Maggiore, Bar Freud, Scuderia, Stazione (Caffetteria, Caffè del Piazzale, Burger Kong, atrio, attesa, panche dei binari), treni, Autostazione, Salaborsa, Modernissimo, sedie e panchine di strada.
+  Non collegati: sedie e panche di San Petronio (chiesa). Le tabaccherie non hanno posti.
+  File nuovi: `lib/sit.js`, `lib/sit-body.js`, `lib/sit-paper.js`, `layers/sit.js`. Modificati: `main.js`, `lib/indoor.js` (sedersi/alzarsi non spinge più le sedie), `lib/station-furnish.js`, `layers/stazione.js`, `layers/binari.js`, `layers/treni.js`, `layers/autostazione.js`, `layers/caffe.js`, `layers/freud.js`, `layers/scuderia.js`, `layers/salaborsa.js`, `layers/modernissimo.js`, `layers/people.js`, `layers/controls.js`, `layers/food.js`.
 
-- [ ] **Migliorare la grafica generale**: estetica dei palazzi (facciate, cornici, balconi, varietà, proporzioni) e **texture sopra / negozi** — i soliti negozi generici rompono facilmente l'immagine (ripetitivi, texture che stonano); curare vetrine, insegne, materiali, illuminazione e coerenza visiva complessiva.
+### Vita in città (nuove richieste 24 dic)
 
-- [ ] **Migliorare la grafica e la pipeline di rendering (obiettivo qualità visiva GTA V 2013, compatibile con GitHub Pages)**. Procedere per blocchi misurabili, confrontando Piazza Maggiore e altre scene di giorno, notte e con pioggia.
-  - [ ] (26/12, notte) **Superfici fotografiche in «Elevata»** (`lib/surfaces.js`, `textures/pbr/`): muri, tetti, strade.
-  - [ ] (26/12) **Color grading «Bologna Cinematic»** (richiesta utente): ACES, preset giorno/tramonto/notte/nuvoloso/pioggia interpolati, interruttore, screenshot prima/dopo.
-  - Vincolo dell’utente (26/12): le zone restano realistiche e fedeli a com’è davvero la città; niente colori o dettagli inventati.
-  - [~] (26/12, blocco 2) **Resa di distruzione**: esplosioni (flash, onda, fumo a strati, scintille, detriti, annerimento), fuoco (fiamme, braci, fumo, luce, bruciature, fumo residuo), brecce con sezione di muratura e interno senza vuoti, macerie varie e appoggiate, interni (luce, angoli, materiali, niente infiltrazioni), danni su veicoli/persone/colonne/alberi. Prima/dopo, ms/fps. **Stato 26/12**: fatto, sul ramo `grafica-rendering` (PR #77); resto in `piani/grafica-notte.md`.
-  - [~] (26/12, blocco 3) **Vegetazione, acqua e liquidi**: alberi per specie con tronco, radici, corteccia, controluce e vento; erba 3D, siepi, cespugli, fiori, edera, vasi, foglie cadute; acqua di Nettuno, fontane e canali (riflessi, rifrazione, correnti, schiuma, caustiche, getti, spruzzi, sponde umide); pozzanghere; bevande, schizzi, sangue, superfici che asciugano. Alberi abbattibili e collisioni invariati. **Stato 26/12**: fatti erba 3D, alberi (radici, corteccia, controluce, foglie cadute), vasi/cespugli/siepi, Nettuno, canali e laghetti con pioggia. Mancano edera, rifrazione, spruzzi di oggetti che cadono in acqua. File: `layers/grass.js`, `layers/fountain.js`, `layers/trees.js`, `layers/streetlife.js`, `layers/streets.js`, `lib/props-geo.js`; resoconto in `piani/grafica-notte.md`.
-  1. **Materiali PBR**: passare gradualmente a `MeshStandardMaterial` per facciate, pietra, mattoni, pavimentazione e arredi; normal map, roughness map, parallax mapping limitato alle superfici vicine; colori e texture più naturali.
-  2. **Illuminazione indiretta**: HDRI locali coerenti con il cielo, PMREM, light probe e rimbalzi cromatici; valutare lightmap precalcolate in Blender per monumenti/luoghi statici e soluzioni procedurali per la città in streaming, preservando il ciclo giorno/notte, meteo e distruzione.
-  3. **Ombre e ambient occlusion**: ombre morbide, contact shadows per persone, veicoli, sedie, vasi e dettagli architettonici; GTAO/SSAO a risoluzione ridotta e qualità adattiva, senza ridisegnare tutte le ombre a ogni frame.
-  4. **Riflessi**: `MeshPhysicalMaterial` con clearcoat per carrozzerie, vetri credibili, environment map e reflection probe locali; valutare `CubeCamera` aggiornate solo quando necessario.
-  5. **Imperfezioni**: decals e shader procedurali per sporco, umidità, crepe, intonaco usurato, muschio, escrementi di piccioni e pavimentazione consumata; usare `DecalGeometry` dove conviene, rispettando edifici rompibili, fisica e terreno.
-  6. **Post-processing**: confrontare Neutral e ACES Filmic tone mapping, color grading, bloom moderato, SMAA o anti-aliasing temporale se sostenibile; motion blur opzionale e depth of field soprattutto in modalità foto.
-  7. **Densità e qualità geometrica**: migliorare NPC, vegetazione, tavolini, sedie, piante nei vasi, infissi e decorazioni; riusare i modelli, instancing e LOD esistenti, senza impoverire le scene vicine.
-  8. **Atmosfera**: perfezionare scattering, cielo, sole, foschia, nuvole e illuminazione atmosferica; valutare effetti volumetrici sui preset superiori.
-  **Prestazioni**: mantenere Three.js/WebGL, asset locali e hosting statico su GitHub Pages. Riutilizzare streaming dei tile, risoluzione dinamica, instancing, batching, LOD e Meshopt già presenti; valutare KTX2/Basis per texture e Draco solo dove conveniente. Preset Prestazioni/Alta/Ultra e fallback mobile; misurare FPS, tempi GPU, memoria, caricamento e draw call su ogni intervento, rispettando `CONTRACT.md`. Valutare WebGPU in un secondo momento. Priorità iniziale: materiali, illuminazione e ombre/AO. Verificare anche la compatibilità con shader del terreno, crateri, portici, interni, lampioni, meteo e modalità foto.
+- [ ] **People Mover / Marconi Express** (chiamato scherzosamente “people pleaser”): monorotaia sopraelevata dalla Stazione Centrale all’Aeroporto con fermata intermedia Lazzaretto, tracciato e stazioni realistici, navette che vanno e vengono, orari, biglietti/ingresso e possibilità di salire a bordo; integrazione con la mappa e i POI.
 
-  **Valutazione tecnica specifica del progetto (prima di implementare)**:
-  - GitHub Pages è adatto al rendering sulla GPU del giocatore; il limite dell'hosting statico riguarda soprattutto peso, trasferimento e caricamento degli asset. Nessun backend necessario.
-  - `MeshStandardMaterial`/`MeshPhysicalMaterial` non hanno costo automaticamente basso rispetto al Lambert attuale: `lib/facade.js`, `layers/streets.js`, `lib/model-cars.js` e `lib/people-shader.js` usano materiali Lambert con shader personalizzati, batching e/o instancing. Migrare per materiale e LOD, iniziando dalle superfici vicine e dalla carrozzeria; preservare gli hook di `lib/terrain.js`, `lib/lights.js`, `lib/weather-surface.js`, interni, crateri e distruzione. Testare la compilazione degli shader e il costo GPU prima di estendere la modifica a tutta la città.
-  - Le lightmap Blender per l'intera Bologna non sono una buona prima scelta: geometria OSM generata e assemblata in streaming, ciclo solare dinamico, edifici distruttibili e necessità di UV secondarie, baking e memoria. Preferire occlusione ambientale precalcolata per vertice/materiale o per i luoghi statici, illuminazione indiretta procedurale e probe; provare una lightmap locale su Piazza Maggiore o un interno, separando la componente ambientale da ombre solari e luci variabili.
-  - `layers/sky.js` contiene già cielo procedurale, sole, luna, nuvole, foschia, luci direzionale/emisferica e ombre PCF aggiornate a scatti. Regolare prima intensità, bilanciamento e contrasto; provare HDRI/PMREM dal cielo dinamico con aggiornamento limitato, evitando illuminazione doppia. La shadow map attuale segue il giocatore, è condivisa e non si aggiorna ogni frame: migliorare bias, risoluzione e copertura vicina o provare cascata locale mantenendo questo vincolo.
-  - GTAO/SSAO richiedono buffer di profondità e ricostruzione delle normali; provare half-resolution con filtro bilaterale e rispettare stencil di interni, trasparenze, terreno deformato dagli shader e camera in prima persona. Le ombre blob e le ombre proiettate dei passanti esistono già: migliorarle prima di sostituirle. `CubeCamera` richiede fino a sei rendering della scena per aggiornamento: usare probe condivise a bassa risoluzione, aggiornate a intervalli o statiche per area; evitare una cubemap per auto o ogni frame.
-  - Tone mapping Neutral, MSAA e risoluzione dinamica sono già in `main.js`; ACES è una scelta estetica da confrontare con colori e luminosità di giorno/notte. Integrare eventuale post-processing con `ctx.render`, gli effetti esistenti in `lib/high.js`, il ciclo `terrain.before/after` e stencil/depth; evitare catene di passaggi inutili e limitare motion blur e DOF ai casi in cui servono.
-  - La città ha già world streaming, LOD, `InstancedMesh`/batching e Meshopt. Estenderli ai nuovi asset; KTX2/Basis serve soprattutto a ridurre memoria GPU e trasferimento, richiede decoder/worker locali e fallback; Draco è opzionale se Meshopt basta. Le decals singole possono aumentare draw call e z-fighting: usare atlas, instancing, maschere procedurali nei materiali e pooling per quelle dinamiche.
-  - Obiettivo pratico: prima una scena campione con luce, facciate, pavimentazione, auto e arredi; confronto screenshot a parità di inquadratura/ora/meteo e benchmark della stessa scena prima/dopo. Solo dopo estendere a tutta la mappa. Il livello di GTA V è un riferimento estetico, non una promessa di equivalenza a parità di hardware. WebGPU resta un lavoro separato: gli shader personalizzati attuali e i loro hook richiederebbero adattamento; nessun beneficio grafico automatico.
+- [x] **Piccioni (in stage, da testare)**: modello Vinish “Pigeon” CC BY 4.0 (`models/pigeon.glb`, crediti in `CREDITS.md`, menu Esc, README), `layers/pigeons.js`: 13 zone + stormi locali, volo/appollaiamento su tetti/cornicioni/Nettuno/Stazione, beccheggio/camminata/volo, fuga da giocatore/veicoli, colpibili da pugni/veicoli con piume, LOD (max 4 riggati vicini + sagome instanced), audio leggero. **Piccioni**: girano per la città, si appollaiano su tetti/muri/statue/pavimento, volano in gruppo o da soli, reagiscono a rumori/auto/persone e possono essere colpiti (pugni, veicoli, ecc.); curare stormi, atterraggio/decollo e varietà.
+- [ ] **Eventi casuali nelle piazze e nei luoghi principali**: in Piazza Maggiore, piazzale davanti alla Stazione Centrale, Scaravilli, Via Zamboni, Piazza San Francesco, Via del Pratello, Via Mascarella e altri luoghi, in certe condizioni (giorno/notte, meteo, orario, stagione) possono svolgersi eventi casuali. Esempi: **proteste** (studenti contro polizia), **artisti di strada**, **cinema in piazza** (a Piazza Maggiore come nella realtà), **concerti** in venue tipo Labas (coda, ingresso, folla), **musica in giro** (artisti di strada o artisti più famosi con piccolo palco, tipo l'evento attuale a Scaravilli), più altri eventi che verranno proposti all'utente.
 
-## Alberi e vento
+### Notte del 26/12 (ramo notte-26-12)
 
-- [ ] **Vegetazione ed erba, miglioramenti grafici**: erba vera in prati, giardini e parchi (non una tinta piatta), cespugli, siepi, fiori, aiuole, rampicanti; texture del terreno, ombre e movimento col vento, con LOD per le prestazioni.
+`[x]` sotto = pubblicato fino alla 0.2.0; `[~]` = fatto ma non ancora pubblicato.
 
-- [ ] **Sistemare il render degli alberi e renderli più belli** (forme/chiome più naturali, varietà, materiali e texture, LOD, ombre).
-- [ ] **Vento** (da aggiungere in seguito): oscillazione di chiome, erba, oggetti leggeri, effetti atmosferici. In parte: le chiome oscillano secondo il meteo, pioggia e neve sono inclinate, c’è il suono del vento; restano erba e oggetti leggeri.
+- [~] Fps in via delle Moline la sera: le cose piccole lontane (Porta Europa, treni, stazione) non si disegnano più (`lib/far-cull.js`); paletti e lampioni della via istanziati (`layers/moline.js`). Da via delle Moline le draw call passano da circa 1070 a 700. Il calo a 47-50 fps non si riproduce nel Chrome senza schermo: da confermare sul Mac di Leonardo.
+- [~] Niente più cose «immortali» (accorpa «bus immortali» e «personaggi investibili»; da provare anche ciò che si colpisce guidando un mezzo pubblico): bus e tram si ammaccano sotto pugni e calci (razzi, auto e crolli già li colpivano); passeggeri alle fermate tutti veri (tolte le sagome intoccabili); le comparse di sotterranei, cinema e stazione cadono anche per razzi e colpi forti. Restano fermi per scelta: bambini, luoghi della memoria, treni in sosta, statue.
+- [~] Calci (specie caricati): props, corpi a terra, arredi, oggetti caduti e tutto ciò che ha fisica volano via (`ctx.carry.boot`).
+- [~] Dropkick caricato: tieni premuto il destro a terra, salta e rilascia in aria: va più lontano, colpisce più persone e più forte.
+- [~] Fruscio di sintonia quando si cambia stazione in auto (`lib/car-radio.js`).
+- [~] Oggetti rotti coerenti dopo lo scaricamento della zona: balconi, tende e insegne staccati restano staccati (`layers/buildings.js`); arredi spostati tornano a posto solo lontano e fuori vista (`layers/streetlife.js`, `lib/indoor.js`, `layers/mend.js`).
+- [~] Prove automatiche: `node test/run.mjs` (`test/`, documentate in `README.md`).
+- [~] Ruota delle armi: tieni premuto `Tab` (`lib/radio-wheel.js`, `layers/weapons.js`).
+- [~] Cicalino della retromarcia per furgoni e camion (`lib/reverse-beep.js`).
 
-## Luoghi, edifici e ambiente
+### Correzioni del 25/12 (pomeriggio)
+- [x] **Muri trasparenti dopo un razzo** (via San Vitale): una tenda o un tubo colpito faceva cadere l'intero blocco di portici (`lib/falling.js`, `layers/signs.js`).
+- [x] **Arco del torresotto bazookato**: compare un muro bianco che si attraversa (`lib/breach-wall.js`).
+- [x] **Corsa con l'arma**: correndo col bazooka, posa classica con l'arma di traverso (`lib/weapon-bazooka.js`).
+- [x] **Vetrine rompibili a pugni** (`lib/panes.js`): nei negozi e locali con vetro, anche da chiusi; dentro non c'è nessuno che serve.
+- [x] **Scavalcare muretti e recinzioni** (`lib/parkour.js`): la scavalcata vale anche per muretti e recinzioni (es. in autostazione).
+- [x] **Navigatore** (`lib/navigation-data.js`, `layers/navigation.js`, `layers/minimap.js`): a piedi la rotta migliore, a piedi o con i mezzi; in auto, se il punto non si raggiunge, auto fin vicino e poi a piedi (tempo totale minimo); in bici breve e sulle ciclabili.
+- [x] **Locali chiusi**: non ci si siede e non si prende niente attraverso porte e muri (`lib/reach.js`, `lib/sit.js`, `layers/carry.js`).
+- [x] **Musica sul telefono, tasti**: `4` precedente, `5` play/pausa, `6` successivo, `-` e `+` volume (`lib/phone-music-ui.js`).
 
-- [x] **Spawn point**: all’avvio (senza salvataggio) il giocatore deve partire nell’incrocio fra Via Indipendenza, Via Ugo Bassi e Via Rizzoli, cioè nella piazza davanti a Sala Borsa (lato Piazza Nettuno / via Ugo Bassi–Rizzoli), con visuale sensata verso il centro. **Già fatto** (commit `6ee9c87`, poi `0aee705`; `layers/controls.js`: default `{ x: -37, z: -94, yaw: Math.atan2(-10, -74) }`): verificato su :8160 con stato pulito, parte a (-37, -94) davanti a Sala Borsa con HUD “Via Francesco Rizzoli” e vista su Piazza Maggiore; da pubblicare in main.
+## Meccaniche (fisica, distruzione, combattimento, armi)
 
-- [x] **Bar Maurizio** (rifatto da foto in via Guerrazzi 22, sotto il portico: insegne al neon, saletta con bancone, bottiglie, tavoli, dehors, si ordina; `layers/maurizio.js`, `lib/luoghi-kit.js`, `layers/food.js`, `lib/food-view.js`; l’utente lo chiama “Bar Mauro”; il vero è Bar Maurizio): locale reale da ricreare fedelmente, visitabile e usabile.
-- [ ] **Osteria delle Donzelle** (l’utente la chiama “Osteria Belle Donnine”; la vera è Osteria delle Donzelle): ricreare il locale reale, visitabile, con tavoli/cucina/ordini.
-- [x] **Via delle Moline fatta bene**: sistemare bene la via (edifici, negozi, arredo urbano, atmosfera) come nella realtà. Fatta il 25/12, pubblicata nella 0.2.0: stato e cose mancanti in fondo a `piani/via-delle-moline.md`. File: `layers/moline.js`, `layers/moline-locali.js`, `lib/moline-plan.js`, `tools/patch-moline.mjs`, `layers/streets.js`, `layers/buildings.js`, `lib/portico.js`, `lib/luoghi-fronts.js`, `main.js`, `data/t/0_-1.json`, `data/props/0_-1.json`, `tools/queries/portici-comune.json`.
-- [x] **Via delle Moline: graffiti veri e nomi storpiati** (25/12): nomi storpiati ovunque; graffiti disegnati in stile writer (`lib/graffiti-styles.js`). Poi ritagli da foto libere di Wikimedia Commons in `textures/graffiti.webp` (crediti in `CREDITS.md` e nel menu); skill `graffiti`.
-- [x] **Via delle Moline: seconda tornata** (25/12): teatro vuoto e senza notifiche; più props e tavolini fuori; più gente la sera; crêperie («Bomboclat») e libanese («Lebanon Snack») visitabili.
-- [ ] **Pizzeria Sorbillo** (l’utente la chiama “Pizzeria Sorbitto”; la vera è Sorbillo): ricreare la pizzeria reale, visitabile e con ordini/pizze.
-- [ ] **Bar all’incrocio fra Via Francesco Acri e Via dei Bibiena**: ricreare il bar reale all’angolo tra via Francesco Acri e via dei Bibiena (zona Aldrovandi / Santo Stefano; verificare nome e indirizzo attuali, probabilmente Kaffeina Kaffè in via dei Bibiena 3a): locale visitabile e usabile, con banco, ordini, dehors, insegna, arredi, barista e clienti.
-- [ ] **Bar di Via Petroni**: ricreare i bar reali della via della zona universitaria (oltre al già fatto Bar Freud in via Petroni 4/a / Piazza Verdi) — es. Caffè Petroni (via Petroni 27), Jimmy Cocktail Lab & Food (via Petroni 32/c), Birroteca Lupulus, La Cambusa e gli altri locali della via — verificare nomi/indirizzi attuali; ciascuno visitabile con interno, banco/ordini, dehors, insegna e clienti.
-- [ ] **Navigli di Bologna fatti bene**: ricostruire fedelmente il sistema dei canali e dei “navigli” di Bologna (Canale di Reno, Canale delle Moline, Canale Navile, Porto, Sostegno della Bova, ponti, chiuse, mulini, lavatoi e tratti a cielo aperto o tombati, es. via delle Moline / via Capo di Lucca), con acqua credibile (corrente, riflessi, sponde, scalinate), percorsi pedonali e barche/navigazione dove storicamente possibile; verificare tracciati e stato attuale su OpenStreetMap e foto storiche, integrare con Via delle Moline e il resto della mappa senza rompere edifici e dati esistenti.
+### Principio del 26/12: tutto il mondo distruttibile con la stessa fisica (`AGENTS.md`)
+- [ ] Dopo la stazione: inventario di ciò che nel resto della città è ancora fisso (luoghi, locali, piazze, monumenti esclusi quelli della memoria) e passaggio ai sistemi comuni.
 
-- [x] **Stazione Ovest** (piazzale ovest): rifatti da foto il corpo basso con le cinque porte, l’atrio (soffitto a cassettoni, tabelloni, lanterne, negozi) e il piazzale coperto con lucernario (`lib/station-ovest.js`, `lib/station-plan.js`, `layers/stazione.js`, `lib/station-furnish.js`). La scala dall’atrio scende al sottopassaggio Ovest; le cinque porte si attraversano (`lib/binari-plan.js`, `lib/binari-under.js`). Resta: il passaggio a nord fra padiglione e palazzo (nella realtà è costruito).
-- [x] **Stazione Piazzale Est**: ingresso in mattoni di via Iacopo Barozzi con biglietteria, panche, scalinata ai binari Est, torre dell’acqua (`lib/station-est.js`, `lib/station-plan.js`, `layers/stazione.js`, `lib/station-furnish.js`, `lib/station-crowd.js`, `lib/binari-surface.js`).
-- [x] **Treni come veicoli** (massa per carrozza, sagoma solida coi musi, ammaccature e vetri rotti agli urti, dondolio; non guidabili: `lib/train-body.js`, `ctx.trains.vehicles`) e **piano superiore** dei treni a due piani, nella carrozza aperta, con scale e posti a sedere (`lib/trains.js`, `lib/train-deck.js`, `layers/treni.js`). Manca il movimento sui binari (collisioni da spostare insieme al treno).
-- [x] **Folla in stazione** nei sottopassaggi, banchine e atrii (`lib/station-crowd.js`, `layers/binari.js`); muri invisibili AV e muri attraversabili del Kiss&Ride (`layers/treni.js`, `lib/binari-plan.js`, `lib/binari-under.js`); chiome lontane col tronco (`layers/trees.js`).
-- [x] **Approvati dall'utente il 24/12** (non ancora pubblicati): Re Enzo (scala e loggia), sedersi e consumare, luci degli interni (per ora), Galleria Accursio, auto danneggiate, Bar Freud, Kiss&Ride (salvo muri trapassabili), brecce (per ora, da migliorare). Aperti: Porta Galliera (pavimento), ponte di Stalingrado (auto che si inclina su un lato), muri invisibili in stazione AV.
-- [x] **Approvati dall'utente il 24/12 sera** (non pubblicati): prendere e lanciare (salvo la presa delle persone), alberi e colonne, esplosioni, incendi (per ora).
-- [x] **Sangue, vita e uccisioni** (richiesta utente): gli NPC hanno punti vita; picchiati (o investiti, colpiti) abbastanza muoiono e restano a terra, con sangue. **Prese in mano**: ciò che si solleva, persone comprese, deve poggiare sopra le braccia, non fluttuare davanti. *In stage (da provare): vita degli NPC, danni da pugni/veicoli/oggetti/esplosioni/fuoco, morti che restano a terra e si possono prendere, sangue (schizzi, pozze, scie; niente sui memoriali), passanti in fuga; si colpisce anche chi è a terra o si sta rialzando, con pugno dall’alto; i bambini non si feriscono; chi lavora in un posto torna solo quando ci si è allontanati. Prese in mano: avambracci sotto ciò che si porta. File: `layers/people.js`, `lib/people-health.js`, `lib/blood.js`, `layers/carry.js`, `lib/hold-shape.js`, `lib/fp-kit.js`, `lib/ragdoll.js`, `lib/physics.js`, `layers/controls.js`, `layers/fire.js`, `CONTRACT.md`.*
-- [x] **Animazione e posa col cellulare** (richiesta utente): telefono in mano in prima persona (schermo acceso, pollice che tocca e scorre, sguardo che si abbassa; mano sinistra se la destra ha cibo o sigaretta, il braccio corrispondente lascia volante, manubrio o tavolo) a piedi, in auto, due ruote, bus/tram (alla guida, in piedi, seduto) e seduto al bar; nella visuale esterna il personaggio porta il telefono davanti al petto e china la testa. In stage (clone r2-persona), da guardare dall'utente. File: `lib/fp-kit.js`, `layers/firstperson.js`, `lib/riders.js`, `layers/sit.js`, `lib/sit-body.js`, `layers/transit.js`.
-- [x] **Via Zamboni percorribile in auto** e **le vie Pratello, San Vitale, Petroni, Zamboni** (pubblicato). Controllate su OpenStreetMap: Zamboni pedonale senza motori dalle Due Torri a Piazza Rossini e da Piazza Verdi a Largo Trombetti (il giocatore ci passa, il traffico no), ZTL con permesso fino a Piazza Rossini (nel gioco senza traffico: nessun accesso carrabile nel grafo), senso unico verso Piazza Verdi poi; San Vitale senso unico verso il centro; Petroni senso unico verso San Vitale; Pratello riservato ai permessi. Fatto: traffico in Petroni, sotto il Torresotto e sul Pratello (senso dei tratti del grafo), tolti 15 vasi e 17 veicoli parcheggiati in carreggiata, palo del semaforo fuori dall’imbocco di Petroni, batterista di Piazza Verdi spostato fuori dalla traiettoria di Zamboni, acciottolato del Pratello con le due guide di granito, porfido di Petroni, 54 insegne con nomi storpiati, coronamento del Torresotto di San Vitale. File: `tools/patch-vie.mjs`, `data/graph/{-2_-1,-1_-1,0_-1}.json`, `data/props/*`, `layers/{streets,vie,landmarks,studentlife}.js`, `lib/{vie-data,places-vie,portico-trim,signals}.js`, `main.js`, `README.md`, `AGENTS.md`. Non fatti: facciate disegnate una per una (San Giacomo c’era, palazzi generici), dissuasori di Petroni, dissuasore mobile di Piazza Rossini.
-  - [x] **Via San Vitale** (dopo la prova dell’utente): portici veri su entrambi i lati dalla mappa del Comune (anche dove mancavano in Zamboni, Petroni, Pratello), **POTATATO** (80/a) e **PIZZA MAFIA** (45/a) con banco, coda, tavolini, si ordina e si mangia, in mappa sotto “Bar e locali”. File: `tools/patch-portici.mjs`, `tools/queries/portici-comune.json`, `data/t/*`, `layers/{sanvitale,food,poimenu}.js`, `lib/{sanvitale-data,vie-data,food-view}.js`, `main.js`, `CREDITS.md`. Da provare.
-  - [x] **POTATATO rifatto** (80/a): locale entrabile ricostruito dalle foto del vero (fronte rosso con insegna luminosa, finestra di vendita, banco, friggitrici, dispenser delle salse, frigoriferi, lavagne, coni, mensola con sgabelli, fila e sedie fuori), si ordina da dentro e dalla finestra. File: `layers/potatato.js`, `layers/sanvitale.js`, `lib/{sanvitale-data,luoghi-fronts}.js`, `main.js`.
-  - [x] **PIZZA MAFIA rifatta** (45/a): pizzeria entrabile dalle foto del vero (intonaco ruggine, insegna bianca, porta a vetri e cancello, bacheca del menu, pareti verde menta, banco, forno a legna, tavoli tondi e sgabelli rossi, panca, tavolini fuori). File: `layers/pizzamafia.js`, `lib/{sanvitale-data,luoghi-fronts}.js`, `layers/poimenu.js`, `main.js`; tolto `layers/sanvitale.js`.
-- [x] **Sistemare la prima persona** (richiesta utente): corpo visibile guardando in basso (a piedi, interni, bus/tram); in auto, furgone, camion e pullman abitacolo con volante che gira, cruscotto con strumenti funzionanti, portiere, montanti, specchietti, mani e gambe; manubri con freni, strumenti, mani sulle manopole e gambe che pedalano; bus e tram dal posto di guida (prima la camera stava davanti al muso); punti di vista rivisti. In stage (clone r2-persona), da guardare dall'utente. File: `lib/fp-kit.js`, `lib/fp-cockpit.js`, `layers/firstperson.js`, `lib/vehicles.js` (`t.view`, `ON.COCKPIT`), `lib/driving.js`, `lib/transit-driving.js`, `layers/transit.js`, `layers/controls.js`, `main.js`.
-- [x] **Luci degli interni di giorno**: passata decisa fatta (clone r2-sanpetronio), vedi «Luce degli interni». Da guardare dall'utente.
-- [x] **Brecce più realistiche** (seconda passata, da far approvare; nella versione pubblicata la voce `breach` in `main.js` resta spenta finché non è approvata): muro che si gonfia e rientra, placche fuori piano, crepe dal punto d'urto, intonaco in lastre, mattoni sfalsati e spezzati, solaio e travetti rotti, stanza al piano di sopra, finestre e persiane storte, cumuli, polvere. **Non fatto** (non approvato): crollo dei piani superiori. File: `layers/breach.js`, `lib/breach-wall.js`, `lib/breach-room.js`.
-- [x] **Una delle Due Torri scalabile**: Torre degli Asinelli (`layers/asinelli.js`, `lib/asinelli-plan.js`, `lib/asinelli-model.js`; toccati `lib/places-ravegnana.js`, `main.js`, `layers/{controls,audio,stream,sky}.js`, `lib/places.js`). Poi: muri a sacco spessi, percorso senza travi in testa, oggetti e persone lanciati fino al suolo (`lib/tri-shell.js`, `lib/{indoor,physics,ragdoll}.js`, `layers/carry.js`), pedana in cima per buttarsi. In cima 16,7 ms di mediana (p95 33) ai 4 livelli di densità (misurati prima dei muri spessi). La Garisenda resta chiusa.
-  - Da fare: negli altri posti alti (loggia di Re Enzo, Porta Europa, ponti) gli oggetti d’interno lanciati possono ancora fermarsi a mezz’aria (`lib/indoor.js` usa come pavimento la quota di chi lancia).
-- [ ] **San Luca**: entrabile e il più possibile identica all'originale; sistemare l'ambiente attorno (salita, elevazione, terreno, sentieri) senza problemi.
-- [x] **Cinema Modernissimo** fedele, con ingresso spostato fuori dal percorso degli autobus (approvato e pubblicato).
-- [x] **Palazzo Re Enzo**: difetti grafici e muri corretti (pubblicato). La scala del cortile ora arriva dove arriva davvero (planimetria del primo piano di palazzoreenzo.com): nella loggia coperta, percorribile fino al portale (chiuso) del Salone del Podestà, con parapetti; corri e salti. Non modellati: Salone del Podestà, Sala degli Atti, loggia scoperta. File: `lib/places-enzo.js`. Da unire e da vedere dall’utente.
-- [ ] **Sale studio e biblioteche usabili e fedeli** (Salaborsa fatta e approvata): Aula Studio Unione, Paleotti, **Salaborsa tutta**, **Palazzo Hercolani tutto**, **Biblioteca dell'Archiginnasio**, **Biblioteca Walter Bigiavi** (Giurisprudenza). Servono per la meccanica "studio" che verrà aggiunta più avanti (posti a sedere, scrivanie/lampade, silenzio, tempo di studio, ecc.).
-- [x] **Palazzo Re Enzo** senza glitch e fedele all'originale: rifatto in `lib/places-enzo.js` (fronti con trifore e merli, portone, cortile con loggia, scala coperta e pozzo, cappella dei Carcerati, Torre dei Lambertini, Voltone del Podestà percorribile). Loggia superiore percorribile dalla scala; non percorribili i saloni interni.
-- [x] **Cinema Modernissimo** uguale all'originale (sotterraneo, pensilina Mario Nanni, sala Basili). Fatto in `layers/modernissimo.js`, `lib/modernissimo-{art,kit,film}.js` (+ voce in `layers/poimenu.js`, categoria “Monumenti e luoghi”): pensilina in Piazza Re Enzo, scala con parete rossa, galleria, bar, foyer, sala con platea e galleria; ci si siede e parte un corto originale.
-- [x] **Re Enzo e Modernissimo, secondo giro** (da unire). `lib/places-enzo.js`: chiuse le botteghe del Podestà (via il muro "sospeso" visto da Piazza Maggiore e due muri invisibili lunghi), imbocco della scala del cortile allargato, mensole sotto le volte della loggia, travi sotto il tetto della scala, timpano sopra l'arco sud. `layers/modernissimo.js`, `lib/modernissimo-{art,people}.js`: niente richiesta di scendere (si entra camminando), corsa, mobili sciolti (`registerProp`), barista, clienti e gente che gira, bar del Caffè Pathé (E), interni rivisti sulle foto. `layers/{food,controls}.js`: cibo in mano anche dentro, Esc col banco aperto. `lib/indoor.js` è un segnaposto: in unione vale quello del lavoro sugli interni, togliendo il suo `cinemaProps` da `layers/modernissimo.js`. Da pubblicare.
-- [x] **Re Enzo e Modernissimo, terzo giro** (da unire). `lib/places-enzo.js`: in cima alla scala del cortile mancava la muratura fra blocco alto, loggia e ala est, e il tetto sopra il braccio ovest (si vedeva attraverso il palazzo). `layers/modernissimo.js`, `layers/poimenu.js`, `lib/visitabili.js`: pensilina e scala spostate dal percorso degli autobus della linea A al lato del palazzo, dove OpenStreetMap ha la scala (PLACE 51.6, -73.3). Da pubblicare.
-- [x] **Via del Pratello**: divertente, interessante e molto simile all'originale (primo giro in `r2-vie`: pavimento, insegne, traffico; restano eventi e interni).
-- [ ] **Canali di Via Reno**: acqua fatta bene.
-- [ ] **Cassero**: utilizzabile, identico all'originale, con eventi la sera.
-- [ ] **Labas**: esplorabile come l'originale, mercatini dentro, eventi anche di giorno.
-- [ ] **Dumbo**: esplorabile come l'originale, eventi anche di giorno.
-- [x] **Stazione Centrale** uguale all'originale. Fatto in stage: facciata, pensilina a colonne, orologio fermo alle 10:25, atrio e sala d'attesa (squarcio, lapidi) visitabili, ali, padiglioni, binario 1, POI (`layers/stazione.js`, `lib/station-*.js`). Pubblicata la prima versione. In lavorazione: ali ovest ed est, sottopassaggi, banchine, piani taxi/Kiss&Ride, Alta Velocità. Manca anche il monumento «La vita che continua». I nomi sulle lapidi sono trascritti da una foto, non confrontati con un elenco ufficiale.
-- [x] **Stazione Centrale** uguale all'originale. Fatto in stage: facciata, pensilina a colonne, orologio fermo alle 10:25, atrio e sala d'attesa (squarcio, lapidi) visitabili, ali, padiglioni, binario 1, POI (`layers/stazione.js`, `lib/station-*.js`); binari con pensiline, panchine, tabelloni e viaggiatori, Piazzale Ovest/Est, sottopassaggi, Kiss&Ride e taxi, stazione AV (atrio e binari 16–19), tutto percorribile (`layers/binari.js`, `lib/binari-*.js`, pianta da OpenStreetMap, quote da RFI). Manca: treni ai binari di superficie, scale mobili in movimento e ascensori, e monumento «La vita che continua» nel piazzale.
-- [x] **Stazione Centrale** uguale all'originale. Fatto in stage: facciata, pensilina a colonne, orologio fermo alle 10:25, atrio e sala d'attesa (squarcio, lapidi) visitabili, ali e padiglioni di testa (con due bar e edicola visitabili), binario 1, scala dall'atrio al sottopasso, POI (`layers/stazione.js`, `lib/station-*.js`); binari con pensiline, panchine, tabelloni e viaggiatori, Piazzale Ovest/Est, sottopassaggi, Kiss&Ride e taxi, stazione AV (atrio e binari 16–19), tutto percorribile (`layers/binari.js`, `lib/binari-*.js`, pianta da OpenStreetMap, quote da RFI). Manca: treni ai binari di superficie, scale mobili in movimento e ascensori, e monumento «La vita che continua» nel piazzale.
-- [~] **Stazione Centrale, edifici esterni** (blocco 7f, in ramo `stazione-esterni`): Cabina A e B (torri sopra i binari, da foto Commons), B-café e KIKA entrabili sotto la pensilina ovest, palazzi di viale Pietramellara e capannoni lungo i binari ridipinti con insegne (restano palazzi della città: si sfondano), tolta la casa sorta sulla sala sotterranea AV (`lib/station-plessi.js`, `layers/stazione-plessi.js`, `layers/stazione.js`, `lib/station-plan.js`, `lib/station-furnish.js`). Da fare: parcheggi P1/P3/Multipiano, facciate vere degli uffici (senza foto), Piazzale Est dentro.
-- [ ] **Binari dei treni** sistemati e **linee dei treni** attive.
-- [ ] **Ponti**: sistemare tutti i ponti almeno nel centro città; **Ponte di Stalingrado** e la banca col ponte su Stalingrado; valutare tangenziale e autostrada.
-- [x] **Ponte di Stalingrado** (nel clone `r2-ponti`, non pubblicato): impalcato a schiena d’asino, rampe, parapetti dipinti e pannelli, piloni, scale est; si guida sopra e sotto, traffico e pedoni sui due livelli. Quote, piloni, scale e disegni sono stime. File: `lib/stalingrado-plan.js`, `layers/stalingrado.js`, `main.js`, `lib/terrain.js`, `lib/roadgraph.js`, `lib/vehicles-ai.js`, `layers/{streets,people,traffic}.js`.
-- [x] **Porta Galliera** (nel clone `r2-ponti`, non pubblicato): rifatta da foto e OSM (due fronti, fianchi, attico, iscrizioni, passaggio), fossato con ringhiere, passerella, le due fontane e i monconi di mura. Sculture semplificate. File: `lib/places-galliera.js`, `tools/patch-galliera.mjs`, `layers/landmarks.js`, `data/far.json`, `data/t/0_-2.json`, `README.md`. Pavimento di passaggio e passerella reso solido sopra il fossato (persone, veicoli, oggetti): `lib/galliera-deck.js`, `layers/galliera.js`, `main.js`.
-- [x] **Auto storta sul bordo dei ponti** (nel clone `r2-ponti`): le sonde laterali della pendenza cadevano oltre l’impalcato (fino a 58° su Stalingrado, 56° su Matteotti; ora circa 3°). File: `lib/vehicles-ai.js`.
+### Richiesta del 26/12: tutto distruttibile (stazione)
+- [~] Ogni oggetto della stazione si rompe (piazzale, facciata, atrio, sottopassaggi, Kiss&Ride, AV, banchine, treni, Carracci, piazzali Ovest ed Est), senza bug; nessuna zona protetta (richiesta 26/12, anche i memoriali).
+- [~] Sottopassaggi, Kiss&Ride, sala e banchine AV (sotto terra, non l'atrio dell'edificio): ora si rompono anche muri (nicchie con mattoni), pilastri e colonne (moncone), soffitti (squarcio e macerie), pareti delle scale, cartelli e ringhiere; pavimenti e gradini restano. File: `lib/binari-damage.js`, `lib/shatter.js`, `lib/weapon-bazooka.js`, `layers/binari.js`. Anche pugni e calci ora sfondano i muri (dopo 8 colpi) e staccano i parapetti delle scale mobili. Le banchine in superficie non sono state riprovate.
+- [~] Guasti segnalati il 26/12 e corretti sul ramo: pavimenti rialzati, razzi sottoterra, razzi attraverso gli arredi, mappa dai treni, cartelli sui treni. Da fare: atrio (scale dove sono davvero e ciò che manca), audio muto da riprodurre.
+- [~] Atrio principale rifatto dalle foto dell'utente (26/12): scala del sottopasso al suo posto (muro ovest) con lampadario e cartello, ascensore e tabaccheria, biglietteria vetrata a est, tabelloni, desk Itallo, totem, percorso tattile; ala ovest sul piazzale. Da fare: interni dei negozi sotto la pensilina. File: `lib/station-inside.js`, `lib/station-art.js`, `lib/station-model.js`, `lib/station-plan.js`, `lib/station-breakables.js`, `lib/indoor-places.js`, `layers/stazione.js`, `lib/binari-plan.js`, `layers/binari.js` (ritocchi).
 
-- [x] **Salaborsa, secondo giro**: tutte le stanze entrabili (videoteca al primo piano, dove sta davvero; musica e auditorium accanto agli scavi), ingresso senza caricamento e illuminato da fuori, uscita su via Ugo Bassi con la Fontana Vecchia, bar rifatto e usabile, corrimano, arredi mobili. Da fare all'unione: con la `lib/indoor.js` vera, togliere da `layers/salaborsa.js` la vecchia chiamata `salaborsaProps` di "interni" (gli arredi li registra già il layer) e provare di nuovo. Targa 2 agosto: invariata, in attesa di decisione. File: `layers/salaborsa.js`, `layers/poimenu.js`, `layers/food.js`, `lib/salaborsa-{model,plan,kit,art,furniture,north}.js`, `lib/places-maggiore.js`, `lib/places-ids.js`, `lib/indoor.js` (stub), `tools/patch-salaborsa.mjs`, `data/{landmarks,far}.json`, `data/t/-1_-1.json`, `data/props/-1_-1.json`.
+### Incendi ed esplosioni (clone r2-incendi, da testare)
 
-- [x] **Salaborsa, fuori visibile da dentro e auditorium libero**: da dentro si disegna prima la città e sopra la sala (porte e finestre delle stanze sul fronte mostrano la piazza vera); tolta la ringhiera degli scavi che chiudeva la porta dell'Auditorium Enzo Biagi. File: `layers/salaborsa.js`, `lib/salaborsa-model.js`.
-- [x] **Salaborsa, dentro non ci si muoveva**: dal sistema comune per sedersi (`d02da34`) la variabile `S` in `layers/salaborsa.js` copriva il seno della rotazione della sala: ogni passo dava NaN e si restava fermi all’ingresso. Corretto; al bancone «E · Ordina al bar» compare solo se E non fa sedere su uno sgabello; Esc sul pannello del bar non apre più anche il menu. Provato a piedi nel clone (due porte, tre piani, scavi, bar, sedie, menu mappa). File: `layers/salaborsa.js`, `layers/controls.js`.
+- [x] **«Incendi, esplosioni, esplosioni che distruggono altre cose»**: l'esplosione di un'auto ora spinge e ammacca i veicoli vicini, che prendono fuoco ed esplodono a loro volta dopo qualche secondo (al massimo 3 per incidente); butta a terra e fa scappare le persone; rovescia e rompe l'arredo, abbatte lampioni, semafori, cartelli; strappa rami o abbatte alberi, scheggia o fa crollare le colonne dei portici, apre brecce nei muri delle case, annerisce gli altri muri e l'asfalto. Il fuoco passa a siepi, arredi in legno e plastica, alberi (restano scheletri neri) e auto, si spegne da sé, la pioggia lo accorcia. Il giocatore si ferisce (bordo rosso, scossa, fischio), se è vicino cade e si rialza: non muore mai. Nei luoghi della memoria (Memoriale della Shoah, ala della stazione con sala d'attesa, lapidi e orologio, Sacrario e lapidi di Piazza del Nettuno) niente fuoco né distruzione.
+  Non compresi: autobus, tram e corriere (non bruciano né si spostano), arredi degli interni, moto e bici (vengono sbalzate, non esplodono), oggetti già a terra.
+  Da provare: lo scoppio provocato guidando (nei test è chiamato da codice), il suono a orecchio, i fps su un Mac scarico.
+  File: `layers/fire.js`, `lib/protected.js` (nuovi), `lib/vehicle-fx.js`, `lib/vehicle-damage.js`, `lib/props-geo.js`, `layers/streetlife.js`, `layers/felling.js`, `layers/breach.js`, `layers/people.js`, `layers/audio.js`, `main.js`, `CONTRACT.md`.
 
-## Audio / telefono
-
-- [x] **Danni da oggetti caduti sui veicoli**: deformazione localizzata di tetto e superfici superiori in proporzione all'urto, sui modelli dettagliati e semplificati; ammaccatura e accumulo attenuati dopo il riscontro dell’utente; riparazione verificata, da riprovare nel gioco. File: `lib/lying.js`, `lib/vehicle-damage.js`, `lib/roof-dent.js`, `lib/model-cars.js`, `lib/vehicles.js`.
-
-- [x] **Musica da cartella**: lettura ricorsiva dei file originali senza copiarli; nei browser compatibili si conserva il collegamento alla cartella, negli altri la scelta vale per la sessione. I vecchi brani importati restano disponibili. Da verificare nel gioco. File: `lib/phone-music.js`, `lib/phone-music-ui.js`.
-
-- [x] **Auricolari durante la musica**: auricolari con fili dalle orecchie alla tasca quando un brano è selezionato, anche in pausa; visibili anche al volante e sul conducente in visuale esterna, oltre che a piedi e in modalità foto. Verificata la comparsa in test isolato, da controllare visivamente nel gioco. File: `lib/earphones.js`, `layers/firstperson.js`, `lib/riders.js`.
-
-- [x] **Ritmi quotidiani della città**: traffico intenso 8–10 e 16–18, più furgoni al mattino, bambini e accompagnatori vicino alle scuole fra le 9 e le 14, giovani vicino ai locali di notte; luoghi OSM e categoria della mappa, senza coordinate fisse. Serrande generiche animate mattina/sera. Provato in Chromium; da provare nel gioco. Restano da realizzare vere consegne a piedi. File: `lib/daily-rhythm.js`, `lib/crowd-density.js`, `layers/people.js`, `lib/vehicles-ai.js`, `lib/facade.js`, `layers/sky.js`, `data/daily-places.json`, `tools/build-daily-places.mjs`.
-
-- [x] **Anteprima del link di produzione**: titolo Grand Theft Bolo, versione aggiornata a ogni release e screenshot della galleria per Telegram e altre app. File: `index.html`, `social-preview.jpg`, `tools/changelog.mjs`.
-
-- [x] **Campane delle chiese a ogni ora di gioco**: registrazioni reali CC0, udibili entro 300 metri dalle chiese con volume e direzione spaziali; da ascoltare e provare in locale. File: `layers/church-bells.js`, `main.js`, `sounds/church-bells-*.mp3`, crediti in `sounds/CREDITS.txt` e `CREDITS.md`.
-
-- [x] **Audio dei props quando cadono o si muovono (in stage, da testare)**: 48 suoni CC0 per legno/metallo/plastica/ceramica/cartone/pietra/gomma/tessuto (impatti, rimbalzi, rotolamento, scivolamento, rottura, detriti) + `lib/prop-audio.js` e agganci in fisica/indoor/carry/detriti; crediti in `sounds/CREDITS.txt`.: oggi c’è poco/nessun suono; aggiungere impatti, rimbalzi, rotolamento e scivolamento per props e arredi (legno, metallo, plastica, vetro, ceramica, ecc.) in base a materiale, velocità e massa, anche per detriti e oggetti spostati da auto/pedoni.
-
-- [x] **Suoni veri e vari per pugni, urla e urti**: registrazioni CC0 (freesound) per pugni, colpi sul corpo, urla di paura e di dolore (uomo/donna), urti (leggeri, medi, forti, pali, plastica, legno, vetro), scelte a caso senza ripetizioni. Da ascoltare e tarare. File: `layers/audio.js`, `layers/people.js` (solo eventi `fear`/`pedhit`), `sounds/`, `sounds/CREDITS.txt`.
-
-- [x] **Radio di Bologna**: app radio con solo radio bolognesi.
-
-## Pubblicazione online
-
-- [ ] **Versione per smartphone, sempre da browser**: rendere il gioco pienamente giocabile da smartphone/tablet direttamente dal browser, senza app né installazione (WebGL mobile): controlli touch completi (joystick sinistro, trascinamento per guardare, pulsanti azione/salto/corsa/E/G/Q, guida e freno), menu, telefono, mappa, inventario e foto adattivi e leggibili su schermi piccoli, orientamento portrait/landscape e schermo intero, niente effetti hover/pointer lock, audio sbloccato al primo tocco, qualità grafica/densità automatiche e modalità prestazioni per non scaldare troppo o consumare batteria, caricamento più leggero e progressivo dei dati/modelli/suoni, test reali su iOS Safari e Android Chrome (touch, FPS, memoria, rotazione, ritorno dalla sospensione), crediti e link condivisibili.
-
-- [x] **Sito online**: `grandtheftbolo.archleo.net` (GitHub Pages da `main`, `CNAME`, `.nojekyll`); in attesa del certificato HTTPS, poi “Enforce HTTPS”.
-
-## Crediti e documentazione
-
-- [x] **Menu Crediti completo** (pulsante **Crediti** nel menu Esc → schermata dedicata, fuori dal menu principale): OSM ODbL, DTM CC BY 4.0, Three.js MIT, Rapier Apache-2.0, GLTFLoader/SkeletonUtils, Vinish Pigeon CC BY 4.0 (modificato), mocap CMU, suoni freesound CC0/Internet Archive, link a CREDITS.md/README. **Menu Crediti completo**: nel menu dei crediti (footer del menu Esc o schermata dedicata) elencare tutto ciò che è attualmente usato/presente a schermo: OpenStreetMap (ODbL), DTM Regione Emilia-Romagna (CC BY 4.0), Three.js (MIT), Rapier 3D (Apache-2.0), modello piccioni Vinish “Pigeon” (CC BY 4.0, modificato), suoni freesound (CC0), canto gregoriano (pubblico dominio), tracce rave/techno CC0, mocap CMU, ecc., con link a licenze/sorgenti e note modifiche. In futuro ogni nuovo asset/modello/suono/libreria aggiunto va inserito anche lì.
-- [x] **AGENTS.md fix crediti**: aggiungere in `AGENTS.md` la regola che ogni nuovo asset/modello/suono/libreria (con relativa licenza) va documentato in `CREDITS.md`, nel menu Crediti in gioco e nel `README.md`, con titolo/autore/sorgente/licenza/note modifiche.
-
-## Altri TODO precedenti (da `scratchpad/TODO.md`)
-
-- [x] B4: San Petronio — organo volante, più realistico, fedeli preti/frati/suore, illuminazione interni in generale; La Scuderia vera con barista e clienti. _(Scuderia pubblicata in prima versione; interno in rifacimento sulle foto dell’utente. File: portico reale con `tools/patch-scuderia.mjs`, `lib/portico.js` (look dedicato), `layers/scuderia.js`, `lib/scuderia-hours.js`; POI “Bar e locali”. Il resto della voce, San Petronio, è a parte.)_
-  - San Petronio, interno rifatto su foto e pianta reali (da verificare dall’utente): 22 cappelle con cancellate e pale, pilastri compositi, volte, vetrate, due organi, presbiterio con ciborio e coro, meridiana, pavimento, luce naturale precalcolata; arredi spostabili. Restano: fedeli/preti/frati/suore, “organo volante”, revisione luce degli altri interni. File: `layers/sanpetronio.js`, `lib/sanpetronio-{kit,art,arch,chapels,choir,props}.js`, `lib/places-maggiore.js` (facce interne del campanile tolte sotto i 24 m), `lib/indoor.js` (stub: in unione vale quello condiviso).
-  - San Petronio, secondo giro: preti, frati, suore e fedeli (fermi, in cammino, in preghiera, seduti; colpibili); sedie e panche con lo schienale verso l’ingresso; presbiterio pieno fino a terra, croce sul suo stelo, organi su basamento, pala dell’abside su zoccolo; sedie che non volano più per la navata (`vmax` in `lib/indoor.js`). File: `lib/sanpetronio-people.js`, abiti in `lib/people-body.js`, pose in `lib/people-pose.js`, `lib/people-shader.js`. Da verificare dall’utente.
-- [ ] B6: tossicodipendenti nei vicoli, senzatetto con coperte sotto i portici, materassi (non splatter).
-- [ ] B7: Fiera di Santa Lucia ai Servi uguale al vero; dislivello portico Servi invertito (verificare foto). La fiera c’è (`layers/natale.js`); resta da verificare il dislivello.
-- [x] **Colonne di Via dei Servi** (portico/Fiera): appoggiate a terra; il luogo dichiara la quota del proprio piano (`level`, `lib/places.js`, `lib/places-chiese.js`). (Albero di Natale non più volante: ok. Base Due Torri e persona in strada a Piazza Verdi: risolti.)
-- [ ] B9: altezze LiDAR; Mazzini (elevazione).
-- [x] Autostazione, esterni e interni (layers/autostazione.js, lib/autostazione-*.js): edificio, atrio, bar, biglietterie, 23 stalli, pullman, viaggiatori. Mancano il piano superiore e la rampa del garage; altezze stimate da foto.
-  - [x] Pullman = veicoli veri (tipo `coach` in lib/vehicles.js: si guidano con E, si ammaccano e bruciano); pali, colonne metalliche, ringhiere, tabellone, semafori, sbarra, dissuasori abbattibili (lib/autostazione-poles.js); panchine, rastrelliere e bici del piazzale sono quelle di strada (ctx.propSeeds in layers/streetlife.js); arredi dell'atrio spostabili (registerProp: lib/indoor.js è un segnaposto, vale il modulo comune). File toccati: layers/{autostazione,streetlife,traffic,audio}.js, lib/{autostazione-coach,autostazione-model,autostazione-yard,autostazione-poles,indoor,vehicles,vehicle-hit,transit-driving,driving,props-geo}.js. Restano fissi: colonne in cemento, pensiline, muri, chiosco, ciminiera. Suoni del pullman non ascoltati.
-  - [x] Tolta la scala dell'atrio che finiva nel soffitto (al primo piano ci sono uffici, non modellati). La gente non passa sulle corsie dei pullman (`roadway` in lib/autostazione-plan.js, ctx.keepOff in lib/crowd-nav.js; il giocatore ci va liberamente); i pullman in servizio rallentano e si fermano davanti a persone e mezzi.
-- [ ] Locali vegani: iniziare da Zen Vegan, Via Mascarella 76a, poi altri.
-- [x] Graffiti Piazza Verdi: scritte a spruzzo, falce e martello, tag, volantini/adesivi (anche sulle colonne della Scuderia) e lenzuoli “Free Palestine” sotto gli archi e dalle finestre, a Piazza Verdi, portico di Via Zamboni e Via Petroni (`layers/graffiti.js`, `lib/graffiti-art.js`, `main.js`). Testi originali, nessuna persona reale; scritte anche sotto il portico del Teatro Comunale; niente su memoriali, lapidi, chiese o ingresso della Scuderia.
-- [ ] Prova guida manuale sul ponte Matteotti dopo il merge guida.
-- [ ] Memoriale Shoah: rifiniture se necessarie (già pubblicato).
-- [x] **Luce degli interni** (tutta in un punto, `lib/rooms.js`): ambiente basso dentro le stanze, luce dalle finestre che cade verso il fondo, macchie di sole, pozze sotto le lampade, angoli e piedi dei muri in ombra, ombra morbida sotto i mobili (mappa vista dall’alto, ridisegnata solo se cambia), lucernario in Sala Borsa. Anche le superfici che si dipingono la luce da sé (Sala Borsa, Modernissimo, sottopassi e AV) la ricevono con `bakedRoom`. San Petronio invariato. Corretto il Modernissimo, che dopo lo spostamento non riceveva la luce di stanza. Stanze dietro le brecce non ancora coperte. Da verificare su GPU vera.
-  Stanza nuova: `addLightRoom(toWorld, u0, u1, v0, v1, y0, y1, 'hall'|'cosy'|'shop'|'under', { window, back, depth, gap, lamp })` nel layer.
-  File: `lib/rooms.js`, `lib/lights.js`, `layers/sky.js`, `layers/salaborsa.js`, `lib/salaborsa-model.js`, `layers/scuderia.js`, `layers/modernissimo.js`, `layers/binari.js`, `layers/tobacco.js`, `layers/freud.js`, `layers/unibostore.js`, `layers/caffe.js`.- [ ] **«G Prendi» fisso, non prende nulla** (visto una volta online su un altro PC, sparito al riavvio): se ricapita, guardare la console (F12). Riproducibile impedendo il caricamento del motore fisico.
-
-- Clacson/campanello tenuti premuti (H o pulsante touch): lib/horn.js (nuovo), lib/driving.js, lib/transit-driving.js, layers/audio.js. Non ascoltato a orecchio.
-
-## 24/12 — bus, pugni, lanci (fatto)
+### 24/12 — bus, pugni, lanci (fatto)
 - Bus: urti e spinte con la stessa fisica dei pullman (`lib/transit-driving.js`, `lib/driving.js`, `layers/transit.js`). Un bus urtato resta fermo dove finisce.
 - Bus e tram si ammaccano e si rompono i vetri negli urti e coi lanci (`lib/bus-damage.js`, `layers/transit.js`, `lib/driving.js`, `layers/carry.js`).
 - Pugni: barcolla e si mette in guardia, cade dopo 3–4 colpi, si rialza, muore a vita finita (`layers/people.js`).
 - Oggetti lanciati: danno anche quelli leggeri; fanno cadere chi è in bici o in moto (`layers/carry.js`).
 
 - [x] Spawner veicoli col tasto Z (`layers/spawner.js`, `main.js`, `layers/controls.js`).
-### Difetti segnalati dall'utente il 25/12
+#### Difetti segnalati dall'utente il 25/12
 - [x] Potatato: bancone di fronte all'ingresso con cassa, vetrina e scritta (layers/potatato.js).
 - [x] Furgoni: il portellone posteriore gira come una ruota.
 - [x] Ruote perse: moto e auto continuano come se niente fosse (devono tirare e andare male); le ruote per terra continuano a girare.
@@ -606,7 +144,7 @@ Quando farlo: a nessun agente al lavoro sugli stessi file; un passo alla volta, 
 - [x] Entrando in auto compare una figura al posto di guida, brutta da vedere.
 - [x] Auto che esplodendo diventa «infinita» (`lib/vehicle-fx.js`).
 
-### Stanotte (24→25/12): stato
+#### Stanotte (24→25/12): stato
 
 **Online, da provare (Leonardo)**
 - [x] Guida in tre dimensioni: l'auto guidata è sempre un corpo rigido cannon-es (rollio, beccheggio, salti, ribaltamento; `lib/rollover.js`). Rollback: `git revert 1eb6381`.
@@ -667,7 +205,479 @@ Quando farlo: a nessun agente al lavoro sugli stessi file; un passo alla volta, 
 - [x] **«Scroll»: video automatici e meme salvati** — i video partono quando sono sullo schermo e si fermano quando li si scorre via (tolta la scritta sotto); tasto «Salva» sotto ogni meme e raccolta «Salvati» in alto a destra. File: `lib/phone-scroll.js`.
 - [ ] **FUTURO (con il multiplayer): «Scroll» tra amici** — mandare un meme agli amici dal tasto «manda»; like per ogni meme condivisi tra i giocatori, con il conteggio sotto ciascuno. Ora i like restano solo sul proprio dispositivo.
 
-## Richieste del 25/12 (sera)
+### Scalini, ingressi per i veicoli, Modernissimo e Piazza Verdi rompibili (clone r2-ingressi)
+
+- [x] **Scalini**: una sola legge per tutti i veicoli (`lib/treads.js`); auto salgono fino a ~25 cm, bus 12 cm. Regola in CONTRACT.md, controllo in `tools/check-steps.js`.
+- [x] **Modernissimo**: la pensilina si rompe a pezzi (montanti, copertura per campate, vetri, muro rosso, ascensore); l'interno è invariato.
+- [x] **Colonne di Piazza Verdi** (arcata del Teatro Comunale) rompibili come quelle dei portici.
+- [ ] Vetrine e porte strette (Freud, tabaccherie, Torinese, Bar Romano) non si rompono: ci passano scooter e moto, non le auto. Torre Asinelli, Salaborsa: nessun passaggio per veicoli.
+- [ ] Chiostro del Conservatorio: le sue arcate restano fisse.
+  File: `lib/treads.js`, `lib/canopy-break.js`, `tools/check-steps.js` (nuovi), `lib/driving.js`, `lib/vehicle-hit.js`, `lib/transit-driving.js`, `lib/physics.js`, `lib/props-physics.js`, `lib/stunts.js`, `lib/geo.js`, `lib/unstick.js`, `lib/places-verdi.js`, `lib/autostazione-poles.js`, `layers/traffic.js`, `layers/transit.js`, `layers/controls.js`, `layers/firstperson.js`, `layers/colonne.js`, `layers/modernissimo.js`, `CONTRACT.md`.
+
+### Persona presa in spalla (clone r2-spalla)
+
+- [x] **«Le persone che prendo con G devono essere prese IN SPALLA»**: presa da pompiere (ci si china, si solleva, si carica sulla spalla destra; gambe davanti tenute dal braccio, busto e testa dietro), si cammina senza correre, `G` posa accucciandosi, `E` lancia dalla spalla; in modalità foto il personaggio regge il corpo. Il corpo è posato, non simulato, finché lo si tiene. Portatore da mocap CMU (115_07, 69_75, 113_26); in CMU non c’è una clip di persona trasportata, il corpo è animato a mano. I bambini non si prendono.
+  Limiti: nei sottopassi della stazione la persona non si vede (i livelli sotterranei non disegnano le persone) e non si può posare; Salaborsa non provata.
+  File: `lib/shoulder.js`, `lib/carry-data.js`, `tools/bake-carry.mjs`, `tools/mocap.mjs` (nuovi), `tools/bake-getup.mjs`, `layers/carry.js`, `layers/people.js`, `lib/ragdoll.js`, `layers/firstperson.js`, `layers/controls.js`, `README.md`, `CONTRACT.md`.
+
+### Prendere, posare e lanciare oggetti e persone (clone r2-prendere, da testare)
+
+- [x] **«Prendere con E oggetti o persone da terra, per poi lasciarle o lanciarle con abbastanza forza»**: si guarda una persona caduta o un oggetto e si preme E (G per sedie e arredi in piedi quando E serve a sedersi o ad altro); braccia in prima persona; E posa, clic o Q lancia. Fino a 5 kg con una mano, fino a 45 kg con due, persone in braccio (si cammina piano), 45–140 kg si trascinano, oltre non si alza. Ciò che è lanciato colpisce persone, veicoli e vetrine secondo la quantità di moto. Nel gioco non esistono persone morte: si prendono quelle cadute.
+  File: `layers/carry.js`, `main.js`, `layers/controls.js`, `layers/people.js`, `lib/ragdoll.js`, `lib/lying.js`, `lib/indoor.js`, `layers/streetlife.js`, `layers/destruction.js`, `layers/sit.js`, `layers/firstperson.js`, `CONTRACT.md`.
+
+### Magnum
+
+- [x] Le gomme sgonfie devono peggiorare moderatamente sterzo, aderenza e velocità, senza rendere l'auto quasi inguidabile; verificare con una e più gomme.
+- [x] Correggere anche la presa della mano destra sul bazooka durante la corsa, mantenendola sul punto di impugnatura mentre oscilla. FATTO in stage: la mano avvolge l'impugnatura in corsa (`lib/weapon-bazooka.js`); da provare nel gioco.
+- [x] Le ruote colpite si sgonfiano visibilmente; il sangue resta nell'abitacolo e, rubando un'auto con il guidatore morto, il giocatore ne estrae il corpo prima di salire. Riprovare e correggere corsa e ricarica.
+- [x] Stato stage: deformazione delle gomme e macchie provate in scena isolata su un modello 3D e shader dei veicoli procedurali compilato; estrazione del conducente verificata con simulazione isolata. La prova completa della città in Chrome headless scade in caricamento. Ricarica, mani e presa del bazooka richiedono ancora verifica in movimento e qualità visiva; non pubblicare come completate.
+- [x] Correggere ricarica cercando animazioni online, mano in mira, particelle dalla volata, rinculo della visuale e corsa a una mano con oscillazione orizzontale ben visibile. FATTO in stage: ricarica scritta a mano (tamburo che si apre, bossoli, caricatore rapido inserito dalla mano sinistra con IK, chiusura) su braccia riggate; `lib/fp-rig.js`, `lib/weapon-magnum.js`. Da provare nel gioco.
+- [x] Migliorare braccia e mani con modelli 3D ridistribuibili: impugnatura a una mano, due in mira con transizione fluida, corsa a una mano simile al bazooka; aggiungere effetti e integrare la grafica presente su develop. Verificare visivamente nel gioco. FATTO in stage: braccia Cransh (CC BY) con l'arma figlia della mano destra, IK a due ossa per la sinistra, una mano senza mira, due in mira, corsa di traverso sul petto.
+- [x] Magnum scarica: al clic sinistro riprodurre un clic meccanico udibile; verificare anche la caduta con un solo colpo e gli occupanti dei veicoli.
+- [x] Rendere colpibili dalla Magnum anche piccioni e animali presenti nel gioco.
+
+- [x] Magnum: modello e audio sostituiti, mira con zoom e clic sinistro verificati in scena isolata; restano da completare e provare ricarica realistica, mani, impatti su vetri, ruote e occupanti e prova completa nel gioco. File: `lib/weapon-magnum.js`, `layers/{weapons,controls,audio}.js`, `models/weapons/`, `sounds/`, crediti, test e changelog.
+
+- [ ] Magnum, rifiniture: scheggie di legno vicino al manico a metà ricarica (le dita attraversano il legno); posa delle dita della mano sinistra in mira (usa ancora quella della Glock); luce e ombre da riguardare di notte.
+
+### Calci e combinazioni (branch calci)
+
+- [x] **Calci contestuali e combo** (tasto destro, touch: Punch tenuto premuto): basso / spinta / corpo / alto secondo la mira; jab-cross-calcio, spinta-diretto, jab-low-cross, gancio-low, question mark (spinta poi di nuovo calcio). Scritto ma non provato: solo controllo di sintassi.
+  Da provare a mano/orecchio: forma della gamba nei quattro calci (è il calcio frontale CMU piegato a mano), soglie della mira testa/busto/gambe, finestra delle combo, suoni, inciampo da low kick, spinta su auto e moto, muri, touch (pressione lunga su iOS/Android), tasto destro su trackpad.
+  File: `lib/fp-fight.js`, `layers/{controls,people,audio}.js`, `lib/{hit-react,vehicle-punch,station-crowd}.js`.
+
+- [x] **Sangue più abbondante e fluido**: fiotti a fili con velocità ereditata, gravità e attrito, schizzi orientati su terra e muri (con colature), pozze che crescono e si fondono, gocciolio dai feriti. Viste in headless due scene prima dell'ultimo ritocco allo spessore delle gocce; mai viste le macchie sui muri. Poi rifatto come liquido (capsule fuse e a filamenti, bordi a menisco, riflessi del cielo, quantità molto maggiore): mai provato, solo sintassi. Da provare a mano: che gli shader compilino, aspetto, quantità, muri e portici, pendenze, notte, prestazioni nelle mischie.
+  File: `lib/blood.js`, `lib/people-health.js`.
+
+- [x] **Dropkick** (tasto destro in aria): volo da mocap CMU 90_07 adattato a due piedi, caduta di schiena e rialzata; non provato, solo sintassi. Da provare: forma del corpo in prima persona e in foto, telecamera, colpo su persone, auto e muri, al chiuso. Su touch manca il salto, quindi non si può fare.
+  File: `lib/dropkick.js`, `lib/dropkick-data.js`, `tools/bake-dropkick.mjs`, `layers/{controls,people}.js`.
+
+### Armi e bazooka (branch bazooka)
+
+- [x] **«Il bazooka, prima arma»**: nell'inventario di tutti fin dall'inizio, munizioni infinite, rotellina fra le armi (0 mani/pugni, 1 bazooka); distrugge persone, pavimento (cratere), palazzi, veicoli, arredi. Modello preso in rete con licenza libera. Sistema fatto per aggiungere altre armi (`layers/weapons.js`).
+  Limiti: monumenti, palazzi storici e muri alti non si aprono (bruciatura e macerie); bus e tram si ammaccano ma non esplodono; niente cratere su ponti, pavimentazioni rialzate e interni; da provare a mano con mouse e trackpad, i suoni a orecchio, e il touch.
+  File: `layers/weapons.js`, `lib/weapon-bazooka.js`, `lib/craters.js`, `models/weapons/`, `sounds/rocket-*.mp3`, `layers/{controls,fire,breach,audio,tobacco,firstperson,streets,terrain}.js`, `main.js`.
+
+- [x] **Torri abbattibili col lanciarazzi** (richiesta del proprietario, branch `torri`): tutte le torri e i campanili isolati della mappa (`k === 'tower'`) contano i razzi per altezza e lato, si crepano e si spezzano dove sono più colpite, cadendo da quella parte (un solo corpo sul cardine fino all’urto, poi tronconi e macerie che restano; le case sotto sfondate con lib/towers-crush.js). Nessuna notifica. Fatto, da provare a mano. Limiti: la torre resta abbattuta fino al ricaricamento; le macerie sui tetti e i tronconi a riposo sono solo in parte calpestabili; si sfonda dal tetto, non fino al piano terra; massimo 64 varchi insieme (poi il più vecchio si richiude); gli Asinelli abbattuti non si scalano più.
+  File: `layers/towers.js`, `lib/towers-{list,cut,fall,fx}.js` (nuovi), `layers/{asinelli,fire}.js`, `lib/{indoor,weapon-bazooka}.js`, `main.js`.
+
+### Lotta realistica (clone lotta)
+
+- [x] **«Creare animazioni di lotta realistiche… ora sono troppo molli, gommose, finte, e meccaniche»**: in prima persona braccia e gamba vere (dal personaggio Rocketbox, pugni chiusi) mosse da mocap CMU di boxe e calcio frontale; combinazione diretto, diretto, gancio, montante, calcio; arresto all'impatto e contraccolpo della visuale. Chi è colpito reagisce per zona (testa, busto, gambe) e direzione: testa e busto scattano (molle smorzate), arretra con passi veri (piedi fermi a terra, gambe risolte dai piedi), si copre con le braccia (non alza più il pugno), cade dopo più colpi. Panico solo per chi è vicino. Suoni registrati per tipo di colpo, voce e respiro, caduta. Osso in più non aggiunto: nel vertex shader la schiena ora si piega e torce per gradi e le spalle si alzano.
+  Da fare: in terza persona (modalità foto) il giocatore non mima i colpi; le mani di chi si copre restano aperte; reazioni non da mocap (CMU non ha colpi subiti); provare l'audio a orecchio e su telefono; a terra la posa di caduta resta quella del ragdoll di prima.
+  File: `lib/fp-fight.js`, `lib/fight-data.js`, `lib/hit-react.js`, `tools/bake-fight.mjs`, `models/people/Male_Adult_04-fists.glb` (nuovi), `tools/bake-people.py`, `lib/first-person-arm.js` (tolto), `layers/people.js`, `layers/controls.js`, `layers/audio.js`, `layers/pigeons.js`, `lib/people-shader.js`, `lib/people-health.js`, `sounds/`.
+
+## Missioni
+
+### Missioni: infrastruttura di gioco (da progettare e creare)
+
+- [ ] **Schema e infrastruttura missioni** (in futuro; da fare prima di scrivere missioni):
+  - **Schema di una missione**: id, titolo, descrizione, luogo/giver (NPC o marker), trigger di avvio, obiettivi/passi (con contatori, luoghi, oggetti, bersagli), condizioni (ora, meteo, giorno/notte, missioni prerequisite, stato mondo), dipendenze/blocchi (`requires`, `unlocks`, catene e missioni secondarie), fallimento/timeout/ritentabilità, ricompense, stato (locked/available/active/completed/failed), salvataggio.
+  - **Mission manager** (`lib/missions.js` + layer opzionale `layers/missions.js`): registro missioni, macchina a stati per obiettivo, eventi (`ctx.bus`: consegna oggetto, raggiungi luogo, parla con NPC, sopravvivi, ecc.), salvataggio/caricamento in `localStorage`, validazione dello schema, esempi di prova.
+  - **HUD missioni**: pannello compatto con missione attiva, obiettivi e progresso (es. 2/5), timer, toast di aggiornamento/completamento/fallimento, stile coerente con l’HUD esistente; mostra/nascondi.
+  - **Selezione e diario missioni**: menu per vedere disponibili/attive/completate/bloccate, prerequisiti, avvio da giver o menu, tracciamento della missione selezionata.
+  - **Mappa e POI**: mostrare giver e obiettivi sulla mappa grande, minimappa e menu Punti di interesse (icone dedicate, missione attiva evidenziata), waypoint/percorso verso l’obiettivo; integrazione con `ctx.poi` e `ctx.nav`.
+  - **Dipendenze e mondo**: sbloccare missioni secondarie/eventi in base a missioni completate, stato del mondo, ora/meteo; integrazione con eventi casuali, telefono e interazioni `ctx.actions`/E.
+  - **Testing e autoring**: validatore schema, missione demo end-to-end (giver → obiettivo → ricompensa), criteri di accettazione e documentazione in `CONTRACT.md`/README.
+
+## Audio e radio
+
+### Audio ambientali (richiesta del 27/12)
+
+- [ ] Sistemare gli audio ambientali (quelli che ci sono: capire quali non vanno o suonano male) e aggiungerne altri, registrazioni vere con licenza ridistribuibile e crediti.
+
+### Suoni: tante registrazioni vere per tutto ciò che suona (clone r2-suoni)
+
+- [x] **«Scarica tanti suoni con lo stesso criterio, per cose che ci sono già»** (licenze usabili, 4–5 varianti per tipo, niente suoni sintetizzati): 285 nuove registrazioni (CC0, 8 CC BY) per clacson, campanelli, motori, strada, gomme, pioggia, vento, tuoni, fuoco, esplosioni, crolli, passi, porte, monete, accendino, cibo, oggetti, piccioni, folla, casse, musicisti, carillon, coro. Caricamento pigro (`lib/sound-bank.js`). **Da ascoltare a orecchio**: nessuna è stata ascoltata.
+  File: `layers/{audio,buskers,pigeons,sanpetronio,tobacco,controls}.js`, `lib/{sound-bank,engine-two,weather-audio,busker-music,modernissimo-film}.js`, `sounds/`, `CREDITS.md`.
+
+### Pugni: suoni realistici per materiale e danni ai veicoli (clone r2-pugni, da testare)
+
+- [x] **«I suoni dei pugni più realistici, e diversi a seconda di cosa colpisco»**: registrazioni CC0 da freesound (aria, corpo, muro, pietra, legno, metallo, carrozzeria, vetro, plastica, albero, terra, più quelle dei props per cartone, stoffa, gomma, ceramica); il materiale è quello di ciò che il pugno colpisce davvero (veicoli, arredi, muri e vetrine dal modello disegnato, anche negli interni, dove ora si può tirare pugni). **«I pugni dovrebbero danneggiare i veicoli»**: segno nel punto colpito, pannello che cede poco (mai fuoco), vetri e fari che si crepano e al terzo/secondo colpo si rompono, moto e bici a terra, allarme delle auto vuote, clacson e frenata del conducente che al quarto colpo scende.
+  Da provare a orecchio: i suoni non sono stati ascoltati.
+  File: `lib/punch-hit.js`, `lib/vehicle-punch.js` (nuovi), `lib/vehicle-damage.js`, `lib/vehicles.js`, `lib/openings.js`, `layers/controls.js`, `layers/audio.js`, `layers/traffic.js`, `sounds/`, `README.md`, `CREDITS.md`.
+
+### Radio del telefono (richiesta del 26/12)
+
+- [~] N e ruota delle radio (fatto, da provare): anche a piedi e sui mezzi aperti; niente barra in alto per la radio (resta per la musica); auricolari al personaggio anche con la radio.
+- [~] Titolo e artista in onda in basso a destra, per le radio che li pubblicano (Neu Radio, Città Fujiko; San Luchino non li lascia leggere al browser).
+
+### Radio: un solo riquadro (richiesta del 26/12)
+
+- [~] Titolo in onda e «N» in un riquadro solo, che in guida sta sopra velocità, barra dei danni e avvisi; notifiche e pulsanti touch salgono di conseguenza. File: `lib/{on-air,car-radio,notify,driving}.js`. Da provare su telefono.
+
+### Radio e musica
+
+- [x] **App Musica**: brani importati e conservati sul dispositivo, riproduzione casuale, banner e scorciatoie 1–5 e 0 per fermare e chiudere. Tolti i vecchi spostamenti con 1–4. Verificata in Chromium e confermata dall’utente in locale (`lib/phone-music.js`, `lib/phone-music-ui.js`, `layers/phone.js`, `layers/audio.js`).
+
+- [x] **Radio nei veicoli e app Radio** (`lib/car-radio.js`, `lib/radio-stations.js`; permessi: il proprietario ha deciso di non chiederli, 2026-12-25): stazioni web in auto e sul telefono, auto parcheggiate inizialmente spente e auto del traffico eventualmente accese, audio esterno ovattato con passabasso dinamico; da realizzare in seguito.
+
+- [~] **Tre radio in più** (richiesta 2026-12-26): Radio Onda Rossa (Roma), Radio Onda d’Urto (Brescia) e Radio Sherwood (Padova) nell’app Radio, in auto e nella ruota; licenze verificate dal proprietario. Il server di Onda Rossa non manda CORS: in auto non è ovattata, cambia solo il volume (`raw` in `lib/radio-stations.js`, `lib/car-radio.js`, `lib/phone-music.js`, `layers/audio.js`, `layers/controls.js`).
+
+### Audio / telefono
+
+- [x] **Danni da oggetti caduti sui veicoli**: deformazione localizzata di tetto e superfici superiori in proporzione all'urto, sui modelli dettagliati e semplificati; ammaccatura e accumulo attenuati dopo il riscontro dell’utente; riparazione verificata, da riprovare nel gioco. File: `lib/lying.js`, `lib/vehicle-damage.js`, `lib/roof-dent.js`, `lib/model-cars.js`, `lib/vehicles.js`.
+
+- [x] **Musica da cartella**: lettura ricorsiva dei file originali senza copiarli; nei browser compatibili si conserva il collegamento alla cartella, negli altri la scelta vale per la sessione. I vecchi brani importati restano disponibili. Da verificare nel gioco. File: `lib/phone-music.js`, `lib/phone-music-ui.js`.
+
+- [x] **Auricolari durante la musica**: auricolari con fili dalle orecchie alla tasca quando un brano è selezionato, anche in pausa; visibili anche al volante e sul conducente in visuale esterna, oltre che a piedi e in modalità foto. Verificata la comparsa in test isolato, da controllare visivamente nel gioco. File: `lib/earphones.js`, `layers/firstperson.js`, `lib/riders.js`.
+
+- [x] **Ritmi quotidiani della città**: traffico intenso 8–10 e 16–18, più furgoni al mattino, bambini e accompagnatori vicino alle scuole fra le 9 e le 14, giovani vicino ai locali di notte; luoghi OSM e categoria della mappa, senza coordinate fisse. Serrande generiche animate mattina/sera. Provato in Chromium; da provare nel gioco. Restano da realizzare vere consegne a piedi. File: `lib/daily-rhythm.js`, `lib/crowd-density.js`, `layers/people.js`, `lib/vehicles-ai.js`, `lib/facade.js`, `layers/sky.js`, `data/daily-places.json`, `tools/build-daily-places.mjs`.
+
+- [x] **Anteprima del link di produzione**: titolo Grand Theft Bolo, versione aggiornata a ogni release e screenshot della galleria per Telegram e altre app. File: `index.html`, `social-preview.jpg`, `tools/changelog.mjs`.
+
+- [x] **Campane delle chiese a ogni ora di gioco**: registrazioni reali CC0, udibili entro 300 metri dalle chiese con volume e direzione spaziali; da ascoltare e provare in locale. File: `layers/church-bells.js`, `main.js`, `sounds/church-bells-*.mp3`, crediti in `sounds/CREDITS.txt` e `CREDITS.md`.
+
+- [x] **Audio dei props quando cadono o si muovono (in stage, da testare)**: 48 suoni CC0 per legno/metallo/plastica/ceramica/cartone/pietra/gomma/tessuto (impatti, rimbalzi, rotolamento, scivolamento, rottura, detriti) + `lib/prop-audio.js` e agganci in fisica/indoor/carry/detriti; crediti in `sounds/CREDITS.txt`.: oggi c’è poco/nessun suono; aggiungere impatti, rimbalzi, rotolamento e scivolamento per props e arredi (legno, metallo, plastica, vetro, ceramica, ecc.) in base a materiale, velocità e massa, anche per detriti e oggetti spostati da auto/pedoni.
+
+- [x] **Suoni veri e vari per pugni, urla e urti**: registrazioni CC0 (freesound) per pugni, colpi sul corpo, urla di paura e di dolore (uomo/donna), urti (leggeri, medi, forti, pali, plastica, legno, vetro), scelte a caso senza ripetizioni. Da ascoltare e tarare. File: `layers/audio.js`, `layers/people.js` (solo eventi `fear`/`pedhit`), `sounds/`, `sounds/CREDITS.txt`.
+
+- [x] **Radio di Bologna**: app radio con solo radio bolognesi.
+
+## Grafica
+
+### Grafica generale
+
+- [ ] **Migliorare la grafica generale**: estetica dei palazzi (facciate, cornici, balconi, varietà, proporzioni) e **texture sopra / negozi** — i soliti negozi generici rompono facilmente l'immagine (ripetitivi, texture che stonano); curare vetrine, insegne, materiali, illuminazione e coerenza visiva complessiva.
+
+- [ ] **Migliorare la grafica e la pipeline di rendering (obiettivo qualità visiva GTA V 2013, compatibile con GitHub Pages)**. Procedere per blocchi misurabili, confrontando Piazza Maggiore e altre scene di giorno, notte e con pioggia.
+  - [ ] (26/12, notte) **Superfici fotografiche in «Elevata»** (`lib/surfaces.js`, `textures/pbr/`): muri, tetti, strade.
+  - [ ] (26/12) **Color grading «Bologna Cinematic»** (richiesta utente): ACES, preset giorno/tramonto/notte/nuvoloso/pioggia interpolati, interruttore, screenshot prima/dopo.
+  - Vincolo dell’utente (26/12): le zone restano realistiche e fedeli a com’è davvero la città; niente colori o dettagli inventati.
+  - [~] (26/12, blocco 2) **Resa di distruzione**: esplosioni (flash, onda, fumo a strati, scintille, detriti, annerimento), fuoco (fiamme, braci, fumo, luce, bruciature, fumo residuo), brecce con sezione di muratura e interno senza vuoti, macerie varie e appoggiate, interni (luce, angoli, materiali, niente infiltrazioni), danni su veicoli/persone/colonne/alberi. Prima/dopo, ms/fps. **Stato 26/12**: fatto, sul ramo `grafica-rendering` (PR #77); resto in `piani/grafica-notte.md`.
+  - [~] (26/12, blocco 3) **Vegetazione, acqua e liquidi**: alberi per specie con tronco, radici, corteccia, controluce e vento; erba 3D, siepi, cespugli, fiori, edera, vasi, foglie cadute; acqua di Nettuno, fontane e canali (riflessi, rifrazione, correnti, schiuma, caustiche, getti, spruzzi, sponde umide); pozzanghere; bevande, schizzi, sangue, superfici che asciugano. Alberi abbattibili e collisioni invariati. **Stato 26/12**: fatti erba 3D, alberi (radici, corteccia, controluce, foglie cadute), vasi/cespugli/siepi, Nettuno, canali e laghetti con pioggia. Mancano edera, rifrazione, spruzzi di oggetti che cadono in acqua. File: `layers/grass.js`, `layers/fountain.js`, `layers/trees.js`, `layers/streetlife.js`, `layers/streets.js`, `lib/props-geo.js`; resoconto in `piani/grafica-notte.md`.
+  1. **Materiali PBR**: passare gradualmente a `MeshStandardMaterial` per facciate, pietra, mattoni, pavimentazione e arredi; normal map, roughness map, parallax mapping limitato alle superfici vicine; colori e texture più naturali.
+  2. **Illuminazione indiretta**: HDRI locali coerenti con il cielo, PMREM, light probe e rimbalzi cromatici; valutare lightmap precalcolate in Blender per monumenti/luoghi statici e soluzioni procedurali per la città in streaming, preservando il ciclo giorno/notte, meteo e distruzione.
+  3. **Ombre e ambient occlusion**: ombre morbide, contact shadows per persone, veicoli, sedie, vasi e dettagli architettonici; GTAO/SSAO a risoluzione ridotta e qualità adattiva, senza ridisegnare tutte le ombre a ogni frame.
+  4. **Riflessi**: `MeshPhysicalMaterial` con clearcoat per carrozzerie, vetri credibili, environment map e reflection probe locali; valutare `CubeCamera` aggiornate solo quando necessario.
+  5. **Imperfezioni**: decals e shader procedurali per sporco, umidità, crepe, intonaco usurato, muschio, escrementi di piccioni e pavimentazione consumata; usare `DecalGeometry` dove conviene, rispettando edifici rompibili, fisica e terreno.
+  6. **Post-processing**: confrontare Neutral e ACES Filmic tone mapping, color grading, bloom moderato, SMAA o anti-aliasing temporale se sostenibile; motion blur opzionale e depth of field soprattutto in modalità foto.
+  7. **Densità e qualità geometrica**: migliorare NPC, vegetazione, tavolini, sedie, piante nei vasi, infissi e decorazioni; riusare i modelli, instancing e LOD esistenti, senza impoverire le scene vicine.
+  8. **Atmosfera**: perfezionare scattering, cielo, sole, foschia, nuvole e illuminazione atmosferica; valutare effetti volumetrici sui preset superiori.
+  **Prestazioni**: mantenere Three.js/WebGL, asset locali e hosting statico su GitHub Pages. Riutilizzare streaming dei tile, risoluzione dinamica, instancing, batching, LOD e Meshopt già presenti; valutare KTX2/Basis per texture e Draco solo dove conveniente. Preset Prestazioni/Alta/Ultra e fallback mobile; misurare FPS, tempi GPU, memoria, caricamento e draw call su ogni intervento, rispettando `CONTRACT.md`. Valutare WebGPU in un secondo momento. Priorità iniziale: materiali, illuminazione e ombre/AO. Verificare anche la compatibilità con shader del terreno, crateri, portici, interni, lampioni, meteo e modalità foto.
+
+  **Valutazione tecnica specifica del progetto (prima di implementare)**:
+  - GitHub Pages è adatto al rendering sulla GPU del giocatore; il limite dell'hosting statico riguarda soprattutto peso, trasferimento e caricamento degli asset. Nessun backend necessario.
+  - `MeshStandardMaterial`/`MeshPhysicalMaterial` non hanno costo automaticamente basso rispetto al Lambert attuale: `lib/facade.js`, `layers/streets.js`, `lib/model-cars.js` e `lib/people-shader.js` usano materiali Lambert con shader personalizzati, batching e/o instancing. Migrare per materiale e LOD, iniziando dalle superfici vicine e dalla carrozzeria; preservare gli hook di `lib/terrain.js`, `lib/lights.js`, `lib/weather-surface.js`, interni, crateri e distruzione. Testare la compilazione degli shader e il costo GPU prima di estendere la modifica a tutta la città.
+  - Le lightmap Blender per l'intera Bologna non sono una buona prima scelta: geometria OSM generata e assemblata in streaming, ciclo solare dinamico, edifici distruttibili e necessità di UV secondarie, baking e memoria. Preferire occlusione ambientale precalcolata per vertice/materiale o per i luoghi statici, illuminazione indiretta procedurale e probe; provare una lightmap locale su Piazza Maggiore o un interno, separando la componente ambientale da ombre solari e luci variabili.
+  - `layers/sky.js` contiene già cielo procedurale, sole, luna, nuvole, foschia, luci direzionale/emisferica e ombre PCF aggiornate a scatti. Regolare prima intensità, bilanciamento e contrasto; provare HDRI/PMREM dal cielo dinamico con aggiornamento limitato, evitando illuminazione doppia. La shadow map attuale segue il giocatore, è condivisa e non si aggiorna ogni frame: migliorare bias, risoluzione e copertura vicina o provare cascata locale mantenendo questo vincolo.
+  - GTAO/SSAO richiedono buffer di profondità e ricostruzione delle normali; provare half-resolution con filtro bilaterale e rispettare stencil di interni, trasparenze, terreno deformato dagli shader e camera in prima persona. Le ombre blob e le ombre proiettate dei passanti esistono già: migliorarle prima di sostituirle. `CubeCamera` richiede fino a sei rendering della scena per aggiornamento: usare probe condivise a bassa risoluzione, aggiornate a intervalli o statiche per area; evitare una cubemap per auto o ogni frame.
+  - Tone mapping Neutral, MSAA e risoluzione dinamica sono già in `main.js`; ACES è una scelta estetica da confrontare con colori e luminosità di giorno/notte. Integrare eventuale post-processing con `ctx.render`, gli effetti esistenti in `lib/high.js`, il ciclo `terrain.before/after` e stencil/depth; evitare catene di passaggi inutili e limitare motion blur e DOF ai casi in cui servono.
+  - La città ha già world streaming, LOD, `InstancedMesh`/batching e Meshopt. Estenderli ai nuovi asset; KTX2/Basis serve soprattutto a ridurre memoria GPU e trasferimento, richiede decoder/worker locali e fallback; Draco è opzionale se Meshopt basta. Le decals singole possono aumentare draw call e z-fighting: usare atlas, instancing, maschere procedurali nei materiali e pooling per quelle dinamiche.
+  - Obiettivo pratico: prima una scena campione con luce, facciate, pavimentazione, auto e arredi; confronto screenshot a parità di inquadratura/ora/meteo e benchmark della stessa scena prima/dopo. Solo dopo estendere a tutta la mappa. Il livello di GTA V è un riferimento estetico, non una promessa di equivalenza a parità di hardware. WebGPU resta un lavoro separato: gli shader personalizzati attuali e i loro hook richiederebbero adattamento; nessun beneficio grafico automatico.
+
+### Alberi e vento
+
+- [ ] **Vegetazione ed erba, miglioramenti grafici**: erba vera in prati, giardini e parchi (non una tinta piatta), cespugli, siepi, fiori, aiuole, rampicanti; texture del terreno, ombre e movimento col vento, con LOD per le prestazioni.
+
+- [ ] **Sistemare il render degli alberi e renderli più belli** (forme/chiome più naturali, varietà, materiali e texture, LOD, ombre).
+- [ ] **Vento** (da aggiungere in seguito): oscillazione di chiome, erba, oggetti leggeri, effetti atmosferici. In parte: le chiome oscillano secondo il meteo, pioggia e neve sono inclinate, c’è il suono del vento; restano erba e oggetti leggeri.
+
+## Luoghi ed edifici
+
+### Stazione Centrale rifatta (richiesta del 26/12, ramo stazione-centrale)
+
+Piano approvato in `piani/stazione-centrale.md`: blocchi pubblicabili, ognuno con PR verso `develop`.
+
+- [~] 0. Rilievo (gioco e OpenStreetMap fatti; foto e Street View blocco per blocco).
+- [~] 1. Kiss&Ride: uscita delle auto su via Serlio, rami dall'asse Nord-Sud, rampa di via de' Carracci solo per taxi (`lib/binari-{plan,drive,under}.js`, `layers/binari.js`, `lib/roadgraph.js`). Guidato in Chrome headless da via Svampa e dall'asse Nord-Sud fino a via Serlio.
+- [~] 2. Taxi vivi in fila, sotto e nel piazzale (`lib/taxi-rank.js`, `lib/station-crowd.js`): tassista a bordo, il primo carica un passante e parte, gli altri avanzano; taxi ridipinti di bianco.
+- [~] 3. Tutti i binari sul tracciato vero, con scambi, pali e filo (`tools/build-rail.mjs`, `data/rail.json`, `lib/rail-net.js`).
+- [~] 4. Treni: modelli scaricati dove ci sono (Vinish.Dev CC BY, ALn 663 di pasticcia), preferiti ai modelli fatti in casa (richiesta del 26/12); Rokk e Vivalta a due piani in Blender (`lib/train-models.js`, `models/trains/`).
+- [~] 5. Treni rifatti, partono e arrivano, si viaggia a bordo. Fatto nel branch `stazione-treni` (da pubblicare): carrozze collegate e tutte aperte, porte che scorrono, gente che sale e scende, tabelloni e annunci sugli orari veri, meno treni di notte, AV in movimento, interno dei due piani allineato (`layers/treni.js`, `lib/train-{run,deck,people,board,models}.js`, `lib/trains.js`). Vagone sospeso al binario 3: non riprodotto (carrelli più pieni da lontano). Poi: treni guidabili (`ctx.trains.run.take(i)`: mancano muri che seguono il treno fuori dal posto e la scelta dello scambio).
+- [~] Prova del 26/12: banchine rialzate (`lib/binari-surface.js`), ruote del Rokk/Vivalta (`tools/blender/train-rock.py`), tetto, passeggeri sui sedili veri (`lib/train-models.js`, `lib/binari-people.js`), manifesti e foglio dei cartelli pieno (`lib/binari-kit.js`), città visibile sulle rampe aperte (`layers/binari.js`), sgommate e pezzi alla quota della rampa (`lib/vehicle-fx.js`).
+- [ ] Kiss&Ride: altri piani invisibili o quote sbagliate da localizzare con l'utente; (binari visti dal piano di sopra del Rokk: finestrini alzati nel branch `stazione-treni`).
+- [ ] 6. Piazza delle Medaglie d'Oro e facciata.
+- [ ] 7. Piani interni.
+- [~] 8. Passata finale (percorsi, crediti, mappa fatti; prestazioni non misurate). Il fast food si chiama «Burger Kong» ovunque nel gioco.
+
+### Stazione, blocco 7: interni e tutti gli edifici (richiesta del 26/12: «tutti gli interni fatti bene e tutti i plessi sensati come nella realtà»)
+- [~] 7a binario 1 e atrio (26/12): tettoia a capriate, vetrine, lampioni, marmo, biglietterie, chioschi, tabacchi, tattile. Da fare: 7b scale mobili e ascensori, 7c Carracci, 7d sala AV, 7e sottopassaggi e Kiss&Ride, 7f edifici fuori, 7g passaggio XX Settembre.
+- [~] 7b scale mobili e ascensori usabili (26/12, ramo `stazione-scale`), posizioni da OpenStreetMap: rampe di Kiss&Ride, sala AV, binari AV, via de' Carracci, sottopassaggio centrale–banchine, sottopassaggi–Kiss&Ride; ascensori atrio–sottopassaggio, 4 banchine, Carracci (3 piani), 2 sala–binari AV. Non fatti (in OSM ma dove il gioco non ha quel piano): scale mobili AV a u -147…-262, ascensori a u -203 e u 174. File: `lib/station-lifts.js`, `lib/station-escalators.js` (nuovi), `lib/binari-plan.js`, `lib/binari-under.js`, `layers/binari.js`, `lib/station-crowd.js`, `lib/station-inside.js`, `layers/stazione.js`, `lib/binari-surface.js`. `tools/vivo.mjs` ora porta la scheda in primo piano (senza, i fotogrammi non giravano).
+- [~] 7d e 7e (ramo `stazione-av`): sala AV, banchine AV, sottopassaggi e Kiss&Ride arredati (macchinette, negozi, banchi, cartelli gialli e blu, tabelloni con orologio, granito, scala dell’atrio in marmo). File: `lib/station-av-fit.js` (nuovo), `lib/binari-under.js`, `lib/binari-kit.js`, `lib/binari-plan.js`, `layers/binari.js`. Da fare: fps, servizi, vani vetrati alti.
+- [~] 7c ingresso di via de' Carracci (26/12, ramo `stazione-carracci`): atrio sull'impronta OSM (way 447910981), porte a u -70/-45/-14, scorrevoli, pensilina curva scura, marciapiede con paletti e percorso tattile, rete traforata a ovest, atrio con colonne, biglietterie, distributori, tabellone, panche, gente; vetri, paletti, rete e arredi si rompono. Non fatti: seconde scale mobili a u -92…-74 e -4…15, scale esterne a u -9…18, stazione sopraelevata del Marconi Express, tornelli. File: `lib/station-carracci.js` (nuovo), `lib/binari-plan.js`, `lib/binari-surface.js`, `layers/binari.js`, `lib/station-crowd.js`, `lib/canopy-break.js`, `lib/visitabili.js`.
+- [ ] Rilievo piano per piano ed edificio per edificio (`piani/stazione-interni.md`), poi atrio e ali, sottopassaggi, Kiss&Ride, sala AV e banchine AV, ingresso Carracci, piazzali Ovest ed Est, anche da fuori.
+
+- [ ] Galleria che collega piazza XX Settembre a viale Pietramellara (richiesta del 26/12, in questo lavoro): rilievo, poi percorribile, fedele e rompibile.
+
+### Piazza delle Medaglie d'Oro (blocco 6)
+- [~] **Prove più veloci** (richiesta 26/12): `?zona=stazione` (`main.js`, `layers/stream.js`), browser sempre aperto (`tools/vivo.mjs`, `test/chrome.mjs`), controllo dei piani senza browser (`test/piani.mjs`).
+- [~] **Stazione Centrale · treni guidabili** (richiesta 26/12, blocco 11 di `piani/stazione-centrale.md`; branch `stazione-guida`, da pubblicare): E alla testa o in coda di ogni treno (dal marciapiede o da dentro), cabina e vista esterna, binari veri con scambi (A/D), fine binario e urti che fermano, porte, fari, fischio, AV sotto terra (poche decine di metri: finiscono i binari), i muri seguono il treno, lasciato lontano torna all'orario. File: `lib/train-{drive,cab,sound,run,deck}.js`, `lib/rail-graph.js`, `lib/rail-net.js`, `lib/geo.js` (`moveWall`), `layers/treni.js`, `layers/controls.js`, `test/run.mjs`. Restano: sentire i suoni con le orecchie, fps sul Mac durante la guida, chi sale o scende alle fermate di un treno guidato, tasti su telefono.
+- [ ] **Piani veri nel motore** (fix definitivo di pavimenti invisibili, razzi e scoppi sotto terra; richiesta 26/12): (1) una sola funzione per i pavimenti che tiene conto dell'altezza e delle aperture (`geo.floor(x, z, y)`), ogni sotterraneo dichiara piani e buchi; (2) muri e soffitti con un'altezza; (3) camminata, salti, persone, veicoli, razzi, esplosioni e oggetti usano quella, e spariscono i casi speciali (`ctx.underground`, `deep`, `geo.openings`, il driver a parte di `layers/binari.js`). Ramo a sé, un sistema alla volta, test prima. Ore di lavoro.
+- [~] **Rampa di via Serlio** (26/12): la faccia sopra l’imbocco lontano della galleria ora arriva al terreno, niente più striscia di cielo (`lib/binari-drive.js`). Da guardare guidando.
+- [~] Selciato, aiuola con il memoriale della ruota, pennoni, pensiline, paletti, taxi, facciata (`layers/piazzale.js`, `lib/piazzale-plan.js`, `layers/stazione.js`). Aggiunti (ramo `stazione-piazzale`): 4 lampioni alti a disco, cartelli, biglietterie automatiche, defibrillatore, idrante, pali con telecamere, paletti e bici sul cordolo dell’isola (`lib/piazzale-things.js`, `lib/piazzale-plan.js`). Rastrelliere non messe (nessuna in OSM né nelle foto).
+- [~] Passaggio pedonale fra piazza XX Settembre e viale Pietramellara (senza nome, scelta del proprietario): pavimento a onde, ballatoi d’acciaio con scale, tende, mattoni (`layers/stazione-passaggio.js`). Il ballatoio dei residenti è chiuso da un cancello in cima alle scale.
+
+### Stazione: passata finale (26/12 notte, ramo `stazione-finale`)
+- [~] Rimasti dei blocchi: pugni e calci sulla struttura e sui parapetti, auto che esplodono sotto terra, anima delle colonne spezzate, pali sovrapposti nell’atrio, tabelloni PARTENZE/ARRIVI dai treni veri, notifiche sopra la barra del treno, scale di Carracci e interne che mostrano la sala vera, cielo nelle trincee, pedoni sopra le scale aperte, numeri dei binari AV in mezzo alle scale. File: `lib/{binari-damage,binari-drive,binari-under,notify,pits,station-est,station-furnish,train-drive}.js`, `layers/{binari,controls,fire,people}.js`.
+- [ ] Restano: fps sul Mac (`tools/perf.mjs`); suoni da ascoltare; percorsi a piedi e in auto da fare a mano; vetrine sotto la pensilina ovest non entrabili; lapidi della facciata da confrontare con foto; scale mobili AV a u -147…-262 e seconde di Carracci non fatte.
+
+### Stazione, secondo giro (clone r2-stazione, da testare)
+
+- [~] **Kiss&Ride: uscita sbagliata**: l’uscita non esce affatto in via de’ Carracci ma in via Serlio (dove c’è già una strada); verificare online/com’è nella realtà e correggere l’uscita del Kiss&Ride.
+
+- [x] **Sottopassaggio**: chi entrava dal fianco di una scala restava bloccato. Sistemato.
+- [x] **Kiss&Ride e taxi**: corsia a senso unico con rampe da e per via de’ Carracci (pianta da OpenStreetMap), guidabile; 22 taxi e 5 auto sono veicoli veri. Sotto il piano stradale i veicoli hanno griglie di collisione proprie (`v.deep`, `geo.under`, `geo.vfloor`). Il traffico automatico non ci passa.
+- [x] **Via Matteotti**: sul ponte i veicoli erano nascosti e senza collisioni (bandiera HIDDEN data ai ponti di OSM); tolti anche i pali invisibili dei piloni sotto l’impalcato.
+- [x] **Memoriale della Shoah**: piazza ristretta, fuori da carreggiate e marciapiede di via de’ Carracci.
+- [x] **Ingresso di via de’ Carracci** arretrato dalla strada.
+- [x] **Palazzo ovest e padiglioni sul piazzale** (Caffè del Piazzale, Burger Kong, atrio, sala d’attesa, Polfer, bagni e bagagli): interni percorribili; si ordina al banco dei caffè e del Burger Kong; arredi registrati con `registerProp` (qui `lib/indoor.js` è uno stub).
+  File: `lib/binari-drive.js`, `lib/binari-plan.js`, `lib/binari-under.js`, `layers/binari.js`, `lib/station-furnish.js`, `lib/station-plan.js`, `lib/station-model.js`, `lib/station-inside.js`, `layers/stazione.js`, `lib/driving.js`, `lib/vehicle-hit.js`, `lib/vehicles-ai.js`, `lib/unstick.js`, `lib/riders.js`, `lib/geo.js`, `lib/roadgraph.js`, `layers/traffic.js`, `layers/bridge.js`, `lib/shoah-plan.js`, `layers/food.js`, `lib/food-view.js`, `layers/poimenu.js`, `lib/visitabili.js` (copia da stage-physics), `lib/indoor.js` (stub).
+
+### Treni fermi ai binari
+
+- [x] 11 treni di superficie e 2 Frecciarosa all'Alta Velocità, lunghezze reali: Intercittà (E.464), Frecciarosa 1000 e 500, Frecciabanca, Rokk, Popp, Vivalta, OBBB Reiljet e nightget. Marchi storpiati.
+- [x] Una carrozza per treno a porte aperte: si sale, si cammina, si siede (E); qualche passeggero; segnati in mappa.
+- [ ] Salita al piano superiore di Rokk e Vivalta (si percorre solo il piano basso).
+- [ ] Verificare su telefono, Firefox e livelli di densità bassi. Frecciabanca: non confermato che nel 2026 fermi ancora a Bologna.
+- File: lib/trains.js, layers/treni.js (nuovi); main.js (layer "treni"), lib/binari-plan.js (floorArea, binari AV), lib/binari-under.js (tolto il vecchio treno finto), layers/binari.js (seduti sottoterra), layers/traffic.js (niente prompt taxi dal piano AV).
+
+### Stazione: Kiss&Ride e Alta Velocità
+
+- [x] Kiss&Ride: ingresso da via Domenico Svampa come su OpenStreetMap (rampa curva, galleria sotto via de' Carracci), uscita su via de' Carracci a est; rampe percorse in auto nei due sensi e a piedi (`lib/binari-plan.js`, `lib/binari-drive.js`, `layers/binari.js`).
+- [~] Kiss&Ride: ingresso nord e sud dall’asse Nord-Sud e prosecuzione a est (OSM): disegnati (ramo stazione-centrale).
+- [x] Alta Velocità: tolte le barriere invisibili ai bordi delle banchine (si scende sui binari e si risale) e oltre le testate (`lib/binari-plan.js`, `lib/binari-under.js`, `layers/treni.js`, `layers/binari.js`).
+
+### Via Pescherie Vecchie e il Quadrilatero (richiesta del 26/12, ramo via-pescherie-vecchie)
+
+- [x] **Piano** in `piani/via-pescherie-vecchie.md` (skill `decora-via`): approvato dall'utente il 26/12/2026. Mercato di Mezzo solo piano terra.
+- [~] **Blocchi 1-4 fatti, da provare tutti insieme** (ramo `via-pescherie-vecchie`, commit locali, non pubblicato): facciate, insegne, serrande con graffiti, banchi, tavoli/sgabelli/sedie separati e fisici, pavimenti per via, lanterne, stelle del jazz (`layers/quadrilatero.js`); 12 locali dove entrare (`layers/quadrilatero-locali{,2,3}.js`); gente e ritmi (`layers/quadrilatero-vita.js`); dati e strumenti (`lib/quadrilatero-{plan,faces,palette,styles}.js`, `tools/{build,patch}-quadrilatero.mjs`); prova senza gioco `node tools/smoke-quadrilatero.mjs`.
+  Palazzo dei Banchi: soffitto sotto il tetto (il cielo si vedeva dai passaggi). File: `lib/places-maggiore.js`.
+  Non verificato: tutto a vista nel gioco vero. Insegne: circa 15 viste su Street View, le altre supposte (elenco in `piani/via-pescherie-vecchie.md` 2f-2g).
+  Da fare: banchi che spariscono o si coprono di notte; più insegne viste da vicino; Cibo Veloce (Caprarie) e Caffè Masino (fuori dalle vie del piano); scatto di 0,37 s alla prima costruzione di `quadrilatero.js` (da spezzare); 88 disegni nel layer delle facciate (budget 60).
+
+### Làbas, vicolo Bolognetti 2 (clone r2-labas, da testare)
+
+- [x] **«Fare il Làbas»**: lo spazio sociale nell’ex convento dei Santi Leonardo e Orsola. Cortile con archi su colonne sui quattro lati, finestre con tende rosse, striscione, bandierine, tavoli da birreria, tavolini pieghevoli, banchi del mercato contadino con gazebo, gallerie voltate, ciclofficina Labike, ingresso dal vicolo con scritta a spruzzo, bar. Si siede, si ordina al banco, al mercato o dal posto, si consuma; arredi, casse e gazebo spostabili; persone secondo l’ora; luce, pioggia fuori dai portici, edificio evidenziato in mappa.
+  Verificato da foto: cortile e portici, striscione, arredi, gazebo, muro dipinto sul vicolo. **Senza foto:** interno del bar (inventato), posizione di ingresso/bar/ciclofficina, orientamento delle facce del cortile. Murales e grafica originali; prezzi inventati. Mercato sempre montato (nella realtà è un giorno a settimana). Il cancello sul retro visto in una foto non è modellato.
+  File: `layers/labas.js`, `lib/labas-{plan,arch,things,art}.js`, `main.js`.
+
+### Porta Europa, l’edificio-ponte su via Stalingrado (clone r2-portaeuropa, da testare)
+
+- [x] **«In via Stalingrado c’è un ponte di Bologna Fiere, o di CUBO… fallo uguale»**: era Porta Europa (piazza Sergio Vieira de Mello). Via Stalingrado ora passa sotto a livello strada (auto nei due sensi, traffico, pedoni); sopra, la piazza rialzata con i giardini e quattro scale, il portale con ponte degli uffici e passerella vetrata, il padiglione curvo a sud, le ali con la griglia rossa, le torri in pietra, l’insegna storpiata «Unibol GRUBBO» e due sale «CUBBO» visitabili (reception, opere, mediateca con posti a sedere). Sulla mappa è evidenziato.
+  Da controllare a mano: quote e proporzioni (stimate da foto), fps sul posto, passaggio dei bus di linea sotto la piazza.
+  Dopo una ricostruzione dei dati: `node tools/patch-portaeuropa.mjs data`.
+  File: `layers/portaeuropa.js`, `lib/portaeuropa-plan.js`, `lib/portaeuropa-kit.js`, `tools/patch-portaeuropa.mjs`, `lib/roadgraph.js`, `layers/people.js`, `main.js`, `data/t/1_-2.json`, `data/t/1_-3.json`, `data/props/1_-2.json`, `data/props/1_-3.json`, `data/far.json`, `data/lamps.json`, `lib/weather-surface.js` (coperture non-edificio: `ctx.roofs`), `README.md`.
+
+### Galleria Accursio (clone r2-accursio, da testare)
+
+- [x] **«Fai anche realistici gli interni di Galleria Accursio»**: rifatti i passaggi di Palazzo d’Accursio chiamati così da OpenStreetMap: Cortile d’Onore con portici su tre lati, fronte rinascimentale con orologio, ingressi da Piazza Maggiore (portale e porta nord), dal portico della Farmacia Comunale, da ovest; Farmacia Comunale e URP entrabili; arredi mobili, persone, luci, edificio evidenziato in mappa. Misure stimate. Il sottopassaggio di via Rizzoli (l’odonimo ufficiale «Galleria Accursio») NON è stato toccato.
+  File: `layers/galleria.js`, `lib/galleria-plan.js`, `lib/galleria-arch.js`, `lib/galleria-shops.js`, `lib/places-maggiore.js`, `layers/buildings.js`, `lib/portico-trim.js`, `main.js`, `.claude/skills/ricreare-interni/SKILL.md`.
+
+### Gelateria Giannino, Due Torri (clone r2-giannino, da testare)
+- [x] Gelateria entrabile in via San Vitale 2/a, angolo via Zamboni (parodia della Gelateria Gianni): facciata verso le torri e porta dal portico, banco con 24 gusti dai cartellini veri, cono o coppetta a scelta preparati dal gelataio, da mangiare camminando o seduti, arredi fisici, sulla mappa tra i posti visitabili. File: `layers/giannino.js`, `lib/gelato.js`, `lib/food-view.js`, `layers/food.js`, `layers/vie.js`, `main.js`.
+- [ ] Nessuna foto pubblicata di interno e facciata di questa sede: la sala riprende quella di via Montegrappa (unica foto ufficiale), banco, facciata, disposizione e prezzi sono supposti. Da rifinire se l’utente manda foto.
+
+### Piazza Maggiore viva: quattro bar e musicisti di strada (clone r2-piazza, da testare)
+
+- [x] **Bar veri, con sala percorribile, banco, barista, clienti e dehors** (si ordina al banco o al tavolo, B per consumare): Caffè Vittorio Emanuele (Piazza Maggiore 1), La Torinese (Piazza Re Enzo 1/c), Bidibo (Piazza Maggiore 2/d), Bar Romano (Via de’ Pignattari 1). 56 tavolini, tutto mobile; chi è seduto su una sedia urtata si alza. Nomi e posizioni da OpenStreetMap e siti di recensioni (fonti nel README), **non** da Google Maps; interni, colori, listini e insegne sono inventati. Da confermare che siano aperti e come sono dal vivo.
+- [x] **Musicisti di strada**: fisarmonica (davanti ai Banchi), violino (Nettuno), chitarra e cajón (lato Palazzo Comunale), con pubblico, custodia per le monete (E) e musica registrata (più brani per strumento, a caso); si sente solo il più vicino. **Da ascoltare a orecchio.**
+  Tolti i tre caffè anonimi che `layers/centro.js` metteva in piazza.
+  File: `layers/caffe.js`, `lib/caffe-data.js`, `layers/buskers.js`, `lib/busker-music.js`, `lib/busker-spots.js`, `main.js`, `layers/centro.js`, `layers/poimenu.js`, `layers/controls.js`, `layers/food.js`, `lib/food-view.js`, `lib/crowd-nav.js`, `lib/openings.js` (8→16 aperture, come r2-freud), `README.md`, `sounds/CREDITS.txt`.
+
+### Piazza Verdi: Bar Freud e UniBo Store (clone r2-freud, da testare)
+
+- [x] **Bar Freud**: portico delle Scuderie aperto davanti al bar (nei dati mancava), due porte, sala percorribile con banco (E per ordinare), barista, clienti, dehors con sedie nere, arredi mobili. Insegne «Bar Freud» e «Bar Freud & Cantoncino»: nelle foto trovate l’insegna è ancora «Bar Piccolo&Sublime», da confermare sul posto.
+- [x] **UniBo Store**: dietro la serranda dipinta «Cooperativa Libraria» nel murale (si apre 10–19, chiusa il murale è identico a prima), commesso, clienti, si compra al banco e il capo finisce nello zaino.
+  I graffiti del muro d’angolo sono arretrati di 3,2 m sul nuovo fondo del portico; tolti i tre dove ora ci sono le porte del bar.
+  Dopo una ricostruzione dei dati: `node tools/patch-freud.mjs` (dopo `patch-scuderia` e `build-props`).
+  File: `layers/freud.js`, `layers/unibostore.js`, `lib/verdi-kit.js`, `tools/patch-freud.mjs`, `data/t/0_-1.json`, `data/props/0_-1.json`, `layers/graffiti.js`, `layers/streetlife.js`, `layers/tobacco.js`, `layers/poimenu.js`, `layers/controls.js`, `lib/openings.js` (8→16 aperture), `main.js`.
+
+### Benzinai e carburante
+
+- [ ] **Benzinai fedeli agli originali, senza marchi**: ricostruire distributori realmente presenti a Bologna, rispettando posizione, struttura, accessi e disposizione delle pompe, ma senza loghi né marchi; usare arredi fisici e mantenere percorribili le aree di servizio.
+- [ ] **Carburante**: aggiungere serbatoio, indicatore e consumo ai veicoli, con comportamento chiaro quando il carburante finisce; permettere il rifornimento alle pompe.
+- [ ] **Servizi a pagamento**: pagare il carburante e riparare a pagamento i veicoli danneggiati presso i benzinai, integrando saldo, costo e ripristino con i sistemi esistenti. Definire prezzi e interazione prima dell'implementazione.
+
+### Luoghi, edifici e ambiente
+
+- [x] **Spawn point**: all’avvio (senza salvataggio) il giocatore deve partire nell’incrocio fra Via Indipendenza, Via Ugo Bassi e Via Rizzoli, cioè nella piazza davanti a Sala Borsa (lato Piazza Nettuno / via Ugo Bassi–Rizzoli), con visuale sensata verso il centro. **Già fatto** (commit `6ee9c87`, poi `0aee705`; `layers/controls.js`: default `{ x: -37, z: -94, yaw: Math.atan2(-10, -74) }`): verificato su :8160 con stato pulito, parte a (-37, -94) davanti a Sala Borsa con HUD “Via Francesco Rizzoli” e vista su Piazza Maggiore; da pubblicare in main.
+
+- [x] **Bar Maurizio** (rifatto da foto in via Guerrazzi 22, sotto il portico: insegne al neon, saletta con bancone, bottiglie, tavoli, dehors, si ordina; `layers/maurizio.js`, `lib/luoghi-kit.js`, `layers/food.js`, `lib/food-view.js`; l’utente lo chiama “Bar Mauro”; il vero è Bar Maurizio): locale reale da ricreare fedelmente, visitabile e usabile.
+- [ ] **Osteria delle Donzelle** (l’utente la chiama “Osteria Belle Donnine”; la vera è Osteria delle Donzelle): ricreare il locale reale, visitabile, con tavoli/cucina/ordini.
+- [x] **Via delle Moline fatta bene**: sistemare bene la via (edifici, negozi, arredo urbano, atmosfera) come nella realtà. Fatta il 25/12, pubblicata nella 0.2.0: stato e cose mancanti in fondo a `piani/via-delle-moline.md`. File: `layers/moline.js`, `layers/moline-locali.js`, `lib/moline-plan.js`, `tools/patch-moline.mjs`, `layers/streets.js`, `layers/buildings.js`, `lib/portico.js`, `lib/luoghi-fronts.js`, `main.js`, `data/t/0_-1.json`, `data/props/0_-1.json`, `tools/queries/portici-comune.json`.
+- [x] **Via delle Moline: graffiti veri e nomi storpiati** (25/12): nomi storpiati ovunque; graffiti disegnati in stile writer (`lib/graffiti-styles.js`). Poi ritagli da foto libere di Wikimedia Commons in `textures/graffiti.webp` (crediti in `CREDITS.md` e nel menu); skill `graffiti`.
+- [x] **Via delle Moline: seconda tornata** (25/12): teatro vuoto e senza notifiche; più props e tavolini fuori; più gente la sera; crêperie («Bomboclat») e libanese («Lebanon Snack») visitabili.
+- [ ] **Pizzeria Sorbillo** (l’utente la chiama “Pizzeria Sorbitto”; la vera è Sorbillo): ricreare la pizzeria reale, visitabile e con ordini/pizze.
+- [ ] **Bar all’incrocio fra Via Francesco Acri e Via dei Bibiena**: ricreare il bar reale all’angolo tra via Francesco Acri e via dei Bibiena (zona Aldrovandi / Santo Stefano; verificare nome e indirizzo attuali, probabilmente Kaffeina Kaffè in via dei Bibiena 3a): locale visitabile e usabile, con banco, ordini, dehors, insegna, arredi, barista e clienti.
+- [ ] **Bar di Via Petroni**: ricreare i bar reali della via della zona universitaria (oltre al già fatto Bar Freud in via Petroni 4/a / Piazza Verdi) — es. Caffè Petroni (via Petroni 27), Jimmy Cocktail Lab & Food (via Petroni 32/c), Birroteca Lupulus, La Cambusa e gli altri locali della via — verificare nomi/indirizzi attuali; ciascuno visitabile con interno, banco/ordini, dehors, insegna e clienti.
+- [ ] **Navigli di Bologna fatti bene**: ricostruire fedelmente il sistema dei canali e dei “navigli” di Bologna (Canale di Reno, Canale delle Moline, Canale Navile, Porto, Sostegno della Bova, ponti, chiuse, mulini, lavatoi e tratti a cielo aperto o tombati, es. via delle Moline / via Capo di Lucca), con acqua credibile (corrente, riflessi, sponde, scalinate), percorsi pedonali e barche/navigazione dove storicamente possibile; verificare tracciati e stato attuale su OpenStreetMap e foto storiche, integrare con Via delle Moline e il resto della mappa senza rompere edifici e dati esistenti.
+
+- [x] **Stazione Ovest** (piazzale ovest): rifatti da foto il corpo basso con le cinque porte, l’atrio (soffitto a cassettoni, tabelloni, lanterne, negozi) e il piazzale coperto con lucernario (`lib/station-ovest.js`, `lib/station-plan.js`, `layers/stazione.js`, `lib/station-furnish.js`). La scala dall’atrio scende al sottopassaggio Ovest; le cinque porte si attraversano (`lib/binari-plan.js`, `lib/binari-under.js`). Resta: il passaggio a nord fra padiglione e palazzo (nella realtà è costruito).
+- [x] **Stazione Piazzale Est**: ingresso in mattoni di via Iacopo Barozzi con biglietteria, panche, scalinata ai binari Est, torre dell’acqua (`lib/station-est.js`, `lib/station-plan.js`, `layers/stazione.js`, `lib/station-furnish.js`, `lib/station-crowd.js`, `lib/binari-surface.js`).
+- [x] **Treni come veicoli** (massa per carrozza, sagoma solida coi musi, ammaccature e vetri rotti agli urti, dondolio; non guidabili: `lib/train-body.js`, `ctx.trains.vehicles`) e **piano superiore** dei treni a due piani, nella carrozza aperta, con scale e posti a sedere (`lib/trains.js`, `lib/train-deck.js`, `layers/treni.js`). Manca il movimento sui binari (collisioni da spostare insieme al treno).
+- [x] **Folla in stazione** nei sottopassaggi, banchine e atrii (`lib/station-crowd.js`, `layers/binari.js`); muri invisibili AV e muri attraversabili del Kiss&Ride (`layers/treni.js`, `lib/binari-plan.js`, `lib/binari-under.js`); chiome lontane col tronco (`layers/trees.js`).
+- [x] **Approvati dall'utente il 24/12** (non ancora pubblicati): Re Enzo (scala e loggia), sedersi e consumare, luci degli interni (per ora), Galleria Accursio, auto danneggiate, Bar Freud, Kiss&Ride (salvo muri trapassabili), brecce (per ora, da migliorare). Aperti: Porta Galliera (pavimento), ponte di Stalingrado (auto che si inclina su un lato), muri invisibili in stazione AV.
+- [x] **Approvati dall'utente il 24/12 sera** (non pubblicati): prendere e lanciare (salvo la presa delle persone), alberi e colonne, esplosioni, incendi (per ora).
+- [x] **Sangue, vita e uccisioni** (richiesta utente): gli NPC hanno punti vita; picchiati (o investiti, colpiti) abbastanza muoiono e restano a terra, con sangue. **Prese in mano**: ciò che si solleva, persone comprese, deve poggiare sopra le braccia, non fluttuare davanti. *In stage (da provare): vita degli NPC, danni da pugni/veicoli/oggetti/esplosioni/fuoco, morti che restano a terra e si possono prendere, sangue (schizzi, pozze, scie; niente sui memoriali), passanti in fuga; si colpisce anche chi è a terra o si sta rialzando, con pugno dall’alto; i bambini non si feriscono; chi lavora in un posto torna solo quando ci si è allontanati. Prese in mano: avambracci sotto ciò che si porta. File: `layers/people.js`, `lib/people-health.js`, `lib/blood.js`, `layers/carry.js`, `lib/hold-shape.js`, `lib/fp-kit.js`, `lib/ragdoll.js`, `lib/physics.js`, `layers/controls.js`, `layers/fire.js`, `CONTRACT.md`.*
+- [x] **Animazione e posa col cellulare** (richiesta utente): telefono in mano in prima persona (schermo acceso, pollice che tocca e scorre, sguardo che si abbassa; mano sinistra se la destra ha cibo o sigaretta, il braccio corrispondente lascia volante, manubrio o tavolo) a piedi, in auto, due ruote, bus/tram (alla guida, in piedi, seduto) e seduto al bar; nella visuale esterna il personaggio porta il telefono davanti al petto e china la testa. In stage (clone r2-persona), da guardare dall'utente. File: `lib/fp-kit.js`, `layers/firstperson.js`, `lib/riders.js`, `layers/sit.js`, `lib/sit-body.js`, `layers/transit.js`.
+- [x] **Via Zamboni percorribile in auto** e **le vie Pratello, San Vitale, Petroni, Zamboni** (pubblicato). Controllate su OpenStreetMap: Zamboni pedonale senza motori dalle Due Torri a Piazza Rossini e da Piazza Verdi a Largo Trombetti (il giocatore ci passa, il traffico no), ZTL con permesso fino a Piazza Rossini (nel gioco senza traffico: nessun accesso carrabile nel grafo), senso unico verso Piazza Verdi poi; San Vitale senso unico verso il centro; Petroni senso unico verso San Vitale; Pratello riservato ai permessi. Fatto: traffico in Petroni, sotto il Torresotto e sul Pratello (senso dei tratti del grafo), tolti 15 vasi e 17 veicoli parcheggiati in carreggiata, palo del semaforo fuori dall’imbocco di Petroni, batterista di Piazza Verdi spostato fuori dalla traiettoria di Zamboni, acciottolato del Pratello con le due guide di granito, porfido di Petroni, 54 insegne con nomi storpiati, coronamento del Torresotto di San Vitale. File: `tools/patch-vie.mjs`, `data/graph/{-2_-1,-1_-1,0_-1}.json`, `data/props/*`, `layers/{streets,vie,landmarks,studentlife}.js`, `lib/{vie-data,places-vie,portico-trim,signals}.js`, `main.js`, `README.md`, `AGENTS.md`. Non fatti: facciate disegnate una per una (San Giacomo c’era, palazzi generici), dissuasori di Petroni, dissuasore mobile di Piazza Rossini.
+  - [x] **Via San Vitale** (dopo la prova dell’utente): portici veri su entrambi i lati dalla mappa del Comune (anche dove mancavano in Zamboni, Petroni, Pratello), **POTATATO** (80/a) e **PIZZA MAFIA** (45/a) con banco, coda, tavolini, si ordina e si mangia, in mappa sotto “Bar e locali”. File: `tools/patch-portici.mjs`, `tools/queries/portici-comune.json`, `data/t/*`, `layers/{sanvitale,food,poimenu}.js`, `lib/{sanvitale-data,vie-data,food-view}.js`, `main.js`, `CREDITS.md`. Da provare.
+  - [x] **POTATATO rifatto** (80/a): locale entrabile ricostruito dalle foto del vero (fronte rosso con insegna luminosa, finestra di vendita, banco, friggitrici, dispenser delle salse, frigoriferi, lavagne, coni, mensola con sgabelli, fila e sedie fuori), si ordina da dentro e dalla finestra. File: `layers/potatato.js`, `layers/sanvitale.js`, `lib/{sanvitale-data,luoghi-fronts}.js`, `main.js`.
+  - [x] **PIZZA MAFIA rifatta** (45/a): pizzeria entrabile dalle foto del vero (intonaco ruggine, insegna bianca, porta a vetri e cancello, bacheca del menu, pareti verde menta, banco, forno a legna, tavoli tondi e sgabelli rossi, panca, tavolini fuori). File: `layers/pizzamafia.js`, `lib/{sanvitale-data,luoghi-fronts}.js`, `layers/poimenu.js`, `main.js`; tolto `layers/sanvitale.js`.
+- [x] **Sistemare la prima persona** (richiesta utente): corpo visibile guardando in basso (a piedi, interni, bus/tram); in auto, furgone, camion e pullman abitacolo con volante che gira, cruscotto con strumenti funzionanti, portiere, montanti, specchietti, mani e gambe; manubri con freni, strumenti, mani sulle manopole e gambe che pedalano; bus e tram dal posto di guida (prima la camera stava davanti al muso); punti di vista rivisti. In stage (clone r2-persona), da guardare dall'utente. File: `lib/fp-kit.js`, `lib/fp-cockpit.js`, `layers/firstperson.js`, `lib/vehicles.js` (`t.view`, `ON.COCKPIT`), `lib/driving.js`, `lib/transit-driving.js`, `layers/transit.js`, `layers/controls.js`, `main.js`.
+- [x] **Luci degli interni di giorno**: passata decisa fatta (clone r2-sanpetronio), vedi «Luce degli interni». Da guardare dall'utente.
+- [x] **Brecce più realistiche** (seconda passata, da far approvare; nella versione pubblicata la voce `breach` in `main.js` resta spenta finché non è approvata): muro che si gonfia e rientra, placche fuori piano, crepe dal punto d'urto, intonaco in lastre, mattoni sfalsati e spezzati, solaio e travetti rotti, stanza al piano di sopra, finestre e persiane storte, cumuli, polvere. **Non fatto** (non approvato): crollo dei piani superiori. File: `layers/breach.js`, `lib/breach-wall.js`, `lib/breach-room.js`.
+- [x] **Una delle Due Torri scalabile**: Torre degli Asinelli (`layers/asinelli.js`, `lib/asinelli-plan.js`, `lib/asinelli-model.js`; toccati `lib/places-ravegnana.js`, `main.js`, `layers/{controls,audio,stream,sky}.js`, `lib/places.js`). Poi: muri a sacco spessi, percorso senza travi in testa, oggetti e persone lanciati fino al suolo (`lib/tri-shell.js`, `lib/{indoor,physics,ragdoll}.js`, `layers/carry.js`), pedana in cima per buttarsi. In cima 16,7 ms di mediana (p95 33) ai 4 livelli di densità (misurati prima dei muri spessi). La Garisenda resta chiusa.
+  - Da fare: negli altri posti alti (loggia di Re Enzo, Porta Europa, ponti) gli oggetti d’interno lanciati possono ancora fermarsi a mezz’aria (`lib/indoor.js` usa come pavimento la quota di chi lancia).
+- [ ] **San Luca**: entrabile e il più possibile identica all'originale; sistemare l'ambiente attorno (salita, elevazione, terreno, sentieri) senza problemi.
+- [x] **Cinema Modernissimo** fedele, con ingresso spostato fuori dal percorso degli autobus (approvato e pubblicato).
+- [x] **Palazzo Re Enzo**: difetti grafici e muri corretti (pubblicato). La scala del cortile ora arriva dove arriva davvero (planimetria del primo piano di palazzoreenzo.com): nella loggia coperta, percorribile fino al portale (chiuso) del Salone del Podestà, con parapetti; corri e salti. Non modellati: Salone del Podestà, Sala degli Atti, loggia scoperta. File: `lib/places-enzo.js`. Da unire e da vedere dall’utente.
+- [ ] **Sale studio e biblioteche usabili e fedeli** (Salaborsa fatta e approvata): Aula Studio Unione, Paleotti, **Salaborsa tutta**, **Palazzo Hercolani tutto**, **Biblioteca dell'Archiginnasio**, **Biblioteca Walter Bigiavi** (Giurisprudenza). Servono per la meccanica "studio" che verrà aggiunta più avanti (posti a sedere, scrivanie/lampade, silenzio, tempo di studio, ecc.).
+- [x] **Palazzo Re Enzo** senza glitch e fedele all'originale: rifatto in `lib/places-enzo.js` (fronti con trifore e merli, portone, cortile con loggia, scala coperta e pozzo, cappella dei Carcerati, Torre dei Lambertini, Voltone del Podestà percorribile). Loggia superiore percorribile dalla scala; non percorribili i saloni interni.
+- [x] **Cinema Modernissimo** uguale all'originale (sotterraneo, pensilina Mario Nanni, sala Basili). Fatto in `layers/modernissimo.js`, `lib/modernissimo-{art,kit,film}.js` (+ voce in `layers/poimenu.js`, categoria “Monumenti e luoghi”): pensilina in Piazza Re Enzo, scala con parete rossa, galleria, bar, foyer, sala con platea e galleria; ci si siede e parte un corto originale.
+- [x] **Re Enzo e Modernissimo, secondo giro** (da unire). `lib/places-enzo.js`: chiuse le botteghe del Podestà (via il muro "sospeso" visto da Piazza Maggiore e due muri invisibili lunghi), imbocco della scala del cortile allargato, mensole sotto le volte della loggia, travi sotto il tetto della scala, timpano sopra l'arco sud. `layers/modernissimo.js`, `lib/modernissimo-{art,people}.js`: niente richiesta di scendere (si entra camminando), corsa, mobili sciolti (`registerProp`), barista, clienti e gente che gira, bar del Caffè Pathé (E), interni rivisti sulle foto. `layers/{food,controls}.js`: cibo in mano anche dentro, Esc col banco aperto. `lib/indoor.js` è un segnaposto: in unione vale quello del lavoro sugli interni, togliendo il suo `cinemaProps` da `layers/modernissimo.js`. Da pubblicare.
+- [x] **Re Enzo e Modernissimo, terzo giro** (da unire). `lib/places-enzo.js`: in cima alla scala del cortile mancava la muratura fra blocco alto, loggia e ala est, e il tetto sopra il braccio ovest (si vedeva attraverso il palazzo). `layers/modernissimo.js`, `layers/poimenu.js`, `lib/visitabili.js`: pensilina e scala spostate dal percorso degli autobus della linea A al lato del palazzo, dove OpenStreetMap ha la scala (PLACE 51.6, -73.3). Da pubblicare.
+- [x] **Via del Pratello**: divertente, interessante e molto simile all'originale (primo giro in `r2-vie`: pavimento, insegne, traffico; restano eventi e interni).
+- [ ] **Canali di Via Reno**: acqua fatta bene.
+- [ ] **Cassero**: utilizzabile, identico all'originale, con eventi la sera.
+- [ ] **Labas**: esplorabile come l'originale, mercatini dentro, eventi anche di giorno.
+- [ ] **Dumbo**: esplorabile come l'originale, eventi anche di giorno.
+- [x] **Stazione Centrale** uguale all'originale. Fatto in stage: facciata, pensilina a colonne, orologio fermo alle 10:25, atrio e sala d'attesa (squarcio, lapidi) visitabili, ali, padiglioni, binario 1, POI (`layers/stazione.js`, `lib/station-*.js`). Pubblicata la prima versione. In lavorazione: ali ovest ed est, sottopassaggi, banchine, piani taxi/Kiss&Ride, Alta Velocità. Manca anche il monumento «La vita che continua». I nomi sulle lapidi sono trascritti da una foto, non confrontati con un elenco ufficiale.
+- [x] **Stazione Centrale** uguale all'originale. Fatto in stage: facciata, pensilina a colonne, orologio fermo alle 10:25, atrio e sala d'attesa (squarcio, lapidi) visitabili, ali, padiglioni, binario 1, POI (`layers/stazione.js`, `lib/station-*.js`); binari con pensiline, panchine, tabelloni e viaggiatori, Piazzale Ovest/Est, sottopassaggi, Kiss&Ride e taxi, stazione AV (atrio e binari 16–19), tutto percorribile (`layers/binari.js`, `lib/binari-*.js`, pianta da OpenStreetMap, quote da RFI). Manca: treni ai binari di superficie, scale mobili in movimento e ascensori, e monumento «La vita che continua» nel piazzale.
+- [x] **Stazione Centrale** uguale all'originale. Fatto in stage: facciata, pensilina a colonne, orologio fermo alle 10:25, atrio e sala d'attesa (squarcio, lapidi) visitabili, ali e padiglioni di testa (con due bar e edicola visitabili), binario 1, scala dall'atrio al sottopasso, POI (`layers/stazione.js`, `lib/station-*.js`); binari con pensiline, panchine, tabelloni e viaggiatori, Piazzale Ovest/Est, sottopassaggi, Kiss&Ride e taxi, stazione AV (atrio e binari 16–19), tutto percorribile (`layers/binari.js`, `lib/binari-*.js`, pianta da OpenStreetMap, quote da RFI). Manca: treni ai binari di superficie, scale mobili in movimento e ascensori, e monumento «La vita che continua» nel piazzale.
+- [~] **Stazione Centrale, edifici esterni** (blocco 7f, in ramo `stazione-esterni`): Cabina A e B (torri sopra i binari, da foto Commons), B-café e KIKA entrabili sotto la pensilina ovest, palazzi di viale Pietramellara e capannoni lungo i binari ridipinti con insegne (restano palazzi della città: si sfondano), tolta la casa sorta sulla sala sotterranea AV (`lib/station-plessi.js`, `layers/stazione-plessi.js`, `layers/stazione.js`, `lib/station-plan.js`, `lib/station-furnish.js`). Da fare: parcheggi P1/P3/Multipiano, facciate vere degli uffici (senza foto), Piazzale Est dentro.
+- [ ] **Binari dei treni** sistemati e **linee dei treni** attive.
+- [ ] **Ponti**: sistemare tutti i ponti almeno nel centro città; **Ponte di Stalingrado** e la banca col ponte su Stalingrado; valutare tangenziale e autostrada.
+- [x] **Ponte di Stalingrado** (nel clone `r2-ponti`, non pubblicato): impalcato a schiena d’asino, rampe, parapetti dipinti e pannelli, piloni, scale est; si guida sopra e sotto, traffico e pedoni sui due livelli. Quote, piloni, scale e disegni sono stime. File: `lib/stalingrado-plan.js`, `layers/stalingrado.js`, `main.js`, `lib/terrain.js`, `lib/roadgraph.js`, `lib/vehicles-ai.js`, `layers/{streets,people,traffic}.js`.
+- [x] **Porta Galliera** (nel clone `r2-ponti`, non pubblicato): rifatta da foto e OSM (due fronti, fianchi, attico, iscrizioni, passaggio), fossato con ringhiere, passerella, le due fontane e i monconi di mura. Sculture semplificate. File: `lib/places-galliera.js`, `tools/patch-galliera.mjs`, `layers/landmarks.js`, `data/far.json`, `data/t/0_-2.json`, `README.md`. Pavimento di passaggio e passerella reso solido sopra il fossato (persone, veicoli, oggetti): `lib/galliera-deck.js`, `layers/galliera.js`, `main.js`.
+- [x] **Auto storta sul bordo dei ponti** (nel clone `r2-ponti`): le sonde laterali della pendenza cadevano oltre l’impalcato (fino a 58° su Stalingrado, 56° su Matteotti; ora circa 3°). File: `lib/vehicles-ai.js`.
+
+- [x] **Salaborsa, secondo giro**: tutte le stanze entrabili (videoteca al primo piano, dove sta davvero; musica e auditorium accanto agli scavi), ingresso senza caricamento e illuminato da fuori, uscita su via Ugo Bassi con la Fontana Vecchia, bar rifatto e usabile, corrimano, arredi mobili. Da fare all'unione: con la `lib/indoor.js` vera, togliere da `layers/salaborsa.js` la vecchia chiamata `salaborsaProps` di "interni" (gli arredi li registra già il layer) e provare di nuovo. Targa 2 agosto: invariata, in attesa di decisione. File: `layers/salaborsa.js`, `layers/poimenu.js`, `layers/food.js`, `lib/salaborsa-{model,plan,kit,art,furniture,north}.js`, `lib/places-maggiore.js`, `lib/places-ids.js`, `lib/indoor.js` (stub), `tools/patch-salaborsa.mjs`, `data/{landmarks,far}.json`, `data/t/-1_-1.json`, `data/props/-1_-1.json`.
+
+- [x] **Salaborsa, fuori visibile da dentro e auditorium libero**: da dentro si disegna prima la città e sopra la sala (porte e finestre delle stanze sul fronte mostrano la piazza vera); tolta la ringhiera degli scavi che chiudeva la porta dell'Auditorium Enzo Biagi. File: `layers/salaborsa.js`, `lib/salaborsa-model.js`.
+- [x] **Salaborsa, dentro non ci si muoveva**: dal sistema comune per sedersi (`d02da34`) la variabile `S` in `layers/salaborsa.js` copriva il seno della rotazione della sala: ogni passo dava NaN e si restava fermi all’ingresso. Corretto; al bancone «E · Ordina al bar» compare solo se E non fa sedere su uno sgabello; Esc sul pannello del bar non apre più anche il menu. Provato a piedi nel clone (due porte, tre piani, scavi, bar, sedie, menu mappa). File: `layers/salaborsa.js`, `layers/controls.js`.
+
+## Veicoli e traffico
+
+### Veicoli
+
+- [ ] **Aumentare il parco auto e moto** e renderle più belle e dettagliate, ispirandosi a modelli reali (più varietà di auto, scooter, moto; forme, fari, dettagli interni/esterni curati).
+- [ ] **Auto parcheggiate**: spawnarle bene negli stalli lungo la strada, senza compenetrazioni tra auto né con edifici, marciapiedi, pali, fermate, props o altre vetture; rispettare i parcheggi reali e la larghezza della carreggiata.
+- [x] **Auto più resistenti e danno realistico**: danno in base a velocità, massa e zona colpita (`lib/vehicle-damage.js`).
+- [x] **Ferraresi da sistemare**: pubblicati su main prompt generico come le altre auto, ingresso/uscita dal lato guida e sedili dentro la carrozzeria (`layers/traffic.js`, `lib/vehicles.js`, `lib/boarding.js`). **Ancora un po' buggata dopo il primo fix: da rifinire/verificare** (modello, interni, camera/guida, ecc.).
+- [x] **Bici RideBolo visivamente distinte, uguali alle RideMovi** (in stage su :8160, da pubblicare): nuovo modello procedurale ispirato alla flotta RideMovi (telaio grigio metallizzato step-through, cerchi arancio, gomme nere, parafanghi neri, cestino frontale nero traforato con badge arancione, copricatena/motore arancione, batteria nera sul portapacchi posteriore con etichetta arancio/ciano, sella nera, manopole con anelli arancio, luci, cavalletto). Uguale sia per le bici in stazione (`RIDEBIKE` in `lib/props-geo.js`, usato da `layers/bikeshare.js`) sia per le e-bike in strada/da guidare (`ebike()` in `lib/vehicles.js`, colore `#b9bec2` in `layers/bikeshare.js` e `lib/vehicles-ai.js`); le bici normali restano invariate. Testato su :8160: stazione Piazza Maggiore, e-bike sparse, presa con E e guida, 0 errori in console.
+- [x] **RideBolo e-bike sparse (in stage, da testare)**: 56 e-bike sparse in 26 zone, deterministiche, batteria 10–45%, presa con E/prompt con carica, lasciate dove si vuole o restituite/ricaricate in stazione; app RideBolo (“In giro”), POI e marker mappa (`layers/bikeshare.js`, `layers/traffic.js`, `layers/phone.js`, `lib/phone-map.js`, `layers/poimenu.js`).: trovare e-bike in giro anche fuori dalle stazioni, in punti casuali (marciapiedi, angoli, vicino ai portici), ma con batteria più scarica (es. 10–45%); prelevabili e restituibili come le altre.
+
+## Personaggi e animali
+
+### Personaggi, fisica e animazioni
+
+- [x] **Piazza Verdi viva: giovani, interazione e panico** (in stage su :8160, da pubblicare): gli studenti di Piazza Verdi, Via Zamboni e Via Petroni non sono più script immobili e vecchi. Ora sono persone del crowd normale con look chiaramente giovane/studentesco (`why: 2`, `age: 1`, `student: true`: niente anziani/grigi/impermeabili, vestiti casual e colorati, zaini), formano cerchietti che si girano verso il centro e si alternano a parlare con gesti (`spawnGroup` in `layers/people.js`, stato `chat`), e ci sono anche alcuni camminatori. Artisti di strada e spacciatori sono `reactive`: scappano in caso di panico/pugni/incidenti e poi tornano al loro posto. Aggiornati anche i gruppi notturni (`layers/nightlife.js`: giovani e reattivi). File: `layers/studentlife.js`, `layers/people.js`, `lib/people-look.js`, `layers/nightlife.js`, `CONTRACT.md`.
+
+- [ ] **Sistema fisico e di animazioni migliore** e **personaggi più realistici**: corpi/volti/abiti più curati, proporzioni e movimenti più naturali (camminata, corsa, gesti, reazioni, cadute, salite/discese), fisica più credibile per urti, cadute, veicoli e props.
+
+### Personaggi realistici (clone personaggi)
+
+- [x] **«I personaggi sono veramente brutti»**: passanti, gente seduta, piloti e folle ora sono 32 persone della libreria Microsoft Rocketbox (MIT), adattate alle 15 ossa del gioco (camminata, seduta, veicoli, ragdoll, rialzarsi, spalla invariati).
+  Da fare: preti/frati/suora restano le figure di prima; braccia e corpo in prima persona restano quelli di prima (da allineare al realismo); stazione e altri interni visti solo in parte; prova su telefono (texture a metà risoluzione).
+  File: `lib/people-avatars.js`, `tools/bake-people.py` (nuovi), `models/people/`, `lib/people-body.js`, `lib/people-shader.js`, `lib/people-view.js`, `lib/people-look.js`, `lib/riders.js`.
+
+### Cani e guinzagli (branch feat/cani-guinzagli)
+
+- [x] Otto razze animate Vinish.Dev (CC BY 4.0), LOD con massimo 8 rig, guinzaglio fisico Verlet a 16 nodi. Verificati in Chrome headless a Piazza Maggiore e in scena isolata: otto razze, sei clip, caduta, riciclo, nessun errore nuovo, 58 FPS in Piazza Maggiore (1000×650). Da provare a mano: camminare accanto ai cani, correre, osservare il guinzaglio teso e morbido su pendenze e durante investimenti, prestazioni su telefono. Limiti: collisione del guinzaglio con terreno, fallback procedurale mentre si carica il GLB o si supera il budget. File: `lib/{people-dogs,leash,people-props}.js`, `layers/{people,controls}.js`, `models/dogs/`, `CREDITS.md`, `models/CREDITS.txt`.
+
+- [x] Corretto lo spawn naturale dei cani (`lib/people-look.js`): la probabilità diurna era quasi interamente occupata dai passeggini. Test in Chrome senza spawn forzati: da 0 a 9 cani all’avvio, 10 a Piazza Maggiore (8 entro 90 m), nessun errore nuovo.
+
+- [x] Se il padrone muore o rimane a terra per 0,4 s, lascia la presa; il cane fugge trascinando il guinzaglio, evita gli ostacoli e viene riciclato lontano. Test Chrome in Piazza Maggiore: padrone morto e padrone abbattuto, cani liberi in corsa a 25,6 m e 18 m dalla partenza, nessun errore nuovo; prova isolata del rilascio, animazione Run e riciclo superata. File: `layers/people.js`, `lib/{people-props,people-dogs,leash}.js`.
+
+## Interfaccia e telefono
+
+### Telefono
+
+- [x] **Parvenza**: app eventi con festa in Piazza Scaravilli quando è in corso (23–05), stato vuoto fuori orario e pulsante per il navigatore; verificata in Chromium e confermata dall’utente in locale (`layers/phone.js`).
+
+- [x] **Navigazione del telefono da tastiera**: frecce e Invio selezionano app e controlli senza muovere personaggio o veicolo; WASD rimane disponibile. Verificata in Chromium e confermata dall’utente in locale (`layers/phone.js`, `layers/controls.js`, `lib/driving.js`, `lib/phone-music-ui.js`).
+
+- [x] **Schermata iniziale più pulita**: griglia di quattro app per riga con icone grandi e relativi nomi, senza saluto, descrizioni o testo aggiuntivo; verificata in Chromium desktop e mobile e confermata dall’utente in locale (`layers/phone.js`).
+
+### Menu: risoluzione nativa (richiesta del 26/12, sostituisce la PR #81)
+
+- [~] Nativa (predefinita con ogni qualità) più 2160p, 1440p, 1080p, 720p quando sono più piccole, coi pixel veri sotto; si aggiornano col ridimensionamento; «Nitida veloce» a parte; 80/65/50% salvati passano alla misura più vicina. File: `layers/controls.js`, `style.css`, `test/run.mjs`. Fps prima e dopo non misurati (misure interrotte su richiesta).
+
+## Prestazioni e motore
+
+### Prestazioni: 45–60 fps (richiesta del 26/12, MacBook Air 13" M4 16 GB)
+
+- [ ] Profiling in finestra vera (fps, 1% low, CPU per layer, GPU per passaggio, draw call, memoria, GC), ottimizzazioni misurate una per commit a parità di qualità e popolazione, risoluzione dinamica graduale (senza cambiare le impostazioni del menu), tabella prima/dopo per scenario. Ramo `grafica-rendering`, PR #77. Non pubblicare su main.
+- [~] Texture: quelle non usate si liberano dalla scheda grafica (`lib/tex-release.js`; dopo un giro 575 → 273 MB). Disegno delle insegne al caricamento: 0,38 s su 12, non vale un lavoro layer per layer.
+- [ ] Caricamento (10,7 s headless): il layer terrain vale 2,2 s; geometrie 568 MB, Chrome 3,5 GB residenti.
+- [~] Test dei varchi nei muri compilato solo quando un varco esiste (lib/breach-switch.js): Maggiore −8%, Verdi −11%, pioggia −23% di tempo per frame. Il primo sfondamento blocca 0,36 s invece di 0,22.
+- [~] Test dei crateri nel terreno compilato solo quando c'è un cratere: era il 14–27% di un frame. Ringhiere e binari: nessun costo misurabile.
+- [~] Misurati gli interni visti da fuori: stanze nello shader 1–4 ms, arredi piccoli (circa 100 disegni) non misurabili. Non sono un collo di bottiglia.
+- [ ] Circa 6.400 materiali in scena: vedere quali si possono condividere.
+- [~] (richiesta 26/12, «Nitida veloce», lib/upscale.js) Voce «Risoluzione» nel menu con ingrandimento intelligente (AMD FSR 1, spento di default); immagini affiancate e fps prima e dopo.
+- [ ] CPU: a Maggiore e Verdi il frame è quasi tutto CPU (invio dei disegni 15–20 ms, persone 4–5, traffico 2, piccioni 1,6). Ridurre i disegni: arredi interni lontani (~300), unire materiali.
+- [~] (richiesta 26/12) CPU, in ordine: 1) persone, traffico e piccioni lontani o fuori vista aggiornati meno spesso (FATTO: `layers/people.js`, `lib/vehicles-ai.js`, `layers/traffic.js`, `layers/pigeons.js`); 2) interni e dettagli non visibili non disegnati, per zone (DA FARE: non ancora nascosto nulla per zone); 3) unione degli oggetti (FATTO: palazzi lontani a blocchi di nove riquadri in `layers/stream.js`, pezzi fermi fuori da Salaborsa, strisce del memoriale; treni fuori vista non disegnati, `layers/treni.js`). Restano gli arredi fisici della stazione (sedie, tavoli, panche: circa 40 disegni). Il disegno su un secondo processore si valuta dopo. Ramo `prestazioni-cpu`, non pubblicato.
+
+  Misure in Chrome headless a 1100×700, «Elevata», stessa sessione, versioni alternate, mediana (schermo del Mac bloccato: **gli fps in finestra vera restano da misurare** con `tools/perf.mjs`). CPU = somma dei tempi per frame di `bologna.prof`; disegni = `renderer.info` (ombre comprese). Maggiore: 5 giri; gli altri: 3.
+
+  | Luogo | CPU ms prima → dopo | Disegni prima → dopo | Persone ms | Traffico ms | Triangoli (M) |
+  |---|---|---|---|---|---|
+  | Piazza Maggiore | 10,9 → 9,6 | 866 → 719 | 1,9 → 1,5 | 0,6 → 0,6 | 4,8 → 5,2 |
+  | Piazza Verdi | 11,0 → 9,0 | 699 → 560 | 2,5 → 2,0 | 0,5 → 0,4 | 4,1 → 4,1 |
+  | Piazzale stazione | 10,8 → 9,2 | 635 → 539 | 1,5 → 1,1 | 1,5 → 1,0 | 3,4 → 3,7 |
+  | Binario | 15,3 → 9,9 | 748 → 583 | 2,5 → 0,9 | 2,5 → 1,4 | 4,1 → 4,3 |
+  | Atrio | 10,5 → 8,7 | 589 → 490 | 1,6 → 1,0 | 1,6 → 1,0 | 3,4 → 3,7 |
+
+  Non è servito: matrici degli oggetti fermi non ricalcolate (voce sotto), blocchi dei palazzi lontani di quattro riquadri invece di nove.
+- [ ] (richiesta 26/12) Piccioni più belli: fino a 16 col corpo (modello pieno solo ai 3 più vicini, versione leggera lib/pigeon-lite.js agli altri), sagome più tonde.
+- [ ] Scartata per ora: matrici degli oggetti fermi non ricalcolate (piani/perf/matrici-ferme.js, non attivo). Provata il 26/12 con profilo headless: la quota di CPU per le matrici passa da circa 12,5% a 9–11,5% e il totale per frame non migliora (il confronto su ~9.400 oggetti costa quasi quanto il ricalcolo). Restano: interni nascosti prima (oggi 220–480 m), oggetti piccoli lontani.
+
+### Caricamento
+
+- [x] **Blocco su “Releasing the pigeons”**: il modello dettagliato ora si carica in background e non blocca l’avvio; sagome disponibili subito. Verificato in Chromium e confermato dall’utente in locale (`layers/pigeons.js`).
+
+### Refactoring del motore (scritto il 24/12 — NON iniziare finché non lo chiede Leonardo)
+
+Obiettivo: modifiche più rapide e meno bug, senza cambiare motore (restano Three.js, Rapier, moduli ES) e **senza cambiare niente di ciò che si vede o si fa giocando**. Ogni passo si pubblica da solo e lascia il gioco funzionante.
+Regole che restano valide: quelle di AGENTS.md/CONTRACT.md (densità e minimi, niente pop, giorno/notte, rompibili, POI/minimappa/telefono, sostanze, braccia, niente pointer lock su Firefox/Zen, Esc, console pulita), risorse locali senza CDN.
+Quando farlo: a nessun agente al lavoro sugli stessi file; un passo alla volta, mai in parallelo sugli stessi moduli.
+
+- [~] **0. Prove automatiche** (per prime, proteggono tutto il resto). Una cartella `test/` nel repo con un solo comando che lancia: caricamento pulito (console e layer), guida auto/pullman/bus/bici, urto contro muro, palo e veicolo, lasciare e riprendere un mezzo, pugni fino alla morte e rialzata, prendi/lascia/lancia, lancio su pedone e ciclista, entrata a piedi e in veicolo in ogni edificio entrabile, mappa e tempo fermo. Partire dagli script oggi fuori repo (`/private/tmp/bologna-work/phys/`, cartella temporanea: copiarli presto). Fatto il primo pezzo (`node test/run.mjs`: caricamento, console, layer, funzioni principali); mancano le prove di guida.
+  Fatto quando: il comando dice passa/non passa senza guardare screenshot.
+- [ ] **1. Un solo sistema per ogni cosa** (uno alla volta, ciascuno con la sua prova):
+  - [ ] veicoli: una sola fisica d'urto per auto del giocatore, traffico sbalzato, pullman, bus, moto e bici (oggi `lib/driving.js`, `slide` in `lib/vehicles-ai.js`, `lib/transit-driving.js`, `lib/vehicle-hit.js`);
+  - [ ] colpi e danni: un unico punto «qualcuno/qualcosa è colpito» (chi, forza, direzione, causa) usato da pugni, lanci, veicoli, esplosioni e detriti, per persone, ciclisti, oggetti e vetrine;
+  - [ ] oggetti solidi e rompibili: un'unica registrazione (muri, pali, arredi, colonne) valida per piedi, veicoli e lanci;
+  - [ ] ingressi e scalini: un unico modo di dichiarare una porta/soglia, valido per tutti gli edifici presenti e futuri.
+  Fatto quando: per cambiare un comportamento si tocca un solo file.
+- [ ] **2. Codice leggibile**: spezzare le righe lunghissime e i file troppo grandi (`layers/people.js`, `lib/driving.js`, `layers/transit.js`, `layers/controls.js`), niente commenti a metà riga (ne è già nato un bug), formattazione automatica come solo strumento di sviluppo, commit separati «solo forma».
+  Fatto quando: prove identiche prima e dopo.
+- [ ] **3. Librerie pronte, solo dove conviene** (incluse in `vendor/` con licenza e crediti; prima una prova misurata, poi si decide): `recast-navigation` per far camminare le persone, `three-mesh-bvh` per collisioni e mira precise, modelli e animazioni glTF al posto di quelli costruiti nel codice (legato al lavoro sulla grafica).
+  Fatto quando: per ciascuna c'è un sì/no motivato con fps, memoria e tempo di caricamento.
+
+## Infrastruttura e pubblicazione
+
+### Infrastruttura
+
+- [ ] **Ambiente develop pubblicato** (da fare più avanti): mantenere GitHub Pages per la produzione su `main` e valutare Cloudflare Pages per pubblicare automaticamente un ramo `develop` su un sito separato, dove testare le nuove funzionalità prima del merge su `main`. Verificare prima i limiti del piano gratuito, in particolare numero e dimensione dei file, e provare caricamento, audio e prestazioni sul sito pubblicato. Valutare anche le anteprime per singoli rami o pull request.
+
+### Pubblicazione online
+
+- [ ] **Versione per smartphone, sempre da browser**: rendere il gioco pienamente giocabile da smartphone/tablet direttamente dal browser, senza app né installazione (WebGL mobile): controlli touch completi (joystick sinistro, trascinamento per guardare, pulsanti azione/salto/corsa/E/G/Q, guida e freno), menu, telefono, mappa, inventario e foto adattivi e leggibili su schermi piccoli, orientamento portrait/landscape e schermo intero, niente effetti hover/pointer lock, audio sbloccato al primo tocco, qualità grafica/densità automatiche e modalità prestazioni per non scaldare troppo o consumare batteria, caricamento più leggero e progressivo dei dati/modelli/suoni, test reali su iOS Safari e Android Chrome (touch, FPS, memoria, rotazione, ritorno dalla sospensione), crediti e link condivisibili.
+
+- [x] **Sito online**: `grandtheftbolo.archleo.net` (GitHub Pages da `main`, `CNAME`, `.nojekyll`); in attesa del certificato HTTPS, poi “Enforce HTTPS”.
+
+### Crediti e documentazione
+
+- [x] **Menu Crediti completo** (pulsante **Crediti** nel menu Esc → schermata dedicata, fuori dal menu principale): OSM ODbL, DTM CC BY 4.0, Three.js MIT, Rapier Apache-2.0, GLTFLoader/SkeletonUtils, Vinish Pigeon CC BY 4.0 (modificato), mocap CMU, suoni freesound CC0/Internet Archive, link a CREDITS.md/README. **Menu Crediti completo**: nel menu dei crediti (footer del menu Esc o schermata dedicata) elencare tutto ciò che è attualmente usato/presente a schermo: OpenStreetMap (ODbL), DTM Regione Emilia-Romagna (CC BY 4.0), Three.js (MIT), Rapier 3D (Apache-2.0), modello piccioni Vinish “Pigeon” (CC BY 4.0, modificato), suoni freesound (CC0), canto gregoriano (pubblico dominio), tracce rave/techno CC0, mocap CMU, ecc., con link a licenze/sorgenti e note modifiche. In futuro ogni nuovo asset/modello/suono/libreria aggiunto va inserito anche lì.
+- [x] **AGENTS.md fix crediti**: aggiungere in `AGENTS.md` la regola che ogni nuovo asset/modello/suono/libreria (con relativa licenza) va documentato in `CREDITS.md`, nel menu Crediti in gioco e nel `README.md`, con titolo/autore/sorgente/licenza/note modifiche.
+
+## Storico e voci miste
+
+### In corso / richieste già fatte in precedenza
+
+- [x] **Modalità foto** (`K` o app **Foto** nel telefono): si apre in **prima persona** (dal POV del giocatore, trascina per guardare, rotella per FOV); con il pulsante **Estesa** si passa alla camera libera attorno al personaggio, che diventa visibile (trascina per ruotare, rotella per zoom). FOV, ora del giorno, filtri (Caldo, B/n, Vintage, Vivido, Blu notte), HUD nascosto; le foto si salvano nella **Galleria** del telefono (IndexedDB) e da lì si possono scaricare sul PC o eliminare. App telefono aggiunte anche **Contatti** e **Telefono** (“Momentaneamente non disponibile”). File: `layers/controls.js`, `layers/phone.js`, `lib/photo-store.js`.
+
+- [x] **Densità di veicoli e persone**: 4 livelli (Bassa / Media / Alta / Elevata) in Menu → Impostazioni, con salvataggio in `localStorage` (`layers/controls.js`, `lib/density.js`).
+- [x] **Minimi garantiti**: sempre pedoni e auto nelle strade dove si trova il giocatore, anche di notte, in zone tranquille e con densità Bassa (`PEOPLE_MIN`, `CARS_MIN`, `LOCAL_CARS` in `lib/density.js`; spawn locale in `lib/vehicles-ai.js`).
+- [x] **Ciclo giorno/notte da 10 minuti a testa**: `DAY_SECONDS = 600`, `NIGHT_SECONDS = 600` in `layers/sky.js` (10 min di giorno + 10 min di notte).
+- [x] **Fermate bus e lampioni rompibili**: paline, totem, pensiline (bus e tram), pali filobus e lampioni solidi che si piegano/cadono come i semafori (`lib/transit-fixed.js`, `lib/transit-models.js`, `layers/effects.js`, `lib/driving.js`).
+- [x] **Rumore scooter/moto**: rifatto (`lib/engine-two.js`, `layers/audio.js`): variatore per gli scooter, marce con frizzione per le moto, strati da registrazioni CC0 a grani + sintesi, scoppiettii in rilascio, Doppler. Pubblicato; da tarare ascoltando.
+- [x] **Auto e persone che compaiono/scompaiono**: niente pop visibile di veicoli o pedoni mentre si cammina/guida, a qualsiasi densità (spawn/despawn fuori vista o con occlusione, niente comparsa a vista).
+
+### Richieste del 25/12 (sera)
 - [x] Semaforo rotto spento anche con due pali sovrapposti (`lib/signals.js`).
 - [x] Bici parcheggiate coi modelli realistici, tutte prendibili (`layers/streetlife.js`, `layers/traffic.js`, `lib/model-cars.js`).
 - [x] Navigatore: blu e arancione affiancati, a piedi tratteggiato, tempi a 5 km/h anche sulla mappa grande (`lib/navigation-data.js`, `layers/navigation.js`, `layers/minimap.js`).
@@ -685,3 +695,25 @@ Quando farlo: a nessun agente al lavoro sugli stessi file; un passo alla volta, 
 - [~] Radio delle auto: suono localizzato sull’auto, non diffuso, e auto vicine su stazioni diverse (`lib/car-radio.js`).
 
 - [~] Suoni veri di treni e stazione (lib/train-sound.js, sounds/train-*.mp3). Mancano: rotolamento a più velocità, scambi, treno AV in passaggio, rumore dei treni in marcia non guidati, prova in gioco.
+
+### Altri TODO precedenti (da `scratchpad/TODO.md`)
+
+- [x] B4: San Petronio — organo volante, più realistico, fedeli preti/frati/suore, illuminazione interni in generale; La Scuderia vera con barista e clienti. _(Scuderia pubblicata in prima versione; interno in rifacimento sulle foto dell’utente. File: portico reale con `tools/patch-scuderia.mjs`, `lib/portico.js` (look dedicato), `layers/scuderia.js`, `lib/scuderia-hours.js`; POI “Bar e locali”. Il resto della voce, San Petronio, è a parte.)_
+  - San Petronio, interno rifatto su foto e pianta reali (da verificare dall’utente): 22 cappelle con cancellate e pale, pilastri compositi, volte, vetrate, due organi, presbiterio con ciborio e coro, meridiana, pavimento, luce naturale precalcolata; arredi spostabili. Restano: fedeli/preti/frati/suore, “organo volante”, revisione luce degli altri interni. File: `layers/sanpetronio.js`, `lib/sanpetronio-{kit,art,arch,chapels,choir,props}.js`, `lib/places-maggiore.js` (facce interne del campanile tolte sotto i 24 m), `lib/indoor.js` (stub: in unione vale quello condiviso).
+  - San Petronio, secondo giro: preti, frati, suore e fedeli (fermi, in cammino, in preghiera, seduti; colpibili); sedie e panche con lo schienale verso l’ingresso; presbiterio pieno fino a terra, croce sul suo stelo, organi su basamento, pala dell’abside su zoccolo; sedie che non volano più per la navata (`vmax` in `lib/indoor.js`). File: `lib/sanpetronio-people.js`, abiti in `lib/people-body.js`, pose in `lib/people-pose.js`, `lib/people-shader.js`. Da verificare dall’utente.
+- [ ] B6: tossicodipendenti nei vicoli, senzatetto con coperte sotto i portici, materassi (non splatter).
+- [ ] B7: Fiera di Santa Lucia ai Servi uguale al vero; dislivello portico Servi invertito (verificare foto). La fiera c’è (`layers/natale.js`); resta da verificare il dislivello.
+- [x] **Colonne di Via dei Servi** (portico/Fiera): appoggiate a terra; il luogo dichiara la quota del proprio piano (`level`, `lib/places.js`, `lib/places-chiese.js`). (Albero di Natale non più volante: ok. Base Due Torri e persona in strada a Piazza Verdi: risolti.)
+- [ ] B9: altezze LiDAR; Mazzini (elevazione).
+- [x] Autostazione, esterni e interni (layers/autostazione.js, lib/autostazione-*.js): edificio, atrio, bar, biglietterie, 23 stalli, pullman, viaggiatori. Mancano il piano superiore e la rampa del garage; altezze stimate da foto.
+  - [x] Pullman = veicoli veri (tipo `coach` in lib/vehicles.js: si guidano con E, si ammaccano e bruciano); pali, colonne metalliche, ringhiere, tabellone, semafori, sbarra, dissuasori abbattibili (lib/autostazione-poles.js); panchine, rastrelliere e bici del piazzale sono quelle di strada (ctx.propSeeds in layers/streetlife.js); arredi dell'atrio spostabili (registerProp: lib/indoor.js è un segnaposto, vale il modulo comune). File toccati: layers/{autostazione,streetlife,traffic,audio}.js, lib/{autostazione-coach,autostazione-model,autostazione-yard,autostazione-poles,indoor,vehicles,vehicle-hit,transit-driving,driving,props-geo}.js. Restano fissi: colonne in cemento, pensiline, muri, chiosco, ciminiera. Suoni del pullman non ascoltati.
+  - [x] Tolta la scala dell'atrio che finiva nel soffitto (al primo piano ci sono uffici, non modellati). La gente non passa sulle corsie dei pullman (`roadway` in lib/autostazione-plan.js, ctx.keepOff in lib/crowd-nav.js; il giocatore ci va liberamente); i pullman in servizio rallentano e si fermano davanti a persone e mezzi.
+- [ ] Locali vegani: iniziare da Zen Vegan, Via Mascarella 76a, poi altri.
+- [x] Graffiti Piazza Verdi: scritte a spruzzo, falce e martello, tag, volantini/adesivi (anche sulle colonne della Scuderia) e lenzuoli “Free Palestine” sotto gli archi e dalle finestre, a Piazza Verdi, portico di Via Zamboni e Via Petroni (`layers/graffiti.js`, `lib/graffiti-art.js`, `main.js`). Testi originali, nessuna persona reale; scritte anche sotto il portico del Teatro Comunale; niente su memoriali, lapidi, chiese o ingresso della Scuderia.
+- [ ] Prova guida manuale sul ponte Matteotti dopo il merge guida.
+- [ ] Memoriale Shoah: rifiniture se necessarie (già pubblicato).
+- [x] **Luce degli interni** (tutta in un punto, `lib/rooms.js`): ambiente basso dentro le stanze, luce dalle finestre che cade verso il fondo, macchie di sole, pozze sotto le lampade, angoli e piedi dei muri in ombra, ombra morbida sotto i mobili (mappa vista dall’alto, ridisegnata solo se cambia), lucernario in Sala Borsa. Anche le superfici che si dipingono la luce da sé (Sala Borsa, Modernissimo, sottopassi e AV) la ricevono con `bakedRoom`. San Petronio invariato. Corretto il Modernissimo, che dopo lo spostamento non riceveva la luce di stanza. Stanze dietro le brecce non ancora coperte. Da verificare su GPU vera.
+  Stanza nuova: `addLightRoom(toWorld, u0, u1, v0, v1, y0, y1, 'hall'|'cosy'|'shop'|'under', { window, back, depth, gap, lamp })` nel layer.
+  File: `lib/rooms.js`, `lib/lights.js`, `layers/sky.js`, `layers/salaborsa.js`, `lib/salaborsa-model.js`, `layers/scuderia.js`, `layers/modernissimo.js`, `layers/binari.js`, `layers/tobacco.js`, `layers/freud.js`, `layers/unibostore.js`, `layers/caffe.js`.- [ ] **«G Prendi» fisso, non prende nulla** (visto una volta online su un altro PC, sparito al riavvio): se ricapita, guardare la console (F12). Riproducibile impedendo il caricamento del motore fisico.
+
+- Clacson/campanello tenuti premuti (H o pulsante touch): lib/horn.js (nuovo), lib/driving.js, lib/transit-driving.js, layers/audio.js. Non ascoltato a orecchio.
