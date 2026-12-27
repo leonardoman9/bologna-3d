@@ -304,6 +304,10 @@ Argomenti: Da fare per prima · Gameplay · Meccaniche (fisica, distruzione, com
 - [ ] Se non si consegna entro il tempo, Marco non paga e si apre un dialogo diverso (sostituisce «sforando non si fallisce, Marco brontola»).
 - [ ] In futuro: rifinitura generale dell’interfaccia.
 
+## Chi scende dai veicoli (richiesta del 27/12)
+
+- [ ] Chi scende spaventato (o comunque scende) da auto, moto, bici e bus deve farlo con un’animazione: portiera che si apre, uscita dal posto, poi la fuga. Oggi compare fuori di colpo, ed è brutto.
+
 ## Menu delle missioni (richiesta del 27/12)
 
 - Flusso deciso (tipo Cyberpunk 2077): si accettano e restano in attesa nel diario e nel mondo; si avviano solo andandoci di persona; dal diario si sceglie quale seguire, e di quella si vedono il percorso su minimappa e mappa e l’obiettivo a schermo.
