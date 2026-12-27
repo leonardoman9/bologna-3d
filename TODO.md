@@ -283,6 +283,10 @@ Argomenti: Da fare per prima · Gameplay · Meccaniche (fisica, distruzione, com
 
 ## Audio e radio
 
+### Voci della gente (richiesta del 27/12)
+
+- [ ] Più audio delle persone, registrazioni vere scaricate con licenza ridistribuibile: brusio e ambiente, dialoghi, urla e paura nel panico.
+
 ### Radio e conflitti audio (richiesta del 27/12)
 
 - [ ] Si sentono poche auto con la radio accesa: aumentarle.
@@ -588,6 +592,11 @@ Piano approvato in `piani/stazione-centrale.md`: blocchi pubblicabili, ognuno co
 
 ## Veicoli e traffico
 
+### Code, ostacoli e panico nel traffico (richiesta del 27/12)
+
+- [ ] Niente code infinite: se un ostacolo (o il giocatore fermo) blocca la strada, chi è dietro non resta lì per sempre né si compenetra: suona, sorpassa, fa manovra, torna indietro, cambia strada o scende.
+- [ ] Il traffico reagisce agli spari: panico, accelera o scappa, oppure scende dall’auto e fugge a piedi.
+
 ### Veicoli
 
 - [ ] **Aumentare il parco auto e moto** e renderle più belle e dettagliate, ispirandosi a modelli reali (più varietà di auto, scooter, moto; forme, fari, dettagli interni/esterni curati).
@@ -598,6 +607,11 @@ Piano approvato in `piani/stazione-centrale.md`: blocchi pubblicabili, ognuno co
 - [x] **RideBolo e-bike sparse (in stage, da testare)**: 56 e-bike sparse in 26 zone, deterministiche, batteria 10–45%, presa con E/prompt con carica, lasciate dove si vuole o restituite/ricaricate in stazione; app RideBolo (“In giro”), POI e marker mappa (`layers/bikeshare.js`, `layers/traffic.js`, `layers/phone.js`, `lib/phone-map.js`, `layers/poimenu.js`).: trovare e-bike in giro anche fuori dalle stazioni, in punti casuali (marciapiedi, angoli, vicino ai portici), ma con batteria più scarica (es. 10–45%); prelevabili e restituibili come le altre.
 
 ## Personaggi e animali
+
+### Panico dei pedoni (richiesta del 27/12)
+
+- [ ] Più animazioni di panico e paura, scaricate (licenza ridistribuibile), provate e belle.
+- [ ] Nel panico si corre in direzioni più varie, non tutti allo stesso modo.
 
 ### Personaggi, fisica e animazioni
 
