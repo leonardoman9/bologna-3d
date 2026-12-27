@@ -288,3 +288,11 @@ The root of the site is the landing page (`index.html`); the game is `play/index
 - `tools`: «Vai a», jumping to points of interest and from the map, new vehicles (Z), repairing (R), hour and weather.
 - A new feature reads `MODE`, never the address. Anything the player earns or does is saved under `saveKey(name)`: one set per mode, the story keeping the plain names. Settings are shared.
 - The page's methods (`ctx.goTo`, `ctx.spawner.spawn`, `ctx.placePlayer` …) are not restricted: only what the player can reach is.
+
+
+## Tutorial prompts
+
+`ctx.tutorial?.show({ id, title, text })` presents a blocking tutorial with an OK button. The controls pause the city,
+mission time and audio and clear held input; OK resumes them. Optional stable `id` means once per mode, saved only
+when acknowledged. A second prompt waits for the current one. Use this for automatic gameplay explanations and
+`notify.js` for ordinary messages and status notifications.

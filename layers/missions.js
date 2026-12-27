@@ -413,9 +413,7 @@ export async function add(ctx) {
     if (!def.radio || tuned === def.id || !(ctx.driver && (ctx.traffic?.driving?.api === ctx.driver || ctx.driver.controlledByPlayer))) return;
     tuned = def.id; ctx.carRadio?.play?.();
   }
-  let explained = false;
   return dt => {
-    if (!explained && ctx.driver && ctx.traffic?.driving?.v?.t?.n === 'scooter' && ctx.driver === ctx.traffic.driving.api) { explained = true; ctx.carRadio?.explain?.(); }
     engine.update(dt); hands(); radio(); signs.update();
     if (dirty) { refresh(); slow = 1; }
     const s = engine.step;

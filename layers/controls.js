@@ -12,6 +12,7 @@ import { createVehiclePunch } from '../lib/vehicle-punch.js';
 import { panes } from '../lib/panes.js';
 import { savePhoto as storePhoto } from '../lib/photo-store.js';
 import { MODE, saveKey } from '../lib/game-mode.js';
+import { tutorialModal } from '../lib/tutorial-modal.js';
 const EYE = 1.7, R = .4;
 // walk: stand at [x, z] looking at [x, y, z]; fly: camera and target
 const PLACES = [
@@ -27,6 +28,26 @@ const PLACES = [
 ];
 export async function add(ctx) {
   const { camera, renderer, geo, touch, terrain: T } = ctx, cv = renderer.domElement, ui = document.getElementById('ui');
+  let tutorialResume = false, tutorialWasPaused = false;
+  ctx.tutorial = tutorialModal({
+    pause() {
+      tutorialResume = playing();
+      tutorialWasPaused = !!ctx.paused;
+      pause(true);
+      release();
+      drawBack(); fight.cancel(); clearTimeout(holdT);
+      joy.x = joy.y = 0; slowKey = false;
+      for (const id of ptr.keys()) if (cv.hasPointerCapture?.(id)) cv.releasePointerCapture(id);
+      ptr.clear(); down = null;
+      $('#stick').classList.remove('on'); $('#stick i').style.transform = '';
+    },
+    resume() {
+      pause(menuOpen || tutorialWasPaused);
+      if (tutorialResume && !ctx.paused) lock();
+      tutorialResume = tutorialWasPaused = false;
+      hint();
+    },
+  });
   ui.innerHTML = `
   <aside id="quickhelp" aria-label="Comandi rapidi"><b>Comandi rapidi</b>
     <button type="button" data-help="menu"><kbd>Esc</kbd><span>Menu e impostazioni</span></button>
@@ -299,9 +320,9 @@ export async function add(ctx) {
   let want = false;                              // false after Esc: nothing may grab the mouse again until the next click
   // The phone is a side panel: the game and the keyboard keep running, only the mouse is freed so its buttons can be clicked.
   let phoneLook = false, phoneResume = false;
-  const goSoft = () => { if (!want || phoneLook || photo || touch || ctx.mode !== 'walk' || locked()) return; soft = true; hint(); };
+  const goSoft = () => { if (!want || ctx.tutorial?.open || phoneLook || photo || touch || ctx.mode !== 'walk' || locked()) return; soft = true; hint(); };
   function lock() {
-    if (phoneLook || photo || touch || ctx.mode !== 'walk' || locked()) return;
+    if (ctx.tutorial?.open || phoneLook || photo || touch || ctx.mode !== 'walk' || locked()) return;
     want = true; if (!CAPTURE) return goSoft();
     try { cv.requestPointerLock()?.catch?.(goSoft); setTimeout(goSoft, 400); } catch { goSoft(); }
   }
@@ -318,7 +339,7 @@ export async function add(ctx) {
       const was = wasLocked && !mine; wasLocked = mine = false;
       const panel = document.getElementById('mission-talk')?.hidden === false || document.getElementById('journal')?.hidden === false || document.getElementById('note')?.hidden === false || !document.getElementById('tobacco-panel')?.hidden || document.getElementById('verdi-panel')?.hidden === false || !document.getElementById('shop-panel')?.hidden || !document.getElementById('phone')?.hidden || !document.getElementById('dealer-panel')?.hidden || !document.getElementById('bar-panel')?.hidden || document.getElementById('rave-bar')?.hidden === false || document.getElementById('caffe-panel')?.hidden === false || document.getElementById('cinema-bar')?.hidden === false || document.getElementById('sit-menu')?.hidden === false || document.getElementById('sit-paper')?.hidden === false || document.getElementById('sb-bar')?.hidden === false;
       // the browser can swallow Esc while the mouse is captured: losing the capture without us asking means "open the menu"
-      if (was && !menuOpen && performance.now() - unlockAt > 300 && !panel) openMenu();
+      if (was && !menuOpen && !ctx.tutorial?.open && performance.now() - unlockAt > 300 && !panel) openMenu();
       else if (performance.now() - gotAt < 500) goSoft();
     }
     hint();

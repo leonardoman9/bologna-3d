@@ -323,7 +323,7 @@ Argomenti: Da fare per prima · Gameplay · Meccaniche (fisica, distruzione, com
 
 ## Guida e tempo (richiesta del 27/12)
 
-- [~] La prima volta sullo scooter, una notifica spiega come funziona la radio. File: `layers/missions.js`, `lib/car-radio.js`. Da provare a mano.
+- [~] La prima volta sullo scooter, una finestra modale spiega come funziona la radio. La città, il tempo delle missioni, i suoni e i comandi restano fermi fino alla conferma con OK. Sistema riutilizzabile per tutti i suggerimenti automatici; una volta confermati si ricordano per modalità. File: `lib/tutorial-modal.js`, `layers/controls.js`, `lib/car-radio.js`, `main.js`. Da provare a mano.
 - [~] Con la mappa aperta il tempo delle missioni non scorre (`layers/missions.js`). Da provare a mano.
 
 ## Ufficio di Marco da rifare (richiesta del 27/12)

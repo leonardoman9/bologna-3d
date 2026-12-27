@@ -106,7 +106,12 @@ async function start() {
     const dt = Math.min((now - last) / 1000, 0.1); last = now;
     if (ctx.mode !== 'fly' && hidden.size) { for (const o of hidden) o.visible = true; hidden.clear(); }
     // stopped with the menu (paused) or with the wheel of radios (frozen): the picture stays as it is
-    if (!ctx.frozen && !ctx.paused) for (const u of updates) u(dt, now / 1000); else if (ctx.paused) sky?.(0, now / 1000);
+    if (!ctx.frozen && !ctx.paused) {
+      for (const u of updates) {
+        u(dt, now / 1000);
+        if (ctx.paused) break;      // a tutorial can open from inside a layer update
+      }
+    } else if (ctx.paused) sky?.(0, now / 1000);
     if (ctx.mode === 'fly') { for (const o of live) if (o.visible) { o.visible = false; hidden.add(o); } }
     // Layers think in flat coordinates; only while drawing are the camera and the sun raised to the real ground
     ctx.shot?.before();      // the close-up of a conversation replaces the player's view (lib/talk.js)
