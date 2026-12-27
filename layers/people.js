@@ -635,7 +635,7 @@ export async function add(ctx) {
   // city's ground. Those a layer had lent (p.own) are not handed back: they stay where they are put down
   function carriedTo(p, place) {
     if (!p.on || p.place === place) return; p.place = place; const out = p.own?.out || p.gone;
-    if (place) { p.own = { floor: place.floor, room: place.room, out, kept: true }; p.deep = !!place.deep; p.gone = null; p.was = null; p.touched = clock; if (!owned.includes(p)) owned.push(p); }
+    if (place) { p.own = { floor: place.floor, room: place.room, frame: place.frame, out, kept: true }; p.deep = !!place.deep; p.gone = null; const c = place.frame?.(); p.was = c ? [c.x, c.z, c.turn] : null; p.touched = clock; if (!owned.includes(p)) owned.push(p); }
     else if (p.own) { p.own = null; p.deep = false; p.gone = out; if (!p.crowd) { p.script = false; p.crowd = true; crowd++; } }
   }
   const placeJoints = (p, out) => dolls.place(p, out);
@@ -683,7 +683,8 @@ export async function add(ctx) {
     for (let i = owned.length - 1; i >= 0; i--) {
       const p = owned[i];
       if (!p.on || !p.own) { owned.splice(i, 1); continue; }
-      if (p.held) continue;
+      // (held, the carrier takes them along: the car's own motion counts only from where they are let go)
+      if (p.held) { if (p.was) { const c = p.own.frame(); p.was[0] = c.x; p.was[1] = c.z; p.was[2] = c.turn; } continue; }
       if (p.own.lost?.() || !p.own.kept && p.hp >= 100 && !p.dead && p.state === 'idle' && !(p.fleeT > 0) && clock - p.touched > .5 || p.state !== 'fall' && !p.dead && clock - p.touched > 25 && hiddenAt(p.x, p.z)) { owned.splice(i, 1); drop(p); continue; }
       if (p.was) ride(p);
     }

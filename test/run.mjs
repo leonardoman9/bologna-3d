@@ -104,6 +104,13 @@ try {
     for (let i = 0; i < 25; i++) { await sleep(100); if (body.on) pool.step(.1); }
     const a = it.y - U, c = body.py - U; b.dropped.remove(it); pool.sleep(body); b.physics.forget(body.o); b.binari.leave(); b.placePlayer(20, 20, 0);
     return { ok: a > -.1 && a < .4 && c > 0 && c < .5, note: 'oggetto a ' + a.toFixed(2) + ' m dal pavimento, corpo a ' + c.toFixed(2) };`);
+  await run('chi è posato in un treno che parte va con il treno', `for (let i = 0; i < 100 && !b.trains?.board; i++) await sleep(500); b.binari?.leave(); b.placePlayer(20, 20, 0); await sleep(300);
+    const c = b.trains.walk.find(c => !c.av && c.run.phase === 'stop' && !c.run.manual); if (!c) return { ok: false, note: 'nessun treno fermo' };
+    b.trains.board(c, 0, 0); await sleep(800); const h = b.people.spawn({ x: b.player.x, z: b.player.z, yaw: 0, age: 1 }); if (!h) return { ok: false, note: 'nessun posto' };
+    const p = h.person; p.x = b.player.x; p.z = b.player.z; b.people.carriedTo(p, b.driver.floors?.() || null); await sleep(500);
+    const from = [c.x, c.z], gap = Math.hypot(p.x - c.x, p.z - c.z); c.run.timer = -20; for (let i = 0; i < 150 && Math.hypot(c.x - from[0], c.z - from[1]) < 8; i++) await sleep(100);
+    const moved = Math.hypot(c.x - from[0], c.z - from[1]), drift = Math.abs(Math.hypot(p.x - c.x, p.z - c.z) - gap);
+    b.people.drop(p); b.placePlayer(20, 20, 0); return { ok: moved >= 8 && drift < .5, note: 'treno ' + moved.toFixed(0) + ' m, scarto ' + drift.toFixed(2) };`);
   const errors = g.errors.filter(e => !IGNORE.some(r => r.test(e)));
   check('console senza errori né avvisi', !errors.length, errors.slice(0, 5).join(' | '));
 } catch (e) { check('il gioco si carica', false, e.message + ' ' + g.errors.slice(0, 3).join(' | ')); }
