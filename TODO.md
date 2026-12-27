@@ -955,11 +955,11 @@ Quando farlo: a nessun agente al lavoro sugli stessi file; un passo alla volta, 
 
 ### Infrastruttura
 
+- [ ] **Ambiente develop pubblicato** (da fare più avanti): mantenere GitHub Pages per la produzione su `main` e valutare Cloudflare Pages per pubblicare automaticamente un ramo `develop` su un sito separato, dove testare le nuove funzionalità prima del merge su `main`. Verificare prima i limiti del piano gratuito, in particolare numero e dimensione dei file, e provare caricamento, audio e prestazioni sul sito pubblicato. Valutare anche le anteprime per singoli rami o pull request.
+
 ### Comando unico per avviare tutto (richiesta del 27/12)
 
 - [ ] Un modo più semplice di lanciare tutto con un **singolo comando** invece di `python3 tools/serve.py`: anche solo un file shell (es. `./start` o `./avvia`), con molte opzioni e parametri utili (porta, apertura automatica del browser, modalità/percorso, server già in uso, arresto, ecc. da definire). Tutto spiegato bene nel `README.md`, con attenzione anche alle **dipendenze** (cosa serve, come controllarle e messaggi chiari se manca qualcosa).
-
-- [ ] **Ambiente develop pubblicato** (da fare più avanti): mantenere GitHub Pages per la produzione su `main` e valutare Cloudflare Pages per pubblicare automaticamente un ramo `develop` su un sito separato, dove testare le nuove funzionalità prima del merge su `main`. Verificare prima i limiti del piano gratuito, in particolare numero e dimensione dei file, e provare caricamento, audio e prestazioni sul sito pubblicato. Valutare anche le anteprime per singoli rami o pull request.
 
 ### Pubblicazione online
 
