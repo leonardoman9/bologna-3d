@@ -110,6 +110,7 @@ Argomenti: Da fare per prima · Gameplay · Meccaniche (fisica, distruzione, com
 
 ## Meccaniche (fisica, distruzione, combattimento, armi)
 
+- [ ] Salto + scavalco: riuscire a superare anche le recinzioni. Obiettivo di prova: quelle tra via de’ Carracci e i binari della stazione. Per dopo. (richiesta del 27/12)
 - [ ] Bazooka: animazione della ricarica tra un razzo e l’altro (un razzo alla volta è giusto, ma oggi non si vede ricaricare). Per dopo. (richiesta del 27/12)
 - [ ] Razzo nel sottopasso: dopo lo scoppio restano su muri e pavimento delle forme scure a zigzag, e il fuoco in alto si vede attraverso il soffitto (visto in prova il 27/12). Capire cosa sono (sangue, detriti o geometria rotta).
 - [ ] **Coltello** (richiesta del 27/12, per la questline Pizza Mafia): arma nuova, con la skill `crea-arma`; Marco lo dà al protagonista dopo la missione 3.
@@ -289,6 +290,50 @@ Argomenti: Da fare per prima · Gameplay · Meccaniche (fisica, distruzione, com
 
 - [~] Tre pizze in tre vie (Zamboni, Strada Maggiore, Torleone), in ordine libero: salendo su un veicolo si accendono i tre segnalini (sul bordo della minimappa se fuori), senza percorso, con 5 minuti; il tempo si ferma mentre si parla; sforando non si fallisce.
 
+## Missione 1: dopo la prova (richiesta del 27/12)
+
+- [ ] Salendo sullo scooter a missione avviata parte la radio, di default: sempre un sottofondo.
+- [ ] Chi riceve le pizze è immortale e non si spaventa (solo loro), così c’è sempre qualcuno a cui consegnare.
+- [ ] La cronologia di ogni chat dei messaggi si conserva.
+- [ ] Dialoghi meno freddi: riquadro più grande, testo che compare lettera per lettera, chi parla muove le labbra e gesticola (animazioni già pronte, con licenza adatta e crediti).
+- [ ] Durante i dialoghi la camera si muove dalla visuale a un primo piano sul volto di chi parla.
+- [ ] Cartoni delle pizze visibili sullo scooter, che calano a ogni consegna.
+- [ ] Rifare l’animazione di chi porta le pizze; con le pizze in mano non si può fare nulla con mani e armi.
+- [ ] In tutte le missioni, a fine lavoro: un suono e la ricompensa che sale a schermo (senza il tempo).
+- [ ] Chi parla si gira verso il giocatore e lo segue con la testa.
+- [ ] Se non si consegna entro il tempo, Marco non paga e si apre un dialogo diverso (sostituisce «sforando non si fallisce, Marco brontola»).
+- [ ] In futuro: rifinitura generale dell’interfaccia.
+
+## Chi scende dai veicoli (richiesta del 27/12)
+
+- [ ] Chi scende spaventato (o comunque scende) da auto, moto, bici e bus deve farlo con un’animazione: portiera che si apre, uscita dal posto, poi la fuga. Oggi compare fuori di colpo, ed è brutto. Animazioni già pronte cercate online (licenza adatta e crediti), non fatte a mano.
+
+## Due modalità: gioco vero e debug (richiesta del 27/12)
+
+- [ ] **Gioco vero:** usa i salvataggi, parte da zero, niente teletrasporto, niente armi o colpi infiniti, niente scorciatoie.
+- [ ] **Debug** (solo in `develop`/in locale, mai sul sito pubblicato): teletrasporto; tutte le missioni segnate completate, con la possibilità di rimetterne una da fare e seguirla, scegliendo anche le variabili (scelte fatte, soldi, ora, esito) per provarle una alla volta.
+  - Proposta di ripartizione, da confermare. **Solo in debug:** «Ripara», «Vai a» e teletrasporto da mappa e punti di interesse, volo, crea veicolo (Z), cursore dell’ora e meteo, armi tutte e colpi infiniti, soldi a piacere, stato delle missioni e dei rapporti, affitto pagato o no, azzera ricercato e vita piena, sbloccare note, tempi fermi, contatori di prestazioni.
+  - **In entrambi:** menu, grafica, audio, comandi, densità di traffico e folla, foto (con l’ora solo nella foto), mappa e percorso, diario, telefono, inventario, salvataggio scarica/ricarica, crediti e changelog.
+  - **Solo nel gioco vero:** partenza con 300 € e senza armi, missioni da sbloccare in ordine, «si paga» quando si finisce male.
+  - Salvataggi **separati**: il debug non deve mai toccare la partita vera.
+
+## Dimensione dell’interfaccia (richiesta del 27/12)
+
+- [ ] Nelle impostazioni, la dimensione generale dell’HUD, che scala bene tutti gli elementi.
+
+## Guida e tempo (richiesta del 27/12)
+
+- [ ] La prima volta sullo scooter, i suggerimenti dei comandi spiegano come funziona la radio.
+- [ ] Con la mappa aperta il tempo delle missioni non scorre.
+
+## Ufficio di Marco da rifare (richiesta del 27/12)
+
+- [ ] È anche il magazzino della pizzeria: stipato. Con modelli 3D veri (prima cercati online, poi semmai fatti), perché quelli attuali sono brutti.
+
+## Mezzi di Marco (richiesta del 27/12)
+
+- [ ] La scritta «mafia» sullo scooter e sugli altri mezzi di Marco usati nelle missioni, solo su quelli.
+
 ## Menu delle missioni (richiesta del 27/12)
 
 - Flusso deciso (tipo Cyberpunk 2077): si accettano e restano in attesa nel diario e nel mondo; si avviano solo andandoci di persona; dal diario si sceglie quale seguire, e di quella si vedono il percorso su minimappa e mappa e l’obiettivo a schermo.
@@ -369,6 +414,13 @@ Scelte del proprietario (27/12):
 
 ### Missioni: infrastruttura di gioco (da progettare e creare)
 
+- [ ] **Perdere e recuperare** (deciso il 27/12): non si muore, **si paga**. Più si finisce male, più soldi si perdono e più missioni servono per i 500 € d’affitto. Le armi sono oggetti unici della storia e non si perdono: con l’arresto si pagano la multa e i colpi (l’arma resta scarica).
+  - Proposte da approvare: a vita zero ci si risveglia al Sant’Orsola (conto e pizze perse); l’arresto porta in questura; la vita si vede solo quando si è feriti, si recupera mangiando o dormendo a casa (da sola solo a metà).
+  - Da decidere: se la violenza per strada porta soldi; quando la polizia insegue.
+  - (Deciso il 27/12) A schermo solo soldi, vita e ricercato; «verso chi pendi» resta nascosto; con Eva e gli altri contano le scelte, senza barre; la vita si cura **solo mangiando**; niente fame né stanchezza. Il caffè piace (effetto a tempo).
+  - **Droghe** (27/12, in futuro): oltre a canne e alcol, ketamina, cocaina e LSD, ognuna con effetti e conseguenze diversi nel gioco; si sbloccano nella questline dei coinquilini. Raccontate come in un videogioco di satira, senza istruzioni che valgano nella realtà; mai con personaggi di età 0.
+    - Proposte da approvare. Caffè: si corre più a lungo. Canne: tutto rallenta, guida peggiore. Alcol: andatura che ondeggia, guida pessima. Cocaina: veloci e sicuri di sé, mira e sterzo nervosi, poi un calo; costa moltissimo (l’affitto si allontana). Ketamina: mondo lontano e ovattato, comandi in ritardo, si può cadere. LSD: colori, forme e città che cambiano per un po’, senza vantaggi; spazio per una missione visionaria. Con la polizia: multa e sequestro.
+
 - [ ] **Schema e infrastruttura missioni** (in futuro; da fare prima di scrivere missioni):
   - **Schema di una missione**: id, titolo, descrizione, luogo/giver (NPC o marker), trigger di avvio, obiettivi/passi (con contatori, luoghi, oggetti, bersagli), condizioni (ora, meteo, giorno/notte, missioni prerequisite, stato mondo), dipendenze/blocchi (`requires`, `unlocks`, catene e missioni secondarie), fallimento/timeout/ritentabilità, ricompense, stato (locked/available/active/completed/failed), salvataggio.
   - **Mission manager** (`lib/missions.js` + layer opzionale `layers/missions.js`): registro missioni, macchina a stati per obiettivo, eventi (`ctx.bus`: consegna oggetto, raggiungi luogo, parla con NPC, sopravvivi, ecc.), salvataggio/caricamento in `localStorage`, validazione dello schema, esempi di prova.
@@ -416,6 +468,7 @@ Scelte del proprietario (27/12):
 
 ### Radio del telefono (richiesta del 26/12)
 
+- [ ] Il primo tocco di N, a radio spenta (in auto o a piedi), la accende sulla stazione già selezionata, senza passare alla successiva. (richiesta del 27/12)
 - [~] N e ruota delle radio (fatto, da provare): anche a piedi e sui mezzi aperti; niente barra in alto per la radio (resta per la musica); auricolari al personaggio anche con la radio.
 - [~] Titolo e artista in onda in basso a destra, per le radio che li pubblicano (Neu Radio, Città Fujiko; San Luchino non li lascia leggere al browser).
 
@@ -424,6 +477,8 @@ Scelte del proprietario (27/12):
 - [~] Titolo in onda e «N» in un riquadro solo, che in guida sta sopra velocità, barra dei danni e avvisi; notifiche e pulsanti touch salgono di conseguenza. File: `lib/{on-air,car-radio,notify,driving}.js`. Da provare su telefono.
 
 ### Radio e musica
+
+- [ ] Più avanti: chiedere ad artisti veri di Bologna che il proprietario conosce se vogliono mettere la loro musica nel gioco. Per ognuno serve il permesso scritto (uso nel gioco e nel repository pubblico) e il credito. (richiesta del 27/12)
 
 - [x] **App Musica**: brani importati e conservati sul dispositivo, riproduzione casuale, banner e scorciatoie 1–5 e 0 per fermare e chiudere. Tolti i vecchi spostamenti con 1–4. Verificata in Chromium e confermata dall’utente in locale (`lib/phone-music.js`, `lib/phone-music-ui.js`, `layers/phone.js`, `layers/audio.js`).
 
