@@ -10,7 +10,7 @@ import { createSave, toFile, fromFile, KEY, BACKUP } from '../lib/mission-save.j
 import { createEngine, problems } from '../lib/missions.js';
 import { createWallet, START, KEY as WALLET } from '../lib/wallet.js';
 import { MISSIONS, CONTACTS as STORY_CONTACTS } from '../lib/story/index.js';
-import { parseTexts, loadTexts } from '../lib/story-text.js';
+import { parseTexts, loadTexts, dialogue } from '../lib/story-text.js';
 import * as studenti from '../lib/story/studenti.js';
 import { createNotes } from '../lib/notes.js';
 import { NOTES } from '../lib/story/index.js';
@@ -147,6 +147,15 @@ let failed = 0; const check = (name, ok, note = '') => { if (!ok) failed++; cons
 {
   const t = parseTexts('# Titolo\n> **nota** = no\n- a.b = ciao = sì\n- va\\_bene = ok\\!\n- vuota =\n- riga storta\n');
   check('i testi: righe «- chiave = testo», il resto sono note', t['a.b'] === 'ciao = sì' && t.va_bene === 'ok!' && Object.keys(t).length === 2, JSON.stringify(t));
+  { const raw = parseTexts('- offerta.1 = a\n- offerta.1b = b\n- offerta.2 = c\n- offerta.si = sì\n'), tt = k => raw[k] ?? `[DA SCRIVERE: ${k}]`; tt.keys = raw.keys; tt.has = k => Object.hasOwn(raw, k);
+    const d = dialogue(tt, 'offerta', 'marco', [{ key: 'offerta.1' }, { key: 'offerta.2', choices: [{ text: tt('offerta.si'), end: true }] }]);
+    check('testi: una riga nuova con lettera entra da sola fra le due vicine', d.length === 3 && d.map(n => n.text).join() === 'a,b,c' && d.every(n => n.who === 'marco') && d[2].choices?.length === 1, d.map(n => n.text).join()); }
+  { const raw = parseTexts('- x.1 = a\n- x.1b = b\n- x.1c = c\n- x.si = sì\n'), tt = k => raw[k] ?? `[DA SCRIVERE: ${k}]`; tt.keys = raw.keys;
+    const d = dialogue(tt, 'x', 'marco', [{ key: 'x.1', choices: [{ text: tt('x.si'), end: true }] }]);
+    check('testi: le scelte restano in coda alle righe dello stesso numero', d.length === 3 && d.map(n => n.text).join() === 'a,b,c' && !d[0].choices && !d[1].choices && d[2].choices?.length === 1); }
+  { const raw = parseTexts('- y.1 = a\n- y.1b =\n- y.2 = c\n'), tt = k => raw[k] ?? `[DA SCRIVERE: ${k}]`; tt.keys = raw.keys;
+    const d = dialogue(tt, 'y', 'marco', [{ key: 'y.1' }, { key: 'y.2' }]);
+    check('testi: una riga nuova vuota compare come DA SCRIVERE', d.map(n => n.text).join('|') === 'a|[DA SCRIVERE: y.1b]|c'); }
   const warn = console.warn; console.warn = () => {}; const none = await loadTexts(new URL('./non-esiste.md', import.meta.url)); console.warn = warn;
   const bare = studenti.mission(none);
   check('senza il file si gioca lo stesso, e si vede cosa manca', !problems(bare).length && bare.title === '[DA SCRIVERE: titolo]' && bare.dialogues.offerta[0].text === '[DA SCRIVERE: offerta.1]');

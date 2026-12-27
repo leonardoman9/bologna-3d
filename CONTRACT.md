@@ -159,6 +159,8 @@ there while the player is near. A step on another storey than the street is not 
 `choices: [{ text, if?, set?, effects?, goto?, end?, stop? }]` (nine at most). `who` in lower case is a contact's id,
 otherwise it is shown as written. `end` closes as done; `stop` closes as not done (a refusal). `set` and `effects` take
 effect only when the conversation ends as done: Esc or `stop` change nothing.
+Dialogue nodes built with `dialogue(t, prefix, who, base)` in `lib/story-text.js` also pick up extra numbered lines written
+in the mission's Markdown file (`offerta.1b`, `porta1.1b`, …) and insert them in order without changing the mission code.
 
 **Conversations on screen** (`lib/mission-ui.js`, `lib/talk.js`): nothing to write in a mission, it follows from the
 nodes. Each line is typed letter by letter; E, Enter, Space or a tap complete it, the next one goes on (choices show when

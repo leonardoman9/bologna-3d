@@ -7,6 +7,8 @@
 > Sopra ogni battuta c’è cosa deve esprimere (non le parole) e la fonte nelle schede; «proposta» vuol dire che non è scritto in nessuna scheda né deciso: decidi tu.
 >
 > Finché una riga è vuota, nel gioco al suo posto compare `[DA SCRIVERE: chiave]` e tutto si gioca lo stesso.
+>
+> Per aggiungere una battuta fra due già scritte, scrivi una riga nuova con lo stesso inizio e una lettera in più: `- offerta.1b = ...` entra da sola fra `offerta.1` e `offerta.2` (poi `offerta.1c`, `offerta.2b`, …). Se una battuta ha delle scelte, le risposte restano dopo l’ultima riga dello stesso numero (`offerta.3`, poi `offerta.3b`).
 
 ## NOMI E SCRITTE (già compilate, cambiabili)
 
@@ -47,7 +49,7 @@
 - offerta.tasto = Parla con Marco
 - banco.tasto = Ritira le pizze
 - porta.tasto = Consegna le pizze
-- cassa.tasto = Porta i soldi a Marco
+- cassa.tasto = Consegna gli incassi
 
 > **obiettivi sullo schermo e nel diario**
 >
@@ -59,7 +61,7 @@
 - porta3.obiettivo = Consegna una pizza in via Torleone
 - mezzo.obiettivo = Sali su un mezzo con le pizze
 - giro.obiettivo = Consegna le tre pizze, nell’ordine che vuoi
-- cassa.obiettivo = Torna da Marco in via San Vitale
+- cassa.obiettivo = Torna da Pizza Mafia 
 
 ## LE BATTUTE (da scrivere)
 
@@ -443,7 +445,7 @@
 
 - nota.volantino.3 =
 
-### Foto del 2004 (incorniciata sul muro)
+### Foto (incorniciata sul muro)
 
 > **NOTA · testo**
 >
@@ -451,7 +453,7 @@
 >
 > *FONTE: deciso dall'autore (quest/pizza-mafia/note-ufficio.md, tabella)*
 
-- nota.foto.titolo = Foto del 2004
+- nota.foto.titolo = Foto
 
 - nota.foto.1 =
 
