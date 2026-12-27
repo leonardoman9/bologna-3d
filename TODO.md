@@ -330,6 +330,10 @@ Argomenti: Da fare per prima · Gameplay · Meccaniche (fisica, distruzione, com
 
 - [ ] È anche il magazzino della pizzeria: stipato. Con modelli 3D veri (prima cercati online, poi semmai fatti), perché quelli attuali sono brutti.
 
+## Mezzi di Marco (richiesta del 27/12)
+
+- [ ] La scritta «mafia» sullo scooter e sugli altri mezzi di Marco usati nelle missioni, solo su quelli.
+
 ## Menu delle missioni (richiesta del 27/12)
 
 - Flusso deciso (tipo Cyberpunk 2077): si accettano e restano in attesa nel diario e nel mondo; si avviano solo andandoci di persona; dal diario si sceglie quale seguire, e di quella si vedono il percorso su minimappa e mappa e l’obiettivo a schermo.
