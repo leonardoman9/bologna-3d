@@ -38,6 +38,7 @@ Fai domande finché la scheda non è abbastanza precisa da poterla programmare e
 quest/
   indice.md                      elenco delle questline, stato, incroci
   <questline>/
+    riassunto.md                 tutta la storia da leggere di fila, sempre aggiornata
     descrizione-generale.md
     personaggi.md                chi torna in più missioni
     finale.md                    finale della questline
@@ -50,6 +51,12 @@ quest/
 ```
 
 Nomi in minuscolo con trattini, senza accenti. Crea solo i file che hanno qualcosa da dire; aggiungine altri quando servono (per esempio `luoghi.md`, `oggetti-e-armi.md`, `scelte-e-variabili.md`, `audio.md`, `messaggi-telefono.md`).
+
+### `riassunto.md` della questline (sempre)
+
+Ogni questline ne ha uno; il modello è `quest/pizza-mafia/riassunto.md`. Racconta la storia **di fila, in prosa**, a chi non ha letto le schede: premessa (chi sei), il personaggio che dà l’incarico, le missioni una per una con ciò che succede e le scelte, il finale e il senso. Niente tabelle, stati di lavorazione, note di programmazione o domande aperte. Le proposte non approvate non ci entrano.
+
+**Si aggiorna a ogni cambiamento nella questline**, nello stesso giro in cui si toccano le altre schede: una questline modificata con il riassunto vecchio non è finita. Se manca, lo crei.
 
 ### `descrizione.md` di una missione
 
@@ -92,4 +99,4 @@ Per un controllo più approfondito, se sul computer esiste `~/.claude/riferiment
 
 ## 7. Alla fine
 
-Aggiorna `quest/indice.md` e la voce in `TODO.md`, poi rispondi in poche righe: cosa hai scritto e dove, cosa è proposta da approvare, le domande rimaste. Ricorda, la prima volta, che il repository è pubblico: chi lo apre può leggere la storia in anticipo.
+Aggiorna il `riassunto.md` della questline (rileggilo: deve dire le stesse cose delle schede), `quest/indice.md` e la voce in `TODO.md`, poi rispondi in poche righe: cosa hai scritto e dove, cosa è proposta da approvare, le domande rimaste. Ricorda, la prima volta, che il repository è pubblico: chi lo apre può leggere la storia in anticipo.
