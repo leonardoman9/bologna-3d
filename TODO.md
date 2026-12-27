@@ -290,6 +290,15 @@ Argomenti: Da fare per prima · Gameplay · Meccaniche (fisica, distruzione, com
 
 - [ ] Tre pizze in tre vie (Zamboni, Strada Maggiore, Torleone), in ordine libero: salendo su un veicolo si accendono i tre segnalini (sul bordo della minimappa se fuori), senza percorso, con 5 minuti; il tempo si ferma mentre si parla; sforando non si fallisce.
 
+## Missione 1: dopo la prova (richiesta del 27/12)
+
+- [ ] Salendo sullo scooter a missione avviata parte la radio, di default: sempre un sottofondo.
+- [ ] Chi riceve le pizze è immortale e non si spaventa (solo loro), così c’è sempre qualcuno a cui consegnare.
+- [ ] La cronologia di ogni chat dei messaggi si conserva.
+- [ ] Dialoghi meno freddi: riquadro più grande, testo che compare lettera per lettera, chi parla muove le labbra e gesticola (animazioni già pronte, con licenza adatta e crediti).
+- [ ] Durante i dialoghi la camera si muove dalla visuale a un primo piano sul volto di chi parla.
+- [ ] In futuro: rifinitura generale dell’interfaccia.
+
 ## Menu delle missioni (richiesta del 27/12)
 
 - Flusso deciso (tipo Cyberpunk 2077): si accettano e restano in attesa nel diario e nel mondo; si avviano solo andandoci di persona; dal diario si sceglie quale seguire, e di quella si vedono il percorso su minimappa e mappa e l’obiettivo a schermo.
