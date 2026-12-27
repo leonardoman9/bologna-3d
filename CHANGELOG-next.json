@@ -22,7 +22,10 @@
     "I dialoghi sono molto più grandi e il testo scorre lettera per lettera: un tasto o un tocco completa la frase, il successivo va avanti",
     "Marco, Silvia e i clienti delle missioni ti seguono con lo sguardo quando passi loro accanto",
     "Le missioni portano i titoli di film italiani: la prima è «Il posto»",
-    "Pagina d’ingresso con la scelta fra Modalità Storia e Gioco Libero (tutte le armi, invincibili, teletrasporto e crea veicolo, senza missioni), ciascuna con i propri salvataggi"
+    "Pagina d’ingresso con la scelta fra Modalità Storia e Gioco Libero (tutte le armi, invincibili, teletrasporto e crea veicolo, senza missioni), ciascuna con i propri salvataggi",
+    "Sullo scooter di Pizza Mafia della missione c’è scritto «mafia»",
+    "La prima volta che sali su uno scooter ti viene spiegato come si usa la radio",
+    "L’ufficio di Marco è anche il magazzino della pizzeria: scaffali pieni, sacchi di farina, latte di pomodori, cartoni, casse di bibite e una cassaforte, tutto da urtare e rovesciare"
   ],
   "fixes": [
     "Piazza Scaravilli: dai portici dei vicini ora si passa davvero (via il muro invisibile), le colonne toccano terra, le volte poggiano su colonne o mensole e i muri di fondo si vedono",
@@ -57,6 +60,7 @@
     "Se lo scooter, la moto o la bici si ribaltano mentre ci sei sopra, adesso cadi anche tu",
     "Chi scende da un veicolo ora si vede scendere (portiera che si apre, si alza dal sedile o dalla sella, gradino dal bus) invece di comparire di colpo lì accanto",
     "La prima missione si chiama «Il posto»",
-    "Nella Modalità Storia non ci sono più teletrasporto, crea veicolo, riparazione, armi non guadagnate, ora e meteo a scelta"
+    "Nella Modalità Storia non ci sono più teletrasporto, crea veicolo, riparazione, armi non guadagnate, ora e meteo a scelta",
+    "Mentre guardi la mappa il tempo di una missione a tempo si ferma"
   ]
 }
