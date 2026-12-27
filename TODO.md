@@ -299,7 +299,7 @@ Argomenti: Da fare per prima · Gameplay · Meccaniche (fisica, distruzione, com
 - [ ] Durante i dialoghi la camera si muove dalla visuale a un primo piano sul volto di chi parla.
 - [ ] Cartoni delle pizze visibili sullo scooter, che calano a ogni consegna.
 - [ ] Rifare l’animazione di chi porta le pizze; con le pizze in mano non si può fare nulla con mani e armi.
-- [ ] In tutte le missioni, a fine lavoro: un suono e la ricompensa che sale a schermo (senza il tempo).
+- [~] In tutte le missioni, a fine lavoro: un suono e la ricompensa che sale a schermo (senza il tempo). Suono distinto anche per gli obiettivi e per ogni pizza consegnata, con il campione scelto dall’autore (`lib/reward.js`, `lib/missions.js`, `layers/missions.js`, `sounds/objective-done.wav`). Da provare a mano.
 - [ ] Chi parla si gira verso il giocatore e lo segue con la testa.
 - [ ] Se non si consegna entro il tempo, Marco non paga e si apre un dialogo diverso (sostituisce «sforando non si fallisce, Marco brontola»).
 - [ ] In futuro: rifinitura generale dell’interfaccia.
@@ -310,8 +310,8 @@ Argomenti: Da fare per prima · Gameplay · Meccaniche (fisica, distruzione, com
 
 ## Due modalità: gioco vero e debug (richiesta del 27/12)
 
-- [ ] **Gioco vero:** usa i salvataggi, parte da zero, niente teletrasporto, niente armi o colpi infiniti, niente scorciatoie.
-- [ ] **Debug** (sul sito solo andando a `/play/debug`, non collegato dal menu): teletrasporto; tutte le missioni segnate completate, con la possibilità di rimetterne una da fare e seguirla, scegliendo anche le variabili (scelte fatte, soldi, ora, esito) per provarle una alla volta.
+- [~] **Gioco vero:** usa i salvataggi, parte da zero, niente teletrasporto, niente armi o colpi infiniti, niente scorciatoie.
+- [~] **Debug** (sul sito solo andando a `/play/debug`, non collegato dal menu): teletrasporto; tutte le missioni segnate completate, con la possibilità di rimetterne una da fare e seguirla, scegliendo anche le variabili (scelte fatte, soldi, ora, esito) per provarle una alla volta.
   - Proposta di ripartizione, da confermare. **Solo in debug:** «Ripara», «Vai a» e teletrasporto da mappa e punti di interesse, volo, crea veicolo (Z), cursore dell’ora e meteo, armi tutte e colpi infiniti, soldi a piacere, stato delle missioni e dei rapporti, affitto pagato o no, azzera ricercato e vita piena, sbloccare note, tempi fermi, contatori di prestazioni.
   - **In entrambi:** menu, grafica, audio, comandi, densità di traffico e folla, foto (con l’ora solo nella foto), mappa e percorso, diario, telefono, inventario, salvataggio scarica/ricarica, crediti e changelog.
   - **Solo nel gioco vero:** partenza con 300 € e senza armi, missioni da sbloccare in ordine, «si paga» quando si finisce male.
@@ -319,26 +319,27 @@ Argomenti: Da fare per prima · Gameplay · Meccaniche (fisica, distruzione, com
 
 ## Dimensione dell’interfaccia (richiesta del 27/12)
 
-- [ ] Nelle impostazioni, la dimensione generale dell’HUD, che scala bene tutti gli elementi.
+- [~] Nelle impostazioni, dimensione generale dell’HUD dal 75% al 150%, con limite automatico per gli schermi piccoli. File: `lib/ui-scale.js`, `layers/controls.js`, `style.css` e i pannelli HUD. Da provare a mano.
 
 ## Guida e tempo (richiesta del 27/12)
 
-- [ ] La prima volta sullo scooter, i suggerimenti dei comandi spiegano come funziona la radio.
-- [ ] Con la mappa aperta il tempo delle missioni non scorre.
+- [~] La prima volta sullo scooter, una finestra modale spiega come funziona la radio. La città, il tempo delle missioni, i suoni e i comandi restano fermi fino alla conferma con OK. Sistema riutilizzabile per tutti i suggerimenti automatici; una volta confermati si ricordano per modalità. File: `lib/tutorial-modal.js`, `layers/controls.js`, `lib/car-radio.js`, `main.js`. Da provare a mano.
+- [~] Con la mappa aperta il tempo delle missioni non scorre (`layers/missions.js`). Da provare a mano.
 
 ## Ufficio di Marco da rifare (richiesta del 27/12)
 
-- [ ] È anche il magazzino della pizzeria: stipato. Con modelli 3D veri (prima cercati online, poi semmai fatti), perché quelli attuali sono brutti.
+- [~] L’ufficio è anche il magazzino della pizzeria: stipato, con modelli 3D Poly Haven CC0 e arredi fisici (`layers/pizzamafia.js`, `lib/ufficio-arredo.js`, `models/ufficio.glb`). Da provare a mano.
 
 ## Mezzi di Marco (richiesta del 27/12)
 
-- [ ] La scritta «mafia» sullo scooter e sugli altri mezzi di Marco usati nelle missioni, solo su quelli.
+- [~] La scritta «mafia» sullo scooter della prima missione; configurazione `ride.lettering` per i futuri mezzi di Marco (`lib/lettering.js`, `layers/missions.js`, `lib/story/studenti.js`). Da provare a mano.
 
 ## Menu principale e modalità (richiesta del 27/12, **in questa release**)
 
-- [ ] Pagina d’ingresso su grandtheftbolo.archleo.net: presentazione del gioco, «Play», scelta fra **Modalità Storia** (il gioco vero) e **Gioco Libero**.
-- [ ] **Gioco Libero:** nessuna missione né cose della storia; tutte le armi, invincibile, vita e munizioni infinite, teletrasporto, crea veicolo, ora e meteo.
-- [ ] **Debug** a `/play/debug` (missioni completate e rimettibili, variabili di prova), non collegato dal menu.
+- [~] Pagina d’ingresso su grandtheftbolo.archleo.net: presentazione del gioco, «Play», scelta fra **Modalità Storia** (il gioco vero) e **Gioco Libero**.
+- [~] **Gioco Libero:** nessuna missione né cose della storia; tutte le armi, invincibile, vita e munizioni infinite, teletrasporto, crea veicolo, ora e meteo.
+- [~] **Debug** a `/play/debug` (missioni completate e rimettibili, variabili di prova), non collegato dal menu.
+- Fatto in `menu-principale`: `index.html`, `play/`, `play/debug/`, `lib/game-mode.js`, `lib/debug-panel.js` (vedi `CONTRACT.md`, “Game modes”). In Gioco Libero il layer missioni non viene installato, i commessi della pizzeria sono generici e le note non compaiono; salvataggi e galleria separati anche in prova locale. **Da provare a mano dal proprietario** (su richiesta niente altre prove automatiche) e da riscrivere il testo di presentazione.
 - Indirizzi: GitHub Pages pubblica `main` dalla radice; bastano `play/index.html` e `play/debug/index.html`. Salvataggi separati per modalità. Chi conosce l’indirizzo del debug può aprirlo (il sito è statico e il codice pubblico).
 
 ## Licenza e donazioni (richiesta del 27/12, **ultima cosa della release**)
@@ -346,6 +347,10 @@ Argomenti: Da fare per prima · Gameplay · Meccaniche (fisica, distruzione, com
 - [ ] Gioco «donationware»: gratuito, con un invito a donare. Aggiungere `LICENSE` e il collegamento per le donazioni.
   - Proposta, da confermare: codice **AGPL-3.0**; storia, testi e personaggi **tutti i diritti riservati**; modelli, suoni e librerie di altri con le loro licenze.
   - Prima di chiedere soldi: ripensare il nome «Grand Theft Bolo» (richiama un marchio altrui).
+
+## Autobus che partono a razzo (bug, richiesta del 27/12, non ora)
+
+- [ ] Un autobus fermo troppo a lungo, per recuperare la fermata, riparte a velocità enorme e travolge tutto ciò che trova. Probabile causa: la posizione segue l’orario; deve ripartire a velocità normale, accumulando ritardo.
 
 ## Menu delle missioni (richiesta del 27/12)
 
@@ -982,5 +987,7 @@ Quando farlo: a nessun agente al lavoro sugli stessi file; un passo alla volta, 
 ## Note da trovare e ufficio di Marco (richiesta del 27/12)
 
 - [~] Sistema di note: fogli e foto nel mondo, si leggono con E (anche al tocco), Esc chiude; salvate ed esportate; si rileggono dal diario sotto la loro missione. `lib/{notes,note-reader}.js`, `layers/missions.js`, `lib/mission-save.js`, `lib/story/`.
+- [~] Dialoghi: un leggero ticchettio mentre il testo si scrive, con un tono diverso per chi parla. `lib/type-sound.js`, `lib/mission-ui.js`, `sounds/type-tick.wav`.
 - [~] Ufficio di Marco dietro la pizzeria (si entra dal vano accanto al frigo), scrivania e arredi, cinque note; la lettera si apre dopo le altre quattro. `layers/pizzamafia.js`, `lib/story/foto.js`.
+- [~] Ufficio di Marco rifatto: ufficio e magazzino, pieno di scaffali, sacchi di farina, latte di pomodori, cartoni, casse, cassaforte; modelli veri di Poly Haven (CC0), ogni mobile o pila è un prop fisico. `lib/ufficio-arredo.js`, `models/ufficio.glb`, `layers/pizzamafia.js`.
 - [ ] Testi delle note: li scrive l’autore in `lib/story/testi/01-studenti.md` (righe `nota.*`).

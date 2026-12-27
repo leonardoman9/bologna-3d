@@ -43,7 +43,7 @@ if (!alive(state.chrome)) {
 writeFileSync(stateFile, JSON.stringify(state));
 const [debug, path] = readFileSync(portFile, 'utf8').trim().split('\n');
 const sock = new WebSocket(`ws://127.0.0.1:${debug}${path}`); await new Promise((res, rej) => { sock.onopen = res; sock.onerror = rej; });
-const base = `http://127.0.0.1:${state.port}/`, url = base + (zone ? `?zona=${zone}` : '');
+const base = `http://127.0.0.1:${state.port}/`, url = base + 'play/?modo=prova' + (zone ? `&zona=${zone}` : '');
 const tabs = await (await fetch(`http://127.0.0.1:${debug}/json/list`)).json();
 const page = tabs.find(t => t.type === 'page')?.id;
 let g = await talk(sock, { page });

@@ -10,6 +10,7 @@ import { smokingView } from '../lib/smoking-view.js';
 import { highness } from '../lib/high.js';
 import { canConsume } from '../lib/held-consumable.js';
 import { createWallet } from '../lib/wallet.js';
+import { saveKey } from '../lib/game-mode.js';
 const NONE = 4096;
 const PRODUCTS = [
   { id: 'chiara', name: 'Tabacco Chiara Valle', price: 5 },
@@ -29,12 +30,12 @@ const PACKS = ['#c33b2f', '#e0a12e', '#2f5d8a', '#3d7a4a', '#d9d2c3', '#6a3b7a',
 export async function add(ctx) {
   const { scene, camera, geo } = ctx, tracks = await getTracks(ctx);
   try { if (document.getElementById('minimap')) document.getElementById('minimap').style.bottom = '44px'; } catch {}
-  const save = () => { try { localStorage.setItem('bologna-smoke', JSON.stringify(state)); } catch {} };
-  const state = (() => { try { const s = JSON.parse(localStorage.getItem('bologna-smoke')); if (s && typeof s.money === 'number') return Object.assign({ money: 50, chiara: 0, pueblo: 0, oro: 0, papers: 3, filters: 3, rolled: 0, lastRoll: '', erba: 0, hashish: 0, joints: 0 }, s); } catch {} return { money: 50, chiara: 0, pueblo: 0, oro: 0, papers: 3, filters: 3, rolled: 0, lastRoll: '', erba: 0, hashish: 0, joints: 0 }; })();
+  const save = () => { try { localStorage.setItem(saveKey('bologna-smoke'), JSON.stringify(state)); } catch {} };
+  const state = (() => { try { const s = JSON.parse(localStorage.getItem(saveKey('bologna-smoke'))); if (s && typeof s.money === 'number') return Object.assign({ money: 50, chiara: 0, pueblo: 0, oro: 0, papers: 3, filters: 3, rolled: 0, lastRoll: '', erba: 0, hashish: 0, joints: 0 }, s); } catch {} return { money: 50, chiara: 0, pueblo: 0, oro: 0, papers: 3, filters: 3, rolled: 0, lastRoll: '', erba: 0, hashish: 0, joints: 0 }; })();
 
   // ---- DOM: inventory and shop panels, plus a button in the tools bar
   const css = document.createElement('style'); css.textContent = `
-#tobacco-panel, #shop-panel { position: fixed; left: 50%; top: 50%; transform: translate(-50%,-50%); z-index: 6; background: #f6ecdd; color: #2b1d16; border-radius: 12px; box-shadow: 0 8px 40px #2b1d1670; width: min(390px, calc(100vw - 28px)); max-height: 82vh; overflow: auto; padding: 16px 18px 14px; }
+#tobacco-panel, #shop-panel { position: fixed; left: 50%; top: 50%; transform: translate(-50%,-50%); z-index: 6; background: #f6ecdd; color: #2b1d16; border-radius: 12px; box-shadow: 0 8px 40px #2b1d1670; width: min(390px, calc(calc(100vw / var(--ui, 1)) - 28px)); max-height: calc(82vh / var(--ui, 1)); overflow: auto; padding: 16px 18px 14px; }
 #tobacco-panel[hidden], #shop-panel[hidden] { display: none; }
 #tobacco-panel h2, #shop-panel h2 { margin: 0 0 4px; font-size: 20px; color: #a8432a; } .tc-sub { margin: 0 0 10px; font-size: 13px; color: #6b5748; }
 .tc-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 7px 0; border-top: 1px solid #e2d3bd; font-size: 14px; } .tc-row b { font-weight: 700; }

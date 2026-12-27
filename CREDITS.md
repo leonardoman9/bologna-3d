@@ -13,6 +13,8 @@
 
 - **Bazooka** — `models/weapons/bazooka.glb`: “Bazooka” di CreativeTrio, **CC0 1.0** (pubblico dominio), da https://poly.pizza/m/eJNzLpBsEt. File invariato; nel gioco è riscalato, ruotato e la testata è separata per farne il razzo. Usato da `lib/weapon-bazooka.js`. Lancio del razzo (`sounds/rocket-1.mp3`, `rocket-2.mp3`): registrazioni CC0 di Jarusca e gracenew da freesound.org (vedi `sounds/CREDITS.txt`).
 
+- **Ufficio di Marco** — models/ufficio.glb (ufficio e magazzino di PIZZA MAFIA, `lib/ufficio-arredo.js`): modelli di Poly Haven, CC0 (https://polyhaven.com/license): “metal_office_desk” di Ulan Cabanilla (https://polyhaven.com/a/metal_office_desk); “GreenChair_01” di Kirill Sannikov (https://polyhaven.com/a/GreenChair_01); “steel_frame_shelves_01” di James Ray Cock (https://polyhaven.com/a/steel_frame_shelves_01); “steel_frame_shelves_02” di James Ray Cock (https://polyhaven.com/a/steel_frame_shelves_02); “worn_metal_rack” di Luca B (https://polyhaven.com/a/worn_metal_rack); “drawer_cabinet” di Ulan Cabanilla (https://polyhaven.com/a/drawer_cabinet); “cardboard_box_01” di Rahul Chaudhary (https://polyhaven.com/a/cardboard_box_01); “cement_bag” di PierreB3D (https://polyhaven.com/a/cement_bag); “plastic_crate_02” di Fabi_G (https://polyhaven.com/a/plastic_crate_02); “plastic_crate_03” di Pacific Penguin (https://polyhaven.com/a/plastic_crate_03); “wine_bottles_01” di Rico Cilliers, Jurita Burger (https://polyhaven.com/a/wine_bottles_01); “desk_lamp_arm_01” di Yann Kervran, Kuutti Siitonen (https://polyhaven.com/a/desk_lamp_arm_01); “barrel_03” di Serhii Khromov (https://polyhaven.com/a/barrel_03); “industrial_pastic_container” di Galo Benivegna (https://polyhaven.com/a/industrial_pastic_container); “pot_enamel_01” di Kuutti Siitonen (https://polyhaven.com/a/pot_enamel_01); “brass_pot_01” di Rico Cilliers (https://polyhaven.com/a/brass_pot_01); “wooden_bucket_02” di James Ray Cock (https://polyhaven.com/a/wooden_bucket_02); “plastic_broom” di L (https://polyhaven.com/a/plastic_broom); “trashbag” di Benny Weimer (https://polyhaven.com/a/trashbag). Modifiche: uniti in un file, poligoni ridotti, solo la mappa del colore a 256-512 px in WebP, origine alla base; bottiglie con il colore nei vertici; il sacco di cemento ha una stampa nostra da farina. Barattoli, cartoni della pizza, cassaforte, pale e mensole sono fatti in casa.
+
 ## Dati, terreno, librerie, suoni
 
 - **Dati della città**: © collaboratori di OpenStreetMap, licenza ODbL — https://www.openstreetmap.org/copyright
@@ -24,6 +26,7 @@
 - **Suoni e musica**: tutte registrazioni vere (CC0 o CC BY), elenco completo in `sounds/CREDITS.txt`.
 - **Campane delle chiese** (`sounds/church-bells-1.mp3`, `sounds/church-bells-2.mp3`): registrazioni CC0 1.0 di AGC66 ([mourezebellsHPF1.wav](https://freesound.org/s/394657/)) e JarredGibb ([Church Clock Strikes 12.wav](https://freesound.org/s/219044/)); anteprime HQ tagliate a 14 secondi, convertite in mono, livellate e sfumate in uscita.
 - **Fruscio di sintonia dell’autoradio** (`sounds/radio-static.mp3`): “FM Radio Tuning Sweep” di davidbain, CC0 1.0, https://freesound.org/s/259706/ ; anteprima HQ, mono, volume livellato.
+- **Ticchettio dei dialoghi** (`sounds/type-tick.wav`): “typewriter.wav” di BMacZero, CC0 1.0, https://freesound.org/s/160678/ ; anteprima HQ, tagliata a 55 ms, mono, filtrata, sfumata e livellata. Usato da `lib/type-sound.js`.
 - **Pugni** (`sounds/hit-*.mp3`: aria, corpo, mattoni/intonaco, pietra, legno, metallo, carrozzeria, vetro, plastica, albero, terra): registrazioni CC0 da freesound.org, tagliate e portate allo stesso volume; autori e link in `sounds/CREDITS.txt`.
 - **Lotta** (`sounds/hit-heavy-*`, `hit-kick-*`, `effort-m-*`, `breath-m-*`, `fall-*`): registrazioni CC0 da freesound.org; autori e link in `sounds/CREDITS.txt`.
 - **Scivolata** (`lib/slide-data.js`): clip `Slide_Start`, `Slide_Loop`, `Slide_Exit` della [Universal Animation Library 2](https://quaternius.com/packs/universalanimationlibrary2.html) [Standard] di Quaternius, CC0 1.0. Ridotte ai tredici punti del corpo del gioco, con le sue lunghezze delle ossa, girate e campionate a 30 fotogrammi al secondo con `tools/bake-slide.mjs`; il file originale non è nel repo.
@@ -147,3 +150,7 @@ Registrazioni da freesound.org; modifiche: tagliate, in mono, livellate, con dis
 - `train-under.mp3`: «Underground Train Station Ambience» di florianreichelt, CC0 1.0, https://freesound.org/s/451720/
 - `train-hall.mp3`: «Porta Nuova Railway Station Atrium - Turin» di lucavitt, CC BY 3.0, https://freesound.org/s/403322/
 - `train-bump.mp3`: «A freight train violently shunting cars» di serøutōnin--deprivəd, CC0 1.0, https://freesound.org/s/723528/
+
+## Suono «obiettivo fatto» (sounds/objective-done.wav)
+
+«confirmation_001» dal pacchetto «Interface Sounds» di Kenney, https://kenney.nl/assets/interface-sounds, CC0 1.0. Modificato: riverbero e sfumatura in calando.

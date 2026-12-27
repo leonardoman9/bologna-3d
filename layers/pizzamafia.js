@@ -6,9 +6,11 @@
 import { venue, sheet, frameAt } from '../lib/luoghi-kit.js';
 import { TEXTS } from '../lib/story/index.js';
 import { oldPhoto } from '../lib/story/foto.js';
+import { MODE } from '../lib/game-mode.js';
+import { furnish } from '../lib/ufficio-arredo.js';
 
 const RUST = '#9c3a28', MINT = '#b9d8cc', TEAL = '#2f7a70', RED = '#c22a1e', BLACK = '#1c1a1a', STEEL = '#b9bec2', WOOD = '#8a5a30', BRICK = ['#a8583a', '#96482e', '#b2633f'];
-const X0 = -3.6, X1 = 3.6, ZB = -6, H = 3.3;
+const QUARTER = Math.PI / 2, X0 = -3.6, X1 = 3.6, ZB = -6, H = 3.3;
 // the owner's office behind the shop: from the partition (ZB) back to OB, through a doorway beside the fridge
 const OB = -9.6, PASS = [1.95, 2.9, 2.2];
 // where the papers lie or hang (x, z in the room's frame), for lib/story/ and the note reader
@@ -36,7 +38,7 @@ export async function add(ctx) {
     menu: [520, 640, '#f2ead6', (g, w, h, text) => { g.strokeStyle = TEAL; g.lineWidth = 12; g.strokeRect(10, 10, w - 20, h - 20); text('LE PIZZE', w / 2, 62, 46, RED); MENU.forEach(([n, p], i) => { g.fillStyle = BLACK; g.font = '600 30px Georgia'; g.textAlign = 'left'; g.fillText(n, 36, 150 + i * 68, w - 170); g.textAlign = 'right'; g.fillText(p.toFixed(2).replace('.', ','), w - 36, 150 + i * 68); }); text('cotte nel forno a legna', w / 2, 510, 28, TEAL); pie(g, w / 2, 580, 36, false); }],
     case: [260, 360, '#f4f1ea', (g, w, h, text) => { text('MENU', w / 2, 28, 26, BLACK); for (let i = 0; i < 4; i++) { pie(g, 62, 90 + i * 70, 28, false); g.fillStyle = '#8a857a'; for (let k = 0; k < 3; k++) g.fillRect(108, 72 + i * 70 + k * 16, 128 - k * 26, 6); } }],
     poster1: [240, 320, '#1f4a3c', (g, w, h, text) => { pie(g, w / 2, 170, 70); text('UN’OFFERTA', w / 2, 40, 30, '#f4e8d0'); text('che non si rifiuta', w / 2, 284, 24, '#f4e8d0', 'Georgia,serif', 400); }],
-    board: [420, 300, '#22302a', (g, w, h, text) => { g.strokeStyle = WOOD; g.lineWidth = 18; g.strokeRect(9, 9, w - 18, h - 18); text(TEXTS.studenti('lavagna.1'), w / 2, 112, 58, '#eef0e6', '"Marker Felt","Comic Sans MS",cursive', 400); text(TEXTS.studenti('lavagna.2'), w / 2, 196, 58, '#eef0e6', '"Marker Felt","Comic Sans MS",cursive', 400); g.strokeStyle = '#eef0e6'; g.lineWidth = 3; g.beginPath(); g.moveTo(90, 236); g.quadraticCurveTo(w / 2, 252, w - 90, 232); g.stroke(); }],
+    board: [420, 300, '#22302a', (g, w, h, text) => { g.strokeStyle = WOOD; g.lineWidth = 18; g.strokeRect(9, 9, w - 18, h - 18); text(MODE.missions ? TEXTS.studenti('lavagna.1') : '', w / 2, 112, 58, '#eef0e6', '"Marker Felt","Comic Sans MS",cursive', 400); text(MODE.missions ? TEXTS.studenti('lavagna.2') : '', w / 2, 196, 58, '#eef0e6', '"Marker Felt","Comic Sans MS",cursive', 400); g.strokeStyle = '#eef0e6'; g.lineWidth = 3; g.beginPath(); g.moveTo(90, 236); g.quadraticCurveTo(w / 2, 252, w - 90, 232); g.stroke(); }],
     office: [300, 90, '#e8e2d2', (g, w, h, text) => text('UFFICIO', w / 2, h / 2, 46, BLACK)],
     photo: [320, 220, null, oldPhoto],
     // (drawn lines stand for the writing: what a paper says is read on screen)
@@ -100,7 +102,7 @@ export async function add(ctx) {
     b.glass(.012, 1.62, .74, x - .32, 1.03, z); b.box(.04, .5, .04, x - .35, 1.1, z - .28, BLACK); v.block(x, z, .66, .82, 2.0); }
   // the walls: clock, sign, posters, the long red bench on the right with the coat hooks
   b.card('clock', .46, .46, X0 + .02, 2.55, -2.1, Math.PI / 2); b.card('poster1', .6, .8, X0 + .02, 1.8, -.95, Math.PI / 2); b.card('poster2', .6, .8, X0 + .02, 1.8, -3.0, Math.PI / 2);
-  b.card('name', 1.3, .46, X1 - .02, 2.35, -2.4, -Math.PI / 2); b.card('board', .92, .66, X1 - .03, 1.72, -4.15, -Math.PI / 2);
+  b.card('name', 1.3, .46, X1 - .02, 2.35, -2.4, -Math.PI / 2); if (MODE.missions) b.card('board', .92, .66, X1 - .03, 1.72, -4.15, -Math.PI / 2);
   b.box(.4, .46, 3.2, X1 - .21, .23, -2.45, '#7a1a14'); b.box(.44, .08, 3.2, X1 - .23, .5, -2.45, RED); b.box(.08, .5, 3.2, X1 - .06, .85, -2.45, RED);
   v.block(X1 - .23, -2.45, .46, 3.2, .52, { walls: false });
   b.box(.04, .08, 1.4, X0 + .03, 1.45, -4.6, WOOD); for (let i = 0; i < 4; i++) b.box(.09, .02, .02, X0 + .08, 1.45, -5.1 + i * .34, STEEL);
@@ -125,41 +127,44 @@ export async function add(ctx) {
     b.card('office', .5, .15, (PASS[0] + PASS[1]) / 2, PASS[2] + .22, ZB - .005);
     b.box(X1 - X0, .9, .02, 0, .45, OB + .01, TEAL); for (const s of [-1, 1]) b.box(.02, .9, ZB - OB - .1, s * (X1 - .01), .45, (ZB - .1 + OB) / 2, TEAL);
 
-    // the desk, built in: top, a drawer unit on each side, the panel at the back
-    const DX = -.95, DZ = -8.5;
-    b.box(2.3, .05, .8, DX, .76, DZ, WOOD); for (const s of [-1, 1]) { b.box(.42, .735, .72, DX + s * .9, .3675, DZ, '#74461f'); for (const y of [.22, .48]) b.box(.14, .025, .02, DX + s * .9, y, DZ + .37, STEEL); }
-    b.box(1.4, .5, .03, DX, .45, DZ - .34, '#74461f');
-    v.block(DX, DZ, 2.3, .8, .79);
-    // the lamp, the telephone, a mug of pens
-    b.cyl(.09, .1, .02, -1.95, .795, -8.72, BLACK, 14); b.cyl(.012, .012, .34, -1.95, .97, -8.72, BLACK, 8); b.cyl(.06, .12, .12, -1.9, 1.17, -8.66, TEAL, 14); b.glow(.09, .012, .09, -1.9, 1.105, -8.66, '#ffdc9a');
+    // the desk (its model, and everything that fills the room, come with lib/ufficio-arredo.js)
+    const DX = -.95, DZ = -8.45;
+    v.block(DX, DZ, 2.24, .8, .79);
+    // the telephone, a mug of pens, heaps of bills and delivery notes where the five papers are not
     b.box(.2, .07, .2, .02, .82, -8.75, BLACK); b.box(.22, .045, .06, .02, .878, -8.75, '#2a2c2e');
     b.cyl(.04, .035, .1, -.55, .835, -8.76, RED, 12); for (let i = 0; i < 3; i++) b.cyl(.006, .006, .14, -.565 + i * .016, .9, -8.76, ['#1f4a9a', BLACK, STEEL][i], 6);
-    // the papers on it: lying flat, read from the front
-    const flat = (name, w, h, x, y, z, turn = 0) => b.card(name, w, h, x, y, z, turn, -Math.PI / 2);
-    flat('refusal', .23, .31, NOTES.banca[0], .788, NOTES.banca[1], .12);
-    flat('accounts', .42, .31, NOTES.volantino[0] - .03, .787, NOTES.volantino[1] + .01, -.06); flat('flyer', .2, .27, NOTES.volantino[0] + .05, .791, NOTES.volantino[1], .3);
-    flat('envelope', .24, .16, NOTES.lettera[0], .788, NOTES.lettera[1], -.18);
-    // the bank transfer pinned beside «qui siamo una famiglia», out in the shop; the photograph framed in here
-    b.card('slip', .2, .27, X1 - .025, 1.55, NOTES.bonifico[1], -Math.PI / 2); b.box(.012, .025, .025, X1 - .032, 1.675, NOTES.bonifico[1], RED);
-    b.box(.035, .42, .58, X0 + .02, 1.55, NOTES.foto[1], WOOD); b.card('photo', .5, .34, X0 + .042, 1.55, NOTES.foto[1], Math.PI / 2);
-    // the filing cabinet, the shelf of binders, the calendar, a coat on its hook
-    b.box(.5, 1.3, .55, X1 - .3, .65, -9.25, '#7b8288'); for (const y of [.3, .65, 1.0]) b.box(.02, .03, .2, X1 - .56, y, -9.25, STEEL); v.block(X1 - .3, -9.25, .5, .55, 1.3);
+    for (const [x, z, n, turn] of [[-1.42, -8.68, 9, .2], [-.55, -8.22, 5, -.35], [-1.3, -8.19, 3, .5], [-.3, -8.68, 7, -.1], [-1.92, -8.2, 6, .15]]) for (let i = 0; i < n; i++) b.box(.21, .006, .29, x + (i % 3) * .012 - .012, .791 + i * .0062, z, i % 3 ? '#efeadc' : '#d9cfae', 0, turn + (i % 4 - 1.5) * .09);
+    if (MODE.missions) {
+      // the papers on it: lying flat, read from the front
+      const flat = (name, w, h, x, y, z, turn = 0) => b.card(name, w, h, x, y, z, turn, -Math.PI / 2);
+      flat('refusal', .23, .31, NOTES.banca[0], .796, NOTES.banca[1], .12);
+      flat('accounts', .42, .31, NOTES.volantino[0] - .03, .795, NOTES.volantino[1] + .01, -.06); flat('flyer', .2, .27, NOTES.volantino[0] + .05, .799, NOTES.volantino[1], .3);
+      flat('envelope', .24, .16, NOTES.lettera[0], .796, NOTES.lettera[1], -.18);
+      // the bank transfer pinned beside «qui siamo una famiglia», out in the shop; the photograph framed in here
+      b.card('slip', .2, .27, X1 - .025, 1.55, NOTES.bonifico[1], -Math.PI / 2); b.box(.012, .025, .025, X1 - .032, 1.675, NOTES.bonifico[1], RED);
+      b.box(.035, .42, .58, X0 + .02, 1.55, NOTES.foto[1], WOOD); b.card('photo', .5, .34, X0 + .042, 1.55, NOTES.foto[1], Math.PI / 2);
+    }
+    // the shelf of binders, the calendar, a coat on its hook, the peels and a grate of the oven on the walls
     b.box(1.5, .04, .28, -.9, 1.75, OB + .16, WOOD); for (let i = 0; i < 11; i++) b.box(.09, .3 - (i % 3) * .02, .22, -1.55 + i * .115, 1.92 - (i % 3) * .01, OB + .15, ['#2f4a7a', RED, BLACK, TEAL, '#8a857a'][i % 5]);
-    b.box(.4, .52, .015, .7, 1.75, OB + .02, '#f4f1ea'); b.box(.4, .12, .02, .7, 1.96, OB + .025, RED); for (let r = 0; r < 4; r++) for (let c = 0; c < 6; c++) b.box(.035, .035, .004, .56 + c * .056, 1.78 - r * .07, OB + .032, '#8a857a');
-    b.box(.03, .03, .08, X1 - .04, 1.75, -7.4, STEEL); b.box(.09, .7, .34, X1 - .08, 1.38, -7.4, '#3a4652'); b.box(.02, .09, 1.1, X1 - .02, 1.78, -7.4, WOOD);
-    // loose things, all of which give way: the owner's chair and another, flour sacks, spare boxes, the bin
-    v.chair(DX, -9.15, 0, { colour: BLACK, legs: STEEL }); v.chair(-2.75, -6.6, Math.PI, { colour: BLACK, legs: STEEL });
-    const loose = (x, z, w, h, d, mass, draw) => { draw(); v.prop(x, z, w / 2, d / 2, 0, h, mass); };
-    for (let k = 0; k < 2; k++) { const x = -3.15 + k * .55, z = -9.2; loose(x, z, .42, .6, .34, 9, () => { b.box(.4, .54, .32, x, .27, z, '#e6dcc2'); b.box(.22, .06, .2, x, .57, z, '#d8ccb0'); b.box(.2, .12, .006, x, .32, z + .165, TEAL); }); }
-    loose(1.1, -9.25, .44, .5, .44, 3, () => { for (let i = 0; i < 9; i++) b.box(.42, .05, .42, 1.1 + (i % 2) * .008, .03 + i * .053, -9.25, i % 2 ? '#d8c49a' : '#cdb788'); });
-    loose(.55, -8.6, .3, .36, .3, 1.5, () => { b.cyl(.15, .12, .34, .55, .17, -8.6, '#55524d', 14); b.ball(.06, .52, .33, -8.6, '#f4f1ea'); });
+    b.box(.4, .52, .015, .2, 1.75, OB + .02, '#f4f1ea'); b.box(.4, .12, .02, .2, 1.96, OB + .025, RED); for (let r = 0; r < 4; r++) for (let c = 0; c < 6; c++) b.box(.035, .035, .004, .06 + c * .056, 1.78 - r * .07, OB + .032, '#8a857a');
+    b.box(.03, .03, .08, X0 + .04, 1.75, -8.6, STEEL); b.box(.09, .7, .34, X0 + .08, 1.38, -8.6, '#3a4652'); b.box(.02, .09, 1.1, X0 + .02, 1.78, -8.6, WOOD);
+    for (const [x, len] of [[.45, 1.5], [.82, 1.35]]) { b.box(.035, len, .03, x, 2.5 - len / 2, ZB - .14, WOOD); b.box(.3, .34, .02, x, 2.5 - len - .12, ZB - .14, STEEL); b.box(.04, .04, .05, x, 2.5, ZB - .14, BLACK); }
+    for (let i = 0; i < 9; i++) b.box(.012, .5, .012, -1.75 + i * .06, 2.0, ZB - .13, '#55524d'); for (const y of [1.75, 2.0, 2.25]) b.box(.54, .014, .014, -1.51, y, ZB - .13, '#55524d');
+    // two high boards for what does not fit below
+    b.box(.34, .04, 1.9, X0 + .17, 2.32, -7.9, WOOD); b.box(2.6, .04, .3, -.85, 2.4, OB + .15, WOOD);
+    // the safe (no model of one was to be had): a squat steel box with its door, hinges, dial and handle
+    { const x = 3.16, z = -9.27; b.box(.62, .8, .56, x, .45, z, '#3c4a44'); b.box(.66, .05, .6, x, .025, z, '#26302c'); b.box(.66, .04, .6, x, .87, z, '#4a5a52');
+      b.box(.52, .68, .03, x, .45, z + .29, '#465750'); for (const y of [.22, .68]) b.cyl(.022, .022, .09, x + .27, y, z + .31, STEEL, 10);
+      b.cyl(.085, .085, .03, x - .08, .56, z + .32, STEEL, 24, 0, QUARTER); b.cyl(.05, .05, .045, x - .08, .56, z + .34, BLACK, 16, 0, QUARTER); b.box(.012, .03, .006, x - .08, .625, z + .34, BLACK);
+      b.box(.16, .035, .035, x - .04, .36, z + .335, STEEL); b.cyl(.03, .03, .05, x - .11, .36, z + .32, STEEL, 12, 0, QUARTER);
+      v.prop(x, z, .34, .33, 0, .9, 220); }
     b.box(.012, .5, .012, -.95, H - .26, -8.0, BLACK); b.cyl(.08, .22, .18, -.95, H - .58, -8.0, TEAL, 16); b.glow(.15, .03, .15, -.95, H - .68, -8.0, '#ffdc9a');
   }
 
   // who bakes and who serves
   // Silvia at the counter, Marco beside it: two faces of their own (lib/people-avatars.js, CHARACTERS)
-  v.person(...SPOT.silvia, 0, { role: 'clerk', char: 'silvia' });
-  v.person(...SPOT.marco, 0, { role: 'clerk', char: 'marco' });
+  v.person(...SPOT.silvia, 0, { role: 'clerk', char: MODE.missions ? 'silvia' : null });
+  v.person(...SPOT.marco, 0, { role: 'clerk', char: MODE.missions ? 'marco' : null });
   v.service(-.1, -2.85, { r: 1.5, title: 'PIZZA MAFIA · al banco', menu: MENU });
   v.service(-2.1, -2.85, { r: 1.3, title: 'PIZZA MAFIA · al banco', menu: MENU });
   v.person(-2.0, -2.85, Math.PI, { role: 'customer' }); v.person(.45, -2.95, Math.PI + .3, { role: 'customer' });
@@ -170,9 +175,10 @@ export async function add(ctx) {
     for (const s of [-1, 1]) { n++; v.chair(x + s * .5, .55, -s * Math.PI / 2, { outside: true, colour: BLACK, legs: STEEL, seatVenue: bar, table: { x: x + s * .12, z: .55, top: .75 }, person: n % 3 === 0 ? 'guest' : null }); } }
 
   const api = v.done();
+  furnish(ctx, v, { x: -.95, z: -8.45, lamp: [-1.93, .788, -8.62] }).catch(e => console.warn('pizzamafia: office models', e?.message || e));
   api.spot = k => F.at(...SPOT[k]); api.yaw = F.yaw;
   const at = Object.fromEntries(Object.entries(NOTES).map(([k, p]) => [k, F.at(...p)]));      // (asked every frame: worked out once)
-  api.note = k => at[k] ?? null;
+  api.note = k => MODE.missions ? at[k] ?? null : null;
   ctx.pizzamafia = api;
   return api.update;
 }

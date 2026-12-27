@@ -166,7 +166,7 @@ if (!url) {
   server = spawn('python3', ['tools/serve.py'], { cwd: root, env: { ...process.env, PORT: port }, stdio: 'ignore' }); process.on('exit', () => server.kill());
   url = `http://127.0.0.1:${port}/`; await new Promise(r => setTimeout(r, 800));
 }
-const g = await open(url, { size: '1280,720' });
+const g = await open(url + 'play/', { size: '1280,720' });      // the story, as played
 // the city loads more than the 250 files the browser remembers by default: the checks on what was fetched need them all
 await g.send('Page.addScriptToEvaluateOnNewDocument', { source: 'performance.setResourceTimingBufferSize(5000)' });
 const AT = [20, 20];

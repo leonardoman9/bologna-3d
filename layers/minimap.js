@@ -1,3 +1,4 @@
+import { uiScale } from '../lib/ui-scale.js';
 // Circular minimap in the corner: clear streets with names, squares, buildings, the route and buses/trams.
 // Heading-up: whatever the camera looks at is up, on foot and in vehicles; the N travels round the rim.
 // To turn on every frame at almost no cost, the city is painted once, north up, into a picture larger than the circle; each frame
@@ -22,7 +23,7 @@ export async function add(ctx) {
   const info = document.createElement('div'); info.id = 'minimap-info'; info.hidden = true; document.body.append(info);
   const g = cv.getContext('2d');
   let W = 0, H = 0, DPR = 1; const S = new Sprites(), bcv = document.createElement('canvas'), b = bcv.getContext('2d'), base = { ok: false, x: 0, z: 0, k: 1, key: '' };
-  const resize = () => { const r = box.getBoundingClientRect(); DPR = Math.min(2, devicePixelRatio || 1); W = Math.max(1, Math.round(r.width * DPR)); H = Math.max(1, Math.round(r.height * DPR)); if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; } };
+  const resize = () => { const r = box.getBoundingClientRect(); const px = Math.min(2, devicePixelRatio || 1); DPR = px * uiScale(); W = Math.max(1, Math.round(r.width * px)); H = Math.max(1, Math.round(r.height * px)); if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; } };
   addEventListener('resize', () => { resize(); S.reset(DPR); base.ok = false; });
 
   // Cached vector paths per tile (world coordinates in metres): buildings, squares, streets and street-name anchors.
