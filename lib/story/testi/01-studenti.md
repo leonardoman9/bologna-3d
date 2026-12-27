@@ -14,7 +14,7 @@
 >
 > *FONTE: quest/pizza-mafia/01-gli-studenti/descrizione.md (titolo, provvisorio nella scheda)*
 
-- titolo = Il tuo primo lavoro
+- titolo = Il posto
 
 > **nomi e ruoli: in rubrica, nei messaggi e sopra le battute**
 >

@@ -26,7 +26,9 @@
     "L’ufficio di Marco è anche il magazzino della pizzeria: scaffali pieni, sacchi di farina, latte di pomodori, cartoni, casse di bibite e una cassaforte, tutto da urtare e rovesciare",
     "Un suono a ogni obiettivo di missione compiuto, per esempio a ogni pizza consegnata",
     "Nelle impostazioni si sceglie la dimensione dell’interfaccia, dal 75% al 150%",
-    "Mentre il testo dei dialoghi si scrive si sente un leggero ticchettio, con un tono diverso per chi parla"
+    "Mentre il testo dei dialoghi si scrive si sente un leggero ticchettio, con un tono diverso per chi parla",
+    "Le missioni portano i titoli di film italiani: la prima è «Il posto»",
+    "Se non hanno spazio per scansarti, i pedoni si schiacciano spalle al muro con le braccia larghe"
   ],
   "fixes": [
     "Piazza Scaravilli: dai portici dei vicini ora si passa davvero (via il muro invisibile), le colonne toccano terra, le volte poggiano su colonne o mensole e i muri di fondo si vedono",
@@ -61,6 +63,8 @@
     "Se lo scooter, la moto o la bici si ribaltano mentre ci sei sopra, adesso cadi anche tu",
     "Chi scende da un veicolo ora si vede scendere (portiera che si apre, si alza dal sedile o dalla sella, gradino dal bus) invece di comparire di colpo lì accanto",
     "Mentre guardi la mappa il tempo di una missione a tempo si ferma",
-    "La prima missione ha il suo titolo giusto: «Il tuo primo lavoro»"
+    "La prima missione ha il suo titolo giusto: «Il tuo primo lavoro»",
+    "La prima missione si chiama «Il posto»",
+    "Nelle strade strette i pedoni non si buttano più davanti al tuo mezzo: si scostano dalla loro parte, fino a schiacciarsi al muro"
   ]
 }

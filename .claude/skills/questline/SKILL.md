@@ -28,6 +28,10 @@ Il giro è questo: prima si ragiona e si progetta la missione (con domande e pro
 
 La traccia sta in `sceneggiatura.md` e, quando la missione è nel gioco, come commento sopra ogni riga vuota nel file dei testi. Indica cosa dire, **mai le parole**.
 
+## I titoli delle missioni: film italiani
+
+Principio dell’autore (27/12): **ogni missione, di qualunque questline, secondarie comprese, ha per titolo il titolo di un film italiano**, scelto perché dica qualcosa di ciò che succede (per la missione sul primo lavoro, «Il posto»). Per ogni missione nuova ne proponi due o tre, con il perché; decide l’autore. Si controlla che non sia già usato (elenco in `quest/indice.md`, da aggiornare).
+
 ## 1. Capire cosa serve
 
 Leggi `quest/indice.md` (se manca, crealo), le schede interessate e la sezione «Missioni» di `TODO.md`. Poi stabilisci quale dei quattro casi è:
@@ -125,6 +129,7 @@ Per un controllo più approfondito, se sul computer esiste `~/.claude/riferiment
 - Armi, droga e criminalità si raccontano come in un videogioco di satira, senza istruzioni che funzionino nella realtà.
 - **Tema centrale di tutte le storie** (deciso dall’autore): ogni singola cosa della vita quotidiana ha componenti politiche. Per ogni questline e missione: qual è la cosa banale, e da quale fatto si capisce che è politica. Prima si gioca la cosa banale, poi si vede il resto; nessuno lo dice.
 - **La manifestazione** è la missione principale della storia principale e il sunto di tutte le storie: tutte le questline vi confluiscono. Di ogni linea nuova chiedi cosa porta in piazza (un tema, una persona, un conflitto).
+- Ogni missione porta il titolo di un film italiano (deciso dall’autore): elenco in `quest/indice.md`.
 - La storia si svolge nel 2027. Non tutto deve essere azione alla GTA: il gioco non ne è una copia, e uscite e dialoghi semplici vanno bene.
 
 ## 7. Alla fine

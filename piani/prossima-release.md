@@ -9,6 +9,8 @@ Senza data. Aggiornata il 27/12. Il dettaglio di ciò che è fatto è in `CHANGE
 - [ ] **Menu delle missioni** (J) fatto per bene (voce in `TODO.md`).
 - [ ] **Salvataggi:** decidere cosa salvare (inventario e il resto, voce in `TODO.md`) e salvarlo.
 
+- [ ] **Menu principale** con Modalità Storia e Gioco Libero, debug a `/play/debug` (voce in `TODO.md`).
+
 ## Fatto, già in `develop`
 - [x] Motore delle missioni, app Messaggi, esporta e importa salvataggio.
 - [x] Spari ed esplosioni: gli automobilisti reagiscono; la gente in panico scappa in modi diversi.
