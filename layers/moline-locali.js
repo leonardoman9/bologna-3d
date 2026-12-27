@@ -117,7 +117,7 @@ export async function add(ctx) {
     for (let i = 0; i < 3; i++) { v.b.card('art', 3.6, .56, -3.37, 1.45 + i * .6, -3, Math.PI / 2); v.b.card('art2', 3.6, .56, 3.37, 1.45 + i * .6, -2.7, -Math.PI / 2); }
     const s = seatsFor('Vetusta Orsa', MENU); tables(v, s, [[-2.3, -2.2, [1, 1]], [-2.3, -4, [0, 1]], [2.35, -1.5, [1, 0]], [2.35, -3.4, [1, 1]]]);
     tables(v, s, [[.5, .75, [1, 0]], [1.75, .9, [1, 1]], [2.9, .75, [0, 1]]], { colour: '#3a3a3c', legs: DARK, outside: true, w: .55 });
-    for (const x of [.6, 2.5]) { v.o.cyl(.02, .02, 2.3, x, 1.15, 1.05, STEEL); v.o.cyl(.85, .06, .26, x, 2.4, 1.05, '#efece4', 10); }
+    for (const x of [.6, 2.5]) { const d = v.lie(x, 1.05); v.o.cyl(.02, .02, 2.3 - d, x, 1.15 + d / 2, 1.05, STEEL); v.o.cyl(.85, .06, .26, x, 2.4, 1.05, '#efece4', 10); }
     v.o.card('sociale', 1.3, .264, 2.1, 2.75, .1); lamps(v, [[-2.3, -2.2], [-2.3, -4], [2.35, -2.4], [.7, -6.2]], DARK);
     v.person(.2, -5.1, Math.PI, { role: 'customer' }); v.person(1.3, -5, Math.PI - .4, { role: 'customer' }); ctx.moline.orsa = done(v); }
 
