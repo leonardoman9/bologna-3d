@@ -357,6 +357,10 @@ Argomenti: Da fare per prima · Gameplay · Meccaniche (fisica, distruzione, com
 - [ ] Dividere meglio la strada dai marciapiedi: marciapiede leggermente rialzato in tutta la mappa dove c’è davvero. I pedoni non vanno in mezzo alla strada se non costretti o sulle strisce. Attenzione alle altezze: dopo non ci devono essere pedoni, props, veicoli, portici o altro compenetrati nel marciapiede o nella strada. Più bello, e con una fisica di veicoli e passi che renda bene salire e scendere, senza rompere nulla. Prima un piano, con una via campione.
 - [ ] Auto parcheggiate (insieme ai marciapiedi): non devono invadere troppo né la carreggiata né il marciapiede; dove non ci stanno si tolgono; dove ha senso possono stare con due ruote sul marciapiede e due sulla strada (inclinate, con la fisica giusta). Rivede la PR #91, che toglieva tutte quelle sul marciapiede.
 
+### Fori e danni dei proiettili (richiesta del 27/12)
+
+- [ ] Non si vedono i colpi dei proiettili né i danni che fanno: crearli e renderli realistici su case, palazzi, finestre, finestrini, props e tutto il resto (fori, scheggiature, intonaco saltato, polvere e schegge all’impatto, lamiera bucata, legno, pietra, vetro crepato), cercando riferimenti e asset online con licenza ridistribuibile. Prima controllare cosa c’è già e perché non si vede.
+
 ### Vetro e rotture (richiesta del 27/12)
 
 - [ ] Rendere più realistico il vetro, e la sua rottura, in ogni tipo di vetro: finestrini di auto e treni, parabrezza, vetrine, porte a vetri, finestre, pensiline, lucernari (riflessi e trasparenza; crepe dal punto colpito, schegge e frammenti, comportamento diverso tra temperato e stratificato, suono).
