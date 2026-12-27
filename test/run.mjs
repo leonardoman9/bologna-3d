@@ -97,6 +97,13 @@ try {
     const up = h.person.state === 'fall', low = q.state === 'fall', me = b.hurt.health; 
     b.people.drop(q); b.people.drop(h.person); await sleep(300); b.hurt.health = 1;
     return { ok: !up && low && me > .99, note: 'su ' + up + ', sotto ' + low + ', salute ' + me.toFixed(2) };`);
+  await run('sotto terra ciò che si lascia o si lancia resta sul suo piano, non risale in strada', `for (let i = 0; i < 100 && !(b.binari && b.physics && b.dropped); i++) await sleep(500);
+    const P = await import('./lib/binari-plan.js'), [x, z] = P.at(-97, 50), U = P.LEVEL.under + b.binari.base - b.geo.height(x, z); b.binari.enter(-97, 52, P.LEVEL.under) || b.binari.resume(-97, 52, P.LEVEL.under); await sleep(600);
+    const it = b.dropped.drop('phone', x, 0, z, 0, 0); it.y = U + 1; it.rest = false;
+    const pool = b.physics.pool(1), body = pool.add({ x: x + .8, y: U + .8, z }, { min: { x: -.2, y: -.2, z: -.2 }, max: { x: .2, y: .2, z: .2 } }, 5, 0, 0, 0, 0, 0, 0);
+    for (let i = 0; i < 25; i++) { await sleep(100); if (body.on) pool.step(.1); }
+    const a = it.y - U, c = body.py - U; b.dropped.remove(it); pool.sleep(body); b.physics.forget(body.o); b.binari.leave(); b.placePlayer(20, 20, 0);
+    return { ok: a > -.1 && a < .4 && c > 0 && c < .5, note: 'oggetto a ' + a.toFixed(2) + ' m dal pavimento, corpo a ' + c.toFixed(2) };`);
   const errors = g.errors.filter(e => !IGNORE.some(r => r.test(e)));
   check('console senza errori né avvisi', !errors.length, errors.slice(0, 5).join(' | '));
 } catch (e) { check('il gioco si carica', false, e.message + ' ' + g.errors.slice(0, 3).join(' | ')); }
