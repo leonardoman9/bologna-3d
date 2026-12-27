@@ -598,8 +598,8 @@ Piano approvato in `piani/stazione-centrale.md`: blocchi pubblicabili, ognuno co
 
 ### Code, ostacoli e panico nel traffico (richiesta del 27/12)
 
-- [ ] Niente code infinite: se un ostacolo (o il giocatore fermo) blocca la strada, chi è dietro non resta lì per sempre né si compenetra: suona, sorpassa, fa manovra, torna indietro, cambia strada o scende.
-- [ ] Il traffico reagisce agli spari: panico, accelera o scappa, oppure scende dall’auto e fugge a piedi.
+- [~] Niente code infinite: se un ostacolo (o il giocatore fermo) blocca la strada, chi è dietro non resta lì per sempre né si compenetra: suona, sorpassa, fa manovra, torna indietro, cambia strada o scende. (`lib/traffic-react.js`, `lib/vehicles-ai.js`; misure con `node test/traffico.mjs`. Resta: ingorghi a catena agli incroci grandi, che c’erano anche prima.)
+- [~] Il traffico reagisce agli spari: panico, accelera o scappa, oppure scende dall’auto e fugge a piedi. (`lib/traffic-react.js`, evento `bang` da `lib/weapon-magnum.js` e `layers/fire.js`; `layers/people.js` solo per l’autista che scappa.)
 
 ### Veicoli
 
