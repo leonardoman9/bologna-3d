@@ -430,6 +430,8 @@ Scelte del proprietario (27/12):
 
 ### Radio e musica
 
+- [ ] Più avanti: chiedere ad artisti veri di Bologna che il proprietario conosce se vogliono mettere la loro musica nel gioco. Per ognuno serve il permesso scritto (uso nel gioco e nel repository pubblico) e il credito. (richiesta del 27/12)
+
 - [x] **App Musica**: brani importati e conservati sul dispositivo, riproduzione casuale, banner e scorciatoie 1–5 e 0 per fermare e chiudere. Tolti i vecchi spostamenti con 1–4. Verificata in Chromium e confermata dall’utente in locale (`lib/phone-music.js`, `lib/phone-music-ui.js`, `layers/phone.js`, `layers/audio.js`).
 
 - [x] **Radio nei veicoli e app Radio** (`lib/car-radio.js`, `lib/radio-stations.js`; permessi: il proprietario ha deciso di non chiederli, 2026-12-25): stazioni web in auto e sul telefono, auto parcheggiate inizialmente spente e auto del traffico eventualmente accese, audio esterno ovattato con passabasso dinamico; da realizzare in seguito.
