@@ -88,7 +88,8 @@ try {
     const P = await import('./lib/binari-plan.js'), H = (x, z) => b.geo.height(x, z), base = b.binari.base, U = P.LEVEL.under;
     const probe = (u, d, y, u0 = u - .3, d0 = d, y0 = y) => { const [x, z] = P.at(u, d), [px, pz] = P.at(u0, d0); return w.probe(x, y + base - H(x, z), z, px, pz, y0 + base - H(px, pz))?.kind || 'aria'; };
     const got = [probe(-97, 50, U + 1.5), probe(-97, 50, U - .3), probe(-93.6, 50, U + 1.5, -94.5), probe(-97, 50, 2.5), probe(-97, 122, P.LEVEL.kiss + 2)];
-    return { ok: got[0] === 'aria' && got[1] === 'room' && got[2] !== 'aria' && got[3] === 'aria' && got[4] === 'aria', note: got.join(' ') };`);
+    { const S = P.STAIRS.find(S => S.surf && S.corridor === 1 && S.platform === P.ISLANDS[0]), m = (S.b0 + S.b1) / 2, a = S.a0 + (S.a1 - S.a0) * .75; got.push(probe(a, m, P.LEVEL.top - .1, a - .3)); }
+    return { ok: got[0] === 'aria' && got[1] === 'room' && got[2] !== 'aria' && got[3] === 'aria' && got[4] === 'aria' && got[5] === 'aria', note: got.join(' ') };`);
   await run('scoppi: quello sotto terra non si sente in strada, quello in strada non arriva sotto', `for (let i = 0; i < 100 && !(b.binari && b.fire); i++) await sleep(500); b.binari.leave();
     const P = await import('./lib/binari-plan.js'), U = P.LEVEL.under, [x, z] = P.at(-97, 50), [px, pz] = P.at(-97, 52); b.placePlayer(px, pz, 0); await sleep(1200);
     const h = b.people.spawn({ x, z, yaw: 0, age: 1 }); await sleep(300); const down = b.people.spawn({ x, z, yaw: 0, age: 1 }); if (!h || !down) return { ok: false, note: 'nessun posto libero' };
