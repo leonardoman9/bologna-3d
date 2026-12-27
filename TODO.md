@@ -379,6 +379,7 @@ Scelte del proprietario (27/12):
 ### Annunci dei treni in stazione (richiesta del 27/12)
 
 - [ ] «Il treno regionale X per Y è in arrivo al binario Z»: annunci montati a pezzi con i dati veri dei treni (tipo, numero, orario, destinazione o provenienza, binario), din-don ed eco dell’altoparlante, solo voce (nessuna notifica a schermo). Voce sintetica libera (es. Piper «Paola», licenza da ricontrollare); le registrazioni RFI e Loquendo non si usano senza autorizzazione. Prima un annuncio di prova da far ascoltare.
+- Il sottofondo dell’atrio (`sounds/train-hall.mp3`, registrazione di Torino Porta Nuova) si tiene: al proprietario piace l’atmosfera (27/12). Quando ci saranno gli annunci veri, controllare che non si accavallino con quelli della registrazione.
 
 ### Audio ambientali (richiesta del 27/12)
 
