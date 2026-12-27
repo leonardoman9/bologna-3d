@@ -56,6 +56,7 @@ Fai domande finché la scheda non è abbastanza precisa da poterla programmare e
 ```
 quest/
   indice.md                      elenco delle questline, stato, incroci
+  riassunto-completo.md          il riassunto della storia generale del gioco, sempre aggiornato
   <questline>/
     riassunto.md                 tutta la storia da leggere di fila, sempre aggiornata
     descrizione-generale.md
@@ -63,6 +64,7 @@ quest/
     finale.md                    finale della questline
     domande-aperte.md
     01-<missione>/
+      riassunto.md               la missione da leggere di fila, sempre aggiornata
       descrizione.md
       sceneggiatura.md
       personaggi.md              chi c'è solo qui, e come arrivano gli altri
@@ -76,6 +78,12 @@ Nomi in minuscolo con trattini, senza accenti. Crea solo i file che hanno qualco
 Ogni questline ne ha uno; il modello è `quest/pizza-mafia/riassunto.md`. Racconta la storia **di fila, in prosa**, a chi non ha letto le schede: premessa (chi sei), il personaggio che dà l’incarico, le missioni una per una con ciò che succede e le scelte, il finale e il senso. Niente tabelle, stati di lavorazione, note di programmazione o domande aperte. Le proposte non approvate non ci entrano.
 
 **Si aggiorna a ogni cambiamento nella questline**, nello stesso giro in cui si toccano le altre schede: una questline modificata con il riassunto vecchio non è finita. Se manca, lo crei.
+
+### I tre livelli di riassunto (sempre, a ogni invocazione)
+
+Deve esserci **un riassunto per missione** (`<questline>/NN-<missione>/riassunto.md`, anche per le secondarie), **uno per questline** (`<questline>/riassunto.md`) e **uno della storia generale** (`quest/riassunto-completo.md`; se c’è anche la versione breve `quest/riassunto-storia.md`, va tenuta allineata).
+
+**A ogni nuova invocazione di questa skill si aggiornano**: controlla tutti e tre i livelli contro le schede, anche se le ha cambiate qualcun altro, correggi ciò che è vecchio e crea quelli che mancano. Stesse regole del riassunto di questline: prosa, niente proposte non approvate, niente battute non scritte dall’autore.
 
 ### `descrizione.md` di una missione
 
@@ -115,7 +123,10 @@ Per un controllo più approfondito, se sul computer esiste `~/.claude/riferiment
 - Persone, partiti, collettivi, aziende e locali **inventati** o con il nome storpiato; nessuna persona reale, nessun fatto di cronaca con vittime vere. Vie, piazze e palazzi restano veri.
 - I personaggi di età 0 non compaiono in scene di violenza, armi, droga o sesso.
 - Armi, droga e criminalità si raccontano come in un videogioco di satira, senza istruzioni che funzionino nella realtà.
+- **Tema centrale di tutte le storie** (deciso dall’autore): ogni singola cosa della vita quotidiana ha componenti politiche. Per ogni questline e missione: qual è la cosa banale, e da quale fatto si capisce che è politica. Prima si gioca la cosa banale, poi si vede il resto; nessuno lo dice.
+- **La manifestazione** è la missione principale della storia principale e il sunto di tutte le storie: tutte le questline vi confluiscono. Di ogni linea nuova chiedi cosa porta in piazza (un tema, una persona, un conflitto).
+- La storia si svolge nel 2027. Non tutto deve essere azione alla GTA: il gioco non ne è una copia, e uscite e dialoghi semplici vanno bene.
 
 ## 7. Alla fine
 
-Aggiorna il `riassunto.md` della questline (rileggilo: deve dire le stesse cose delle schede), `quest/indice.md` e la voce in `TODO.md`, poi rispondi in poche righe: cosa hai scritto e dove, cosa è proposta da approvare, le domande rimaste. Ricorda, la prima volta, che il repository è pubblico: chi lo apre può leggere la storia in anticipo.
+Aggiorna i riassunti di missione, di questline e della storia generale (rileggili: devono dire le stesse cose delle schede), `quest/indice.md` e la voce in `TODO.md`, poi rispondi in poche righe: cosa hai scritto e dove, cosa è proposta da approvare, le domande rimaste. Ricorda, la prima volta, che il repository è pubblico: chi lo apre può leggere la storia in anticipo.
