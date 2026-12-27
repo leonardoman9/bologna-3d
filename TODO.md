@@ -383,12 +383,17 @@ Argomenti: Da fare per prima · Gameplay · Meccaniche (fisica, distruzione, com
 
 ## Luoghi ed edifici
 
+### Scale, sottopassaggi e Scaravilli (richiesta del 27/12)
+
+- [~] Persona in spalla sulle scale: non ci si blocca più, si lancia e si posa; dal fondo delle scale si vede la città.
+- [~] Scaravilli: muro invisibile e colonne sospese. Restano le segnalazioni di `test/muri.mjs` in altri luoghi (Montagnola, Pincio, Galliera, San Petronio), da verificare una per una.
+
 ### Treni: interni di guida e binari 1-2 Est (richiesta del 27/12)
 
 - [~] Interni della cabina di guida troppo finti: rifarli, con modelli veri presi in rete (licenza ridistribuibile) se esistono.
 - [~] Piazzale Est, binari 1-2: banchina o arredi si intersecano con i binari su cui devono passare i treni.
 - [~] Memoriale della Shoah: tra il memoriale e la strada glitch e piani mancanti.
-- [ ] Glitch uscendo dai sottopassaggi (serve uno screenshot).
+- [~] Glitch uscendo dai sottopassaggi (cima delle scale bianca).
 - [~] Fra i binari e via de’ Carracci non c’è niente: metterci ciò che c’è davvero (da controllare su Google Maps o simili), compreso ciò che divide la via dalla stazione e dai binari.
 
 ### Stazione Centrale rifatta (richiesta del 26/12, ramo stazione-centrale)
