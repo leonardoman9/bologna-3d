@@ -12,9 +12,30 @@ import { createWallet, START, KEY as WALLET } from '../lib/wallet.js';
 import { MISSIONS, CONTACTS as STORY_CONTACTS } from '../lib/story/index.js';
 import { parseTexts, loadTexts } from '../lib/story-text.js';
 import * as studenti from '../lib/story/studenti.js';
+import { createNotes } from '../lib/notes.js';
+import { NOTES } from '../lib/story/index.js';
 import { demo, prova2, promemoria, giro, invito, proposte } from './missione-demo.js';
 
 let failed = 0; const check = (name, ok, note = '') => { if (!ok) failed++; console.log(`${ok ? 'ok  ' : 'NO  '} ${name}${note ? ` (${note})` : ''}`); };
+
+// ---------------------------------------------------------------- the notes' rules
+{
+  const box = new Map(), storage = { getItem: k => box.get(k) ?? null, setItem: (k, v) => box.set(k, String(v)), removeItem: k => box.delete(k) };
+  const save = createSave(storage), engine = createEngine({ save, host: { time: () => 12, money: () => 0 } }), notes = createNotes({ save, engine });
+  for (const n of NOTES) notes.register(n);
+  const [first, second] = NOTES, locked = 'pm-lettera';
+  check('note: cinque, tutte della missione 1, e nessuna trovata all’inizio', NOTES.length === 5 && NOTES.every(n => n.mission === 'pm-studenti' && n.text.length) && !notes.of('pm-studenti').found.length);
+  check('note: la lettera non si legge prima delle altre quattro', notes.read(locked) === null && !notes.found(locked));
+  notes.read(second.id); notes.read(first.id); notes.read(first.id);
+  check('note: trovate nell’ordine, una volta sola, e salvate', notes.of('pm-studenti').found.map(n => n.id).join() === `${second.id},${first.id}` && createSave(storage).data.notes.length === 2);
+  for (const n of NOTES) if (n.id !== locked) notes.read(n.id);
+  check('note: trovate le quattro, la lettera si apre', !!notes.read(locked) && notes.of('pm-studenti').found.length === 5);
+  const back = fromFile(toFile(save.data)).data;
+  check('note: vanno nel file del salvataggio e tornano; l’azzeramento le toglie', back.notes.length === 5 && (save.reset(), !notes.found(first.id)));
+  notes.register({ id: 'x', mission: 'pm-studenti', title: 'x', text: ['x'], at: () => null, when: { state: ['done'] } });
+  const before = notes.read('x'); save.data.missions['pm-studenti'] = { state: 'idle', done: true };
+  check('note: una può aspettare che la missione sia a un certo punto', before === null && !!notes.read('x'));
+}
 
 // ---------------------------------------------------------------- the rules alone
 {
@@ -298,6 +319,32 @@ await run('arriva il messaggio di Marco, con la sua faccia', `await sleep(300); 
 await shot('pm-messaggi');
 await run('la risposta è salvata', `$('[data-who="marco"]').click(); await sleep(400); $('[data-reply="0"]').click(); await sleep(400); return { ok: b.missions.choice('pm.risposta1') === 'grazie' && /pm\.risposta1/.test(localStorage.getItem('bologna-missioni')), note: b.missions.choice('pm.risposta1') };`);
 await shot('pm-conversazione');
+
+// ---------------------------------------------------------------- Marco's office and the notes
+await g.evaluate(`(async () => { b.phone.close(); b.setTime(14); window.at = async (x, z, tx, tz, ms = 1800) => { const [a, c] = P.at(x, z), [d, e] = P.at(tx, tz); b.placePlayer(a, c, Math.atan2(a - d, c - e)); await sleep(ms); };
+  window.sheet = () => !$('#note').hidden; window.label = () => b.actions.map(f => f()).filter(Boolean).map(a => a.label).join(' | '); await at(.3, -2.2, 2.4, -6, 3000); return 1; })()`);
+await shot('pm-ufficio-porta');
+await run('dal locale si arriva a piedi in ufficio e alla scrivania', `let [x, z] = P.at(2.4, -2); const left = []; for (const [lx, lz] of [[2.4, -5.2], [2.4, -6.8], [-.9, -7.6], [-2.6, -7.7]]) { const [tx, tz] = P.at(lx, lz); for (let i = 0; i < 200 && Math.hypot(tx - x, tz - z) > .08; i++) { const d = Math.hypot(tx - x, tz - z), st = Math.min(.08, d), r = b.geo.move(x, z, (tx - x) / d * st, (tz - z) / d * st, .3); if (Array.isArray(r)) [x, z] = r; else ({ x, z } = r); } left.push(+Math.hypot(tx - x, tz - z).toFixed(2)); }
+  const [wx, wz] = P.at(-1.5, -5.2), [ox, oz] = P.at(-1.5, -7); let [u, w] = [wx, wz]; for (let i = 0; i < 40; i++) { const r = b.geo.move(u, w, (ox - wx) / 30, (oz - wz) / 30, .3); if (Array.isArray(r)) [u, w] = r; else ({ x: u, z: w } = r); }
+  return { ok: left.every(d => d < .2) && P.to(u, w)[1] > -6.1, note: [left, P.to(u, w)] };`);
+await g.evaluate(`(async () => { await at(-.9, -6.6, -.9, -9, 2500); return 1; })()`); await shot('pm-ufficio');
+await run('prima della prima nota il diario non ne parla', `await say('KeyJ'); const n = $('#journal .journal-notes'); await say('KeyJ'); return { ok: !n, note: n?.textContent };`);
+await run('E legge il foglio davanti; Esc lo chiude senza aprire il menu', `await at(-1.75, -7.6, -1.75, -8.45); const offer = label(); await say('KeyE'); const open = sheet(), title = $('#note h2').textContent, text = $('#note .note-body').textContent; await say('Escape');
+  return { ok: offer.includes(T('nota.banca.titolo')) && open && title === T('nota.banca.titolo') && /DA SCRIVERE: nota\\.banca\\.1|\\S/.test(text) && !sheet() && !seen().menu, note: [offer, open, title, text, seen().menu] };`);
+await run('la lettera resta chiusa finché mancano le altre', `await at(-.15, -7.6, -.15, -8.45); const l = label(); return { ok: !l.includes(T('nota.lettera.titolo')) && !b.missions.notes.available(b.missions.notes.defs.get('pm-lettera')), note: l };`);
+await g.evaluate(`(async () => { await at(-.95, -7.6, -.95, -8.45); await say('KeyE', 'Escape'); await at(-2.6, -7.7, -3.52, -7.7); await say('KeyE'); return 1; })()`); await shot('pm-nota-foto');
+await run('volantino, foto e bonifico si leggono dove sono', `const photo = sheet() && !!$('#note canvas'); await say('Escape'); await at(2.6, -3.35, 3.5, -3.35); await say('KeyE'); const slip = sheet() && $('#note h2').textContent; await say('Escape');
+  const got = ['pm-volantino', 'pm-foto', 'pm-bonifico'].map(id => b.missions.notes.found(id)); return { ok: photo && slip === T('nota.bonifico.titolo') && got.every(Boolean), note: [photo, slip, got] };`);
+await run('trovate le quattro, la lettera si apre', `await at(-.15, -7.6, -.15, -8.45); await say('KeyE'); const ok = sheet() && $('#note h2').textContent === T('nota.lettera.titolo'); await say('Escape'); return { ok: ok && b.missions.notes.found('pm-lettera'), note: label() };`);
+await run('dal diario, sotto la missione completata, si rileggono; Esc chiude prima il foglio', `await say('KeyJ'); const box = $('#journal-done .journal-notes'), n = box?.querySelectorAll('button').length; box?.querySelector('[data-note="pm-banca"]').click(); await sleep(400); const open = sheet(); await say('Escape'); const still = !sheet() && b.journal.isOpen; await say('Escape');
+  return { ok: n === 5 && /Note 5 di 5/.test(box.textContent) && open && still && !b.journal.isOpen && !seen().menu, note: [n, box?.textContent, open, still] };`);
+await size(390, 844, true); await g.evaluate(`(async () => { b.journal.open(); await sleep(600); return 1; })()`); await shot('pm-telefonino-note');
+await run('sul telefonino il foglio sta nello schermo e si chiude col dito', `$('#journal-done [data-note="pm-foto"]').click(); await sleep(500); const r = $('#note .note-box').getBoundingClientRect(); return { ok: r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight, note: [r.left, r.right, r.bottom] };`);
+await shot('pm-telefonino-foto');
+await run('il tasto × chiude il foglio', `$('#note button').click(); await sleep(400); const ok = !sheet() && b.journal.isOpen; b.journal.close(); return { ok, note: sheet() };`);
+await size(1280, 720);
+await g.evaluate(`location.reload()`); await new Promise(r => setTimeout(r, 1500)); await load(); await tell();
+await run('ricaricando le note restano', `await sleep(300); return { ok: b.missions.notes.of('pm-studenti').found.length === 5, note: b.missions.notes.of('pm-studenti').found.length };`);
 await run('rubrica: Marco e Silvia con le loro facce', `b.phone.close(); await sleep(300); await key('KeyP', 500); $('[data-app="contatti"]').click(); await sleep(500); const imgs = [...document.querySelectorAll('#phone-app [data-contact] img')]; await Promise.all(imgs.map(i => i.decode()));
   return { ok: imgs.length === 2 && imgs.every(i => i.naturalWidth > 0), note: $('#phone-app').textContent };`);
 await shot('pm-contatti');
