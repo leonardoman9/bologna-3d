@@ -488,6 +488,8 @@ Scelte del proprietario (27/12):
   - Il fine è amaro, come in ogni satira: niente scopo simpatico, niente redenzione, niente lieto fine.
   - Scheda in scrittura in `quest/pizza-mafia/` (skill `questline`).
 - [ ] **Coinquilini:** il protagonista vive nella nuova casa in affitto di **via Belmeloro** (vicino all’università e al futuro lavoro di Pizza Mafia; vedi «Prologo»), con dei coinquilini, ognuno con le sue missioni secondarie: feste in casa, problemi vari, eccetera.
+  - [ ] **Subquest dei goliardi:** introdurre i goliardi bolognesi come linea secondaria dei coinquilini, con una missione goliardica originale; completandola si riceve una spada come premio. Da sviluppare personaggi, prova e ruolo della subquest.
+  - [ ] **Spada:** modellare una spada utilizzabile come arma da mischia, con moveset dedicato e combattimento ispirato ai soulslike (schivata/rotolata); è la ricompensa della subquest dei goliardi. Definire animazioni, controlli, bilanciamento e comportamento nel mondo.
 
 ### Missioni: infrastruttura di gioco (da progettare e creare)
 
