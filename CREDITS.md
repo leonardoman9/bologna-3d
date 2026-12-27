@@ -126,3 +126,18 @@ Texture fotografiche di [ambientCG](https://ambientcg.com) (Lennart Demes), lice
 
 - Magnum: “GameReady: Colt Python Revolver” by [HYQQM](https://sketchfab.com/3d-models/gameready-colt-python-revolver-3def6e3980e64dfa832f298004ce1b94), CC BY 4.0; adapted by [SuperactiveGames](https://superactivegames.com/legal/lisanslar), materials replaced at runtime.
 
+
+## Treni e stazione (sounds/train-*.mp3)
+
+Registrazioni da freesound.org; modifiche: tagliate, in mono, livellate, con dissolvenze.
+
+- `train-horn.mp3`: «renfe269_horn.ogg» di Fercraft64, CC0 1.0, https://freesound.org/s/684651/
+- `train-doors.mp3`: «Opening and closing the train door.flac» di jrosin, CC0 1.0, https://freesound.org/s/209969/
+- `train-brake.mp3`: «Braking Train.WAV» di jonsept, CC0 1.0, https://freesound.org/s/449912/
+- `train-roll.mp3`: «Fast Freight Train Clickety-Clack over Track Joint» di WeenyBeany, CC BY 4.0, https://freesound.org/s/769890/
+- `train-motor.mp3`: «Skytrain Acceleration FS.wav» di Sailor55, CC BY 4.0, https://freesound.org/s/87317/
+- `train-chime.mp3`: «Elevator Ding» di collierhs_colinlib, CC0 1.0, https://freesound.org/s/588718/
+- `train-escalator.mp3`: «Escalator sounds_running escalator 2.wav» di sleppane, CC0 1.0, https://freesound.org/s/499519/
+- `train-under.mp3`: «Underground Train Station Ambience» di florianreichelt, CC0 1.0, https://freesound.org/s/451720/
+- `train-hall.mp3`: «Porta Nuova Railway Station Atrium - Turin» di lucavitt, CC BY 3.0, https://freesound.org/s/403322/
+- `train-bump.mp3`: «A freight train violently shunting cars» di serøutōnin--deprivəd, CC0 1.0, https://freesound.org/s/723528/
