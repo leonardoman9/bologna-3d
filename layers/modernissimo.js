@@ -483,6 +483,7 @@ export async function add(ctx) {
       return best;
     },
     cut(x, z) { const [u, w] = local(x, z); return u > -2.85 && u < -.25 && w > -4.55 && w < 5.35; },
+    hit(x, y, z) { const f = this.floor(x, z, y - STEP + .2), [u] = local(x, z); return f === null || y < f + .04 || u > 1 && y > TOP + H0 - (geo.height?.(x, z) ?? 0) ? { kind: 'room' } : null; },
   });
   // warm light on the square at night
   const lamps = () => { if (!ctx.lights) return; for (const [u, w] of [[-1.4, -2], [-1.4, 3.5], [1.8, -3]]) { const [x, z] = world(u, w); ctx.lights.add({ x, y: 2.8, z, color: '#ffd9a0', intensity: 1.1, radius: 9, night: true }); } };

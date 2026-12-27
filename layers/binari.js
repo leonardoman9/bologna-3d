@@ -259,10 +259,10 @@ export async function add(ctx) {
   // (from px, py real, pz: walls, columns, ceilings, signs and rails are met where they are drawn, and break there: lib/binari-damage.js.
   // The ray looks one step further on: the walkable floor ends a little before a wall does)
   const damage = stationDamage(ctx, base, Object.values(zones));
-  ctx.underground = (x, y, z, px, py, pz) => { const Y = y + H(x, z) - base, face = px !== undefined && damage.ray(px, py - base, pz, 2 * x - px, 2 * Y - py + base, 2 * z - pz); if (face) return face; const [a, b] = local(x, z); return P.airAt(a, b, Y) === null ? { kind: 'room' } : null; };
+  storey.hit = (x, y, z, px, py, pz) => { const Y = y + H(x, z) - base, was = py + H(px, pz) - base, face = damage.ray(px, was, pz, 2 * x - px, 2 * Y - was, 2 * z - pz); if (face) return face; const [a, b] = local(x, z); return P.airAt(a, b, Y) === null ? { kind: 'room' } : null; };
   // a blow takes the pieces of the escalators' balustrades with it, glass and handrail; they are put back once one is far
   const smash = (x, y, z) => { const [a, b] = local(x, z), n = P.breakRails(a, b, y, 1.3); if (n) { damage.rubble(x, y, z, y - .8, 0, 0, 3 + n); ctx.audio?.play?.('glass', 1, { x, z }); ctx.shadowsDirty = true; } return n; };
-  ctx.stationBlast = (x, y, z, n, aim, loose) => { smash(x, y, z); return damage.blast(x, y, z, n, aim, loose); };
+  ctx.stationBlast = storey.blast = (x, y, z, n, aim, loose) => { smash(x, y, z); return damage.blast(x, y, z, n, aim, loose); };
   // a car going up below the street (layers/fire.js)
   ctx.stationWreck = (x, z, v) => { const Y = geo.vfloor(v, x, z) + H(x, z) - base + 1, [a, b] = local(x, z); if (P.breakRails(a, b, Y, 3.5)) ctx.shadowsDirty = true; return damage.wreck(x, Y, z); };
   // Fists and feet of somebody walking down there. A balustrade just ahead goes at one blow, like any glass (true: the

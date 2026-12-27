@@ -83,6 +83,12 @@ try {
     const native = c.width === Math.floor(innerWidth * devicePixelRatio), h = all.filter(x => !x.hidden && +x.dataset.r).map(x => +x.dataset.r);
     all.find(x => +x.dataset.r === 720)?.click(); const low = innerHeight * devicePixelRatio <= 720 || c.height === 720; all[0].click();
     return { ok: native && low && h.every(r => r < innerHeight * devicePixelRatio), note: all.filter(x => !x.hidden).map(x => x.textContent).join(', ') };`);
+  await run('razzi: sotto terra il piano è il loro, anche guardando dalla strada', `for (let i = 0; i < 100 && !b.binari; i++) await sleep(500); b.binari.leave(); b.placePlayer(20, 20, 0); await sleep(400);
+    b.weapons.select('bazooka'); const w = b.weapons.get('bazooka'); for (let i = 0; i < 100 && !w.ready; i++) await sleep(100); b.weapons.select('hands');
+    const P = await import('./lib/binari-plan.js'), H = (x, z) => b.geo.height(x, z), base = b.binari.base, U = P.LEVEL.under;
+    const probe = (u, d, y, u0 = u - .3, d0 = d, y0 = y) => { const [x, z] = P.at(u, d), [px, pz] = P.at(u0, d0); return w.probe(x, y + base - H(x, z), z, px, pz, y0 + base - H(px, pz))?.kind || 'aria'; };
+    const got = [probe(-97, 50, U + 1.5), probe(-97, 50, U - .3), probe(-93.6, 50, U + 1.5, -94.5), probe(-97, 50, 2.5), probe(-97, 122, P.LEVEL.kiss + 2)];
+    return { ok: got[0] === 'aria' && got[1] === 'room' && got[2] !== 'aria' && got[3] === 'aria' && got[4] === 'aria', note: got.join(' ') };`);
   const errors = g.errors.filter(e => !IGNORE.some(r => r.test(e)));
   check('console senza errori né avvisi', !errors.length, errors.slice(0, 5).join(' | '));
 } catch (e) { check('il gioco si carica', false, e.message + ' ' + g.errors.slice(0, 3).join(' | ')); }
