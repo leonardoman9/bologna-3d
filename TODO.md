@@ -276,6 +276,12 @@ Argomenti: Da fare per prima · Gameplay · Meccaniche (fisica, distruzione, com
 
 ### Prime linee di missioni (dal proprietario, 27/12)
 
+Scelte del proprietario (27/12):
+- Il protagonista parte sostanzialmente indifferente alla politica, «centrista», e ne scopre le sfaccettature dal basso, vivendola.
+- Non sceglie il genere, il genere non c’è: nei testi «ciao car3» e simili, alla bolognese; cambia anche secondo chi parla.
+- Un solo finale, almeno all’inizio.
+- Tono alla GTA: divertente, con un sottotono serio e di satira.
+
 - [ ] **Storia principale:** un ragazzo o una ragazza di 19 anni, fuori sede dal Sud, arriva a Bologna per studiare e viene trascinato nella vita politica attiva della città.
 - [ ] **Università:** studiare, dare esami, missioni in università.
 - [ ] **Pizza Mafia:** un lavoretto part time per mettere da parte soldi. Si comincia con le consegne, poi incarichi sempre più loschi e illegali. È la linea che fa guadagnare e quella con cui si «trovano» le armi del gioco.
