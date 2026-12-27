@@ -683,3 +683,5 @@ Quando farlo: a nessun agente al lavoro sugli stessi file; un passo alla volta, 
 - [x] Ruota delle radio: tenendo premuto N il tempo si ferma, 8 spicchi (3 occupati), al centro radio off (`lib/radio-wheel.js`, `lib/car-radio.js`, `main.js`).
 - [x] Esc (menu aperto) mette il gioco in pausa (`main.js`, `layers/controls.js`, `layers/audio.js`).
 - [~] Radio delle auto: suono localizzato sull’auto, non diffuso, e auto vicine su stazioni diverse (`lib/car-radio.js`).
+
+- [~] Suoni veri di treni e stazione (lib/train-sound.js, sounds/train-*.mp3). Mancano: rotolamento a più velocità, scambi, treno AV in passaggio, rumore dei treni in marcia non guidati, prova in gioco.
