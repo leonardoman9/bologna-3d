@@ -403,6 +403,11 @@ Scaletta degli agenti: `piani/missioni-pizza-mafia.md`. Polizia e coltello hanno
 
 ## Missioni
 
+### Giornali e racconto del mondo (richiesta del 27/12)
+
+- [ ] Aggiornare progressivamente i giornali leggibili nel gioco (oggi «La Gazzetta del Portico», `lib/sit-paper.js`) in base agli eventi della città, all’avanzamento delle questline, agli esiti e alle scelte del giocatore. Le notizie devono riflettere i fatti già accaduti nella partita, rispettando ciò che può essere noto in quel momento.
+- [ ] Usare i giornali anche per raccontare la storia del mondo, il contesto e dettagli di lore che non emergono o non devono essere esplicitati nei dialoghi e nelle scene. Per ogni missione valutare quali notizie o approfondimenti aggiungere, anche se facoltativi per il giocatore. Regola salvata nella skill `questline`.
+
 ### Diario diviso per questline (richiesta del 27/12)
 
 - [~] Nel menu Missioni (J) le questline hanno una scheda con le missioni in corso, accettate, da accettare e completate, e le relative note e risorse. Le missioni senza linea sono in «Altre missioni». File: `layers/missions.js`, `lib/story/{index,studenti}.js`, `CONTRACT.md`. Da verificare manualmente (nessuna prova eseguita per richiesta dell’autore).

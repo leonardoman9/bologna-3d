@@ -32,6 +32,15 @@ La traccia sta in `sceneggiatura.md` e, quando la missione è nel gioco, come co
 
 Principio dell’autore (27/12): **ogni missione, di qualunque questline, secondarie comprese, ha per titolo il titolo di un film italiano**, scelto perché dica qualcosa di ciò che succede (per la missione sul primo lavoro, «Il posto»). Per ogni missione nuova ne proponi due o tre, con il perché; decide l’autore. Si controlla che non sia già usato (elenco in `quest/indice.md`, da aggiornare).
 
+## I giornali seguono il mondo e raccontano la lore
+
+Principio dell’autore (27/12): i giornali del gioco si aggiornano progressivamente in base agli eventi del mondo, all’avanzamento delle missioni e alle scelte e agli esiti del giocatore.
+
+- Quando progetti o modifichi una missione o una questline, valuta quali fatti possono diventare notizie, quando e con quali differenze nei diversi esiti. Segna nelle schede le conseguenze per i giornali, anche se l’infrastruttura deve ancora essere realizzata.
+- Le notizie rispettano ciò che è accaduto nella partita e ciò che è pubblico in quel momento. Eventi futuri e rami non avvenuti non vengono anticipati come fatti.
+- I giornali possono anche raccontare lore, retroscena e dettagli del mondo che non emergono o non devono essere esplicitati nei dialoghi o nelle scene. La lettura facoltativa permette di ampliare il contesto e di scoprire ulteriori aspetti della città.
+- Discuti con l’autore i contenuti da aggiungere e il momento in cui compaiono. Tieni aggiornata la voce in `TODO.md`.
+
 ## 1. Capire cosa serve
 
 Leggi `quest/indice.md` (se manca, crealo), le schede interessate e la sezione «Missioni» di `TODO.md`. Poi stabilisci quale dei quattro casi è:
