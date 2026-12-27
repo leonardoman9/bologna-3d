@@ -123,16 +123,25 @@ export async function add(ctx) {
     }
   }
 
-  // ---- the menu: what is under way, giving it up, starting over
+  // ---- the journal (J), a panel of its own: what is under way, what is done, the saved progress
+  const journal = document.createElement('div'); journal.id = 'journal'; journal.hidden = true;
+  journal.innerHTML = `<div id="journal-box" role="dialog" aria-modal="true" aria-label="Missioni"><div id="journal-head"><h2>Missioni</h2><button id="journal-x" type="button" aria-label="Chiudi" title="Chiudi (J o Esc)">×</button></div><h3>In corso</h3><div class="menu-field"><span id="menu-mission-name"></span><button id="menu-mission-drop" type="button">Abbandona</button></div><p id="journal-goal"></p><h3>Completate</h3><ul id="journal-done"></ul></div>`;
+  document.body.append(journal);
+  { const st = document.createElement('style'); st.textContent = '#journal { position: fixed; inset: 0; z-index: 7; display: flex; align-items: center; justify-content: center; padding: 12px; box-sizing: border-box; background: #2b1d1666; } #journal[hidden] { display: none; } #journal-box { width: min(520px, 100%); max-height: 100%; overflow-y: auto; box-sizing: border-box; background: var(--paper, #f6ecdd); color: var(--ink, #2b1d16); border-radius: 14px; box-shadow: 0 12px 48px #2b1d1690; padding: 14px 18px 16px; } #journal-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; } #journal h2 { margin: 0; font-size: 20px; } #journal h3 { margin: 14px 0 6px; font-size: 11px; letter-spacing: .09em; text-transform: uppercase; color: var(--brick, #a8432a); } #journal .menu-field { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin: 6px 0; } #journal .menu-field div { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; } #journal button { background: #ead9c1; min-height: 34px; padding: 0 12px; } #journal button:hover { background: #dfc9aa; } #journal button[hidden] { display: none; } #journal-x { width: 34px; padding: 0; border-radius: 50%; font-size: 19px; } #journal-goal { margin: 0; font-size: 14px; line-height: 1.4; } #journal-goal:empty { display: none; } #journal-done { margin: 0; padding-left: 18px; font-size: 14px; line-height: 1.5; }'; document.head.append(st); }
+  // the canvas below must not be reached
+  for (const n of ['pointerdown', 'mousedown', 'click', 'wheel', 'contextmenu']) journal.addEventListener(n, e => e.stopPropagation());
+  // the saved progress stays in the Esc menu, with the other settings
   const section = document.createElement('div'); section.id = 'menu-missions';
-  section.innerHTML = `<h3>Missioni</h3><div class="menu-field"><span id="menu-mission-name"></span><button id="menu-mission-drop" type="button">Abbandona</button></div><div class="menu-field"><span>Progressi salvati</span><button id="menu-mission-reset" type="button">Azzera</button></div><div class="menu-field"><span>Salvataggio su file</span><div><button id="menu-mission-export" type="button">Esporta salvataggio</button> <button id="menu-mission-import" type="button">Importa salvataggio</button><input id="menu-mission-file" type="file" accept=".json,application/json" hidden></div></div><div id="menu-mission-ask" hidden><p></p><div class="menu-field"><span></span><div><button id="menu-mission-yes" type="button">Sì, sostituisci</button> <button id="menu-mission-no" type="button">Annulla</button></div></div></div><p id="menu-mission-note" role="status"></p>`;
+  section.innerHTML = `<h3>Salvataggio</h3><div class="menu-field"><span>Progressi salvati</span><button id="menu-mission-reset" type="button">Azzera</button></div><div class="menu-field"><span>Salvataggio su file</span><div><button id="menu-mission-export" type="button">Esporta salvataggio</button> <button id="menu-mission-import" type="button">Importa salvataggio</button><input id="menu-mission-file" type="file" accept=".json,application/json" hidden></div></div><div id="menu-mission-ask" hidden><p></p><div class="menu-field"><span></span><div><button id="menu-mission-yes" type="button">Sì, sostituisci</button> <button id="menu-mission-no" type="button">Annulla</button></div></div></div><p id="menu-mission-note" role="status"></p>`;
   document.querySelector('#menu-places')?.previousElementSibling?.before(section);
-  { const st = document.createElement('style'); st.textContent = '#menu-missions button { background: #ead9c1; min-height: 34px; padding: 0 12px; } #menu-missions button:hover { background: #dfc9aa; } #menu-missions button[hidden] { display: none; } #menu-missions .menu-field div { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; } #menu-mission-ask[hidden], #menu-mission-note:empty { display: none; } #menu-mission-ask p, #menu-mission-note { margin: 6px 0; font-size: 13px; line-height: 1.4; color: #7d3a25; }'; document.head.append(st); }
-  const $m = s => section.querySelector(s);
+  { const st = document.createElement('style'); st.textContent = '#menu-missions button { background: #ead9c1; min-height: 34px; padding: 0 12px; } #menu-missions button:hover { background: #dfc9aa; } #menu-missions .menu-field div { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; } #menu-mission-ask[hidden], #menu-mission-note:empty { display: none; } #menu-mission-ask p, #menu-mission-note { margin: 6px 0; font-size: 13px; line-height: 1.4; color: #7d3a25; }'; document.head.append(st); }
+  const $m = s => journal.querySelector(s) || section.querySelector(s);
   let sure = false;
   function menuDraw() {
-    const def = engine.current, done = Object.values(save.data.missions).filter(m => m.done).length;
-    $m('#menu-mission-name').textContent = def ? def.title : done ? `Completate: ${done}` : 'Nessuna missione in corso';
+    const def = engine.current, done = [...engine.defs.values()].filter(d => save.data.missions[d.id]?.done);
+    $m('#menu-mission-name').textContent = def ? def.title : 'Nessuna missione in corso';
+    $m('#journal-goal').textContent = def && engine.step ? engine.step.text || LABEL[engine.step.type] || '' : '';
+    $m('#journal-done').replaceChildren(...(done.length ? done.map(d => d.title) : ['Ancora nessuna']).map(t => Object.assign(document.createElement('li'), { textContent: t })));
     $m('#menu-mission-drop').hidden = !def;
     sure = false; $m('#menu-mission-reset').textContent = 'Azzera';
   }
@@ -158,6 +167,26 @@ export async function add(ctx) {
   });
   $m('#menu-mission-no').addEventListener('click', () => unask('Niente è cambiato.'));
   $m('#menu-mission-yes').addEventListener('click', () => { if (!incoming) return; ui.close(false); engine.restore(incoming); refresh(); unask('Salvataggio caricato.'); });
+  function openJournal() {
+    if (!journal.hidden || ui.talking || document.getElementById('menu')?.hidden === false || document.body.classList.contains('photo-mode')) return;
+    ctx.phone?.close?.(); menuDraw(); journal.hidden = false; ctx.setPhoneLook?.(true);      // frees the mouse, the city going on meanwhile
+    $m('#journal-x').focus({ preventScroll: true });
+  }
+  function closeJournal() {
+    if (journal.hidden) return;
+    journal.hidden = true; if (journal.contains(document.activeElement)) document.activeElement.blur(); ctx.setPhoneLook?.(false);
+  }
+  ctx.journal = { open: openJournal, close: closeJournal, toggle: () => journal.hidden ? openJournal() : closeJournal(), get isOpen() { return !journal.hidden; } };
+  $m('#journal-x').addEventListener('click', closeJournal);
+  journal.addEventListener('click', e => { if (e.target === journal) closeJournal(); });
+  addEventListener('keydown', e => {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    const open = !journal.hidden;
+    if (e.code === 'KeyJ' && !e.repeat && !/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) { e.preventDefault(); e.stopImmediatePropagation(); ctx.journal.toggle(); return; }
+    if (!open) return;
+    e.stopImmediatePropagation();      // the game gets no keys meanwhile; Tab, Enter and Space still work the buttons
+    if (e.code === 'Escape') { e.preventDefault(); closeJournal(); }
+  }, true);
   // closing the menu (Esc too) drops a question left unanswered
   { const menu = document.getElementById('menu'); if (menu) new MutationObserver(() => { if (menu.hidden) { unask(); menuDraw(); } }).observe(menu, { attributes: true, attributeFilter: ['hidden'] }); }
   menuDraw();
@@ -175,6 +204,14 @@ export async function add(ctx) {
   for (const [id, c] of Object.entries(STORY.CONTACTS)) messages.addContact(id, c);
   for (const def of STORY.MISSIONS) register(def);
   for (const m of STORY.MESSAGES) engine.addMessage(m);
+  // until the story writes to the player: a few made-up conversations, to judge the layout of the app
+  if (STORY.MISSIONS.length || STORY.MESSAGES.length) for (const id of ['anna', 'capo', 'coinqui']) delete save.data.threads[id];
+  else if (!save.data.threads.anna) {
+    messages.addContact('anna', { name: 'Anna (prova)', color: '#2f6b8a' }); messages.addContact('capo', { name: 'Capo (prova)', color: '#8a3b2f' }); messages.addContact('coinqui', { name: 'Coinquilino con un nome molto lungo (prova)', color: '#4d6138' });
+    messages.send({ id: 'demo-coinqui', from: 'coinqui', text: 'Hai finito tu il latte?', replies: [{ text: 'Sì, scusa', answer: 'Allora lo ricompri tu.' }, { text: 'Non sono stato io', answer: 'Certo. Come sempre.' }] });
+    messages.send({ id: 'demo-capo', from: 'capo', text: ['Messaggio di prova.', 'Questo invece è molto lungo, per vedere come va a capo una nuvoletta: domani passa presto, ci sono tre consegne da fare, una in centro, una fuori porta e una che ancora non so dove sia. Non fare tardi come al solito, che poi mi tocca spiegare a tutti perché la pizza è fredda.'], replies: [{ text: 'Va bene', answer: 'Bravo.' }, { text: 'E gli straordinari?', answer: 'Qui siamo una squadra.' }] });
+    messages.send({ id: 'demo-anna', from: 'anna', text: ['Ciao! (prova)', 'Stasera in Scaravilli? 🍕'], replies: [{ text: 'Ci sono', answer: 'Perfetto, alle nove.' }, { text: 'Non posso, devo studiare per un esame che ho rimandato due volte', answer: 'Terza volta porta bene.' }, { text: 'Forse' }] });
+  }
 
   ctx.missions = {
     engine, markers, register,

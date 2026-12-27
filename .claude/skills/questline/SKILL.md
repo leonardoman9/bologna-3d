@@ -9,6 +9,25 @@ Argomento: una descrizione libera («Pizza Mafia», «aggiungi una missione in c
 
 La storia è dell'autore. Tu raccogli, ordini, fai domande e proponi; ciò che proponi tu resta segnato come **proposta** finché l'autore non lo approva. Non cambiare né ammorbidire le sue idee.
 
+## I dialoghi li scrive l’autore. Sempre per primo, mai tu
+
+Regola dell’autore (27/12), da cui dipende la qualità del gioco: **non scrivi mai dialoghi, battute, risposte a scelta, messaggi del telefono né testi detti da un personaggio.** Neanche provvisori, neanche «come esempio», neanche per riempire un posto vuoto o per far passare una prova.
+
+- Se l’autore chiede di scrivere i dialoghi (o una scena, un messaggio, una battuta), **ricordagli che li scrive prima lui**, e preparagli lo spazio: chi parla, in che momento, cosa deve ottenere la battuta.
+- Dove manca un testo si lascia `[DA SCRIVERE: chi parla, a cosa serve]`.
+- Dopo che l’autore li ha scritti puoi, se te lo chiede, correggere refusi o segnalare cose che non tornano; non riscrivi.
+- Vale anche per gli agenti che programmano le missioni: nel passargli il lavoro, scriviglielo.
+
+### La traccia per scrivere
+
+Il giro è questo: prima si ragiona e si progetta la missione (con domande e proposte), **poi i dialoghi li scrive l’autore**, con davanti una traccia che gli prepari tu, **sezione per sezione**, perché non si scordi cosa voleva dire. Per ogni sezione (ogni scena, scelta, messaggio):
+
+- chi parla, a chi, dove e quando;
+- **cosa deve esprimere**: l’informazione che passa, lo stato d’animo, il sottotesto, cosa viene seminato o raccolto, per una scelta l’intenzione di ogni opzione;
+- **la fonte**: il file e il punto in cui è stato deciso (es. `quest/<line>/NN-<missione>/descrizione.md`, «Silvia»), o «deciso dall’autore» con la data. Ciò che non ha una fonte è una **proposta** e si segna così.
+
+La traccia sta in `sceneggiatura.md` e, quando la missione è nel gioco, come commento sopra ogni riga vuota nel file dei testi. Indica cosa dire, **mai le parole**.
+
 ## 1. Capire cosa serve
 
 Leggi `quest/indice.md` (se manca, crealo), le schede interessate e la sezione «Missioni» di `TODO.md`. Poi stabilisci quale dei quattro casi è:
@@ -38,6 +57,7 @@ Fai domande finché la scheda non è abbastanza precisa da poterla programmare e
 quest/
   indice.md                      elenco delle questline, stato, incroci
   <questline>/
+    riassunto.md                 tutta la storia da leggere di fila, sempre aggiornata
     descrizione-generale.md
     personaggi.md                chi torna in più missioni
     finale.md                    finale della questline
@@ -51,13 +71,19 @@ quest/
 
 Nomi in minuscolo con trattini, senza accenti. Crea solo i file che hanno qualcosa da dire; aggiungine altri quando servono (per esempio `luoghi.md`, `oggetti-e-armi.md`, `scelte-e-variabili.md`, `audio.md`, `messaggi-telefono.md`).
 
+### `riassunto.md` della questline (sempre)
+
+Ogni questline ne ha uno; il modello è `quest/pizza-mafia/riassunto.md`. Racconta la storia **di fila, in prosa**, a chi non ha letto le schede: premessa (chi sei), il personaggio che dà l’incarico, le missioni una per una con ciò che succede e le scelte, il finale e il senso. Niente tabelle, stati di lavorazione, note di programmazione o domande aperte. Le proposte non approvate non ci entrano.
+
+**Si aggiorna a ogni cambiamento nella questline**, nello stesso giro in cui si toccano le altre schede: una questline modificata con il riassunto vecchio non è finita. Se manca, lo crei.
+
 ### `descrizione.md` di una missione
 
 In cima: stato (**idea**, **in scrittura**, **approvata**, **nel gioco**), quale missione la precede. Poi: in due righe; perché il giocatore dovrebbe tenerci; obiettivi ad albero (obbligatori, facoltativi, bivi); complicazione; luoghi veri del gioco; cosa cambia dopo; ricompensa; **cosa serve costruire** (cosa c'è già nel gioco e cosa manca).
 
 ### `sceneggiatura.md`
 
-Scene numerate: luogo, ora, chi c'è, cosa fa il giocatore, battute (`NOME: battuta`), scelte con dove portano, messaggi sul telefono. Battute brevi, si leggono a schermo mentre si gioca.
+Scene numerate: luogo, ora, chi c'è, cosa fa il giocatore, i posti per le battute (`NOME: [DA SCRIVERE: …]`, le riempie l’autore), scelte con dove portano, messaggi sul telefono.
 
 ## 4. Metodo
 
@@ -92,4 +118,4 @@ Per un controllo più approfondito, se sul computer esiste `~/.claude/riferiment
 
 ## 7. Alla fine
 
-Aggiorna `quest/indice.md` e la voce in `TODO.md`, poi rispondi in poche righe: cosa hai scritto e dove, cosa è proposta da approvare, le domande rimaste. Ricorda, la prima volta, che il repository è pubblico: chi lo apre può leggere la storia in anticipo.
+Aggiorna il `riassunto.md` della questline (rileggilo: deve dire le stesse cose delle schede), `quest/indice.md` e la voce in `TODO.md`, poi rispondi in poche righe: cosa hai scritto e dove, cosa è proposta da approvare, le domande rimaste. Ricorda, la prima volta, che il repository è pubblico: chi lo apre può leggere la storia in anticipo.

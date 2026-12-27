@@ -1,10 +1,11 @@
 {
   "features": [
+    "Le missioni hanno il loro menu: si apre con J o dai comandi rapidi",
     "Più auto con la radio accesa, udibili da più lontano, anche due insieme",
     "Spari ed esplosioni spaventano chi guida: c’è chi scappa accelerando, chi fa manovra o retromarcia e chi lascia l’auto e fugge a piedi",
     "Nel panico la gente scappa in direzioni e velocità diverse: qualcuno si blocca, si copre o si accovaccia prima di correre",
     "Nel telefono c’è l’app Messaggi, pronta per chi ti scriverà nelle prossime missioni",
-    "Nel menu c’è la sezione Missioni: i progressi si salvano da soli e si possono azzerare, scaricare in un file e ricaricare"
+    "I progressi delle missioni si salvano da soli; dal menu Esc si possono azzerare, scaricare in un file e ricaricare"
   ],
   "fixes": [
     "Piazza Scaravilli: dai portici dei vicini ora si passa davvero (via il muro invisibile), le colonne toccano terra, le volte poggiano su colonne o mensole e i muri di fondo si vedono",
@@ -31,6 +32,7 @@
     "Sparando vicino alle auto adesso si vede: suonano, scappano forte, fanno manovra o l’autista scende e corre via",
     "Le auto che dopo gli spari o davanti a un ostacolo girano o fanno retromarcia adesso guidano davvero: frenano, si fermano, manovrano sterzando e ripartono, senza scivolare di lato",
     "Di notte i treni sono illuminati anche dentro, e la cabina di guida si vede meglio",
+    "Alla Montagnola le due torri in mattoni della scuola non si attraversano più",
     "Chi sente gli spari ora pensa solo a scappare da chi spara: con i colpi alle spalle accelera senza mai girarsi, va anche contromano o sul marciapiede, passa col rosso e gira attorno agli ostacoli; si gira solo se ha i colpi davanti",
     "Anche bici, moto e scooter scappano dagli spari (in bici si pedala forte); bus e tram di linea saltano le fermate e accelerano, oppure restano fermi se gli spari sono davanti"
   ]
