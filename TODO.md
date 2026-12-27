@@ -293,7 +293,9 @@ Argomenti: Da fare per prima · Gameplay · Meccaniche (fisica, distruzione, com
 - [~] La radio del telefono accesa **non** deve zittire le radio altrui (auto degli altri, locali): non è mai stato chiesto.
 - [~] Entrando in un’auto con la radio accesa, la radio del telefono si spegne (la Musica va in pausa).
 - [~] Conflitti audio gestiti in un solo posto. **La tabella `piani/audio-conflitti.md` è da approvare**; nessuno ha ancora ascoltato a orecchio.
-  File: `lib/{audio-mix,car-radio,phone-music,weather-audio,modernissimo-film}.js`, `layers/{audio,buskers,controls,modernissimo,sanpetronio}.js`, `test/{audio,run}.mjs`.
+- [~] Tutte le radio allo stesso volume reale (-16 LUFS, `lib/radio-level.js`) e la radio accesa nel 70% delle auto del traffico.
+- [~] La radio lasciata accesa in un’auto resta accesa anche accendendo quella di un’altra.
+  File: `lib/{audio-mix,radio-level,radio-stations,car-radio,phone-music,weather-audio,modernissimo-film}.js`, `layers/{audio,buskers,controls,modernissimo,sanpetronio}.js`, `test/{audio,run}.mjs`.
 
 ### Annunci dei treni in stazione (richiesta del 27/12)
 
