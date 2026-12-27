@@ -313,6 +313,8 @@ Scaletta degli agenti: `piani/missioni-pizza-mafia.md`. Polizia e coltello hanno
 - [ ] Muoversi di nascosto di notte: chi ti vede e ti sente.
 - [ ] Le 7 missioni, la secondaria di Silvia e il finale.
 - [ ] Prezzi di Pizza Mafia molto bassi.
+- [ ] Soldi finiti (oggi infiniti): a inizio gioco si hanno **300 €** (deciso il 27/12).
+- [ ] Marco e Silvia hanno un modello fisso, loro e di nessun altro nella folla (avatar Rocketbox non ancora usati; scelta in corso).
 
 ## Polizia (richiesta del 27/12)
 
