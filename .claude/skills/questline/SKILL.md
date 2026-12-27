@@ -18,6 +18,16 @@ Regola dell’autore (27/12), da cui dipende la qualità del gioco: **non scrivi
 - Dopo che l’autore li ha scritti puoi, se te lo chiede, correggere refusi o segnalare cose che non tornano; non riscrivi.
 - Vale anche per gli agenti che programmano le missioni: nel passargli il lavoro, scriviglielo.
 
+### La traccia per scrivere
+
+Il giro è questo: prima si ragiona e si progetta la missione (con domande e proposte), **poi i dialoghi li scrive l’autore**, con davanti una traccia che gli prepari tu, **sezione per sezione**, perché non si scordi cosa voleva dire. Per ogni sezione (ogni scena, scelta, messaggio):
+
+- chi parla, a chi, dove e quando;
+- **cosa deve esprimere**: l’informazione che passa, lo stato d’animo, il sottotesto, cosa viene seminato o raccolto, per una scelta l’intenzione di ogni opzione;
+- **la fonte**: il file e il punto in cui è stato deciso (es. `quest/<line>/NN-<missione>/descrizione.md`, «Silvia»), o «deciso dall’autore» con la data. Ciò che non ha una fonte è una **proposta** e si segna così.
+
+La traccia sta in `sceneggiatura.md` e, quando la missione è nel gioco, come commento sopra ogni riga vuota nel file dei testi. Indica cosa dire, **mai le parole**.
+
 ## 1. Capire cosa serve
 
 Leggi `quest/indice.md` (se manca, crealo), le schede interessate e la sezione «Missioni» di `TODO.md`. Poi stabilisci quale dei quattro casi è:
