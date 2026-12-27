@@ -317,6 +317,10 @@ Argomenti: Da fare per prima · Gameplay · Meccaniche (fisica, distruzione, com
   - **Solo nel gioco vero:** partenza con 300 € e senza armi, missioni da sbloccare in ordine, «si paga» quando si finisce male.
   - Salvataggi **separati**: il debug non deve mai toccare la partita vera.
 
+## Dimensione dell’interfaccia (richiesta del 27/12)
+
+- [ ] Nelle impostazioni, la dimensione generale dell’HUD, che scala bene tutti gli elementi.
+
 ## Menu delle missioni (richiesta del 27/12)
 
 - Flusso deciso (tipo Cyberpunk 2077): si accettano e restano in attesa nel diario e nel mondo; si avviano solo andandoci di persona; dal diario si sceglie quale seguire, e di quella si vedono il percorso su minimappa e mappa e l’obiettivo a schermo.
