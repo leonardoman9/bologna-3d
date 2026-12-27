@@ -289,6 +289,10 @@ Voci rimandate dalla 0.4.0, da fare dopo il rilascio:
 - [x] **Dropkick** (tasto destro in aria): volo da mocap CMU 90_07 adattato a due piedi, caduta di schiena e rialzata; non provato, solo sintassi. Da provare: forma del corpo in prima persona e in foto, telecamera, colpo su persone, auto e muri, al chiuso. Su touch manca il salto, quindi non si può fare.
   File: `lib/dropkick.js`, `lib/dropkick-data.js`, `tools/bake-dropkick.mjs`, `layers/{controls,people}.js`.
 
+### Rosa completa delle armi
+
+- [ ] **Definire la rosa completa delle armi**: nove posti nella ruota. Già pensati: Magnum, molotov, coltello, mazza da baseball, mitra e bazooka (quest’ultimo viene dato verso la fine della storia; chi lo dà è da decidere). Restano tre armi da scegliere, con funzione, provenienza narrativa e missione/questline in cui si ottengono.
+
 ### Armi e bazooka (branch bazooka)
 
 - [x] **«Il bazooka, prima arma»**: nell'inventario di tutti fin dall'inizio, munizioni infinite, rotellina fra le armi (0 mani/pugni, 1 bazooka); distrugge persone, pavimento (cratere), palazzi, veicoli, arredi. Modello preso in rete con licenza libera. Sistema fatto per aggiungere altre armi (`layers/weapons.js`).
