@@ -102,7 +102,9 @@ Il menu del gioco mostra `CHANGELOG.json`.
   - salire e scendere guardando in su e in giù: niente lastre, buchi neri o pezzi di città che mancano;
   - ogni funzione passata a `geo.addSurface` risponde sempre un numero (0 fuori dalla sua zona);
   - su ogni piano: un razzo deve volare e colpire cose e persone di quel piano, non quelle sopra; la mappa (M) si apre e si richiude;
-  - i piedi stanno sul pavimento disegnato (né dentro né sospesi), veicoli compresi.
+  - i piedi stanno sul pavimento disegnato (né dentro né sospesi), veicoli compresi;
+  - **in spalla:** su ogni scala e piano si prende una persona, si cammina nei due sensi, la si posa e la si lancia: nessuno stato deve lasciare il giocatore fermo o con le mani occupate. Una stanza che muove il giocatore con pavimenti suoi (`driver.kind: 'walk'`) li dichiara in `driver.floors()` (vedi `CONTRACT.md`); le persone non sono veicoli: ogni collisione con `ctx.movers` sotto terra esclude `kind === 'ped'`;
+  - **da sotto si vede sopra:** dai piedi di ogni uscita all'aperto (in prima e terza persona) non ci devono essere buchi bianchi o neri né cose che compaiono salendo. Per la stazione la scala va in `P.STAIRS` con `surf` o `street` (`seesUp` in `lib/binari-plan.js` fa il resto); `node test/run.mjs` e `node test/piani.mjs` provano tutte le scale.
 
 ## 5. Cosa non fare
 
