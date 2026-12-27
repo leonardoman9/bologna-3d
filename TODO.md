@@ -341,6 +341,10 @@ Argomenti: Da fare per prima · Gameplay · Meccaniche (fisica, distruzione, com
 
 ## Grafica
 
+### Vetro e rotture (richiesta del 27/12)
+
+- [ ] Rendere più realistico il vetro, e la sua rottura, in ogni tipo di vetro: finestrini di auto e treni, parabrezza, vetrine, porte a vetri, finestre, pensiline, lucernari (riflessi e trasparenza; crepe dal punto colpito, schegge e frammenti, comportamento diverso tra temperato e stratificato, suono).
+
 ### Sangue realistico (richiesta del 27/12)
 
 - [~] Rendere realistico il sangue (schizzi, macchie, pozze, su persone, muri e pavimenti, con ogni arma e urto). Ramo `sangue`: colori più scuri, macchie e schizzi più vari (8 forme), pozze irregolari che crescono in mezzo minuto e seccano, gocce che finiscono sul pavimento vero (scalini), niente schizzi su muri di altri piani, macchie su pelle e vestiti, un pugno ne fa meno di un colpo d’arma; le macchie vecchie spariscono quando non si guardano. Visto in headless a Piazza Maggiore, a terra e su un muro, di giorno e di notte. Restano: nei treni il sangue cade sui binari e non sul pavimento della carrozza; fps non misurati. Non c’è un’impostazione per spegnere il sangue. File: `lib/{blood,people-health,people-shader}.js`.
