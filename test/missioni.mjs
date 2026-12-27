@@ -189,8 +189,9 @@ let failed = 0; const check = (name, ok, note = '') => { if (!ok) failed++; cons
   check('senza il file si gioca lo stesso, e si vede cosa manca', !problems(bare).length && bare.title === '[DA SCRIVERE: titolo]' && bare.dialogues.offerta[0].text === '[DA SCRIVERE: offerta.1]');
   const file = new URL('../lib/story/testi/01-studenti.md', import.meta.url);
   if (existsSync(file)) {
-    const keys = new Set([...readFileSync(file, 'utf8').matchAll(/^- ([\w.]+)\s*=/gm)].map(m => m[1])), asked = new Set(['lavagna.1', 'lavagna.2']);
-    const spy = key => (asked.add(key), ''); studenti.contacts(spy); studenti.mission(spy);
+    const real = await loadTexts(file), keys = new Set([...readFileSync(file, 'utf8').matchAll(/^- ([\w.]+)\s*=/gm)].map(m => m[1])), asked = new Set(['lavagna.1', 'lavagna.2']);
+    const spy = key => (asked.add(key), real(key)); Object.assign(spy, { has: real.has, keys: real.keys, dialogues: real.dialogues });
+    studenti.contacts(spy); studenti.mission(spy);
     check('nel file c’è una riga per ogni testo che il gioco chiede', [...asked].every(k => keys.has(k)), [...asked].filter(k => !keys.has(k)).join(', '));
   }
 }

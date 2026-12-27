@@ -20,7 +20,23 @@ Regola dell’autore (27/12), da cui dipende la qualità del gioco: **non scrivi
 
 ### Come si scrivono i dialoghi nel gioco
 
-Nel gioco i dialoghi si scrivono **solo nel Markdown della missione** (`lib/story/testi/NN-missione.md`) con la sintassi in **`DIALOGHI.md`** (nella radice del progetto): blocchi `## Dialogo: <nome>`, battute `personaggio: testo` in ordine di file, scelte come elenco Markdown con i rami indentati sotto (togliendo il rientro i rami tornano insieme), `[fine]`/`[stop]` per chiudere un ramo, `[se ...]`/`[set ...]` per condizioni e variabili. Cambiando il nome del personaggio cambia da sola l’inquadratura (primo piano su chi parla); `tu: testo` è una battuta del giocatore. Le vecchie righe `- chiave = testo` restano per etichette, obiettivi, note e per i dialoghi non ancora passati alla sintassi nuova. Sul server locale il gioco rilegge il file appena lo salvi, senza ricaricare la pagina. Quando prepari la traccia in `sceneggiatura.md`, indica chi parla e cosa deve esprimere, mai le parole: le battute le scrive l’autore.
+Nel gioco i dialoghi si scrivono **solo nel Markdown della missione** (`lib/story/testi/NN-missione.md`) con la sintassi in **`DIALOGHI.md`** (nella radice del progetto): blocchi `## Dialogo: <nome>`, battute `personaggio: testo` in ordine di file, scelte come elenco Markdown con i rami indentati sotto (togliendo il rientro i rami tornano insieme), `[fine]`/`[stop]` per chiudere un ramo, `[se ...]`/`[set ...]` per condizioni e variabili. Cambiando il nome del personaggio cambia da sola l’inquadratura (primo piano su chi parla); `tu: testo` è una battuta del giocatore (la camera torna alla sua visuale). Le vecchie righe `- chiave = testo` restano per etichette, obiettivi, note e per i dialoghi non ancora passati alla sintassi nuova. Sul server locale il gioco rilegge il file appena lo salvi, anche con il dialogo aperto, senza ricaricare la pagina. Quando prepari la traccia in `sceneggiatura.md`, indica chi parla e cosa deve esprimere, mai le parole: le battute le scrive l’autore.
+
+#### Il file dei testi della missione: breve, non un tema
+
+Il file `lib/story/testi/NN-missione.md` serve a **scrivere**, non a spiegare la storia: tienilo corto e in questo ordine fisso.
+
+1. `## Come si compila` — 4–5 righe essenziali: valori `- chiave = valore`, dialoghi `personaggio: testo`, scelte `- opzione` con il seguito indentato, `[fine]`/`[stop]`, `[se ...]`/`[set ...]`, `tu:`, rimando a `DIALOGHI.md` e una riga sul salvataggio/live reload. Niente muri di testo né istruzioni ripetute per ogni battuta.
+2. `## Scene da scrivere` — elenco numerato di **una o due righe per scena**: `id` del dialogo, chi parla e dove, cosa deve succedere, quale scelta/variante (`[se botti]`, `[se ritardo]`, `[set pm.marco]`, …). È la guida che l’autore legge mentre scrive.
+3. `## Valori` — solo le righe già compilate `- chiave = valore` (titolo, nomi, ruoli, scritte del tasto `E`, obiettivi).
+4. `## Dialoghi` — un blocco `## Dialogo: id` per scena, con sopra al massimo una nota `>` di una riga. Dentro: `personaggio: testo` e `tu: testo`; scelte Markdown con i rami indentati; condizioni e flag tra quadre; segnaposto `[DA SCRIVERE: ...]` per ciò che l’autore deve ancora scrivere (mai inventare battute). **Non** mettere i blocchi `## Dialogo:` dentro recinti di codice (```): il gioco li deve leggere come titoli veri.
+5. `## Messaggio finale` e `## Note` — solo le chiavi (`dopo.*`, `nota.*`) con una riga di spiegazione; i paragrafi delle note sono `.1`, `.2`, `.3` (fino a `.6`).
+
+Regole per non farlo tornare prolisso:
+- niente blocchi `DA ESPRIMERE` e `FONTE` ripetuti riga per riga: le fonti e le intenzioni stanno in `sceneggiatura.md`/schede, nel file dei testi resta solo la riga di scena;
+- niente vecchie chiavi `offerta.1 =`, `porta1.1 =` se la scena ha già il suo blocco `## Dialogo:` (il blocco sostituisce le vecchie righe);
+- ogni cosa scritta una volta sola: se una spiegazione serve, sta in `## Scene da scrivere`, non ripetuta accanto a ogni battuta;
+- le battute già scritte dall’autore non si cancellano né si riscrivono; si sistemano solo struttura, segnaposto e refusi se l’autore lo chiede.
 
 ### La traccia per scrivere
 
