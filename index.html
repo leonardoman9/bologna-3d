@@ -1,13 +1,13 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="it">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Bologna in 3D</title>
+<title>Grand Theft Bolo · Bologna in 3D</title>
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://grandtheftbolo.archleo.net/">
 <meta property="og:title" content="Grand Theft Bolo">
-<meta property="og:description" content="Versione 0.3.0">
+<meta property="og:description" content="Versione 0.4.0">
 <meta property="og:image" content="https://grandtheftbolo.archleo.net/social-preview.jpg">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
@@ -15,21 +15,47 @@
 <meta property="og:image:alt" content="Piazza Maggiore a Bologna, con San Petronio e un'auto nel gioco">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Grand Theft Bolo">
-<meta name="twitter:description" content="Versione 0.3.0">
+<meta name="twitter:description" content="Versione 0.4.0">
 <meta name="twitter:image" content="https://grandtheftbolo.archleo.net/social-preview.jpg">
 <meta name="claude:search" content="Interactive 3D map of the whole city of Bologna, Italy, built from OpenStreetMap data. Walk the streets at eye level or fly over the rooftops, jump to Piazza Maggiore, the Two Towers, San Petronio, Neptune and the old city gates, and change the time of day from sunrise to night. Terracotta roofs, porticoes, street signs and trees; a city explorer or virtual tour.">
 <link rel="icon" href="icon.svg">
-<link rel="stylesheet" href="style.css">
-<script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
+<script>/* an old link to the game itself (?zona=, ?perf=, ?weather=) goes on to it */ if (/[?&](zona|perf|weather)=/.test(location.search)) location.replace('play/' + location.search);</script>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; min-height: 100dvh; display: flex; align-items: center; justify-content: center; padding: 24px 16px calc(24px + env(safe-area-inset-bottom));
+    font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: #fff8ee; background: #2b1d16 url(social-preview.jpg) center / cover fixed; }
+  body::before { content: ""; position: fixed; inset: 0; background: linear-gradient(180deg, #2b1d1699, #2b1d16ee 78%); }
+  main { position: relative; width: min(680px, 100%); text-align: center; }
+  h1 { margin: 0; font-size: clamp(40px, 10vw, 76px); line-height: 1.02; letter-spacing: -.02em; text-shadow: 0 4px 24px #000a; }
+  .sub { margin: 8px 0 22px; font-weight: 700; letter-spacing: .24em; text-transform: uppercase; font-size: 13px; color: #f0a271; }
+  .text { margin: 0 auto 30px; max-width: 34em; color: #f1e6d8; }
+  a, button { font: inherit; cursor: pointer; }
+  #play { border: 0; border-radius: 999px; padding: 15px 58px; font-size: 20px; font-weight: 800; background: #b5532e; color: #fff8ee; box-shadow: 0 10px 34px #0007; }
+  #play:hover { background: #c96038; }
+  #modes { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; text-align: left; }
+  #modes[hidden], #play[hidden] { display: none; }
+  #modes a { display: block; padding: 20px; border-radius: 16px; background: #f6ecdd; color: #2b1d16; text-decoration: none; box-shadow: 0 10px 34px #0007; transition: transform .12s; }
+  #modes a:hover { transform: translateY(-3px); }
+  #modes b { display: block; margin-bottom: 4px; font-size: 21px; color: #a8432a; }
+  a:focus-visible, button:focus-visible { outline: 3px solid #ffd9b8; outline-offset: 3px; }
+  footer { margin-top: 34px; font-size: 12px; color: #cdbfb0; }
+  footer a { color: inherit; }
+</style>
 </head>
 <body>
-<canvas id="view" tabindex="0" aria-label="3D map of central Bologna"></canvas>
-<div id="ui"></div>
-<div id="loading" role="status">
-  <h1>Bologna</h1>
-  <div class="bar"><i id="bar"></i></div>
-  <p id="loadmsg">Loading the map…</p>
-</div>
-<script type="module" src="main.js"></script>
+<main>
+  <h1>Grand Theft Bolo</h1>
+  <button id="play" type="button" aria-controls="modes" aria-expanded="false">Play</button>
+  <nav id="modes" aria-label="Scegli come giocare" hidden>
+    <a href="play/"><b>Modalità Storia</b>Il gioco vero: si parte da zero e i progressi si salvano.</a>
+    <a href="play/?modo=libero"><b>Gioco Libero</b>La città senza la storia, con tutto a disposizione.</a>
+  </nav>
+  <footer><a href="CREDITS.md" target="_blank" rel="noopener">Crediti</a></footer>
+</main>
+<script>
+  const play = document.getElementById('play'), modes = document.getElementById('modes');
+  play.addEventListener('click', () => { play.hidden = true; play.setAttribute('aria-expanded', 'true'); modes.hidden = false; modes.querySelector('a').focus(); });
+</script>
 </body>
 </html>

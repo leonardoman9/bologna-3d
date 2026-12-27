@@ -1,13 +1,14 @@
 // Z opens a list of vehicles; picking one puts it in front of the player, parked and ready to be driven.
 import { T, TYPES } from '../lib/vehicles.js';
 import { MODELS } from '../lib/model-cars.js';
+import { MODE } from '../lib/game-mode.js';
 
 const NAMES = { mini: 'Utilitaria', hatch: 'Compatta', saloon: 'Berlina', estate: 'Familiare', suv: 'SUV', van: 'Furgone', lorry: 'Camion', coach: 'Pullman', ferraresi: 'Sportiva', scooter: 'Scooter', moto: 'Moto', bike: 'Bici', ebike: 'Bici RideBolo', cargo: 'Cargo bike', kick: 'Monopattino' };
 const EXTRA = 12;          // how many spawned vehicles are kept: the oldest goes when there is one more
 
 export async function add(ctx) {
   const box = document.createElement('div'); box.id = 'spawner';
-  box.style.cssText = 'position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:40;display:none;width:min(440px,92vw);max-height:82vh;overflow:auto;padding:14px;border-radius:14px;background:#fbf5eaf2;box-shadow:0 10px 40px #0006;font:14px system-ui,sans-serif;color:#2b1d16';
+  box.style.cssText = 'position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:40;display:none;width:min(440px,calc(92vw / var(--ui, 1)));max-height:calc(82vh / var(--ui, 1));overflow:auto;padding:14px;border-radius:14px;background:#fbf5eaf2;box-shadow:0 10px 40px #0006;font:14px system-ui,sans-serif;color:#2b1d16';
   box.innerHTML = '<div style="display:flex;justify-content:space-between;margin-bottom:10px"><b>Crea un veicolo</b><span style="opacity:.6">Z chiude</span></div><div data-list style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px"></div><div data-note style="margin-top:8px;min-height:1.2em;opacity:.75"></div>';
   document.body.appendChild(box);
   const list = box.querySelector('[data-list]'), note = box.querySelector('[data-note]'), made = [];
@@ -40,7 +41,8 @@ export async function add(ctx) {
     list.appendChild(b);
   }
   for (const ev of ['pointerdown', 'mousedown', 'click', 'wheel', 'touchstart']) box.addEventListener(ev, e => e.stopPropagation());
-  addEventListener('keydown', e => {
+  if (!MODE.tools) document.getElementById('help-spawn')?.remove();
+  else addEventListener('keydown', e => {
     const t = e.target; if (e.repeat || e.metaKey || e.ctrlKey || e.altKey || t?.tagName === 'INPUT' || t?.tagName === 'TEXTAREA') return;
     if (e.code === 'KeyZ' && (open || ctx.mode === 'walk')) { e.preventDefault(); toggle(!open); }
     else if (open && e.code === 'Escape') toggle(false);

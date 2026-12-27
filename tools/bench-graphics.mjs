@@ -15,7 +15,7 @@ mkdirSync(out, { recursive: true });
 const port = await new Promise(r => { const s = createServer().listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => r(p)); }); });
 const server = spawn('python3', ['tools/serve.py'], { cwd: root, env: { ...process.env, PORT: port }, stdio: 'ignore' }); process.on('exit', () => server.kill());
 await new Promise(r => setTimeout(r, 800));
-const g = await open(`http://127.0.0.1:${port}/?debug`,      // ?debug: shader errors are reported
+const g = await open(`http://127.0.0.1:${port}/play/?modo=prova&debug`,      // ?debug: shader errors are reported
   { size: '1440,900' });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 try {

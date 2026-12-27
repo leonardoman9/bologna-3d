@@ -15,6 +15,7 @@ import { figures } from '../lib/binari-people.js';
 import { stationCrowd } from '../lib/station-crowd.js';
 import { taxiRank } from '../lib/taxi-rank.js';
 import { stationBelow } from '../lib/station-below.js';
+import { stationStorey } from '../lib/binari-storey.js';
 import { portalDepthReset } from '../lib/interior.js';
 import { binariProps } from '../lib/indoor-places.js';
 import { carveProps, indoorProps } from '../lib/indoor.js';
@@ -58,6 +59,7 @@ export async function add(ctx) {
   function onStation(u, d) { const E = P.ENTRANCE; return (u > ROOF.west && u < ROOF.gate && d > ROOF.south && d < 158.8) || PLATFORMS.some(p => u > p.u0 - 3 && u < p.u1 + 3 && d > P.edge0(p, u) - 1.5 && d < P.edge1(p, u) + 1.5) || (u > -240 && u < 205 && d > 18.5 && d < 30) || (u > FENCE && u < E.u1 && d > E.d0 && d < E.d1 + 2); }
 
   solids(geo, at);
+  const storey = geo.addStorey?.(stationStorey(base, H));
   geo.addSurface?.((x, z) => { const [u, d] = local(x, z); return platformY(u, d); });
 
   const cars = drive(ctx, base, mouths); for (const [x, d] of cars.columns) P.block(x, d, .8, .8, K);
@@ -183,13 +185,16 @@ export async function add(ctx) {
   let below = false;
   const surface = () => { if (!below) return; below = false; camera.layers.mask = layers; scene.background = background; if (camera.far !== far) { camera.far = far; camera.updateProjectionMatrix(); } };
   const near = [], body = { x: 0, z: 0, yaw: 0, hw: .28, hl: .28 }, hit = { d: 0, nx: 0, nz: 0, x: 0, z: 0 };
-  const carAt = (a, b) => { [body.x, body.z] = at(a, b); body.yaw = 0; return y > -9 && y < -.6 && ctx.movers?.near(body.x, body.z, 6, near).some(m => m.ref?.deep && boxes(body, m, hit)); };
+  const carAt = (a, b) => { [body.x, body.z] = at(a, b); body.yaw = 0; return y > -9 && y < -.6 && ctx.movers?.near(body.x, body.z, 6, near).some(m => m.kind !== 'ped' && m.ref?.deep && boxes(body, m, hit)); };      // (people are not cars: whoever is on one's shoulder would hold one still)
   // the opening one is in or under, and how high its lid is over the ground here (the quad that marks it is flat between
   // its ends, the ground is not; indoors it is the floor of the hall)
   // (an open trench counts as one, its lid just over the ground)
   const TRENCH = { trench: true, lid: .06 };
   const mouthAt = (a, b) => mouths.find(S => a > S.f[0] - .5 && a < S.f[1] + .5 && b > S.f[2] - .5 && b < S.f[3] + .5) || (P.driveAt(a, b, .5)?.s[5] ? TRENCH : null);
   const lidOver = (S, a, b, x, z) => { if (S.trench) return S.lid; const t = Math.max(0, Math.min(1, ((S.axis === 'u' ? a : b) - S.a0) / (S.a1 - S.a0))); return (S.indoor ? base : S.ends[0] + (S.ends[1] - S.ends[0]) * t) + S.lid - H(x, z); };
+  // the opening to the open air (or to the hall) whose top one can look up to from where one stands, by it: the sky,
+  // the roofs and the trains over it are drawn already from there, never a blank hole that fills as one climbs
+  const mouthSeen = (a, b, y) => mouths.find(S => P.seesUp(S, a, b, y)) || (P.trenchNear(a, b) ? TRENCH : null);
   // the eye crossing that lid (called once it has been placed, so that nothing lags a frame behind it): never right on
   // it, the near plane drawn in so that the quad is not cut away, and underground drawn inside or outside the opening
   const eyeAtLid = () => {
@@ -200,8 +205,10 @@ export async function add(ctx) {
     driver.near = close ? .04 : undefined;      // (layers/controls.js applies it, every frame)
     if (camera.near !== (driver.near ?? .2)) { camera.near = driver.near ?? .2; camera.updateProjectionMatrix(); }
   };
+  // whoever is set down or thrown by the walker stands on these floors (layers/carry.js); deep: drawn with what is below
+  const underFloors = { ...stationBelow(ctx, base), deep: true }, stairFloors = { ...underFloors, deep: false };
   const driver = {
-    kind: 'walk', leave, key: code => { if ((code === 'KeyE' || code === 'KeyC') && !lifts.key(code) && code === 'KeyE') ctx.traffic?.pickDown(); },
+    kind: 'walk', floors: () => y < -.5 ? underFloors : stairFloors, leave, key: code => { if ((code === 'KeyE' || code === 'KeyC') && !lifts.key(code) && code === 'KeyE') ctx.traffic?.pickDown(); },
     update(dt, input) {
       const pl = ctx.player, c = Math.cos(input.yaw), s = Math.sin(input.yaw), l = Math.max(1, Math.hypot(input.x, input.y)), v = (input.speed ?? 5.2) * dt / l;
       const mx = (input.x * c - input.y * s) * v, mz = (-input.y * c - input.x * s) * v, du = mx * AXIS_U[0] + mz * AXIS_U[1], dd = mx * AXIS_D[0] + mz * AXIS_D[1];
@@ -234,16 +241,16 @@ export async function add(ctx) {
   }
 
   // over an opening anywhere but at its head (jumped over the parapet or the deep end): there is no floor there, one
-  // falls in. The walking code asks, each frame one stands on the ground (geo.openings)
+  // falls in. The walking code asks each storey, each frame one stands on the ground
   let spare = null;
-  (geo.openings ||= []).push((x, z, floor) => {
+  storey.fall = (x, z, floor) => {
     if (spare) { if (Math.hypot(x - spare[0], z - spare[1]) < 1.5) return false; spare = null; }
     const [a, b] = local(x, z), from = floor + H(x, z) - base;
     const S = mouths.find(S => { const f = S.f; return a > f[0] + .1 && a < f[1] - .1 && b > f[2] + .1 && b < f[3] - .1 && from - stairY(S, S.axis === 'u' ? a : b) > .8; });
     const q = !S && P.driveAt(a, b, -.4), to = S ? stairY(S, S.axis === 'u' ? a : b) : q && q.s[5] && from - P.rampY(q) > .8 ? P.rampY(q) : null;
     if (to === null || !enter(a, b, to)) return false;
     ey = from; fall = 0; if (q) was = q.t; return true;
-  });
+  };
 
   // getting out of a vehicle below the street
   ctx.below = (x, z, yaw, v) => { const [a, b] = local(x, z); if (v?.stair) return void enter(a, b, v.uy); const q = P.inKiss(a, b) ? null : P.driveAt(a, b, 2); enter(a, b, q ? P.rampY(q) : K); };
@@ -252,10 +259,19 @@ export async function add(ctx) {
   // (from px, py real, pz: walls, columns, ceilings, signs and rails are met where they are drawn, and break there: lib/binari-damage.js.
   // The ray looks one step further on: the walkable floor ends a little before a wall does)
   const damage = stationDamage(ctx, base, Object.values(zones));
-  ctx.underground = (x, y, z, px, py, pz) => { const Y = y + H(x, z) - base, face = px !== undefined && damage.ray(px, py - base, pz, 2 * x - px, 2 * Y - py + base, 2 * z - pz); if (face) return face; const [a, b] = local(x, z); return P.airAt(a, b, Y) === null ? { kind: 'room' } : null; };
+  storey.hit = (x, y, z, px, py, pz) => { const Y = y + H(x, z) - base, was = py + H(px, pz) - base, face = damage.ray(px, was, pz, 2 * x - px, 2 * Y - was, 2 * z - pz); if (face) { face.y = face.yl + base - H(face.x, face.z); return face; } const [a, b] = local(x, z); return P.airAt(a, b, Y) === null ? { kind: 'room' } : null; };
+  // Height of the actual underside over an explosion, in the city's flat coordinates.
+  storey.particleCeiling = (x, y, z) => {
+    const shift = H(x, z) - base, Y = y + shift;
+    const face = damage.ray(x, Y - .06, z, x, Y + 10, z);
+    return face && face.n.y < -.6 ? face.yl - shift : null;
+  };
   // a blow takes the pieces of the escalators' balustrades with it, glass and handrail; they are put back once one is far
   const smash = (x, y, z) => { const [a, b] = local(x, z), n = P.breakRails(a, b, y, 1.3); if (n) { damage.rubble(x, y, z, y - .8, 0, 0, 3 + n); ctx.audio?.play?.('glass', 1, { x, z }); ctx.shadowsDirty = true; } return n; };
-  ctx.stationBlast = (x, y, z, n, aim, loose) => { smash(x, y, z); return damage.blast(x, y, z, n, aim, loose); };
+  ctx.stationBlast = storey.blast = (x, y, z, n, aim, loose) => {
+    const Y = loose ? y + H(x, z) - base : y;
+    smash(x, Y, z); return damage.blast(x, Y, z, n, aim);
+  };
   // a car going up below the street (layers/fire.js)
   ctx.stationWreck = (x, z, v) => { const Y = geo.vfloor(v, x, z) + H(x, z) - base + 1, [a, b] = local(x, z); if (P.breakRails(a, b, Y, 3.5)) ctx.shadowsDirty = true; return damage.wreck(x, Y, z); };
   // Fists and feet of somebody walking down there. A balustrade just ahead goes at one blow, like any glass (true: the
@@ -303,7 +319,7 @@ export async function add(ctx) {
     const [lu, ld] = local(c.x, c.z), ride = !['walk', 'seat'].includes(ctx.driver?.kind) && ctx.traffic?.driving.v?.deep && !ctx.traffic.driving.v.cinema, under = inside && walking || !!ride;
     if (ride) y = geo.vfloor(ctx.traffic.driving.v, pl.x, pl.z) + H(pl.x, pl.z) - base;
     // eye below the street: the city cannot be seen, draw only the station
-    const mouth = under ? mouthAt(lu, ld) : null, lid = mouth ? lidOver(mouth, lu, ld, c.x, c.z) : 0;
+    const mouth = under ? mouthAt(lu, ld) : null, lid = mouth ? lidOver(mouth, lu, ld, c.x, c.z) : 0, seen = mouth || (under ? mouthSeen(lu, ld, y) : null);
     // (a stair inside a building is "below" until the eye is over the floor of its hall, which stands above the ground)
     const deep = under && (c.y < -.15 || !!mouth?.indoor && c.y < lid);
     ctx.deep = deep;
@@ -313,7 +329,7 @@ export async function add(ctx) {
     // in an open trench there is still the sky and the city overhead: they are drawn first, the trench over them
     // (and on a flight of stairs out in the open: looking up one sees the roofs and the city, not a blank lid)
     // (inside a building too: the hall one climbs to is the real one)
-    const open = deep && !!mouth && (y > -6 || !!mouth.street || !!mouth.trench);      // (an open trench has the sky over it all the way down)
+    const open = deep && !!seen && (y > -6 || !!seen.street || !!seen.trench);      // (an open trench has the sky over it all the way down)
     // with the city drawn too and the eye below the lid of the opening, what is underground goes over everything except
     // what is seen through the openings: otherwise other stairs and passages show across the platforms
     const through = open || under && !deep && !!mouth && c.y < lid;
@@ -337,7 +353,7 @@ export async function add(ctx) {
     const night = ctx.uniforms.uNight.value; if (night !== lit) { lit = night; lamps.get('plain')?.color.setScalar(.6 + .4 * night); lamps.get('speck')?.color.setScalar(1 - .68 * night); }
     const m = Math.floor((((ctx.time % 24) + 24) % 24) * 60); board.paint(m, ctx.trains?.departures); boardAV.paint(m, ctx.trains?.departures && (() => ctx.trains.departures(false, true))); boardPlat.paint(m, ctx.trains?.departures);
     crowd.update(c.x, c.z, y, under);
-    waiting(dt, c.x, c.z, !deep && walking);
+    waiting(dt, c.x, c.z, walking);      // (seen from the stairs: they do not come and go as one climbs)
     busy.update(dt, inside ? { u, d, y } : null, under || near);
   };
 }

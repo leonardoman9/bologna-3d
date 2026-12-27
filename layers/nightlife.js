@@ -20,13 +20,18 @@ export async function add(ctx) {
     active = true; groups.length = 0; members.length = 0; speakers.length = 0;
     const Q = ctx.quality > 1 ? 1 : ctx.quality ? .65 : .35;
     for (const [name, ax, az, count, boom] of HOTSPOTS) {
-      const wanted = Math.max(2, Math.round(count * Q)); let made = 0; const grp = { name, x: ax, z: az, members: [] };
-      for (let k = 0; k < wanted * 16 && made < wanted; k++) {
-        const a = (k * 2.399 + ax * .07 + az * .03), r = 1.0 + (k % 7) * .7 + (k % 2) * .5, x = ax + Math.cos(a) * r, z = az + Math.sin(a) * r;
-        if (!geo.free(x, z, .35) || tracks.blocked(x, z, .6)) continue; if (members.some(m => m.spot === name && Math.hypot(m.x - x, m.z - z) < .55)) continue;
-        const h = ctx.people?.spawn?.({ x, z, yaw: Math.atan2(ax - x, az - z), seed: k * .31 + ax * .02, why: 2, age: 1, student: true, reactive: true }); if (!h) continue;
-        const m = { h, x, z, spot: name, smoke: made % 3 === 1 || (made % 7 === 0), phase: Math.random() * 6 }; members.push(m); grp.members.push(m); made++;
-
+      // the same number as a few small circles well apart, never one crush around the hotspot
+      const wanted = Math.max(2, Math.round(count * Q)), circles = Math.ceil(wanted / 4); let made = 0, done = 0; const grp = { name, x: ax, z: az, members: [] };
+      for (let k = 0; k < 40 && done < circles; k++) {
+        const a = k * 2.399 + ax * .07 + az * .03, far = k ? 3 + k * .55 : 0, cx = ax + Math.cos(a) * far, cz = az + Math.sin(a) * far, size = Math.ceil((wanted - made) / (circles - done)), r = .5 + size * .08;
+        if (!geo.free(cx, cz, .6) || tracks.blocked(cx, cz, 1) || ctx.people?.around?.(cx, cz, r + 2.6)) continue;
+        let n = 0;
+        for (let i = 0; i < size; i++) {
+          const q = a + i * 6.283 / size, x = cx + Math.cos(q) * r, z = cz + Math.sin(q) * r; if (!geo.free(x, z, .32) || tracks.blocked(x, z, .6)) continue;
+          const h = ctx.people?.spawn?.({ x, z, yaw: Math.atan2(x - cx, z - cz), seed: (made + i) * .31 + ax * .02, why: 2, age: 1, student: true, reactive: true }); if (!h) continue;
+          const m = { h, x, z, spot: name, smoke: (made + n) % 3 === 1 || (made + n) % 7 === 0, phase: Math.random() * 6 }; members.push(m); grp.members.push(m); n++;
+        }
+        if (n) { made += n; done++; }
       }
       if (made) groups.push(grp);
       if (boom && Q > .5 && grp.members.length >= 2) for (let t = 0; t < 8; t++) { const a = ax * .11 + t * 1.31, r = 1.3 + (t % 3) * .5, x = ax + Math.cos(a) * r, z = az + Math.sin(a) * r; if (geo.free(x, z, .3) && !tracks.blocked(x, z, .5)) {

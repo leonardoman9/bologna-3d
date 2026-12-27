@@ -63,6 +63,12 @@ export async function add(ctx) {
   const paint = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), glass = new THREE.MeshBasicMaterial({ vertexColors: true }), lit = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide });
   const see = sliding(new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: .22, depthWrite: false, side: THREE.DoubleSide })), dark = sliding(new THREE.MeshBasicMaterial({ vertexColors: true }));
   const doorPaint = sliding(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })), avPaint = sliding(new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }));
+  // the lamps inside, at night: what aLamp marks (lib/train-models.js) gives back some of its own colour, warm
+  { const before = doorPaint.onBeforeCompile, key = doorPaint.customProgramCacheKey;
+    doorPaint.onBeforeCompile = function (s, r) { before.call(this, s, r); s.uniforms.uTrainNight = uniforms.uNight;
+      s.vertexShader = 'attribute float aLamp;\nvarying float vLamp;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvLamp = aLamp;');
+      s.fragmentShader = 'uniform float uTrainNight;\nvarying float vLamp;\n' + s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * vec3(1., .93, .8) * (vLamp * uTrainNight);'); };
+    doorPaint.customProgramCacheKey = function () { return key.call(this) + 'lamps'; }; }
   const fixed = (g, av) => { if (av) g.setAttribute('aGround', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count).fill(4096 + base), 1)); return g; };
   const root = new THREE.Group(), deep = new THREE.Group(); root.name = 'treni'; deep.name = 'treni-av'; scene.add(root, deep);
   const pause = () => new Promise(r => setTimeout(r, 0));
@@ -239,6 +245,8 @@ export async function add(ctx) {
     if ((tick += dt) < .25) return; tick = 0;
     rails.update(p); draw(p);
     const night = uniforms.uNight.value; glass.color.setScalar(1 + night * 5); dark.color.setScalar(1 + night * 5);
+    for (const q of stock.textured) q.material.emissiveIntensity = night;
+    lit.color.setScalar(1 - .3 * night);      // the two-floor cars are already lit: by night their white walls would glare
   };
   ctx.trains = { run: runs, drive, departures: board.rows, platform: board.number, people, rails: rails.stats, list: TRAINS, cars, walk, vehicles: bodies.vehicles, board: aboard.board, get aboard() { return aboard.inside; }, get sitting() { return !!ctx.sit?.current?.seat.train; } };
   // the underground camera sees only its own layer, so it must be asked every frame

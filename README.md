@@ -8,6 +8,9 @@ Tutto gira nel browser con **Three.js** (incluso in `vendor/`), senza build step
 
 **Online:** https://grandtheftbolo.archleo.net (GitHub Pages, dal ramo `main`).
 
+Il gioco è su `/play/` (Modalità Storia), `/play/?modo=libero` (Gioco Libero) e `/play/debug/`; la radice è la pagina d’ingresso.
+La Storia inizia con 300 € e sblocca le armi attraverso le missioni. In Gioco Libero e debug sono disponibili tutte le armi, munizioni infinite, invincibilità e strumenti di esplorazione; Gioco Libero esclude la storia, mentre debug permette anche di impostarne lo stato. I progressi di ciascuna modalità sono separati.
+
 ## Come lanciare
 
 Serve un browser moderno con WebGL 2 (Chrome, Edge, Safari, Firefox) e Python 3.
@@ -41,7 +44,7 @@ Il primo caricamento scarica i dati locali (`data/`); non serve alcuna connessio
 | Pugno e calcio | `Q` o clic (pulsante Punch su touch). Premuto di seguito fa la combinazione: diretto sinistro, diretto destro, gancio, montante, calcio. Guardando in basso si colpisce chi è a terra. Il suono cambia con ciò che si colpisce; i veicoli si ammaccano, vetri e fari si crepano e poi si rompono, moto e bici cadono, le auto suonano l’allarme o il conducente reagisce |
 | Interagire (negozi, portali, mezzi, oggetti) | `E` (o tap sul pulsante azione) |
 | Borsa / inventario | `I` |
-| Cambiare arma | rotellina o `Tab` (a piedi): mani, bazooka o Magnum, già nello zaino. Con un’arma in mano `Q` o clic spara (pulsante Fuoco su touch); Magnum e bazooka hanno 200 colpi a testa; la Magnum ne ha sei nel tamburo: tieni premuto il tasto destro per mirare, `R` o il pulsante Ricarica riempie il tamburo. Su touch si cambia arma toccando l’etichetta in basso |
+| Cambiare arma | rotellina o `Tab` (a piedi): mani e armi disponibili. Con un’arma in mano `Q` o clic spara (pulsante Fuoco su touch); la Magnum ne ha sei nel tamburo: tieni premuto il tasto destro per mirare, `R` o il pulsante Ricarica riempie il tamburo. Su touch si cambia arma toccando l’etichetta in basso |
 | Ruota delle armi | a piedi: tieni premuto `Tab` (il gioco si ferma), punta col mouse e lascia; al centro le mani. Un tocco di `Tab` passa all’arma dopo |
 | Telefono (Moviti, RideBolo, Musica, Parvenza) | `P`; frecce e `Invio` per navigare tra app e controlli |
 | Mappa grande (volo) | `M` (o `F`); in volo un clic mostra “Walk here” |
@@ -53,9 +56,9 @@ Il primo caricamento scarica i dati locali (`data/`); non serve alcuna connessio
 
 Con il telefono aperto le frecce e `Invio` navigano nel telefono; `W` `A` `S` `D` continuano a muovere il personaggio o il veicolo. L’app **Musica** legge file audio personali e cartelle con sottocartelle direttamente dal dispositivo. Nei browser che supportano il collegamento alle cartelle salva solo il riferimento e può chiedere di nuovo il permesso; negli altri occorre riselezionare i file a ogni visita. I brani importati prima di questa modifica rimangono nel browser finché non vengono rimossi; può riprodurli in ordine casuale anche a telefono chiuso. Finché un brano è selezionato il personaggio indossa auricolari con filo. Dal banner: `1` precedente, `2` pausa/riprendi, `3` successivo, `4`/`5` volume, `0` ferma e chiude. **Parvenza** mostra la festa di Piazza Scaravilli quando è in corso (23:00–05:00) e permette di impostare il navigatore.
 
-Nel menu (Esc → **Impostazioni**) si regolano ora del giorno, suono, qualità grafica, **densità di veicoli e persone** (Bassa / Media / Alta / Elevata) e si apre la mappa. Le scelte di qualità e densità sono salvate in `localStorage`.
+Nel menu (Esc → **Impostazioni**) si regolano suono, qualità grafica e **densità di veicoli e persone** (Bassa / Media / Alta / Elevata) e si apre la mappa. Le scelte di qualità e densità sono salvate in `localStorage`.
 
-**Meteo** (Esc → Impostazioni → Meteo): Auto (ciclo lento, default), Sereno, Poco nuvoloso, Coperto, Pioggia, Temporale, Nebbia, Neve (solo da menu). Il meteo attuale si legge anche sul telefono; per le prove si può aprire `?weather=storm`.
+**Ora e Meteo**, in Gioco Libero e debug (Esc → Impostazioni): Auto (ciclo lento, default), Sereno, Poco nuvoloso, Coperto, Pioggia, Temporale, Nebbia, Neve (solo da menu). Il meteo attuale si legge anche sul telefono; per le prove si può aprire `?weather=storm`.
 
 In alto a destra c’è una piccola **legenda dei comandi rapidi** (cliccabile): Menu e impostazioni, Inventario, Telefono. La barra in basso è stata rimossa: tutte le funzioni restano accessibili da tastiera (`Esc`, `I`, `P`, `M`) o dal menu.
 
@@ -64,7 +67,7 @@ In alto a destra c’è una piccola **legenda dei comandi rapidi** (cliccabile):
 ## Struttura del progetto
 
 ```
-index.html, style.css      pagina unica, import map per Three.js
+index.html, play/, style.css   pagina d’ingresso e gioco, import map per Three.js
 main.js                    bootstrap: renderer, scena, ctx, caricamento ordinato dei layer
 layers/                    funzionalità della città (un modulo per layer)
 lib/                       librerie condivise (geometria, terreno, veicoli, persone, rete, ecc.)
@@ -139,6 +142,17 @@ node test/run.mjs
 
 Serve Node 22 o più recente, Python 3 e Google Chrome (altro percorso: variabile `CHROME`); niente pacchetti da installare. Avvia un server suo su una porta libera, carica il gioco in Chrome senza finestra e controlla: caricamento, layer presenti, console senza errori né avvisi e le funzioni principali (camminare, calci, mezzi, mappa, armi). Stampa `ok` / `NO` per ogni voce ed esce con 1 se qualcosa non va. Con `URL=http://127.0.0.1:8017/ node test/run.mjs` usa un server già acceso. `test/chrome.mjs` è il piccolo pilota di Chrome, riusabile per prove mirate (`open`, `evaluate`, `until`).
 
+### I testi delle missioni (dialoghi, messaggi, obiettivi)
+
+Sono in `lib/story/testi/`, un file Markdown per missione (`01-studenti.md`). Si modificano a mano: ogni testo è una riga
+`- chiave = testo`; si scrive dopo il segno `=`, tutto sulla stessa riga, senza toccare la chiave. Titoli e riquadri sono
+note per chi scrive (cosa deve esprimere la battuta) e il gioco non li legge. Si salva e si ricarica la pagina. Una riga
+vuota, mancante o scritta male non rompe nulla: nel gioco compare `[DA SCRIVERE: chiave]`. Un messaggio già arrivato nel
+telefono conserva il testo di quando è arrivato. Nello stesso file ci sono le note da trovare: ogni riga `nota.<nome>.1`, `.2`, …
+(fino a `.6`) è un paragrafo del foglio.
+
+`node test/missioni.mjs` prova il motore delle missioni: le regole da sole e poi un giro intero in gioco con la missione finta di `test/missione-demo.js` (i giocatori non la vedono). Con `SHOTS=/una/cartella` salva anche le schermate. Il formato delle missioni è in `CONTRACT.md`, «Missions».
+
 `node tools/smoke-quadrilatero.mjs` (pagina `test/smoke-quadrilatero.html`) è una prova veloce dei layer del Quadrilatero (`layers/quadrilatero*.js`) senza caricare la città né usare la GPU: costruisce un `ctx` finto con il vero THREE, i veri moduli `lib/` e i veri perimetri degli edifici, esegue `add()` e `update()` di giorno e di notte, e stampa `ok` / `NO` per errori lanciati, `console.error`/`warn`, import falliti e il messaggio «layer switched off», con conteggi di mesh, triangoli e draw call per layer (i layer non ancora scritti risultano «missing», senza far fallire). Porta fissa con `SMOKE_PORT`.
 
 ### 4. Rigenerare i dati (solo se servono nuovi dati OSM o del terreno)
@@ -199,7 +213,7 @@ Dopo ogni ricostruzione di `build-city`, ripetere `build-props`, `build-transit`
 - **Terreno**: DTM 5×5 LiDAR della Regione Emilia-Romagna, CC BY 4.0.
 - **Three.js** e controlli: MIT (vedi `vendor/three-LICENSE`).
 - **Rapier 3D** (`vendor/rapier.mjs`, pacchetto compat 0.21.0, WASM incluso): Apache 2.0, © Dimforge (vedi `vendor/rapier-LICENSE`).
-- **Animazioni per rialzarsi e per caricarsi in spalla**: ricavate dal CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu), conversione BVH di B. Hahne. I dati sono stati ottenuti da mocap.cs.cmu.edu; il database è stato creato con il finanziamento NSF EIA-0196217.
+- **Animazioni per rialzarsi, per caricarsi in spalla e per scansare i veicoli**: ricavate dal CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu), conversione BVH di B. Hahne. I dati sono stati ottenuti da mocap.cs.cmu.edu; il database è stato creato con il finanziamento NSF EIA-0196217.
 - **Modello 3D dei piccioni** (`models/pigeon.glb`, usato da `layers/pigeons.js`): **"Pigeon" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0**; sorgente https://vinish.dev/free-3d-models/birds#pigeon, licenza https://creativecommons.org/licenses/by/4.0/. Modificato: ridotto/riscalato per il gioco (LOD riggato + sagome semplificate). Dettagli in `CREDITS.md`.
 - **Suoni e musica**: registrazioni e brani con licenza libera, elencati in `sounds/CREDITS.txt`.
 - **Suoni**: campioni da freesound.org (CC0; quelli dei pugni, `sounds/hit-*.mp3`, con autori e link in `sounds/CREDITS.txt`) musica techno/hard techno CC BY da netlabel (Internet Archive) per il set di Scaravilli e le casse in strada e canto gregoriano di pubblico dominio da Internet Archive; elenco completo in `sounds/CREDITS.txt`.

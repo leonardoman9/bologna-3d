@@ -240,7 +240,7 @@ export async function add(ctx) {
       .map(([name, m, title, sub, items]) => { const f = face(name), [x, z] = f.F.at(f.at(m), .9); return { x, z, title, sub, items }; });
     ctx.actions.push(() => { if (ctx.driver || ctx.mode !== 'walk' || !isOpen((((ctx.time ?? 12) % 24) + 24) % 24)) return null;
       const P = ctx.player; for (const s of SHOPS) { const d = Math.hypot(P.x - s.x, P.z - s.z); if (d > 1.3) continue; act.label = `Ordina · ${s.title}`; act.dist = d * .4;
-        act.run = () => panel.open({ title: s.title, sub: s.sub, items: s.items, verb: 'Ordina', note: 'B per mangiare o bere, X per metterlo via.', buy: ([, price, id]) => { if (!ctx.food) return 'La cassa non va.'; const msg = ctx.food.buy(id, price); return ctx.food.hold(id) ? `${ctx.food.FOOD[id].name}: ecco a te.` : msg; } });
+        act.run = () => panel.open({ title: s.title, sub: s.sub, items: s.items, verb: 'Ordina', note: 'B per mangiare o bere, X per metterlo via.', buy: ([, price, id]) => { if (!ctx.food) return 'La cassa non va.'; const paid = ctx.food.can(price), msg = ctx.food.buy(id, price); return paid && ctx.food.hold(id) ? `${ctx.food.FOOD[id].name}: ecco a te.` : msg; } });
         return act; } return null; }); }
 
   // ---------------------------------------------------------------- the street's day: a van unloading in the morning, a resident's car
@@ -255,9 +255,9 @@ export async function add(ctx) {
   }
   let gather = 9;
   const spots = [['orsa', -2.6], ['orsa', 2.8], ['bounty', -3], ['bounty', 3.2], ['lemoline', -3.4], ['lemoline', 3.2], ['bottega', 1.8], ['gelateria', -1.6], ['gelateria', 2], ['lebanon', 1], ['bombo', -1], ['stanze', 2.5]]
-    .map(([id, dx], i) => { const p = PLACES[id], f = face(p.face); const [x, z] = f.F.at(f.at(p.m) + dx, 2 + (i % 3) * .4); return { x, z, size: 3 + i % 4, group: [] }; });
+    .map(([id, dx], i) => { const p = PLACES[id], f = face(p.face); const [x, z] = f.F.at(f.at(p.m) + dx, 2 + (i % 3) * .4); return { x, z, size: 3 + i % 3, group: [] }; });
   const WAY = [[275, -529], [296, -519], [313, -510], [330, -497], [345, -487], [360, -477], [374, -468], [390, -457], [403, -447], [416, -436], [430, -421]], walkers = [];
-  const alive = h => ctx.people.list.includes(h.p ?? h);
+  const alive = h => h.alive;      // (a handle, not the person: looking it up in the list never found it, and the street filled without end)
   function students(hour, cx, cz) {
     if (!ctx.people?.spawnGroup || Math.hypot(cx - 350, cz + 480) > 190) return;
     const evening = hour >= 17.5 || hour < 1.5, noon = hour >= 11 && hour < 17.5;

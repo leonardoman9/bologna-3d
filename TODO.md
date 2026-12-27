@@ -6,6 +6,27 @@ Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/b
 
 Argomenti: Da fare per prima · Gameplay · Meccaniche (fisica, distruzione, combattimento, armi) · Missioni · Audio e radio · Grafica · Luoghi ed edifici · Veicoli e traffico · Personaggi e animali · Interfaccia e telefono · Prestazioni e motore · Infrastruttura e pubblicazione · Storico e voci miste.
 
+## Prossima release: 0.4.0 (27/12, in preparazione su develop)
+
+- [~] Deve avere almeno la **prima missione** di Pizza Mafia (quindi il motore delle missioni) e le correzioni decise fin qui. Versione 0.4.0 pronta in `CHANGELOG.json` su `develop`; restano la prova manuale e il merge su `main`.
+
+## Prossima versione: 0.4.1 (fix release, dopo la 0.4.0)
+
+Voci rimandate dalla 0.4.0, da fare dopo il rilascio:
+- [ ] **Licenza e donazioni**: `LICENSE`, donazione e decisione su AGPL-3.0 / nome. Dettagli nella sezione qui sotto.
+- [ ] **Salvataggi rimasti**: capire cosa salvare di preciso (posizione, ora, meteo, ecc.) e salvare tutte le scelte; dettagli nella sezione «Salvataggi».
+- [ ] **Menu impostazioni fatto per bene** (sezioni ordinate, volumi separati, ecc.).
+- [ ] **Menu missioni (J)**: rifinitura completa (disponibili, in corso, fallite, dettagli, ecc.).
+- [ ] **Test automatici**: riallineare `test/missioni.mjs` al tutorial radio bloccante e rilanciare `test/run.mjs`.
+
+### Correzioni rapide prima della release (richiesta del 27/12)
+
+- [~] Nei titoli delle missioni di film compare l’anno: «Il posto (1961)» (diario, avvisi, mappa, HUD, pannello debug). `lib/missions.js` (`titleOf`), `lib/story/studenti.js` (`filmYear`), `layers/missions.js`, `lib/debug-panel.js`.
+- [~] Tolta «Foto» dai comandi rapidi e la modalità foto non si apre più con K (resta l’app Foto sul telefono). `layers/controls.js`.
+- [~] Le risposte ai messaggi arrivano dopo 3–5 secondi, non all’istante, con «sta scrivendo…» nella chat e nella lista; l’avviso non resta in coda dietro altre notifiche. `lib/messages.js`, `lib/missions.js`, `lib/mission-save.js`, `lib/phone-messages.js`, `lib/notify.js`.
+- [~] Sullo scooter della missione il bauletto con la scritta «mafia» non cade più: resta sempre attaccato al veicolo. `lib/model-cars.js` (`keepParts`), `layers/missions.js`.
+- [~] In Modalità Storia non compare più «R ripara» (né l’avviso «Premi R per riparare il veicolo») quando un veicolo si rompe. `lib/driving.js`.
+
 ## Da fare per prima
 
 ### Da fare per PRIMA da Claude (sessione principale, al riavvio 18:10)
@@ -14,6 +35,10 @@ Argomenti: Da fare per prima · Gameplay · Meccaniche (fisica, distruzione, com
 - [x] **Più canzoni al set di Scaravilli**: 13 tracce CC0 in ordine casuale, una dopo l’altra, in streaming; il set prosegue anche quando ci si allontana. Da ascoltare. File: `layers/rave.js`, `layers/audio.js`, `sounds/rave-*`, `sounds/CREDITS.txt`.
 
 ## Gameplay
+
+### Menu impostazioni (richiesta del 27/12, **0.4.1**)
+
+- [ ] Un menu impostazioni fatto per bene: ordinato per sezioni (grafica, audio con i volumi separati, comandi, gioco), chiaro, usabile con mouse, tastiera e telefono, con le scelte salvate e il ritorno ai valori iniziali.
 
 ### Fix e miglioramenti gameplay
 
@@ -48,7 +73,8 @@ Argomenti: Da fare per prima · Gameplay · Meccaniche (fisica, distruzione, com
 - [ ] **Musicisti di strada**: più artisti/musicisti in giro per la città (chitarra, fisarmonica, violino, bongos, sax, ecc.) con musica vera posizionale, mance e pubblico; ampliare/migliorare i 4 artisti già presenti in `layers/studentlife.js`.
 - [ ] **Offrire canne e bevande alla gente**: poter offrire ai personaggi/NPC una canna (erba/hashish) o qualcosa da bere preso dall'inventario, con reazioni sensate (accettano/rifiutano, si siedono/chiacchierano, effetti su di loro, ecc.).
 
-- [ ] **Semafori e simili in mezzo alla strada**: ce ne sono un po' ovunque; spostarli fuori dalla carreggiata (sul bordo/pavimento corretto) e controllare pali, cartelli, fermate e lampioni che finiscono in strada. — Misurato il 25/12 (area intorno al centro): 0 semafori, 7 lampioni su 7989, 12 pensiline/paline su 1963 oltre il bordo carreggiata. Non prioritario: correggere solo se se ne vede uno.
+- [~] **Muri invisibili e colonne sospese in tutta la città** (da vedere dall’utente): `node test/muri.mjs` ora guarda dal pavimento su cui si sta, con più raggi (ringhiere sottili) e dice a che distanza è il primo disegno (`why`). Segnalazioni 519 → circa 275 (sostegni sospesi o non disegnati 68 → 8). Corretti i giardini di Santo Stefano (muro solo dove c’è la cancellata), la scuola della Montagnola (muro 5 m davanti alle vetrate, colonnine sollevate) e la Filla. **Aperto:** le segnalazioni rimaste vanno guardate una a una; quelle provate a schermo erano quasi tutte falsi positivi (muri visibili che il controllo non vede), da capire soprattutto al Fossato di Porta Galliera, Pincio e Montagnola. File: `test/muri-page.js`, `lib/places-stefano.js`, `lib/places-montagnola.js`, `lib/montagnola-plan.js`, `layers/montagnola.js`.
+- [~] **Semafori e simili in mezzo alla strada** (da vedere dall’utente): controllo su tutta la città (`node test/strada.mjs`). In carreggiata prima → dopo: semafori 123 → 5, pedonali 218 → 0, fermate bus 126 → 1, lampioni 61 → 18, panchine 4 → 0, cestini 6 → 1. I semafori si piazzano al caricamento (`lib/signals.js`), il resto nei dati (`tools/patch-kerbs.mjs`, da rilanciare dopo build-transit e build-lamps). Le banchine del tram in mezzo alla strada sono vere e restano. **Aperto:** tavolini, sedie, fioriere e ombrelloni che il controllo dà in carreggiata (circa 330 pezzi, dehors sulle vie strette).
 
 ### Impennata e salto (clone r2-acrobazie, da testare)
 
@@ -62,6 +88,7 @@ Argomenti: Da fare per prima · Gameplay · Meccaniche (fisica, distruzione, com
 - [x] **Consumare mentre si guida o si viaggia** (auto, moto, scooter, bici, bus, tram; conducente e passeggero): cibo, bevande, sigarette e canne restano in mano (B/X/I, nessun conflitto coi tasti di guida), in prima persona con la mano destra e l’altra sul volante; nella vista esterna li tiene il personaggio; stessi effetti che a piedi (lo sterzo alterato resta di auto/moto/bici, non di bus e tram). File: `lib/held-consumable.js`, `layers/food.js`, `layers/tobacco.js`, `layers/firstperson.js`, `layers/controls.js`, `layers/traffic.js`, `layers/transit.js`, `lib/riders.js`, `lib/food-view.js`.
 
 ### Sedersi nei bar, consumare, leggere il giornale (clone r2-sedersi, da testare)
+- [~] **Tavoli sospesi e gente seduta male** (27/12, via delle Moline): nei locali ricavati nei muri (`lib/luoghi-kit.js`, `venue()`) tavolini e sedie fuori erano disegnati alla quota del pavimento interno (il punto più alto del terreno sotto la sala), non a quella del marciapiede lì sotto: fino a 42 cm per aria, con la gente seduta alla quota giusta. Ora ogni pezzo esterno poggia sul suo terreno (anche i pali degli ombrelloni dell’Orso); l’arredo di strada dei caffè sul Crescentone sta sopra i 10 cm di rialzo (`layers/streetlife.js`, `lib/props-physics.js`, `layers/sit.js`). Controllo di tutta la città: `node test/tavoli.mjs`.
 
 - [x] **Un solo sistema per sedersi** (`lib/sit.js`): si guarda una sedia, uno sgabello o una panca libera, E per sedersi (prima persona, braccia e gambe visibili), E / Spazio / movimento per alzarsi; posto occupato rifiutato; se la sedia viene urtata ci si alza. Si ordina al tavolo o al banco (O), l'oggetto compare sul tavolo, B per consumare; giornale di fantasia «La Gazzetta del Portico» (G, 4 pagine), telefono (P), chiacchiera (C). Vale per i quattro bar di Piazza Maggiore, Bar Freud, Scuderia, Stazione (Caffetteria, Caffè del Piazzale, Burger Kong, atrio, attesa, panche dei binari), treni, Autostazione, Salaborsa, Modernissimo, sedie e panchine di strada.
   Non collegati: sedie e panche di San Petronio (chiesa). Le tabaccherie non hanno posti.
@@ -100,6 +127,11 @@ Argomenti: Da fare per prima · Gameplay · Meccaniche (fisica, distruzione, com
 
 ## Meccaniche (fisica, distruzione, combattimento, armi)
 
+- [ ] Salto + scavalco: riuscire a superare anche le recinzioni. Obiettivo di prova: quelle tra via de’ Carracci e i binari della stazione. Per dopo. (richiesta del 27/12)
+- [ ] Bazooka: animazione della ricarica tra un razzo e l’altro (un razzo alla volta è giusto, ma oggi non si vede ricaricare). Per dopo. (richiesta del 27/12)
+- [~] Razzo nel sottopasso (27/12): il fotogramma precedente mostrava i getti di sangue collegati in volo; ora le esplosioni producono gocce separate, conservando macchie e pozze. Polvere, scintille e fiamme partono alla quota del colpo, limitate dal pavimento e dal soffitto; niente bagliore o detriti stradali sopra lo scoppio sotterraneo. File: `lib/{blast-fx,vehicle-fx,weapon-bazooka,blood,people-health}.js`, `layers/{binari,fire}.js`. Da verificare a mano nel sottopasso e al Kiss&Ride.
+- [ ] **Coltello** (richiesta del 27/12, per la questline Pizza Mafia): arma nuova, con la skill `crea-arma`; Marco lo dà al protagonista dopo la missione 3.
+- [ ] **Molotov** (richiesta del 27/12): arma nuova, con la skill `crea-arma`; si ricevono nella quest dei collettivi.
 ### Principio del 26/12: tutto il mondo distruttibile con la stessa fisica (`AGENTS.md`)
 - [ ] Dopo la stazione: inventario di ciò che nel resto della città è ancora fisso (luoghi, locali, piazze, monumenti esclusi quelli della memoria) e passaggio ai sistemi comuni.
 
@@ -267,9 +299,179 @@ Argomenti: Da fare per prima · Gameplay · Meccaniche (fisica, distruzione, com
   Da fare: in terza persona (modalità foto) il giocatore non mima i colpi; le mani di chi si copre restano aperte; reazioni non da mocap (CMU non ha colpi subiti); provare l'audio a orecchio e su telefono; a terra la posa di caduta resta quella del ragdoll di prima.
   File: `lib/fp-fight.js`, `lib/fight-data.js`, `lib/hit-react.js`, `tools/bake-fight.mjs`, `models/people/Male_Adult_04-fists.glb` (nuovi), `tools/bake-people.py`, `lib/first-person-arm.js` (tolto), `layers/people.js`, `layers/controls.js`, `layers/audio.js`, `layers/pigeons.js`, `lib/people-shader.js`, `lib/people-health.js`, `sounds/`.
 
+## Salvataggi (richiesta del 27/12: salvataggio automatico nella 0.4.0, il resto nella 0.4.1)
+
+- [~] Salvataggio automatico nel browser dopo ogni missione completata: in alto al centro compare «Salvataggio automatico: in corso...» e poi «Salvataggio automatico: completato»; alla prima volta un riquadro bloccante (come quello della radio) spiega i salvataggi automatici e i file manuali. Nel menu Esc c’è anche il pulsante «Salvataggio veloce» per salvare subito nel browser. I salvataggi manuali su file restano «Esporta/Importa salvataggio» dal menu Esc. Regola scritta in `AGENTS.md`. File: `lib/autosave.js`, `layers/missions.js`, `lib/ui-scale.js`, `AGENTS.md`. Da provare a mano.
+- [ ] Capire cosa salvare di preciso e salvarlo, anche nel file esportato. Oggi: soldi delle missioni, stato delle missioni, scelte, armi date dalle missioni, messaggi. Da decidere: inventario e zaino, soldi veri del portafoglio (oggi infiniti), munizioni, posizione, ora e meteo, veicolo, impostazioni grafiche e audio, danni alla città.
+- [ ] Salvare **tutte le scelte** fatte nelle missioni, comprese quelle a scelta multipla nei dialoghi e nelle risposte ai messaggi (il motore tiene già quelle dichiarate dalla missione: controllare che non ne sfugga nessuna).
+
+## Missione 1: tre consegne (deciso il 27/12)
+
+- [~] Tre pizze in tre vie (Zamboni, Strada Maggiore, Torleone), in ordine libero: salendo su un veicolo si accendono i tre segnalini (sul bordo della minimappa se fuori), senza percorso, con 5 minuti; il tempo si ferma mentre si parla; sforando non si fallisce.
+
+## Missione 1: dopo la prova (richiesta del 27/12)
+
+- [ ] Salendo sullo scooter a missione avviata parte la radio, di default: sempre un sottofondo.
+- [ ] Chi riceve le pizze è immortale e non si spaventa (solo loro), così c’è sempre qualcuno a cui consegnare.
+- [ ] La cronologia di ogni chat dei messaggi si conserva.
+- [ ] Dialoghi meno freddi: riquadro più grande, testo che compare lettera per lettera, chi parla muove le labbra e gesticola (animazioni già pronte, con licenza adatta e crediti).
+- [ ] Durante i dialoghi la camera si muove dalla visuale a un primo piano sul volto di chi parla.
+- [ ] Cartoni delle pizze visibili sullo scooter, che calano a ogni consegna.
+- [ ] Rifare l’animazione di chi porta le pizze; con le pizze in mano non si può fare nulla con mani e armi.
+- [~] In tutte le missioni, a fine lavoro: un suono e la ricompensa che sale a schermo (senza il tempo). Suono distinto anche per gli obiettivi e per ogni pizza consegnata, con il campione scelto dall’autore (`lib/reward.js`, `lib/missions.js`, `layers/missions.js`, `sounds/objective-done.wav`). Da provare a mano.
+- [ ] Chi parla si gira verso il giocatore e lo segue con la testa.
+- [ ] Se non si consegna entro il tempo, Marco non paga e si apre un dialogo diverso (sostituisce «sforando non si fallisce, Marco brontola»).
+- [ ] In futuro: rifinitura generale dell’interfaccia.
+
+## Chi scende dai veicoli (richiesta del 27/12)
+
+- [ ] Chi scende spaventato (o comunque scende) da auto, moto, bici e bus deve farlo con un’animazione: portiera che si apre, uscita dal posto, poi la fuga. Oggi compare fuori di colpo, ed è brutto. Animazioni già pronte cercate online (licenza adatta e crediti), non fatte a mano.
+
+## Due modalità: gioco vero e debug (richiesta del 27/12)
+
+- [~] **Gioco vero:** usa i salvataggi, parte da zero, niente teletrasporto, niente armi o colpi infiniti, niente scorciatoie.
+- [~] **Debug** (sul sito solo andando a `/play/debug`, non collegato dal menu): teletrasporto; tutte le missioni segnate completate, con la possibilità di rimetterne una da fare e seguirla, scegliendo anche le variabili (scelte fatte, soldi, ora, esito) per provarle una alla volta.
+  - Proposta di ripartizione, da confermare. **Solo in debug:** «Ripara», «Vai a» e teletrasporto da mappa e punti di interesse, volo, crea veicolo (Z), cursore dell’ora e meteo, armi tutte e colpi infiniti, soldi a piacere, stato delle missioni e dei rapporti, affitto pagato o no, azzera ricercato e vita piena, sbloccare note, tempi fermi, contatori di prestazioni.
+  - **In entrambi:** menu, grafica, audio, comandi, densità di traffico e folla, foto (con l’ora solo nella foto), mappa e percorso, diario, telefono, inventario, salvataggio scarica/ricarica, crediti e changelog.
+  - **Solo nel gioco vero:** partenza con 300 € e senza armi, missioni da sbloccare in ordine, «si paga» quando si finisce male.
+  - Salvataggi **separati**: il debug non deve mai toccare la partita vera.
+- [~] In **Debug**, a ogni avvio arrivano conversazioni di prova (Anna, Capo, Coinquilino, più Sara che non ha ancora scritto): messaggi ricevuti con risposte pronte da scegliere e messaggi da mandare io con «Proponi» (risposte e rifiuto), così l’app Messaggi non è mai vuota; anche dopo «Azzera» tornano. `layers/missions.js`.
+
+## Dimensione dell’interfaccia (richiesta del 27/12)
+
+- [~] Nelle impostazioni, dimensione generale dell’HUD dal 75% al 150%, con limite automatico per gli schermi piccoli. File: `lib/ui-scale.js`, `layers/controls.js`, `style.css` e i pannelli HUD. Da provare a mano.
+
+## Guida e tempo (richiesta del 27/12)
+
+- [~] La prima volta sullo scooter, una finestra modale spiega come funziona la radio. La città, il tempo delle missioni, i suoni e i comandi restano fermi fino alla conferma con OK. Sistema riutilizzabile per tutti i suggerimenti automatici; una volta confermati si ricordano per modalità. File: `lib/tutorial-modal.js`, `layers/controls.js`, `lib/car-radio.js`, `main.js`. Da provare a mano.
+- [~] Con la mappa aperta il tempo delle missioni non scorre (`layers/missions.js`). Da provare a mano.
+
+## Ufficio di Marco da rifare (richiesta del 27/12)
+
+- [~] L’ufficio è anche il magazzino della pizzeria: stipato, con modelli 3D Poly Haven CC0 e arredi fisici (`layers/pizzamafia.js`, `lib/ufficio-arredo.js`, `models/ufficio.glb`). Da provare a mano.
+
+## Mezzi di Marco (richiesta del 27/12)
+
+- [~] La scritta «mafia» sullo scooter della prima missione; configurazione `ride.lettering` per i futuri mezzi di Marco (`lib/lettering.js`, `layers/missions.js`, `lib/story/studenti.js`). Da provare a mano.
+
+## Menu principale e modalità (richiesta del 27/12, **in questa release**)
+
+- [~] Pagina d’ingresso su grandtheftbolo.archleo.net: presentazione del gioco, «Play», scelta fra **Modalità Storia** (il gioco vero) e **Gioco Libero**.
+- [~] **Gioco Libero:** nessuna missione né cose della storia; tutte le armi, invincibile, vita e munizioni infinite, teletrasporto, crea veicolo, ora e meteo.
+- [~] **Debug** a `/play/debug` (missioni completate e rimettibili, variabili di prova), non collegato dal menu.
+- Fatto in `menu-principale`: `index.html`, `play/`, `play/debug/`, `lib/game-mode.js`, `lib/debug-panel.js` (vedi `CONTRACT.md`, “Game modes”). In Gioco Libero il layer missioni non viene installato, i commessi della pizzeria sono generici e le note non compaiono; salvataggi e galleria separati anche in prova locale. **Da provare a mano dal proprietario** (su richiesta niente altre prove automatiche).
+- Indirizzi: GitHub Pages pubblica `main` dalla radice; bastano `play/index.html` e `play/debug/index.html`. Salvataggi separati per modalità. Chi conosce l’indirizzo del debug può aprirlo (il sito è statico e il codice pubblico).
+
+## Licenza e donazioni (richiesta del 27/12, **rimandata alla 0.4.1**)
+
+- [ ] Gioco «donationware»: gratuito, con un invito a donare. Aggiungere `LICENSE` e il collegamento per le donazioni.
+  - Proposta, da confermare: codice **AGPL-3.0**; storia, testi e personaggi **tutti i diritti riservati**; modelli, suoni e librerie di altri con le loro licenze.
+  - Prima di chiedere soldi: ripensare il nome «Grand Theft Bolo» (richiama un marchio altrui).
+
+## Autobus che partono a razzo (bug, richiesta del 27/12, non ora)
+
+- [ ] Un autobus fermo troppo a lungo, per recuperare la fermata, riparte a velocità enorme e travolge tutto ciò che trova. Probabile causa: la posizione segue l’orario; deve ripartire a velocità normale, accumulando ritardo.
+
+## Menu delle missioni (richiesta del 27/12, **rifinitura rimandata alla 0.4.1**)
+
+- Flusso deciso (tipo Cyberpunk 2077): si accettano e restano in attesa nel diario e nel mondo; si avviano solo andandoci di persona; dal diario si sceglie quale seguire, e di quella si vedono il percorso su minimappa e mappa e l’obiettivo a schermo.
+- [~] Missioni accettate in attesa (partono andando sul posto), una seguita con percorso su mappa e minimappa, categoria «Missioni» nei punti di interesse (27/12). `lib/missions.js`, `layers/{missions,navigation,minimap,maplabels,poimenu}.js`, `lib/mission-save.js`.
+
+- [ ] Fare per bene il menu delle missioni (J): vederle separate (disponibili, in corso, completate, fallite), scegliere quale seguire, tracciarla sulla mappa e a schermo, leggere i dettagli di ognuna.
+
+## Chi scende dai veicoli (richiesta del 27/12)
+
+- [~] **Chi scende dai veicoli** si vede scendere: auto (si apre la portiera), scooter, moto, bici, passeggeri di bus e tram, autista del bus. Animazioni Rocketbox (MIT), `lib/alight.js`, `tools/bake-alight.mjs`, `layers/people.js`. **Resta da collaudare a occhio**; sulle due ruote la gamba che scavalca è disegnata dal codice (nessuna registrazione libera trovata).
+
+## Fuga dagli spari (richiesta del 27/12)
+
+- [ ] Chi è su un veicolo (auto, moto, bici, qualsiasi) e sente spari vuole solo fuggire: contromano, accelerando, passando col rosso, superando, rischiando incidenti e investimenti; oppure a piedi.
+
+## Diario delle missioni (richiesta del 27/12)
+
+- [~] Menu Missioni a parte, con il tasto J (journal), presente nei comandi rapidi. `layers/missions.js`, `layers/controls.js`.
+
+## Questline Pizza Mafia: cosa manca (richiesta del 27/12)
+
+Scaletta degli agenti: `piani/missioni-pizza-mafia.md`. Polizia e coltello hanno la loro voce.
+
+- [~] Motore delle missioni: incarico, obiettivi, segnalino sulla mappa, dialoghi con scelte, scatole da trasportare, paga e trattenute. In `develop` con la PR; nessuna missione vera ancora. Formato in `CONTRACT.md`, «Missions»; prova `node test/missioni.mjs`. File: `layers/missions.js`, `lib/{missions,mission-save,mission-dialog,mission-ui,mission-world,messages,phone-messages}.js`, `lib/story/index.js`, `layers/{phone,minimap,maplabels,controls}.js`, `main.js`. I soldi restano infiniti come oggi: paghe e trattenute finiscono in un registro nel salvataggio (e nel portafoglio quando tornerà finito).
+- [~] Salvataggio dei progressi (soldi, missioni, scelte, armi avute), con azzeramento dal menu.
+- [~] Esporta e importa il salvataggio come file, dal menu (approvato il 27/12).
+- [~] App Messaggi nel telefono: conversazioni, avvisi, risposte, proposte nei due sensi di attività ripetibili.
+- [ ] Un accompagnatore che cammina o viaggia col giocatore (servirà a questline future; il motore non lo copre).
+- [ ] Marco e Silvia con un aspetto loro; l’ufficio di Marco.
+- [ ] Luoghi: porte dei clienti, il fornitore, le case popolari, il locale della catena (dentro e fuori, forno sabotabile, furgoni).
+- [ ] Mazza da baseball (skill `crea-arma`).
+- [ ] La magnum non più disponibile dall’inizio: la dà la questline.
+- [ ] La magnum arriva con **soli 6 colpi**; altri colpi si comprano, e dove lo scopre il giocatore (non lo dice nessun dialogo). Serve un posto che li venda.
+- [ ] Minacciare qualcuno e scegliere come farsi pagare.
+- [ ] Muoversi di nascosto di notte: chi ti vede e ti sente.
+- [~] Missione 1: tre consegne (Zamboni, Strada Maggiore, Torleone) in ordine libero, 5 minuti da quando si sale su un mezzo, paga 30 € solo se si sta nei tempi (altrimenti la missione si compie senza paga e Marco fa un altro discorso, deciso il 27/12), scooter della pizzeria, Marco e Silvia con i loro modelli e le facce in rubrica e nei messaggi. `lib/story/`, `lib/story-text.js`, `layers/pizzamafia.js`, `tools/bake-portraits.mjs`, `models/people/`.
+- [~] Missione 1, rifiniture del 27/12: radio accesa alla prima salita sullo scooter, clienti immortali, cartoni sul bauletto, braccia che reggono i cartoni (prima e terza persona), mani occupate mentre li porti, suono e cifra che sale a fine missione; primo tocco di N sulla stazione già scelta. `lib/mission-world.js`, `lib/reward.js`, `lib/car-radio.js`, `layers/{missions,people,controls,weapons,carry,food,tobacco,phone}.js`.
+- [ ] Dialoghi della missione 1: li scrive l’autore in `lib/story/testi/01-studenti.md` (i dialoghi non li scrive mai un agente).
+- [~] Soldi finiti: si parte con 300 € per tutti, gli acquisti si rifiutano se non bastano, salvati anche nel file esportato. `lib/wallet.js`, `layers/{tobacco,food,…}.js`.
+- [ ] Le altre 6 missioni, la secondaria di Silvia e il finale.
+- [ ] Prezzi di Pizza Mafia molto bassi.
+- [ ] In Messaggi e in Contatti ogni persona ha come immagine del profilo il suo volto, preso dal suo modello nel gioco.
+- [ ] Soldi finiti (oggi infiniti): a inizio gioco si hanno **300 €** (deciso il 27/12).
+- [ ] Marco e Silvia hanno un modello fisso, loro e di nessun altro nella folla (avatar Rocketbox mai usati nella folla: Marco `Business_Male_04`, Silvia `Female_Adult_13`, scelti il 27/12).
+
+## Polizia (richiesta del 27/12)
+
+- [ ] Aggiungere la polizia: agenti e auto in città, che reagiscono ai reati (spari, violenza, furti d’auto), inseguono a piedi e in auto e provano ad arrestare; si può scappare e seminarli. Serve alla missione 7 di Pizza Mafia (`quest/pizza-mafia/`). Da decidere: livelli di allerta, cosa succede se ti arrestano, divise e auto inventate. Gli appostati e l’agente della questline usano lo stesso sistema.
+- [ ] Fare anche la **questura**, con gli interni della questura visitabili: edificio reale con ingressi, atrio, uffici e stanze secondo com’è davvero; tutto fisico e interagibile come gli altri interni (si corre, si salta, gli arredi si spostano). Serve alla questline della polizia.
+
 ## Missioni
 
+### Missione secondaria RideBolo (richiesta del 27/12)
+
+- [ ] Arriva un messaggio nell'app RideBolo (bike sharing): c'è un lavoro, portare in giro per la città le bici e lasciarle in una stazione RideBolo qualsiasi; ogni consegna dà dei soldi; le bici sono un numero finito; si sblocca una missione secondaria e, una volta finita, in regalo una bici.
+
+### Giornali e racconto del mondo (richiesta del 27/12)
+
+- [ ] Aggiornare progressivamente i giornali leggibili nel gioco (oggi «La Gazzetta del Portico», `lib/sit-paper.js`) in base agli eventi della città, all’avanzamento delle questline, agli esiti e alle scelte del giocatore. Le notizie devono riflettere i fatti già accaduti nella partita, rispettando ciò che può essere noto in quel momento.
+- [ ] Usare i giornali anche per raccontare la storia del mondo, il contesto e dettagli di lore che non emergono o non devono essere esplicitati nei dialoghi e nelle scene. Per ogni missione valutare quali notizie o approfondimenti aggiungere, anche se facoltativi per il giocatore. Regola salvata nella skill `questline`.
+
+### Diario diviso per questline (richiesta del 27/12)
+
+- [~] Nel menu Missioni (J) le questline hanno una scheda con le missioni in corso, accettate, da accettare e completate, e le relative note e risorse. Le missioni senza linea sono in «Altre missioni». Le schede in cima sono sotto l’intestazione «Questline», così si capisce che Pizza Mafia e le altre sono le questline. File: `layers/missions.js`, `lib/story/{index,studenti}.js`, `CONTRACT.md`. Da verificare manualmente (nessuna prova eseguita per richiesta dell’autore).
+
+- [~] Dialoghi meno freddi (27/12): riquadro molto più grande, testo lettera per lettera (un tasto completa, il successivo avanza), primo piano della camera su chi parla, che si gira verso il giocatore, muove la bocca e gesticola (animazioni Microsoft Rocketbox, MIT); i personaggi delle missioni seguono con la testa chi passa. In PR verso `missione-uno`, da provare. File: `lib/{talk,talk-data,mission-ui}.js`, `models/people/mouth.json`, `tools/{bake-talk,bake-people}.py`, `layers/{missions,people}.js`, `lib/{people-avatars,people-shader}.js`, `main.js`, `test/missioni.mjs`, `CONTRACT.md`. Restyle generale dell’interfaccia: più avanti.
+
+### La fidanzata (richiesta del 27/12)
+
+- [ ] Una questline sentimentale, che si apre da una missione con i coinquilini. La storia è in `quest/` (solo in locale).
+
+### Elezioni comunali (richiesta del 27/12)
+
+- [ ] Una questline sulle elezioni comunali di Bologna, che saranno a breve. È già seminata in Pizza Mafia (il candidato Tepore, i buoni «se vince», il collettivo): da lì si riparte. Candidati, liste e collettivi inventati.
+
+### Prime linee di missioni (dal proprietario, 27/12)
+
+Scelte del proprietario (27/12):
+- Il protagonista parte sostanzialmente indifferente alla politica, «centrista», e ne scopre le sfaccettature dal basso, vivendola.
+- Non sceglie il genere, il genere non c’è: nei testi «ciao car3» e simili, alla bolognese; cambia anche secondo chi parla.
+- Un solo finale, almeno all’inizio.
+- Tono alla GTA: divertente, con un sottotono serio e di satira.
+
+- [ ] **Storia principale:** un ragazzo o una ragazza di 19 anni, fuori sede dal Sud, arriva a Bologna per studiare e viene trascinato nella vita politica attiva della città.
+- [ ] **Università:** studiare, dare esami, missioni in università.
+- [ ] **Pizza Mafia:** un lavoretto part time per mettere da parte soldi. Si comincia con le consegne, poi incarichi sempre più loschi e illegali. È la linea che fa guadagnare e quella con cui si «trovano» le armi del gioco.
+  - *Lore:* in apparenza una normale pizzeria d’asporto. La chiamano mafiosa per il nome e per i prezzi bassissimi, che non si capisce come reggano. All’inizio il proprietario se ne offende: fa solo concorrenza. È un imprenditore neoliberista fino al midollo e un critico feroce della mafia, ma non si accorge di essere lui a portarla: nel modo di fare affari, di trattare i dipendenti e di usare l’attività vengono fuori, lungo la questline, metodi mafiosi. Il senso: la mafia non è solo quella degli stereotipi, è dentro la società, l’impresa, la politica, il lavoro, anche quando si pensa di no.
+  - Dal suo punto di vista le attività illegali e gli incarichi che affida sono perfettamente leciti, perché «il fine giustifica i mezzi»; non si rende conto che stanno tutti dentro una logica di sopraffazione e di mafia.
+  - Il fine è amaro, come in ogni satira: niente scopo simpatico, niente redenzione, niente lieto fine.
+  - Scheda in scrittura in `quest/pizza-mafia/` (skill `questline`).
+- [ ] **Coinquilini:** il protagonista vive in una casa (dove, da decidere) con dei coinquilini, ognuno con le sue missioni secondarie: feste in casa, problemi vari, eccetera.
+
 ### Missioni: infrastruttura di gioco (da progettare e creare)
+
+- [ ] **Perdere e recuperare** (deciso il 27/12): non si muore, **si paga**. Più si finisce male, più soldi si perdono e più missioni servono per i 500 € d’affitto. Le armi sono oggetti unici della storia e non si perdono: con l’arresto si pagano la multa e i colpi (l’arma resta scarica).
+  - Proposte da approvare: a vita zero ci si risveglia al Sant’Orsola (conto e pizze perse); l’arresto porta in questura; la vita si vede solo quando si è feriti, si recupera mangiando o dormendo a casa (da sola solo a metà).
+  - Da decidere: se la violenza per strada porta soldi; quando la polizia insegue.
+  - (Deciso il 27/12) A schermo solo soldi, vita e ricercato; «verso chi pendi» resta nascosto; con Eva e gli altri contano le scelte, senza barre; la vita si cura **solo mangiando**; niente fame né stanchezza. Il caffè piace (effetto a tempo).
+  - **Droghe** (27/12, in futuro): oltre a canne e alcol, ketamina, cocaina e LSD, ognuna con effetti e conseguenze diversi nel gioco; si sbloccano nella questline dei coinquilini. Raccontate come in un videogioco di satira, senza istruzioni che valgano nella realtà; mai con personaggi di età 0.
+    - Proposte da approvare. Caffè: si corre più a lungo. Canne: tutto rallenta, guida peggiore. Alcol: andatura che ondeggia, guida pessima. Cocaina: veloci e sicuri di sé, mira e sterzo nervosi, poi un calo; costa moltissimo (l’affitto si allontana). Ketamina: mondo lontano e ovattato, comandi in ritardo, si può cadere. LSD: colori, forme e città che cambiano per un po’, senza vantaggi; spazio per una missione visionaria. Con la polizia: multa e sequestro.
 
 - [ ] **Schema e infrastruttura missioni** (in futuro; da fare prima di scrivere missioni):
   - **Schema di una missione**: id, titolo, descrizione, luogo/giver (NPC o marker), trigger di avvio, obiettivi/passi (con contatori, luoghi, oggetti, bersagli), condizioni (ora, meteo, giorno/notte, missioni prerequisite, stato mondo), dipendenze/blocchi (`requires`, `unlocks`, catene e missioni secondarie), fallimento/timeout/ritentabilità, ricompense, stato (locked/available/active/completed/failed), salvataggio.
@@ -282,9 +484,28 @@ Argomenti: Da fare per prima · Gameplay · Meccaniche (fisica, distruzione, com
 
 ## Audio e radio
 
+### Suono degli scooter (richiesta del 27/12)
+
+- [ ] Il suono degli scooter «fa schifo» (segnalato dal proprietario dopo la prova del 27/12): da rifare o sostituire con registrazioni migliori. Oggi in `lib/engine-two.js`, `layers/audio.js`; vedi anche «Rumore scooter/moto» qui sotto.
+
+### Voci della gente (richiesta del 27/12)
+
+- [ ] Più audio delle persone, registrazioni vere scaricate con licenza ridistribuibile: brusio e ambiente, dialoghi, urla e paura nel panico.
+
+### Radio e conflitti audio (richiesta del 27/12)
+
+- [~] Si sentono poche auto con la radio accesa: aumentarle. Fino a due insieme, più auto con la radio, udibili da più lontano.
+- [~] La radio del telefono accesa **non** deve zittire le radio altrui (auto degli altri, locali): non è mai stato chiesto.
+- [~] Entrando in un’auto con la radio accesa, la radio del telefono si spegne (la Musica va in pausa).
+- [~] Conflitti audio gestiti in un solo posto. **La tabella `piani/audio-conflitti.md` è da approvare**; nessuno ha ancora ascoltato a orecchio.
+- [~] Tutte le radio allo stesso volume reale (-16 LUFS, `lib/radio-level.js`) e la radio accesa nel 70% delle auto del traffico.
+- [~] La radio lasciata accesa in un’auto resta accesa anche accendendo quella di un’altra.
+  File: `lib/{audio-mix,radio-level,radio-stations,car-radio,phone-music,weather-audio,modernissimo-film}.js`, `layers/{audio,buskers,controls,modernissimo,sanpetronio}.js`, `test/{audio,run}.mjs`.
+
 ### Annunci dei treni in stazione (richiesta del 27/12)
 
 - [ ] «Il treno regionale X per Y è in arrivo al binario Z»: annunci montati a pezzi con i dati veri dei treni (tipo, numero, orario, destinazione o provenienza, binario), din-don ed eco dell’altoparlante, solo voce (nessuna notifica a schermo). Voce sintetica libera (es. Piper «Paola», licenza da ricontrollare); le registrazioni RFI e Loquendo non si usano senza autorizzazione. Prima un annuncio di prova da far ascoltare.
+- Il sottofondo dell’atrio (`sounds/train-hall.mp3`, registrazione di Torino Porta Nuova) si tiene: al proprietario piace l’atmosfera (27/12). Quando ci saranno gli annunci veri, controllare che non si accavallino con quelli della registrazione.
 
 ### Audio ambientali (richiesta del 27/12)
 
@@ -303,6 +524,7 @@ Argomenti: Da fare per prima · Gameplay · Meccaniche (fisica, distruzione, com
 
 ### Radio del telefono (richiesta del 26/12)
 
+- [ ] Il primo tocco di N, a radio spenta (in auto o a piedi), la accende sulla stazione già selezionata, senza passare alla successiva. (richiesta del 27/12)
 - [~] N e ruota delle radio (fatto, da provare): anche a piedi e sui mezzi aperti; niente barra in alto per la radio (resta per la musica); auricolari al personaggio anche con la radio.
 - [~] Titolo e artista in onda in basso a destra, per le radio che li pubblicano (Neu Radio, Città Fujiko; San Luchino non li lascia leggere al browser).
 
@@ -311,6 +533,8 @@ Argomenti: Da fare per prima · Gameplay · Meccaniche (fisica, distruzione, com
 - [~] Titolo in onda e «N» in un riquadro solo, che in guida sta sopra velocità, barra dei danni e avvisi; notifiche e pulsanti touch salgono di conseguenza. File: `lib/{on-air,car-radio,notify,driving}.js`. Da provare su telefono.
 
 ### Radio e musica
+
+- [ ] Più avanti: chiedere ad artisti veri di Bologna che il proprietario conosce se vogliono mettere la loro musica nel gioco. Per ognuno serve il permesso scritto (uso nel gioco e nel repository pubblico) e il credito. (richiesta del 27/12)
 
 - [x] **App Musica**: brani importati e conservati sul dispositivo, riproduzione casuale, banner e scorciatoie 1–5 e 0 per fermare e chiudere. Tolti i vecchi spostamenti con 1–4. Verificata in Chromium e confermata dall’utente in locale (`lib/phone-music.js`, `lib/phone-music-ui.js`, `layers/phone.js`, `layers/audio.js`).
 
@@ -340,9 +564,22 @@ Argomenti: Da fare per prima · Gameplay · Meccaniche (fisica, distruzione, com
 
 ## Grafica
 
+### Strada e marciapiedi (richiesta del 27/12)
+
+- [ ] Dividere meglio la strada dai marciapiedi: marciapiede leggermente rialzato in tutta la mappa dove c’è davvero. I pedoni non vanno in mezzo alla strada se non costretti o sulle strisce. Attenzione alle altezze: dopo non ci devono essere pedoni, props, veicoli, portici o altro compenetrati nel marciapiede o nella strada. Più bello, e con una fisica di veicoli e passi che renda bene salire e scendere, senza rompere nulla. Prima un piano, con una via campione.
+- [ ] Auto parcheggiate (insieme ai marciapiedi): non devono invadere troppo né la carreggiata né il marciapiede; dove non ci stanno si tolgono; dove ha senso possono stare con due ruote sul marciapiede e due sulla strada (inclinate, con la fisica giusta). Rivede la PR #91, che toglieva tutte quelle sul marciapiede.
+
+### Fori e danni dei proiettili (richiesta del 27/12)
+
+- [ ] Non si vedono i colpi dei proiettili né i danni che fanno: crearli e renderli realistici su case, palazzi, finestre, finestrini, props e tutto il resto (fori, scheggiature, intonaco saltato, polvere e schegge all’impatto, lamiera bucata, legno, pietra, vetro crepato), cercando riferimenti e asset online con licenza ridistribuibile. Prima controllare cosa c’è già e perché non si vede.
+
+### Vetro e rotture (richiesta del 27/12)
+
+- [ ] Rendere più realistico il vetro, e la sua rottura, in ogni tipo di vetro: finestrini di auto e treni, parabrezza, vetrine, porte a vetri, finestre, pensiline, lucernari (riflessi e trasparenza; crepe dal punto colpito, schegge e frammenti, comportamento diverso tra temperato e stratificato, suono).
+
 ### Sangue realistico (richiesta del 27/12)
 
-- [ ] Rendere realistico il sangue (schizzi, macchie, pozze, su persone, muri e pavimenti, con ogni arma e urto).
+- [~] Rendere realistico il sangue (schizzi, macchie, pozze, su persone, muri e pavimenti, con ogni arma e urto). Ramo `sangue`: colori più scuri, macchie e schizzi più vari (8 forme), pozze irregolari che crescono in mezzo minuto e seccano, gocce che finiscono sul pavimento vero (scalini), niente schizzi su muri di altri piani, macchie su pelle e vestiti, un pugno ne fa meno di un colpo d’arma; le macchie vecchie spariscono quando non si guardano. Visto in headless a Piazza Maggiore, a terra e su un muro, di giorno e di notte. Restano: nei treni il sangue cade sui binari e non sul pavimento della carrozza; fps non misurati. Non c’è un’impostazione per spegnere il sangue. File: `lib/{blood,people-health,people-shader}.js`.
 
 ### Grafica generale
 
@@ -383,12 +620,33 @@ Argomenti: Da fare per prima · Gameplay · Meccaniche (fisica, distruzione, com
 
 ## Luoghi ed edifici
 
+### Treni di notte (richiesta del 27/12)
+
+- [~] Dentro i treni di notte è troppo buio: aggiungere le luci interne (plafoniere nelle carrozze, vestiboli e cabina), accese di notte e sotto terra, visibili anche da fuori dai finestrini, senza nuove luci con ombre. In PR (branch auto-in-fuga): luce cotta nei vertici degli interni (`lib/train-models.js`, attributo `aLamp`) accesa dallo shader di notte (`layers/treni.js`), senza luci vere; cabina di guida più chiara (`lib/train-drive.js`); automotrice ALn con interni e finestrini accesi. Resta: nel Frecciarossa sotto terra e nelle carrozze a due piani le pareti sono quasi bruciate (già così prima, solo attenuate le due piani).
+
+### Piazza Verdi e largo Respighi (richiesta del 27/12)
+
+- [ ] Skill `decora-via` su piazza Verdi (già decente: partire da cosa c’è e cosa differisce dal vero) e su largo Respighi: prima i piani in `piani/`, da approvare, poi il codice. In coda dopo proiettili, animazioni e voci, piani veri e vetro. Sostituisce via Riva di Reno.
+
+### Facoltà di Ingegneria (richiesta del 27/12)
+
+- [ ] La sede di viale Risorgimento: esterni e interni fedeli a quelli veri, percorribili, e il parco davanti. Prima rilievo e piano.
+
+### Porte delle mura (richiesta del 27/12)
+
+- [ ] Sistemare tutte le porte della città sul perimetro delle mura (le porte storiche): fedeli a quelle vere, rilievo porta per porta con foto, ai posti e alle quote giuste, percorribili dove lo sono, senza glitch né muri invisibili, con la distruttibilità della città. Prima un controllo di come sono oggi.
+
+### Scale, sottopassaggi e Scaravilli (richiesta del 27/12)
+
+- [~] Persona in spalla sulle scale: non ci si blocca più, si lancia e si posa; dal fondo delle scale si vede la città.
+- [~] Scaravilli: muro invisibile e colonne sospese. Restano le segnalazioni di `test/muri.mjs` in altri luoghi (Montagnola, Pincio, Galliera, San Petronio), da verificare una per una.
+
 ### Treni: interni di guida e binari 1-2 Est (richiesta del 27/12)
 
 - [~] Interni della cabina di guida troppo finti: rifarli, con modelli veri presi in rete (licenza ridistribuibile) se esistono.
 - [~] Piazzale Est, binari 1-2: banchina o arredi si intersecano con i binari su cui devono passare i treni.
 - [~] Memoriale della Shoah: tra il memoriale e la strada glitch e piani mancanti.
-- [ ] Glitch uscendo dai sottopassaggi (serve uno screenshot).
+- [~] Glitch uscendo dai sottopassaggi (cima delle scale bianca).
 - [~] Fra i binari e via de’ Carracci non c’è niente: metterci ciò che c’è davvero (da controllare su Google Maps o simili), compreso ciò che divide la via dalla stazione e dai binari.
 
 ### Stazione Centrale rifatta (richiesta del 26/12, ramo stazione-centrale)
@@ -419,7 +677,7 @@ Piano approvato in `piani/stazione-centrale.md`: blocchi pubblicabili, ognuno co
 ### Piazza delle Medaglie d'Oro (blocco 6)
 - [~] **Prove più veloci** (richiesta 26/12): `?zona=stazione` (`main.js`, `layers/stream.js`), browser sempre aperto (`tools/vivo.mjs`, `test/chrome.mjs`), controllo dei piani senza browser (`test/piani.mjs`).
 - [~] **Stazione Centrale · treni guidabili** (richiesta 26/12, blocco 11 di `piani/stazione-centrale.md`; branch `stazione-guida`, da pubblicare): E alla testa o in coda di ogni treno (dal marciapiede o da dentro), cabina e vista esterna, binari veri con scambi (A/D), fine binario e urti che fermano, porte, fari, fischio, AV sotto terra (poche decine di metri: finiscono i binari), i muri seguono il treno, lasciato lontano torna all'orario. File: `lib/train-{drive,cab,sound,run,deck}.js`, `lib/rail-graph.js`, `lib/rail-net.js`, `lib/geo.js` (`moveWall`), `layers/treni.js`, `layers/controls.js`, `test/run.mjs`. Restano: sentire i suoni con le orecchie, fps sul Mac durante la guida, chi sale o scende alle fermate di un treno guidato, tasti su telefono.
-- [ ] **Piani veri nel motore** (fix definitivo di pavimenti invisibili, razzi e scoppi sotto terra; richiesta 26/12): (1) una sola funzione per i pavimenti che tiene conto dell'altezza e delle aperture (`geo.floor(x, z, y)`), ogni sotterraneo dichiara piani e buchi; (2) muri e soffitti con un'altezza; (3) camminata, salti, persone, veicoli, razzi, esplosioni e oggetti usano quella, e spariscono i casi speciali (`ctx.underground`, `deep`, `geo.openings`, il driver a parte di `layers/binari.js`). Ramo a sé, un sistema alla volta, test prima. Ore di lavoro.
+- [~] **Piani veri nel motore** (ramo `piani-veri`, non ancora pubblicato: fatti `geo.floor(x, z, y)`, sotterranei dichiarati con `geo.addStorey` (stazione, cinema), muri con un'altezza, razzi, proiettili, scoppi, pugni, sangue, oggetti lasciati o lanciati, persone posate (anche sui treni in corsa); `geo.openings` e `ctx.underground` non ci sono più. File: `lib/{geo,binari-storey,places,craters,physics,dropped,punch-hit,train-deck,weapon-bazooka,weapon-magnum}.js`, `layers/{binari,modernissimo,fire,carry,people,controls,breach,portaeuropa,traffic}.js`, `test/{piani,run}.mjs`. Restano: veicoli sotto terra (`geo.under`, `geo.vfloor`, `v.deep`); il driver a parte di `layers/binari.js` (scale mobili, parapetti, occhio al livello delle aperture) e le altre stanze che camminano il giocatore; soffitti e muri sotterranei restano dentro `storey.hit`; arredi di strada portati sotto terra non si vedono lì. Vera scala per il Kiss&Ride accanto al marciapiede di via de’ Carracci (u -190..-161) da fare.) Richiesta: fix definitivo di pavimenti invisibili, razzi e scoppi sotto terra; richiesta 26/12): (1) una sola funzione per i pavimenti che tiene conto dell'altezza e delle aperture (`geo.floor(x, z, y)`), ogni sotterraneo dichiara piani e buchi; (2) muri e soffitti con un'altezza; (3) camminata, salti, persone, veicoli, razzi, esplosioni e oggetti usano quella, e spariscono i casi speciali (`ctx.underground`, `deep`, `geo.openings`, il driver a parte di `layers/binari.js`). Ramo a sé, un sistema alla volta, test prima. Ore di lavoro.
 - [~] **Rampa di via Serlio** (26/12): la faccia sopra l’imbocco lontano della galleria ora arriva al terreno, niente più striscia di cielo (`lib/binari-drive.js`). Da guardare guidando.
 - [~] Selciato, aiuola con il memoriale della ruota, pennoni, pensiline, paletti, taxi, facciata (`layers/piazzale.js`, `lib/piazzale-plan.js`, `layers/stazione.js`). Aggiunti (ramo `stazione-piazzale`): 4 lampioni alti a disco, cartelli, biglietterie automatiche, defibrillatore, idrante, pali con telecamere, paletti e bici sul cordolo dell’isola (`lib/piazzale-things.js`, `lib/piazzale-plan.js`). Rastrelliere non messe (nessuna in OSM né nelle foto).
 - [~] Passaggio pedonale fra piazza XX Settembre e viale Pietramellara (senza nome, scelta del proprietario): pavimento a onde, ballatoi d’acciaio con scale, tende, mattoni (`layers/stazione-passaggio.js`). Il ballatoio dei residenti è chiuso da un cancello in cima alle scale.
@@ -566,6 +824,21 @@ Piano approvato in `piani/stazione-centrale.md`: blocchi pubblicabili, ognuno co
 
 ## Veicoli e traffico
 
+- [~] Le auto che scappano o fanno manovra (dopo gli spari, davanti a un ostacolo) sembrano finte: devono guidare con la fisica normale dei veicoli, solo su percorsi improvvisati e alternativi, senza animazioni a parte (richiesta del 27/12, dopo il collaudo). Prima parte in develop (PR #99/#100). Seconda PR (branch auto-in-fuga), dopo il collaudo: chi sente gli spari ha un solo scopo, allontanarsi da chi spara (`lib/flee.js`): accelera, contromano, col rosso, gira attorno agli ostacoli anche sul marciapiede; inversione e retromarcia solo se andando avanti si avvicinerebbe; bici (pedalata più veloce), moto e scooter lo stesso; bus e tram di linea restano sul percorso, saltano le fermate e passano col rosso, o si fermano se gli spari sono davanti (`layers/transit.js`); i bambini non vengono mai toccati. Al massimo 8 mezzi guidano così insieme, entro 130 m. Resta da collaudare.
+
+### Cappottamenti (richiesta del 27/12)
+
+- [ ] I ribaltamenti delle auto più realistici e fisici, non cartoneschi e ridicoli: peso e inerzia veri, meno rimbalzi e giravolte, strisciate, lamiere che si ammaccano, vetri, suoni. Restano una conseguenza della fisica, rari e naturali.
+
+### Bus che trapassano (richiesta del 27/12)
+
+- [ ] I bus, per rispettare gli orari, attraversano tutto (veicoli, persone, oggetti). Non devono perdere i passaggi, ma serve un modo più elegante: ostacoli veri, attesa e clacson, sorpasso o scostamento, recupero del ritardo lontano dalla vista.
+
+### Code, ostacoli e panico nel traffico (richiesta del 27/12)
+
+- [~] Niente code infinite: se un ostacolo (o il giocatore fermo) blocca la strada, chi è dietro non resta lì per sempre né si compenetra: suona, sorpassa, fa manovra, torna indietro, cambia strada o scende. (`lib/traffic-react.js`, `lib/vehicles-ai.js`; misure con `node test/traffico.mjs`. Resta: ingorghi a catena agli incroci grandi, che c’erano anche prima.)
+- [~] Il traffico reagisce agli spari: panico, accelera o scappa, oppure scende dall’auto e fugge a piedi. (`lib/traffic-react.js`, evento `bang` da `lib/weapon-magnum.js` e `layers/fire.js`; `layers/people.js` solo per l’autista che scappa.)
+
 ### Veicoli
 
 - [ ] **Aumentare il parco auto e moto** e renderle più belle e dettagliate, ispirandosi a modelli reali (più varietà di auto, scooter, moto; forme, fari, dettagli interni/esterni curati).
@@ -576,6 +849,20 @@ Piano approvato in `piani/stazione-centrale.md`: blocchi pubblicabili, ognuno co
 - [x] **RideBolo e-bike sparse (in stage, da testare)**: 56 e-bike sparse in 26 zone, deterministiche, batteria 10–45%, presa con E/prompt con carica, lasciate dove si vuole o restituite/ricaricate in stazione; app RideBolo (“In giro”), POI e marker mappa (`layers/bikeshare.js`, `layers/traffic.js`, `layers/phone.js`, `lib/phone-map.js`, `layers/poimenu.js`).: trovare e-bike in giro anche fuori dalle stazioni, in punti casuali (marciapiedi, angoli, vicino ai portici), ma con batteria più scarica (es. 10–45%); prelevabili e restituibili come le altre.
 
 ## Personaggi e animali
+
+### Protezioni in un solo file (27/12)
+
+- [ ] Raccogliere in `lib/protection.js` le regole dei personaggi che non si possono ferire, colpire né sollevare (età 0), oggi sparse in più punti, con una prova che le verifichi. Sempre attive, senza interruttore.
+
+### Folla a grappoli (richiesta del 27/12)
+
+- [~] In via delle Moline e nelle altre vie affollate la gente va bene come quantità, ma compare in grappoli troppo grandi e ridicoli: spargerla di più, in gruppi di al massimo 5-6 persone, ben distanziati, in tutta la mappa. *Fatto nel branch `folla-panico`, da pubblicare. Causa principale in via delle Moline: `layers/moline.js` non riconosceva più le persone create e ne aggiungeva all’infinito. Inoltre spazio libero tra le compagnie, nodi che si sciolgono camminando, gruppi notturni da 4. Controllo: `node tools/vivo.mjs tools/check-folla.js`. Restano qualche gruppetto di 7-13 passanti che si incrociano. File: `layers/people.js`, `layers/moline.js`, `layers/nightlife.js`, `tools/check-folla.js`.*
+
+### Panico dei pedoni (richiesta del 27/12)
+
+- [~] **Passi per scansare i veicoli nelle vie strette** (27/12): posa spalle al muro della PR #112 con passi all’indietro da mocap CMU 09_12, spostamento sincronizzato; il veicolo del giocatore viene evitato anche a passo d’uomo. File: `layers/people.js`, `lib/{people-pose,wall-step-data}.js`, `tools/bake-wall-step.mjs`. Da provare manualmente in Via Castel Tialto (nessuna prova eseguita, come richiesto dall’autore).
+- [ ] Più animazioni di panico e paura, scaricate (licenza ridistribuibile), provate e belle.
+- [~] Nel panico si corre in direzioni più varie, non tutti allo stesso modo. *Fatto nel branch `folla-panico`, da pubblicare: direzioni e velocità diverse, partenze sfalsate, chi si rannicchia o resta impietrito e poi scappa (`flee` in `layers/people.js`).*
 
 ### Personaggi, fisica e animazioni
 
@@ -613,6 +900,7 @@ Piano approvato in `piani/stazione-centrale.md`: blocchi pubblicabili, ognuno co
 
 ## Prestazioni e motore
 
+- [ ] Prova «chi è posato in un treno che parte va con il treno» (`test/run.mjs`): da sola passa (scarto 0,09 m), nel giro completo a volte fallisce (4,8 m). Capire cosa lasciano le prove precedenti, o se la persona scivola davvero. Da fare con i piani veri.
 ### Prestazioni: 45–60 fps (richiesta del 26/12, MacBook Air 13" M4 16 GB)
 
 - [ ] Profiling in finestra vera (fps, 1% low, CPU per layer, GPU per passaggio, draw call, memoria, GC), ottimizzazioni misurate una per commit a parità di qualità e popolazione, risoluzione dinamica graduale (senza cambiare le impostazioni del menu), tabella prima/dopo per scenario. Ramo `grafica-rendering`, PR #77. Non pubblicare su main.
@@ -733,3 +1021,11 @@ Quando farlo: a nessun agente al lavoro sugli stessi file; un passo alla volta, 
   File: `lib/rooms.js`, `lib/lights.js`, `layers/sky.js`, `layers/salaborsa.js`, `lib/salaborsa-model.js`, `layers/scuderia.js`, `layers/modernissimo.js`, `layers/binari.js`, `layers/tobacco.js`, `layers/freud.js`, `layers/unibostore.js`, `layers/caffe.js`.- [ ] **«G Prendi» fisso, non prende nulla** (visto una volta online su un altro PC, sparito al riavvio): se ricapita, guardare la console (F12). Riproducibile impedendo il caricamento del motore fisico.
 
 - Clacson/campanello tenuti premuti (H o pulsante touch): lib/horn.js (nuovo), lib/driving.js, lib/transit-driving.js, layers/audio.js. Non ascoltato a orecchio.
+
+## Note da trovare e ufficio di Marco (richiesta del 27/12)
+
+- [~] Sistema di note: fogli e foto nel mondo, si leggono con E (anche al tocco), Esc chiude; salvate ed esportate; si rileggono dal diario sotto la loro missione. `lib/{notes,note-reader}.js`, `layers/missions.js`, `lib/mission-save.js`, `lib/story/`.
+- [~] Dialoghi: un leggero ticchettio mentre il testo si scrive, con un tono diverso per chi parla. `lib/type-sound.js`, `lib/mission-ui.js`, `sounds/type-tick.wav`.
+- [~] Ufficio di Marco dietro la pizzeria (si entra dal vano accanto al frigo), scrivania e arredi, cinque note; la lettera si apre dopo le altre quattro. `layers/pizzamafia.js`, `lib/story/foto.js`.
+- [~] Ufficio di Marco rifatto: ufficio e magazzino, pieno di scaffali, sacchi di farina, latte di pomodori, cartoni, casse, cassaforte; modelli veri di Poly Haven (CC0), ogni mobile o pila è un prop fisico. `lib/ufficio-arredo.js`, `models/ufficio.glb`, `layers/pizzamafia.js`.
+- [ ] Testi delle note: li scrive l’autore in `lib/story/testi/01-studenti.md` (righe `nota.*`).

@@ -1,3 +1,4 @@
+import { STEPS, setUiScale, uiChosen, uiScale } from '../lib/ui-scale.js';
 import { walkStep } from '../lib/treads.js';
 import { planClimb, stepClimb, surface } from '../lib/parkour.js';
 import * as Slide from '../lib/slide.js';
@@ -10,6 +11,8 @@ import { punchSurface, punchSound, loadGround } from '../lib/punch-hit.js';
 import { createVehiclePunch } from '../lib/vehicle-punch.js';
 import { panes } from '../lib/panes.js';
 import { savePhoto as storePhoto } from '../lib/photo-store.js';
+import { MODE, saveKey } from '../lib/game-mode.js';
+import { tutorialModal } from '../lib/tutorial-modal.js';
 const EYE = 1.7, R = .4;
 // walk: stand at [x, z] looking at [x, y, z]; fly: camera and target
 const PLACES = [
@@ -25,12 +28,32 @@ const PLACES = [
 ];
 export async function add(ctx) {
   const { camera, renderer, geo, touch, terrain: T } = ctx, cv = renderer.domElement, ui = document.getElementById('ui');
+  let tutorialResume = false, tutorialWasPaused = false;
+  ctx.tutorial = tutorialModal({
+    pause() {
+      tutorialResume = playing();
+      tutorialWasPaused = !!ctx.paused;
+      pause(true);
+      release();
+      drawBack(); fight.cancel(); clearTimeout(holdT);
+      joy.x = joy.y = 0; slowKey = false;
+      for (const id of ptr.keys()) if (cv.hasPointerCapture?.(id)) cv.releasePointerCapture(id);
+      ptr.clear(); down = null;
+      $('#stick').classList.remove('on'); $('#stick i').style.transform = '';
+    },
+    resume() {
+      pause(menuOpen || tutorialWasPaused);
+      if (tutorialResume && !ctx.paused) lock();
+      tutorialResume = tutorialWasPaused = false;
+      hint();
+    },
+  });
   ui.innerHTML = `
   <aside id="quickhelp" aria-label="Comandi rapidi"><b>Comandi rapidi</b>
     <button type="button" data-help="menu"><kbd>Esc</kbd><span>Menu e impostazioni</span></button>
     <button type="button" data-help="bag"><kbd>I</kbd><span>Inventario</span></button>
     <button type="button" data-help="phone"><kbd>P</kbd><span>Telefono</span></button>
-    <button type="button" data-help="photo"><kbd>K</kbd><span>Foto</span></button>
+    <button type="button" data-help="journal"><kbd>J</kbd><span>Missioni</span></button>
     <button type="button" data-help="map"><kbd>M</kbd><span>Mappa</span></button><button type="button" id="help-spawn"><kbd>Z</kbd><span>Crea veicolo</span></button>
   </aside>
   <div id="stick" hidden><i></i></div><div id="dot" hidden></div><p id="hint" role="status" hidden></p><p id="act" hidden></p><button id="punch" hidden>Punch</button>
@@ -38,8 +61,8 @@ export async function add(ctx) {
   // ---- pause menu, opened with Esc (or the Menu button): settings, places and the list of commands
   const menu = document.createElement('div'); menu.id = 'menu'; menu.hidden = true;
   const COMMANDS = touch
-    ? `<p><b>Cammina</b> Il pollice sinistro ti muove, il destro gira lo sguardo.</p><p><b>Lotta</b> Tocca Punch per i pugni, tienilo premuto per un calcio (alto, al corpo o basso secondo dove miri).</p><p><b>Mappa</b> Apri la mappa con il tasto Mappa: un dito la muove, due dita zoom e rotazione. Tocca un punto e scegli Walk here.</p><p><b>Armi</b> Il pulsante in basso cambia arma; tocca Fuoco per sparare, tieni Mira per mirare e tocca Ricarica per riempire il tamburo della Magnum.</p><p><b>Lotta</b> Tocca Punch; toccalo di seguito per la combinazione (diretto, diretto, gancio, montante, calcio).</p><p><b>Prendere e lanciare</b> Guarda una persona caduta o un oggetto e tocca Prendi; tocca Lascia per posarlo o Lancia per scagliarlo.</p>`
-    : `<p><b>Cammina</b> <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> per camminare; tieni <kbd>Shift</kbd> (o attiva <kbd>Caps Lock</kbd>) per correre, <kbd>Ctrl</kbd> o <kbd>⌘</kbd> per andare piano, <kbd>Space</kbd> per saltare (davanti a un’auto, un muro o un ostacolo alto ci si aggrappa e ci si sale sopra), <kbd>C</kbd> per accovacciarsi (mentre corri fa una scivolata, in volo raccoglie le gambe senza perdere lo slancio). Clicca la vista e il mouse gira lo sguardo; <kbd>Esc</kbd> apre questo menu.</p><p><b>Lotta</b> Clic o <kbd>Q</kbd> pugni, <kbd>tasto destro</kbd> calci: alto, al corpo o basso secondo dove miri; alternati a tempo fanno combinazioni.</p><p><b>Armi</b> La <kbd>rotellina</kbd> o <kbd>Tab</kbd> cambiano fra mani, bazooka e Magnum; tieni <kbd>Tab</kbd> per la ruota delle armi; clic o <kbd>Q</kbd> spara. Con la Magnum tieni premuto il <kbd>tasto destro</kbd> per mirare e clicca il sinistro per sparare; ha sei colpi e riserva infinita, <kbd>R</kbd> ricarica. Si sceglie anche dallo zaino (<kbd>I</kbd>).</p><p><b>Veicoli</b> <kbd>Z</kbd> apre l'elenco dei veicoli da far comparire davanti a te.</p><p><b>Mappa</b> <kbd>M</kbd> apre la mappa dall'alto: trascina per muoverti, tasto destro per ruotare, rotella per lo zoom (anche <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd>). Clicca un punto e scegli <b>Walk here</b> (o <kbd>Enter</kbd>) per andare lì a piedi; <kbd>M</kbd> di nuovo per chiuderla.</p><p><b>Guida</b> <kbd>E</kbd> accanto a un veicolo lento o parcheggiato per salire, <kbd>E</kbd> per scendere. <kbd>Space</kbd> è il freno a mano, <kbd>V</kbd> cambia visuale, <kbd>H</kbd> è il clacson, <kbd>R</kbd> ti rimette in strada.</p><p><b>Treni</b> In stazione, alla testa o in coda di un treno (dal marciapiede o da dentro) <kbd>E</kbd> prende i comandi: <kbd>W</kbd> vai, <kbd>S</kbd> frena e poi retromarcia, <kbd>Space</kbd> frenata rapida, <kbd>A</kbd>/<kbd>D</kbd> scelgono il prossimo scambio, <kbd>O</kbd> porte a treno fermo, <kbd>L</kbd> fari, <kbd>H</kbd> fischio, <kbd>V</kbd> visuale, <kbd>E</kbd> scende.</p><p><b>Acrobazie</b> In bici (non elettrica) o in moto tieni <kbd>Q</kbd> per impennare (in moto con <kbd>W</kbd>): dosa il tasto per restare in equilibrio, <kbd>Space</kbd> o <kbd>S</kbd> rimettono giù la ruota; se esageri ti ribalti. In bici <kbd>C</kbd> fa il salto (tienilo un attimo per saltare più in alto): atterra con il manubrio dritto.</p><p><b>Bus e tram</b> A una fermata <kbd>E</kbd> sale come passeggero e <kbd>E</kbd> scende. Vicino a un bus o tram <kbd>T</kbd> prende il volante e <kbd>E</kbd> scende: <kbd>W</kbd>/<kbd>S</kbd> guida, <kbd>Space</kbd> freno a mano, <kbd>V</kbd> visuale, <kbd>H</kbd> clacson, <kbd>R</kbd> torna in linea.</p><p><b>Lotta</b> <kbd>Q</kbd> o clic: pugno. Premi di seguito per la combinazione: diretto sinistro, diretto destro, gancio, montante, calcio. Guarda in basso per colpire chi è a terra.</p><p><b>Prendere e lanciare</b> Guarda una persona caduta o un oggetto a terra e premi <kbd>E</kbd> per sollevarlo (<kbd>G</kbd> per sedie, tavolini e altro ancora in piedi, se <kbd>E</kbd> serve ad altro). <kbd>E</kbd> lo posa, un clic o <kbd>Q</kbd> lo lancia. Le cose pesanti rallentano o si trascinano.</p><p><b>Zaino e tabaccherie</b> <kbd>I</kbd> apre lo zaino; vicino a una tabaccheria <kbd>E</kbd> entra e compra.</p><p><b>Telefono</b> <kbd>P</kbd> apre il telefono: <b>Moviti</b> per fermate, orari e percorsi di bus e tram, <b>RideBolo</b> per le bici condivise.</p><p><b>Bici RideBolo</b> Vicino a una stazione o a una e-bike parcheggiata in giro <kbd>E</kbd> prende una bici; pedala con <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> e lasciala con <kbd>E</kbd> vicino a una stazione per restituirla e ricaricarla (altrove resta dove l'hai lasciata, con la batteria che le rimane).</p><p><b>Mappa grande</b> Tasto destro sulla mappa per fissare una destinazione.</p>`;
+    ? `<p><b>Cammina</b> Il pollice sinistro ti muove, il destro gira lo sguardo.</p><p><b>Lotta</b> Tocca Punch per i pugni, tienilo premuto per un calcio (alto, al corpo o basso secondo dove miri).</p><p><b>Mappa</b> Apri la mappa con il tasto Mappa: un dito la muove, due dita zoom e rotazione. ${MODE.tools ? 'Tocca un punto e scegli Walk here.' : ''}</p><p><b>Armi</b> Il pulsante in basso cambia arma; tocca Fuoco per sparare, tieni Mira per mirare e tocca Ricarica per riempire il tamburo della Magnum.</p><p><b>Lotta</b> Tocca Punch; toccalo di seguito per la combinazione (diretto, diretto, gancio, montante, calcio).</p><p><b>Prendere e lanciare</b> Guarda una persona caduta o un oggetto e tocca Prendi; tocca Lascia per posarlo o Lancia per scagliarlo.</p>`
+    : `<p><b>Cammina</b> <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> per camminare; tieni <kbd>Shift</kbd> (o attiva <kbd>Caps Lock</kbd>) per correre, <kbd>Ctrl</kbd> o <kbd>⌘</kbd> per andare piano, <kbd>Space</kbd> per saltare (davanti a un’auto, un muro o un ostacolo alto ci si aggrappa e ci si sale sopra), <kbd>C</kbd> per accovacciarsi (mentre corri fa una scivolata, in volo raccoglie le gambe senza perdere lo slancio). Clicca la vista e il mouse gira lo sguardo; <kbd>Esc</kbd> apre questo menu.</p><p><b>Lotta</b> Clic o <kbd>Q</kbd> pugni, <kbd>tasto destro</kbd> calci: alto, al corpo o basso secondo dove miri; alternati a tempo fanno combinazioni.</p><p><b>Armi</b> La <kbd>rotellina</kbd> o <kbd>Tab</kbd> cambiano fra mani, bazooka e Magnum; tieni <kbd>Tab</kbd> per la ruota delle armi; clic o <kbd>Q</kbd> spara. Con la Magnum tieni premuto il <kbd>tasto destro</kbd> per mirare e clicca il sinistro per sparare; ha sei colpi e riserva ${MODE.endless ? 'infinita' : 'limitata'}, <kbd>R</kbd> ricarica. Si sceglie anche dallo zaino (<kbd>I</kbd>).</p>${MODE.tools ? `<p><b>Veicoli</b> <kbd>Z</kbd> apre l’elenco dei veicoli da far comparire davanti a te.</p>` : ''}<p><b>Mappa</b> <kbd>M</kbd> apre la mappa dall'alto: trascina per muoverti, tasto destro per ruotare, rotella per lo zoom (anche <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd>). ${MODE.tools ? 'Clicca un punto e scegli <b>Walk here</b> (o <kbd>Enter</kbd>) per andare lì a piedi; ' : ''}<kbd>M</kbd> di nuovo per chiuderla.</p><p><b>Guida</b> <kbd>E</kbd> accanto a un veicolo lento o parcheggiato per salire, <kbd>E</kbd> per scendere. <kbd>Space</kbd> è il freno a mano, <kbd>V</kbd> cambia visuale, <kbd>H</kbd> è il clacson${MODE.tools ? ', <kbd>R</kbd> ti rimette in strada' : ''}.</p><p><b>Treni</b> In stazione, alla testa o in coda di un treno (dal marciapiede o da dentro) <kbd>E</kbd> prende i comandi: <kbd>W</kbd> vai, <kbd>S</kbd> frena e poi retromarcia, <kbd>Space</kbd> frenata rapida, <kbd>A</kbd>/<kbd>D</kbd> scelgono il prossimo scambio, <kbd>O</kbd> porte a treno fermo, <kbd>L</kbd> fari, <kbd>H</kbd> fischio, <kbd>V</kbd> visuale, <kbd>E</kbd> scende.</p><p><b>Acrobazie</b> In bici (non elettrica) o in moto tieni <kbd>Q</kbd> per impennare (in moto con <kbd>W</kbd>): dosa il tasto per restare in equilibrio, <kbd>Space</kbd> o <kbd>S</kbd> rimettono giù la ruota; se esageri ti ribalti. In bici <kbd>C</kbd> fa il salto (tienilo un attimo per saltare più in alto): atterra con il manubrio dritto.</p><p><b>Bus e tram</b> A una fermata <kbd>E</kbd> sale come passeggero e <kbd>E</kbd> scende. Vicino a un bus o tram <kbd>T</kbd> prende il volante e <kbd>E</kbd> scende: <kbd>W</kbd>/<kbd>S</kbd> guida, <kbd>Space</kbd> freno a mano, <kbd>V</kbd> visuale, <kbd>H</kbd> clacson${MODE.tools ? ', <kbd>R</kbd> torna in linea' : ''}.</p><p><b>Lotta</b> <kbd>Q</kbd> o clic: pugno. Premi di seguito per la combinazione: diretto sinistro, diretto destro, gancio, montante, calcio. Guarda in basso per colpire chi è a terra.</p><p><b>Prendere e lanciare</b> Guarda una persona caduta o un oggetto a terra e premi <kbd>E</kbd> per sollevarlo (<kbd>G</kbd> per sedie, tavolini e altro ancora in piedi, se <kbd>E</kbd> serve ad altro). <kbd>E</kbd> lo posa, un clic o <kbd>Q</kbd> lo lancia. Le cose pesanti rallentano o si trascinano.</p><p><b>Zaino e tabaccherie</b> <kbd>I</kbd> apre lo zaino; vicino a una tabaccheria <kbd>E</kbd> entra e compra.</p><p><b>Telefono</b> <kbd>P</kbd> apre il telefono: ${MODE.missions ? '<b>Messaggi</b> per leggere chi ti scrive, ' : ''}<b>Moviti</b> per fermate, orari e percorsi di bus e tram, <b>RideBolo</b> per le bici condivise.</p><p><b>Bici RideBolo</b> Vicino a una stazione o a una e-bike parcheggiata in giro <kbd>E</kbd> prende una bici; pedala con <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> e lasciala con <kbd>E</kbd> vicino a una stazione per restituirla e ricaricarla (altrove resta dove l'hai lasciata, con la batteria che le rimane).</p><p><b>Mappa grande</b> Tasto destro sulla mappa per fissare una destinazione.</p>`;
   // the fight combinations, step by step: S a punch, D a kick (on touch: a tap, a long press)
   const [S, D] = touch ? ['tocco', 'premi'] : ['S', 'D'];
   const COMBOS = [['Jab, cross, calcio al corpo', 'S S D', 'busto'], ['Jab, cross, calcio basso', 'S S D', 'gambe'], ['Jab, cross, calcio alto', 'S S D', 'testa'], ['Jab, cross, gancio, calcio', 'S S S D', 'busto o gambe'],
@@ -62,9 +85,11 @@ export async function add(ctx) {
       <div class="menu-field"><span title="Colore da film, con qualità Elevata">Bologna Cinematic</span><div id="menu-cinema" role="group" aria-label="Bologna Cinematic"><button data-c="1">On</button><button data-c="0">Off</button></div></div>
       <div class="menu-field"><span title="Righe disegnate (la larghezza segue la forma della finestra): meno è più veloce, più sfocato">Risoluzione</span><div id="menu-res" role="group" aria-label="Risoluzione"><button data-r="0"></button><button data-r="2160"></button><button data-r="1440"></button><button data-r="1080"></button><button data-r="720"></button></div></div>
       <div class="menu-field"><span title="Più veloce: disegna al 70% e ingrandisce tenendo i bordi nitidi">Nitida veloce</span><div id="menu-sharp" role="group" aria-label="Nitida veloce"><button data-r="-70" title="Più veloce: disegna al 70% e ingrandisce tenendo i bordi nitidi"></button></div></div>
+      <div class="menu-field"><span title="Legenda, mappa, scritte, finestre: tutto ciò che sta sopra la città">Dimensione interfaccia</span><div id="menu-ui" role="group" aria-label="Dimensione interfaccia">${STEPS.map(v => `<button data-u="${v}">${v}%</button>`).join('')}</div></div>
       <div class="menu-field"><span>Densità di veicoli e persone</span><div id="menu-density" role="group" aria-label="Densità di veicoli e persone"><button data-d="0">Bassa</button><button data-d="1">Media</button><button data-d="2">Alta</button><button data-d="3">Elevata</button></div></div>
+      <div class="menu-field"><span title="Sicura: segue sensi unici, divieti e viabilità. Fretta: la strada più veloce da A a B, anche contromano e senza le altre regole.">Modalità navigatore</span><div id="menu-navmode" role="group" aria-label="Modalità navigatore"><button data-n="safe" title="Segue sensi unici, divieti e viabilità">Sicura</button><button data-n="fast" title="La strada più veloce, anche contromano e ignorando le altre regole">Fretta</button></div></div>
       <div class="menu-field"><span>Mappa</span><div id="menu-modes" role="group" aria-label="Mappa"><button data-m="fly">Apri la mappa (M)</button></div></div>
-      <h3>Vai a</h3>
+      <h3 id="menu-go">Vai a</h3>
       <div id="menu-places">${PLACES.map((p, i) => `<button data-p="${i}">${p.n}</button>`).join('')}</div>
     </div>
     <div id="menu-cmds" hidden>
@@ -91,7 +116,7 @@ export async function add(ctx) {
         <p><b>Treni</b>: High-Speed Train, Passenger Coach, Commuter Train, Electric Locomotive di <a href="https://vinish.dev/free-3d-models/trains" target="_blank" rel="noopener">Vinish.Dev</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Modificati: alleggeriti, ridipinti e adattati alla stazione. Automotrice ALn 663: <a href="https://sketchfab.com/3d-models/simple-italian-train-3d-model-2ce6f009744b4807a25ef5f7b4e36b8b" target="_blank" rel="noopener">Simple Italian Train 3D model</a> di <a href="https://sketchfab.com/pasticciona" target="_blank" rel="noopener">pasticcia</a>, CC BY 4.0, con texture ridotte.</p>
         <p><b>Cani 3D</b>: Labrador Retriever, Golden Retriever, German Shepherd, Border Collie, Beagle, Dachshund, Corgi, French Bulldog by <a href="https://vinish.dev/free-3d-models/" target="_blank" rel="noopener">vinish.dev</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> — <a href="https://vinish.dev/free-3d-models/dogs" target="_blank" rel="noopener">sorgente</a>. Modificati: orientamento e LOD per il gioco, scala reale.</p>
         <p><b>Piccioni 3D</b>: "Pigeon" by <a href="https://vinish.dev/free-3d-models/" target="_blank" rel="noopener">vinish.dev</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> — <a href="https://vinish.dev/free-3d-models/birds#pigeon" target="_blank" rel="noopener">sorgente</a>. Modificato: ridotto/riscalato per il gioco, LOD.</p>
-        <p><b>Animazioni per pugni, calci e calcio volante, per rialzarsi e per caricarsi in spalla</b>: CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu), conversione BVH di B. Hahne; finanziamento NSF EIA-0196217.</p>
+        <p><b>Animazioni per pugni, calci e calcio volante, per rialzarsi, per caricarsi in spalla e per scansare i veicoli</b>: CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu), conversione BVH di B. Hahne; finanziamento NSF EIA-0196217.</p>
         <p><b>Bici elettrica</b>: “Cargo bike drive turn clean-constant” di Eelke, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> (tagliata e amplificata), freesound.org/s/523605.</p>
         <p><b>Magnum</b>: “<a href="https://sketchfab.com/3d-models/gameready-colt-python-revolver-3def6e3980e64dfa832f298004ce1b94" target="_blank" rel="noopener">GameReady: Colt Python Revolver</a>” di HYQQM, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>; adattato da SuperactiveGames e con materiali modificati.</p>
         <p><b>Braccia Magnum</b>: “<a href="https://sketchfab.com/3d-models/fps-pistol-animations-0d7a343dcb6f401197a73c91aee93f6d" target="_blank" rel="noopener">FPS pistol animations</a>” di Cransh, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>; texture, materiali e posa adattati.</p>
@@ -107,6 +132,9 @@ export async function add(ctx) {
     </div>
   </section>`;
   document.body.append(menu);
+  // what only free play and the test bench offer: choosing the hour, being taken somewhere. The menu leads back to the choice of game
+  if (!MODE.tools) for (const s of ['.menu-field:has(#menu-time)', '#menu-go', '#menu-places']) menu.querySelector(s).style.display = 'none';
+  menu.querySelector('#menu-resume').insertAdjacentHTML('afterend', '<a id="menu-home" class="menu-big" href="./" style="display:block;text-align:center;text-decoration:none;box-sizing:border-box">Menu principale</a>');
   const $menu = s => menu.querySelector(s);
   { const st = document.createElement('style'); st.textContent = 'body.map-open #drive, body.map-open #drivekeys, body.map-open #drivepad, body.map-open #transit-hud, body.map-open #rb-status, body.map-open #tobacco-hud { display: none !important; }'; document.head.append(st); }
   // ---- photo mode: free camera around the player, filters, time of day and a clean PNG
@@ -116,8 +144,9 @@ export async function add(ctx) {
     <div class="ph-filters" id="photo-filters" role="group" aria-label="Filtro"></div>
     <div class="ph-row"><span class="ph-help" id="photo-help">Trascina per guardare · rotella per FOV · K/Esc per uscire</span><span id="photo-msg" class="ph-msg" aria-live="polite"></span><button id="photo-save" type="button">Salva sul telefono</button></div>`;
   document.body.append(photoUI);
+  if (!MODE.tools) photoUI.querySelector('#photo-time').closest('label').style.display = 'none';
   { const st = document.createElement('style'); st.textContent = `body.photo-mode #quickhelp, body.photo-mode #street-now, body.photo-mode #tobacco-hud, body.photo-mode #poi-menu, body.photo-mode #minimap, body.photo-mode #minimap-info, body.photo-mode #act, body.photo-mode #punch, body.photo-mode #hint, body.photo-mode #dot, body.photo-mode #pin, body.photo-mode #transit-hud, body.photo-mode #rb-status, body.photo-mode #menu, body.photo-mode #phone, body.photo-mode #eat-bar, body.photo-mode #verdi-hud { display: none !important; }
-    #photo-ui { position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 8; display: flex; flex-direction: column; gap: 8px; width: min(540px, calc(100vw - 24px)); padding: 10px 12px; background: #1c1714e6; color: #fff8ee; border-radius: 12px; box-shadow: 0 8px 34px #0008; font-size: 13px; }
+    #photo-ui { position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 8; display: flex; flex-direction: column; gap: 8px; width: min(540px, calc(calc(100vw / var(--ui, 1)) - 24px)); padding: 10px 12px; background: #1c1714e6; color: #fff8ee; border-radius: 12px; box-shadow: 0 8px 34px #0008; font-size: 13px; }
     #photo-ui[hidden] { display: none; } #photo-ui .ph-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
     #photo-ui .ph-row b { margin-right: auto; font-size: 14px; letter-spacing: .02em; } #photo-ui label { display: flex; align-items: center; gap: 6px; flex: 1 1 150px; min-width: 0; color: #f1e6d8; }
     #photo-ui input[type=range] { flex: 1 1 auto; min-width: 0; accent-color: #e07b4f; height: 24px; } #photo-ui output { width: 2.8em; text-align: right; font-variant-numeric: tabular-nums; color: #ffd9b8; }
@@ -188,14 +217,14 @@ export async function add(ctx) {
   }
   function punch(power = 1) {
     if (drop) return;
-    if (ctx.carry?.holding) return;                                      // while carrying, E throws and G puts down (Q does not punch)
+    if (ctx.carry?.holding || ctx.handsBusy) return;                     // while carrying, E throws and G puts down (Q does not punch)
     if (ctx.weapons?.armed) { ctx.weapons.fire(); return; }              // a weapon in hand: the same click and Q fire it
     if (!afoot() || !ctx.people?.punch) return;
     takenHands(); fight.press({ low: pitch < -.5, power });   // looking well down: at somebody on the ground
   }
   // the right button (or Punch held down, on a touch screen)
   function kick(power = 1) {
-    if (ctx.carry?.holding || ctx.weapons?.armed || !afoot() || !ctx.people?.punch) return;
+    if (ctx.carry?.holding || ctx.handsBusy || ctx.weapons?.armed || !afoot() || !ctx.people?.punch) return;
     if (drop) return;
     if (airborne() && !vault && lift > .12) return dropkick(power);      // in the air: both feet
     takenHands(); fight.press({ kick: true, power });
@@ -208,7 +237,7 @@ export async function add(ctx) {
   const drawBack = () => { charge = null; meter.hidden = true; fight.windup(0); };
   function begin(kind) {
     // a weapon, or both feet in the air: there is nothing to wind up
-    if (ctx.weapons?.armed || ctx.carry?.holding || drop || !afoot() || !ctx.people?.punch || (kind === 'kick' && airborne() && !vault && lift > .12)) return kind === 'kick' ? kick() : punch();
+    if (ctx.weapons?.armed || ctx.carry?.holding || ctx.handsBusy || drop || !afoot() || !ctx.people?.punch || (kind === 'kick' && airborne() && !vault && lift > .12)) return kind === 'kick' ? kick() : punch();
     charge ||= { kind, at: performance.now() };
   }
   function letGo(kind) {
@@ -220,7 +249,7 @@ export async function add(ctx) {
   addEventListener('blur', drawBack);
   function winding() {
     if (!charge) return;
-    if (!afoot() || ctx.carry?.holding || ctx.weapons?.armed) return drawBack();
+    if (!afoot() || ctx.carry?.holding || ctx.handsBusy || ctx.weapons?.armed) return drawBack();
     const c = power(); takenHands(); fight.windup(c); meter.hidden = !c; meter.firstChild.style.width = c * 100 + '%'; meter.firstChild.style.background = c >= 1 ? '#ff4a2e' : '#ffb02e';
   }
   // ---- the dropkick: the jump carries on along the way one looks, at the speed one had (lib/dropkick.js)
@@ -272,8 +301,8 @@ export async function add(ctx) {
     // one's own arms go only when the fists are there instead
     ctx.punching = fight.active && fight.drawn ? 2 : 0;
     ctx.kicking = fight.drawn && !!MOVES[fight.state.move]?.leg;
-    if (touch) { const hidden = !afoot() || !ctx.people?.punch || !!ctx.carry?.holding; if (punchButton.hidden !== hidden) punchButton.hidden = hidden; const word = ctx.weapons?.armed ? 'Fuoco' : 'Punch'; if (punchButton.textContent !== word) punchButton.textContent = word; }
-    if (!afoot() || ctx.carry?.holding || ctx.weapons?.armed) { if (fight.active) fight.cancel(); return; }
+    if (touch) { const hidden = !afoot() || !ctx.people?.punch || !!ctx.carry?.holding || !!ctx.handsBusy; if (punchButton.hidden !== hidden) punchButton.hidden = hidden; const word = ctx.weapons?.armed ? 'Fuoco' : 'Punch'; if (punchButton.textContent !== word) punchButton.textContent = word; }
+    if (!afoot() || ctx.carry?.holding || ctx.handsBusy || ctx.weapons?.armed) { if (fight.active) fight.cancel(); return; }
     takenHands(); fight.update(dt);
     if (fight.state.move) calm = 0; else if (winded && (calm += dt) > .7) { if (winded > 3) ctx.audio?.play?.('breath'); winded = 0; }
   }
@@ -291,9 +320,9 @@ export async function add(ctx) {
   let want = false;                              // false after Esc: nothing may grab the mouse again until the next click
   // The phone is a side panel: the game and the keyboard keep running, only the mouse is freed so its buttons can be clicked.
   let phoneLook = false, phoneResume = false;
-  const goSoft = () => { if (!want || phoneLook || photo || touch || ctx.mode !== 'walk' || locked()) return; soft = true; hint(); };
+  const goSoft = () => { if (!want || ctx.tutorial?.open || phoneLook || photo || touch || ctx.mode !== 'walk' || locked()) return; soft = true; hint(); };
   function lock() {
-    if (phoneLook || photo || touch || ctx.mode !== 'walk' || locked()) return;
+    if (ctx.tutorial?.open || phoneLook || photo || touch || ctx.mode !== 'walk' || locked()) return;
     want = true; if (!CAPTURE) return goSoft();
     try { cv.requestPointerLock()?.catch?.(goSoft); setTimeout(goSoft, 400); } catch { goSoft(); }
   }
@@ -308,9 +337,9 @@ export async function add(ctx) {
     if (locked()) { if (!want) { unlock(); return; } gotAt = performance.now(); soft = false; wasLocked = true; }
     else {
       const was = wasLocked && !mine; wasLocked = mine = false;
-      const panel = !document.getElementById('tobacco-panel')?.hidden || document.getElementById('verdi-panel')?.hidden === false || !document.getElementById('shop-panel')?.hidden || !document.getElementById('phone')?.hidden || !document.getElementById('dealer-panel')?.hidden || !document.getElementById('bar-panel')?.hidden || document.getElementById('rave-bar')?.hidden === false || document.getElementById('caffe-panel')?.hidden === false || document.getElementById('cinema-bar')?.hidden === false || document.getElementById('sit-menu')?.hidden === false || document.getElementById('sit-paper')?.hidden === false || document.getElementById('sb-bar')?.hidden === false;
+      const panel = document.getElementById('mission-talk')?.hidden === false || document.getElementById('journal')?.hidden === false || document.getElementById('note')?.hidden === false || !document.getElementById('tobacco-panel')?.hidden || document.getElementById('verdi-panel')?.hidden === false || !document.getElementById('shop-panel')?.hidden || !document.getElementById('phone')?.hidden || !document.getElementById('dealer-panel')?.hidden || !document.getElementById('bar-panel')?.hidden || document.getElementById('rave-bar')?.hidden === false || document.getElementById('caffe-panel')?.hidden === false || document.getElementById('cinema-bar')?.hidden === false || document.getElementById('sit-menu')?.hidden === false || document.getElementById('sit-paper')?.hidden === false || document.getElementById('sb-bar')?.hidden === false;
       // the browser can swallow Esc while the mouse is captured: losing the capture without us asking means "open the menu"
-      if (was && !menuOpen && performance.now() - unlockAt > 300 && !panel) openMenu();
+      if (was && !menuOpen && !ctx.tutorial?.open && performance.now() - unlockAt > 300 && !panel) openMenu();
       else if (performance.now() - gotAt < 500) goSoft();
     }
     hint();
@@ -327,11 +356,11 @@ export async function add(ctx) {
     $('#dot').hidden = !(walk && playing()); ui.classList.toggle('playing', walk && playing()); if (!picking) cv.style.cursor = walk && soft ? 'none' : '';
   }
   // ---- choose a starting point from above
-  const KEY = 'bologna-start', save = s => { try { s ? localStorage.setItem(KEY, JSON.stringify(s)) : localStorage.removeItem(KEY); } catch {} };
+  const KEY = saveKey('bologna-start'), save = s => { try { s ? localStorage.setItem(KEY, JSON.stringify(s)) : localStorage.removeItem(KEY); } catch {} };
   const saved = () => { try { const s = JSON.parse(localStorage.getItem(KEY)); return s && [s.x, s.z, s.yaw].every(Number.isFinite) ? s : null; } catch { return null; } };
   function openMap() {
     const cx = ctx.mode === 'walk' ? x : clampX(map.target.x), cz = ctx.mode === 'walk' ? z : clampZ(map.target.z);
-    unlock(); camera.position.set(cx, 330, cz + 40); map.target.set(cx, 0, cz); apply('fly'); picking = true; cv.style.cursor = 'crosshair'; hint();
+    unlock(); camera.position.set(cx, 330, cz + 40); map.target.set(cx, 0, cz); apply('fly'); picking = true; cv.style.cursor = MODE.tools ? 'crosshair' : ''; hint();
   }
   // The old Fly view is now simply the map: M (or the Map button) opens and closes it
   const toggleMap = () => { if (ctx.mode === 'fly' || picking) { apply('walk'); lock(); } else openMap(); };
@@ -354,7 +383,7 @@ export async function add(ctx) {
     if (!ctx.people?.spawn) return;
     const faceYaw = photo.aim;                                                  // towards what one was looking at: that is what is being photographed
     standIn = ctx.people.spawn({ x: photo.px, z: photo.pz, yaw: faceYaw, seed: .42, me: true });
-    if (standIn) { standIn.setPose?.(ctx.player.duck > .3 ? 'crouch' : ctx.carry?.holding ? 'stand' : 'shoot'); try { standIn.face?.(faceYaw); } catch {} if (ctx.player.duck > .3 && ctx.player.lift > 0) standIn.set?.(photo.px, photo.pz, faceYaw, ctx.player.lift); }
+    if (standIn) { standIn.setPose?.(ctx.player.duck > .3 ? 'crouch' : ctx.handsBusy ? 'carry' : ctx.carry?.holding ? 'stand' : 'shoot'); try { standIn.face?.(faceYaw); } catch {} if (ctx.player.duck > .3 && ctx.player.lift > 0) standIn.set?.(photo.px, photo.pz, faceYaw, ctx.player.lift); }
   }
   function setPhotoMode(m) {
     if (!photo) return; const mode = m === 'ext' ? 'ext' : 'fp'; if (photo.mode === mode) return; photo.mode = mode;
@@ -391,7 +420,7 @@ export async function add(ctx) {
     else { const ce = Math.cos(p.el), se = Math.sin(p.el), sy = Math.sin(p.yaw), cy = Math.cos(p.yaw); camera.position.set(p.px + sy * ce * p.dist, p.anchorY + se * p.dist + .15, p.pz + cy * ce * p.dist); camera.rotation.order = 'YXZ'; camera.lookAt(p.px, p.anchorY + .15, p.pz); }
     const clip = slide || drop, sliding = clip && clip.k > .5 && standIn?.person;      // caught mid-slide: the figure is in the pose of the clip
     if (p.mode === 'ext' && sliding) ctx.people.figure?.(standIn.person, Slide.worldPoints(clip, p.px, p.pz, figurePts).map((v, i) => i % 3 === 1 && drop ? v + (ctx.player.lift || 0) : v));
-    if (p.mode === 'ext' && !ctx.carry?.holding && !sliding) inHand.follow(ctx, standIn?.person); else inHand.hide();
+    if (p.mode === 'ext' && !ctx.carry?.holding && !ctx.handsBusy && !sliding) inHand.follow(ctx, standIn?.person); else inHand.hide();
     if (Math.abs(camera.fov - p.fov) > .01) { camera.fov = p.fov; camera.updateProjectionMatrix(); }
   }
   function savePhoto() {
@@ -410,6 +439,7 @@ export async function add(ctx) {
   const ray = new THREE.Raycaster(), ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
   const solids = () => { const l = []; ctx.scene.traverseVisible(o => { if (o.isMesh && !o.isInstancedMesh && o.castShadow) l.push(o); }); return l; };
   function pickAt(px, py) {
+    if (!MODE.tools) return;      // the story: the map shows, it does not carry one there
     ray.setFromCamera(new THREE.Vector2(px / innerWidth * 2 - 1, 1 - py / innerHeight * 2), camera);
     let hit;
     if (T) { const o = ray.ray.origin; o.y += T.lift; const g = T.hit(o, ray.ray.direction), b = T.pick(ray.ray, solids(), g ?? 1e9), d = b ?? g; hit = d === null ? null : ray.ray.at(d, new THREE.Vector3()); }
@@ -463,7 +493,7 @@ export async function add(ctx) {
     if (b.id === 'menubtn' || b.dataset.help === 'menu') { openMenu(); return; }
     if (b.dataset.help === 'bag') { ctx.tobacco?.openInv?.(); return; }
     if (b.dataset.help === 'phone') { ctx.phone?.open?.(); return; }
-    if (b.dataset.help === 'photo') { togglePhoto(); return; }
+    if (b.dataset.help === 'journal') { ctx.journal?.open(); return; }
     if (b.dataset.help === 'map') { toggleMap(); return; }
     else if (e.detail) cv.focus({ preventScroll: true }); });
   // ---- menu behaviour: live time slider, sound, graphics quality, modes and places
@@ -472,6 +502,9 @@ export async function add(ctx) {
     const h = Math.floor(t + 1e-6), m = Math.floor((t - h) * 60 / 5 + 1e-6) * 5; $menu('#menu-hour').textContent = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
   }
   $menu('#menu-time').addEventListener('input', e => { ctx.setTime(+e.target.value); syncTime(); });
+  const pressUi = () => { for (const b of menu.querySelectorAll('[data-u]')) b.setAttribute('aria-pressed', String(+b.dataset.u === uiChosen())); };
+  for (const b of menu.querySelectorAll('[data-u]')) b.onclick = () => { setUiScale(+b.dataset.u); pressUi(); };
+  pressUi();
   // resolution: 0 = the screen's own pixels (the usual, with any quality level); 2160, 1440, 1080, 720 = that many rows, the
   // width following the window's shape; -70 = «Nitida veloce»: the city drawn at 70% and enlarged by lib/upscale.js
   // (without «Elevata», just the smaller picture)
@@ -520,6 +553,14 @@ export async function add(ctx) {
   }
   { let d = null; try { const v = localStorage.getItem('bologna-density'); if (v !== null && v !== '') d = +v; } catch {}
     if (d !== null && Number.isFinite(d)) setDensity(d, true); }
+  // Navigator mode: «sicura» (one-way streets, restrictions and traffic rules: what there always was) or «fretta»
+  // (the quickest way along the streets from A to B, both directions and ignoring the other rules)
+  ctx.navMode = 'safe';
+  { try { const v = localStorage.getItem('bologna-navmode'); if (v === 'fast' || v === 'safe') ctx.navMode = v; } catch {} }
+  function setNavMode(n) {
+    n = n === 'fast' ? 'fast' : 'safe'; if (ctx.navMode === n) return;
+    ctx.navMode = n; try { localStorage.setItem('bologna-navmode', n); } catch {} ctx.nav?.recalc?.();
+  }
   function syncMenu() {
     syncTime();
     const sound = $menu('#menu-sound'), a = document.getElementById('audio-toggle');
@@ -529,6 +570,7 @@ export async function add(ctx) {
     { const on = !!(ctx.fine && ctx.cinematic); menu.querySelectorAll('#menu-cinema [data-c]').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.c === '1') === on))); }
     labelRes();
     menu.querySelectorAll('#menu-density [data-d]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.d === ctx.density)));
+    menu.querySelectorAll('#menu-navmode [data-n]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.n === ctx.navMode)));
   }
   // The changelog (CHANGELOG.json, written at every push: tools/changelog.mjs); its first entry is the version being played
   let log = null;
@@ -575,11 +617,8 @@ export async function add(ctx) {
     syncMenu(); hint(); $menu('#menu-resume').focus({ preventScroll: true });
   }
   // the menu is the pause: the city, its sounds and what one was listening to all stand still until it is closed
-  let playingThen = false;
   function pause(on) {
-    ctx.paused = on; ctx.carRadio?.closeWheel?.(); ctx.audio?.pause?.(on);
-    const music = ctx.phoneMusic?.audio; if (!music) return;
-    if (on) { playingThen = !music.paused; music.pause(); } else if (playingThen) music.play().catch(() => {});
+    ctx.paused = on; ctx.carRadio?.closeWheel?.(); ctx.audio?.pause?.(on); ctx.audioMix?.pause(on);      // (the phone and the videos: lib/audio-mix.js)
   }
   function closeMenu() {
     if (!menuOpen) return; menuOpen = false; pause(false); menu.hidden = true; hint();
@@ -598,6 +637,7 @@ export async function add(ctx) {
     else if (b.id === 'menu-sound') { document.getElementById('audio-toggle')?.click(); syncMenu(); }
     else if (b.dataset.q !== undefined) { setQuality(+b.dataset.q); syncMenu(); }
     else if (b.dataset.d !== undefined) { setDensity(+b.dataset.d); syncMenu(); }
+    else if (b.dataset.n !== undefined) { setNavMode(b.dataset.n); syncMenu(); }
     else if (b.dataset.m) { closeMenu(); toggleMap(); }
     else if (b.dataset.p !== undefined) { const i = +b.dataset.p; closeMenu(); ctx.goTo(i, 'walk'); if (i === 0) save(null); }
   });
@@ -610,7 +650,7 @@ export async function add(ctx) {
   addEventListener('keydown', e => {
     if (e.code !== 'Escape') return;
     if (photo) { e.preventDefault(); e.stopPropagation(); leavePhoto(); return; }
-    const panel = !document.getElementById('tobacco-panel')?.hidden || document.getElementById('verdi-panel')?.hidden === false || !document.getElementById('shop-panel')?.hidden || !document.getElementById('phone')?.hidden || !document.getElementById('dealer-panel')?.hidden || !document.getElementById('bar-panel')?.hidden || document.getElementById('rave-bar')?.hidden === false || document.getElementById('caffe-panel')?.hidden === false || document.getElementById('cinema-bar')?.hidden === false || document.getElementById('sit-menu')?.hidden === false || document.getElementById('sit-paper')?.hidden === false || document.getElementById('sb-bar')?.hidden === false;
+    const panel = document.getElementById('mission-talk')?.hidden === false || document.getElementById('journal')?.hidden === false || document.getElementById('note')?.hidden === false || !document.getElementById('tobacco-panel')?.hidden || document.getElementById('verdi-panel')?.hidden === false || !document.getElementById('shop-panel')?.hidden || !document.getElementById('phone')?.hidden || !document.getElementById('dealer-panel')?.hidden || !document.getElementById('bar-panel')?.hidden || document.getElementById('rave-bar')?.hidden === false || document.getElementById('caffe-panel')?.hidden === false || document.getElementById('cinema-bar')?.hidden === false || document.getElementById('sit-menu')?.hidden === false || document.getElementById('sit-paper')?.hidden === false || document.getElementById('sb-bar')?.hidden === false;
     if (panel) return;                                   // the bag, shop or phone closes itself on Esc
     e.preventDefault(); if (menuOpen) closeMenu(); else openMenu();
   }, true);
@@ -620,7 +660,7 @@ export async function add(ctx) {
     if (menuOpen || isTyping(e.target) || e.metaKey || e.ctrlKey || e.altKey) return; if (e.code.startsWith('Arrow') && e.target === $menu('#menu-time')) return; keys.add(e.code);
     // the phone keeps the game running: its keys still walk, run and drive, but never type into focused phone buttons
     if (ctx.mode === 'walk' && (playing() || phoneLook) && /^(Key[WASDFMEQT]|Shift|Digit|Space|Quote|Slash)/.test(e.code)) e.preventDefault();   // no browser shortcuts while playing
-    if (!e.repeat) { if (e.code === 'KeyK') { togglePhoto(); return; } if (e.code === 'KeyM') { toggleMap(); return; }
+    if (!e.repeat) { if (e.code === 'KeyM') { toggleMap(); return; }
       if (e.code === 'Space' && ctx.mode === 'walk' && (phoneLook || e.target.tagName !== 'BUTTON') && (lift === 0 || perched && !rise) && !ctx.driver?.seated && !vault && !drop) {
         if (crouched) standUp();                               // first stand up
         else { if (!ctx.driver && !ctx.carry?.noRun) vault = planClimb(ctx, x, z, yaw, lift); if (!vault) takeoff = lift, rise = 4.9 * (ctx.high?.jump ?? 1) * (ctx.carry?.jump ?? 1); } }
@@ -638,7 +678,7 @@ export async function add(ctx) {
   const ptr = new Map();                         // walk-mode pointers: thumbstick or look
   let down = null;
   cv.addEventListener('pointerdown', e => { if (photo) { if (e.button !== 0 && e.pointerType === 'mouse') return; try { cv.setPointerCapture(e.pointerId); } catch {} pdrag.set(e.pointerId, { x: e.clientX, y: e.clientY }); cv.style.cursor = 'grabbing'; e.preventDefault(); return; } down = e.isPrimary && e.button === 0 ? [e.clientX, e.clientY] : null; if (ctx.mode !== 'walk') return; if (e.pointerType === 'mouse') { if (playing() && e.button === 0) begin('punch'); lock(); } const stick = e.pointerType !== 'mouse' && e.clientX < innerWidth * .45 && ![...ptr.values()].some(p => p.stick); ptr.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, stick }); if (e.pointerType !== 'mouse') try { cv.setPointerCapture(e.pointerId); } catch {}
-    if (stick) { const s = $('#stick'); s.style.left = e.clientX + 'px'; s.style.top = e.clientY + 'px'; s.classList.add('on'); } });
+    if (stick) { const s = $('#stick'); s.style.left = e.clientX / uiScale() + 'px'; s.style.top = e.clientY / uiScale() + 'px'; s.classList.add('on'); } });
   // kicks: the right button. mousedown, not pointerdown, so it is heard while the left one is held too
   cv.addEventListener('contextmenu', e => e.preventDefault());
   cv.addEventListener('mousedown', e => { if (e.button === 2 && !photo && ctx.mode === 'walk' && playing()) { e.preventDefault(); begin('kick'); } });
@@ -751,8 +791,8 @@ export async function add(ctx) {
       dropStep(dt, Math.hypot(x - x0, z - z0), Math.hypot(mx, mz));
       animateSlide(dt);
       const floor = geo.floor?.(x,z) ?? 0; P.x = x; P.z = z; P.yaw = yaw; P.floor = floor; P.lift = lift; P.perched = perched || !!vault; P.speed = dt ? Math.hypot(x - x0, z - z0) / dt : 0;
-      // the ground is one height for each (x, z): whoever owns an opening in it (stairwell, trench) takes over from here
-      if (lift < .05 && !ctx.driver) for (let i = 0; i < (geo.openings?.length || 0); i++) if (geo.openings[i](x, z, floor)) return;
+      // over an opening in the street (stairwell, trench) the storey below takes over from here (lib/geo.js)
+      if (lift < .05 && !ctx.driver) for (let i = 0; i < (geo.storeys?.length || 0); i++) if (geo.storeys[i].fall?.(x, z, floor)) return;
       camera.position.set(x, floor + EYE - duck + lift + (lift || slide ? 0 : Math.sin(bob) * .025), z); camera.rotation.set(pitch - (vault ? Math.sin(Math.PI * vault.t) * .28 : 0), yaw, vault ? Math.sin(Math.PI * vault.t) * .06 : 0, 'YXZ'); tilt(); fight.sway(camera); ctx.focus.set(x, 0, z); nearPlane(.2);
     } else {
       // lib/map-camera.js eases everything over time; the ground level under the view must change before it, never after

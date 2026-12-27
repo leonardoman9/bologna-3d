@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { Ground, groundMaterial } from '../lib/places-kit.js';
 import { LAMPS } from '../lib/places-montagnola.js';
 import { closed } from '../lib/places-common.js';
-import { ZONES, GARDEN, PARK, CURVE, UPPER, FRONT, CARRAMP, SCHOOL, FILLA, FILLA2, CASA, inRing, rampY, portico, LV } from '../lib/montagnola-plan.js';
+import { ZONES, GARDEN, PARK, CURVE, UPPER, FRONT, CARRAMP, FILLA, FILLA2, CASA, SCHOOL_WALLS, SCHOOL_PORCH, SCHOOL_TOWERS, FILLA_IN, inRing, rampY, portico, LV } from '../lib/montagnola-plan.js';
 import { top, covered, levelAt, flights, COURT, TERRACE, TERRACE2, ROOF, PLAZA, ARCADE, YARD, LANDINGS, HEAD } from '../lib/montagnola-ground.js';
 
 const ABS = 4096, D = Math.hypot;
@@ -90,7 +90,8 @@ export async function add(ctx) {
   // square, garden, ruins
   W([[199.6,-658.9],[176.8,-665.8],[179.9,-674.2],[202.1,-666.4]]); closed(geo, [[173.2,-784.6],[172,-781.3],[168.1,-782.6],[169,-786.2]]); closed(geo, [[231.4,-760.9],[227.3,-762.1],[228.5,-765.8],[232.5,-764.4]]); closed(geo, [[184.6,-729.3],[187.8,-728.2],[188.9,-731.2],[185.7,-732.3]]);
   closed(geo, arc(...GARDEN.basin, 0, 6.2832, 24).slice(0, -1)); for (const [x, z] of [[259.7,-1000],[290.2,-989.9],[249.4,-971],[281.4,-959.3]]) closed(geo, arc(x, z, 1.7, 0, 6.2832, 8).slice(0, -1));
-  for (const r of [SCHOOL, FILLA, FILLA2, CASA]) closed(geo, r);
+  for (const r of [SCHOOL_WALLS, CASA]) closed(geo, r); for (const [x, z] of SCHOOL_PORCH) geo.addPost(x, z, .1); for (const t of SCHOOL_TOWERS) closed(geo, arc(...t, 0, 6.2832, 16).slice(0, -1));
+  for (const r of [FILLA, FILLA2]) { const c = r.reduce((s, p) => [s[0]+p[0]/r.length, s[1]+p[1]/r.length], [0, 0]); closed(geo, r.map(p => [c[0]+(p[0]-c[0])*FILLA_IN, c[1]+(p[1]-c[1])*FILLA_IN])); }
   W([[186.2,-1115.8],[186.6,-1113],[188.8,-1109.8],[191.7,-1107.4],[201.2,-1105.4],[208.5,-1103.6],[213,-1116.5],[211.3,-1120.5],[205.8,-1123.2],[208.2,-1132.1],[196.1,-1136.6],[192,-1135.6],[190.7,-1133.4],[188.5,-1127.5],[186.4,-1118.5]], null, true); W([[249.6,-1108.2],[279.2,-1100],[320.7,-1091.2],[407.5,-1072.4],[434,-1066],[444.3,-1065.6]]); closed(geo, [[195,-1119.7],[197.4,-1121.1],[204.6,-1121.3],[207.9,-1112.4],[201.6,-1111],[197.8,-1113.3]]);
   ctx.player && (ctx.player.floor ??= 0); let lx = P.x, lz = P.z;
   let lit = false; const light = () => { lit = true; for (const [x, z, y] of LAMPS) ctx.lights.add({ x, y, z, color: '#ffd9a0', intensity: 1.25, radius: 9, night: true, glow: 0 }); /* absolute height, like the walls and paving it shines on */ };

@@ -4,12 +4,13 @@ import { scrollUI } from '../lib/phone-scroll.js';
 import { musicUI } from '../lib/phone-music-ui.js';
 import { fitMap, mountPhoneMap } from '../lib/phone-map.js';
 import { listPhotos, deletePhoto } from '../lib/photo-store.js';
+import { MESSAGES_CSS, renderMessages, renderContacts } from '../lib/phone-messages.js';
 export async function add(ctx) {
   const css = document.createElement('style'); css.textContent = `
-#phone { position: fixed; top: 0; right: 0; height: 100%; max-width: 100vw; z-index: 5; display: flex; align-items: center; padding: 12px max(14px, env(safe-area-inset-right)) 12px 0; pointer-events: none; }
+#phone { position: fixed; top: 0; right: 0; height: 100%; max-width: calc(100vw / var(--ui, 1)); z-index: 5; display: flex; align-items: center; padding: 12px max(14px, env(safe-area-inset-right)) 12px 0; pointer-events: none; }
 #phone[hidden] { display: none; }
 body.phone-open #quickhelp { opacity: 0; pointer-events: none; }
-#phone-frame { pointer-events: auto; width: min(376px, calc(100vw - 28px)); height: min(744px, calc(100vh - 24px)); height: min(744px, calc(100dvh - 24px)); background: #141518; border-radius: 46px; padding: 11px; box-shadow: 0 24px 70px #000a, 0 0 0 2px #3a3d42 inset, 0 0 0 5px #0c0d0f; display: flex; }
+#phone-frame { pointer-events: auto; width: min(376px, calc(calc(100vw / var(--ui, 1)) - 28px)); height: min(744px, calc(calc(100vh / var(--ui, 1)) - 24px)); height: min(744px, calc(calc(100dvh / var(--ui, 1)) - 24px)); background: #141518; border-radius: 46px; padding: 11px; box-shadow: 0 24px 70px #000a, 0 0 0 2px #3a3d42 inset, 0 0 0 5px #0c0d0f; display: flex; }
 #phone-screen { flex: 1 1 auto; min-width: 0; border-radius: 36px; overflow: hidden; background: #f4efe6; display: flex; flex-direction: column; position: relative; }
 #phone-status { flex: 0 0 auto; display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 12px 4px 22px; font-size: 12px; font-weight: 700; color: #33261d; letter-spacing: .02em; }
 #phone-sig { display: flex; align-items: center; gap: 4px; }
@@ -26,7 +27,7 @@ body.phone-open #quickhelp { opacity: 0; pointer-events: none; }
 .p-home { min-height: 100%; background: linear-gradient(180deg, #b9563a 0%, #d98d5f 38%, #f4efe6 78%); padding: 18px 10px 24px; box-sizing: border-box; }
 .p-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px 6px; padding: 8px 2px; }
 .p-app { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 4px 0; min-width: 0; background: none; min-height: 0; border-radius: 16px; white-space: normal; color: #2b1d16; } .p-app:hover { background: #ffffff50; }
-.p-ic { width: min(78px, 100%); aspect-ratio: 1; border-radius: 22%; display: grid; place-items: center; font-size: clamp(26px, 7vw, 42px); line-height: 1; box-shadow: 0 6px 16px #2b1d1640; }
+.p-ic { width: min(78px, 100%); aspect-ratio: 1; border-radius: 22%; display: grid; place-items: center; font-size: clamp(26px, calc(7vw / var(--ui, 1)), 42px); line-height: 1; box-shadow: 0 6px 16px #2b1d1640; }
 .p-ic { position: relative; } .p-badge { position: absolute; top: -6px; right: -6px; min-width: 21px; height: 21px; padding: 0 5px; box-sizing: border-box; border-radius: 11px; background: #e5252f; color: #fff; border: 2px solid #f4efe6; font: 700 12px/17px system-ui, sans-serif; text-align: center; }
 .p-ic.scroll { background: linear-gradient(160deg, #2b2b33, #0d0d11); color: #fff; }
 .p-ic.radio { background: linear-gradient(135deg, #3b1d6e, #d6317a); }
@@ -62,8 +63,9 @@ body.phone-open #quickhelp { opacity: 0; pointer-events: none; }
 .p-mapwrap { padding: 8px 12px 4px; } .p-stoplist { padding: 0 12px 12px; display: flex; flex-direction: column; }
 .p-stopline { display: flex; align-items: center; gap: 10px; padding: 7px 4px; font-size: 13.5px; border-bottom: 1px solid #e6dac8; } .p-stopline i { flex: 0 0 auto; width: 20px; height: 20px; border-radius: 50%; background: #e8dcc9; color: #5c4a3c; font-style: normal; font-size: 10.5px; font-weight: 700; display: grid; place-items: center; } .p-stopline:first-child i, .p-stopline:last-child i { background: #2b1d16; color: #fff8ee; }
 .p-tag { display: inline-block; font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 6px; background: #e8dcc9; color: #5c4a3c; }
-@media (max-width: 640px) { #phone { padding: 8px max(8px, env(safe-area-inset-right)) 8px 0; } #phone-frame { border-radius: 36px; padding: 8px; width: clamp(240px, 78vw, 340px); height: min(740px, calc(100vh - 16px)); height: min(740px, calc(100dvh - 16px)); } #phone-screen { border-radius: 29px; } }
-@media (max-height: 560px) { #phone { padding-top: 6px; padding-bottom: 6px; } #phone-frame { height: calc(100vh - 12px); height: calc(100dvh - 12px); border-radius: 30px; padding: 7px; } #phone-screen { border-radius: 24px; } }`;
+@media (max-width: 640px) { #phone { padding: 8px max(8px, env(safe-area-inset-right)) 8px 0; } #phone-frame { border-radius: 36px; padding: 8px; width: clamp(240px, calc(78vw / var(--ui, 1)), 340px); height: min(740px, calc(calc(100vh / var(--ui, 1)) - 16px)); height: min(740px, calc(calc(100dvh / var(--ui, 1)) - 16px)); } #phone-screen { border-radius: 29px; } }
+@media (max-height: 560px) { #phone { padding-top: 6px; padding-bottom: 6px; } #phone-frame { height: calc(calc(100vh / var(--ui, 1)) - 12px); height: calc(calc(100dvh / var(--ui, 1)) - 12px); border-radius: 30px; padding: 7px; } #phone-screen { border-radius: 24px; } }`;
+  css.textContent += MESSAGES_CSS;
   document.head.append(css);
   const tools = document.getElementById('tools'), btn = document.createElement('button'); btn.id = 'phone-btn'; btn.textContent = 'Phone'; btn.title = 'Telefono (P)'; btn.setAttribute('aria-haspopup', 'dialog'); tools?.append(btn);
   const el = document.createElement('div'); el.id = 'phone'; el.hidden = true;
@@ -76,6 +78,7 @@ body.phone-open #quickhelp { opacity: 0; pointer-events: none; }
   let bikeView = {}, routeView = {}, stopView = {}, routeMapId = null, stopMapId = null, mapHandle = null;
   const music = musicUI(ctx);
   const feed = scrollUI();
+  const msgView = { who: null };      // the conversation open in Messaggi
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const etaText = t => t < 45 ? 'ora' : `${Math.max(1, Math.round(t / 60))} min`;
   const km = d => d > 950 ? (d / 1000).toFixed(1).replace('.', ',') + ' km' : Math.round(d / 5) * 5 + ' m';
@@ -89,6 +92,7 @@ body.phone-open #quickhelp { opacity: 0; pointer-events: none; }
   function renderHome() {
     app.innerHTML = `<div class="p-home">
       <div class="p-grid">
+        ${ctx.messages ? `<button class="p-app" data-app="messaggi"><span class="p-ic messages">💬${ctx.messages.unread ? `<i class="p-badge">${ctx.messages.unread}</i>` : ''}</span><b>Messaggi</b></button>` : ''}
         <button class="p-app" data-app="parvenza"><span class="p-ic events">✦${liveEvents().length ? `<i class="p-badge">${liveEvents().length}</i>` : ''}</span><b>Parvenza</b></button>
         <button class="p-app" data-app="music"><span class="p-ic photo">♫</span><b>Musica</b></button>
         <button class="p-app" data-app="radio"><span class="p-ic radio">📻</span><b>Radio</b></button>
@@ -101,7 +105,7 @@ body.phone-open #quickhelp { opacity: 0; pointer-events: none; }
         <button class="p-app" data-app="scroll"><span class="p-ic scroll"><svg viewBox="0 0 100 100" width="100%" height="100%" aria-hidden="true"><defs><linearGradient id="p-it" x1="0" x2="1"><stop offset=".333" stop-color="#009246"/><stop offset=".333" stop-color="#fff"/><stop offset=".666" stop-color="#fff"/><stop offset=".666" stop-color="#ce2b37"/></linearGradient></defs><g transform="rotate(-40 50 50)"><rect x="17" y="34" width="66" height="32" rx="16" fill="url(#p-it)" stroke="#fff" stroke-width="3"/><rect x="24" y="39" width="30" height="5" rx="2.5" fill="#fff" opacity=".45"/></g></svg></span><b>Scroll</b></button>
       </div>
       </div>`;
-    app.querySelectorAll('[data-app]').forEach(b => b.onclick = () => { if (b.dataset.app === 'photo') { closePhone(); ctx.photo?.open?.(); return; } view = b.dataset.app; if (view === 'gallery') { galleryList = null; gallerySel = null; } mvStop = null; mvLine = null; mvRoute = null; app.scrollTop = 0; render(); });
+    app.querySelectorAll('[data-app]').forEach(b => b.onclick = () => { if (b.dataset.app === 'photo') { closePhone(); ctx.photo?.open?.(); return; } view = b.dataset.app; msgView.who = null; if (view === 'gallery') { galleryList = null; gallerySel = null; } mvStop = null; mvLine = null; mvRoute = null; app.scrollTop = 0; render(); });
   }
 
   // Events take place on game time, even while the player is elsewhere. A new one goes in this list and gets card, badge and notification.
@@ -308,11 +312,12 @@ body.phone-open #quickhelp { opacity: 0; pointer-events: none; }
     const oldItems = oldFocus ? phoneItems() : []; const oldIndex = oldItems.indexOf(oldFocus); const oldView = focusedView;
     mapHandle = null;
     if (view !== 'music' && view !== 'radio') music.deactivate();
-    if (view === 'music') { music.render(app); bind(); } else if (view === 'radio') { music.renderRadio(app); bind(); } else if (view === 'home') renderHome(); else if (view === 'parvenza') renderParvenza(); else if (view === 'scroll') feed.render(app, bind, () => { if (open && view === 'scroll') render(); }); else if (view === 'moviti') renderMoviti(); else if (view === 'gallery') renderGallery(); else if (view === 'contatti') renderSoon('Contatti'); else if (view === 'telefono') renderSoon('Telefono'); else renderRidebolo();
+    if (view === 'music') { music.render(app); bind(); } else if (view === 'radio') { music.renderRadio(app); bind(); } else if (view === 'home') renderHome(); else if (view === 'parvenza') renderParvenza(); else if (view === 'scroll') feed.render(app, bind, () => { if (open && view === 'scroll') render(); }); else if (view === 'moviti') renderMoviti(); else if (view === 'gallery') renderGallery(); else if (view === 'messaggi' && ctx.messages) renderMessages(app, ctx, msgView, bind, () => render()); else if (view === 'contatti' && ctx.messages) renderContacts(app, ctx, bind, who => { view = 'messaggi'; msgView.who = who; app.scrollTop = 0; render(); app.scrollTop = app.scrollHeight; }); else if (view === 'contatti') renderSoon('Contatti'); else if (view === 'telefono') renderSoon('Telefono'); else renderRidebolo();
     if (open && keyboardPhone) { const items = phoneItems(); const index = oldView === view && oldIndex >= 0 ? Math.min(oldIndex, items.length - 1) : 0; if (items[index]) items[index].focus({ preventScroll: true }); focusedView = view; }
   }
   function openPhone() {
     if (open) return;
+    if (ctx.handsBusy) return notify({ app: 'Telefono', icon: '✋', title: 'Hai le mani occupate' });
     open = true; keyboardPhone = false; focusedView = ''; view = 'home'; mvStop = mvLine = mvRoute = null; rbSel = rbFreeSel = routeStop = null; bikeView = {}; routeView = {}; stopView = {}; routeMapId = stopMapId = null; galleryList = null; gallerySel = null; el.hidden = false; document.body.classList.add('phone-open'); setClock(); app.scrollTop = 0; render();
     ctx.setPhoneLook?.(true);   // free the mouse for the buttons without pausing the game or leaving the vehicle
   }
@@ -344,7 +349,10 @@ body.phone-open #quickhelp { opacity: 0; pointer-events: none; }
   let tick = 0, refreshT = 0, clockT = 0;
   // keep the view fresh while open (times, bikes, moving vehicles)
   setInterval(() => { if (open && !mapHandle?.busy && (view === 'moviti' || view === 'ridebolo')) { const sc = app.scrollTop; render(); app.scrollTop = sc; } }, 4500);
-  ctx.phone = { open: openPhone, close: closePhone, openHome() { view = 'home'; render(); }, get isOpen() { return open; } };
+  ctx.phone = { open: openPhone, close: closePhone, openHome() { view = 'home'; render(); }, get isOpen() { return open; },
+    openMessages(who = null) { if (!ctx.messages) return; openPhone(); view = 'messaggi'; msgView.who = who; render(); app.scrollTop = app.scrollHeight; },
+    // something new has arrived while the phone is in the hand
+    refresh() { if (!open || view !== 'messaggi' && view !== 'home') return; const end = app.scrollHeight - app.scrollTop - app.clientHeight < 40, top = app.scrollTop; render(); app.scrollTop = view === 'messaggi' && msgView.who && end ? app.scrollHeight : top; } };
   return dt => {
     if ((clockT += dt) > .5) { clockT = 0; if (open) setClock(); watchEvents(); }
   };

@@ -54,7 +54,7 @@ export async function add(ctx) {
   // a parked vehicle that is touched or taken becomes a real one
   traffic.dropped = [];
   traffic.wake = p => { p.gone = true; if (p.on) { p.on = false; ctx.movers.remove(p.m); } const v = traffic.make(p.type, p.x, p.z, p.yaw, 0); v.col = p.col; v.look = p.look; v.mode = 3; v.driver = false; v.flags = 0; v.steer = p.steer; v.roll = p.roll; if (p.model) { v.model = p.model; v.paint = p.paint; v.hw = v.m.hw = p.hw; v.hl = v.m.hl = p.hl; } traffic.reg(v, true); traffic.drop(v, true); if (p.punch) ctx.vehiclePunch?.rekey(p, v); return v; };
-  traffic.drop = (v, on) => { const l = traffic.dropped, i = l.indexOf(v); if (on && i < 0) { l.push(v); if (l.length > 40) { let k = -1, d = 90; l.forEach((q, n) => { const e = Math.hypot(q.x - ctx.focus.x, q.z - ctx.focus.z); if (!q.keepParkedBike && e > d && !traffic.seen(q.x, q.z)) { d = e; k = n; } }); if (k >= 0) { traffic.reg(l[k], false); l.splice(k, 1); } } } else if (!on && i >= 0) l.splice(i, 1); };
+  traffic.drop = (v, on) => { const l = traffic.dropped, i = l.indexOf(v); if (on && i < 0) { l.push(v); if (l.length > 40) { let k = -1, d = 90; l.forEach((q, n) => { const e = Math.hypot(q.x - ctx.focus.x, q.z - ctx.focus.z); if (!q.keepParkedBike && !q.keptRadio && e > d && !traffic.seen(q.x, q.z)) { d = e; k = n; } }); if (k >= 0) { traffic.reg(l[k], false); l.splice(k, 1); } } } else if (!on && i >= 0) l.splice(i, 1); };
   traffic.clear = v => { for (const o of [...traffic.cars]) if (Math.hypot(o.x - v.x, o.z - v.z) < o.hl + v.hl + 1) traffic.kill(o); for (const o of [...traffic.dropped]) if (o !== v && Math.hypot(o.x - v.x, o.z - v.z) < o.hl + v.hl + 1) { traffic.reg(o, false); traffic.drop(o, false); } for (const p of parked) if (!p.gone && Math.hypot(p.x - v.x, p.z - v.z) < p.t.hl + v.hl) { p.gone = true; if (p.on) { p.on = false; ctx.movers.remove(p.m); } } };
 
   // ---- E next to a vehicle
@@ -114,7 +114,7 @@ export async function add(ctx) {
       v.lastShotBleed = clock;
       for (const [health, key] of [[v.shotHealth.driver, v.dr || v], [v.shotHealth.passenger, v.m]]) {
         if (health == null || health >= 60) continue; const q = riders.look(key); if (!q) continue;
-        ctx.people?.blood?.drop?.(q.x, q.row[1] + 1.15 * q.scale - (ctx.geo.height?.(q.x,q.z) || 0), q.z, 0, -.2, 0, ctx.geo.floor?.(q.x,q.z) || 0, .012);
+        ctx.people?.blood?.drop?.(q.x, q.row[1] + 1.15 * q.scale - (ctx.geo.height?.(q.x,q.z) || 0), q.z, 0, -.2, 0, ctx.geo.floor?.(q.x,q.z,q.row[1] - (ctx.geo.height?.(q.x,q.z) || 0)) || 0, .012);
       }
     }
     if (lifted) { v.y = y0; v.pitch = p0; v.rollS = r0; }

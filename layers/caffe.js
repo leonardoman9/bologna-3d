@@ -264,7 +264,7 @@ export async function add(ctx) {
 
   // ---- ordering: at the counter or at one of the tables outside
   const css = document.createElement('style'); css.textContent = `
-#caffe-panel { position: fixed; left: 50%; top: 50%; transform: translate(-50%,-50%); z-index: 7; background: #f6ecdd; color: #2b1d16; border-radius: 12px; box-shadow: 0 8px 40px #2b1d1670; width: min(360px, calc(100vw - 28px)); max-height: 82vh; overflow: auto; padding: 16px 18px 14px; }
+#caffe-panel { position: fixed; left: 50%; top: 50%; transform: translate(-50%,-50%); z-index: 7; background: #f6ecdd; color: #2b1d16; border-radius: 12px; box-shadow: 0 8px 40px #2b1d1670; width: min(360px, calc(calc(100vw / var(--ui, 1)) - 28px)); max-height: calc(82vh / var(--ui, 1)); overflow: auto; padding: 16px 18px 14px; }
 #caffe-panel[hidden] { display: none; } #caffe-panel h2 { margin: 0; font-size: 20px; color: #a8432a; } #caffe-panel p { margin: 3px 0 10px; font-size: 13px; color: #6b5748; }
 #caffe-panel .cf { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 7px 0; border-top: 1px solid #e2d3bd; font-size: 14px; }
 #caffe-panel button { border: 0; border-radius: 6px; padding: 7px 12px; background: #a8432a; color: #fff8ee; cursor: pointer; font: inherit; font-size: 13px; }`;
@@ -276,6 +276,7 @@ export async function add(ctx) {
     panel.innerHTML = `<h2>${b.name}</h2><p>${b.address} · ${where}</p>${b.menu.map(([id, p]) => `<div class="cf"><span>${F[id]?.name || id} · €${p.toFixed(2).replace('.', ',')}</span><button data-buy="${id}">Ordina</button></div>`).join('')}<p></p><button data-close>Chiudi</button>`;
     for (const e of panel.querySelectorAll('[data-buy]')) e.onclick = () => {
       const id = e.dataset.buy, price = b.menu.find(q => q[0] === id)[1]; if (!ctx.food) return;
+      if (!ctx.food.can(price)) { close(); ctx.tobacco?.say?.('Non hai abbastanza soldi.'); return; }
       ctx.food.buy(id, price); close(); ctx.audio?.play?.('door', .15); ctx.food.hold(id); ctx.tobacco?.say?.(`${ctx.food.FOOD[id].name}: ecco a lei. Premi B per consumare.`);
       const p = b.barista?.person; if (p?.on && !p.home) { p.wantYaw = b.yaw; p.base = POSE.push; b.tick = 3; }
     };

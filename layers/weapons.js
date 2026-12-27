@@ -5,6 +5,7 @@ import { bazooka } from '../lib/weapon-bazooka.js';
 import { magnum } from '../lib/weapon-magnum.js';
 import { createCraters } from '../lib/craters.js';
 import { radioWheel } from '../lib/radio-wheel.js';
+import { MODE } from '../lib/game-mode.js';
 
 const ARMOURY = [bazooka, magnum];
 const HANDS = { id: 'hands', name: 'Mani', owned: () => true };
@@ -13,11 +14,11 @@ export async function add(ctx) {
   ctx.craters = createCraters(ctx);
   const made = new Map(ARMOURY.map(w => [w.id, w.create(ctx)]));
   let current = 'hands', aiming = false;
-  const list = () => [HANDS, ...ARMOURY.filter(w => w.owned(ctx))];
+  const list = () => [HANDS, ...ARMOURY.filter(w => MODE.arsenal || ctx.missions?.owns?.(w.id))];      // in the story, only what a mission has given
   const def = () => list().find(w => w.id === current) || HANDS;
 
   // on foot, indoors too; not driving, sitting, carrying or looking at the map
-  const onFoot = () => ctx.mode === 'walk' && !ctx.falling && (!ctx.driver || ctx.driver.kind === 'walk' && !ctx.driver.seated) && !ctx.carry?.holding;
+  const onFoot = () => ctx.mode === 'walk' && !ctx.falling && (!ctx.driver || ctx.driver.kind === 'walk' && !ctx.driver.seated) && !ctx.carry?.holding && !ctx.handsBusy;
   // the phone, food and a cigarette take a hand: the weapon goes down meanwhile
   const free = () => onFoot() && !ctx.phone?.isOpen && !ctx.food?.held && !ctx.tobacco?.smoking && ctx.photo?.state?.mode !== 'ext';
 

@@ -54,6 +54,8 @@ codice finché l'utente non lo approva.
 
 **Prima si cerca, poi si crea (obbligatorio, per ogni prop):** prima di costruire un prop, un arredo o un oggetto nuovo si cerca in rete un modello 3D già pronto, bello e utilizzabile (Poly Haven, Kenney, Quaternius, OpenGameArt, Sketchfab e simili; skill `threejs-assets`). Vale solo con licenza che permette la redistribuzione (CC0, CC BY, pubblico dominio), verificata sulla pagina del modello, con i crediti; va alleggerito e deve rompersi come il resto. Si costruisce da zero solo se non si trova nulla di buono, e nel piano si scrive per ogni prop: modello trovato (link e licenza) oppure dove si è cercato senza esito. Se il modello giusto richiede un account per scaricarlo, si dà il link all’utente.
 
+**Modelli: prima si cercano, poi semmai si fanno.** Per arredi, oggetti e props si cercano prima modelli 3D già pronti, gratuiti e con licenza che permette la redistribuzione (es. Poly Haven, Sketchfab CC0/CC BY, Quaternius), guardandone più d’uno e con i crediti; solo se non c’è niente di buono si fanno da zero, e bene (regola dell’autore, 27/12).
+
 **Si può sviluppare tutto ciò che serve:** se quello che c'è nel gioco non basta a rendere la via uguale, si fanno props
 nuovi, texture nuove, pavimentazioni nuove, modelli di lampioni, portoni, capitelli, insegne, arredi, suoni. Procedurali e
 di qualità (niente modellini sbrigativi); asset scaricati solo con licenza che permette la redistribuzione, con i crediti.
@@ -63,7 +65,8 @@ Il nuovo si fa riusabile, per le vie successive. Meglio un pezzo nuovo fatto ben
 - Altezze e pendenze: porte sospese o interrate; `geo.height` (terreno) non è `geo.floor`.
 - Portici e archi: colonne in strada, architravi trasparenti o attraversabili, buchi dopo un razzo.
 - Ponti, torresotti, voltoni, sottopassi, canali: collisioni su due livelli, camera che buca il soffitto.
-- Palazzo generico sotto quello nuovo: doppioni, z-fighting, muri fantasma (`ctx.sift`, `b.bare`, `b.gf`).
+- Palazzo generico sotto quello nuovo: doppioni, z-fighting, muri fantasma (`ctx.sift`, `b.bare`, `b.gf`), e il generico che spunta sopra o di lato (altezza della gronda disegnata contro l'altezza OSM, tetto, lati non disegnati).
+- Altri layer sulla facciata nuova: `layers/graffiti.js` (`PAINT`, `HUNG`, riempimento casuale del muro), lanterne, cartelli, targhe, insegne. Se il fronte nuovo non è quello che il layer generico dipinge, togliere da lì la voce di quel muro e rifarci nel modello solo ciò che si vede nelle foto; i muri dipinti da altri (per esempio il murale di Piazza Verdi: `muralL`/`muralR`) si lasciano come sono, con le stesse coordinate, lo stesso piano del terreno (`keyOf`) e gli stessi pannelli.
 - Interni: niente sedute o oggetti presi attraverso porte chiuse, nessuno resta chiuso dentro, vetrine rompibili e
   scavalcabili.
 - Traffico, bus e tram: dehors o pali sulla carreggiata (`ctx.transit.onRoute`), fermate coperte.
@@ -128,3 +131,6 @@ Formato: `- AAAA-MM-GG, via: cosa ha chiesto l'utente → cosa controllare in an
 - 2026-12-26, stazione centrale: «rendi il più possibile le cose distruttibili, senza buggare nulla, ogni singola cosa; ricontrolla anche Kiss&Ride, AV e stazione» → in analisi fare l'inventario di tutto ciò che è fisso (anche di quello già fatto) e dire per ogni voce come si rompe o perché regge; alla fine provarlo davvero (razzo, auto, pugni) in ogni piano.
 - 2026-12-26, stazione centrale: «cancella tutte le zone protette, eliminalo come principio» → non prevedere zone indistruttibili; anche memoriali e lapidi si rompono.
 - 2026-12-26, stazione centrale: «cammino in mezzo al pavimento, i razzi non partono sottoterra, l'atrio non si rompe» → in analisi e a fine blocco misurare dove stanno i piedi e sparare un razzo su ogni piano, non fidarsi del caricamento senza errori.
+- 2026-12-27, Palazzo Paleotti: «ci sono anche graffiti sovrapposti male all'esterno» → prima di ridisegnare un fronte, controllare quali altri layer ci dipingono sopra (`layers/graffiti.js`): le scritte generiche vanno tolte da quel muro e rifatte nel modello solo quelle vere delle foto.
+- 2026-12-27, Palazzo Paleotti: «non rovinare il muro condiviso con piazza Verdi con tutti i graffiti» → distinguere i muri dell'edificio da quelli già dipinti da altri layer (murale `muralL`/`muralR`): non cambiarne coordinate, piano del terreno né pannelli, e verificare che il graffito compaia ancora.
+- 2026-12-27, Palazzo Paleotti: «usa modelli 3d, falla uguale e sostituisci quella di ora che è fatta malino» → per un palazzo non bastano scatole piatte: serve un modello 3D dedicato (spessori, profili, colonne, volte, cassettoni, cornici) e props 3D separati; controllare tutti i lati e che il generico non spunti sopra o dietro.

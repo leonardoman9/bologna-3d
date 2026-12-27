@@ -29,7 +29,7 @@ export async function add(ctx) {
     else {
       let table = null; for (const t of ctx.props.near?.(o.x, o.z, 1.3, things) || []) if (t.type === 'table' && free(t)) { table = t; break; }
       const venue = S.venueAt(o.x, o.z) || (table ? bar : bench);
-      l = [{ x: o.x, z: o.z, h: .47, yaw: table ? Math.atan2(-(table.x - o.x), -(table.z - o.z)) : o.yaw, venue, table: table && { x: table.x, z: table.z, top: .75, gone: () => !free(table) }, gone: () => !free(o) }];
+      l = [{ x: o.x, z: o.z, floor: o.fl ? () => H(o.x, o.z) + o.fl : undefined, h: .47, yaw: table ? Math.atan2(-(table.x - o.x), -(table.z - o.z)) : o.yaw, venue, table: table && { x: table.x, z: table.z, top: .75, gone: () => !free(table) }, gone: () => !free(o) }];
     }
     street.set(o, l); return l;
   }
@@ -39,12 +39,12 @@ export async function add(ctx) {
   const css = document.createElement('style'); css.textContent = `
 #sit-look { position: fixed; left: 50%; bottom: calc(196px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 4; background: var(--paper, #f6ecda); color: var(--ink, #2b1d16); border: 0; border-radius: 9px; padding: 9px 16px; font: 600 15px/1.2 inherit; box-shadow: 0 2px 14px #0006; white-space: nowrap; cursor: pointer; }
 #sit-look[hidden], #sit-bar[hidden], #sit-menu[hidden], #sit-say[hidden] { display: none; }
-#sit-bar { position: fixed; left: 50%; bottom: calc(14px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 5; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; width: max-content; max-width: calc(100vw - 16px); }
+#sit-bar { position: fixed; left: 50%; bottom: calc(14px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 5; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; width: max-content; max-width: calc(calc(100vw / var(--ui, 1)) - 16px); }
 #sit-bar button { border: 0; border-radius: 9px; padding: 8px 12px; background: #f6ecddf2; color: #2b1d16; font: 600 13.5px/1.2 inherit; box-shadow: 0 2px 12px #0005; cursor: pointer; } #sit-bar kbd { all: unset; font: 700 11px sans-serif; border: 1px solid #2b1d1666; border-radius: 4px; padding: 0 5px; margin-right: 7px; }
-#sit-menu { position: fixed; left: 50%; top: 50%; transform: translate(-50%,-50%); z-index: 7; background: #f6ecdd; color: #2b1d16; border-radius: 12px; box-shadow: 0 8px 40px #2b1d1670; width: min(360px, calc(100vw - 28px)); max-height: 80vh; overflow: auto; padding: 16px 18px 14px; }
+#sit-menu { position: fixed; left: 50%; top: 50%; transform: translate(-50%,-50%); z-index: 7; background: #f6ecdd; color: #2b1d16; border-radius: 12px; box-shadow: 0 8px 40px #2b1d1670; width: min(360px, calc(calc(100vw / var(--ui, 1)) - 28px)); max-height: calc(80vh / var(--ui, 1)); overflow: auto; padding: 16px 18px 14px; }
 #sit-menu h2 { margin: 0; font-size: 20px; color: #a8432a; } #sit-menu p { margin: 3px 0 10px; font-size: 13px; color: #6b5748; } #sit-menu div { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 7px 0; border-top: 1px solid #e2d3bd; font-size: 14px; }
 #sit-menu button { border: 0; border-radius: 6px; padding: 7px 12px; background: #a8432a; color: #fff8ee; cursor: pointer; font: inherit; font-size: 13px; }
-#sit-say { position: fixed; left: 50%; top: 14%; transform: translateX(-50%); z-index: 5; max-width: min(520px, calc(100vw - 28px)); background: #1d1713e0; color: #fff6e8; border-radius: 10px; padding: 9px 15px; font-size: 15px; text-align: center; pointer-events: none; }`;
+#sit-say { position: fixed; left: 50%; top: 14%; transform: translateX(-50%); z-index: 5; max-width: min(520px, calc(calc(100vw / var(--ui, 1)) - 28px)); background: #1d1713e0; color: #fff6e8; border-radius: 10px; padding: 9px 15px; font-size: 15px; text-align: center; pointer-events: none; }`;
   document.head.append(css);
   const el = (tag, id) => { const e = document.createElement(tag); e.id = id; e.hidden = true; document.body.append(e); e.addEventListener('pointerdown', q => q.stopPropagation()); return e; };
   const look = el('button', 'sit-look'), row = el('div', 'sit-bar'), menu = el('div', 'sit-menu'), say = el('div', 'sit-say');
@@ -149,7 +149,7 @@ export async function add(ctx) {
     if (e.metaKey || e.ctrlKey || e.altKey || typing(e.target) || ctx.mode !== 'walk') return;
     const eat = () => { e.preventDefault(); e.stopImmediatePropagation(); };
     if (!S.current) {
-      if (e.code !== 'KeyE' || e.repeat || blocked() || carrying()) return;
+      if (e.code !== 'KeyE' || e.repeat || blocked() || carrying() || ctx.missions?.claimsE?.()) return;      // the job in hand comes first
       target = S.gaze(); if (target?.free) { eat(); S.sit(target.seat); }
       return;
     }
@@ -190,7 +190,7 @@ export async function add(ctx) {
     }
     if ((tick += dt) < .12) return; tick = 0;
     const on = ctx.mode === 'walk' && (!ctx.driver || ctx.driver.kind === 'walk') && !blocked() && !carrying();
-    target = on ? S.gaze() : null;
+    target = on && !ctx.missions?.claimsE?.() ? S.gaze() : null;
     look.hidden = !target;
     if (target) { const text = !target.free ? 'Posto occupato' : ctx.touch ? 'Siediti' : 'E · Siediti'; if (look.textContent !== text) look.textContent = text; look.disabled = !target.free; }
   };

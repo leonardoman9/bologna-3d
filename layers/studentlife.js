@@ -3,6 +3,7 @@
 import { registerProp } from '../lib/indoor.js';
 import * as THREE from 'three';
 import { getTracks } from '../lib/tracks.js';
+import { saveKey } from '../lib/game-mode.js';
 // Sixteen in all: three in the university quarter, the others spread over the old town. People stand there only while the player is near.
 const DEALERS = [
   ['Il Moro', 621, -221, 'Via Petroni'], ['Zaza', 592, -257, 'Piazza Verdi'], ['Toni', 505, -612, 'Via Mascarella'],
@@ -18,7 +19,7 @@ const POSE = { erba: 'erba', hash: 'hashish' };
 export async function add(ctx) {
   const { scene, geo } = ctx, tracks = await getTracks(ctx);
   const css = document.createElement('style'); css.textContent = `
-#dealer-panel { position: fixed; left: 50%; top: 50%; transform: translate(-50%,-50%); z-index: 7; background: #17211b; color: #f1e8d2; border-radius: 12px; box-shadow: 0 8px 40px #000a; width: min(400px, calc(100vw - 28px)); max-height: 84vh; overflow: auto; padding: 16px 18px 14px; }
+#dealer-panel { position: fixed; left: 50%; top: 50%; transform: translate(-50%,-50%); z-index: 7; background: #17211b; color: #f1e8d2; border-radius: 12px; box-shadow: 0 8px 40px #000a; width: min(400px, calc(calc(100vw / var(--ui, 1)) - 28px)); max-height: calc(84vh / var(--ui, 1)); overflow: auto; padding: 16px 18px 14px; }
 #dealer-panel[hidden] { display: none; } #dealer-panel h2 { margin: 0 0 2px; font-size: 20px; color: #e8c377; } #dealer-panel .dsub { margin: 0 0 8px; font-size: 12.5px; color: #a9b8a9; }
 #dealer-panel .dsec { margin: 12px 0 2px; font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #8fae95; }
 #dealer-panel .drow { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 7px 0; border-top: 1px solid #2e3f34; font-size: 14px; } #dealer-panel .drow small { color: #a9b8a9; margin-left: 6px; }
@@ -33,7 +34,7 @@ export async function add(ctx) {
   const STUDENT = { why: 2, age: 1, student: true };      // university quarter: young people, clearly students
   const S = () => ctx.tobacco?.state;
   const money = () => { const m = S()?.money ?? Infinity; return Number.isFinite(m) ? '€' + m.toFixed(2).replace('.', ',') : '∞'; };
-  const persist = () => { const st = S(); if (!st) return; try { if (ctx.tobacco?.save) ctx.tobacco.save(); else localStorage.setItem('bologna-smoke', JSON.stringify({ ...st, money: Number.isFinite(st.money) ? st.money : 50 })); } catch {} ctx.tobacco?.refreshHud?.(); };
+  const persist = () => { const st = S(); if (!st) return; try { if (ctx.tobacco?.save) ctx.tobacco.save(); else localStorage.setItem(saveKey('bologna-smoke'), JSON.stringify({ ...st, money: Number.isFinite(st.money) ? st.money : 50 })); } catch {} ctx.tobacco?.refreshHud?.(); };
  
   const freeNear = (x, z, r = .4, max = 7) => { for (let d = 0; d <= max; d += .8) for (let k = 0; k < (d ? 8 : 1); k++) { const a = k * Math.PI / 4 + x * .03 + z * .017, px = x + Math.cos(a) * d, pz = z + Math.sin(a) * d; if (!geo.free(px, pz, r) || tracks.blocked(px, pz, .6) || (ctx.people?.nav?.road(px, pz) ?? 9) < .35) continue; if (spawned.some(q => Math.hypot(q[0] - px, q[1] - pz) < .95)) continue; return [px, pz]; } return null; };
   const person = (x, z, yaw, seed, pose, extra = {}) => { if (!ctx.people?.spawn) return null; const f = freeNear(x, z, .32); if (!f) return null; const h = ctx.people.spawn({ x: f[0], z: f[1], yaw, seed, ...STUDENT, reactive: true, ...extra }); if (!h) return null; if (pose) h.setPose?.(pose); spawned.push(f); return h; };

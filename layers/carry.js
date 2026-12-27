@@ -36,7 +36,7 @@ export async function add(ctx) {
   let held = null, target = null, scanT = 0, yaw = 0, pitch = 0, lastX = 0, lastZ = 0;
   const flights = [];
 
-  const walking = () => ctx.mode === 'walk' && (!ctx.driver || ctx.driver.kind === 'walk' && !ctx.driver.seated);
+  const walking = () => ctx.mode === 'walk' && !ctx.handsBusy && (!ctx.driver || ctx.driver.kind === 'walk' && !ctx.driver.seated);
   function look() {
     eye.copy(camera.position); camera.getWorldDirection(dir); e.setFromQuaternion(camera.quaternion, 'YXZ'); yaw = e.y; pitch = e.x;
     fwd.set(-Math.sin(yaw), 0, -Math.cos(yaw)); right.set(Math.cos(yaw), 0, -Math.sin(yaw)); feet.y = eye.y - EYE - (ctx.player.lift || 0);
@@ -268,12 +268,12 @@ export async function add(ctx) {
   function drop() { held = null; rig.visible = false; dip = 0; for (const a of arms) a.group.visible = true; unpose(); }
   function put() {
     const h = held; if (!h || h.down || !h.ok()) return;
-    if (h.kind === 'person') { if (buried()) return; look(); carrier(); h.shoulder.put(); return; }
+    if (h.kind === 'person') { look(); carrier(); h.shoulder.put(); return; }
     h.down = { t: 0, from: V(), q: Q() }; h.lift = 1; place(h, h.down.from, h.down.q); h.rebase?.();
   }
   function toss() {
     const h = held; if (!h || h.down || !walking() || !h.ok()) return;
-    if (h.kind === 'person') { if (buried()) return; look(); carrier(); if (h.shoulder.toss()) ctx.audio?.play?.('swing', .4); return; }
+    if (h.kind === 'person') { look(); carrier(); if (h.shoulder.toss()) ctx.audio?.play?.('swing', .4); return; }
     if (h.lift < .7) return;
     look();
     fling(h);
@@ -357,8 +357,14 @@ export async function add(ctx) {
   }
 
   // ---- over the shoulder
-  // in the station's underpasses people have no floor of their own: set down there they would surface in the street
-  const buried = () => !!ctx.binari?.state?.inside && ctx.binari.state.y < -.5;
+  // the floors under whoever is carried: those of the room that walks the carrier (driver.floors), or, anywhere else
+  // below the street, the engine's (geo.floor, with the height), and level with the carrier's feet where it knows none.
+  // null: the city's own ground
+  const below = { floor: (x, z, who) => { const at = who?.fl ?? feet.y, f = geo.floor?.(x, z, at) || 0; return f < -.4 ? f : feet.y; }, deep: true };
+  function ground() {
+    const own = ctx.driver?.floors?.(); if (own) return own;
+    const P = ctx.player; return feet.y > (geo.floor?.(P.x, P.z) || 0) - .4 ? null : below;
+  }
   const frame = { x: 0, z: 0, floor: 0, yaw: 0, scale: 1, fp: true, indoors: false };
   let dip = 0, posedFigure = null;
   const outside = () => ctx.photo?.state?.mode === 'ext';
@@ -367,6 +373,7 @@ export async function add(ctx) {
   function carrier() {
     const P = ctx.player, fig = outside() ? ctx.photo.figure : null;
     frame.x = P.x; frame.z = P.z; frame.floor = feet.y; frame.yaw = yaw; frame.fp = !outside(); frame.scale = fig?.scale || 1; frame.indoors = !!ctx.driver || ctx.geo.inBuilding(P.x, P.z) && !ctx.geo.free(P.x, P.z, .05, true);
+    if (held?.kind === 'person') ctx.people.carriedTo(held.p, ground());
     held?.shoulder?.place(frame);
     return fig;
   }
@@ -430,12 +437,12 @@ export async function add(ctx) {
   };
   ctx.actions.push(() => {
     if (!walking()) return null;
-    if (held) return held.down || held.shoulder && (held.shoulder.phase !== 'carry' || buried()) ? null : { key: 'g', label: held.kind === 'person' ? 'Posa' : 'Lascia', dist: -9, run: put };
+    if (held) return held.down || held.shoulder && held.shoulder.phase !== 'carry' ? null : { key: 'g', label: held.kind === 'person' ? 'Posa' : 'Lascia', dist: -9, run: put };
     if (!target || target.mass > TOO_HEAVY) return null;
     // taking is always on G, so that E keeps its usual use (sit, open, talk) even on an item
     return { key: 'g', label: 'Prendi', dist: 0, run: pick };
   });
-  ctx.actions.push(() => held && !held.down && (!held.shoulder || held.shoulder.phase === 'carry' && !buried()) && walking() ? { key: 'e', label: 'Lancia', dist: -10, run: toss } : null);
+  ctx.actions.push(() => held && !held.down && (!held.shoulder || held.shoulder.phase === 'carry') && walking() ? { key: 'e', label: 'Lancia', dist: -10, run: toss } : null);
 
   return dt => {
     if (!ctx.photo?.state) look();      // the free camera of the photo mode is not the carrier's eyes
@@ -450,7 +457,8 @@ export async function add(ctx) {
     if (!walking() || Math.hypot(P.x - lastX, P.z - lastZ) > 3 || ctx.phone?.isOpen) return release();
     lastX = P.x; lastZ = P.z;
     if (!h.ok()) { drop(); return; }      // taken away by something else
-    if (h.kind === 'person') return onShoulder(h, dt);
+    // whatever goes wrong, one is never left holding somebody one can neither throw nor walk with
+    if (h.kind === 'person') { try { onShoulder(h, dt); } catch (e) { console.error(e); release(); } return; }
     place(h, c1, q1);
     if (h.down) {      // set down on the ground just ahead
       const d = h.down; d.t += dt; const k = ease(Math.min(1, d.t / h.liftTime));

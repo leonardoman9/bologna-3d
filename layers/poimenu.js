@@ -3,6 +3,7 @@
 // Only places that really exist in the map as hand-made models or that can be explored on foot.
 import { at } from '../lib/station-plan.js';
 import { visitable } from '../lib/visitabili.js';
+import { MODE } from '../lib/game-mode.js';
 const LUOGHI = [
   ['Piazza Maggiore', 13, 11], ['Due Torri', 300, -45], ['Fontana del Nettuno', -27, -52], ['Palazzo Re Enzo', -13, -61.2, -Math.PI / 2], ['Voltone del Podestà', 19.6, -41, 0],
   ['Fontana Vecchia (via Ugo Bassi)', -83.2, -139, 2.9],
@@ -65,6 +66,9 @@ const VISIT = ['Sottopassaggio dei binari', 'Kiss&Ride e taxi', 'Alta Velocità 
   'Bar della Stazione (padiglione ovest)', 'Caffetteria della Stazione (padiglione est)', 'Memoriale 2 agosto 1980 (sala d\'attesa)', 'Memoriale della Shoah'];
 const named = () => { const all = [...CENTRALE, ...STATION_BARS, ...pts(LUOGHI)]; return VISIT.map(n => all.find(p => p.name === n)).filter(Boolean); };
 const makeCats = (ctx, stops = makeStops(ctx)) => [
+  // where the missions are (ctx.missions.places()). own: they are drawn by their own pins, which this box shows or hides;
+  // the row is there only while there is at least one
+  { id: 'missioni', glyph: '◆', name: 'Missioni', color: '#e8590c', own: true, transient: true, maxH: 9000, list: () => ctx.missions?.places?.() || [] },
   // always on: the map shows every place you can go into
   { id: 'visitabili', glyph: '🚪', name: 'Da visitare (si entra)', color: '#ffaa28', ink: '#7a4a00', always: true, maxH: 9000, list: () => visitable(ctx, named()) },
   { id: 'luoghi', glyph: '🏛️', name: 'Monumenti e luoghi', color: '#a8432a', maxH: 9000, list: pts(LUOGHI) },
@@ -82,10 +86,10 @@ const makeCats = (ctx, stops = makeStops(ctx)) => [
 const LIST_MAX = 40, plain = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''), esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 export async function add(ctx) {
   const css = document.createElement('style'); css.textContent = `
-#poi-menu { position: fixed; left: 14px; top: calc(104px + env(safe-area-inset-top)); z-index: 2; width: min(264px, calc(100vw - 28px)); font-size: 14px; transition: opacity .25s; }
+#poi-menu { position: fixed; left: 14px; top: calc(104px + env(safe-area-inset-top)); z-index: 2; width: min(264px, calc(calc(100vw / var(--ui, 1)) - 28px)); font-size: 14px; transition: opacity .25s; }
 #poi-toggle { display: flex; align-items: center; gap: 8px; width: 100%; justify-content: space-between; background: var(--paper); color: var(--ink); box-shadow: 0 2px 14px #2b1d1640; min-height: 40px; font-weight: 600; }
 #poi-toggle:hover { background: #ead9c1; } #poi-toggle .caret { transition: transform .2s; } #poi-toggle[aria-expanded=true] .caret { transform: rotate(180deg); }
-#poi-panel { margin-top: 6px; background: var(--paper); color: var(--ink); border-radius: 9px; box-shadow: 0 2px 14px #2b1d1640; padding: 6px; max-height: min(52vh, 440px); overflow-y: auto; }
+#poi-panel { margin-top: 6px; background: var(--paper); color: var(--ink); border-radius: 9px; box-shadow: 0 2px 14px #2b1d1640; padding: 6px; max-height: min(calc(52vh / var(--ui, 1)), 440px); overflow-y: auto; }
 #poi-panel[hidden] { display: none; }
 .poi-row { display: flex; align-items: center; gap: 2px; }
 .poi-check { display: flex; align-items: center; gap: 8px; flex: 1 1 auto; padding: 6px 6px; min-height: 38px; border-radius: 6px; cursor: pointer; user-select: none; }
@@ -99,8 +103,8 @@ export async function add(ctx) {
 .poi-list button em { font-style: normal; display: block; font-size: 11px; color: #8a6f5c; }
 .poi-list button { text-align: left; padding: 5px 8px; min-height: 32px; font-size: 13px; white-space: normal; display: flex; justify-content: space-between; gap: 8px; align-items: baseline; border-radius: 5px; }
 .poi-list button:hover { background: #ead9c1; } .poi-list button small { color: #8a6f5c; font-size: 11px; white-space: nowrap; } .poi-list .empty { font-size: 12px; color: #8a6f5c; padding: 4px 8px; }
-@media (max-width: 640px) { #poi-menu { left: 8px; top: calc(104px + env(safe-area-inset-top)); width: min(238px, calc(100vw - 16px)); } #poi-panel { max-height: 40vh; } }
-@media (max-height: 560px) and (min-width: 641px) { #poi-menu { top: calc(96px + env(safe-area-inset-top)); } #poi-panel { max-height: 34vh; } }`;
+@media (max-width: 640px) { #poi-menu { left: 8px; top: calc(104px + env(safe-area-inset-top)); width: min(238px, calc(calc(100vw / var(--ui, 1)) - 16px)); } #poi-panel { max-height: calc(40vh / var(--ui, 1)); } }
+@media (max-height: 560px) and (min-width: 641px) { #poi-menu { top: calc(96px + env(safe-area-inset-top)); } #poi-panel { max-height: calc(34vh / var(--ui, 1)); } }`;
   document.head.append(css);
   const CATS = makeCats(ctx);
   ctx.poi = { cats: CATS, active: new Set(CATS.map(c => c.id)) };      // everything is on the map until one unticks it
@@ -129,7 +133,8 @@ export async function add(ctx) {
     const input = row.querySelector('input'), more = row.querySelector('.poi-more'), count = row.querySelector('em');
     const items = () => { try { return typeof c.list === 'function' ? c.list() : c.list; } catch { return []; } };
     let shown = [], drawn = '';
-    out.addEventListener('click', e => { const p = shown[+e.target.closest('button')?.dataset.i]; if (!p) return; closePanel(); ctx.goToPlace?.(p.x, p.z, p.name)?.then(() => { if (p.yaw !== undefined) { const w = ctx.walker?.get(); if (w) ctx.walker.set(w.x, w.z, p.yaw); } if (p.below) ctx.binari?.jump(...p.below, p.yaw); }); });     // some places say which way to look
+    out.addEventListener('click', e => { const p = shown[+e.target.closest('button')?.dataset.i]; if (!p) return; closePanel(); if (!MODE.tools) return void ctx.nav?.setWaypoint?.(p.x, p.z);      // the story: the way there, not the jump
+      ctx.goToPlace?.(p.x, p.z, p.name)?.then(() => { if (p.yaw !== undefined) { const w = ctx.walker?.get(); if (w) ctx.walker.set(w.x, w.z, p.yaw); } if (p.below) ctx.binari?.jump(...p.below, p.yaw); }); });     // some places say which way to look
     const fill = () => {
       const arr = items(); count.textContent = arr.length || ''; find.hidden = arr.length < 12;
       const px = ctx.player?.x ?? 0, pz = ctx.player?.z ?? 0, words = plain(find.value).split(/\s+/).filter(Boolean), far = p => Math.hypot(p.x - px, p.z - pz);
@@ -138,9 +143,13 @@ export async function add(ctx) {
       if (!shown.length) html = `<div class="empty">${words.length ? 'Nessun risultato.' : 'Nessun elemento per ora.'}</div>`; else if (hits.length > shown.length) html += `<div class="empty">I ${shown.length} più vicini su ${hits.length}: usa la ricerca per gli altri.</div>`;
       if (html !== drawn) { drawn = html; out.innerHTML = html; }          // an unchanged list keeps its scroll and focus
     };
-    const refresh = () => { if (!list.hidden) fill(); else { const arr = items(); count.textContent = arr.length || ''; } };
+    const refresh = () => {
+      if (c.transient) { const none = !items().length; row.hidden = none; if (none) { list.hidden = true; more.setAttribute('aria-expanded', 'false'); } }
+      if (!list.hidden) fill(); else { const arr = items(); count.textContent = arr.length || ''; }
+    };
     input.addEventListener('change', () => { if (input.checked) ctx.poi.active.add(c.id); else ctx.poi.active.delete(c.id); refresh(); });
     more.addEventListener('click', () => { const open = list.hidden; list.hidden = !open; more.setAttribute('aria-expanded', String(open)); panel.querySelectorAll('.poi-list').forEach(l => { if (l !== list) { l.hidden = true; const m = l.previousElementSibling?.querySelector('.poi-more'); if (m) m.setAttribute('aria-expanded', 'false'); } }); if (open) fill(); });
+    if (c.transient) row.hidden = !items().length;
     rows.set(c.id, { input, more, list, fill, refresh });
   }
   toggle.addEventListener('click', () => { const open = panel.hidden; panel.hidden = !open; toggle.setAttribute('aria-expanded', String(open)); if (open) for (const r of rows.values()) r.refresh(); });

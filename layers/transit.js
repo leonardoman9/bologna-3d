@@ -63,9 +63,9 @@ export async function add(ctx) {
   function alarm(v, x, z) { if (!v?.r || v.alarm || v === manual.v) return; v.alarm = { x, z, t: clock, out: false }; v.dead = true; v.v = Math.max(v.v, .5); }
   function escape(v) {
     const a = v.alarm, T = v.r.type, st = net.stops[v.r.stops[v.next].id], doors = []; a.out = true;
-    T.sec.forEach((q, i) => { for (const d of M[q.m].doors) { doorAt(v, i, d, .55); if (D.side === (T.tram ? st.side : 1)) doors.push([D.x, D.z]); } });
+    T.sec.forEach((q, i) => { for (const d of M[q.m].doors) { doorAt(v, i, d, .55); if (D.side === (T.tram ? st.side : 1)) doors.push([D.x, D.z, Math.cos(D.yaw) * D.side, -Math.sin(D.yaw) * D.side]); } });
     const n = v.d < 200 && doors.length ? Math.min(v.load, 14) : 0;
-    for (let i = 0; i < n; i++) { const b = doors[i % doors.length]; setTimeoutish(i * .16 + rnd(v.seed + i) * .3, () => { if (!live.has(v.key)) return; const f = people.add(b[0], b[1], v.sec[0].yaw); if (!f) return;
+    for (let i = 0; i < n; i++) { const b = doors[i % doors.length]; setTimeoutish(i * .16 + rnd(v.seed + i) * .3, () => { if (!live.has(v.key)) return; const f = people.add(b[0], b[1], v.sec[0].yaw); if (!f) return; stepOut(f, b);
       const dx = b[0] - a.x, dz = b[1] - a.z, l = Math.hypot(dx, dz) || 1, far = 18 + rnd(f.seed) * 22, side = (rnd(f.seed + 3) - .5) * 14;
       f.busy = true; people.go(f, b[0] + dx / l * far - dz / l * side, b[1] + dz / l * far + dx / l * side, 3 + rnd(f.seed + 1), 'out', q => people.drop(q)); }); }
     v.load = 0; ctx.people?.panic?.(v.sec[0].x, v.sec[0].z, 25, 8);
@@ -161,6 +161,10 @@ export async function add(ctx) {
     });
     v.v = fastest;
   }
+  // Shots: a bus or tram keeps to its route (it cannot leave the rails, and a bus full of people goes where it knows),
+  // but shuts the doors, skips the stops, runs the reds and goes as fast as it can. It still stops for what is in front.
+  // One coming towards the shooting instead stands where it is, doors shut, until it is over.
+  ctx.bus?.on('bang', e => { for (const v of live.values()) { const q = v.sec[0]; if (v.dead || (q.x - e.x) ** 2 + (q.z - e.z) ** 2 > (e.r + v.r.type.len) ** 2) continue; v.scared = clock + 16; v.sx = e.x; v.sz = e.z; } });
   ctx.bus?.on('impact', e => { if (e.deep) return;      // (below the street: not up here)
      
     const s = Math.hypot(e.vx || 0, e.vz || 0); if (s < 5 || e.by === 'explosion' || e.by === 'wagon') return;
@@ -210,10 +214,11 @@ export async function add(ctx) {
     if (ctx.signals?.state && v.d < 320) {  // state() tells the next light within some distance; the stop line is where it stops answering
       const e = v.sec[0]; r.point(v.s, A); const st = ctx.signals.state(A.x, A.z, e.yaw); if (st === 'red' || (st === 'amber' && v.v < 6)) { let d = 0; while (d < 54) { d += 3; r.point(v.s + d, A, e.i); if (!ctx.signals.state(A.x, A.z, r.yaw(v.s + d))) break; } if (d > 4) v.red = d - 4; } }
   }
+  const stepOut = (f, d) => f.h?.stepDown(d[0] - d[2] * 1.1, d[1] - d[3] * 1.1, FLOOR);      // seen coming down out of the doorway (lib/alight.js)
   function exchange(v) {                     // doors just opened: some get off, some of those waiting get on
-    v.exchanged = true; const st = net.stops[v.r.stops[v.next].id], T = v.r.type, last = v.next === v.r.stops.length - 1, doors = []; T.sec.forEach((q, i) => { for (const d of M[q.m].doors) { doorAt(v, i, d, .55); if (D.side === (T.tram ? st.side : 1)) doors.push([D.x, D.z]); } }); if (!doors.length) return;
+    v.exchanged = true; const st = net.stops[v.r.stops[v.next].id], T = v.r.type, last = v.next === v.r.stops.length - 1, doors = []; T.sec.forEach((q, i) => { for (const d of M[q.m].doors) { doorAt(v, i, d, .55); if (D.side === (T.tram ? st.side : 1)) doors.push([D.x, D.z, Math.cos(D.yaw) * D.side, -Math.sin(D.yaw) * D.side]); } }); if (!doors.length) return;
     if (st.who && !last) st.who.forEach((f, i) => { if (!f || f.busy || rnd(v.seed + i * 3.3) > .3 + 1.2 / Math.max(1, st.calls.length) || v.load >= T.cap) return; let b = doors[0]; for (const d of doors) if (Math.hypot(d[0]-f.x, d[1]-f.z) < Math.hypot(b[0]-f.x, b[1]-f.z)) b = d; f.busy = true; v.load++; setTimeoutish(i * .55 + .6, () => people.list.includes(f) && people.go(f, b[0], b[1], 1.5, 'board', q => people.drop(q))); });
-    const n = Math.min(v.load, last ? 9 : Math.round(rnd(v.seed + v.next) * (T.tram ? 6 : 3.4))); if (v.d < 150) for (let i = 0; i < n; i++) { const b = doors[(i * 7 + v.next) % doors.length]; setTimeoutish(.7 + i * .8, () => { if (v.wait < 1.5 || !live.has(v.key)) return; const f = people.add(b[0], b[1], v.sec[0].yaw - Math.PI/2); if (!f) return; const e = v.sec[0], s = i % 2 ? 1 : -1, d = 12 + rnd(f.seed) * 22, side = T.tram ? st.side : 1, o = .7 + rnd(f.seed + 1) * 1.2, x1 = b[0] - e.dz * side * o, z1 = b[1] + e.dx * side * o; f.busy = true; people.go(f, x1, z1, 1.3, 'out', q => { q.age = 0; people.go(q, x1 + e.dx * s * d, z1 + e.dz * s * d, 1.2 + rnd(q.seed) * .4, 'leave'); }); }); } v.load = Math.max(0, v.load - n);
+    const n = Math.min(v.load, last ? 9 : Math.round(rnd(v.seed + v.next) * (T.tram ? 6 : 3.4))); if (v.d < 150) for (let i = 0; i < n; i++) { const b = doors[(i * 7 + v.next) % doors.length]; setTimeoutish(.7 + i * .8, () => { if (v.wait < 1.5 || !live.has(v.key)) return; const f = people.add(b[0], b[1], v.sec[0].yaw - Math.PI/2); if (!f) return; stepOut(f, b); const e = v.sec[0], s = i % 2 ? 1 : -1, d = 12 + rnd(f.seed) * 22, side = T.tram ? st.side : 1, o = .7 + rnd(f.seed + 1) * 1.2, x1 = b[0] - e.dz * side * o, z1 = b[1] + e.dx * side * o; f.busy = true; people.go(f, x1, z1, 1.3, 'out', q => { q.age = 0; people.go(q, x1 + e.dx * s * d, z1 + e.dz * s * d, 1.2 + rnd(q.seed) * .4, 'leave'); }); }); } v.load = Math.max(0, v.load - n);
   }
   const T2 = v => v.r.type.w / 2 + .35;
   const queue = []; const setTimeoutish = (s, f) => queue.push([s, f]);      // follows the simulation clock, so a paused tab stays consistent
@@ -221,17 +226,20 @@ export async function add(ctx) {
   function drive(v, dt) {
     if (v.dead) return coast(v, dt); if (v.tick + dt * 60 > 12 && lost(v.r, v.s)) lose(v);
     const r = v.r, st = r.stops[v.next], ctxStop = net.stops[st.id], last = v.next === r.stops.length - 1;
+    const scared = v.scared > clock && !(ride && ride.v === v && ride.want);      // (the player who asked to get off still can)
+    const q0 = v.sec[0], at = scared ? (v.sx - q0.x) * q0.dx + (v.sz - q0.z) * q0.dz : 0, towards = scared && at > Math.max(8, .25 * Math.hypot(v.sx - q0.x, v.sz - q0.z));
     if (v.wait >= 0) {                       // at a stop
+      if (scared && !last) { if (towards) v.wait = Math.max(v.wait, 1.7); else if (v.wait > .1) v.wait = .1; }
       v.v = 0; v.wait -= dt; const mine = ride && ride.v === v; if (!v.exchanged && v.open > .8) { v.near ? exchange(v) : (v.exchanged = true); }
       v.open = clamp(v.open + (v.wait > 1.6 || last ? dt : -dt) / 1.1, 0, 1); if (v.wait <= 0) { if (last) { v.over += dt; if (mine) getOff('Terminus'); if (v.over > 60 || !inView(v.sec[0].x, v.sec[0].z, 20) || v.d > 200) return remove(v); v.wait = 0; } else if (v.open <= 0) { v.wait = -1; v.next++; v.exchanged = false; } else v.wait = 0; } return pose(v);
     }
     if ((v.tick += dt * 60) > 12) { v.tick = 0; look(v); } v.open = 0;
-    let t = r.limit(v.s); const D = st.s - v.s; t = Math.min(t, Math.sqrt(2 * BRAKE * Math.max(0, D)) + .05); if (v.gap < 1e8 && v.force <= 0) t = Math.min(t, v.gv * .9 + Math.sqrt(2 * .95 * Math.max(0, v.gap - 1.9))); if (v.red < 1e8) t = Math.min(t, Math.sqrt(2 * BRAKE * Math.max(0, v.red - 1.5)));
+    let t = r.limit(v.s); const D = st.s - v.s; if (!scared || last) t = Math.min(t, Math.sqrt(2 * BRAKE * Math.max(0, D)) + .05); if (scared) t = towards ? 0 : Math.min(t * 1.4, t + 6); if (v.gap < 1e8 && v.force <= 0) t = Math.min(t, v.gv * .9 + Math.sqrt(2 * .95 * Math.max(0, v.gap - 1.9))); if (v.red < 1e8 && !scared) t = Math.min(t, Math.sqrt(2 * BRAKE * Math.max(0, v.red - 1.5)));
     if (v.gap < 1e8) v.gap = Math.max(0, v.gap - (v.v - v.gv) * dt); if (v.red < 1e8) v.red -= v.v * dt;
     // Two vehicles that block each other would wait forever: after a while the obstacle is ignored for a few seconds, unless it is a person
     if (v.v < .2 && v.gap < 4) { if (v.red > 1e8) v.stuck += dt; if (v.stuck % 6 > 2.5 && (v.stuck - dt) % 6 <= 2.5 && (v.player || v.ped?.on)) { ctx.bus?.emit('horn', { x: v.sec[0].x, z: v.sec[0].z, by: v.sec[0].m }); if (!v.player) ctx.traffic?.nudge?.(v.ped, 0, T2(v), v.sec[0].dx, v.sec[0].dz); } if (v.stuck > v.patience && !v.player) { v.force = 8; v.stuck = 0; } } else if (v.v > 1) v.stuck = 0; if (v.force > 0) { v.force -= dt; t = Math.min(t, 4); }
-    const a = t - v.v; v.v = Math.max(0, v.v + clamp(a, -(v.gap < 5 ? 4.5 : 2.2) * dt, r.rate * dt)); v.s = Math.min(st.s, v.s + v.v * dt);
-    if (st.s - v.s < .12) { v.s = st.s; v.v = 0; v.wait = st.wait; v.exchanged = false; } pose(v);
+    const a = t - v.v; v.v = Math.max(0, v.v + clamp(a, -(v.gap < 5 || towards ? 4.5 : 2.2) * dt, r.rate * (scared ? 1.8 : 1) * dt)); v.s = Math.min(st.s, v.s + v.v * dt);
+    if (st.s - v.s < .12) { v.s = st.s; if (scared && !last) { v.next++; v.exchanged = false; } else { v.v = 0; v.wait = st.wait; v.exchanged = false; } }      // (in a fright the stop is driven past) pose(v);
   }
 
   // ---- drawing
