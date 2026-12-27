@@ -301,6 +301,10 @@ Scaletta degli agenti: `piani/missioni-pizza-mafia.md`. Polizia e coltello hanno
 
 ## Missioni
 
+### La fidanzata (richiesta del 27/12)
+
+- [ ] Una questline sentimentale, che si apre da una missione con i coinquilini. La storia è in `quest/` (solo in locale).
+
 ### Elezioni comunali (richiesta del 27/12)
 
 - [ ] Una questline sulle elezioni comunali di Bologna, che saranno a breve. È già seminata in Pizza Mafia (il candidato Tepore, i buoni «se vince», il collettivo): da lì si riparte. Candidati, liste e collettivi inventati.
