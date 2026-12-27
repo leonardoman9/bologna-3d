@@ -109,7 +109,10 @@ try {
     const c = b.trains.walk.find(c => !c.av && c.run.phase === 'stop' && !c.run.manual); if (!c) return { ok: false, note: 'nessun treno fermo' };
     b.trains.board(c, 0, 0); await sleep(800); const h = b.people.spawn({ x: b.player.x, z: b.player.z, yaw: 0, age: 1 }); if (!h) return { ok: false, note: 'nessun posto' };
     const p = h.person; p.x = b.player.x; p.z = b.player.z; b.people.carriedTo(p, b.driver.floors?.() || null); await sleep(500);
-    const from = [c.x, c.z], gap = Math.hypot(p.x - c.x, p.z - c.z); c.run.timer = -20; for (let i = 0; i < 150 && Math.hypot(c.x - from[0], c.z - from[1]) < 8; i++) await sleep(100);
+    const from = [c.x, c.z], gap = Math.hypot(p.x - c.x, p.z - c.z); c.run.timer = -20; let startled = false; for (let i = 0; i < 150 && Math.hypot(c.x - from[0], c.z - from[1]) < 8; i++) { await sleep(100);
+      // (startled as it pulls out: the spot they go back to afterwards is in the car, not where the car was)
+      if (!startled && c.run.phase === 'leave') { startled = true; b.bus.emit('impact', { x: p.x + .9, z: p.z, r: .5, vx: -1.8, vz: 0 }); } }
+    for (let i = 0; i < 60 && p.state === 'dodge'; i++) await sleep(100); await sleep(2500);
     const moved = Math.hypot(c.x - from[0], c.z - from[1]), drift = Math.abs(Math.hypot(p.x - c.x, p.z - c.z) - gap);
     b.people.drop(p); b.placePlayer(20, 20, 0); return { ok: moved >= 8 && drift < .5, note: 'treno ' + moved.toFixed(0) + ' m, scarto ' + drift.toFixed(2) };`);
   await run('i pugni arrivano anche alle auto ferme sotto terra', `for (let i = 0; i < 100 && !b.binari; i++) await sleep(500); const P = await import('./lib/binari-plan.js'), { punchSurface } = await import('./lib/punch-hit.js');
