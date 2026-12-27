@@ -106,6 +106,7 @@ Argomenti: Da fare per prima · Gameplay · Meccaniche (fisica, distruzione, com
 
 ## Meccaniche (fisica, distruzione, combattimento, armi)
 
+- [ ] **Coltello** (richiesta del 27/12, per la questline Pizza Mafia): arma nuova, con la skill `crea-arma`; Marco lo dà al protagonista dopo la missione 3.
 ### Principio del 26/12: tutto il mondo distruttibile con la stessa fisica (`AGENTS.md`)
 - [ ] Dopo la stazione: inventario di ciò che nel resto della città è ancora fisso (luoghi, locali, piazze, monumenti esclusi quelli della memoria) e passaggio ai sistemi comuni.
 
