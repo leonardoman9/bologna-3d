@@ -608,6 +608,10 @@ Piano approvato in `piani/stazione-centrale.md`: blocchi pubblicabili, ognuno co
 
 ## Personaggi e animali
 
+### Folla a grappoli (richiesta del 27/12)
+
+- [ ] In via delle Moline e nelle altre vie affollate la gente va bene come quantità, ma compare in grappoli troppo grandi e ridicoli: spargerla di più, in gruppi di al massimo 5-6 persone, ben distanziati, in tutta la mappa.
+
 ### Panico dei pedoni (richiesta del 27/12)
 
 - [ ] Più animazioni di panico e paura, scaricate (licenza ridistribuibile), provate e belle.
