@@ -415,6 +415,10 @@ Argomenti: Da fare per prima · Gameplay · Meccaniche (fisica, distruzione, com
 
 ## Luoghi ed edifici
 
+### Treni di notte (richiesta del 27/12)
+
+- [ ] Dentro i treni di notte è troppo buio: aggiungere le luci interne (plafoniere nelle carrozze, vestiboli e cabina), accese di notte e sotto terra, visibili anche da fuori dai finestrini, senza nuove luci con ombre.
+
 ### Piazza Verdi e largo Respighi (richiesta del 27/12)
 
 - [ ] Skill `decora-via` su piazza Verdi (già decente: partire da cosa c’è e cosa differisce dal vero) e su largo Respighi: prima i piani in `piani/`, da approvare, poi il codice. In coda dopo proiettili, animazioni e voci, piani veri e vetro. Sostituisce via Riva di Reno.
