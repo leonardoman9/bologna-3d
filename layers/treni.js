@@ -50,6 +50,7 @@ export const TRAINS = [
   { name: 'Frecciarosa 1000', sub: 'Trenitaglia', d: 144.65, p: -1, u: -152, av: true, cars: set('rossa', 25.9, 24.9, 6, 7.5) },
 ];
 TRAINS[10].d = 20.55; TRAINS[10].p = -1; TRAINS[10].u = 303;                  // the eastern stub: the track north of its first platform, where it is laid
+TRAINS[10].snap = true;                                                     // (that track slants: the cars lie along it, not along u)
 
 
 export async function add(ctx) {
