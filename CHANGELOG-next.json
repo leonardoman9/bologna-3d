@@ -34,7 +34,8 @@
     "I suggerimenti automatici, a partire dalla radio sullo scooter, sono finestre con OK che fermano il gioco e il tempo della missione.",
     "Definita la regola per i giornali di gioco: seguiranno gli eventi, l’avanzamento e le scelte delle missioni, arricchendo la lore della città.",
     "In modalità debug all’avvio arrivano conversazioni di prova con risposte pronte e messaggi da inviare tu con «Proponi» (anche verso un contatto che non ha ancora scritto), così l’app Messaggi non è vuota",
-    "Impostazioni: «Modalità navigatore» con «Sicura» (segue sensi unici, divieti e viabilità) e «Fretta» (la strada più veloce da A a B, anche contromano e senza le altre regole)"
+    "Impostazioni: «Modalità navigatore» con «Sicura» (segue sensi unici, divieti e viabilità) e «Fretta» (la strada più veloce da A a B, anche contromano e senza le altre regole)",
+    "Palazzo Paleotti ricostruito con un modello 3D suo: facciata vera (cinque finestre con persiane, inferriate, portale ad arco, gronda di legno, tetto a falde), cortile quattrocentesco porticato su tre lati con colonne, archi, volte, loggia e portale barocco, scala al piano nobile e tre sale affrescate (Prudenza, Paesaggi e il Salone con il camino e il guerriero) con banconi, lampade, schermi e sedie su cui sedersi"
   ],
   "fixes": [
     "Piazza Scaravilli: dai portici dei vicini ora si passa davvero (via il muro invisibile), le colonne toccano terra, le volte poggiano su colonne o mensole e i muri di fondo si vedono",
@@ -80,6 +81,7 @@
     "Le risposte ai messaggi arrivano dopo 3–5 secondi, come se le scrivesse il contatto («sta scrivendo…»), e l’avviso non resta in coda dietro altre notifiche",
     "Sullo scooter della missione il bauletto con la scritta «mafia» resta sempre attaccato: non cade più lasciando la scritta sospesa",
     "Nella Modalità Storia non compare più «R ripara» quando un veicolo si rompe: la riparazione non c’è",
-    "Nel diario le schede in cima («Pizza Mafia», «Altre missioni» e le altre) sono sotto l’intestazione «Questline», così si capisce che sono le questline"
+    "Nel diario le schede in cima («Pizza Mafia», «Altre missioni» e le altre) sono sotto l’intestazione «Questline», così si capisce che sono le questline",
+    "Via Zamboni: tolti i graffiti sbagliati e la bandiera sopra il fronte di Palazzo Paleotti; il murale di Piazza Verdi resta com'è"
   ]
 }
