@@ -904,3 +904,9 @@ Quando farlo: a nessun agente al lavoro sugli stessi file; un passo alla volta, 
   File: `lib/rooms.js`, `lib/lights.js`, `layers/sky.js`, `layers/salaborsa.js`, `lib/salaborsa-model.js`, `layers/scuderia.js`, `layers/modernissimo.js`, `layers/binari.js`, `layers/tobacco.js`, `layers/freud.js`, `layers/unibostore.js`, `layers/caffe.js`.- [ ] **«G Prendi» fisso, non prende nulla** (visto una volta online su un altro PC, sparito al riavvio): se ricapita, guardare la console (F12). Riproducibile impedendo il caricamento del motore fisico.
 
 - Clacson/campanello tenuti premuti (H o pulsante touch): lib/horn.js (nuovo), lib/driving.js, lib/transit-driving.js, layers/audio.js. Non ascoltato a orecchio.
+
+## Note da trovare e ufficio di Marco (richiesta del 27/12)
+
+- [~] Sistema di note: fogli e foto nel mondo, si leggono con E (anche al tocco), Esc chiude; salvate ed esportate; si rileggono dal diario sotto la loro missione. `lib/{notes,note-reader}.js`, `layers/missions.js`, `lib/mission-save.js`, `lib/story/`.
+- [~] Ufficio di Marco dietro la pizzeria (si entra dal vano accanto al frigo), scrivania e arredi, cinque note; la lettera si apre dopo le altre quattro. `layers/pizzamafia.js`, `lib/story/foto.js`.
+- [ ] Testi delle note: li scrive l’autore in `lib/story/testi/01-studenti.md` (righe `nota.*`).

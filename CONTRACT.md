@@ -232,6 +232,24 @@ a broken one is set aside in `bologna-missioni-bak`. From the menu it can be res
 
 **Weapons**: a weapon given by a mission declares `owned: ctx => ctx.missions?.owns('id')` in `ARMOURY`.
 
+## Notes
+
+Papers, photos and letters found in the world and read on screen. Rules in `lib/notes.js` (no DOM), the sheet they are read
+on in `lib/note-reader.js`; `layers/missions.js` adds the E action («Leggi», «Guarda»: within 1.7 m, looking at it) and
+lists them in the journal. A note is data, listed in `NOTES` of `lib/story/index.js` (or `ctx.missions.addNote(n)`):
+
+```js
+{ id: 'x-lettera', mission: 'x', title: '…', text: ['paragrafo', …],
+  at: ctx => ctx.luogo?.note('lettera') ?? null,      // [x, z] of the thing itself; drawn by the place's layer
+  verb: 'Guarda', picture: (g, w, h) => {},            // optional: a drawn picture above the words
+  when: { notes: ['x-altra'], state: ['active', 'done'], if: condizione } }      // optional; all must hold
+```
+
+`mission` says under which mission of the journal it is listed, whatever that mission's state; nothing is said before the
+first is found, then «Note n di m». What has been found is in the missions' save (`notes`): exported, imported, cleared with
+it. The words are the author's, in the mission's Markdown file. Draw the thing where it can be seen and looked at; one not
+yet available stays in sight without the E action (nothing appears out of nowhere).
+
 ## Not covered by the engine yet
 Each of these needs its own work before a mission that uses it (most can be tried first as a `custom` objective):
 - a companion who walks or rides with the player;

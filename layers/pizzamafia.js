@@ -5,9 +5,14 @@
 // Local frame: origin on the shop wall under the portico, +x to the reader's right, +z out towards the street.
 import { venue, sheet, frameAt } from '../lib/luoghi-kit.js';
 import { TEXTS } from '../lib/story/index.js';
+import { oldPhoto } from '../lib/story/foto.js';
 
 const RUST = '#9c3a28', MINT = '#b9d8cc', TEAL = '#2f7a70', RED = '#c22a1e', BLACK = '#1c1a1a', STEEL = '#b9bec2', WOOD = '#8a5a30', BRICK = ['#a8583a', '#96482e', '#b2633f'];
 const X0 = -3.6, X1 = 3.6, ZB = -6, H = 3.3;
+// the owner's office behind the shop: from the partition (ZB) back to OB, through a doorway beside the fridge
+const OB = -9.6, PASS = [1.95, 2.9, 2.2];
+// where the papers lie or hang (x, z in the room's frame), for lib/story/ and the note reader
+const NOTES = { bonifico: [3.5, -3.35], banca: [-1.75, -8.45], volantino: [-.95, -8.45], lettera: [-.15, -8.45], foto: [-3.52, -7.7] };
 const DOOR = { x: 1.3, w: 1.6, h: 2.6 }, WIN = [-2.6, -.15, .8, 2.55];
 
 // where the two of them stand, and where one stands to talk to them (the frame of the room; used by lib/story/)
@@ -32,10 +37,18 @@ export async function add(ctx) {
     case: [260, 360, '#f4f1ea', (g, w, h, text) => { text('MENU', w / 2, 28, 26, BLACK); for (let i = 0; i < 4; i++) { pie(g, 62, 90 + i * 70, 28, false); g.fillStyle = '#8a857a'; for (let k = 0; k < 3; k++) g.fillRect(108, 72 + i * 70 + k * 16, 128 - k * 26, 6); } }],
     poster1: [240, 320, '#1f4a3c', (g, w, h, text) => { pie(g, w / 2, 170, 70); text('UN’OFFERTA', w / 2, 40, 30, '#f4e8d0'); text('che non si rifiuta', w / 2, 284, 24, '#f4e8d0', 'Georgia,serif', 400); }],
     board: [420, 300, '#22302a', (g, w, h, text) => { g.strokeStyle = WOOD; g.lineWidth = 18; g.strokeRect(9, 9, w - 18, h - 18); text(TEXTS.studenti('lavagna.1'), w / 2, 112, 58, '#eef0e6', '"Marker Felt","Comic Sans MS",cursive', 400); text(TEXTS.studenti('lavagna.2'), w / 2, 196, 58, '#eef0e6', '"Marker Felt","Comic Sans MS",cursive', 400); g.strokeStyle = '#eef0e6'; g.lineWidth = 3; g.beginPath(); g.moveTo(90, 236); g.quadraticCurveTo(w / 2, 252, w - 90, 232); g.stroke(); }],
+    office: [300, 90, '#e8e2d2', (g, w, h, text) => text('UFFICIO', w / 2, h / 2, 46, BLACK)],
+    photo: [320, 220, null, oldPhoto],
+    // (drawn lines stand for the writing: what a paper says is read on screen)
+    slip: [220, 300, '#f4f2ea', (g, w, h) => { g.fillStyle = '#2f4a7a'; g.fillRect(18, 20, w - 36, 34); g.fillStyle = '#8a857a'; for (let i = 0; i < 8; i++) g.fillRect(18, 80 + i * 22, i % 3 === 2 ? 110 : w - 36, 5); g.fillStyle = BLACK; g.fillRect(100, 262, 100, 12); }],
+    refusal: [220, 300, '#fbfaf5', (g, w, h) => { g.fillStyle = BLACK; g.fillRect(18, 22, 90, 16); g.fillStyle = '#8a857a'; for (let i = 0; i < 9; i++) g.fillRect(18, 78 + i * 20, i === 8 ? 80 : w - 36, 5); g.save(); g.translate(130, 262); g.rotate(-.22); g.strokeStyle = RED; g.lineWidth = 6; g.strokeRect(-64, -20, 128, 40); g.fillStyle = RED; g.fillRect(-44, -5, 88, 10); g.restore(); }],
+    accounts: [300, 220, '#eef0e4', (g, w, h) => { g.strokeStyle = '#9ab0c8'; g.lineWidth = 2; for (let y = 24; y < h; y += 22) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); } g.strokeStyle = '#c8645a'; for (const x of [170, 240]) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); } g.fillStyle = '#3a4a6a'; for (let i = 0; i < 8; i++) { g.fillRect(14, 30 + i * 22, 60 + (i * 37) % 80, 6); g.fillRect(182 + (i % 3) * 8, 30 + i * 22, 34, 6); } g.strokeStyle = RED; g.lineWidth = 4; g.beginPath(); g.ellipse(208, 186, 46, 20, -.1, 0, 7); g.stroke(); }],
+    flyer: [220, 300, '#f2c230', (g, w, h) => { g.fillStyle = '#1f4a9a'; g.fillRect(0, 0, w, 70); g.fillStyle = '#fff'; g.fillRect(30, 26, w - 60, 20); pie(g, w / 2, 160, 70, false); g.fillStyle = BLACK; g.fillRect(34, 246, w - 68, 14); g.fillRect(60, 270, w - 120, 8); }],
+    envelope: [260, 170, '#e9dfc4', (g, w, h) => { g.strokeStyle = '#a2946e'; g.lineWidth = 3; g.beginPath(); g.moveTo(4, 4); g.lineTo(w / 2, 92); g.lineTo(w - 4, 4); g.stroke(); }],
     poster2: [240, 320, '#e8d8a8', (g, w, h, text) => { g.fillStyle = TEAL; g.fillRect(16, 60, w - 32, 190); g.fillStyle = '#c99a5a'; g.fillRect(50, 90, 140, 130); g.fillStyle = BLACK; g.beginPath(); g.arc(120, 175, 36, Math.PI, 0); g.fill(); text('DAL 1900 E TANTI', w / 2, 36, 20, BLACK); text('forno a legna', w / 2, 284, 26, RED); }],
     clock: [200, 200, null, (g, w, h) => { g.fillStyle = '#f4f1ea'; g.beginPath(); g.arc(100, 100, 92, 0, 7); g.fill(); g.strokeStyle = WOOD; g.lineWidth = 14; g.stroke(); g.fillStyle = BLACK; for (let i = 0; i < 12; i++) g.fillRect(96 + Math.sin(i / 12 * 6.283) * 74, 96 - Math.cos(i / 12 * 6.283) * 74, 8, 8); g.lineWidth = 8; g.strokeStyle = BLACK; g.beginPath(); g.moveTo(100, 100); g.lineTo(100, 45); g.moveTo(100, 100); g.lineTo(138, 118); g.stroke(); }],
-  });
-  const v = venue(ctx, { id: 'pizzamafia', F, name: 'PIZZA MAFIA', sub: 'Via San Vitale 45/a', cat: 'locali', x0: X0, x1: X1, zb: ZB, H, top: 3.6, doors: [DOOR], windows: [WIN], atlas,
+  }, 2048);
+  const v = venue(ctx, { id: 'pizzamafia', F, name: 'PIZZA MAFIA', sub: 'Via San Vitale 45/a', cat: 'locali', x0: X0, x1: X1, zb: OB, H, top: 3.6, doors: [DOOR], windows: [WIN], atlas,
     light: 'shop', lightMore: { gap: 2.2 }, lamp: .32, walls: MINT, floor: ['#b9694a', '#ae5f42', '#c07352'], tile: .5, ceiling: '#eceae2', reveal: '#6d6f72', doorColour: '#5a5e62',
     open: h => h >= 11 || h < 1 || !!ctx.missions?.active?.startsWith('pm-') });      // nobody is left outside with the money to hand in
   const { b, o } = v;
@@ -57,7 +70,7 @@ export async function add(ctx) {
   }
 
   // ================================================================ inside: counter across the back left, the oven behind
-  b.box(X1 - X0, .9, .02, 0, .45, ZB + .01, TEAL); for (const s of [-1, 1]) b.box(.02, .9, -.3 - ZB, s * (X1 - .01), .45, (ZB - .3) / 2, TEAL);
+  for (const [a, c] of [[X0, PASS[0]], [PASS[1], X1]]) b.box(c - a, .9, .02, (a + c) / 2, .45, ZB + .01, TEAL); for (const s of [-1, 1]) b.box(.02, .9, -.3 - ZB, s * (X1 - .01), .45, (ZB - .3) / 2, TEAL);
   const CX = -1.3, CZ = -3.6, CW = 3.6;
   b.box(CW, .96, .6, CX, .48, CZ, TEAL); for (let x = CX - CW / 2 + .2; x < CX + CW / 2; x += .4) b.box(.18, .82, .012, x, .48, CZ + .31, MINT); b.box(CW + .1, .06, .72, CX, .99, CZ, '#e4e0d6');
   v.block(CX, CZ, CW + .1, .72, 1.02);
@@ -103,6 +116,46 @@ export async function add(ctx) {
     if (ctx.sit) v.seats.push(seatAt(3.2, z, -Math.PI / 2, 2.7)); }
   function seatAt(x, z, a, tx) { const [wx, wz] = F.at(x, z), [ax, az] = F.at(tx, z); return { x: wx, z: wz, floor: v.base, h: .55, yaw: F.yaw + a + Math.PI, venue: bar, table: { x: ax, z: az, top: .76 } }; }
 
+  // ================================================================ the office
+  { // the partition, with the doorway beside the fridge
+    const Z = ZB - .06, part = (a, c, lo, hi) => b.box(c - a, hi - lo, .1, (a + c) / 2, (lo + hi) / 2, Z, MINT);
+    part(X0, PASS[0], 0, H); part(PASS[1], X1, 0, H); part(PASS[0], PASS[1], PASS[2], H);
+    v.wall(X0, Z, PASS[0], Z); v.wall(PASS[1], Z, X1, Z); v.wall(PASS[0], Z - .05, PASS[0], Z + .05); v.wall(PASS[1], Z - .05, PASS[1], Z + .05);
+    for (const x of PASS.slice(0, 2)) b.box(.06, PASS[2], .14, x, PASS[2] / 2, Z, WOOD); b.box(PASS[1] - PASS[0] + .12, .06, .14, (PASS[0] + PASS[1]) / 2, PASS[2] + .03, Z, WOOD);
+    b.card('office', .5, .15, (PASS[0] + PASS[1]) / 2, PASS[2] + .22, ZB - .005);
+    b.box(X1 - X0, .9, .02, 0, .45, OB + .01, TEAL); for (const s of [-1, 1]) b.box(.02, .9, ZB - OB - .1, s * (X1 - .01), .45, (ZB - .1 + OB) / 2, TEAL);
+
+    // the desk, built in: top, a drawer unit on each side, the panel at the back
+    const DX = -.95, DZ = -8.5;
+    b.box(2.3, .05, .8, DX, .76, DZ, WOOD); for (const s of [-1, 1]) { b.box(.42, .735, .72, DX + s * .9, .3675, DZ, '#74461f'); for (const y of [.22, .48]) b.box(.14, .025, .02, DX + s * .9, y, DZ + .37, STEEL); }
+    b.box(1.4, .5, .03, DX, .45, DZ - .34, '#74461f');
+    v.block(DX, DZ, 2.3, .8, .79);
+    // the lamp, the telephone, a mug of pens
+    b.cyl(.09, .1, .02, -1.95, .795, -8.72, BLACK, 14); b.cyl(.012, .012, .34, -1.95, .97, -8.72, BLACK, 8); b.cyl(.06, .12, .12, -1.9, 1.17, -8.66, TEAL, 14); b.glow(.09, .012, .09, -1.9, 1.105, -8.66, '#ffdc9a');
+    b.box(.2, .07, .2, .02, .82, -8.75, BLACK); b.box(.22, .045, .06, .02, .878, -8.75, '#2a2c2e');
+    b.cyl(.04, .035, .1, -.55, .835, -8.76, RED, 12); for (let i = 0; i < 3; i++) b.cyl(.006, .006, .14, -.565 + i * .016, .9, -8.76, ['#1f4a9a', BLACK, STEEL][i], 6);
+    // the papers on it: lying flat, read from the front
+    const flat = (name, w, h, x, y, z, turn = 0) => b.card(name, w, h, x, y, z, turn, -Math.PI / 2);
+    flat('refusal', .23, .31, NOTES.banca[0], .788, NOTES.banca[1], .12);
+    flat('accounts', .42, .31, NOTES.volantino[0] - .03, .787, NOTES.volantino[1] + .01, -.06); flat('flyer', .2, .27, NOTES.volantino[0] + .05, .791, NOTES.volantino[1], .3);
+    flat('envelope', .24, .16, NOTES.lettera[0], .788, NOTES.lettera[1], -.18);
+    // the bank transfer pinned beside «qui siamo una famiglia», out in the shop; the photograph framed in here
+    b.card('slip', .2, .27, X1 - .025, 1.55, NOTES.bonifico[1], -Math.PI / 2); b.box(.012, .025, .025, X1 - .032, 1.675, NOTES.bonifico[1], RED);
+    b.box(.035, .42, .58, X0 + .02, 1.55, NOTES.foto[1], WOOD); b.card('photo', .5, .34, X0 + .042, 1.55, NOTES.foto[1], Math.PI / 2);
+    // the filing cabinet, the shelf of binders, the calendar, a coat on its hook
+    b.box(.5, 1.3, .55, X1 - .3, .65, -9.25, '#7b8288'); for (const y of [.3, .65, 1.0]) b.box(.02, .03, .2, X1 - .56, y, -9.25, STEEL); v.block(X1 - .3, -9.25, .5, .55, 1.3);
+    b.box(1.5, .04, .28, -.9, 1.75, OB + .16, WOOD); for (let i = 0; i < 11; i++) b.box(.09, .3 - (i % 3) * .02, .22, -1.55 + i * .115, 1.92 - (i % 3) * .01, OB + .15, ['#2f4a7a', RED, BLACK, TEAL, '#8a857a'][i % 5]);
+    b.box(.4, .52, .015, .7, 1.75, OB + .02, '#f4f1ea'); b.box(.4, .12, .02, .7, 1.96, OB + .025, RED); for (let r = 0; r < 4; r++) for (let c = 0; c < 6; c++) b.box(.035, .035, .004, .56 + c * .056, 1.78 - r * .07, OB + .032, '#8a857a');
+    b.box(.03, .03, .08, X1 - .04, 1.75, -7.4, STEEL); b.box(.09, .7, .34, X1 - .08, 1.38, -7.4, '#3a4652'); b.box(.02, .09, 1.1, X1 - .02, 1.78, -7.4, WOOD);
+    // loose things, all of which give way: the owner's chair and another, flour sacks, spare boxes, the bin
+    v.chair(DX, -9.15, 0, { colour: BLACK, legs: STEEL }); v.chair(-2.75, -6.6, Math.PI, { colour: BLACK, legs: STEEL });
+    const loose = (x, z, w, h, d, mass, draw) => { draw(); v.prop(x, z, w / 2, d / 2, 0, h, mass); };
+    for (let k = 0; k < 2; k++) { const x = -3.15 + k * .55, z = -9.2; loose(x, z, .42, .6, .34, 9, () => { b.box(.4, .54, .32, x, .27, z, '#e6dcc2'); b.box(.22, .06, .2, x, .57, z, '#d8ccb0'); b.box(.2, .12, .006, x, .32, z + .165, TEAL); }); }
+    loose(1.1, -9.25, .44, .5, .44, 3, () => { for (let i = 0; i < 9; i++) b.box(.42, .05, .42, 1.1 + (i % 2) * .008, .03 + i * .053, -9.25, i % 2 ? '#d8c49a' : '#cdb788'); });
+    loose(.55, -8.6, .3, .36, .3, 1.5, () => { b.cyl(.15, .12, .34, .55, .17, -8.6, '#55524d', 14); b.ball(.06, .52, .33, -8.6, '#f4f1ea'); });
+    b.box(.012, .5, .012, -.95, H - .26, -8.0, BLACK); b.cyl(.08, .22, .18, -.95, H - .58, -8.0, TEAL, 16); b.glow(.15, .03, .15, -.95, H - .68, -8.0, '#ffdc9a');
+  }
+
   // who bakes and who serves
   // Silvia at the counter, Marco beside it: two faces of their own (lib/people-avatars.js, CHARACTERS)
   v.person(...SPOT.silvia, 0, { role: 'clerk', char: 'silvia' });
@@ -118,6 +171,8 @@ export async function add(ctx) {
 
   const api = v.done();
   api.spot = k => F.at(...SPOT[k]); api.yaw = F.yaw;
+  const at = Object.fromEntries(Object.entries(NOTES).map(([k, p]) => [k, F.at(...p)]));      // (asked every frame: worked out once)
+  api.note = k => at[k] ?? null;
   ctx.pizzamafia = api;
   return api.update;
 }

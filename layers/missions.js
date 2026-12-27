@@ -1,9 +1,11 @@
 // The missions in the city (CONTRACT.md, "Missions"): offers and objectives with their marker, the E action, the
 // conversations, what is carried, the progress and its menu entry, the text messages of the phone. The rules are in
 // lib/missions.js; the missions themselves in lib/story/.
-import { Color } from 'three';
+import { Color, Vector3 } from 'three';
 import { createSave, toFile, fromFile } from '../lib/mission-save.js';
 import { createEngine } from '../lib/missions.js';
+import { createNotes } from '../lib/notes.js';
+import { noteReader } from '../lib/note-reader.js';
 import { missionUI } from '../lib/mission-ui.js';
 import { missionWorld } from '../lib/mission-world.js';
 import { talkScene } from '../lib/talk.js';
@@ -18,7 +20,8 @@ const LABEL = { pickup: 'Ritira', deliver: 'Consegna', talk: 'Parla', choose: 'D
 const near = { goto: 3, pickup: 2.2, deliver: 2.2, talk: 2.2 };
 
 export async function add(ctx) {
-  const save = createSave(), ui = missionUI(ctx), world = missionWorld(ctx), scene = ctx.shot = talkScene(ctx, ui);
+  const save = createSave(), ui = missionUI(ctx), world = missionWorld(ctx), reader = noteReader(ctx);      // (the reader before the journal: it takes Esc first)
+  const scene = ctx.shot = talkScene(ctx, ui);
   const markers = [];      // read by the minimap and the big map: { x, z, kind: 'goal'|'offer', label }
   const offers = [];       // { def, x, z }
   const waiting = [];      // accepted, to be started by getting there
@@ -31,7 +34,7 @@ export async function add(ctx) {
       const st = ctx.tobacco?.state; if (!st || !Number.isFinite(st.money)) return 0;
       const was = st.money; st.money = Math.max(0, Math.round((was + amount) * 100) / 100); ctx.tobacco.save?.(); ctx.tobacco.refreshHud?.(); return st.money - was;
     },
-    notify, setTime: h => ctx.setTime?.(h), held: () => ui.talking,
+    notify, setTime: h => ctx.setTime?.(h), held: () => ui.talking || reader.isOpen,      // no clock runs while one talks or reads
     emit: (name, data) => ctx.bus?.emit(name, data),
     message(c, text) { ctx.audio?.play?.('door', .12); notify({ app: 'Messaggi', icon: '💬', image: c.face, color: 'linear-gradient(160deg, #5ad06a, #1f9e47)', title: c.name, text, onClick: () => ctx.phone?.openMessages?.(c.id) }); },
     changed() { dirty = true; ctx.phone?.refresh?.(); },
@@ -188,6 +191,35 @@ export async function add(ctx) {
   };
   ctx.actions.push(offered);
 
+  // ---- notes: the paper in front of one, read with E (lib/notes.js)
+  const notes = createNotes({ save, engine }), look = new Vector3();
+  const reading = { label: '', dist: 0, run: null };
+  let inHand = null;
+  const readNow = () => { const n = notes.read(inHand); if (!n) return; reader.open(n); dirty = true; };
+  const readable = () => {
+    if (ui.talking || reader.isOpen || !notes.defs.size || !afoot()) return null;
+    ctx.camera.getWorldDirection(look); const flat = Math.hypot(look.x, look.z) || 1;
+    let best = .8;      // (the cosine of how far to one side it may be)
+    let found = null;
+    for (const n of notes.defs.values()) {
+      const p = place(n.at); if (!p) continue;
+      const dx = p[0] - ctx.player.x, dz = p[1] - ctx.player.z, d = Math.hypot(dx, dz); if (d > 1.7 || d < .01) continue;
+      const along = (dx * look.x + dz * look.z) / (d * flat);
+      if (along > best && notes.available(n)) { best = along; found = n; reading.dist = d * .1; }
+    }
+    if (!found) return null;
+    inHand = found.id; reading.label = `${found.verb || 'Leggi'}: ${found.title}`; reading.run = readNow; return reading;
+  };
+  ctx.actions.push(readable);
+  // in the journal: under its mission, what has been found of it (nothing is said before the first)
+  function noteList(id) {
+    const { found, total } = notes.of(id); if (!found.length) return null;
+    const box = document.createElement('div'); box.className = 'journal-notes'; box.dataset.notes = id;
+    box.append(Object.assign(document.createElement('small'), { textContent: `Note ${found.length} di ${total}` }),
+      ...found.map(n => { const b = document.createElement('button'); b.type = 'button'; b.textContent = n.title; b.dataset.note = n.id; b.onclick = () => reader.open(n, true); return b; }));
+    return box;
+  }
+
   // ---- events a custom objective listens to
   const listening = new Set();
   function listen(def) {
@@ -202,9 +234,9 @@ export async function add(ctx) {
 
   // ---- the journal (J), a panel of its own: what is under way, what is done, the saved progress
   const journal = document.createElement('div'); journal.id = 'journal'; journal.hidden = true;
-  journal.innerHTML = `<div id="journal-box" role="dialog" aria-modal="true" aria-label="Missioni"><div id="journal-head"><h2>Missioni</h2><button id="journal-x" type="button" aria-label="Chiudi" title="Chiudi (J o Esc)">×</button></div><h3>In corso</h3><div class="menu-field"><span id="menu-mission-name"></span><div><button id="menu-mission-follow" type="button"></button><button id="menu-mission-drop" type="button">Abbandona</button></div></div><p id="journal-goal"></p><h3>Accettate</h3><div id="journal-waiting"></div><h3>Da accettare</h3><div id="journal-open"></div><h3>Completate</h3><ul id="journal-done"></ul></div>`;
+  journal.innerHTML = `<div id="journal-box" role="dialog" aria-modal="true" aria-label="Missioni"><div id="journal-head"><h2>Missioni</h2><button id="journal-x" type="button" aria-label="Chiudi" title="Chiudi (J o Esc)">×</button></div><h3>In corso</h3><div class="menu-field"><span id="menu-mission-name"></span><div><button id="menu-mission-follow" type="button"></button><button id="menu-mission-drop" type="button">Abbandona</button></div></div><p id="journal-goal"></p><div id="journal-mine"></div><h3>Accettate</h3><div id="journal-waiting"></div><h3>Da accettare</h3><div id="journal-open"></div><h3>Completate</h3><ul id="journal-done"></ul></div>`;
   document.body.append(journal);
-  { const st = document.createElement('style'); st.textContent = '#journal { position: fixed; inset: 0; z-index: 7; display: flex; align-items: center; justify-content: center; padding: 12px; box-sizing: border-box; background: #2b1d1666; } #journal[hidden] { display: none; } #journal-box { width: min(520px, 100%); max-height: 100%; overflow-y: auto; box-sizing: border-box; background: var(--paper, #f6ecdd); color: var(--ink, #2b1d16); border-radius: 14px; box-shadow: 0 12px 48px #2b1d1690; padding: 14px 18px 16px; } #journal-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; } #journal h2 { margin: 0; font-size: 20px; } #journal h3 { margin: 14px 0 6px; font-size: 11px; letter-spacing: .09em; text-transform: uppercase; color: var(--brick, #a8432a); } #journal .menu-field { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin: 6px 0; } #journal .menu-field div { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; } #journal button { background: #ead9c1; min-height: 34px; padding: 0 12px; } #journal button:hover { background: #dfc9aa; } #journal button[hidden] { display: none; } #journal-x { width: 34px; padding: 0; border-radius: 50%; font-size: 19px; } #journal-goal { margin: 0; font-size: 14px; line-height: 1.4; } #journal-goal:empty { display: none; } #journal-waiting p, #journal-open p { margin: 0; font-size: 14px; } #journal .menu-field small { display: block; font-size: 12px; color: #7d6654; } #journal button.on { background: var(--brick, #a8432a); color: #fff8ee; } #journal-done { margin: 0; padding-left: 18px; font-size: 14px; line-height: 1.5; }'; document.head.append(st); }
+  { const st = document.createElement('style'); st.textContent = '#journal { position: fixed; inset: 0; z-index: 7; display: flex; align-items: center; justify-content: center; padding: 12px; box-sizing: border-box; background: #2b1d1666; } #journal[hidden] { display: none; } #journal-box { width: min(520px, 100%); max-height: 100%; overflow-y: auto; box-sizing: border-box; background: var(--paper, #f6ecdd); color: var(--ink, #2b1d16); border-radius: 14px; box-shadow: 0 12px 48px #2b1d1690; padding: 14px 18px 16px; } #journal-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; } #journal h2 { margin: 0; font-size: 20px; } #journal h3 { margin: 14px 0 6px; font-size: 11px; letter-spacing: .09em; text-transform: uppercase; color: var(--brick, #a8432a); } #journal .menu-field { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin: 6px 0; } #journal .menu-field div { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; } #journal button { background: #ead9c1; min-height: 34px; padding: 0 12px; } #journal button:hover { background: #dfc9aa; } #journal button[hidden] { display: none; } #journal-x { width: 34px; padding: 0; border-radius: 50%; font-size: 19px; } #journal-goal { margin: 0; font-size: 14px; line-height: 1.4; } #journal-goal:empty { display: none; } #journal-waiting p, #journal-open p { margin: 0; font-size: 14px; } #journal .menu-field small { display: block; font-size: 12px; color: #7d6654; } #journal button.on { background: var(--brick, #a8432a); color: #fff8ee; } #journal-done { margin: 0; padding-left: 18px; font-size: 14px; line-height: 1.5; } #journal .journal-notes { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 4px 0 8px; } #journal .journal-notes small { width: 100%; font-size: 12px; color: #7d6654; } #journal-mine:empty { display: none; }'; document.head.append(st); }
   // the canvas below must not be reached
   for (const n of ['pointerdown', 'mousedown', 'click', 'wheel', 'contextmenu']) journal.addEventListener(n, e => e.stopPropagation());
   // the saved progress stays in the Esc menu, with the other settings
@@ -227,18 +259,23 @@ export async function add(ctx) {
       const row = document.createElement('div'), name = document.createElement('span'), b = document.createElement('button');
       row.className = 'menu-field'; row.dataset.mission = d.id; name.textContent = d.title; b.type = 'button'; followButton(b, d.id);
       const why = note(d); if (why) name.append(Object.assign(document.createElement('small'), { textContent: why }));
-      row.append(name, b); return row;
+      row.append(name, b); const found = noteList(d.id); if (!found) return row;
+      const both = document.createElement('div'); both.append(row, found); return both;
     }) : [Object.assign(document.createElement('p'), { textContent: 'Nessuna' })]));
   }
   // (the journal is redrawn only when something in it has changed, so that a button does not move from under the pointer)
-  const state = () => [engine.current?.id, engine.step?.id, engine.stops.length, engine.follow, ...[...engine.defs.values()].map(d => `${+engine.accepted(d.id)}${+engine.unlocked(d)}${+engine.test(d.when)}`)].join();
+  const state = () => [engine.current?.id, engine.step?.id, engine.stops.length, engine.follow, save.data.notes?.length, ...[...engine.defs.values()].map(d => `${+engine.accepted(d.id)}${+engine.unlocked(d)}${+engine.test(d.when)}`)].join();
   let drawn = '';
   function menuDraw() {
     drawn = state();
     const def = engine.current, done = [...engine.defs.values()].filter(d => save.data.missions[d.id]?.done);
     $m('#menu-mission-name').textContent = def ? def.title : 'Nessuna missione in corso';
     $m('#journal-goal').textContent = def && engine.step ? [engine.step.text || LABEL[engine.step.type] || '', ...engine.stops.map(p => p.text)].filter(Boolean).join(' · ') : '';
-    $m('#journal-done').replaceChildren(...(done.length ? done.map(d => d.title) : ['Ancora nessuna']).map(t => Object.assign(document.createElement('li'), { textContent: t })));
+    const mine = def && noteList(def.id); $m('#journal-mine').replaceChildren(...(mine ? [mine] : []));
+    $m('#journal-done').replaceChildren(...(done.length ? done : [null]).map(d => {
+      const li = Object.assign(document.createElement('li'), { textContent: d ? d.title : 'Ancora nessuna' }), found = d && d !== def && !engine.accepted(d.id) && !engine.unlocked(d) && noteList(d.id);      // (one to be done again keeps them above)
+      if (found) li.append(found); return li;
+    }));
     $m('#menu-mission-drop').hidden = !def;
     $m('#menu-mission-follow').hidden = !def; if (def) followButton($m('#menu-mission-follow'), def.id);
     const all = [...engine.defs.values()];
@@ -267,7 +304,7 @@ export async function add(ctx) {
     $m('#menu-mission-ask').hidden = false; $m('#menu-mission-no').focus();
   });
   $m('#menu-mission-no').addEventListener('click', () => unask('Niente è cambiato.'));
-  $m('#menu-mission-yes').addEventListener('click', () => { if (!incoming) return; ui.close(false); world.empty(); if (incoming.wallet !== undefined && ctx.tobacco) ctx.tobacco.state.money = incoming.wallet; engine.restore(incoming.data); refresh(); unask('Salvataggio caricato.'); });
+  $m('#menu-mission-yes').addEventListener('click', () => { if (!incoming) return; ui.close(false); reader.close(); world.empty(); if (incoming.wallet !== undefined && ctx.tobacco) ctx.tobacco.state.money = incoming.wallet; engine.restore(incoming.data); refresh(); unask('Salvataggio caricato.'); });
   function openJournal() {
     if (!journal.hidden || ui.talking || document.getElementById('menu')?.hidden === false || document.body.classList.contains('photo-mode')) return;
     ctx.phone?.close?.(); menuDraw(); journal.hidden = false; ctx.setPhoneLook?.(true);      // frees the mouse, the city going on meanwhile
@@ -298,7 +335,7 @@ export async function add(ctx) {
   });
 
   // everything saved starts again, the money too
-  function wipe() { ui.close(false); world.empty(); if (ctx.tobacco) ctx.tobacco.state.money = START; engine.reset(); refresh(); }
+  function wipe() { ui.close(false); reader.close(); world.empty(); if (ctx.tobacco) ctx.tobacco.state.money = START; engine.reset(); refresh(); }
 
   function register(def, contacts) {
     for (const [id, c] of Object.entries(contacts || {})) messages.addContact(id, c);
@@ -307,6 +344,7 @@ export async function add(ctx) {
   }
   for (const [id, c] of Object.entries(STORY.CONTACTS)) messages.addContact(id, c);
   for (const def of STORY.MISSIONS) register(def);
+  for (const n of STORY.NOTES || []) notes.register(n);
   for (const m of STORY.MESSAGES) engine.addMessage(m);
   // until the story writes to the player: a few made-up conversations, to judge the layout of the app
   if (STORY.MISSIONS.length || STORY.MESSAGES.length) for (const id of ['anna', 'capo', 'coinqui']) delete save.data.threads[id];
@@ -318,7 +356,8 @@ export async function add(ctx) {
   }
 
   ctx.missions = {
-    engine, markers, register,
+    engine, markers, register, notes, reader,
+    addNote: n => notes.register(n),
     addMessage: m => engine.addMessage(m),
     addContact: (id, c) => messages.addContact(id, c),
     talk: (nodes, end) => converse(nodes, null, pending => { settle(pending); end?.(pending); }),
@@ -330,7 +369,7 @@ export async function add(ctx) {
     get active() { return engine.current?.id || null; },
     get step() { return engine.step?.id || null; },
     // a mission has something to do with E right here: a chair one happens to look at waits (layers/sit.js)
-    claimsE: () => { const a = offered(); return !!a && a.dist < 1; },
+    claimsE: () => { const a = offered() || readable(); return !!a && a.dist < 1; },
     // for the points of interest: where the missions are, the followed one first
     places() {
       const state = { goal: 'Seguita', accepted: 'Accettata', offer: 'Disponibile' };

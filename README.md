@@ -145,7 +145,8 @@ Sono in `lib/story/testi/`, un file Markdown per missione (`01-studenti.md`). Si
 `- chiave = testo`; si scrive dopo il segno `=`, tutto sulla stessa riga, senza toccare la chiave. Titoli e riquadri sono
 note per chi scrive (cosa deve esprimere la battuta) e il gioco non li legge. Si salva e si ricarica la pagina. Una riga
 vuota, mancante o scritta male non rompe nulla: nel gioco compare `[DA SCRIVERE: chiave]`. Un messaggio già arrivato nel
-telefono conserva il testo di quando è arrivato.
+telefono conserva il testo di quando è arrivato. Nello stesso file ci sono le note da trovare: ogni riga `nota.<nome>.1`, `.2`, …
+(fino a `.6`) è un paragrafo del foglio.
 
 `node test/missioni.mjs` prova il motore delle missioni: le regole da sole e poi un giro intero in gioco con la missione finta di `test/missione-demo.js` (i giocatori non la vedono). Con `SHOTS=/una/cartella` salva anche le schermate. Il formato delle missioni è in `CONTRACT.md`, «Missions».
 
