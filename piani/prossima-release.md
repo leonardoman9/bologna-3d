@@ -34,3 +34,18 @@ Senza data. Aggiornata il 27/12. Il dettaglio di ciò che è fatto è in `CHANGE
 - Piani di piazza Verdi e largo Respighi.
 - Menu impostazioni fatto bene.
 - Dalla missione 2 alla 7, con la polizia (`piani/missioni-pizza-mafia.md`).
+
+## Scaletta (proposta, nessun agente lanciato)
+
+Due agenti alla volta; ogni onda finisce in `develop` e con «cosa provare».
+
+| Onda | Agente A | Agente B |
+|---|---|---|
+| 1 | Motore delle missioni (con salvataggio) | Auto che scappano; treni di notte |
+| 2 | Missione 1, con Marco in pizzeria | `lib/protection.js`, poi voci e animazioni del panico (stessi file) |
+| 3 | Fori dei proiettili; razzi nel sottopasso | Piani veri |
+| 4 | Vetro | Collaudo di tutta la versione, poi release |
+
+Se si vuole uscire prima: dopo l’onda 2, rimandando piani veri e vetro.
+
+Servono dall’autore: i dialoghi della missione 1 (o provvisori), la scelta delle voci tra i campioni proposti, dove non si buca il sottopasso.
