@@ -183,8 +183,11 @@ export async function add(ctx) {
       q.rb.wakeUp?.(); q.rb.setLinvel(v, true); q.rb.setAngvel(spin(), true); ctx.indoorProps.displaced?.(q);
     }
     // people: thrown down near, running further off
-    const folk = !deep && ctx.people?.list;
-    if (folk) for (const p of folk) { const dx = p.x - x, dz = p.z - z; if (Math.abs(dx) > RADIUS || Math.abs(dz) > RADIUS) continue; const d = Math.hypot(dx, dz) || 1, kk = clamp(1 - (Math.hypot(d, high) - 2) / (RADIUS - 2), 0, 1); if (kk < .12 || p.hidden || blocked(x, z, p.x, p.z)) continue;
+    // (below the street `height` is the floor's, or that of the vehicle that went up)
+    const under = deep ? height || (source ? geo.vfloor(source, x, z) : 0) : 0;
+    ctx.people?.wake?.(x, z, RADIUS, deep ? under + 1 : undefined);
+    const folk = ctx.people?.list;
+    if (folk) for (const p of folk) { const dx = p.x - x, dz = p.z - z; if (Math.abs(dx) > RADIUS || Math.abs(dz) > RADIUS) continue; const d = Math.hypot(dx, dz) || 1, kk = clamp(1 - (Math.hypot(d, high) - 2) / (RADIUS - 2), 0, 1); if (kk < .12 || p.hidden || !!p.deep !== deep || deep && under && Math.abs((p.fl || 0) - under) > 3 || !deep && !p.own?.room && blocked(x, z, p.x, p.z)) continue;
       const s = 3 + 8 * kk; ctx.people.knock(p, dx / d * s, dz / d * s, kk > .6 ? 1 : 0, { h: 1.1, spread: 1.4, base: .7, up: .8 + 2.4 * kk, max: 12 }); ctx.people.hurt?.(p, 170 * kk - 10, dx / d, dz / d, 1); stats.people++; }
     if (!deep) ctx.people?.panic?.(x, z, 16, 4);
     // the player on foot

@@ -14,6 +14,7 @@ import { build, solids, platformY, PLATFORMS, BENCHES, BOARDS } from '../lib/bin
 import { figures } from '../lib/binari-people.js';
 import { stationCrowd } from '../lib/station-crowd.js';
 import { taxiRank } from '../lib/taxi-rank.js';
+import { stationBelow } from '../lib/station-below.js';
 import { portalDepthReset } from '../lib/interior.js';
 import { binariProps } from '../lib/indoor-places.js';
 import { carveProps, indoorProps } from '../lib/indoor.js';
@@ -171,6 +172,7 @@ export async function add(ctx) {
   };
 
   const lifts = stationLifts(ctx, { base, T, inMat, surfaceMat: lambert, zones, up, fixed, yawFace });
+  ctx.deepAt = stationBelow(ctx, base);      // whoever is put out of a vehicle down here
   const busy = stationCrowd(ctx, base), ranks = taxiRank(ctx, busy); ctx.taxiRank = ranks;
 
   // ---- walking below
