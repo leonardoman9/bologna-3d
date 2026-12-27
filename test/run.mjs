@@ -68,6 +68,43 @@ try {
       STATIONS.forEach((s, i) => { [s.stream, s.now] = kept[i]; }); b.frozen = false;
     }
     const no = Object.keys(got).filter(k => !got[k]); return { ok: !no.length && Object.keys(got).length === 7, note: no.join(' ') };`);
+  await run('le radio escono tutte allo stesso volume, anche con file di livello molto diverso', `const { STATIONS } = await import('./lib/radio-stations.js'), { radioLevels, meter, TARGET } = await import('./lib/radio-level.js');
+    // (three tones made here, 18 dB apart, stand in for the streams)
+    const tone = db => { const sr = 22050, n = sr * 12, a = 10 ** (db / 20) * 32767, v = new DataView(new ArrayBuffer(44 + n * 2)); const text = (at, t) => [...t].forEach((c, i) => v.setUint8(at + i, c.charCodeAt(0)));
+      text(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); text(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); text(36, 'data'); v.setUint32(40, n * 2, true);
+      for (let i = 0; i < n; i++) v.setInt16(44 + i * 2, a * Math.sin(2 * Math.PI * 440 * i / sr), true); return URL.createObjectURL(new Blob([v], { type: 'audio/wav' })); };
+    const P = b.phoneMusic, at = [-6, -16, -24], before = [], after = [], kept = STATIONS.map(s => ({ ...s })), volume = P.volume, wait = ms => new Promise(r => setTimeout(r, ms));
+    b.audio.start(); radioLevels.reset(); let probe = null, out = null;
+    try {
+      for (const [i, s] of at.entries()) { Object.assign(STATIONS[i], { stream: tone(s), now: null }); delete STATIONS[i].lufs; }
+      for (const i of [0, 1, 2]) { await P.playRadio(i); await wait(7000); if (!probe) { probe = meter(b.audio.context, P.even); }
+        await wait(600); const lufs = -.691 + 10 * Math.log10(probe.read()); after.push(lufs); before.push(lufs - 20 * Math.log10(P.even.gain.value)); }
+      Object.assign(STATIONS[3], { stream: tone(-12), now: null }); P.setVolume(.8); await P.playRadio(3); await wait(400);
+      out = P.audio.volume / (.8 * .58 * b.audioMix.now().phone);
+    } finally { P.stop(); P.setVolume(volume); STATIONS.forEach((s, i) => Object.assign(s, kept[i])); radioLevels.reset(); }
+    const even = after.every(l => Math.abs(l - TARGET) < 1.2), raw = Math.abs(out - 10 ** ((TARGET - kept[3].lufs) / 20)) < .05;
+    return { ok: even && raw, note: 'prima ' + before.map(l => l.toFixed(1)).join(' ') + ', dopo ' + after.map(l => l.toFixed(1)).join(' ') + ' LUFS, fuori mixer x' + out.toFixed(2) };`);
+  await run('la radio lasciata accesa in un’auto resta accesa anche accendendo quella di un’altra', `const { STATIONS } = await import('./lib/radio-stations.js'), kept = STATIONS.map(s => [s.stream, s.now]); for (const s of STATIONS) { s.stream = 'sounds/radio-static.mp3'; s.now = null; }
+    const C = b.carRadio, T = b.traffic, wait = () => new Promise(r => setTimeout(r, 400)), got = {};
+    b.placePlayer(20, 20, 0); await wait(); b.audio.start(); await wait(); b.frozen = true;
+    const cars = T.cars.filter(c => c.t.kind === 'car' && !c.burnt).slice(0, 2), was = T.cars.map(c => [c, c.radio, c.x, c.z]), dropped = T.dropped.map(c => [c, c.radio]);
+    const step = () => { C.update(.1); C.update(.1); }, key = type => dispatchEvent(new KeyboardEvent(type, { code: 'KeyN', key: 'n' })), n = () => { key('keydown'); key('keyup'); };
+    try {
+      for (const [c] of was) c.radio = null; for (const [c] of dropped) c.radio = null;
+      const [A, B] = cars, eye = b.camera.position, on = c => C.voices.some(v => v.car === c && v.playing === c.radio && v.mix.gain > 0);
+      A.x = eye.x + 5; A.z = eye.z; B.x = eye.x - 5; B.z = eye.z; A.hid = B.hid = false;
+      T.driving.v = A; step(); n(); step(); got.accesaNellaPrima = A.radio === 0;
+      T.driving.v = null; step(); got.sceso = on(A);
+      T.driving.v = B; step(); n(); step(); got.accesaNellaSeconda = B.radio === 0; got.laPrimaContinua = A.radio === 0 && on(A) && on(B);
+      n(); step(); got.cambioStazione = B.radio === 1 && A.radio === 0 && on(A);
+      T.driving.v = null; step(); got.tutteEDue = on(A) && on(B);
+      T.driving.v = A; step(); got.stessaStazione = C.own === 0 && B.radio === 1 && on(B);
+      T.driving.v = null; step();
+    } finally {
+      for (const c of cars) c.radio = null; T.driving.v = null; step(); for (const [c, radio, x, z] of was) { c.radio = radio; c.x = x; c.z = z; } for (const [c, radio] of dropped) c.radio = radio;
+      STATIONS.forEach((s, i) => { [s.stream, s.now] = kept[i]; }); b.frozen = false;
+    }
+    const no = Object.keys(got).filter(k => !got[k]); return { ok: !no.length && Object.keys(got).length === 7, note: no.join(' ') };`);
   await run('qualità Elevata: riflessi accesi e spenti', `b.setTime(11); b.setFine(true); await sleep(2500); const on = !!b.facade.envMap; b.setTime(22); await sleep(2500); b.setFine(false); await sleep(1000); return { ok: on && !b.facade.envMap && !b.fine };`);
   await run('ogni scala della stazione: saltandoci dentro si scende', `for (let i = 0; i < 100 && !b.binari; i++) await sleep(500);
     const P = await import('./lib/binari-plan.js'), S = b.binari.stairs.filter(S => !S.indoor && (S.surf || S.street)), no = [];
