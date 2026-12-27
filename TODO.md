@@ -106,6 +106,8 @@ Argomenti: Da fare per prima · Gameplay · Meccaniche (fisica, distruzione, com
 
 ## Meccaniche (fisica, distruzione, combattimento, armi)
 
+- [ ] Razzo nel sottopasso: dopo lo scoppio restano su muri e pavimento delle forme scure a zigzag, e il fuoco in alto si vede attraverso il soffitto (visto in prova il 27/12). Capire cosa sono (sangue, detriti o geometria rotta).
+- [ ] **Coltello** (richiesta del 27/12, per la questline Pizza Mafia): arma nuova, con la skill `crea-arma`; Marco lo dà al protagonista dopo la missione 3.
 ### Principio del 26/12: tutto il mondo distruttibile con la stessa fisica (`AGENTS.md`)
 - [ ] Dopo la stazione: inventario di ciò che nel resto della città è ancora fisso (luoghi, locali, piazze, monumenti esclusi quelli della memoria) e passaggio ai sistemi comuni.
 
@@ -273,7 +275,31 @@ Argomenti: Da fare per prima · Gameplay · Meccaniche (fisica, distruzione, com
   Da fare: in terza persona (modalità foto) il giocatore non mima i colpi; le mani di chi si copre restano aperte; reazioni non da mocap (CMU non ha colpi subiti); provare l'audio a orecchio e su telefono; a terra la posa di caduta resta quella del ragdoll di prima.
   File: `lib/fp-fight.js`, `lib/fight-data.js`, `lib/hit-react.js`, `tools/bake-fight.mjs`, `models/people/Male_Adult_04-fists.glb` (nuovi), `tools/bake-people.py`, `lib/first-person-arm.js` (tolto), `layers/people.js`, `layers/controls.js`, `layers/audio.js`, `layers/pigeons.js`, `lib/people-shader.js`, `lib/people-health.js`, `sounds/`.
 
+## Questline Pizza Mafia: cosa manca (richiesta del 27/12)
+
+Scaletta degli agenti: `piani/missioni-pizza-mafia.md`. Polizia e coltello hanno la loro voce.
+
+- [ ] Motore delle missioni: incarico, obiettivi, segnalino sulla mappa, dialoghi con scelte, scatole da trasportare, paga e trattenute.
+- [ ] Salvataggio dei progressi (soldi, missioni, scelte, armi avute).
+- [ ] App Messaggi nel telefono.
+- [ ] Marco e Silvia con un aspetto loro; l’ufficio di Marco.
+- [ ] Luoghi: porte dei clienti, il fornitore, le case popolari, il locale della catena (dentro e fuori, forno sabotabile, furgoni).
+- [ ] Mazza da baseball (skill `crea-arma`).
+- [ ] La magnum non più disponibile dall’inizio: la dà la questline.
+- [ ] Minacciare qualcuno e scegliere come farsi pagare.
+- [ ] Muoversi di nascosto di notte: chi ti vede e ti sente.
+- [ ] Le 7 missioni, la secondaria di Silvia e il finale.
+- [ ] Prezzi di Pizza Mafia molto bassi.
+
+## Polizia (richiesta del 27/12)
+
+- [ ] Aggiungere la polizia: agenti e auto in città, che reagiscono ai reati (spari, violenza, furti d’auto), inseguono a piedi e in auto e provano ad arrestare; si può scappare e seminarli. Serve alla missione 7 di Pizza Mafia (`quest/pizza-mafia/`). Da decidere: livelli di allerta, cosa succede se ti arrestano, divise e auto inventate. Gli appostati e l’agente della questline usano lo stesso sistema.
+
 ## Missioni
+
+### Elezioni comunali (richiesta del 27/12)
+
+- [ ] Una questline sulle elezioni comunali di Bologna, che saranno a breve. È già seminata in Pizza Mafia (il candidato Tepore, i buoni «se vince», il collettivo): da lì si riparte. Candidati, liste e collettivi inventati.
 
 ### Prime linee di missioni (dal proprietario, 27/12)
 
