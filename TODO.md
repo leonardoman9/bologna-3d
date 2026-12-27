@@ -276,6 +276,10 @@ Argomenti: Da fare per prima · Gameplay · Meccaniche (fisica, distruzione, com
 
 ## Missioni
 
+### Elezioni comunali (richiesta del 27/12)
+
+- [ ] Una questline sulle elezioni comunali di Bologna, che saranno a breve. È già seminata in Pizza Mafia (il candidato Tepore, i buoni «se vince», il collettivo): da lì si riparte. Candidati, liste e collettivi inventati.
+
 ### Prime linee di missioni (dal proprietario, 27/12)
 
 Scelte del proprietario (27/12):
