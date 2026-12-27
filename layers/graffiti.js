@@ -39,8 +39,7 @@ const PAINT = [
   // south-west front, seen from Via Zamboni
   // (the first eight metres from the passage are Bar Freud's doors, layers/freud.js: nothing is painted there)
   ['corner', 12, 1.4, 1.05, 'studio'], ['corner', 15, 1.45, .7, 'tag3'], ['corner', 17, 1.5, .62, 'flyer4'],
-  // east of the square, along Via Zamboni
-  ['east', 3, 1.4, 1.1, 'affitti'], ['east', 7.5, 1.5, .95, 'falce'], ['east', 11.5, 1.3, 1.05, 'libera'], ['east', 17, 1.45, .75, 'antifa'], ['east', 23, 1.4, 1.1, 'freeRed'], ['east', 28.5, 1.5, .7, 'tag6'],
+  // (Palazzo Paleotti's front along Via Zamboni is clean brick: the palace model draws its few real stickers itself)
   // Teatro Comunale: ten bays of 4.58 m; on the piers between the openings, and under the window sills
   ...[['freeRed', 1.3], ['falce', 1.1], ['guerra', 1.5], ['tag1', 1], ['falceRing', 1.2], ['antifa', .8], ['freeBlack', .9], ['tag3', 1], ['resist', 1.4]].map(([piece, h], i) => ['teatro', 4.58 * (i + 1), 1.65, h, piece, 0, 1.55]),
   // under the sills there are the theatre's notice cases, so the second row sits low on the piers
@@ -52,7 +51,7 @@ const PAINT = [
 // Bed sheets and flags: [wall, metres along, height of the top edge, width, piece]
 const HUNG = [
   ['west', 20, 5.7, 4.3, 'bFree'], ['west', 39, 5.6, 4, 'bCasa'], ['west', 30, 5.4, 2.1, 'flag'],
-  ['corner', 9, 5.3, 2.8, 'bGaza'], ['east', 14, 5.5, 3, 'bGuerra'], ['east', 25, 5.2, 1.5, 'flag'],
+  ['corner', 9, 5.3, 2.8, 'bGaza'],
 ];
 // The front of the Scuderie: its columns stand every 3.765 m from the Via Zamboni end, 0.3 m behind the facade line
 const FRONT = { a: [604.4, -245.6], b: [641.1, -264.8], bay: 41.42 / 11, setback: .3, r: .25, spring: 2.76 };
@@ -121,7 +120,7 @@ export async function add(ctx) {
     // small tags, stickers and torn paper in the gaps between the big pieces, the same every time
     let seed = 4271; const R = () => (seed = seed * 16807 % 2147483647) / 2147483647;
     for (const [name, w] of Object.entries(WALLS)) {
-      if (name === 'teatro' || name === 'corner' || name.startsWith('mural')) continue;          // doors, shop and awning: only the placed pieces
+      if (name === 'teatro' || name === 'corner' || name === 'east' || name.startsWith('mural')) continue;   // hand-drawn front or mural: only the placed pieces
       const L = Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]);
       for (let s = 1; s < L - .8; s += 1.7 + R() * 1.6) {
         const k = R(), low = .42 + R() * .35, tilt = (R() - .5) * .16;
