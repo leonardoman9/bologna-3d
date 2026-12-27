@@ -3,6 +3,7 @@
 // Only places that really exist in the map as hand-made models or that can be explored on foot.
 import { at } from '../lib/station-plan.js';
 import { visitable } from '../lib/visitabili.js';
+import { MODE } from '../lib/game-mode.js';
 const LUOGHI = [
   ['Piazza Maggiore', 13, 11], ['Due Torri', 300, -45], ['Fontana del Nettuno', -27, -52], ['Palazzo Re Enzo', -13, -61.2, -Math.PI / 2], ['Voltone del Podestà', 19.6, -41, 0],
   ['Fontana Vecchia (via Ugo Bassi)', -83.2, -139, 2.9],
@@ -132,7 +133,8 @@ export async function add(ctx) {
     const input = row.querySelector('input'), more = row.querySelector('.poi-more'), count = row.querySelector('em');
     const items = () => { try { return typeof c.list === 'function' ? c.list() : c.list; } catch { return []; } };
     let shown = [], drawn = '';
-    out.addEventListener('click', e => { const p = shown[+e.target.closest('button')?.dataset.i]; if (!p) return; closePanel(); ctx.goToPlace?.(p.x, p.z, p.name)?.then(() => { if (p.yaw !== undefined) { const w = ctx.walker?.get(); if (w) ctx.walker.set(w.x, w.z, p.yaw); } if (p.below) ctx.binari?.jump(...p.below, p.yaw); }); });     // some places say which way to look
+    out.addEventListener('click', e => { const p = shown[+e.target.closest('button')?.dataset.i]; if (!p) return; closePanel(); if (!MODE.tools) return void ctx.nav?.setWaypoint?.(p.x, p.z);      // the story: the way there, not the jump
+      ctx.goToPlace?.(p.x, p.z, p.name)?.then(() => { if (p.yaw !== undefined) { const w = ctx.walker?.get(); if (w) ctx.walker.set(w.x, w.z, p.yaw); } if (p.below) ctx.binari?.jump(...p.below, p.yaw); }); });     // some places say which way to look
     const fill = () => {
       const arr = items(); count.textContent = arr.length || ''; find.hidden = arr.length < 12;
       const px = ctx.player?.x ?? 0, pz = ctx.player?.z ?? 0, words = plain(find.value).split(/\s+/).filter(Boolean), far = p => Math.hypot(p.x - px, p.z - pz);

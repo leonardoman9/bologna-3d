@@ -310,8 +310,8 @@ Argomenti: Da fare per prima · Gameplay · Meccaniche (fisica, distruzione, com
 
 ## Due modalità: gioco vero e debug (richiesta del 27/12)
 
-- [ ] **Gioco vero:** usa i salvataggi, parte da zero, niente teletrasporto, niente armi o colpi infiniti, niente scorciatoie.
-- [ ] **Debug** (sul sito solo andando a `/play/debug`, non collegato dal menu): teletrasporto; tutte le missioni segnate completate, con la possibilità di rimetterne una da fare e seguirla, scegliendo anche le variabili (scelte fatte, soldi, ora, esito) per provarle una alla volta.
+- [~] **Gioco vero:** usa i salvataggi, parte da zero, niente teletrasporto, niente armi o colpi infiniti, niente scorciatoie.
+- [~] **Debug** (sul sito solo andando a `/play/debug`, non collegato dal menu): teletrasporto; tutte le missioni segnate completate, con la possibilità di rimetterne una da fare e seguirla, scegliendo anche le variabili (scelte fatte, soldi, ora, esito) per provarle una alla volta.
   - Proposta di ripartizione, da confermare. **Solo in debug:** «Ripara», «Vai a» e teletrasporto da mappa e punti di interesse, volo, crea veicolo (Z), cursore dell’ora e meteo, armi tutte e colpi infiniti, soldi a piacere, stato delle missioni e dei rapporti, affitto pagato o no, azzera ricercato e vita piena, sbloccare note, tempi fermi, contatori di prestazioni.
   - **In entrambi:** menu, grafica, audio, comandi, densità di traffico e folla, foto (con l’ora solo nella foto), mappa e percorso, diario, telefono, inventario, salvataggio scarica/ricarica, crediti e changelog.
   - **Solo nel gioco vero:** partenza con 300 € e senza armi, missioni da sbloccare in ordine, «si paga» quando si finisce male.
@@ -323,7 +323,7 @@ Argomenti: Da fare per prima · Gameplay · Meccaniche (fisica, distruzione, com
 
 ## Guida e tempo (richiesta del 27/12)
 
-- [~] La prima volta sullo scooter, una notifica spiega come funziona la radio. File: `layers/missions.js`, `lib/car-radio.js`. Da provare a mano.
+- [~] La prima volta sullo scooter, una finestra modale spiega come funziona la radio. La città, il tempo delle missioni, i suoni e i comandi restano fermi fino alla conferma con OK. Sistema riutilizzabile per tutti i suggerimenti automatici; una volta confermati si ricordano per modalità. File: `lib/tutorial-modal.js`, `layers/controls.js`, `lib/car-radio.js`, `main.js`. Da provare a mano.
 - [~] Con la mappa aperta il tempo delle missioni non scorre (`layers/missions.js`). Da provare a mano.
 
 ## Ufficio di Marco da rifare (richiesta del 27/12)
@@ -336,9 +336,10 @@ Argomenti: Da fare per prima · Gameplay · Meccaniche (fisica, distruzione, com
 
 ## Menu principale e modalità (richiesta del 27/12, **in questa release**)
 
-- [ ] Pagina d’ingresso su grandtheftbolo.archleo.net: presentazione del gioco, «Play», scelta fra **Modalità Storia** (il gioco vero) e **Gioco Libero**.
-- [ ] **Gioco Libero:** nessuna missione né cose della storia; tutte le armi, invincibile, vita e munizioni infinite, teletrasporto, crea veicolo, ora e meteo.
-- [ ] **Debug** a `/play/debug` (missioni completate e rimettibili, variabili di prova), non collegato dal menu.
+- [~] Pagina d’ingresso su grandtheftbolo.archleo.net: presentazione del gioco, «Play», scelta fra **Modalità Storia** (il gioco vero) e **Gioco Libero**.
+- [~] **Gioco Libero:** nessuna missione né cose della storia; tutte le armi, invincibile, vita e munizioni infinite, teletrasporto, crea veicolo, ora e meteo.
+- [~] **Debug** a `/play/debug` (missioni completate e rimettibili, variabili di prova), non collegato dal menu.
+- Fatto in `menu-principale`: `index.html`, `play/`, `play/debug/`, `lib/game-mode.js`, `lib/debug-panel.js` (vedi `CONTRACT.md`, “Game modes”). In Gioco Libero il layer missioni non viene installato, i commessi della pizzeria sono generici e le note non compaiono; salvataggi e galleria separati anche in prova locale. **Da provare a mano dal proprietario** (su richiesta niente altre prove automatiche) e da riscrivere il testo di presentazione.
 - Indirizzi: GitHub Pages pubblica `main` dalla radice; bastano `play/index.html` e `play/debug/index.html`. Salvataggi separati per modalità. Chi conosce l’indirizzo del debug può aprirlo (il sito è statico e il codice pubblico).
 
 ## Licenza e donazioni (richiesta del 27/12, **ultima cosa della release**)

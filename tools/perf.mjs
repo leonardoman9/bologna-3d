@@ -17,7 +17,7 @@ const port = await free(), collect = await free();
 const server = spawn('python3', ['tools/serve.py'], { cwd: root, env: { ...process.env, PORT: port }, stdio: 'ignore' });
 let browser = null, profile = null;
 const end = code => { server.kill(); browser?.kill(); if (profile) setTimeout(() => rmSync(profile, { recursive: true, force: true }), 800); setTimeout(() => process.exit(code), 1200); };
-const url = `http://127.0.0.1:${port}/?perf=${collect}&label=${label}${only ? '&only=' + only : ''}${process.env.EXTRA || ''}`;
+const url = `http://127.0.0.1:${port}/play/?modo=prova&perf=${collect}&label=${label}${only ? '&only=' + only : ''}${process.env.EXTRA || ''}`;
 let quiet;
 const arm = () => { clearTimeout(quiet); quiet = setTimeout(() => { console.error('no news from the page for 3 minutes (window hidden?)'); end(1); }, 180000); };
 createServer((req, res) => { let s = ''; req.on('data', d => s += d); req.on('end', () => { res.writeHead(200, { 'Access-Control-Allow-Origin': '*' }); res.end(); if (!s) return; const m = JSON.parse(s); arm();

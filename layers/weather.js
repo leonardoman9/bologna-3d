@@ -4,11 +4,12 @@ import { surf, patchWeather, Roofs } from '../lib/weather-surface.js';
 import { makeFall } from '../lib/weather-fall.js';
 import { makeWeatherAudio } from '../lib/weather-audio.js';
 import { makeUmbrellas } from '../lib/weather-umbrellas.js';
+import { MODE, saveKey } from '../lib/game-mode.js';
 // The weather: the chosen state (or a slow automatic cycle) is approached gradually; everything else follows from
 // a handful of numbers. Other layers read ctx.weather (rain, wet, grip, covered) and ctx.weatherCrowd.
 const KEYS = ['cover', 'over', 'dark', 'fog', 'rain', 'snow', 'wind', 'storm', 'far'];
 const { clamp, smoothstep } = THREE.MathUtils;
-const KEY = 'bologna-weather';
+const KEY = saveKey('bologna-weather');
 
 export async function add(ctx) {
   patchWeather();                                       // sky.js has done it already; harmless twice
@@ -46,7 +47,7 @@ export async function add(ctx) {
   };
 
   // ---- menu and phone
-  const menu = document.getElementById('menu-main'), before = menu?.querySelector('#menu-places')?.previousElementSibling;
+  const menu = MODE.tools ? document.getElementById('menu-main') : null, before = menu?.querySelector('#menu-places')?.previousElementSibling;
   let field = null, chip = null;
   if (menu) {
     const st = document.createElement('style');
@@ -62,7 +63,7 @@ export async function add(ctx) {
     chip ||= (() => { const c = document.getElementById('phone-clock'); if (!c) return null; const s = document.createElement('span'); s.id = 'phone-weather'; s.style.marginRight = 'auto'; c.after(s); return s; })();
     if (chip) chip.textContent = `${PRESETS[state].icon} ${PRESETS[state].label}`;
   }
-  { let saved = null, url = null; try { saved = localStorage.getItem(KEY); url = new URLSearchParams(location.search).get('weather'); } catch {}
+  { let saved = null, url = null; try { if (MODE.tools) { saved = localStorage.getItem(KEY); url = new URLSearchParams(location.search).get('weather'); } } catch {}
     if (url) api.set(url, true); else if (saved && saved !== 'auto') api.set(saved, true); else paintUi(); }
 
   function cycle(dt) {

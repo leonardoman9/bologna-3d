@@ -6,6 +6,7 @@
 import { venue, sheet, frameAt } from '../lib/luoghi-kit.js';
 import { TEXTS } from '../lib/story/index.js';
 import { oldPhoto } from '../lib/story/foto.js';
+import { MODE } from '../lib/game-mode.js';
 import { furnish } from '../lib/ufficio-arredo.js';
 
 const RUST = '#9c3a28', MINT = '#b9d8cc', TEAL = '#2f7a70', RED = '#c22a1e', BLACK = '#1c1a1a', STEEL = '#b9bec2', WOOD = '#8a5a30', BRICK = ['#a8583a', '#96482e', '#b2633f'];
@@ -37,7 +38,7 @@ export async function add(ctx) {
     menu: [520, 640, '#f2ead6', (g, w, h, text) => { g.strokeStyle = TEAL; g.lineWidth = 12; g.strokeRect(10, 10, w - 20, h - 20); text('LE PIZZE', w / 2, 62, 46, RED); MENU.forEach(([n, p], i) => { g.fillStyle = BLACK; g.font = '600 30px Georgia'; g.textAlign = 'left'; g.fillText(n, 36, 150 + i * 68, w - 170); g.textAlign = 'right'; g.fillText(p.toFixed(2).replace('.', ','), w - 36, 150 + i * 68); }); text('cotte nel forno a legna', w / 2, 510, 28, TEAL); pie(g, w / 2, 580, 36, false); }],
     case: [260, 360, '#f4f1ea', (g, w, h, text) => { text('MENU', w / 2, 28, 26, BLACK); for (let i = 0; i < 4; i++) { pie(g, 62, 90 + i * 70, 28, false); g.fillStyle = '#8a857a'; for (let k = 0; k < 3; k++) g.fillRect(108, 72 + i * 70 + k * 16, 128 - k * 26, 6); } }],
     poster1: [240, 320, '#1f4a3c', (g, w, h, text) => { pie(g, w / 2, 170, 70); text('UN’OFFERTA', w / 2, 40, 30, '#f4e8d0'); text('che non si rifiuta', w / 2, 284, 24, '#f4e8d0', 'Georgia,serif', 400); }],
-    board: [420, 300, '#22302a', (g, w, h, text) => { g.strokeStyle = WOOD; g.lineWidth = 18; g.strokeRect(9, 9, w - 18, h - 18); text(TEXTS.studenti('lavagna.1'), w / 2, 112, 58, '#eef0e6', '"Marker Felt","Comic Sans MS",cursive', 400); text(TEXTS.studenti('lavagna.2'), w / 2, 196, 58, '#eef0e6', '"Marker Felt","Comic Sans MS",cursive', 400); g.strokeStyle = '#eef0e6'; g.lineWidth = 3; g.beginPath(); g.moveTo(90, 236); g.quadraticCurveTo(w / 2, 252, w - 90, 232); g.stroke(); }],
+    board: [420, 300, '#22302a', (g, w, h, text) => { g.strokeStyle = WOOD; g.lineWidth = 18; g.strokeRect(9, 9, w - 18, h - 18); text(MODE.missions ? TEXTS.studenti('lavagna.1') : '', w / 2, 112, 58, '#eef0e6', '"Marker Felt","Comic Sans MS",cursive', 400); text(MODE.missions ? TEXTS.studenti('lavagna.2') : '', w / 2, 196, 58, '#eef0e6', '"Marker Felt","Comic Sans MS",cursive', 400); g.strokeStyle = '#eef0e6'; g.lineWidth = 3; g.beginPath(); g.moveTo(90, 236); g.quadraticCurveTo(w / 2, 252, w - 90, 232); g.stroke(); }],
     office: [300, 90, '#e8e2d2', (g, w, h, text) => text('UFFICIO', w / 2, h / 2, 46, BLACK)],
     photo: [320, 220, null, oldPhoto],
     // (drawn lines stand for the writing: what a paper says is read on screen)
@@ -101,7 +102,7 @@ export async function add(ctx) {
     b.glass(.012, 1.62, .74, x - .32, 1.03, z); b.box(.04, .5, .04, x - .35, 1.1, z - .28, BLACK); v.block(x, z, .66, .82, 2.0); }
   // the walls: clock, sign, posters, the long red bench on the right with the coat hooks
   b.card('clock', .46, .46, X0 + .02, 2.55, -2.1, Math.PI / 2); b.card('poster1', .6, .8, X0 + .02, 1.8, -.95, Math.PI / 2); b.card('poster2', .6, .8, X0 + .02, 1.8, -3.0, Math.PI / 2);
-  b.card('name', 1.3, .46, X1 - .02, 2.35, -2.4, -Math.PI / 2); b.card('board', .92, .66, X1 - .03, 1.72, -4.15, -Math.PI / 2);
+  b.card('name', 1.3, .46, X1 - .02, 2.35, -2.4, -Math.PI / 2); if (MODE.missions) b.card('board', .92, .66, X1 - .03, 1.72, -4.15, -Math.PI / 2);
   b.box(.4, .46, 3.2, X1 - .21, .23, -2.45, '#7a1a14'); b.box(.44, .08, 3.2, X1 - .23, .5, -2.45, RED); b.box(.08, .5, 3.2, X1 - .06, .85, -2.45, RED);
   v.block(X1 - .23, -2.45, .46, 3.2, .52, { walls: false });
   b.box(.04, .08, 1.4, X0 + .03, 1.45, -4.6, WOOD); for (let i = 0; i < 4; i++) b.box(.09, .02, .02, X0 + .08, 1.45, -5.1 + i * .34, STEEL);
@@ -133,14 +134,16 @@ export async function add(ctx) {
     b.box(.2, .07, .2, .02, .82, -8.75, BLACK); b.box(.22, .045, .06, .02, .878, -8.75, '#2a2c2e');
     b.cyl(.04, .035, .1, -.55, .835, -8.76, RED, 12); for (let i = 0; i < 3; i++) b.cyl(.006, .006, .14, -.565 + i * .016, .9, -8.76, ['#1f4a9a', BLACK, STEEL][i], 6);
     for (const [x, z, n, turn] of [[-1.42, -8.68, 9, .2], [-.55, -8.22, 5, -.35], [-1.3, -8.19, 3, .5], [-.3, -8.68, 7, -.1], [-1.92, -8.2, 6, .15]]) for (let i = 0; i < n; i++) b.box(.21, .006, .29, x + (i % 3) * .012 - .012, .791 + i * .0062, z, i % 3 ? '#efeadc' : '#d9cfae', 0, turn + (i % 4 - 1.5) * .09);
-    // the papers on it: lying flat, read from the front
-    const flat = (name, w, h, x, y, z, turn = 0) => b.card(name, w, h, x, y, z, turn, -Math.PI / 2);
-    flat('refusal', .23, .31, NOTES.banca[0], .796, NOTES.banca[1], .12);
-    flat('accounts', .42, .31, NOTES.volantino[0] - .03, .795, NOTES.volantino[1] + .01, -.06); flat('flyer', .2, .27, NOTES.volantino[0] + .05, .799, NOTES.volantino[1], .3);
-    flat('envelope', .24, .16, NOTES.lettera[0], .796, NOTES.lettera[1], -.18);
-    // the bank transfer pinned beside «qui siamo una famiglia», out in the shop; the photograph framed in here
-    b.card('slip', .2, .27, X1 - .025, 1.55, NOTES.bonifico[1], -Math.PI / 2); b.box(.012, .025, .025, X1 - .032, 1.675, NOTES.bonifico[1], RED);
-    b.box(.035, .42, .58, X0 + .02, 1.55, NOTES.foto[1], WOOD); b.card('photo', .5, .34, X0 + .042, 1.55, NOTES.foto[1], Math.PI / 2);
+    if (MODE.missions) {
+      // the papers on it: lying flat, read from the front
+      const flat = (name, w, h, x, y, z, turn = 0) => b.card(name, w, h, x, y, z, turn, -Math.PI / 2);
+      flat('refusal', .23, .31, NOTES.banca[0], .796, NOTES.banca[1], .12);
+      flat('accounts', .42, .31, NOTES.volantino[0] - .03, .795, NOTES.volantino[1] + .01, -.06); flat('flyer', .2, .27, NOTES.volantino[0] + .05, .799, NOTES.volantino[1], .3);
+      flat('envelope', .24, .16, NOTES.lettera[0], .796, NOTES.lettera[1], -.18);
+      // the bank transfer pinned beside «qui siamo una famiglia», out in the shop; the photograph framed in here
+      b.card('slip', .2, .27, X1 - .025, 1.55, NOTES.bonifico[1], -Math.PI / 2); b.box(.012, .025, .025, X1 - .032, 1.675, NOTES.bonifico[1], RED);
+      b.box(.035, .42, .58, X0 + .02, 1.55, NOTES.foto[1], WOOD); b.card('photo', .5, .34, X0 + .042, 1.55, NOTES.foto[1], Math.PI / 2);
+    }
     // the shelf of binders, the calendar, a coat on its hook, the peels and a grate of the oven on the walls
     b.box(1.5, .04, .28, -.9, 1.75, OB + .16, WOOD); for (let i = 0; i < 11; i++) b.box(.09, .3 - (i % 3) * .02, .22, -1.55 + i * .115, 1.92 - (i % 3) * .01, OB + .15, ['#2f4a7a', RED, BLACK, TEAL, '#8a857a'][i % 5]);
     b.box(.4, .52, .015, .2, 1.75, OB + .02, '#f4f1ea'); b.box(.4, .12, .02, .2, 1.96, OB + .025, RED); for (let r = 0; r < 4; r++) for (let c = 0; c < 6; c++) b.box(.035, .035, .004, .06 + c * .056, 1.78 - r * .07, OB + .032, '#8a857a');
@@ -160,8 +163,8 @@ export async function add(ctx) {
 
   // who bakes and who serves
   // Silvia at the counter, Marco beside it: two faces of their own (lib/people-avatars.js, CHARACTERS)
-  v.person(...SPOT.silvia, 0, { role: 'clerk', char: 'silvia' });
-  v.person(...SPOT.marco, 0, { role: 'clerk', char: 'marco' });
+  v.person(...SPOT.silvia, 0, { role: 'clerk', char: MODE.missions ? 'silvia' : null });
+  v.person(...SPOT.marco, 0, { role: 'clerk', char: MODE.missions ? 'marco' : null });
   v.service(-.1, -2.85, { r: 1.5, title: 'PIZZA MAFIA · al banco', menu: MENU });
   v.service(-2.1, -2.85, { r: 1.3, title: 'PIZZA MAFIA · al banco', menu: MENU });
   v.person(-2.0, -2.85, Math.PI, { role: 'customer' }); v.person(.45, -2.95, Math.PI + .3, { role: 'customer' });
@@ -175,7 +178,7 @@ export async function add(ctx) {
   furnish(ctx, v, { x: -.95, z: -8.45, lamp: [-1.93, .788, -8.62] }).catch(e => console.warn('pizzamafia: office models', e?.message || e));
   api.spot = k => F.at(...SPOT[k]); api.yaw = F.yaw;
   const at = Object.fromEntries(Object.entries(NOTES).map(([k, p]) => [k, F.at(...p)]));      // (asked every frame: worked out once)
-  api.note = k => at[k] ?? null;
+  api.note = k => MODE.missions ? at[k] ?? null : null;
   ctx.pizzamafia = api;
   return api.update;
 }
