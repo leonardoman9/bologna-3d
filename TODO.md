@@ -287,7 +287,7 @@ Argomenti: Da fare per prima · Gameplay · Meccaniche (fisica, distruzione, com
 
 ## Missione 1: tre consegne (deciso il 27/12)
 
-- [ ] Tre pizze in tre vie (Zamboni, Strada Maggiore, Torleone), in ordine libero: salendo su un veicolo si accendono i tre segnalini (sul bordo della minimappa se fuori), senza percorso, con 5 minuti; il tempo si ferma mentre si parla; sforando non si fallisce.
+- [~] Tre pizze in tre vie (Zamboni, Strada Maggiore, Torleone), in ordine libero: salendo su un veicolo si accendono i tre segnalini (sul bordo della minimappa se fuori), senza percorso, con 5 minuti; il tempo si ferma mentre si parla; sforando non si fallisce.
 
 ## Menu delle missioni (richiesta del 27/12)
 
