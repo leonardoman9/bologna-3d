@@ -3,6 +3,7 @@
 // New things and fixes are always kept apart: { features: [...], fixes: [...] }. Versions before 0.1.0 have a single `changes`.
 //   node tools/changelog.mjs --next --feature "something new" … --fix "something fixed" …      lines for the next version
 //   node tools/changelog.mjs --release                    a new patch version from those lines (--minor, --major)
+//   node tools/changelog.mjs --release --version 0.4.0.1  a release with an extra fourth number, when asked for
 //   node tools/changelog.mjs --release --feature "…" --fix "…"      … or from the ones given instead
 //   node tools/changelog.mjs --check <base> <head> main|develop
 import { readFileSync, writeFileSync } from 'fs';
@@ -10,7 +11,7 @@ import { execFileSync } from 'child_process';
 
 const FILE = new URL('../CHANGELOG.json', import.meta.url), NEXT = new URL('../CHANGELOG-next.json', import.meta.url);
 const save = (url, data) => writeFileSync(url, JSON.stringify(data, null, 2) + '\n');
-const parts = v => { const m = /^(\d+)\.(\d+)\.(\d+)$/.exec(v); if (!m) throw new Error(`versione non valida: ${v}`); return m.slice(1).map(Number); };
+const parts = v => { const m = /^(\d+)\.(\d+)\.(\d+)(?:\.(\d+))?$/.exec(v); if (!m) throw new Error(`versione non valida: ${v}`); return [m[1], m[2], m[3], m[4]].map(n => +(n || 0)); };
 const newer = (a, b) => { const x = parts(a), y = parts(b), i = x.findIndex((n, k) => n !== y[k]); return i >= 0 && x[i] > y[i]; };
 const git = (...a) => execFileSync('git', a, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
 const KINDS = ['features', 'fixes'], SPLIT = '0.1.0';
@@ -26,7 +27,9 @@ function split(next) {      // CHANGELOG-next.json as it must be
 // `--feature a b --fix c` -> the two lists; a line that says neither is refused
 function given(args) {
   const out = empty(); let kind = null;
-  for (const a of args) {
+  for (let i = 0; i < args.length; i++) {
+    const a = args[i];
+    if (a === '--version') { i++; continue; }
     if (a === '--feature' || a === '--fix') kind = a === '--fix' ? 'fixes' : 'features';
     else if (!a.startsWith('--')) { if (!kind) throw new Error(`ogni riga va sotto --feature o --fix: «${a}»\n  ${HOW}`); out[kind].push(a); }
   }
@@ -65,9 +68,13 @@ try {
       save(NEXT, next); console.log(`CHANGELOG-next.json: ${next.features.length} novità, ${next.fixes.length} correzioni`);
     } else if (args.includes('--release')) {
       const changes = lines(added).length ? added : next; if (!lines(changes).length) throw new Error('niente da pubblicare: CHANGELOG-next.json è vuoto');
-      const level = args.includes('--major') ? 0 : args.includes('--minor') ? 1 : 2, list = valid(JSON.parse(readFileSync(FILE, 'utf8'))), v = parts(list[0].version); v[level]++; v.fill(0, level + 1);
+      const vi = args.indexOf('--version'), own = vi >= 0 ? args[vi + 1] : null;
+      if (vi >= 0 && (!own || own.startsWith('--'))) throw new Error('--version vuole una versione, per esempio 0.4.0.1');
+      if (own) parts(own);
+      const level = args.includes('--major') ? 0 : args.includes('--minor') ? 1 : 2, list = valid(JSON.parse(readFileSync(FILE, 'utf8')));
+      const [a, b, c] = parts(list[0].version), v = level === 0 ? [a + 1, 0, 0] : level === 1 ? [a, b + 1, 0] : [a, b, c + 1];      // (an extra fourth number is left behind)
       const d = new Date(), date = [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2, '0')).join('-');
-      const version = v.join('.'), index = new URL('../index.html', import.meta.url), html = readFileSync(index, 'utf8');
+      const version = own || v.join('.'), index = new URL('../index.html', import.meta.url), html = readFileSync(index, 'utf8');
       const updated = html.replace(/(<meta (?:property="og:description"|name="twitter:description") content=")Versione [^"]+("\s*\/?>)/g, `$1Versione ${version}$2`);
       if ((updated.match(new RegExp(`Versione ${version.replaceAll('.', '\\.')}`, 'g')) || []).length < 2) throw new Error('metadati della versione per l’anteprima mancanti in index.html');
       list.unshift({ version, date, ...changes }); save(FILE, list); save(NEXT, empty()); writeFileSync(index, updated); console.log(`CHANGELOG.json: ${version}`);

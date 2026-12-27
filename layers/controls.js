@@ -103,6 +103,7 @@ export async function add(ctx) {
     </div>
     <div id="menu-log" hidden>
       <h3>Changelog</h3>
+      <p id="menu-log-notice" style="margin:0 0 12px;padding:10px 12px;border-radius:10px;background:#ffe9c9;color:#6b2d16;border:1px solid #e0b07a;font-size:13px;line-height:1.4"><b>Avviso:</b> la prima missione è implementata, ma i dialoghi non sono ancora stati scritti: al loro posto compaiono i segnaposto «DA SCRIVERE».</p>
       <div class="credit-list" id="menu-log-list"><p>Caricamento…</p></div>
       <button id="menu-log-back" class="menu-big">← Indietro</button>
     </div>

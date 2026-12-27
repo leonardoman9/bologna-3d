@@ -54,6 +54,8 @@
 
 ## Dialogo: offerta
 
+avviso: ATTENZIONE: da qua in poi i dialoghi devono essere ancora implementati.
+
 marco: ciao broskiii, come va?
 marco: mi puzza il bar
 marco: sono pelato.

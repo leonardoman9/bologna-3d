@@ -69,6 +69,7 @@ Quando la versione arriva in `main`, la GitHub Action `release` crea da sola il 
 - **PATCH** (`0.1.1` → `0.1.2`): correzioni e piccole aggiunte. È il default di `--release`.
 - **MINOR** (`0.1.2` → `0.2.0`): un blocco grosso di novità (`--release --minor`).
 - **MAJOR** (`0.x` → `1.0.0`): il lancio vero o una svolta incompatibile (`--release --major`); lo decide solo il proprietario.
+- **Quarto numero** (`0.4.0` → `0.4.0.1`): solo per una pubblicazione intermedia chiesta dal proprietario (`--release --version 0.4.0.1`); la release successiva torna a tre numeri (`0.4.1`).
 
 Il menu del gioco mostra `CHANGELOG.json`.
 
