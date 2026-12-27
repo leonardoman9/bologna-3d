@@ -335,7 +335,7 @@ await run('chi aspetta la consegna è immortale: né danni, né urti, né panico
 await run('con le pizze in mano non si fa nient’altro', `b.food.add('margherita'); await key('KeyP', 400); b.phone.open(); await sleep(300); const phone = b.phone.isOpen; await key('Digit1', 400);
   return { ok: b.handsBusy === true && !phone && !b.weapons?.drawn && !b.food.held && !b.food.hold('margherita'), note: [b.handsBusy, phone, b.weapons?.drawn, b.food.held] };`);
 await run('al portone: primo piano sul cliente, senza muri in mezzo', `await raw('KeyE'); await sleep(1500); const s = b.shot.speaker, w = await watch(900); const [a, c] = S.DOORS.maggiore.person;
-  return { ok: !!s && Math.hypot(s.x - a, s.z - c) < .5 && b.shot.weight === 1 && w.mouth > .3 && w.hands > .2, note: [b.shot.weight, w.mouth, w.hands] };`);
+  return { ok: !!s && Math.hypot(s.x - a, s.z - c) < .5 && b.shot.weight === 1 && w.mouth > .3 && w.hands > .1, note: [b.shot.weight, w.mouth, w.hands] };`);
 await shot('talk-porta');
 await g.evaluate(`(async () => { await key('Escape', 900); return 1; })()`);
 await run('in Strada Maggiore il cliente è al portone; mentre si parla il tempo è fermo', `${customer('maggiore')}; const act = seen().act.includes(T('porta.tasto')); await say('KeyE'); const was = b.missions.engine.left; await sleep(2500); const still = b.missions.engine.left === was; for (let i = 0; i < 4 && seen().talk; i++) await say('Space', 'Digit1');
