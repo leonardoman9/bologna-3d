@@ -34,10 +34,10 @@ export async function add(ctx) {
     return out;
   };
   async function toGoal() {
-    const run = ++goalRun, to = goal, from = { x: ctx.player.x, z: ctx.player.z, mode: mode() };
+    const run = ++goalRun, to = goal, from = { x: ctx.player.x, z: ctx.player.z, mode: mode(), fast: rush() };
     goalFrom = from; goalAt = now; goalBusy = true;
     try {
-      const route = (await loadNavigation(ctx)).route(from.x, from.z, to.x, to.z, from.mode);
+      const route = (await loadNavigation(ctx)).route(from.x, from.z, to.x, to.z, from.mode, null, from.fast);
       if (run !== goalRun) return;
       nav.goalRoute = route; goalPoints = route ? closely(route.points) : [];
     } catch (e) { if (run === goalRun) { console.warn('navigation:', e.message); nav.goalRoute = null; goalPoints = []; } }
@@ -60,13 +60,14 @@ export async function add(ctx) {
     clear() { version++; nav.waypoint = nav.route = nav.transit = last = null; nav.status = ''; projectedPoints = []; routing = false; },
     recalc() { if (nav.waypoint) return compute(); },
   };
+  const rush = () => ctx.navMode === 'fast';
   async function compute() {
-    const target = nav.waypoint, from = { x: ctx.player.x, z: ctx.player.z, mode: mode() }, run = ++version;
+    const target = nav.waypoint, from = { x: ctx.player.x, z: ctx.player.z, mode: mode(), fast: rush() }, run = ++version;
     last = from; lastRecalc = now; routing = true; nav.status = 'Calcolo del percorso…';
     try {
       const network = await loadNavigation(ctx);
       if (run !== version) return;
-      nav.route = network.route(from.x, from.z, target.x, target.z, from.mode);
+      nav.route = network.route(from.x, from.z, target.x, target.z, from.mode, null, from.fast);
       // on foot, the same trip by bus or tram as well, when there is a ride worth the name in it
       const other = from.mode === 'walk' && ctx.transit ? network.route(from.x, from.z, target.x, target.z, 'walk', ctx.transit) : null;
       nav.transit = other?.legs.some(l => l.line && l.distance > 400) ? other : null;
@@ -114,8 +115,8 @@ export async function add(ctx) {
   return dt => {
     tick += dt; now += dt; age += dt;
     // Re-route on movement or a change between walking, cycling and driving.
-    if (tick >= .05) { tick = 0; if (nav.waypoint && !routing && !ctx.transit?.riding && now - lastRecalc > .6 && (!last || last.mode !== mode() || Math.hypot(ctx.player.x - last.x, ctx.player.z - last.z) > 10)) compute(); }
-    if (goal && !goalBusy && now - goalAt > 2 && (!goalFrom || goalFrom.mode !== mode() || Math.hypot(ctx.player.x - goalFrom.x, ctx.player.z - goalFrom.z) > 20)) toGoal();
+    if (tick >= .05) { tick = 0; if (nav.waypoint && !routing && !ctx.transit?.riding && now - lastRecalc > .6 && (!last || last.mode !== mode() || last.fast !== rush() || Math.hypot(ctx.player.x - last.x, ctx.player.z - last.z) > 10)) compute(); }
+    if (goal && !goalBusy && now - goalAt > 2 && (!goalFrom || goalFrom.mode !== mode() || goalFrom.fast !== rush() || Math.hypot(ctx.player.x - goalFrom.x, ctx.player.z - goalFrom.z) > 20)) toGoal();
     const on = ctx.mode === 'fly' && !!(nav.waypoint || goal); if (on !== shown) { shown = on; overlay.style.display = on ? '' : 'none'; }
     if (!on) return;
     if (overlay.width !== Math.round(innerWidth * Math.min(2, devicePixelRatio || 1)) || overlay.height !== Math.round(innerHeight * Math.min(2, devicePixelRatio || 1))) resize();
