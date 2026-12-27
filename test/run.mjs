@@ -89,6 +89,14 @@ try {
     const probe = (u, d, y, u0 = u - .3, d0 = d, y0 = y) => { const [x, z] = P.at(u, d), [px, pz] = P.at(u0, d0); return w.probe(x, y + base - H(x, z), z, px, pz, y0 + base - H(px, pz))?.kind || 'aria'; };
     const got = [probe(-97, 50, U + 1.5), probe(-97, 50, U - .3), probe(-93.6, 50, U + 1.5, -94.5), probe(-97, 50, 2.5), probe(-97, 122, P.LEVEL.kiss + 2)];
     return { ok: got[0] === 'aria' && got[1] === 'room' && got[2] !== 'aria' && got[3] === 'aria' && got[4] === 'aria', note: got.join(' ') };`);
+  await run('scoppi: quello sotto terra non si sente in strada, quello in strada non arriva sotto', `for (let i = 0; i < 100 && !(b.binari && b.fire); i++) await sleep(500); b.binari.leave();
+    const P = await import('./lib/binari-plan.js'), U = P.LEVEL.under, [x, z] = P.at(-97, 50), [px, pz] = P.at(-97, 52); b.placePlayer(px, pz, 0); await sleep(1200);
+    const h = b.people.spawn({ x, z, yaw: 0, age: 1 }); await sleep(300); const down = b.people.spawn({ x, z, yaw: 0, age: 1 }); if (!h || !down) return { ok: false, note: 'nessun posto libero' };
+    const q = down.person; b.people.carriedTo(q, { floor: () => U + b.binari.base - b.geo.height(q.x, q.z), deep: true }); await sleep(600);
+    b.hurt.health = 1; b.fire.blast(x, z, { power: 1.7, height: U + b.binari.base - b.geo.height(x, z), deep: true }); await sleep(700);
+    const up = h.person.state === 'fall', low = q.state === 'fall', me = b.hurt.health; 
+    b.people.drop(q); b.people.drop(h.person); await sleep(300); b.hurt.health = 1;
+    return { ok: !up && low && me > .99, note: 'su ' + up + ', sotto ' + low + ', salute ' + me.toFixed(2) };`);
   const errors = g.errors.filter(e => !IGNORE.some(r => r.test(e)));
   check('console senza errori né avvisi', !errors.length, errors.slice(0, 5).join(' | '));
 } catch (e) { check('il gioco si carica', false, e.message + ' ' + g.errors.slice(0, 3).join(' | ')); }

@@ -4,6 +4,7 @@
 // flames at once, a budget of ignitions for each accident, every fire running out of fuel, rain putting it out sooner.
 // What burnt stays black.
 import { ON } from '../lib/vehicles.js';
+import { otherLevel } from '../lib/geo.js';
 import * as THREE from 'three';
 import { prewarm } from '../lib/prewarm.js';
 import { Particles, SMOKE, FLAME, SPARK, EMBER } from '../lib/vehicle-fx.js';
@@ -149,12 +150,14 @@ export async function add(ctx) {
     }
     // a car going up below the street breaks what is round it (a rocket does it where it strikes: lib/weapon-bazooka.js)
     if (deep && source) ctx.stationWreck?.(x, z, source);
+    // the height of the floor it happens on: what stands on another level does not feel it
+    const low = deep ? height || (source ? geo.vfloor(source, x, z) : 0) : 0, ground = geo.height?.(x, z) ?? 0;
     // vehicles: shoved, dented, and the close ones catch
     ctx.movers.near(x, z, RADIUS + 3, around);
     for (const m of around.slice()) {
       if (m.kind === 'tram' || m.kind === 'bus') { const d = Math.hypot(m.x - x, m.z - z) || 1, kt = k(d - m.hl); if (kt > .05) ctx.transit?.derail?.(m.ref, x, z, (m.x - x) / d, (m.z - z) / d, 7 * kt * power); }
       if ((m.kind === 'bus' || m.kind === 'tram') && k(Math.hypot(m.x - x, m.z - z) - m.hl) > .05) ctx.transit?.alarm?.(m.ref, x, z);
-      if (!!m.ref?.deep !== deep && m.ref !== 'player') continue;
+      if (!!vehicleOf(m)?.deep !== deep) continue;
       if (m === source?.m || m.kind === 'ped' || m.kind === 'bus' || m.kind === 'tram') continue;
       let o = vehicleOf(m); if (!o) continue; const dx = m.x - x, dz = m.z - z, d = Math.hypot(dx, dz) || 1, kk = k(d - (m.hl + m.hw) / 2);
       if (kk <= .05 || !deep && blocked(x, z, m.x, m.z)) continue;
@@ -174,24 +177,24 @@ export async function add(ctx) {
     // whatever lies about (rubble, broken bits, knocked over things) jumps and tumbles
     const fling = (at, m) => { const dx = at[0] - x, dz = at[2] - z, d = Math.hypot(dx, dz) || 1, s = (6 + 9 * power) * clamp(1 - d / 7, .15, 1) / (1 + m / 60); return { x: dx / d * s + (R() - .5) * 2, y: s * (.45 + R() * .5), z: dz / d * s + (R() - .5) * 2 }; };
     const spin = () => ({ x: (R() - .5) * 14, y: (R() - .5) * 10, z: (R() - .5) * 14 });
-    if (height < 3 && !deep) for (const t of [...(ctx.loose?.near(x, z, 6) || [])]) {
+    if (deep || height < 3) for (const t of [...(ctx.loose?.near(x, z, 6) || [])]) {
+      if (otherLevel(t.py, low, deep)) continue;
       const b = t.on === undefined ? ctx.loose.wake(t) : t; if (!b?.on || !b.rb || b.carried) continue; const v = fling([b.px, b.py, b.pz], b.mass || 1);
       b.rb.setLinvel(v, true); b.rb.setAngvel(spin(), true); b.vx = v.x; b.vy = v.y; b.vz = v.z; b.cap = Math.hypot(v.x, v.y, v.z) + 4; b.calm = 0; b.young = 0; b.age = 0;
     }
     for (const q of ctx.indoorProps?.live || []) {
-      if (!q.rb || q.opt.fixed || q.carried || Math.hypot(q.at.x - x, q.at.z - z) > 5) continue; const v = fling([q.at.x, q.at.y, q.at.z], q.mass || 10);
+      if (!q.rb || q.opt.fixed || q.carried || Math.hypot(q.at.x - x, q.at.z - z) > 5 || otherLevel(q.floor - ground, low, deep)) continue; const v = fling([q.at.x, q.at.y, q.at.z], q.mass || 10);
       q.rb.wakeUp?.(); q.rb.setLinvel(v, true); q.rb.setAngvel(spin(), true); ctx.indoorProps.displaced?.(q);
     }
     // people: thrown down near, running further off
     // (below the street `height` is the floor's, or that of the vehicle that went up)
-    const under = deep ? height || (source ? geo.vfloor(source, x, z) : 0) : 0;
-    ctx.people?.wake?.(x, z, RADIUS, deep ? under + 1 : undefined);
+    ctx.people?.wake?.(x, z, RADIUS, deep ? low + 1 : undefined);
     const folk = ctx.people?.list;
-    if (folk) for (const p of folk) { const dx = p.x - x, dz = p.z - z; if (Math.abs(dx) > RADIUS || Math.abs(dz) > RADIUS) continue; const d = Math.hypot(dx, dz) || 1, kk = clamp(1 - (Math.hypot(d, high) - 2) / (RADIUS - 2), 0, 1); if (kk < .12 || p.hidden || !!p.deep !== deep || deep && under && Math.abs((p.fl || 0) - under) > 3 || !deep && !p.own?.room && blocked(x, z, p.x, p.z)) continue;
+    if (folk) for (const p of folk) { const dx = p.x - x, dz = p.z - z; if (Math.abs(dx) > RADIUS || Math.abs(dz) > RADIUS) continue; const d = Math.hypot(dx, dz) || 1, kk = clamp(1 - (Math.hypot(d, high) - 2) / (RADIUS - 2), 0, 1); if (kk < .12 || p.hidden || otherLevel(p.fl || 0, low, deep) || !deep && !p.own?.room && blocked(x, z, p.x, p.z)) continue;
       const s = 3 + 8 * kk; ctx.people.knock(p, dx / d * s, dz / d * s, kk > .6 ? 1 : 0, { h: 1.1, spread: 1.4, base: .7, up: .8 + 2.4 * kk, max: 12 }); ctx.people.hurt?.(p, 170 * kk - 10, dx / d, dz / d, 1); stats.people++; }
     if (!deep) ctx.people?.panic?.(x, z, 16, 4);
     // the player on foot
-    if (ctx.mode === 'walk' && !indoors()) { const p = ctx.player, dx = p.x - x, dz = p.z - z, d = Math.hypot(dx, dz) || 1, kk = k(d);
+    if (ctx.mode === 'walk' && !indoors() && !otherLevel(ctx.player.floor || 0, low, deep)) { const p = ctx.player, dx = p.x - x, dz = p.z - z, d = Math.hypot(dx, dz) || 1, kk = k(d);
       if (kk > .02 && (deep || !blocked(x, z, p.x, p.z))) body.hit(kk * (own ? .3 : .75) /* thrown clear of one's own car: nothing worse */, dx / d, dz / d, kk);
       if (d < 16) ctx.audio?.play?.('ring', clamp(1 - d / 16, .15, 1)); }
     // street furniture, nearest first
