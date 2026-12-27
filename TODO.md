@@ -324,6 +324,7 @@ Argomenti: Da fare per prima · Gameplay · Meccaniche (fisica, distruzione, com
   - **In entrambi:** menu, grafica, audio, comandi, densità di traffico e folla, foto (con l’ora solo nella foto), mappa e percorso, diario, telefono, inventario, salvataggio scarica/ricarica, crediti e changelog.
   - **Solo nel gioco vero:** partenza con 300 € e senza armi, missioni da sbloccare in ordine, «si paga» quando si finisce male.
   - Salvataggi **separati**: il debug non deve mai toccare la partita vera.
+- [~] In **Debug**, a ogni avvio arrivano tre conversazioni di prova (Anna, Capo, Coinquilino) con risposte pronte da scegliere, così l’app Messaggi non è mai vuota; anche dopo «Azzera» tornano. `layers/missions.js`.
 
 ## Dimensione dell’interfaccia (richiesta del 27/12)
 
