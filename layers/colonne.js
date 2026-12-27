@@ -57,17 +57,17 @@ export async function add(ctx) {
   const extra = [], cells = () => extra.length ? [...ctx.porticoCells, ...extra] : ctx.porticoCells;
   function arcadeCell(name, A) {
     const du = [(A.r[0] - A.l[0])/A.L, (A.r[1] - A.l[1])/A.L], dv = [du[1], -du[0]], F = { u: du, v: dv, x: (u, v) => A.l[0] + du[0]*u + dv[0]*v, z: (u, v) => A.l[1] + du[1]*u + dv[1]*v };
-    const W = A.L/A.n, at = i => Math.min(A.L - A.rad*1.2, Math.max(A.rad*1.2, i*W)), v = A.thick/2, hw = A.hw ?? .28, rise = A.rise ?? (W - 2*hw)/2, b = { k: 'arcade', st: 0 }, parts = [], regions = [], mark = 'cut' + extra.length;
+    const W = A.L/A.n, U = i => A.us?.[i] ?? i*W, at = i => Math.min(A.L - A.rad*1.2, Math.max(A.rad*1.2, U(i))), v = A.thick/2, hw = A.hw ?? .28, rise = A.rise ?? (W - 2*hw)/2, b = { k: 'arcade', st: 0 }, parts = [], regions = [], mark = 'cut' + extra.length;
     for (let i = 0; i <= A.n; i++) { const u = at(i), x = F.x(u, v), z = F.z(u, v); parts.push({ type: 'col', x, z, u, v, F, rad: A.rad, hu: A.rad, hv: A.rad, square: !!A.square, round: !A.square, spring: A.spring, column: A.stone && !A.square ? 0 : 1, look: 0, out: col(A.colour), b });
       for (const s of ctx.geo.posts.near(x, z, .6)) if (Math.hypot(s.x - x, s.z - z) < .25) s.col = true; }
     for (let i = 0; i < A.n; i++) { const a = at(i), c = at(i + 1), ends = [a, c].map(u => [F.x(u, v), F.z(u, v)]);
-      parts.push({ type: 'bay', ends, F, a, c, h0: i*W + hw, h1: (i + 1)*W - hw, T: A.top - .01, spring: A.spring, rise, crown: A.spring + rise, arch: true, D: 0, C: A.top - .01, vault: [], ribs: [[], []], arches: [], lamp: -1, out: col(A.colour), inn: col(A.colour), trim: col('#e1cdb7'), b, i }); }
+      parts.push({ type: 'bay', ends, F, a, c, h0: U(i) + hw, h1: U(i + 1) - hw, T: A.top - .01, spring: A.spring, rise, crown: A.spring + rise, arch: true, D: 0, C: A.top - .01, vault: [], ribs: [[], []], arches: [], lamp: -1, out: col(A.colour), inn: col(A.colour), trim: col('#e1cdb7'), b, i }); }
     // a place without a level of its own stands at the height of its centre (lib/places.js), or follows the ground (warp)
     const cell = { parts, mesh: { geometry: { attributes: {} } }, get level() { const it = !A.warp && ctx.placeItems?.find(q => q.p.name === name); return it ? 4096 + H(it.x, it.z) : 0; }, carve(st) {
       let found = false;
       for (const p of parts) {
         if (p.type === 'col') { if (among([p.x, p.z], st)) { found = true; regions[p.u] ||= { u0: p.u - .55, u1: p.u + .55, v0: -.3, v1: .9, y0: -.5, y1: A.spring + .02 }; } }
-        else if (near(p.ends[0], st.bay[0]) && near(p.ends[1], st.bay[1])) { found = true; regions[1000 + p.i] ||= { u0: p.i*W - .03, u1: (p.i + 1)*W + .03, v0: -.25, v1: A.depth || A.thick + .05, y0: A.y0 ?? A.spring - .02, y1: A.top + .005 }; }
+        else if (near(p.ends[0], st.bay[0]) && near(p.ends[1], st.bay[1])) { found = true; regions[1000 + p.i] ||= { u0: U(p.i) - .03, u1: U(p.i + 1) + .03, v0: -.25, v1: A.depth || A.thick + .05, y0: A.y0 ?? A.spring - .02, y1: A.top + .005 }; }
       }
       cut(); return found;
     } };
@@ -85,7 +85,7 @@ export async function add(ctx) {
     cell.cut = cut; extra.push(cell);
   }
   ctx.colonne.cells = cells;
-  { const B0 = new Map(); for (const q of ctx.data?.buildings || []) B0.set(q.id, q); const A = theatreArcade(B0); if (A) arcadeCell('Teatro Comunale', A); for (const G of giacomoArcades(B0)) arcadeCell('San Giacomo Maggiore', G); for (const S of scaravilliArcades(B0, ctx.geo.height && ((x, z) => ctx.geo.height(x, z)))) arcadeCell('Piazza Scaravilli', S); }
+  { const B0 = new Map(); for (const q of ctx.data?.buildings || []) B0.set(q.id, q); const A = theatreArcade(B0); if (A) arcadeCell('Teatro Comunale', A); for (const G of giacomoArcades(B0)) arcadeCell('San Giacomo Maggiore', G); for (const S of scaravilliArcades(B0)) arcadeCell('Piazza Scaravilli', S); }
 
   function find(post) {
     for (const c of cells()) { if (!c.parts) continue; for (const p of c.parts) if (p.type === 'col' && Math.abs(p.x - post.x) < .08 && Math.abs(p.z - post.z) < .08) return { c, p }; }
