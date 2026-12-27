@@ -288,6 +288,7 @@ Scelte del proprietario (27/12):
   - *Lore:* in apparenza una normale pizzeria d’asporto. La chiamano mafiosa per il nome e per i prezzi bassissimi, che non si capisce come reggano. All’inizio il proprietario se ne offende: fa solo concorrenza. È un imprenditore neoliberista fino al midollo e un critico feroce della mafia, ma non si accorge di essere lui a portarla: nel modo di fare affari, di trattare i dipendenti e di usare l’attività vengono fuori, lungo la questline, metodi mafiosi. Il senso: la mafia non è solo quella degli stereotipi, è dentro la società, l’impresa, la politica, il lavoro, anche quando si pensa di no.
   - Dal suo punto di vista le attività illegali e gli incarichi che affida sono perfettamente leciti, perché «il fine giustifica i mezzi»; non si rende conto che stanno tutti dentro una logica di sopraffazione e di mafia.
   - Il fine è amaro, come in ogni satira: niente scopo simpatico, niente redenzione, niente lieto fine.
+  - Scheda in scrittura in `quest/pizza-mafia/` (skill `questline`).
 - [ ] **Coinquilini:** il protagonista vive in una casa (dove, da decidere) con dei coinquilini, ognuno con le sue missioni secondarie: feste in casa, problemi vari, eccetera.
 
 ### Missioni: infrastruttura di gioco (da progettare e creare)
