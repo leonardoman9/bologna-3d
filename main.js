@@ -1,4 +1,5 @@
 import { devTag } from './lib/dev-tag.js';
+import { MODE } from './lib/game-mode.js';
 import * as THREE from 'three';
 import { Geo } from './lib/geo.js';
 import { Tiles } from './lib/tiles.js';
@@ -60,7 +61,7 @@ async function start() {
     movers: new Movers(), bus: new Bus(), quality: touch ? 0 : 2,       // 0 phone, 1 slow computer, 2 normal
     density: 3,                              // 0 bassa, 1 media, 2 alta, 3 elevata (Impostazioni); starts at the highest
     player: { x: 0, z: 0, yaw: 0, lift: 0, speed: 0 }, driver: null, actions: [],
-    zone: ZONES[new URLSearchParams(location.search).get('zona')] || null,
+    zone: MODE.tools ? ZONES[new URLSearchParams(location.search).get('zona')] || null : null,
   };
   ctx.geo.add(landmarks);
   // Must come before the layers: it teaches every shader the height of the ground. Without it the city is simply flat.
@@ -105,7 +106,12 @@ async function start() {
     const dt = Math.min((now - last) / 1000, 0.1); last = now;
     if (ctx.mode !== 'fly' && hidden.size) { for (const o of hidden) o.visible = true; hidden.clear(); }
     // stopped with the menu (paused) or with the wheel of radios (frozen): the picture stays as it is
-    if (!ctx.frozen && !ctx.paused) for (const u of updates) u(dt, now / 1000); else if (ctx.paused) sky?.(0, now / 1000);
+    if (!ctx.frozen && !ctx.paused) {
+      for (const u of updates) {
+        u(dt, now / 1000);
+        if (ctx.paused) break;      // a tutorial can open from inside a layer update
+      }
+    } else if (ctx.paused) sky?.(0, now / 1000);
     if (ctx.mode === 'fly') { for (const o of live) if (o.visible) { o.visible = false; hidden.add(o); } }
     // Layers think in flat coordinates; only while drawing are the camera and the sun raised to the real ground
     ctx.shot?.before();      // the close-up of a conversation replaces the player's view (lib/talk.js)

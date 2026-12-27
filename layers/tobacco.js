@@ -10,6 +10,7 @@ import { smokingView } from '../lib/smoking-view.js';
 import { highness } from '../lib/high.js';
 import { canConsume } from '../lib/held-consumable.js';
 import { createWallet } from '../lib/wallet.js';
+import { saveKey } from '../lib/game-mode.js';
 const NONE = 4096;
 const PRODUCTS = [
   { id: 'chiara', name: 'Tabacco Chiara Valle', price: 5 },
@@ -29,8 +30,8 @@ const PACKS = ['#c33b2f', '#e0a12e', '#2f5d8a', '#3d7a4a', '#d9d2c3', '#6a3b7a',
 export async function add(ctx) {
   const { scene, camera, geo } = ctx, tracks = await getTracks(ctx);
   try { if (document.getElementById('minimap')) document.getElementById('minimap').style.bottom = '44px'; } catch {}
-  const save = () => { try { localStorage.setItem('bologna-smoke', JSON.stringify(state)); } catch {} };
-  const state = (() => { try { const s = JSON.parse(localStorage.getItem('bologna-smoke')); if (s && typeof s.money === 'number') return Object.assign({ money: 50, chiara: 0, pueblo: 0, oro: 0, papers: 3, filters: 3, rolled: 0, lastRoll: '', erba: 0, hashish: 0, joints: 0 }, s); } catch {} return { money: 50, chiara: 0, pueblo: 0, oro: 0, papers: 3, filters: 3, rolled: 0, lastRoll: '', erba: 0, hashish: 0, joints: 0 }; })();
+  const save = () => { try { localStorage.setItem(saveKey('bologna-smoke'), JSON.stringify(state)); } catch {} };
+  const state = (() => { try { const s = JSON.parse(localStorage.getItem(saveKey('bologna-smoke'))); if (s && typeof s.money === 'number') return Object.assign({ money: 50, chiara: 0, pueblo: 0, oro: 0, papers: 3, filters: 3, rolled: 0, lastRoll: '', erba: 0, hashish: 0, joints: 0 }, s); } catch {} return { money: 50, chiara: 0, pueblo: 0, oro: 0, papers: 3, filters: 3, rolled: 0, lastRoll: '', erba: 0, hashish: 0, joints: 0 }; })();
 
   // ---- DOM: inventory and shop panels, plus a button in the tools bar
   const css = document.createElement('style'); css.textContent = `

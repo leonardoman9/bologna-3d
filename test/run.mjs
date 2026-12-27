@@ -14,7 +14,7 @@ if (!url) {      // a free port: a server left running elsewhere would serve ano
   url = `http://127.0.0.1:${port}/`; await new Promise(r => setTimeout(r, 800));
 }
 let failed = 0; const check = (name, ok, note = '') => { if (!ok) failed++; console.log(`${ok ? 'ok  ' : 'NO  '} ${name}${note ? ` (${note})` : ''}`); };
-const g = await open(url, { size: '900,600' });
+const g = await open(url + 'play/?modo=prova', { size: '900,600' });
 try {
   await g.until('window.bologna && bologna.farReady');
   check('il gioco si carica', true);
