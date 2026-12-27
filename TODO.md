@@ -299,7 +299,7 @@ Argomenti: Da fare per prima · Gameplay · Meccaniche (fisica, distruzione, com
 - [ ] Durante i dialoghi la camera si muove dalla visuale a un primo piano sul volto di chi parla.
 - [ ] Cartoni delle pizze visibili sullo scooter, che calano a ogni consegna.
 - [ ] Rifare l’animazione di chi porta le pizze; con le pizze in mano non si può fare nulla con mani e armi.
-- [ ] In tutte le missioni, a fine lavoro: un suono e la ricompensa che sale a schermo (senza il tempo).
+- [~] In tutte le missioni, a fine lavoro: un suono e la ricompensa che sale a schermo (senza il tempo). Suono distinto anche per gli obiettivi e per ogni pizza consegnata, con il campione scelto dall’autore (`lib/reward.js`, `lib/missions.js`, `layers/missions.js`, `sounds/objective-done.wav`). Da provare a mano.
 - [ ] Chi parla si gira verso il giocatore e lo segue con la testa.
 - [ ] Se non si consegna entro il tempo, Marco non paga e si apre un dialogo diverso (sostituisce «sforando non si fallisce, Marco brontola»).
 - [ ] In futuro: rifinitura generale dell’interfaccia.
@@ -319,20 +319,20 @@ Argomenti: Da fare per prima · Gameplay · Meccaniche (fisica, distruzione, com
 
 ## Dimensione dell’interfaccia (richiesta del 27/12)
 
-- [ ] Nelle impostazioni, la dimensione generale dell’HUD, che scala bene tutti gli elementi.
+- [~] Nelle impostazioni, dimensione generale dell’HUD dal 75% al 150%, con limite automatico per gli schermi piccoli. File: `lib/ui-scale.js`, `layers/controls.js`, `style.css` e i pannelli HUD. Da provare a mano.
 
 ## Guida e tempo (richiesta del 27/12)
 
-- [ ] La prima volta sullo scooter, i suggerimenti dei comandi spiegano come funziona la radio.
-- [ ] Con la mappa aperta il tempo delle missioni non scorre.
+- [~] La prima volta sullo scooter, una notifica spiega come funziona la radio. File: `layers/missions.js`, `lib/car-radio.js`. Da provare a mano.
+- [~] Con la mappa aperta il tempo delle missioni non scorre (`layers/missions.js`). Da provare a mano.
 
 ## Ufficio di Marco da rifare (richiesta del 27/12)
 
-- [ ] È anche il magazzino della pizzeria: stipato. Con modelli 3D veri (prima cercati online, poi semmai fatti), perché quelli attuali sono brutti.
+- [~] L’ufficio è anche il magazzino della pizzeria: stipato, con modelli 3D Poly Haven CC0 e arredi fisici (`layers/pizzamafia.js`, `lib/ufficio-arredo.js`, `models/ufficio.glb`). Da provare a mano.
 
 ## Mezzi di Marco (richiesta del 27/12)
 
-- [ ] La scritta «mafia» sullo scooter e sugli altri mezzi di Marco usati nelle missioni, solo su quelli.
+- [~] La scritta «mafia» sullo scooter della prima missione; configurazione `ride.lettering` per i futuri mezzi di Marco (`lib/lettering.js`, `layers/missions.js`, `lib/story/studenti.js`). Da provare a mano.
 
 ## Menu principale e modalità (richiesta del 27/12, **in questa release**)
 
