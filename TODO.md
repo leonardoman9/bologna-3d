@@ -306,7 +306,7 @@ Argomenti: Da fare per prima · Gameplay · Meccaniche (fisica, distruzione, com
 
 ## Chi scende dai veicoli (richiesta del 27/12)
 
-- [ ] Chi scende spaventato (o comunque scende) da auto, moto, bici e bus deve farlo con un’animazione: portiera che si apre, uscita dal posto, poi la fuga. Oggi compare fuori di colpo, ed è brutto.
+- [ ] Chi scende spaventato (o comunque scende) da auto, moto, bici e bus deve farlo con un’animazione: portiera che si apre, uscita dal posto, poi la fuga. Oggi compare fuori di colpo, ed è brutto. Animazioni già pronte cercate online (licenza adatta e crediti), non fatte a mano.
 
 ## Menu delle missioni (richiesta del 27/12)
 
