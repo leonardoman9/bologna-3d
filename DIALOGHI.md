@@ -135,6 +135,9 @@ gioco le ignora. Fuori dai blocchi valgono le note e le righe `- chiave = testo`
 
 - Il file viene letto all’avvio e **sul server locale (`tools/serve.py`) riletto da solo** appena salvi: dialoghi, nomi,
   obiettivi e note si aggiornano senza ricaricare la pagina. Altrove (sito pubblicato) si ricarica la pagina.
+- **Anche un dialogo già aperto segue il file**: se salvi mentre una battuta è sullo schermo e ne cambi il testo, la
+  battuta si aggiorna; se aggiungi una riga dopo quella in corso, premendo `E`/Continua compare subito senza chiudere e
+  riaprire il dialogo.
 - Se un dialogo ha un blocco `## Dialogo: <nome>`, quel blocco sostituisce le vecchie righe numerate; se non c’è, la
   missione continua a usare le vecchie `offerta.1 = ...` e così via. Un dialogo nuovo basta scriverlo qui (e
   riferirlo con `dialog: 'nome'` nella definizione della missione).

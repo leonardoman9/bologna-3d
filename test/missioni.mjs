@@ -178,6 +178,12 @@ let failed = 0; const check = (name, ok, note = '') => { if (!ok) failed++; cons
     const nodes = dialogue(tt, 'fine', '', [], {}), play = pick => { const r = runDialog(nodes, () => true), got = []; while (r.node) { got.push(`${r.node.who}:${r.node.text}`); if (r.choices.length) r.choose(pick); else r.advance(); } return { got: got.join(' | '), result: r.result }; };
     const yes = play(0), no = play(1);
     check('dialoghi: riga vuota, [fine] e [stop] saltano il seguito comune', /^marco:\[DA SCRIVERE: fine\.riga2\] \| marco:Fatto\.$/.test(yes.got) && yes.result === 'done' && /riga2/.test(no.got) && no.result === 'stop' && !/Mai visto/.test(yes.got + no.got), yes.got + ' / ' + no.result); }
+  { const mk = md => { const raw = parseTexts(md), tt = k => raw[k] ?? `[DA SCRIVERE: ${k}]`; tt.keys = raw.keys; tt.dialogues = raw.dialogues; return dialogue(tt, 'd', '', [], {}); };
+    const r = runDialog(mk('## Dialogo: d\nmarco: Uno.\nmarco: Due.\n'), () => true); r.advance();
+    const same = r.replace(mk('## Dialogo: d\nmarco: Uno.\nmarco: Due.\nmarco: Tre.\n')), stayed = !same && r.node.text === 'Due.'; r.advance();
+    const next = r.node?.text === 'Tre.'; const r2 = runDialog(mk('## Dialogo: d\nmarco: Uno.\nmarco: Due.\n'), () => true); r2.advance();
+    const changed = r2.replace(mk('## Dialogo: d\nmarco: Uno.\nmarco: Due cambiato.\n'));
+    check('dialoghi: un dialogo aperto prende le battute nuove senza ricominciare', stayed && next && changed && r2.node.text === 'Due cambiato.', [stayed, next, changed, r2.node.text].join('/')); }
   const warn = console.warn; console.warn = () => {}; const none = await loadTexts(new URL('./non-esiste.md', import.meta.url)); console.warn = warn;
   const bare = studenti.mission(none);
   check('senza il file si gioca lo stesso, e si vede cosa manca', !problems(bare).length && bare.title === '[DA SCRIVERE: titolo]' && bare.dialogues.offerta[0].text === '[DA SCRIVERE: offerta.1]');

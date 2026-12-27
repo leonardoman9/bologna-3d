@@ -147,7 +147,7 @@ Serve Node 22 o più recente, Python 3 e Google Chrome (altro percorso: variabil
 Sono in `lib/story/testi/`, un file Markdown per missione (`01-studenti.md`). Si modificano a mano: ogni testo è una riga
 `- chiave = testo`; si scrive dopo il segno `=`, tutto sulla stessa riga, senza toccare la chiave. Titoli e riquadri sono
 note per chi scrive (cosa deve esprimere la battuta) e il gioco non li legge. Si salva: sul server locale (`tools/serve.py`) il gioco rilegge il file da solo e aggiorna dialoghi, nomi e note senza
-ricaricare la pagina; altrove basta ricaricare. Una riga
+ricaricare la pagina (anche il dialogo già aperto: la battuta in corso e la successiva seguono il file); altrove basta ricaricare. Una riga
 vuota, mancante o scritta male non rompe nulla: nel gioco compare `[DA SCRIVERE: chiave]`. Per aggiungere una battuta fra
 due, basta una riga nuova con lo stesso inizio e una lettera in più (`offerta.1b` fra `offerta.1` e `offerta.2`): i
 dialoghi di `lib/story-text.js` (`dialogue`) la inseriscono da soli. Un messaggio già arrivato nel

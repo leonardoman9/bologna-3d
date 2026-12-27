@@ -143,12 +143,14 @@ export async function add(ctx) {
   // ---- talking, and the E action
   const afoot = () => ctx.mode === 'walk' && !ctx.falling && (!ctx.driver || ctx.driver.kind === 'walk' && !ctx.driver.seated);
   const dist = (x, z) => Math.hypot(ctx.player.x - x, ctx.player.z - z);
-  let talkAt = null;      // where the open conversation takes place: it closes if one is taken away from there
-  function converse(nodes, at, end) {
+  let talkAt = null, talking = null;      // where the open conversation takes place, and which mission dialogue it is (for live edits)
+  function converse(nodes, at, end, meta = null) {
     if (ui.talking) return false;
-    talkAt = at;
+    talkAt = at; talking = meta;
     scene.begin(at && people.get(at[0] + '/' + at[1])?.who);      // who stands there, for the lines of nobody with a face of their own
-    return ui.open(nodes, { test: engine.test, names: speaker, end: (done, pending) => { talkAt = null; scene.end(); if (done) end(pending); } });
+    const opened = ui.open(nodes, { test: engine.test, names: speaker, end: (done, pending) => { talkAt = null; if (talking === meta) talking = null; scene.end(); if (done) end(pending); } });
+    if (!opened) talking = null;
+    return opened;
   }
   function settle(pending) { Object.assign(save.data.choices, pending.set); if (pending.effects.length) engine.api.apply(pending.effects); save.write(); }
   // handing over to somebody standing there: they are left holding what they were given
@@ -164,12 +166,12 @@ export async function add(ctx) {
       if (engine.step !== s) return;
       const goes = pending.effects.some(e => e.goto || e.fail || e.complete);
       settle(pending); if (!goes) finish(s);
-    });
+    }, { defId: def.id, dialog: s.dialog });
   }
   function offer(o) {
     const def = o.def, nodes = engine.dialogOf(def, def.start.dialog);
     if (!nodes) return void engine.accept(def.id);
-    converse(nodes, [o.x, o.z], pending => { if (!engine.available(def)) return; Object.assign(save.data.choices, pending.set); if (engine.accept(def.id) && pending.effects.length) engine.api.apply(pending.effects); });
+    converse(nodes, [o.x, o.z], pending => { if (!engine.available(def)) return; Object.assign(save.data.choices, pending.set); if (engine.accept(def.id) && pending.effects.length) engine.api.apply(pending.effects); }, { defId: def.id, dialog: def.start.dialog });
   }
   // one of several stops: its own talk, its own customer, its own share of the boxes
   function stopRun(s, stop) {
@@ -180,7 +182,7 @@ export async function add(ctx) {
       if (engine.finishStop(s, stop.id) && who && kind) world.hand(who, kind, stop.take || 1);
     };
     if (!nodes) return hand();
-    converse(nodes, p, pending => { if (engine.step !== s) return; const goes = pending.effects.some(e => e.goto || e.fail || e.complete); settle(pending); if (!goes) hand(); });
+    converse(nodes, p, pending => { if (engine.step !== s) return; const goes = pending.effects.some(e => e.goto || e.fail || e.complete); settle(pending); if (!goes) hand(); }, { defId: def.id, dialog: stop.dialog });
   }
   const action = { label: '', dist: 0, run: null };
   let acting = null, actingStop = null;
@@ -470,6 +472,10 @@ export async function add(ctx) {
       const old = notes.defs.get(n.id); if (old) Object.assign(old, n); else notes.register(n);
     }
     dirty = true; refresh();
+    if (ui.talking && talking) {
+      const def = engine.defs.get(talking.defId), nodes = def && engine.dialogOf(def, talking.dialog);
+      if (Array.isArray(nodes)) ui.reloadNodes(nodes);
+    }
     if (!journal.hidden) menuDraw();
     ctx.phone?.refresh?.();
     return true;
