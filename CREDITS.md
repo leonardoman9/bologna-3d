@@ -131,7 +131,7 @@ Texture fotografiche di [ambientCG](https://ambientcg.com) (Lennart Demes), lice
 
 Registrazioni da freesound.org; modifiche: tagliate, in mono, livellate, con dissolvenze.
 
-- `train-horn.mp3`: «renfe269_horn.ogg» di Fercraft64, CC0 1.0, https://freesound.org/s/684651/
+- `train-horn.mp3`: «Train Horn 70 (Clean).mp3» di FunWithSound, CC0 1.0, https://freesound.org/s/591874/ (un fischio, allungato unendone dei pezzi)
 - `train-doors.mp3`: «Opening and closing the train door.flac» di jrosin, CC0 1.0, https://freesound.org/s/209969/
 - `train-brake.mp3`: «Braking Train.WAV» di jonsept, CC0 1.0, https://freesound.org/s/449912/
 - `train-roll.mp3`: «Fast Freight Train Clickety-Clack over Track Joint» di WeenyBeany, CC BY 4.0, https://freesound.org/s/769890/
