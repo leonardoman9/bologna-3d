@@ -25,6 +25,7 @@ import { movingSteps, balustrades, showRails, escalatorTime } from '../lib/stati
 import { stationLifts } from '../lib/station-lifts.js';
 import { boxes } from '../lib/driving.js';
 import { carracci, CC_BENCHES, CC_WAITING, FENCE } from '../lib/station-carracci.js';
+import { roof, ROOF } from '../lib/station-roof.js';
 
 const { at, local, STAIRS, CARRACCI, FIRST, footprint, stairY, canStand, floorAt, LEVEL } = P;
 const { under: U, kiss: K, hall: H_, av: A } = LEVEL;
@@ -54,7 +55,7 @@ export async function add(ctx) {
         data = { ...data, lamps: keep }; }
       return data; }; }
   // platforms, the glazed entrance: nothing of the street belongs there
-  function onStation(u, d) { const E = P.ENTRANCE; return PLATFORMS.some(p => u > p.u0 - 3 && u < p.u1 + 3 && d > P.edge0(p, u) - 1.5 && d < P.edge1(p, u) + 1.5) || (u > -240 && u < 205 && d > 18.5 && d < 30) || (u > FENCE && u < E.u1 && d > E.d0 && d < E.d1 + 2); }
+  function onStation(u, d) { const E = P.ENTRANCE; return (u > ROOF.west && u < ROOF.gate && d > ROOF.south && d < 158.8) || PLATFORMS.some(p => u > p.u0 - 3 && u < p.u1 + 3 && d > P.edge0(p, u) - 1.5 && d < P.edge1(p, u) + 1.5) || (u > -240 && u < 205 && d > 18.5 && d < 30) || (u > FENCE && u < E.u1 && d > E.d0 && d < E.d1 + 2); }
 
   solids(geo, at);
   geo.addSurface?.((x, z) => { const [u, d] = local(x, z); return platformY(u, d); });
@@ -89,6 +90,8 @@ export async function add(ctx) {
 
   // ---- the entrance on via de' Carracci
   const gate = carracci(ctx, { T, lambert }); more(gate.group, gate.loose);
+  // ---- and all round it the roof of the AV station, between the tracks and the street
+  const deck = ctx.stationRoof = roof(ctx, { T, lambert }); for (const q of deck.groups) more(q.group, q.loose);
 
   // ---- departure boards, above and below
   const platformNames = ['1', '3', '4', '6', '7', '8', '9', '10', '2 Ovest', '1 Est', '16', '18'];
@@ -125,7 +128,7 @@ export async function add(ctx) {
   const room = (x, z, f) => canStand(...local(x, z), f - base, .3);
   binariProps(ctx, zones, up, P, BENCHES, room);
   // (below the street the map's walls are not there: what stands on a floor there stays where one can stand)
-  for (const [g, list] of loose) carveProps(ctx, g, g === up || g === gate.group ? list : list.map(s => s.solid || s.y[0] - s.floor > .3 ? { ...s, walls: false } : { ...s, walls: false, room }));
+  for (const [g, list] of loose) carveProps(ctx, g, g === up || g === gate.group || deck.groups.some(q => q.group === g) ? list : list.map(s => s.solid || s.y[0] - s.floor > .3 ? { ...s, walls: false } : { ...s, walls: false, room }));
   // a seat knocked over is no longer offered
   const gone = (x, z, floor) => indoorProps(ctx).props.some(p => p.moved && Math.abs(p.x - x) < 1.4 && Math.abs(p.z - z) < 1.4 && Math.abs(p.floor - floor) < 1);
 
@@ -292,7 +295,7 @@ export async function add(ctx) {
       if (q && q.s[5] && q.t > .004 && q.t < .09) { const hx = -Math.sin(pl.yaw) * .8, hz = -Math.cos(pl.yaw) * .8, n = P.driveAt(...local(pl.x + hx, pl.z + hz));
         if (n && n.t > q.t) { was = q.t; enter(a, b, P.rampY(q)); } }
     }
-    cars.update(); gate.update(dt, !ctx.deep || up.visible); ranks.update(dt); show(); showModels();
+    cars.update(); gate.update(dt, !ctx.deep || up.visible); deck.update(dt, !ctx.deep || up.visible); ranks.update(dt); show(); showModels();
     escalatorTime.value = (escalatorTime.value + dt) % 3600;
     lifts.update(dt); showRails(rails);
     // driven down a flight, a vehicle goes through the balustrades and takes them away
