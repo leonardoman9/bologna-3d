@@ -255,9 +255,9 @@ export async function add(ctx) {
   }
   let gather = 9;
   const spots = [['orsa', -2.6], ['orsa', 2.8], ['bounty', -3], ['bounty', 3.2], ['lemoline', -3.4], ['lemoline', 3.2], ['bottega', 1.8], ['gelateria', -1.6], ['gelateria', 2], ['lebanon', 1], ['bombo', -1], ['stanze', 2.5]]
-    .map(([id, dx], i) => { const p = PLACES[id], f = face(p.face); const [x, z] = f.F.at(f.at(p.m) + dx, 2 + (i % 3) * .4); return { x, z, size: 3 + i % 4, group: [] }; });
+    .map(([id, dx], i) => { const p = PLACES[id], f = face(p.face); const [x, z] = f.F.at(f.at(p.m) + dx, 2 + (i % 3) * .4); return { x, z, size: 3 + i % 3, group: [] }; });
   const WAY = [[275, -529], [296, -519], [313, -510], [330, -497], [345, -487], [360, -477], [374, -468], [390, -457], [403, -447], [416, -436], [430, -421]], walkers = [];
-  const alive = h => ctx.people.list.includes(h.p ?? h);
+  const alive = h => h.alive;      // (a handle, not the person: looking it up in the list never found it, and the street filled without end)
   function students(hour, cx, cz) {
     if (!ctx.people?.spawnGroup || Math.hypot(cx - 350, cz + 480) > 190) return;
     const evening = hour >= 17.5 || hour < 1.5, noon = hour >= 11 && hour < 17.5;

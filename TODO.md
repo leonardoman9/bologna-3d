@@ -15,6 +15,10 @@ Argomenti: Da fare per prima · Gameplay · Meccaniche (fisica, distruzione, com
 
 ## Gameplay
 
+### Menu impostazioni (richiesta del 27/12)
+
+- [ ] Un menu impostazioni fatto per bene: ordinato per sezioni (grafica, audio con i volumi separati, comandi, gioco), chiaro, usabile con mouse, tastiera e telefono, con le scelte salvate e il ritorno ai valori iniziali.
+
 ### Fix e miglioramenti gameplay
 
 - [x] **NPC reattivi in tutte le piazze**: tutti i personaggi scriptati (`ctx.people.spawn`, quindi bar, dehors, bancarelle, artisti di strada, piazze, chiese, stazioni, interni, ecc.) ora sono reattivi di default: scappano/panico, schivano e guardano come la folla normale quando succede qualcosa; poi tornano al loro posto. Anche chi è fuori dalla rete pedonale (interni/cortili) fugge libero con `geo.move` e rientra. `reactive: false` resta come opt-out esplicito. File: `layers/people.js`, `CONTRACT.md`.
@@ -293,7 +297,9 @@ Argomenti: Da fare per prima · Gameplay · Meccaniche (fisica, distruzione, com
 - [~] La radio del telefono accesa **non** deve zittire le radio altrui (auto degli altri, locali): non è mai stato chiesto.
 - [~] Entrando in un’auto con la radio accesa, la radio del telefono si spegne (la Musica va in pausa).
 - [~] Conflitti audio gestiti in un solo posto. **La tabella `piani/audio-conflitti.md` è da approvare**; nessuno ha ancora ascoltato a orecchio.
-  File: `lib/{audio-mix,car-radio,phone-music,weather-audio,modernissimo-film}.js`, `layers/{audio,buskers,controls,modernissimo,sanpetronio}.js`, `test/{audio,run}.mjs`.
+- [~] Tutte le radio allo stesso volume reale (-16 LUFS, `lib/radio-level.js`) e la radio accesa nel 70% delle auto del traffico.
+- [~] La radio lasciata accesa in un’auto resta accesa anche accendendo quella di un’altra.
+  File: `lib/{audio-mix,radio-level,radio-stations,car-radio,phone-music,weather-audio,modernissimo-film}.js`, `layers/{audio,buskers,controls,modernissimo,sanpetronio}.js`, `test/{audio,run}.mjs`.
 
 ### Annunci dei treni in stazione (richiesta del 27/12)
 
@@ -408,6 +414,14 @@ Argomenti: Da fare per prima · Gameplay · Meccaniche (fisica, distruzione, com
 - [ ] **Vento** (da aggiungere in seguito): oscillazione di chiome, erba, oggetti leggeri, effetti atmosferici. In parte: le chiome oscillano secondo il meteo, pioggia e neve sono inclinate, c’è il suono del vento; restano erba e oggetti leggeri.
 
 ## Luoghi ed edifici
+
+### Treni di notte (richiesta del 27/12)
+
+- [ ] Dentro i treni di notte è troppo buio: aggiungere le luci interne (plafoniere nelle carrozze, vestiboli e cabina), accese di notte e sotto terra, visibili anche da fuori dai finestrini, senza nuove luci con ombre.
+
+### Piazza Verdi e largo Respighi (richiesta del 27/12)
+
+- [ ] Skill `decora-via` su piazza Verdi (già decente: partire da cosa c’è e cosa differisce dal vero) e su largo Respighi: prima i piani in `piani/`, da approvare, poi il codice. In coda dopo proiettili, animazioni e voci, piani veri e vetro. Sostituisce via Riva di Reno.
 
 ### Facoltà di Ingegneria (richiesta del 27/12)
 
@@ -605,14 +619,18 @@ Piano approvato in `piani/stazione-centrale.md`: blocchi pubblicabili, ognuno co
 
 ## Veicoli e traffico
 
+### Cappottamenti (richiesta del 27/12)
+
+- [ ] I ribaltamenti delle auto più realistici e fisici, non cartoneschi e ridicoli: peso e inerzia veri, meno rimbalzi e giravolte, strisciate, lamiere che si ammaccano, vetri, suoni. Restano una conseguenza della fisica, rari e naturali.
+
 ### Bus che trapassano (richiesta del 27/12)
 
 - [ ] I bus, per rispettare gli orari, attraversano tutto (veicoli, persone, oggetti). Non devono perdere i passaggi, ma serve un modo più elegante: ostacoli veri, attesa e clacson, sorpasso o scostamento, recupero del ritardo lontano dalla vista.
 
 ### Code, ostacoli e panico nel traffico (richiesta del 27/12)
 
-- [ ] Niente code infinite: se un ostacolo (o il giocatore fermo) blocca la strada, chi è dietro non resta lì per sempre né si compenetra: suona, sorpassa, fa manovra, torna indietro, cambia strada o scende.
-- [ ] Il traffico reagisce agli spari: panico, accelera o scappa, oppure scende dall’auto e fugge a piedi.
+- [~] Niente code infinite: se un ostacolo (o il giocatore fermo) blocca la strada, chi è dietro non resta lì per sempre né si compenetra: suona, sorpassa, fa manovra, torna indietro, cambia strada o scende. (`lib/traffic-react.js`, `lib/vehicles-ai.js`; misure con `node test/traffico.mjs`. Resta: ingorghi a catena agli incroci grandi, che c’erano anche prima.)
+- [~] Il traffico reagisce agli spari: panico, accelera o scappa, oppure scende dall’auto e fugge a piedi. (`lib/traffic-react.js`, evento `bang` da `lib/weapon-magnum.js` e `layers/fire.js`; `layers/people.js` solo per l’autista che scappa.)
 
 ### Veicoli
 
@@ -631,12 +649,12 @@ Piano approvato in `piani/stazione-centrale.md`: blocchi pubblicabili, ognuno co
 
 ### Folla a grappoli (richiesta del 27/12)
 
-- [ ] In via delle Moline e nelle altre vie affollate la gente va bene come quantità, ma compare in grappoli troppo grandi e ridicoli: spargerla di più, in gruppi di al massimo 5-6 persone, ben distanziati, in tutta la mappa.
+- [~] In via delle Moline e nelle altre vie affollate la gente va bene come quantità, ma compare in grappoli troppo grandi e ridicoli: spargerla di più, in gruppi di al massimo 5-6 persone, ben distanziati, in tutta la mappa. *Fatto nel branch `folla-panico`, da pubblicare. Causa principale in via delle Moline: `layers/moline.js` non riconosceva più le persone create e ne aggiungeva all’infinito. Inoltre spazio libero tra le compagnie, nodi che si sciolgono camminando, gruppi notturni da 4. Controllo: `node tools/vivo.mjs tools/check-folla.js`. Restano qualche gruppetto di 7-13 passanti che si incrociano. File: `layers/people.js`, `layers/moline.js`, `layers/nightlife.js`, `tools/check-folla.js`.*
 
 ### Panico dei pedoni (richiesta del 27/12)
 
 - [ ] Più animazioni di panico e paura, scaricate (licenza ridistribuibile), provate e belle.
-- [ ] Nel panico si corre in direzioni più varie, non tutti allo stesso modo.
+- [~] Nel panico si corre in direzioni più varie, non tutti allo stesso modo. *Fatto nel branch `folla-panico`, da pubblicare: direzioni e velocità diverse, partenze sfalsate, chi si rannicchia o resta impietrito e poi scappa (`flee` in `layers/people.js`).*
 
 ### Personaggi, fisica e animazioni
 
@@ -674,6 +692,7 @@ Piano approvato in `piani/stazione-centrale.md`: blocchi pubblicabili, ognuno co
 
 ## Prestazioni e motore
 
+- [ ] Prova «chi è posato in un treno che parte va con il treno» (`test/run.mjs`): da sola passa (scarto 0,09 m), nel giro completo a volte fallisce (4,8 m). Capire cosa lasciano le prove precedenti, o se la persona scivola davvero. Da fare con i piani veri.
 ### Prestazioni: 45–60 fps (richiesta del 26/12, MacBook Air 13" M4 16 GB)
 
 - [ ] Profiling in finestra vera (fps, 1% low, CPU per layer, GPU per passaggio, draw call, memoria, GC), ottimizzazioni misurate una per commit a parità di qualità e popolazione, risoluzione dinamica graduale (senza cambiare le impostazioni del menu), tabella prima/dopo per scenario. Ramo `grafica-rendering`, PR #77. Non pubblicare su main.

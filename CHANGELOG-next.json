@@ -1,6 +1,8 @@
 {
   "features": [
-    "Più auto con la radio accesa, udibili da più lontano, anche due insieme"
+    "Più auto con la radio accesa, udibili da più lontano, anche due insieme",
+    "Spari ed esplosioni spaventano chi guida: c’è chi scappa accelerando, chi fa manovra o retromarcia e chi lascia l’auto e fugge a piedi",
+    "Nel panico la gente scappa in direzioni e velocità diverse: qualcuno si blocca, si copre o si accovaccia prima di correre"
   ],
   "fixes": [
     "Piazza Scaravilli: dai portici dei vicini ora si passa davvero (via il muro invisibile), le colonne toccano terra, le volte poggiano su colonne o mensole e i muri di fondo si vedono",
@@ -16,6 +18,11 @@
     "Il sangue è più realistico: più scuro, schizzi e pozze irregolari che crescono piano e poi seccano, macchie su muri, scalini, pelle e vestiti; un pugno ne fa uscire meno di uno sparo",
     "Con la radio o la musica del telefono accesa si sentono ancora le radio delle auto e i locali",
     "Salendo in un’auto con la radio accesa la radio del telefono si spegne, invece di suonare insieme all’autoradio",
-    "In pausa e a scheda nascosta tacciono anche coro, carillon, pioggia e video del telefono"
+    "In pausa e a scheda nascosta tacciono anche coro, carillon, pioggia e video del telefono",
+    "Dietro un ostacolo non si formano più code senza fine: gli automobilisti suonano, girano l’auto, cambiano strada e alla lunga scendono, senza più passare gli uni dentro gli altri",
+    "In via delle Moline e nelle piazze la folla non si ammassa più: gruppi piccoli e distanziati",
+    "In via delle Moline non compaiono più persone senza fine",
+    "Tutte le radio si sentono allo stesso volume: prima alcune emittenti erano molto più forti di altre",
+    "La radio lasciata accesa in un’auto resta accesa, sulla sua stazione, anche se sali in un’altra e accendi quella"
   ]
 }
