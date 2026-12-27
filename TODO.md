@@ -408,6 +408,10 @@ Argomenti: Da fare per prima · Gameplay · Meccaniche (fisica, distruzione, com
 
 ## Luoghi ed edifici
 
+### Porte delle mura (richiesta del 27/12)
+
+- [ ] Sistemare tutte le porte della città sul perimetro delle mura (le porte storiche): fedeli a quelle vere, rilievo porta per porta con foto, ai posti e alle quote giuste, percorribili dove lo sono, senza glitch né muri invisibili, con la distruttibilità della città. Prima un controllo di come sono oggi.
+
 ### Scale, sottopassaggi e Scaravilli (richiesta del 27/12)
 
 - [~] Persona in spalla sulle scale: non ci si blocca più, si lancia e si posa; dal fondo delle scale si vede la città.
