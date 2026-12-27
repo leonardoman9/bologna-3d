@@ -84,7 +84,7 @@ const setup = `(async () => { window.b = bologna; window.sleep = ms => new Promi
   window.key = async (code, ms = 250) => { const t = document.activeElement || document.body; t.dispatchEvent(new KeyboardEvent('keydown', { code, key: code, bubbles: true, cancelable: true })); (document.activeElement || document.body).dispatchEvent(new KeyboardEvent('keyup', { code, key: code, bubbles: true })); await sleep(ms); };
   window.go = async (x, z, ms = 500) => { b.placePlayer(x, z, 0); await sleep(ms); };
   window.$ = s => document.querySelector(s);
-  window.seen = () => ({ talk: !$('#mission-talk').hidden, hud: $('#mission-hud').hidden ? '' : $('#mission-hud').textContent, act: $('#act').hidden ? '' : $('#act').textContent, menu: !$('#menu').hidden });
+  window.seen = () => ({ talk: !$('#mission-talk').hidden, hud: $('#mission-hud').hidden ? '' : $('#mission-hud').textContent, act: $('#act').hidden ? '' : $('#act').textContent, menu: !$('#menu').hidden, journal: !$('#journal').hidden });
   window.D = await import('./test/missione-demo.js'); b.setTime(11); return 1; })()`;
 const load = async () => { await g.until('window.bologna && bologna.farReady && !!bologna.missions', 300000); await g.evaluate(setup); };
 const run = async (name, code) => { try { const r = await g.evaluate(`(async () => { ${code} })()`); check(name, r.ok, r.ok ? '' : JSON.stringify(r.note)); } catch (e) { check(name, false, e.message.split('\n')[0]); } };
@@ -93,7 +93,7 @@ const size = async (w, h, mobile) => { await g.send('Emulation.setDeviceMetricsO
 
 await load();
 await run('senza missioni non si vede niente', `await go(${AT}, 1500); const s = seen(); return { ok: !s.hud && !s.talk && !b.missions.markers.length && !b.missions.active && !!b.messages, note: s };`);
-await run('il menu ha la voce per azzerare', `await key('Escape'); const ok = seen().menu && !!$('#menu-mission-reset') && !!$('#menu-mission-reset').getClientRects().length; await key('Escape'); return { ok: ok && !seen().menu, note: seen() };`);
+await run('J apre le missioni, J ed Esc le chiudono senza aprire il menu', `await key('KeyJ'); const ok = seen().journal && !seen().menu && !!$('#journal-done li') && !!$('#quickhelp [data-help=journal]'); await key('KeyJ'); const shut = !seen().journal; await key('KeyJ'); await key('Escape'); const closed = !seen().journal && !seen().menu; await key('Escape'); const saves = seen().menu && !!$('#menu-mission-reset').getClientRects().length; await key('Escape'); return { ok: ok && shut && closed && saves, note: seen() };`);
 await run('offerta: segnalino e azione', `b.missions.reset(); localStorage.setItem('bologna-muted', '1'); await go(${AT[0]}, ${AT[1] + 1.2});
   const ok = b.missions.register(D.demo([${AT}]), D.CONTACTS); b.missions.addMessage(D.promemoria); await sleep(900);
   return { ok: ok && b.missions.markers[0]?.kind === 'offer' && /Parla \\(prova\\)/.test(seen().act), note: seen() };`);
