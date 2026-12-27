@@ -1,6 +1,7 @@
 {
   "features": [
     "Dopo ogni missione completata il gioco salva da solo: in alto compare «Salvataggio automatico: in corso...» e poi «Salvataggio automatico: completato»; la prima volta un riquadro bloccante spiega come funzionano i salvataggi automatici e i file manuali",
+    "Nel menu Esc c’è «Salvataggio veloce» per salvare subito i progressi nel browser, senza esportare un file",
     "Le missioni hanno il loro menu: si apre con J o dai comandi rapidi",
     "Più auto con la radio accesa, udibili da più lontano, anche due insieme",
     "Spari ed esplosioni spaventano chi guida: c’è chi scappa accelerando, chi fa manovra o retromarcia e chi lascia l’auto e fugge a piedi",

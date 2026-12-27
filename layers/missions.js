@@ -260,7 +260,7 @@ export async function add(ctx) {
   for (const n of ['pointerdown', 'mousedown', 'click', 'wheel', 'contextmenu']) journal.addEventListener(n, e => e.stopPropagation());
   // the saved progress stays in the Esc menu, with the other settings
   const section = document.createElement('div'); section.id = 'menu-missions';
-  section.innerHTML = `<h3>Salvataggio</h3><div class="menu-field"><span>Progressi salvati</span><button id="menu-mission-reset" type="button">Azzera</button></div><div class="menu-field"><span>Salvataggio su file</span><div><button id="menu-mission-export" type="button">Esporta salvataggio</button> <button id="menu-mission-import" type="button">Importa salvataggio</button><input id="menu-mission-file" type="file" accept=".json,application/json" hidden></div></div><div id="menu-mission-ask" hidden><p></p><div class="menu-field"><span></span><div><button id="menu-mission-yes" type="button">Sì, sostituisci</button> <button id="menu-mission-no" type="button">Annulla</button></div></div></div><p id="menu-mission-note" role="status"></p>`;
+  section.innerHTML = `<h3>Salvataggio</h3><div class="menu-field"><span>Progressi salvati</span><div><button id="menu-mission-quicksave" type="button">Salvataggio veloce</button><button id="menu-mission-reset" type="button">Azzera</button></div></div><div class="menu-field"><span>Salvataggio su file</span><div><button id="menu-mission-export" type="button">Esporta salvataggio</button> <button id="menu-mission-import" type="button">Importa salvataggio</button><input id="menu-mission-file" type="file" accept=".json,application/json" hidden></div></div><div id="menu-mission-ask" hidden><p></p><div class="menu-field"><span></span><div><button id="menu-mission-yes" type="button">Sì, sostituisci</button> <button id="menu-mission-no" type="button">Annulla</button></div></div></div><p id="menu-mission-note" role="status"></p>`;
   document.querySelector('#menu-places')?.previousElementSibling?.before(section);
   { const st = document.createElement('style'); st.textContent = '#menu-missions button { background: #ead9c1; min-height: 34px; padding: 0 12px; } #menu-missions button:hover { background: #dfc9aa; } #menu-missions .menu-field div { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; } #menu-mission-ask[hidden], #menu-mission-note:empty { display: none; } #menu-mission-ask p, #menu-mission-note { margin: 6px 0; font-size: 13px; line-height: 1.4; color: #7d3a25; }'; document.head.append(st); }
   const $m = s => journal.querySelector(s) || section.querySelector(s);
@@ -410,6 +410,7 @@ export async function add(ctx) {
   { const menu = document.getElementById('menu'); if (menu) new MutationObserver(() => { if (menu.hidden) { unask(); menuDraw(); } }).observe(menu, { attributes: true, attributeFilter: ['hidden'] }); }
   menuDraw();
   $m('#menu-mission-drop').addEventListener('click', () => { engine.abandon(); world.empty(); refresh(); });
+  $m('#menu-mission-quicksave').addEventListener('click', () => { unask(); autosave.run({ label: 'Salvataggio veloce', explain: false }); });
   $m('#menu-mission-reset').addEventListener('click', () => {
     if (!sure) { sure = true; $m('#menu-mission-reset').textContent = 'Sicuro? Cancella tutto'; return; }      // two presses: it cannot be undone
     wipe(); $m('#menu-mission-reset').textContent = 'Fatto';
