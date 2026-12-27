@@ -46,14 +46,12 @@
 <body>
 <main>
   <h1>Grand Theft Bolo</h1>
-  <p class="sub">Bologna in 3D</p>
-  <p class="text">Il centro di Bologna da percorrere a piedi, in bici, in scooter, in auto e in autobus, direttamente nel browser.</p>
   <button id="play" type="button" aria-controls="modes" aria-expanded="false">Play</button>
   <nav id="modes" aria-label="Scegli come giocare" hidden>
     <a href="play/"><b>Modalità Storia</b>Il gioco vero: si parte da zero e i progressi si salvano.</a>
     <a href="play/?modo=libero"><b>Gioco Libero</b>La città senza la storia, con tutto a disposizione.</a>
   </nav>
-  <footer>© OpenStreetMap contributors · <a href="CREDITS.md">Crediti</a></footer>
+  <footer><a href="CREDITS.md" target="_blank" rel="noopener">Crediti</a></footer>
 </main>
 <script>
   const play = document.getElementById('play'), modes = document.getElementById('modes');
