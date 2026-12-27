@@ -17,7 +17,7 @@ const paint = () => new Promise(r => setTimeout(r, 0));
 
 // Order matters: later layers use what earlier ones registered on ctx.
 const LAYERS = [
-  ['sky', 'Raising the sun'], ['paleotti-sift', 'Surveying Palazzo Paleotti', 1], ['streets', 'Paving the streets'], ['buildings', 'Raising the buildings'],
+  ['sky', 'Raising the sun'], ['streets', 'Paving the streets'], ['buildings', 'Raising the buildings'],
   ['landmarks', 'Leaning the towers'], ['terrain', 'Raising the hills', 1], ['bridge', 'Crossing the rails', 1], ['shoah', 'Remembering', 1], ['stazione', 'Opening the station', 1], ['stazione-plessi', 'Raising the signal towers', 1], ['piazzale', 'Paving the station square', 1], ['stazione-passaggio', 'Opening the court behind the square', 1], ['autostazione', 'Opening the coach station', 1], ['galleria', 'Opening Galleria Accursio', 1], ['labas', 'Opening Làbas', 1], ['binari', 'Laying the platforms', 1], ['stalingrado', 'Raising the Stalingrado bridge', 1], ['galliera', 'Laying the floor of Porta Galliera', 1], ['treni', 'Calling the trains in', 1], ['montagnola', 'Climbing the Montagnola', 1], ['trees', 'Planting the trees'], ['grass', 'Sowing the lawns', 1], ['fountain', 'Turning on the fountain', 1], ['signs', 'Hanging the street signs'], ['vie', 'Painting the shop signs', 1],
   ['controls', 'Opening the city'], ['stream', 'Opening the city'], ['carry', 'Rolling up the sleeves', 1],
   // living city: each of these may be missing; a failure here never stops the map
