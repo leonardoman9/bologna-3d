@@ -409,6 +409,10 @@ Argomenti: Da fare per prima · Gameplay · Meccaniche (fisica, distruzione, com
 
 ## Luoghi ed edifici
 
+### Via Riva di Reno (richiesta del 27/12)
+
+- [ ] Ricreare la via con la skill `decora-via`, compreso il canale: prima solo il piano in `piani/`, da approvare, poi il codice. In coda dopo proiettili, animazioni e voci, piani veri e vetro.
+
 ### Facoltà di Ingegneria (richiesta del 27/12)
 
 - [ ] La sede di viale Risorgimento: esterni e interni fedeli a quelli veri, percorribili, e il parco davanti. Prima rilievo e piano.
