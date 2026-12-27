@@ -282,10 +282,15 @@ Argomenti: Da fare per prima · Gameplay · Meccaniche (fisica, distruzione, com
 ## Salvataggi (richiesta del 27/12, per la prossima release)
 
 - [ ] Capire cosa salvare di preciso e salvarlo, anche nel file esportato. Oggi: soldi delle missioni, stato delle missioni, scelte, armi date dalle missioni, messaggi. Da decidere: inventario e zaino, soldi veri del portafoglio (oggi infiniti), munizioni, posizione, ora e meteo, veicolo, impostazioni grafiche e audio, danni alla città.
+- [ ] Salvare **tutte le scelte** fatte nelle missioni, comprese quelle a scelta multipla nei dialoghi e nelle risposte ai messaggi (il motore tiene già quelle dichiarate dalla missione: controllare che non ne sfugga nessuna).
 
 ## Menu delle missioni (richiesta del 27/12)
 
 - [ ] Fare per bene il menu delle missioni (J): vederle separate (disponibili, in corso, completate, fallite), scegliere quale seguire, tracciarla sulla mappa e a schermo, leggere i dettagli di ognuna.
+
+## Fuga dagli spari (richiesta del 27/12)
+
+- [ ] Chi è su un veicolo (auto, moto, bici, qualsiasi) e sente spari vuole solo fuggire: contromano, accelerando, passando col rosso, superando, rischiando incidenti e investimenti; oppure a piedi.
 
 ## Diario delle missioni (richiesta del 27/12)
 
