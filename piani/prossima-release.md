@@ -5,8 +5,11 @@ Senza data. Aggiornata il 27/12. Il dettaglio di ciò che è fatto è in `CHANGE
 ## Deve esserci (deciso dall’autore)
 - [ ] La **prima missione** di Pizza Mafia, con il motore delle missioni.
 - [ ] Le correzioni decise qui sotto.
+- [ ] **Menu delle missioni** (J) fatto per bene (voce in `TODO.md`).
+- [ ] **Salvataggi:** decidere cosa salvare (inventario e il resto, voce in `TODO.md`) e salvarlo.
 
 ## Fatto, già in `develop`
+- [x] Motore delle missioni, app Messaggi, esporta e importa salvataggio.
 - [x] Spari ed esplosioni: gli automobilisti reagiscono; la gente in panico scappa in modi diversi.
 - [x] Niente code infinite; folla a gruppi piccoli. (provato)
 - [x] Radio: più auto accese, stesso volume, ognuna resta sulla sua, niente sovrapposizioni. (provato)
