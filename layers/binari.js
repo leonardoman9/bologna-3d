@@ -241,16 +241,16 @@ export async function add(ctx) {
   }
 
   // over an opening anywhere but at its head (jumped over the parapet or the deep end): there is no floor there, one
-  // falls in. The walking code asks, each frame one stands on the ground (geo.openings)
+  // falls in. The walking code asks each storey, each frame one stands on the ground
   let spare = null;
-  (geo.openings ||= []).push((x, z, floor) => {
+  storey.fall = (x, z, floor) => {
     if (spare) { if (Math.hypot(x - spare[0], z - spare[1]) < 1.5) return false; spare = null; }
     const [a, b] = local(x, z), from = floor + H(x, z) - base;
     const S = mouths.find(S => { const f = S.f; return a > f[0] + .1 && a < f[1] - .1 && b > f[2] + .1 && b < f[3] - .1 && from - stairY(S, S.axis === 'u' ? a : b) > .8; });
     const q = !S && P.driveAt(a, b, -.4), to = S ? stairY(S, S.axis === 'u' ? a : b) : q && q.s[5] && from - P.rampY(q) > .8 ? P.rampY(q) : null;
     if (to === null || !enter(a, b, to)) return false;
     ey = from; fall = 0; if (q) was = q.t; return true;
-  });
+  };
 
   // getting out of a vehicle below the street
   ctx.below = (x, z, yaw, v) => { const [a, b] = local(x, z); if (v?.stair) return void enter(a, b, v.uy); const q = P.inKiss(a, b) ? null : P.driveAt(a, b, 2); enter(a, b, q ? P.rampY(q) : K); };
