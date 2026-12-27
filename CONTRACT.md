@@ -159,6 +159,24 @@ there while the player is near. A step on another storey than the street is not 
 otherwise it is shown as written. `end` closes as done; `stop` closes as not done (a refusal). `set` and `effects` take
 effect only when the conversation ends as done: Esc or `stop` change nothing.
 
+**Conversations on screen** (`lib/mission-ui.js`, `lib/talk.js`): nothing to write in a mission, it follows from the
+nodes. Each line is typed letter by letter; E, Enter, Space or a tap complete it, the next one goes on (choices show when
+the line is complete). The speaker of a line is found from `who`:
+- the id of a character with a face of their own (`CHARACTERS` in `lib/people-avatars.js`: `marco`, `silvia`): that
+  character, if within 12 m;
+- anybody else (a name, or a contact without a model): the `person` standing where the conversation takes place (the
+  offer's, the objective's, the stop's). Nobody there: the view stays as it is.
+
+The speaker turns to the player and the camera moves to a close-up of them (across to the next when the speaker changes,
+back when the conversation ends, Esc included; closer if a building's wall is in the way). While the line is typed they
+talk with their hands (recorded gestures, `lib/talk-data.js`, `tools/bake-talk.py`) and move their mouth after the letters
+(jaw weights of each avatar in `models/people/mouth.json`, `tools/bake-people.py --mouth`: **re-run it after adding or
+re-baking an avatar**); otherwise they listen. The mission's people and the story's characters turn their head to the
+player passing within 3.5 m. The close-up replaces the camera only while the frame is drawn (`ctx.shot.before/after` in
+`main.js`): layers keep seeing the player's camera, and whatever hangs from the camera (arms, boxes, phone) is not drawn
+in the shot. `ctx.shot`: `speaker`, `weight` (0 player's view … 1 close-up), `mouth`. A layer that drives a person's pose
+for a scene of its own sets `person.actor = (targetPose, person) => …`.
+
 **Conditions**: `(api) => bool`, or `{ choice: 'k', is: v }`, `{ done: id }`, `{ has: weaponId }`, `{ night: true }`,
 `{ hours: [from, to] }`, `{ not }`, `{ all: [] }`, `{ any: [] }`.
 
@@ -224,4 +242,4 @@ Each of these needs its own work before a mission that uses it (most can be trie
 - vehicles given, required by type (a van) or to be wrecked; machines and objects to sabotage;
 - places still to be built and the people in them with a look of their own;
 - more than one mission under way at a time;
-- cut scenes, fades, moving the camera or time passing on screen.
+- cut scenes, fades, camera moves other than the close-up of who speaks, or time passing on screen.

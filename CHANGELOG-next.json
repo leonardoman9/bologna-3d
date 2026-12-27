@@ -10,7 +10,10 @@
     "Marco e Silvia hanno un volto loro, anche nella rubrica e nei messaggi",
     "Le missioni si accettano e restano in attesa: partono quando ci vai; dal diario (J) scegli quale seguire e mappa e minimappa mostrano la strada",
     "Nei punti di interesse c’è la voce Missioni",
-    "I soldi ora finiscono: si parte con 300 € e quello che non ti puoi permettere non si compra"
+    "I soldi ora finiscono: si parte con 300 € e quello che non ti puoi permettere non si compra",
+    "Nei dialoghi la camera va in primo piano sul volto di chi parla, che si gira verso di te, muove la bocca e gesticola; poi la visuale torna la tua",
+    "I dialoghi sono molto più grandi e il testo scorre lettera per lettera: un tasto o un tocco completa la frase, il successivo va avanti",
+    "Marco, Silvia e i clienti delle missioni ti seguono con lo sguardo quando passi loro accanto"
   ],
   "fixes": [
     "Piazza Scaravilli: dai portici dei vicini ora si passa davvero (via il muro invisibile), le colonne toccano terra, le volte poggiano su colonne o mensole e i muri di fondo si vedono",

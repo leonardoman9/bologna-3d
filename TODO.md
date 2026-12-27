@@ -335,6 +335,8 @@ Scaletta degli agenti: `piani/missioni-pizza-mafia.md`. Polizia e coltello hanno
 
 ## Missioni
 
+- [~] Dialoghi meno freddi (27/12): riquadro molto più grande, testo lettera per lettera (un tasto completa, il successivo avanza), primo piano della camera su chi parla, che si gira verso il giocatore, muove la bocca e gesticola (animazioni Microsoft Rocketbox, MIT); i personaggi delle missioni seguono con la testa chi passa. In PR verso `missione-uno`, da provare. File: `lib/{talk,talk-data,mission-ui}.js`, `models/people/mouth.json`, `tools/{bake-talk,bake-people}.py`, `layers/{missions,people}.js`, `lib/{people-avatars,people-shader}.js`, `main.js`, `test/missioni.mjs`, `CONTRACT.md`. Restyle generale dell’interfaccia: più avanti.
+
 ### La fidanzata (richiesta del 27/12)
 
 - [ ] Una questline sentimentale, che si apre da una missione con i coinquilini. La storia è in `quest/` (solo in locale).
