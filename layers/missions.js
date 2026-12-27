@@ -428,12 +428,25 @@ export async function add(ctx) {
   // until the story writes to the player: a few made-up conversations, to judge the layout of the app.
   // In debug they arrive at every start, even with the story missions there, so the Messages app is never empty.
   const demo = [
-    ['coinqui', { name: 'Coinquilino con un nome molto lungo (prova)', color: '#4d6138' }, { id: 'demo-coinqui', from: 'coinqui', text: 'Hai finito tu il latte?', replies: [{ text: 'Sì, scusa', answer: 'Allora lo ricompri tu.' }, { text: 'Non sono stato io', answer: 'Certo. Come sempre.' }] }],
-    ['capo', { name: 'Capo (prova)', color: '#8a3b2f' }, { id: 'demo-capo', from: 'capo', text: ['Messaggio di prova.', 'Questo invece è molto lungo, per vedere come va a capo una nuvoletta: domani passa presto, ci sono tre consegne da fare, una in centro, una fuori porta e una che ancora non so dove sia. Non fare tardi come al solito, che poi mi tocca spiegare a tutti perché la pizza è fredda.'], replies: [{ text: 'Va bene', answer: 'Bravo.' }, { text: 'E gli straordinari?', answer: 'Qui siamo una squadra.' }] }],
-    ['anna', { name: 'Anna (prova)', color: '#2f6b8a' }, { id: 'demo-anna', from: 'anna', text: ['Ciao! (prova)', 'Stasera in Scaravilli? 🍕'], replies: [{ text: 'Ci sono', answer: 'Perfetto, alle nove.' }, { text: 'Non posso, devo studiare per un esame che ho rimandato due volte', answer: 'Terza volta porta bene.' }, { text: 'Forse' }] }],
+    ['coinqui', { name: 'Coinquilino con un nome molto lungo (prova)', color: '#4d6138', proposals: [
+      { id: 'latte', text: 'Lo compro io il latte, poi mi rimborsi', answer: 'Va bene, te lo ridò stasera.' },
+      { id: 'piatti', text: 'Stasera tocca a te lavare i piatti', answer: 'Sì, ma solo perché hai cucinato tu.' },
+    ] }, { id: 'demo-coinqui', from: 'coinqui', text: 'Hai finito tu il latte?', replies: [{ text: 'Sì, scusa', answer: 'Allora lo ricompri tu.' }, { text: 'Non sono stato io', answer: 'Certo. Come sempre.' }] }],
+    ['capo', { name: 'Capo (prova)', color: '#8a3b2f', proposals: [
+      { id: 'libero', text: 'Domani posso prendermi il pomeriggio libero?', answer: 'Va bene, ma le consegne le fai prima.' },
+      { id: 'anticipo', text: 'Mi anticipi 20 € sulla paga?', refuse: { when: () => true, text: 'No, i conti li facciamo a fine mese.' } },
+    ] }, { id: 'demo-capo', from: 'capo', text: ['Messaggio di prova.', 'Questo invece è molto lungo, per vedere come va a capo una nuvoletta: domani passa presto, ci sono tre consegne da fare, una in centro, una fuori porta e una che ancora non so dove sia. Non fare tardi come al solito, che poi mi tocca spiegare a tutti perché la pizza è fredda.'], replies: [{ text: 'Va bene', answer: 'Bravo.' }, { text: 'E gli straordinari?', answer: 'Qui siamo una squadra.' }] }],
+    ['anna', { name: 'Anna (prova)', color: '#2f6b8a', proposals: [
+      { id: 'caffe', text: 'Ci prendiamo un caffè domani?', answer: 'Volentieri, ci vediamo alle dieci in Zamboni.' },
+    ] }, { id: 'demo-anna', from: 'anna', text: ['Ciao! (prova)', 'Stasera in Scaravilli? 🍕'], replies: [{ text: 'Ci sono', answer: 'Perfetto, alle nove.' }, { text: 'Non posso, devo studiare per un esame che ho rimandato due volte', answer: 'Terza volta porta bene.' }, { text: 'Forse' }] }],
+    // (a contact who has not written yet: one opens the chat and sends first, from the ideas under «Proponi»)
+    ['sara', { name: 'Sara (prova)', color: '#7a4d8a', proposals: [
+      { id: 'studio', text: 'Ci mettiamo a studiare insieme?', answer: 'Sì! Porto io gli appunti.' },
+      { id: 'ritardo', text: 'Scusa il ritardo, arrivo tra dieci minuti', answer: 'Tranquillo, ti aspetto.' },
+    ] }, null],
   ];
   const hasDemo = ref => Object.values(save.data.threads).some(l => l.some(m => m.ref === ref));
-  function seedDemo() { for (const [id, c, m] of demo) { messages.addContact(id, c); if (!hasDemo(m.id)) messages.send(m); } }
+  function seedDemo() { for (const [id, c, m] of demo) { messages.addContact(id, c); if (m && !hasDemo(m.id)) messages.send(m); } }
   if (MODE.panel) seedDemo();
   else {
     if (STORY.MISSIONS.length || STORY.MESSAGES.length) for (const id of ['anna', 'capo', 'coinqui']) delete save.data.threads[id];
