@@ -161,6 +161,10 @@ export async function add(ctx) {
     });
     v.v = fastest;
   }
+  // Shots: a bus or tram keeps to its route (it cannot leave the rails, and a bus full of people goes where it knows),
+  // but shuts the doors, skips the stops, runs the reds and goes as fast as it can. It still stops for what is in front.
+  // One coming towards the shooting instead stands where it is, doors shut, until it is over.
+  ctx.bus?.on('bang', e => { for (const v of live.values()) { const q = v.sec[0]; if (v.dead || (q.x - e.x) ** 2 + (q.z - e.z) ** 2 > (e.r + v.r.type.len) ** 2) continue; v.scared = clock + 16; v.sx = e.x; v.sz = e.z; } });
   ctx.bus?.on('impact', e => { if (e.deep) return;      // (below the street: not up here)
      
     const s = Math.hypot(e.vx || 0, e.vz || 0); if (s < 5 || e.by === 'explosion' || e.by === 'wagon') return;
@@ -221,17 +225,20 @@ export async function add(ctx) {
   function drive(v, dt) {
     if (v.dead) return coast(v, dt); if (v.tick + dt * 60 > 12 && lost(v.r, v.s)) lose(v);
     const r = v.r, st = r.stops[v.next], ctxStop = net.stops[st.id], last = v.next === r.stops.length - 1;
+    const scared = v.scared > clock && !(ride && ride.v === v && ride.want);      // (the player who asked to get off still can)
+    const q0 = v.sec[0], at = scared ? (v.sx - q0.x) * q0.dx + (v.sz - q0.z) * q0.dz : 0, towards = scared && at > Math.max(8, .25 * Math.hypot(v.sx - q0.x, v.sz - q0.z));
     if (v.wait >= 0) {                       // at a stop
+      if (scared && !last) { if (towards) v.wait = Math.max(v.wait, 1.7); else if (v.wait > .1) v.wait = .1; }
       v.v = 0; v.wait -= dt; const mine = ride && ride.v === v; if (!v.exchanged && v.open > .8) { v.near ? exchange(v) : (v.exchanged = true); }
       v.open = clamp(v.open + (v.wait > 1.6 || last ? dt : -dt) / 1.1, 0, 1); if (v.wait <= 0) { if (last) { v.over += dt; if (mine) getOff('Terminus'); if (v.over > 60 || !inView(v.sec[0].x, v.sec[0].z, 20) || v.d > 200) return remove(v); v.wait = 0; } else if (v.open <= 0) { v.wait = -1; v.next++; v.exchanged = false; } else v.wait = 0; } return pose(v);
     }
     if ((v.tick += dt * 60) > 12) { v.tick = 0; look(v); } v.open = 0;
-    let t = r.limit(v.s); const D = st.s - v.s; t = Math.min(t, Math.sqrt(2 * BRAKE * Math.max(0, D)) + .05); if (v.gap < 1e8 && v.force <= 0) t = Math.min(t, v.gv * .9 + Math.sqrt(2 * .95 * Math.max(0, v.gap - 1.9))); if (v.red < 1e8) t = Math.min(t, Math.sqrt(2 * BRAKE * Math.max(0, v.red - 1.5)));
+    let t = r.limit(v.s); const D = st.s - v.s; if (!scared || last) t = Math.min(t, Math.sqrt(2 * BRAKE * Math.max(0, D)) + .05); if (scared) t = towards ? 0 : Math.min(t * 1.4, t + 6); if (v.gap < 1e8 && v.force <= 0) t = Math.min(t, v.gv * .9 + Math.sqrt(2 * .95 * Math.max(0, v.gap - 1.9))); if (v.red < 1e8 && !scared) t = Math.min(t, Math.sqrt(2 * BRAKE * Math.max(0, v.red - 1.5)));
     if (v.gap < 1e8) v.gap = Math.max(0, v.gap - (v.v - v.gv) * dt); if (v.red < 1e8) v.red -= v.v * dt;
     // Two vehicles that block each other would wait forever: after a while the obstacle is ignored for a few seconds, unless it is a person
     if (v.v < .2 && v.gap < 4) { if (v.red > 1e8) v.stuck += dt; if (v.stuck % 6 > 2.5 && (v.stuck - dt) % 6 <= 2.5 && (v.player || v.ped?.on)) { ctx.bus?.emit('horn', { x: v.sec[0].x, z: v.sec[0].z, by: v.sec[0].m }); if (!v.player) ctx.traffic?.nudge?.(v.ped, 0, T2(v), v.sec[0].dx, v.sec[0].dz); } if (v.stuck > v.patience && !v.player) { v.force = 8; v.stuck = 0; } } else if (v.v > 1) v.stuck = 0; if (v.force > 0) { v.force -= dt; t = Math.min(t, 4); }
-    const a = t - v.v; v.v = Math.max(0, v.v + clamp(a, -(v.gap < 5 ? 4.5 : 2.2) * dt, r.rate * dt)); v.s = Math.min(st.s, v.s + v.v * dt);
-    if (st.s - v.s < .12) { v.s = st.s; v.v = 0; v.wait = st.wait; v.exchanged = false; } pose(v);
+    const a = t - v.v; v.v = Math.max(0, v.v + clamp(a, -(v.gap < 5 || towards ? 4.5 : 2.2) * dt, r.rate * (scared ? 1.8 : 1) * dt)); v.s = Math.min(st.s, v.s + v.v * dt);
+    if (st.s - v.s < .12) { v.s = st.s; if (scared && !last) { v.next++; v.exchanged = false; } else { v.v = 0; v.wait = st.wait; v.exchanged = false; } }      // (in a fright the stop is driven past) pose(v);
   }
 
   // ---- drawing

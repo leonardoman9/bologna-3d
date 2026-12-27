@@ -669,7 +669,7 @@ Piano approvato in `piani/stazione-centrale.md`: blocchi pubblicabili, ognuno co
 
 ## Veicoli e traffico
 
-- [~] Le auto che scappano o fanno manovra (dopo gli spari, davanti a un ostacolo) sembrano finte: devono guidare con la fisica normale dei veicoli, solo su percorsi improvvisati e alternativi, senza animazioni a parte (richiesta del 27/12, dopo il collaudo). In PR (branch auto-in-fuga): chi gira l’auto o fa retromarcia guida con la fisica del giocatore (`lib/pilot.js`, `lib/traffic-react.js`, `lib/vehicles-ai.js`; controlli di plausibilità in `test/traffico-page.js`). Resta: la fuga in avanti segue ancora il percorso sulla corsia, con più rollio e beccheggio; in vie strette capita un po’ più spesso che l’autista rinunci e scenda.
+- [~] Le auto che scappano o fanno manovra (dopo gli spari, davanti a un ostacolo) sembrano finte: devono guidare con la fisica normale dei veicoli, solo su percorsi improvvisati e alternativi, senza animazioni a parte (richiesta del 27/12, dopo il collaudo). Prima parte in develop (PR #99/#100). Seconda PR (branch auto-in-fuga), dopo il collaudo: chi sente gli spari ha un solo scopo, allontanarsi da chi spara (`lib/flee.js`): accelera, contromano, col rosso, gira attorno agli ostacoli anche sul marciapiede; inversione e retromarcia solo se andando avanti si avvicinerebbe; bici (pedalata più veloce), moto e scooter lo stesso; bus e tram di linea restano sul percorso, saltano le fermate e passano col rosso, o si fermano se gli spari sono davanti (`layers/transit.js`); i bambini non vengono mai toccati. Al massimo 8 mezzi guidano così insieme, entro 130 m. Resta da collaudare.
 
 ### Cappottamenti (richiesta del 27/12)
 
