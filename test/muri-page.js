@@ -16,7 +16,7 @@ export default async function (b, { only = null, radius = 0 } = {}) {
         for (let t = 0; t + 2 < n; t += 3) {
           const T = [0, 1, 2].map(j => { const i = X ? X.getX(t + j) : t + j; v.fromBufferAttribute(P, i).applyMatrix4(M); if (G && G.getX(i) > 0) v.y += G.getX(i) - 4096 - b.geo.height(v.x, v.z); return [v.x, v.y, v.z]; });
           const x0 = Math.min(T[0][0], T[1][0], T[2][0]), x1 = Math.max(T[0][0], T[1][0], T[2][0]), z0 = Math.min(T[0][2], T[1][2], T[2][2]), z1 = Math.max(T[0][2], T[1][2], T[2][2]);
-          if (x1 < cx - R || x0 > cx + R || z1 < cz - R || z0 > cz + R || x1 - x0 > 150 || z1 - z0 > 150 || Math.min(T[0][1], T[1][1], T[2][1]) > 4) continue;
+          if (x1 < cx - R || x0 > cx + R || z1 < cz - R || z0 > cz + R || x1 - x0 > 150 || z1 - z0 > 150 || Math.min(T[0][1], T[1][1], T[2][1]) > 14) continue;
           T.push(double);
           for (let i = Math.floor(x0 / 2); i <= Math.floor(x1 / 2); i++) for (let j = Math.floor(z0 / 2); j <= Math.floor(z1 / 2); j++) { const key = i + ',' + j; let c = cells.get(key); if (!c) cells.set(key, c = []); c.push(T); }
         }
@@ -46,24 +46,26 @@ export default async function (b, { only = null, radius = 0 } = {}) {
   for (const it of items) {
     const R = radius || Math.min(it.r + 8, 90);
     b.setTime(11); b.placePlayer(it.x, it.z, 0);
-    for (let i = 0; i < 100 && !(it.state === 2 && b.tiles.ready(it.x, it.z)); i++) await sleep(200);
+    for (let i = 0; i < 150 && !(it.state === 2 && !b.placesBusy && b.tiles.ready(it.x, it.z)); i++) await sleep(200);
     await sleep(1500);
     const cells = triangles(it.x, it.z, R + 3), here = (x, z) => Math.hypot(x - it.x, z - it.z) < R;
     for (const w of b.geo.walls.near(it.x, it.z, R)) { if (w.off) continue;
       const ex = w.b[0]-w.a[0], ez = w.b[1]-w.a[1], L = Math.hypot(ex, ez); if (L < .6) continue;
       const nx = -ez/L, nz = ex/L, n = Math.max(1, Math.round(L / 1.5));
-      for (const side of [1, -1]) { let bad = 0, away = 0, at = null;
+      for (const side of [1, -1]) { let bad = 0, away = 0, at = null, to = null, why = null;
         for (let i = 0; i < n; i++) { const t = (i + .5) / n, x = w.a[0] + ex*t, z = w.a[1] + ez*t, px = x + nx*side*.8, pz = z + nz*side*.8;
-          if (!here(x, z) || !b.geo.free(px, pz, .3) || boxedIn(px, pz)) continue;
-          let best = 0; for (const y of [.25, .7, 1.5]) best = Math.max(best, cast(cells, px, y, pz, -nx*side, -nz*side, 1.7));
-          if (best < 2) { bad++; away += best; at ||= [+px.toFixed(1), +pz.toFixed(1)]; } }
-        if (bad) out.push({ place: it.p.name, kind: away ? 'muro disegnato da un lato solo' : 'muro non disegnato', at, metres: +(bad * L / n).toFixed(1) });
+          const base = w.y0 === undefined ? b.geo.floor?.(px, pz) || 0 : Math.max(w.y0, 0);      // terraces and steps: looked at from the floor one stands on
+          if (!here(x, z) || (w.y1 !== undefined && w.y1 < base + .3) || !b.geo.free(px, pz, .3, false, w.y0 === undefined ? undefined : base) || boxedIn(px, pz)) continue;
+          let best = 0; for (const along of [0, -.11, .11, -.3, .3]) { for (const y of [.12, .25, .5, .7, 1, 1.5]) { best = Math.max(best, cast(cells, px + ex/L*along, base + y, pz + ez/L*along, -nx*side, -nz*side, 1.7)); if (best === 2) break; } if (best === 2) break; }      // railings and bars are thin: several rays
+          if (best < 2) { bad++; away += best; if (!at) { at = [+px.toFixed(1), +pz.toFixed(1)]; to = [+x.toFixed(1), +z.toFixed(1)]; why = { drawnAt: [2.5, 4, 8].find(len => cast(cells, px, base + .7, pz, -nx*side, -nz*side, len) === 2) || null, height: [3, 6, -1, -3].find(y => cast(cells, px, base + y, pz, -nx*side, -nz*side, 1.7) === 2) || null, base: +base.toFixed(1), seg: [w.a, w.b].map(q => q.map(v => +v.toFixed(1))), k: w.kind, b: w.building?.id }; } } }
+        if (bad) out.push({ place: it.p.name, kind: away ? 'muro disegnato da un lato solo' : 'muro non disegnato', at, to, why, metres: +(bad * L / n).toFixed(1) });
       }
     }
     for (const p of b.geo.posts.near(it.x, it.z, R)) { if (p.off || p.tree || !here(p.x, p.z)) continue;
       const touch = y => [0, 1, 2, 3].some(k => { const a = k * Math.PI / 2 + .3, dx = Math.cos(a), dz = Math.sin(a), d = p.r + .5; return cast(cells, p.x - dx*d, y, p.z - dz*d, dx, dz, d + .1) === 2; });
-      const low = touch(.05) || touch(.16); if (low) continue;
-      if (touch(.6) || touch(1.4)) out.push({ place: it.p.name, kind: 'sostegno che non tocca terra', at: [+p.x.toFixed(1), +p.z.toFixed(1)] });
+      const at = p.y0 === undefined ? b.geo.floor?.(p.x + p.r + .3, p.z) || 0 : p.y0;
+      if (touch(.05) || touch(.16) || touch(at + .05) || touch(at + .16) || touch(at - .3)) continue;
+      if (touch(at + .6) || touch(at + 1.4)) out.push({ place: it.p.name, kind: 'sostegno che non tocca terra', at: [+p.x.toFixed(1), +p.z.toFixed(1)] });
       else out.push({ place: it.p.name, kind: 'ostacolo non disegnato', at: [+p.x.toFixed(1), +p.z.toFixed(1)] });
     }
   }
