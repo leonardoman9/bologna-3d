@@ -111,6 +111,11 @@ try {
     const from = [c.x, c.z], gap = Math.hypot(p.x - c.x, p.z - c.z); c.run.timer = -20; for (let i = 0; i < 150 && Math.hypot(c.x - from[0], c.z - from[1]) < 8; i++) await sleep(100);
     const moved = Math.hypot(c.x - from[0], c.z - from[1]), drift = Math.abs(Math.hypot(p.x - c.x, p.z - c.z) - gap);
     b.people.drop(p); b.placePlayer(20, 20, 0); return { ok: moved >= 8 && drift < .5, note: 'treno ' + moved.toFixed(0) + ' m, scarto ' + drift.toFixed(2) };`);
+  await run('i pugni arrivano anche alle auto ferme sotto terra', `for (let i = 0; i < 100 && !b.binari; i++) await sleep(500); const P = await import('./lib/binari-plan.js'), { punchSurface } = await import('./lib/punch-hit.js');
+    b.binari.leave(); b.binari.enter(-112, 135, P.LEVEL.kiss); await sleep(2500);
+    const m = [...b.movers.all].find(m => m.kind === 'car' && m.ref?.deep && Math.abs(P.local(m.x, m.z)[0] + 112) < 6); if (!m) return { ok: false, note: 'nessuna auto' };
+    const [u, d] = P.local(m.x, m.z); b.binari.resume(u, d - m.hw - .7, P.LEVEL.kiss); await sleep(300); const yaw = Math.atan2(b.player.x - m.x, b.player.z - m.z); b.look(yaw, -.55); await sleep(600);
+    const hit = punchSurface(b, yaw, -.55); b.binari.leave(); b.placePlayer(20, 20, 0); return { ok: !!hit && /vehicle/.test(hit.what), note: hit ? hit.what + ' ' + hit.surface : 'niente' };`);
   const errors = g.errors.filter(e => !IGNORE.some(r => r.test(e)));
   check('console senza errori né avvisi', !errors.length, errors.slice(0, 5).join(' | '));
 } catch (e) { check('il gioco si carica', false, e.message + ' ' + g.errors.slice(0, 3).join(' | ')); }
