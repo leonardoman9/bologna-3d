@@ -470,7 +470,9 @@ export async function add(ctx) {
     }
     for (const n of fresh.notes) {
       const old = notes.defs.get(n.id); if (old) Object.assign(old, n); else notes.register(n);
+      reader.refresh(n);
     }
+    ctx.pizzamafia?.reloadTexts?.();
     dirty = true; refresh();
     if (ui.talking && talking) {
       const def = engine.defs.get(talking.defId), nodes = def && engine.dialogOf(def, talking.dialog);
