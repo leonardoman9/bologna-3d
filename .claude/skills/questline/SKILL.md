@@ -125,6 +125,7 @@ Per un controllo più approfondito, se sul computer esiste `~/.claude/riferiment
 - Armi, droga e criminalità si raccontano come in un videogioco di satira, senza istruzioni che funzionino nella realtà.
 - **Tema centrale di tutte le storie** (deciso dall’autore): ogni singola cosa della vita quotidiana ha componenti politiche. Per ogni questline e missione: qual è la cosa banale, e da quale fatto si capisce che è politica. Prima si gioca la cosa banale, poi si vede il resto; nessuno lo dice.
 - **La manifestazione** è la missione principale della storia principale e il sunto di tutte le storie: tutte le questline vi confluiscono. Di ogni linea nuova chiedi cosa porta in piazza (un tema, una persona, un conflitto).
+- Ogni missione porta il titolo di un film italiano (deciso dall’autore): elenco in `quest/indice.md`.
 - La storia si svolge nel 2027. Non tutto deve essere azione alla GTA: il gioco non ne è una copia, e uscite e dialoghi semplici vanno bene.
 
 ## 7. Alla fine
