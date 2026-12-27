@@ -6,6 +6,10 @@ Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/b
 
 Argomenti: Da fare per prima · Gameplay · Meccaniche (fisica, distruzione, combattimento, armi) · Missioni · Audio e radio · Grafica · Luoghi ed edifici · Veicoli e traffico · Personaggi e animali · Interfaccia e telefono · Prestazioni e motore · Infrastruttura e pubblicazione · Storico e voci miste.
 
+## Prossima release (decisa il 27/12, senza data)
+
+- [ ] Deve avere almeno la **prima missione** di Pizza Mafia (quindi il motore delle missioni) e le correzioni decise fin qui.
+
 ## Da fare per prima
 
 ### Da fare per PRIMA da Claude (sessione principale, al riavvio 18:10)
