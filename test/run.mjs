@@ -93,11 +93,12 @@ try {
   await run('la radio lasciata accesa in un’auto resta accesa anche accendendo quella di un’altra', `const { STATIONS } = await import('./lib/radio-stations.js'), kept = STATIONS.map(s => [s.stream, s.now]); for (const s of STATIONS) { s.stream = 'sounds/radio-static.mp3'; s.now = null; }
     const C = b.carRadio, T = b.traffic, wait = () => new Promise(r => setTimeout(r, 400)), got = {};
     b.placePlayer(20, 20, 0); await wait(); b.audio.start(); await wait(); b.frozen = true;
-    const cars = T.cars.filter(c => c.t.kind === 'car' && !c.burnt).slice(0, 2), was = T.cars.map(c => [c, c.radio, c.x, c.z]), dropped = T.dropped.map(c => [c, c.radio]);
+    const cars = T.cars.filter(c => c.t.kind === 'car' && !c.burnt).slice(0, 2), was = T.cars.map(c => [c, c.radio, c.x, c.z, c.lastRadio]), dropped = T.dropped.map(c => [c, c.radio]);
     const step = () => { C.update(.1); C.update(.1); }, key = type => dispatchEvent(new KeyboardEvent(type, { code: 'KeyN', key: 'n' })), n = () => { key('keydown'); key('keyup'); };
     try {
       for (const [c] of was) c.radio = null; for (const [c] of dropped) c.radio = null;
       const [A, B] = cars, eye = b.camera.position, on = c => C.voices.some(v => v.car === c && v.playing === c.radio && v.mix.gain > 0);
+      A.lastRadio = B.lastRadio = 0;
       A.x = eye.x + 5; A.z = eye.z; B.x = eye.x - 5; B.z = eye.z; A.hid = B.hid = false;
       T.driving.v = A; step(); n(); step(); got.accesaNellaPrima = A.radio === 0;
       T.driving.v = null; step(); got.sceso = on(A);
@@ -107,7 +108,7 @@ try {
       T.driving.v = A; step(); got.stessaStazione = C.own === 0 && B.radio === 1 && on(B);
       T.driving.v = null; step();
     } finally {
-      for (const c of cars) c.radio = null; T.driving.v = null; step(); for (const [c, radio, x, z] of was) { c.radio = radio; c.x = x; c.z = z; } for (const [c, radio] of dropped) c.radio = radio;
+      for (const c of cars) c.radio = null; T.driving.v = null; step(); for (const [c, radio, x, z, lastRadio] of was) { c.radio = radio; c.x = x; c.z = z; c.lastRadio = lastRadio; } for (const [c, radio] of dropped) c.radio = radio;
       STATIONS.forEach((s, i) => { [s.stream, s.now] = kept[i]; }); b.frozen = false;
     }
     const no = Object.keys(got).filter(k => !got[k]); return { ok: !no.length && Object.keys(got).length === 7, note: no.join(' ') };`);
