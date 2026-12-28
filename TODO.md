@@ -651,6 +651,10 @@ Scelte del proprietario (27/12):
 
 ## Luoghi ed edifici
 
+### Via Calzolari
+
+- [~] Ricreare Via Alfredo Calzolari seguendo la skill `decora-via`; rendere visitabile il civico 34 con appartamenti ispirati agli annunci di affitto: easter egg, non menzionarlo in alcun changelog. Piano approvato; prima versione scartata dall’autore. In develop (28/12, non pubblicato su main): strada ricostruita con case su impronte OSM (`lib/calzolari-street.js`), edificio del 34 e secondo edificio del complesso modellati da foto/planimetrie con balconi a cassetta sui fianchi corti (non sulla facciata strada a fessure), ingresso pedonale a destra delle cassette postali, garage sulla facciata strada, cancello verde scorrevole e corte parcheggio a ovest, scala, ascensore con scelta del piano nella cabina e tre appartamenti (3°, 6°, 7° piano) arredati con arredi fisici separati (`lib/calzolari-plan.js`, `lib/calzolari-model.js`, `lib/calzolari-furnish.js`, `layers/calzolari.js`, `main.js`, `models/calzolari/`, `CREDITS.md`, `piani/via-alfredo-calzolari.md`); nessun POI/indicatore in mappa, caricamento senza messaggio dedicato e nessuna zona di prova. Restano: brecce sulle facciate nuove, garage/interni garage e interrato, piani 1–2–4–5 chiusi, finestra bagno 6°, residenti, prova completa dell’autore (non eseguita su sua richiesta).
+
 ### Treni di notte (richiesta del 27/12)
 
 - [~] Dentro i treni di notte è troppo buio: aggiungere le luci interne (plafoniere nelle carrozze, vestiboli e cabina), accese di notte e sotto terra, visibili anche da fuori dai finestrini, senza nuove luci con ombre. In PR (branch auto-in-fuga): luce cotta nei vertici degli interni (`lib/train-models.js`, attributo `aLamp`) accesa dallo shader di notte (`layers/treni.js`), senza luci vere; cabina di guida più chiara (`lib/train-drive.js`); automotrice ALn con interni e finestrini accesi. Resta: nel Frecciarossa sotto terra e nelle carrozze a due piani le pareti sono quasi bruciate (già così prima, solo attenuate le due piani).

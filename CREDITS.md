@@ -156,3 +156,26 @@ Registrazioni da freesound.org; modifiche: tagliate, in mono, livellate, con dis
 ## Suono «obiettivo fatto» (sounds/objective-done.wav)
 
 «confirmation_001» dal pacchetto «Interface Sounds» di Kenney, https://kenney.nl/assets/interface-sounds, CC0 1.0. Modificato: riverbero e sfumatura in calando.
+
+## Arredi residenziali (lavoro in stage — usati negli appartamenti di Via Alfredo Calzolari 34)
+
+Usati in `models/calzolari/` da `lib/calzolari-furnish.js`; le fotografie degli annunci immobiliari sono servite solo da riferimento visivo e non sono incluse né usate come texture.
+
+- Modern Coffee Table 01 — Amin, https://polyhaven.com/a/modern_coffee_table_01, CC0 1.0; formato glTF con texture 1K, senza modifiche alla geometria.
+- Modern Arm Chair 01 — Vibrant Nordic, https://polyhaven.com/a/modern_arm_chair_01, CC0 1.0; formato glTF con texture 1K, senza modifiche alla geometria.
+- Dining Chair 02 — James Ray Cock, https://polyhaven.com/a/dining_chair_02, CC0 1.0; formato glTF con texture 1K, senza modifiche alla geometria.
+
+- Arredi 3DAssets.dev (Muse Spark via T3 Code), CC0 1.0; GLB originali, senza modifiche alla geometria:
+  - letto matrimoniale: https://3dassets.dev/assets/bedroom-and-living-room-furniture-double-bed-upholster-4c7d1e0e
+  - letto singolo: https://3dassets.dev/assets/bedroom-and-living-room-furniture-single-bed-timber-bf8bfbfb
+  - divano: https://3dassets.dev/assets/bedroom-and-living-room-furniture-sofa-two-seat-904fa140
+  - tavolo da pranzo: https://3dassets.dev/assets/bedroom-and-living-room-furniture-dining-table-6seat-02f48ab1
+  - comodino: https://3dassets.dev/assets/bedroom-and-living-room-furniture-side-table-square-dr-0e5df392
+  - armadio: https://3dassets.dev/assets/bedroom-and-living-room-furniture-wardrobe-2-door-de288b64
+
+- Arredi cucina e bagno 3DAssets.dev (Claude Fable 5.1), CC0 1.0; GLB originali, senza modifiche alla geometria:
+  - kitchen_sink: https://3dassets.dev/assets/fitted-kitchen-and-bathroom-builder-base-600-sink-a65b92b5
+  - kitchen_drawers: https://3dassets.dev/assets/fitted-kitchen-and-bathroom-builder-base-600-four-draw-241736e7
+  - toilet_ready: https://3dassets.dev/assets/fitted-kitchen-and-bathroom-builder-wc-close-coupled-13e88a96
+  - bath_vanity: https://3dassets.dev/assets/fitted-kitchen-and-bathroom-builder-vanity-600-a8f98629
+  - shower_tray: https://3dassets.dev/assets/fitted-kitchen-and-bathroom-builder-shower-tray-square-f1ac59e0
