@@ -45,8 +45,9 @@ export async function add(ctx) {
     const x = v.x, z = v.z, yaw = v.yaw; unstick(ctx, v, 8, occupied(ctx, v)) || unstick(ctx, v, 8); const s = v.stood || (v.stood = [0, 0, 0, 0]); s[0] = v.x; s[1] = v.z; s[2] = v.yaw; s[3] = v.roll;
     if (v.x !== x || v.z !== z || v.yaw !== yaw) traffic.sync(v);
   };
-  const listParked = () => {
-    const f = ctx.focus, fly = ctx.mode === 'fly', R = pR = ctx.quality < 1 ? 110 : fly ? (cam.position.y > 700 ? 0 : 420) : ctx.quality < 2 ? 170 : 240; pxz[0] = f.x; pxz[1] = f.z; pver = graph.version; parked.length = 0; if (!R) return;
+  const parkedRadius = () => ctx.quality < 1 ? 110 : ctx.mode === 'fly' ? (cam.position.y > 700 ? 0 : 420) : ctx.quality < 2 ? 170 : 240;
+  const listParked = (R) => {
+    const f = ctx.focus; pR = R; pxz[0] = f.x; pxz[1] = f.z; pver = graph.version; parked.length = 0; if (!R) return;
     for (let i = Math.floor((f.x-R)/100); i <= Math.floor((f.x+R)/100); i++) for (let j = Math.floor((f.z-R)/100); j <= Math.floor((f.z+R)/100); j++) { const l = graph.parked.get(i*8192+j); if (l) for (let k = 0; k < l.length; k++) { const p = l[k]; if (p.gone || (p.x-f.x)**2 + (p.z-f.z)**2 > R*R) continue; if (tracks.blocked(p.x, p.z, .5)) { p.gone = true; continue; } if (!p.t) setup(p); if (!p.checked && ctx.tiles.ready(p.x, p.z) && !stand(p)) continue; parked.push(p); } }
   };
   // the closest ones take part in collisions: walkers, traffic and the player go round them
@@ -167,7 +168,9 @@ export async function add(ctx) {
     radios.update(dt); beeper.update(dt, driving.v);
     frame = dt;
     if ((graphT -= dt) < 0) { graphT = .4; const v = driving.v; if (v) { graph.ensure(ctx.focus.x + v.vx * 5, ctx.focus.z + v.vz * 5, 520); ctx.tiles.ensure(v.x + v.vx * 7, v.z + v.vz * 7); } else graph.ensure(ctx.focus.x, ctx.focus.z); }
-    if (Math.hypot(ctx.focus.x - pxz[0], ctx.focus.z - pxz[1]) > 22 || pver !== graph.version || (ctx.mode === 'fly') !== (pR > 240 || pR === 0)) listParked(); if ((solidT -= dt) < 0) { solidT = .3; listSolid(); }
+    const parkedReach = parkedRadius();
+    if (Math.hypot(ctx.focus.x - pxz[0], ctx.focus.z - pxz[1]) > 22 || pver !== graph.version || pR !== parkedReach) listParked(parkedReach);
+    if ((solidT -= dt) < 0) { solidT = .3; listSolid(); }
     if (!traffic.paused) traffic.simulate(dt); pushWalker(); showFallen(dt); ownLight(); paint.update();
     cam.getWorldDirection(fwd); const l = Math.hypot(fwd.x, fwd.z) || 1; fwd.x /= l; fwd.z /= l; const hf = Math.atan(Math.tan(cam.fov * Math.PI / 360) * cam.aspect); tight = Math.cos(Math.min(1.5, hf + .12)); if (fwd.y < -.7) tight = -2; night = ctx.uniforms.uNight.value; shade = .52 - night * .15;
     shown = 0; asked = 0; frames++; clock = now; riders.begin(); driving.board.update(dt); fleet.begin();
