@@ -45,15 +45,21 @@ export async function add(ctx) {
   const { scene, tiles, camera } = ctx;
   const near = new Map(), far = new Map(), jobs = [], walls = farWalls(scene); let lastView = -1;
   const dist = (k, p) => { const [i, j] = k.split(',').map(Number), dx = Math.max(i*SUB - p.x, 0, p.x - (i+1)*SUB), dz = Math.max(j*SUB - p.z, 0, p.z - (j+1)*SUB); return Math.hypot(dx, dz); };
-  // View priority: what lies ahead of the camera is built first; side tiles next, those behind last. No per-frame work:
-  // the direction is read once per plan (or when far tiles start) into a vector made once.
-  const fwd = new THREE.Vector3(); let dirX = 0, dirZ = 0;
-  const aim = () => { camera.getWorldDirection(fwd); const l = Math.hypot(fwd.x, fwd.z); if (l > 1e-3) { dirX = fwd.x / l; dirZ = fwd.z / l; } else dirX = dirZ = 0; };
-  const cost = (i, j, p, d) => {
-    if (!dirX && !dirZ) return d;
-    const dx = (i + .5) * SUB - p.x, dz = (j + .5) * SUB - p.z, l = Math.hypot(dx, dz);
-    const a = l > 1e-6 ? (dx * dirX + dz * dirZ) / l : 0;
-    return d * (1.5 - .5 * Math.max(-1, Math.min(1, a)));
+  // View priority: the tile under the focus first, then those ahead of the camera, the sides, those behind. The direction
+  // is read once per plan (or when far tiles start) into a vector made once; cost() allocates nothing.
+  const fwd = new THREE.Vector3(); let dirX = 0, dirZ = 0, camX = 0, camZ = 0;
+  const aim = () => {
+    camera.getWorldDirection(fwd); const l = Math.hypot(fwd.x, fwd.z);
+    if (l > 1e-3) { dirX = fwd.x / l; dirZ = fwd.z / l; } else dirX = dirZ = 0;
+    camX = camera.position.x; camZ = camera.position.z;
+  };
+  const cost = (i, j, p) => {
+    const cx = (i + .5) * SUB, cz = (j + .5) * SUB, dx = cx - p.x, dz = cz - p.z;
+    if (Math.abs(dx) < SUB * .5 && Math.abs(dz) < SUB * .5) return -1;      // the tile the focus is in
+    const dc = Math.hypot(dx, dz);
+    if (!dirX && !dirZ) return dc;
+    const vx = cx - camX, vz = cz - camZ, l = Math.hypot(vx, vz), a = l > 1e-6 ? (vx * dirX + vz * dirZ) / l : 0;
+    return dc * (1.5 - .5 * Math.max(-1, Math.min(1, a)));
   };
   const drop = g => { scene.remove(g); g.traverse(o => { if (o.isInstancedMesh) o.dispose(); else if (o.geometry) o.geometry.dispose(); }); };
   function* build(k, e) {                    // detailed tile
@@ -84,7 +90,7 @@ export async function add(ctx) {
     aim(); const p = ctx.focus;
     const order = Object.keys(d).sort((a, b) => {
       const [ai, aj] = a.split(',').map(Number), [bi, bj] = b.split(',').map(Number);
-      return cost(ai, aj, p, dist(a, p)) - cost(bi, bj, p, dist(b, p));
+      return cost(ai, aj, p) - cost(bi, bj, p);
     });
     for (const k of order) { const [i, j] = k.split(',').map(Number), g = new THREE.Group(); g.position.set(i*SUB, 0, j*SUB); g.userData.k = k;
       for (const f of ctx.far) yield* f(d[k], g); if (!g.children.length) continue; g.updateMatrixWorld(); ctx.terrain?.settle(g, i*SUB, j*SUB); far.set(k, g); g.visible = !near.get(k)?.ready; scene.add(g); delete d[k]; }
@@ -104,7 +110,7 @@ export async function add(ctx) {
     for (let i = Math.floor((p.x-r)/SUB); i <= Math.floor((p.x+r)/SUB); i++) for (let j = Math.floor((p.z-r)/SUB); j <= Math.floor((p.z+r)/SUB); j++) {
       const k = i+','+j; if (near.has(k)) continue;
       const dx = Math.max(i*SUB - p.x, 0, p.x - (i+1)*SUB), dz = Math.max(j*SUB - p.z, 0, p.z - (j+1)*SUB), d = Math.hypot(dx, dz);
-      if (d <= r) want.push({ k, i, j, c: cost(i, j, p, d) });
+      if (d <= r) want.push({ k, i, j, c: cost(i, j, p) });
     }
     want.sort((a, b) => a.c - b.c);
     if (want.length) ctx.perf?.mark?.('tiles-plan', { count: want.length, near: near.size });
