@@ -1,6 +1,6 @@
 // node test/placement-traffic.mjs — vehicle placement audit in headless Chrome. Exit code 1 if anything fails.
 // Loads the game once in prova mode, then for three places (centre/Piazza Maggiore, Stazione, periphery) and all four
-// density levels (menu + localStorage, with settle) checks ctx.traffic.audit(): reasonable counts for the lighter scale,
+// traffic density levels (menu #menu-traffic + localStorage bologna-traffic, with settle) checks ctx.traffic.audit(): reasonable counts for the separated traffic scale,
 // no vehicles in buildings, few or none off the carriageway, limited close pairs, plausible parked vehicles, share on
 // main roads, no pop-in in view (spawnedInView ~ 0), no cars inside pedestrian Piazza Maggiore, and (centre) stable
 // counts (±15%) with traffic actually moving after 5 s more.
@@ -17,7 +17,7 @@ const SETTLE = +(process.env.SETTLE || 4500);
 const HOLD = +(process.env.HOLD || 5000);
 const IGNORE = [/tobacconists placed/];
 // Thresholds (loose enough for traffic randomness, strict enough to catch regressions of the lighter scale):
-const ELEVATA_MIN = 30, ELEVATA_MAX = 75;      // ~40–70 wanted at Elevata (density 3; 11:00 hour factor makes the centre a little lower)
+const ELEVATA_MIN = 50, ELEVATA_MAX = 130;     // richer separated traffic scale at Elevata (t3 ~ old Media)
 const OFF_ROAD_SHARE = .08;                   // at most 8% of active vehicles off the carriageway
 const PARKED_BAD_SHARE = .05;                 // at most 5% (min 2) of parked vehicles implausible
 const CLOSE_SHARE = .10;                      // at most 10% (min 2) close pairs
@@ -44,9 +44,9 @@ try {
     const setDens = async d => {
       document.querySelector('#quickhelp [data-help=menu]')?.click(); await sleep(120);
       document.querySelector('#menu-settings-btn')?.click(); await sleep(100);
-      document.querySelector('#menu-density [data-d="' + d + '"]')?.click(); await sleep(80);
+      document.querySelector('#menu-traffic [data-td="' + d + '"]')?.click(); await sleep(80);
       document.querySelector('#menu-x')?.click(); await sleep(150);
-      return b.density === d && localStorage.getItem('bologna-density') === String(d);
+      return b.trafficDensity === d && localStorage.getItem('bologna-traffic') === String(d);
     };
     const places = [{ name: 'centro', x: 10, z: 40 }, { name: 'stazione', x: 28.3, z: -1321.8, road: true }, { name: 'periferia', x: 1500, z: -500, road: true }];
     const out = [];
@@ -58,7 +58,7 @@ try {
       await sleep(${SETTLE});
       const a = T.audit();
       let piazza = 0; for (const v of T.cars) if (Math.hypot(v.x - 8, v.z) < 25) piazza++;
-      out.push({ place: pl.name, d, menuOk, saved: localStorage.getItem('bologna-density'), a, piazza });
+      out.push({ place: pl.name, d, menuOk, saved: localStorage.getItem('bologna-traffic'), a, piazza });
     }
     await setDens(3); b.placePlayer(10, 40, 0); b.look?.(0, 0); await sleep(${SETTLE});
     const s1 = T.audit(); await sleep(${HOLD}); const s2 = T.audit();
@@ -73,7 +73,7 @@ try {
     console.log(`--  ${tag}: auto ${a.count} (motore ${a.motor}, bici ${a.bikes}, anello ${a.riders}) in moto ${a.moving}; parcheggiate ${a.parked} (bordo ${a.parkedOnEdge}, cattive ${a.parkedBad}); fuori strada ${a.offRoad}, in edificio ${a.inBuilding}; principale ${fmt(a.mainRoadShare * 100)}%; min distanza ${fmt(a.minSpacing)} m, vicine ${a.closePairs}, sovrapposte ${a.overlaps}; in vista ${a.inView}/${a.parkedInView}; comparse in vista ${a.spawnedInView}, sparite in vista ${a.despawnedInView}`);
     check(`${tag}: menu e localStorage impostano la densità`, r.menuOk && r.saved === String(r.d), `densità ${r.saved}`);
     check(`${tag}: campi audit presenti`, fields.every(k => k in a), fields.filter(k => !(k in a)).join(','));
-    check(`${tag}: auto attive coerenti con la scala leggera`, r.d === 3 ? a.count >= ELEVATA_MIN && a.count <= ELEVATA_MAX : a.count <= 60, r.d === 3 ? `${a.count} tra ${ELEVATA_MIN} e ${ELEVATA_MAX}` : `${a.count}, limite 60`);
+    check(`${tag}: auto attive coerenti con la scala veicoli`, r.d === 3 ? a.count >= ELEVATA_MIN && a.count <= ELEVATA_MAX : a.count <= 100, r.d === 3 ? `${a.count} tra ${ELEVATA_MIN} e ${ELEVATA_MAX}` : `${a.count}, limite 100`);
     check(`${tag}: nessuna auto dentro edifici`, a.inBuilding === 0, `${a.inBuilding}`);
     check(`${tag}: auto a motore fuori strada quasi zero`, a.motorOffRoad <= Math.max(1, Math.ceil(a.motor * OFF_ROAD_SHARE)), `${a.motorOffRoad}/${a.motor}`);
     check(`${tag}: parcheggiate plausibili`, a.parked > 0 && a.parkedBad <= Math.max(2, Math.ceil(a.parked * PARKED_BAD_SHARE)), `cattive ${a.parkedBad}/${a.parked}`);

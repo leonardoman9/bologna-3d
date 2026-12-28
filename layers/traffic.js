@@ -3,7 +3,7 @@ import { pose as treads } from '../lib/treads.js';
 import * as THREE from 'three';
 import { Graph, HIDDEN, CAR, OLD } from '../lib/roadgraph.js';
 import { Density } from '../lib/crowd-density.js';
-import { trafficMult } from '../lib/density.js';
+import { trafficMult, trafficLevel } from '../lib/density.js';
 import { carRadio } from '../lib/car-radio.js';
 import { reverseBeep } from '../lib/reverse-beep.js';
 import { Signals } from '../lib/signals.js';
@@ -81,7 +81,7 @@ export async function add(ctx) {
   };
   const parkedRadius = () => ctx.quality < 1 ? 110 : ctx.mode === 'fly' ? (cam.position.y > 700 ? 0 : 420) : ctx.quality < 2 ? 170 : 240;
   const listParked = (R) => {
-    const f = ctx.focus; pR = R; pxz[0] = f.x; pxz[1] = f.z; pver = graph.version; pDens = ctx.density;
+    const f = ctx.focus; pR = R; pxz[0] = f.x; pxz[1] = f.z; pver = graph.version; pDens = trafficLevel(ctx);
     for (let k = 0; k < parked.length; k++) parked[k].active = false;
     parked.length = 0; if (!R) return;
     slotCand.length = 0;
@@ -225,7 +225,7 @@ export async function add(ctx) {
   };
   traffic.audit = () => {
     cam.updateMatrixWorld();
-    const cars = traffic.cars, n = cars.length, out = { density: ctx.density ?? null, quality: ctx.quality ?? null, target: traffic.target, radius: traffic.radius };
+    const cars = traffic.cars, n = cars.length, out = { density: ctx.density ?? null, trafficDensity: trafficLevel(ctx), quality: ctx.quality ?? null, target: traffic.target, radius: traffic.radius };
     out.count = n; out.dropped = traffic.dropped ? traffic.dropped.length : 0;
     let motor = 0, bikes = 0, riders = 0, moving = 0, onRoad = 0, inBuilding = 0, main = 0, inView = 0;
     let motorOnRoad = 0, motorMain = 0, motorInBuilding = 0;
@@ -274,7 +274,7 @@ export async function add(ctx) {
     frame = dt;
     if ((graphT -= dt) < 0) { graphT = .4; const v = driving.v; if (v) { graph.ensure(ctx.focus.x + v.vx * 5, ctx.focus.z + v.vz * 5, 520); ctx.tiles.ensure(v.x + v.vx * 7, v.z + v.vz * 7); } else graph.ensure(ctx.focus.x, ctx.focus.z); }
     const parkedReach = parkedRadius();
-    if (Math.hypot(ctx.focus.x - pxz[0], ctx.focus.z - pxz[1]) > 22 || pver !== graph.version || pR !== parkedReach || pDens !== ctx.density) listParked(parkedReach);
+    if (Math.hypot(ctx.focus.x - pxz[0], ctx.focus.z - pxz[1]) > 22 || pver !== graph.version || pR !== parkedReach || pDens !== trafficLevel(ctx)) listParked(parkedReach);
     if ((solidT -= dt) < 0) { solidT = .3; listSolid(); }
     if (!traffic.paused) traffic.simulate(dt); pushWalker(); showFallen(dt); ownLight(); paint.update();
     cam.getWorldDirection(fwd); const l = Math.hypot(fwd.x, fwd.z) || 1; fwd.x /= l; fwd.z /= l; const hf = Math.atan(Math.tan(cam.fov * Math.PI / 360) * cam.aspect); tight = Math.cos(Math.min(1.5, hf + .12)); if (fwd.y < -.7) tight = -2; night = ctx.uniforms.uNight.value; shade = .52 - night * .15;
