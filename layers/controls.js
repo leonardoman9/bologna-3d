@@ -817,7 +817,7 @@ export async function add(ctx) {
     for (const a of later) { if (!by.e && !ctx.driver) by.e = a; else by[a.alt] = { ...a, key: a.alt }; }      // `alt`: gives way on E to anything else there, and takes another key
     acts = Object.values(by).sort((a, b) => a.dist - b.dist); const el = $('#act'); el.hidden = !acts.length; if (acts.length) el.innerHTML = acts.map((a, i) => `<button data-i="${i}"><b>${String(a.key || 'E').toUpperCase()}</b> ${a.label}</button>`).join(''); };
   const nearPlane = n => { if (Math.abs(camera.near - n) > camera.near * .2) { camera.near = n; camera.updateProjectionMatrix(); } };
-  const on = (...c) => c.some(k => keys.has(k)) ? 1 : 0; let bob = 0;
+  const on = (a, b, c) => (keys.has(a) || keys.has(b) || keys.has(c)) ? 1 : 0; let bob = 0;
   const dot = $('#dot');
   let crouched = false, duck = 0, vault = null, perched = false, takeoff = 0;      // takeoff: the height the jump left from      // perched: standing on top of something
   // C: in the air the legs are drawn up and one flies on as one was going; at a run it is a slide; otherwise a crouch.

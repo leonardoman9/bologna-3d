@@ -14,12 +14,22 @@ export async function add(ctx) {
   const KINDS = { pedestrian: 'area pedonale', living_street: 'zona residenziale', footway: 'passaggio pedonale', steps: 'scalinata', service: 'via di servizio', cycleway: 'pista ciclabile', path: 'sentiero' };
   const KINDNAME = { motorway: 'autostrada', trunk: 'strada statale', primary: 'via principale', secondary: 'via', tertiary: 'via', residential: 'via', unclassified: 'via', service: 'via di servizio', pedestrian: 'area pedonale', living_street: 'via', footway: 'passaggio', steps: 'scalinata', path: 'sentiero', cycleway: 'pista ciclabile', track: 'strada sterrata' };
   let tick = 0, last = '', lastX = 1e9, lastZ = 1e9, found = { name: '', kind: '', d: 99 };
+  // Parsed tile centres and a flat tile list, rebuilt only when a new tile loads (never allocated per lookup).
+  let tileList = null, tileCount = -1;
+  function tilesNow() {
+    const subs = ctx.tiles.subs; if (tileList && tileCount === subs.size) return tileList;
+    tileList = []; tileCount = subs.size;
+    for (const [key, t] of subs) { const c = key.split(','); tileList.push({ t, x: (+c[0] + .5) * 500, z: (+c[1] + .5) * 500 }); }
+    return tileList;
+  }
   function locate(x, z) {
-    let best = null, bd = 95;
-    for (const [key, t] of ctx.tiles.subs) {
-      const [i, j] = key.split(',').map(Number), tx = (i + .5) * 500, tz = (j + .5) * 500;
+    let best = null, bd = 95; const list = tilesNow();
+    for (let n = 0; n < list.length; n++) {
+      const item = list[n], t = item.t, tx = item.x, tz = item.z;
       if (Math.abs(tx - x) > 760 || Math.abs(tz - z) > 760) continue;
-      for (const s of t.s) {
+      const roads = t.s;
+      for (let si = 0; si < roads.length; si++) {
+        const s = roads[si];
         if (!s.n || !s.p || s.p.length < 2) continue;
         const k = s.k || '', penalty = /^(service|footway|steps|path|cycleway|track)$/.test(k) ? 6 : 0; let local = 1e9;
         const p = s.p;
