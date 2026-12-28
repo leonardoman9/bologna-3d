@@ -277,8 +277,8 @@ export async function add(ctx) {
             for (const t of furnish(ctx, r, materials.inside, m.stuff, s.opt)) m.things.push(t);
           } else { last.doors = [...oldDoors, [c - half, c + half]]; last.door = last.doors[last.doors.length - 1]; }
           redraw(r, last); collideUpper(r, m);
-          dust(r, c, m.y0 + 1.2, .9, 14); ctx.audio?.play?.('rubble', 1, { x, z });
-          fall(r, 'brick', Array.from({ length: 24 }, () => [c + (rand() - .5) * half * 2, m.y0 + rand() * 1.6]), 24, 2.5, { w: from - .1 });
+          dust(r, c, m.y0 + 1.2, .9, 22); ctx.audio?.play?.('rubble', 1, { x, z });
+          fall(r, 'brick', Array.from({ length: 38 }, () => [c + (rand() - .5) * half * 2, m.y0 + rand() * 1.6]), 24, 2.5, { w: from - .1 });
           return true;
         }
       }
@@ -311,8 +311,8 @@ export async function add(ctx) {
         } else { last.doors = [...oldDoors, [c - half, c + half]]; last.door = last.doors[last.doors.length - 1]; }
         redraw(r, last); collide(r);
         if (door) { ctx.audio?.play?.('door', .8, { x, z }); return true; }
-        dust(r, c, 1.2, .9, 14); ctx.audio?.play?.('rubble', 1, { x, z });
-        fall(r, 'brick', Array.from({ length: 24 }, () => [c + (rand() - .5) * half * 2, r.ground(c, height) + .2 + rand() * 1.8]), 24, 2.5, { w: from - .1 });
+        dust(r, c, 1.2, .9, 22); ctx.audio?.play?.('rubble', 1, { x, z });
+        fall(r, 'brick', Array.from({ length: 38 }, () => [c + (rand() - .5) * half * 2, r.ground(c, height) + .2 + rand() * 1.8]), 24, 2.5, { w: from - .1 });
         return true;
       }
     }
