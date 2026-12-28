@@ -787,7 +787,7 @@ export async function add(ctx) {
       const b = birds[topId[rank]]; if (b.slot >= 0 && slots[b.slot]?.birdId === b.id) continue;
       while (free < slots.length && slots[free].birdId >= 0) free++;
       const slot = slots[free]; if (!slot) break;
-      slot.birdId = b.id; b.slot = free; slot.clip = null; slot.close = rank < FULL && topScore[rank] < CLOSE * CLOSE;
+      slot.birdId = b.id; b.slot = free; slot.clip = null; slot.owed = 0; slot.close = rank < FULL && topScore[rank] < CLOSE * CLOSE;
       for (let k = 0; k < slot.acts.length; k++) slot.acts[k].stop();
     }
   }
@@ -819,7 +819,7 @@ export async function add(ctx) {
   const ahead = new THREE.Vector3();
   function updateSlots(dt) {
     // what is behind the camera or beside the view is not drawn
-    const c = ctx.camera, cam = c.position; c.getWorldDirection(ahead);
+    const c = ctx.camera, cam = c.position; // direction was computed before the simulation loop
     const wide = Math.cos(Math.min(1.5, Math.atan(Math.tan(c.fov * Math.PI / 360) * Math.hypot(1, c.aspect)) + .08));
     for (let s = 0; s < slots.length; s++) {
       const slot = slots[s], id = slot.birdId;
@@ -843,7 +843,7 @@ export async function add(ctx) {
       setSlotClip(slot, clip[0], clip[1]);
       slot.owed += dt; if (!slot.root.visible || !slot.close && (frame + s & 1)) continue;      // farther ones move every other frame
       slot.mixer.update(slot.owed); slot.owed = 0;
-      slot.root.updateMatrixWorld(true);
+      // The renderer updates scene and skeleton world matrices before drawing.
     }
   }
 
