@@ -153,7 +153,8 @@ export async function add(ctx) {
     if (d > 9) { p.lead = null; p.v0 = q.v0; rejoin(p); } if (q.state === 'idle') { p.face = q.face; if (p.base === POSE.stand || p.base === walkPose(p)) { p.base = R() < .5 ? POSE.hipL : POSE.hipR; p.gest = 4; } } else if (p.gest === 4) { p.gest = 0; p.base = walkPose(p); }
   }
   // Free movement, tested against walls every step. Only for the few people who are not on the network.
-  function roam(p, dx, dz) { if (p.own?.room) { if (!p.own.room(p.x + dx, p.z + dz, p)) return 0; p.x += dx; p.z += dz; return Math.hypot(dx, dz); } const r = geo.move(p.x, p.z, dx, dz, .28); const moved = Math.hypot(r[0] - p.x, r[1] - p.z); p.x = r[0]; p.z = r[1]; return moved; }
+  const roamOut = [0, 0];
+  function roam(p, dx, dz) { if (p.own?.room) { if (!p.own.room(p.x + dx, p.z + dz, p)) return 0; p.x += dx; p.z += dz; return Math.hypot(dx, dz); } const r = geo.move(p.x, p.z, dx, dz, .28, undefined, roamOut); const moved = Math.hypot(r[0] - p.x, r[1] - p.z); p.x = r[0]; p.z = r[1]; return moved; }
   function toward(p, x, z, v, dt) { const dx = x - p.x, dz = z - p.z, d = Math.hypot(dx, dz) || 1, k = Math.min(1, dt*6), s = Math.min(v, d * 2.5 + .15); p.vx += (dx/d*s + p.avx*.6 - p.vx) * k; p.vz += (dz/d*s + p.avz*.6 - p.vz) * k; const m = roam(p, p.vx*dt, p.vz*dt); if (m < Math.hypot(p.vx, p.vz) * dt * .3) p.t -= dt * 3; return d; }
 
   // ---- when something happens
@@ -816,11 +817,14 @@ export async function add(ctx) {
   function ride(p) {
     const c = p.own.frame(), [x0, z0, t0] = p.was; if (c.x === x0 && c.z === z0 && c.turn === t0) return;
     const a = Math.cos(t0), b = Math.sin(t0), C = Math.cos(c.turn), S = Math.sin(c.turn);
-    const carry = (v, i, j) => { const dx = v[i] - x0, dz = v[j] - z0, lx = dx * a - dz * b, lz = dx * b + dz * a; v[i] = c.x + lx * C + lz * S; v[j] = c.z - lx * S + lz * C; };
-    const at = [p.x, p.z]; carry(at, 0, 1); p.x = at[0]; p.z = at[1]; p.yaw += c.turn - t0;
-    if (p.rag) for (let i = 0; i < 39; i += 3) { carry(p.rag.x, i, i + 2); carry(p.rag.o, i, i + 2); }
+    let dx = p.x - x0, dz = p.z - z0, lx = dx * a - dz * b, lz = dx * b + dz * a; p.x = c.x + lx * C + lz * S; p.z = c.z - lx * S + lz * C; p.yaw += c.turn - t0;
+    if (p.rag) for (let i = 0; i < 39; i += 3) {
+      const rx = p.rag.x, ro = p.rag.o;
+      dx = rx[i] - x0; dz = rx[i + 2] - z0; lx = dx * a - dz * b; lz = dx * b + dz * a; rx[i] = c.x + lx * C + lz * S; rx[i + 2] = c.z - lx * S + lz * C;
+      dx = ro[i] - x0; dz = ro[i + 2] - z0; lx = dx * a - dz * b; lz = dx * b + dz * a; ro[i] = c.x + lx * C + lz * S; ro[i + 2] = c.z - lx * S + lz * C;
+    }
     // the spot they go back to after a fright is in the car too
-    const h = p.home; if (h) { at[0] = h.x; at[1] = h.z; carry(at, 0, 1); h.x = at[0]; h.z = at[1]; h.yaw += c.turn - t0; if (h.wantYaw !== null && h.wantYaw !== undefined) h.wantYaw += c.turn - t0; }
+    const h = p.home; if (h) { dx = h.x - x0; dz = h.z - z0; lx = dx * a - dz * b; lz = dx * b + dz * a; h.x = c.x + lx * C + lz * S; h.z = c.z - lx * S + lz * C; h.yaw += c.turn - t0; if (h.wantYaw !== null && h.wantYaw !== undefined) h.wantYaw += c.turn - t0; }
     p.was[0] = c.x; p.was[1] = c.z; p.was[2] = c.turn; movers.update(p); ground(p);
   }
   function letBack() {
