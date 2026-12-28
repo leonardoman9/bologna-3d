@@ -77,6 +77,8 @@ EXTRA='&secs=12' node tools/perf.mjs lunga maggiore
 UNCAPPED=1 node tools/perf.mjs senza-vsync maggiore
 EXTRA='&fine=0' node tools/perf.mjs senza-fine maggiore     # spegne il passaggio fine (AO/glow, riflessi, cinematic)
 EXTRA='&res=50' node tools/perf.mjs res-50 maggiore         # pixel ratio al 50%: se qui vola, il limite è GPU/fill rate
+EXTRA='&gfx=media' node tools/perf.mjs media maggiore       # preset grafico esplicito per questa prova (bassa|media|alta|elevata), non salvato
+EXTRA='&dynres=1' node tools/perf.mjs dyn maggiore           # risoluzione dinamica accesa per questa prova (0/1), non salvata
 
 # confronto
 node tools/perf-confronta.mjs piani/perf/prima-maggiore.json piani/perf/dopo-maggiore.json
