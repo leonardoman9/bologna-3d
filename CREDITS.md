@@ -22,7 +22,8 @@
 - **Dati della città**: © collaboratori di OpenStreetMap, licenza ODbL — https://www.openstreetmap.org/copyright
 - **Portici di Via Zamboni, San Vitale, Petroni e Pratello** (`tools/queries/portici-comune.json`): Comune di Bologna, Open Data, dataset “Origini di Bologna - portici”, CC BY 4.0 — https://opendata.comune.bologna.it/explore/dataset/origini-di-bologna-portici/ (ridotto alle quattro vie e convertito in metri di gioco). Dallo stesso dataset il portico di Via delle Moline.
 - **Terreno**: DTM 5×5 LiDAR della Regione Emilia-Romagna, CC BY 4.0.
-- **Three.js** e esempi (`vendor/GLTFLoader.js`, `vendor/BufferGeometryUtils.js`, `vendor/SkeletonUtils.js`, `vendor/three.module.js`): MIT.
+- **Three.js** e esempi (`vendor/GLTFLoader.js`, `vendor/BufferGeometryUtils.js`, `vendor/SkeletonUtils.js`, `vendor/three.module.js`, e in `vendor/ktx2/` `KTX2Loader.js`, `WorkerPool.js`, `ColorSpaces.js`, `ktx-parse.module.js`, `zstddec.module.js`): MIT (`vendor/three-LICENSE`).
+- **Basis Universal** (`vendor/ktx2/libs/basis/basis_transcoder.js` e `.wasm`, transcoder KTX2/Basis del loader Three.js; usato anche dallo script `tools/build-textures-ktx2.mjs`): Apache 2.0, © 2016–2026 Binomial LLC (`vendor/basis-LICENSE`, `vendor/basis-NOTICE`).
 - **AMD FidelityFX Super Resolution 1** (FSR 1, [sorgente](https://github.com/GPUOpen-Effects/FidelityFX-FSR)), © 2021 Advanced Micro Devices, Inc.: MIT (`vendor/fsr1-LICENSE`). Modifiche: EASU e RCAS riscritti in GLSL per WebGL2 (`lib/upscale.js`), con `texelFetch` al posto di `textureGather`.
 - **Rapier 3D**: Apache 2.0, © Dimforge.
 - **Suoni e musica**: tutte registrazioni vere (CC0 o CC BY), elenco completo in `sounds/CREDITS.txt`.
@@ -116,6 +117,8 @@ Ritagli da foto di Wikimedia Commons, scaricate il 25/12/2026. Modifiche: ritagl
 ## Superfici (textures/pbr/) — qualità «Elevata»
 
 Texture fotografiche di [ambientCG](https://ambientcg.com) (Lennart Demes), licenza [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/), scaricate il 26/12/2026 (versione 1K-JPG). Modifiche: convertite in WebP; colore e normale a 1024 px; occlusione, ruvidità e rilievo riuniti in una sola immagine da 512 px (R, G, B). Nel gioco il colore di muri e strade resta quello di Bologna: la texture ne dà solo la grana.
+
+Le stesse texture sono riunite in due array KTX2 compressi, generati dalle WebP con `tools/build-textures-ktx2.mjs` e Basis Universal (UASTC 4x4 + Zstandard, catena completa di mipmap): `surfaces_a.ktx2` (colore sRGB, altezza in alpha) e `surfaces_b.ktx2` (normale xy, ruvidità, occlusione). `means.json` contiene le medie per layer usate dallo shader. In `lib/surfaces.js` sono caricati con `KTX2Loader` locale (`vendor/ktx2/`); se non disponibili o non supportati il gioco usa automaticamente le WebP.
 
 | file | originale |
 |---|---|

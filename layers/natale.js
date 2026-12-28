@@ -3,6 +3,7 @@
 // a white banner with red capitals, curtains of small lights under the vaults, fir trees between the stalls. In the raised part the stalls back on the garden
 // and face the street; round the square they back on Strada Maggiore and face the church.
 import * as THREE from 'three';
+import { merge } from '../lib/merge.js';
 const P0 = [848.3, 267.5], P1 = [691.5, 181], L = Math.hypot(P1[0]-P0[0], P1[1]-P0[1]), c = (P1[0]-P0[0])/L, s = (P1[1]-P0[1])/L, YAW = Math.atan2(-s, c), LEVEL = 4096;
 const at = (u, w) => [P0[0]+u*c-w*s, P0[1]+u*s+w*c];
 const GOODS = ['palline', 'presepi', 'candele', 'lana', 'dolci'], CELL = { white: 0, ply: 1, lattice: 2, tinsel: 3, palline: 4, presepi: 5, candele: 6, lana: 7, dolci: 8 };
@@ -91,7 +92,10 @@ export async function add(ctx) {
   piece(35.2, -1.75, (x, z) => { fir(S, x, .18, z, 3, .95, 0, 130); S.box(x-.3, x+.3, 0, .42, z-.3, z+.3, '#8a4a30'); S.box(x-.33, x+.33, .4, .46, z-.33, z+.33, '#6d3a26'); });
   for (let i = 1; i < 40; i += 2) piece((i+.5)*L/41, -3.2, () => { for (let k = 0; k < 34; k++) { const w = -5.6+k*.15, n = 3+Math.floor(R()*7), [x, z] = at((i+.5)*L/41, w), t = Math.abs(w+3.1)/2.6, y0 = 6.6-1.15*t*t; for (let j = 0; j < n; j++) S.add(DOT, '#eef4ff', x, y0-j*.13, z, 2, .014); } });
   { const g = S.geometry(); g.setAttribute('aGround', new THREE.Float32BufferAttribute(lev, 1)); const M = new THREE.Mesh(g, mat); M.castShadow = false; M.receiveShadow = true; G.add(M); }
-  const bt = bannerTexture(); for (const uu of [2.4, 137.5, 176]) { const y = top(uu < 3 ? 3 : uu, -3.1), g = new THREE.PlaneGeometry(5.6, .42), n = g.attributes.position.count; g.setAttribute('aGround', new THREE.Float32BufferAttribute(new Float32Array(n).fill(LEVEL + y), 1)); const [x, z] = at(uu, -3.1); for (const s2 of [0, Math.PI]) { const M = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: bt, emissive: '#ffffff', emissiveMap: bt, emissiveIntensity: .18 })); M.position.set(x, 4.15, z); M.rotation.y = YAW - Math.PI/2 + s2; G.add(M); } }
+  { const bt = bannerTexture(), bMat = new THREE.MeshLambertMaterial({ map: bt, emissive: '#ffffff', emissiveMap: bt, emissiveIntensity: .18 }), geos = [];
+    for (const uu of [2.4, 137.5, 176]) { const y = top(uu < 3 ? 3 : uu, -3.1), [x, z] = at(uu, -3.1), ground = LEVEL + y;
+      for (const s2 of [0, Math.PI]) { const g = new THREE.PlaneGeometry(5.6, .42).toNonIndexed(); g.rotateY(YAW - Math.PI/2 + s2); g.translate(x, 4.15, z); g.setAttribute('aGround', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count).fill(ground), 1)); geos.push(g); } }
+    G.add(new THREE.Mesh(merge(geos), bMat)); }
   for (let uu = 12; uu < 176; uu += 18) { const [x, z] = at(uu, uu < 135 ? -3 : -3.6); ctx.lights?.add?.({ x, y: 2.6 + (geo.floor?.(x, z) || 0), z, color: '#ffd29a', intensity: 1.1, radius: 11, night: true }); }
   // ---- collisions: the whole stall, not a circle in its middle
   for (const q of stalls) { const cs = Math.cos(q.yaw), sn = Math.sin(q.yaw), P = (a, b) => [q.x+a*cs+b*sn, q.z-a*sn+b*cs], h = W/2, z0 = -D/2, z1 = D/2; geo.addWall(P(-h, z1), P(h, z1)); geo.addWall(P(-h, z0), P(h, z0)); geo.addWall(P(-h, z0), P(-h, z1)); geo.addWall(P(h, z0), P(h, z1)); q.seller = P(.2, -.35); q.buyers = [P(-.75, z1+.55), P(-.1, z1+.62), P(.8, z1+.5)]; q.face = q.yaw + Math.PI; }

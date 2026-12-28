@@ -35,7 +35,7 @@ export async function add(ctx) {
   // ---- the building work
   const K = new Kit(false), G = new Ground(), root = new THREE.Group(); ctx.scene.add(root);
   for (const _ of drawGalleria(K, G)) await new Promise(r => setTimeout(r, 0));
-  const stone = new THREE.Mesh(K.geometry(), placeMaterial(ctx.uniforms)); stone.castShadow = stone.receiveShadow = true; root.add(stone);
+  const stone = new THREE.Mesh(K.geometry(), placeMaterial(ctx.uniforms, {})); stone.castShadow = stone.receiveShadow = true; root.add(stone);
   const floor = new THREE.Mesh(G.geometry(), groundMaterial(ctx.uniforms)); floor.renderOrder = -5.8; floor.receiveShadow = true; root.add(floor);
   const loose = new THREE.Group(); ctx.scene.add(loose);      // never hidden: its pieces are moved by lib/indoor.js
   const atlas = courtProps(ctx, loose); signs(ctx, root, atlas);

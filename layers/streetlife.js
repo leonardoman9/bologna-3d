@@ -10,6 +10,7 @@ import { windUniform, flagWind as flags } from '../lib/weather-state.js';
 import { collide, tear, contact, motion, boxInertia } from '../lib/impact.js';
 import { clear } from '../lib/unstick.js';
 import { materialFor } from '../lib/prop-audio.js';
+import { deferBoot } from '../lib/prewarm.js';
 // Street furniture. Positions come from data/props; only what is near the player exists as instances, one draw call per model.
 // type: [mass kg, momentum in kg m/s that breaks it loose, distance it is drawn from, most at once, posts that stop people [x, z, r]...]
 // Things without posts are light: people push through them and they fall over.
@@ -53,10 +54,11 @@ export async function add(ctx) {
   const BIKES = ['porteur-front-rack-bike', 'city-bike', 'mountain-bike', 'road-bike', 'cruiser-bike', 'fixie-bike'], bikeModels = new Map();
   async function realBikes() {
     const cars = ctx.carModels; if (!cars) return;
+    const stillMat = new THREE.MeshLambertMaterial({ vertexColors: true });
     for (const name of BIKES) {
       for (const [i, colour] of BIKE.entries()) if (i % 4 === BIKES.indexOf(name) % 4) {      // two colours of each model: few draw calls
         const g = await cars.still(name, colour).catch(() => null); if (!g) continue;
-        const key = name + i; add1('bike', key, g, new THREE.MeshLambertMaterial({ vertexColors: true }));
+        const key = name + i; add1('bike', key, g, stillMat);
         const M = byType.bike[key]; M.model = name; M.paint = colour; (bikeModels.get(name) || bikeModels.set(name, []).get(name)).push(M);
       }
       for (const l of cells.values()) for (const o of l) if (o.type === 'bike') dress(o);
@@ -89,7 +91,7 @@ export async function add(ctx) {
   // ---- instances: refilled when the player has moved a few metres
   let dirty = true, fx = 1e9, fz = 1e9;
   // furniture placed by the layers of particular places (before this one): it is the street's own from here on
-  setTimeout(realBikes, 1500);
+  deferBoot(ctx, 1500, realBikes);
   for (const q of ctx.propSeeds || []) { const o = record(q.type, q.x, q.z, q.yaw, q.v || 0); q.placed?.(o); }
   function write(M, i, o) {
     const e = M.mesh.instanceMatrix.array, j = i*16; if (o.m) e.set(o.m, j); else { const sy = o.type === 'pool' ? 1 : o.s; e[j] = o.cos; e[j+1] = 0; e[j+2] = -o.sin; e[j+3] = 0; e[j+4] = 0; e[j+5] = sy; e[j+6] = 0; e[j+7] = 0; e[j+8] = o.sin; e[j+9] = 0; e[j+10] = o.cos; e[j+11] = 0; e[j+12] = o.x; e[j+13] = o.fl; e[j+14] = o.z; e[j+15] = 1; }

@@ -28,7 +28,7 @@ function replace(ctx) {
 export async function add(ctx) {
   const { scene, geo, uniforms } = ctx, H = geo.height ? (x, z) => geo.height(x, z) : () => 0;
   replace(ctx);
-  const material = placeMaterial(uniforms); material.userData.kitGlass = GLASS;      // a fist cracks the towers' glazing
+  const material = placeMaterial(uniforms, { kitGlass: GLASS });      // a fist cracks the towers' glazing
   const fix = (mesh, y) => { const g = mesh.geometry; g.setAttribute('aGround', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count).fill(4096 + y), 1)); mesh.matrixAutoUpdate = false; mesh.updateMatrix(); return mesh; };
   const face = art.clockFace(), black = new THREE.MeshBasicMaterial({ color: '#15171c' }), dial = new THREE.MeshStandardMaterial({ map: face, emissive: '#ffffff', emissiveMap: face, emissiveIntensity: .28, roughness: .5 });
   for (const T of TOWERS) {

@@ -16,7 +16,8 @@ export async function add(ctx) {
   const { scene, camera, movers } = ctx, sky = ctx.skyU;
   const roofs = new Roofs(ctx), fall = makeFall(ctx), audio = makeWeatherAudio(ctx), brollies = makeUmbrellas(ctx);
   const cur = { ...PRESETS.clear };
-  let mode = 'auto', state = 'clear', hold = 150 + Math.random() * 100, quick = false;
+  let mode = 'auto', state = 'clear', hold = 150 + Math.random() * 100, quick = false, markedWeather = state;
+  const markWeather = name => { if (PRESETS[name] && name !== markedWeather) { markedWeather = name; ctx.perf?.mark?.('weather', { name }); } };
   let wet = 0, puddle = 0, snowCover = 0, flash = 0, nextStrike = 6, strikeT = -1, time = 0, slow = 0, covered = false, lit = '';
   const near = [], grey = new THREE.Color(), DAY = new THREE.Color('#aeb6c0'), DAYZ = new THREE.Color('#77838f'), NIGHT = new THREE.Color('#2c2a31'), NIGHTZ = new THREE.Color('#14161f'),
     STORM = new THREE.Color('#4c5561'), WHITE = new THREE.Color('#cfd4da'), tmp = new THREE.Color();
@@ -28,7 +29,7 @@ export async function add(ctx) {
     covered: (x, z) => roofs.at(x, z) > 1.5,
     // name: a preset or 'auto'. instant: jump there, wet ground and lying snow included (tests, saved choice)
     set(name, instant = false) {
-      if (name === 'auto') { mode = 'auto'; hold = instant ? 180 : 20; } else if (PRESETS[name]) { mode = state = name; quick = true; } else return;
+      if (name === 'auto') { mode = 'auto'; hold = instant ? 180 : 20; } else if (PRESETS[name]) { mode = state = name; quick = true; markWeather(name); } else return;
       try { localStorage.setItem(KEY, mode); } catch {}
       if (instant) { Object.assign(cur, PRESETS[state]); wet = puddle = cur.rain ? 1 : cur.snow ? .3 : 0; snowCover = cur.snow; }
       paintUi();
@@ -70,7 +71,7 @@ export async function add(ctx) {
     if (mode !== 'auto' || (hold -= dt) > 0) return;
     const to = NEXT[state]; let sum = 0, pick = 'clear'; for (const k in to) sum += to[k];
     let r = Math.random() * sum; for (const k in to) if ((r -= to[k]) < 0) { pick = k; break; }
-    state = pick; quick = false; const [a, b] = DURATION[pick]; hold = a + Math.random() * (b - a); paintUi();
+    state = pick; quick = false; const [a, b] = DURATION[pick]; hold = a + Math.random() * (b - a); markWeather(pick); paintUi();
   }
   // every number moves towards the target at a steady pace; a choice from the menu arrives sooner than the cycle
   function approach(dt) {
@@ -129,9 +130,10 @@ export async function add(ctx) {
         const k = Math.max(gloom * .9, cur.fog);
         tmp.copy(sky.wxHor.value); if (cur.fog > .5) tmp.multiplyScalar(1 - .12 * night);
         scene.fog.color.lerp(tmp, k); scene.fog.color.r += flash * .25; scene.fog.color.g += flash * .27; scene.fog.color.b += flash * .34; sky.haze.value.copy(scene.fog.color);
-        // the haze of a clear day is left exactly as the other layers made it
+        // the haze of a clear day is left as sky.js made it (view distance fog); weather only closes in when it is thicker
         if (cur.far < 4990) { const w = clamp((5000 - cur.far) / 1400, 0, 1), up = walk ? 0 : P.y, far = cur.far + up * 6;
-          scene.fog.far += (far - scene.fog.far) * w; scene.fog.near += ((cur.far < 800 ? cur.far * .03 : cur.far * .05) + up * .8 - scene.fog.near) * w; }
+          if (far < scene.fog.far) { const nearW = (cur.far < 800 ? cur.far * .03 : cur.far * .05) + up * .8;
+            scene.fog.far += (far - scene.fog.far) * w; scene.fog.near += (Math.min(nearW, scene.fog.far * .8) - scene.fog.near) * w; } }
       }
     }
     // reflections in the puddles: the sky as it looks now
@@ -155,7 +157,8 @@ export async function add(ctx) {
     fall.shared.uC.value.set(P.x + fwd.x / l * 9, walk ? Math.max(9, P.y + 6) : Math.max(9, P.y - 4), P.z + fwd.z / l * 9);
     const light = fall.shared.uLight.value; light.copy(scene.fog.color).lerp(WHITE, .35 * (1 - night)).multiplyScalar(1.05); light.r += flash * .5; light.g += flash * .5; light.b += flash * .6;
     const alt = 1 - smoothstep(P.y, 90, 220);
-    const show = (m, cap, amount) => { const n = Math.floor(cap[q] * amount * alt); m.visible = n > 0; m.geometry.instanceCount = n; return m.material.uniforms; };
+    const pd = ctx.gfx?.particleScale?.() ?? 1;
+    const show = (m, cap, amount) => { const n = Math.floor(cap[q] * amount * alt * pd); m.visible = n > 0; m.geometry.instanceCount = n; return m.material.uniforms; };
     off.x = (off.x + Wx * wind * 7 * dt) % 36; off.y = (off.y - 9.5 * dt) % 22; off.z = (off.z + Wz * wind * 7 * dt) % 36;
     let u = show(fall.rain, fall.CAP.rain, rain ? .25 + .75 * rain : 0); u.uOff.value.copy(off); u.uWind.value.set(Wx * wind * 7, 0, Wz * wind * 7); u.uA.value = (.42 + .22 * rain) * smoothstep(rain, 0, .12) * (1 - .35 * night);
     soff.x += Wx * wind * 2.4 * dt; soff.y -= 1.15 * dt; soff.z += Wz * wind * 2.4 * dt;

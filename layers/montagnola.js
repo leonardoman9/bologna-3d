@@ -20,7 +20,7 @@ export async function add(ctx) {
   ctx.treeTune = (x, z) => tall.get(Math.round(x*10)+','+Math.round(z*10)) || null;
 
   // ---- paving
-  const solidM = groundMaterial(ctx.uniforms), paintM = groundMaterial(ctx.uniforms); solidM.depthWrite = true; paintM.polygonOffset = true; paintM.polygonOffsetFactor = -2; paintM.polygonOffsetUnits = -40;
+  const solidM = groundMaterial(ctx.uniforms, { depthWrite: true }), paintM = groundMaterial(ctx.uniforms, { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -40 });
   // Cut a sheet along the edge of the terraces and round the stairs: upper level inside, plain terrain outside, nothing over the steps
   const box = r => { const b = [1e9, 1e9, -1e9, -1e9]; for (const [x, z] of r) { b[0] = Math.min(b[0], x); b[1] = Math.min(b[1], z); b[2] = Math.max(b[2], x); b[3] = Math.max(b[3], z); } return b; }, turn = r => { let a = 0; r.forEach((p, i) => { const q = r[(i+1)%r.length]; a += p[0]*q[1]-q[0]*p[1]; }); return a < 0 ? r.slice().reverse() : r; };
   const V2 = p => new THREE.Vector2(p[0], p[1]), tiles = (outer, hole) => THREE.ShapeUtils.triangulateShape(outer.map(V2), hole ? [hole.map(V2)] : []).map(t => t.map(i => [...outer, ...(hole || [])][i])), piece = r => { const q = turn(r); return { q, b: box(q) }; };

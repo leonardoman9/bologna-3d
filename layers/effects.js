@@ -62,7 +62,7 @@ export async function add(ctx) {
   const near = FLOODS.map(q => ({ q, d: 0 }));
   function floods() { for (const o of near) o.d = Math.hypot(o.q[0] - camera.position.x, o.q[1] - camera.position.z) - o.q[3] * 8; near.sort((a, b) => a.d - b.d); for (let i = 0; i < 8; i++) { const q = near[i].q, o = (i >> 2) * 16 + (i & 3); field.flood[o] = q[0]; field.flood[o+4] = q[1]; field.flood[o+8] = 1 / (q[2] * q[2]); field.flood[o+12] = 2.2 / q[3]; } }
   function stand() {                             // posts and lanterns around the player
-    const p = ctx.focus, high = ctx.mode === 'fly' && camera.position.y > 260, R = [90, 160, 260][ctx.quality] ?? 260; models.begin(); for (const q of fallen.values()) q.slot = -1;
+    const p = ctx.focus, high = ctx.mode === 'fly' && camera.position.y > 260, base = [90, 160, 260][ctx.quality] ?? 260, R = ctx.gfx ? Math.max(base * .35, Math.min(base * 1.4, base * ctx.gfx.rangeFactor())) : base; models.begin(); for (const q of fallen.values()) q.slot = -1;
     if (!high) for (let i = Math.floor((p.x-R)/CELL); i <= Math.floor((p.x+R)/CELL); i++) for (let j = Math.floor((p.z-R)/CELL); j <= Math.floor((p.z+R)/CELL); j++) { const q = cells.get(`${i},${j}`); if (!q) continue;
       for (let s = q[0]; s < q[1]; s++) { if (gone.has(s)) continue; const o = s*STRIDE, x = lamps[o+1]/10, z = lamps[o+2]/10; if ((x-p.x)**2 + (z-p.z)**2 >= R*R) continue; const q = fallen.get(s); if (q) q.slot = models.fall(lamps[o] & 7, q.rec, lamps[o+4]/10); else models.put(lamps[o] & 7, x, z, lamps[o+3]/64*Math.PI*2, lamps[o+4]/10, lamps[o+5]/10, lamps[o+6]/10, geo.roadFloor?.(x, z) || 0); } }
     models.end();
@@ -95,7 +95,7 @@ export async function add(ctx) {
     const night = uniforms.uNight.value, on = THREE.MathUtils.smoothstep(night, .3, .75), p = ctx.focus;
     const up = ctx.mode === 'walk' ? 0 : camera.position.y; field.a[3] = on * 4 * (1 + Math.min(1.6, up / 700)); field.b[3] = on * 1;   // seen from high up the pools shrink to nothing, so they get brighter
     if (models && (Math.hypot(p.x - mx, p.z - mz) > 15 || (scan += dt) > 1)) { if (Math.hypot(p.x - mx, p.z - mz) > 15) { mx = p.x; mz = p.z; stand(); } scan = 0; }
-    for (const [k, t] of ctx.tiles.subs) if (!spills.has(k)) { porticoes(k, t); spillStale = true; break; }       // one tile per frame
+    if (spills.size < ctx.tiles.subs.size) for (const [k, t] of ctx.tiles.subs) if (!spills.has(k)) { porticoes(k, t); spillStale = true; break; }       // one tile per frame (porticoes records every tile it sees)
     const drawn = renderer.getPixelRatio() * (ctx.fine && ctx.upscale || 1), pr = drawn * innerHeight / 2 / Math.tan(camera.fov * Math.PI / 360);
     if (glow) { glow.mesh.visible = night > .2; glow.scale(pr, drawn); } movingGlow.scale(pr, drawn);
     if (Math.hypot(camera.position.x - fx, camera.position.z - fz) > 60) { fx = camera.position.x; fz = camera.position.z; floods(); }

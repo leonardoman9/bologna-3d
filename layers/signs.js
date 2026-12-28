@@ -2,6 +2,12 @@ import * as THREE from 'three';
 import { closest } from '../lib/geo.js';
 import { Fallers, part } from '../lib/fallers.js';
 const RANGE = 75, POOL = 36;
+// A sign box with two material groups instead of six: four edges in one draw call, the two faces in the other.
+function signBox(w, h, d) {
+  const g = new THREE.BoxGeometry(w, h, d), side = g.groups.slice(0, 4), faces = g.groups.slice(4);
+  const sideCount = side.reduce((n, q) => n + q.count, 0), faceCount = faces.reduce((n, q) => n + q.count, 0);
+  g.clearGroups(); g.addGroup(0, sideCount, 0); g.addGroup(sideCount, faceCount, 1); return g;
+}
 const HALF = { primary: 4.8, secondary: 4.5, tertiary: 4.3, residential: 3, unclassified: 3, living_street: 2.8, service: 2, busway: 2.5 };
 export async function add(ctx) {
   const { scene, geo, camera, renderer } = ctx;
@@ -44,7 +50,7 @@ export async function add(ctx) {
   }
   const lists = new Map(); let signs = [], stale = false; const refresh = () => { signs = ctx.signs = [...lists.values()].flat(); stale = true; };
   // Street name signs on poles can be knocked down by a hard crash; what has fallen stays down even when its tile is rebuilt.
-  const broken = new Map(), fallers = new Fallers(ctx), A4 = new THREE.Matrix4(), C4 = new THREE.Matrix4();
+  const broken = new Map(), fallers = new Fallers(ctx), A4 = new THREE.Matrix4(), C4 = new THREE.Matrix4(), dropFaces = new WeakMap();
   ctx.detail.push(function* (t, g, e) { const l = []; yield* find(t, l);
     for (const s of l) {
       const key = Math.round(s.x * 10) + ',' + Math.round(s.z * 10), b = broken.get(key); s.key = key;
@@ -70,8 +76,8 @@ export async function add(ctx) {
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = aniso; const e = { t, w: c.width / 210 };
     texs.set(name, e); if (texs.size > 90) { const [k, old] = texs.entries().next().value; old.t.dispose(); texs.delete(k); } return e;
   }
-  const geom = new THREE.BoxGeometry(1, 1, .06), edge = new THREE.MeshLambertMaterial({ color: '#c9c0ab' });
-  const pool = Array.from({ length: POOL }, () => { const f = new THREE.MeshLambertMaterial({ emissive: '#ffffff', emissiveIntensity: 0 }); const m = new THREE.Mesh(geom, [edge, edge, edge, edge, f, f]); m.visible = false; scene.add(m); return m; });
+  const geom = signBox(1, 1, .06), edge = new THREE.MeshLambertMaterial({ color: '#c9c0ab' });
+  const pool = Array.from({ length: POOL }, () => { const f = new THREE.MeshLambertMaterial({ emissive: '#ffffff', emissiveIntensity: 0 }); const m = new THREE.Mesh(geom, [edge, f]); m.visible = false; scene.add(m); return m; });
   const poleG = new THREE.CylinderGeometry(.035, .035, 2.85, 6).translate(0, 1.425, 0), poles = new THREE.InstancedMesh(poleG, new THREE.MeshLambertMaterial({ color: '#8b8d8c' }), POOL * 2), pm = new THREE.Matrix4(); poles.count = 0; poles.frustumCulled = false; scene.add(poles);
   function breakSign(s, e) {
     if (s.dead || !s.key) return; const dx = -(e.nx || 0), dz = -(e.nz || 0), l = Math.hypot(dx, dz) || 1;
@@ -86,7 +92,8 @@ export async function add(ctx) {
   // a plate comes off its wall: the very plate, name and all, falls as a rigid body (lib/falling.js)
   function dropPlate(s) {
     if (!ctx.fittings) return; const { t, w } = texture(s.n), width = w * .56;
-    const face = new THREE.MeshLambertMaterial({ map: t }), mesh = new THREE.Mesh(new THREE.BoxGeometry(width, .56, .06), [edge, edge, edge, edge, face, face]);
+    let face = dropFaces.get(t); if (!face) dropFaces.set(t, face = new THREE.MeshLambertMaterial({ map: t }));
+    const mesh = new THREE.Mesh(signBox(width, .56, .06), [edge, face]);
     s.dead = true; s.state = null; broken.set(s.key, true); stale = true;
     ctx.fittings.drop({ piece: mesh, x: s.x, y: s.y, z: s.z, w: width, h: .56, d: .06, yaw: s.r, nx: Math.sin(s.r), nz: Math.cos(s.r), mass: 14 }, 2);
   }
@@ -98,14 +105,14 @@ export async function add(ctx) {
     const p = camera.position, anim = fallers.step(Math.min(dt || 0, .05)), moved = Math.hypot(p.x - px, p.y - py, p.z - pz) >= 2.5 || stale;
     if (!moved && !anim && drawn) return;
     if (moved) { stale = false; px = p.x; py = p.y; pz = p.z; near = p.y > 60 ? [] : signs.filter(s => s.pole || !s.dead).map(s => [Math.hypot(s.x - p.x, s.z - p.z), s]).filter(q => q[0] < RANGE).sort((a, b) => a[0] - b[0]).slice(0, POOL); }
-    for (const m of pool) m.material[4].emissiveIntensity = ctx.uniforms.uNight.value * .35;
+    for (const m of pool) m.material[1].emissiveIntensity = ctx.uniforms.uNight.value * .35;
     let k = 0;
     const poleAt = (s, side, h) => s.dead && s.state ? pm.fromArray(s.state.m).multiply(C4.makeTranslation(h * side, 0, 0)) : pm.makeTranslation(s.x + Math.cos(s.r) * h * side, 0, s.z - Math.sin(s.r) * h * side);
     pool.forEach((m, i) => { m.visible = !!near[i]; if (!near[i]) return; const s = near[i][1], { t, w } = texture(s.n), sc = .56 * w;
       if (s.pole) { const h = w * .56 / 2 - .06; for (const e of [-1, 1]) poles.setMatrixAt(k++, poleAt(s, e, h)); }
       if (s.dead && s.state) { A4.fromArray(s.state.m); m.position.set(0, s.y, 0).applyMatrix4(A4); m.quaternion.setFromRotationMatrix(A4); }
       else { m.position.set(s.x, s.y, s.z); m.rotation.set(0, s.r, 0); }
-      m.scale.set(sc, .56, 1); const f = m.material[4]; if (f.map !== t) { const first = !f.map; f.map = f.emissiveMap = t; if (first) f.needsUpdate = true; } });
+      m.scale.set(sc, .56, 1); const f = m.material[1]; if (f.map !== t) { const first = !f.map; f.map = f.emissiveMap = t; if (first) f.needsUpdate = true; } });
     poles.count = k; poles.instanceMatrix.needsUpdate = true; drawn = true;
   };
 }

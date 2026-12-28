@@ -7,6 +7,7 @@ import { fallings } from '../lib/falling.js';
 import { heights, buildPortico } from '../lib/portico.js';
 import { trimBuilding, closed, boardMaterial, boards } from '../lib/portico-trim.js';
 import { detailBuilding } from '../lib/facade-detail.js';
+import { buildingsFar } from '../lib/far-geo.js';
 const col = a => a.map(h => new THREE.Color(h));
 const OLD = col(['#cf8160', '#dca06c', '#c9735a', '#e0b77e', '#c27a5e', '#e3c090', '#d68f6c', '#dcab7a', '#cb8468', '#e6cda3', '#bf6a54', '#dfc4a0']);
 const NEW = col(['#dfc9a6', '#d9b48c', '#c98d6d', '#e6d9c2', '#cfa27c', '#d8cdb9', '#c47d62', '#e3c79a', '#bfb5a4', '#d39f7f', '#e9dfcd', '#b98a70']);
@@ -77,7 +78,7 @@ export async function add(ctx) {
     for (const q of hang) if (fallen.has(keyOf(q))) strip(q);
     ctx.onFine?.(c);      // columns broken earlier stay broken (layers/colonne.js)
   }
-  // «Elevata», the cells within a few steps: sills, shutters and rafters (lib/facade-detail.js), a mesh of their own
+  // With «Dettagli facciate», the cells within a few steps: sills, shutters and rafters (lib/facade-detail.js), a mesh of their own
   function* detail(c) {
     const B = new MeshBuilder(); let n = 0;
     for (const b of c.list) { detailBuilding(B, b, b.col ? own(b.col) : b.gf?.look ? BENTIVOGLIO : wallOf(b.pal ? 4 : b.st, b.r), free); if (++n % 2 === 0) yield; }
@@ -105,10 +106,11 @@ export async function add(ctx) {
   } };
   const drop = c => { dropDetail(c); c.g.remove(c.fine); c.fine.traverse(o => o.geometry?.dispose()); c.fine = null; c.parts = c.mesh = c.hang = null; c.state = 0; ctx.onFine?.(c); if (c.far) c.far.visible = true; c.lamps?.forEach(l => l.remove?.()); c.lamps = null; };
   const update = dt => {
-    if ((tick += dt) > .2) { tick = 0; const p = ctx.camera.position, R = ctx.quality < 2 ? Math.min(NEAR, 90) : NEAR;
+    if ((tick += dt) > .2) { tick = 0; const p = ctx.camera.position, g = ctx.gfx;
+      const R = g ? g.facadeRange() : ctx.quality < 2 ? Math.min(NEAR, 90) : NEAR, detailOn = g ? g.values.detail : !!ctx.fine, DR = g ? g.detailRange() : 45;
       for (const c of cells) { c.d = Math.hypot(Math.max(c.x0 - p.x, 0, p.x - c.x1), p.y > 60 ? p.y - 60 : 0, Math.max(c.z0 - p.z, 0, p.z - c.z1));
         if (c.state === 0 && c.d < R) { c.state = 1; jobs.push({ c, it: fine(c) }); } else if (c.state === 2 && c.d > R + 60) drop(c);
-        if (ctx.fine && c.state === 2 && c.d < 45 && !c.detail && !c.detailing) { c.detailing = true; jobs.push({ c, it: detail(c) }); } else if (c.detail && (!ctx.fine || c.d > 75)) dropDetail(c); }
+        if (detailOn && c.state === 2 && c.d < DR && !c.detail && !c.detailing) { c.detailing = true; jobs.push({ c, it: detail(c) }); } else if (c.detail && (!detailOn || c.d > DR + 30)) dropDetail(c); }
       if (jobs.length > 1) { const first = jobs[0]; jobs.sort((a, b) => a.c.d - b.c.d); if (first.on && jobs[0] !== first) { jobs.splice(jobs.indexOf(first), 1); jobs.unshift(first); } } }
     const t = performance.now(); while (jobs.length && performance.now() - t < 2.5) { const j = jobs[0]; j.on = true; if (j.c.state < 0 || j.it.next().done) jobs.shift(); }
   };
@@ -126,18 +128,15 @@ export async function add(ctx) {
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(1.,.6,.28)*wl*uNight*.9;');
   };
   openable(m);
-  ctx.far.push(function* (t, g) {
-    if (!t.b.length) return; const pos = [], nor = [], c4 = [], idx = [], anc = []; let n = 0;
-    const v = (x, y, z, nx, ny, nz, c) => { pos.push(x, y, z); nor.push(nx * 127, ny * 127, nz * 127, 0); c4.push(c.r * 255, c.g * 255, c.b * 255, 0); return pos.length / 3 - 1; };
-    for (const [h, r, st, ...d] of t.b) {
-      const p = []; for (let i = 0; i < d.length; i += 2) p.push([d[i] / 10, d[i+1] / 10]); const H = h / 10, R = r / 1000, w = wallOf(st, R), rf = roofOf(st, R);
-      p.forEach((a, i) => { const b = p[(i+1)%p.length], L = Math.hypot(b[0]-a[0], b[1]-a[1]) || 1, nx = (b[1]-a[1])/L, nz = -(b[0]-a[0])/L, k = v(a[0], 0, a[1], nx, 0, nz, w); v(b[0], 0, b[1], nx, 0, nz, w); v(b[0], H, b[1], nx, 0, nz, w); v(a[0], H, a[1], nx, 0, nz, w); idx.push(k, k+2, k+1, k, k+3, k+2); });
-      const tri = THREE.ShapeUtils.triangulateShape(p.map(q => new THREE.Vector2(...q)), []), k = pos.length / 3; for (const q of p) v(q[0], H, q[1], 0, 1, 0, rf); for (const [a, b, c] of tri) idx.push(k+a, k+c, k+b);
-      const ax = p.reduce((s, q) => s + q[0], 0) / p.length, az = p.reduce((s, q) => s + q[1], 0) / p.length; while (anc.length < pos.length / 3 * 2) anc.push(ax, az);
-      if (++n % 60 === 0) yield;
-    }
-    const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); G.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(nor), 4, true)); G.setAttribute('color', new THREE.BufferAttribute(new Uint8Array(c4), 4, true)); G.setAttribute('aAnchor', new THREE.Float32BufferAttribute(anc, 2)); G.setIndex(idx);   // aAnchor here is relative to the tile, like the positions
-    const o = new THREE.Mesh(G, m); o.castShadow = o.receiveShadow = true; g.add(o); yield;
-  });
+  // Far buildings: plain boxes and roof triangles. The buffers are computed by lib/far-geo.js (pure over arrays), so
+  // the world worker builds them for the whole city and the main thread only wraps them in a BufferGeometry; without
+  // Workers the same function runs here, in the tile generator. aAnchor is relative to the tile, like the positions.
+  const farGeometry = q => { const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.BufferAttribute(q.pos, 3)); G.setAttribute('normal', new THREE.BufferAttribute(q.nor, 4, true)); G.setAttribute('color', new THREE.BufferAttribute(q.col, 4, true)); G.setAttribute('aAnchor', new THREE.BufferAttribute(q.anc, 2)); G.setIndex(new THREE.BufferAttribute(q.idx, 1)); return G; };
+  const farMesh = q => { if (!q) return null; const o = new THREE.Mesh(farGeometry(q), m); o.castShadow = o.receiveShadow = true; return o; };
+  const farBuild = function* (t, g) {
+    const o = farMesh(buildingsFar(t, THREE)); if (!o) return; g.add(o); yield;
+  };
+  farBuild.worker = 'far-buildings'; farBuild.payload = t => ({ b: t.b }); farBuild.build = q => farMesh(q);
+  ctx.far.push(farBuild);
   return update;
 }

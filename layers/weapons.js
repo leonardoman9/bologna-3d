@@ -14,6 +14,7 @@ const HANDS = { id: 'hands', name: 'Mani', owned: () => true };
 export async function add(ctx) {
   ctx.craters = createCraters(ctx);
   const made = new Map(ARMOURY.map(w => [w.id, w.create(ctx)]));
+  const built = ARMOURY.map(w => ({ id: w.id, w: made.get(w.id) }));
   let current = 'hands', aiming = false;
   const list = () => [HANDS, ...ARMOURY.filter(w => MODE.arsenal || ctx.missions?.owns?.(w.id))];      // in the story, only what a mission has given
   const def = () => list().find(w => w.id === current) || HANDS;
@@ -100,7 +101,7 @@ export async function add(ctx) {
     const up = free(); if (!up || ctx.paused || ctx.frozen) aiming = false;
     const zoom = 1 + (aiming && current === 'magnum' ? .25 : 0);
     if (Math.abs(ctx.camera.zoom - zoom) > .001) { ctx.camera.zoom += (zoom - ctx.camera.zoom) * (1 - Math.exp(-dt * 10)); ctx.camera.updateProjectionMatrix(); }
-    for (const [id, w] of made) w.update(dt, up && id === current);
+    for (let i = 0; i < built.length; i++) { const b = built[i]; b.w.update(dt, up && b.id === current); }
     const ammo = made.get(current)?.ammoLabel; if (ammo && chip.dataset.ammo !== ammo) { chip.dataset.ammo = ammo; label(); }
     aimButton.hidden = !ctx.touch || current !== 'magnum' || !free();
     reloadButton.hidden = !ctx.touch || current !== 'magnum' || !free();

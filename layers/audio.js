@@ -46,6 +46,7 @@ const LOOPS = {
 const ALL = { ...GROUPS, ...LOOPS };
 // What a knocked over prop is made of, by its type
 const MATERIAL = [[/lamp|pole|post|sign|bollard|signal|umbrella|rack|poster/, 'pole'], [/box|cone|bin/, 'plastic'], [/kiosk|shelter|phone/, 'glass'], [/planter|flower|fountain/, 'knock']];
+const BUS_LIKE = /bus|artic|trolley|lorry/;
 // Shift points in m/s, from first to top gear. Crossing a threshold drops the revs: that is the gear change heard in the sound.
 const ENGINE = {
   ferraresi: { gears: [0, 15, 27, 40, 54, 72], gain: 1.3, pitch: 1.16, car: 1 },
@@ -60,6 +61,7 @@ const ENGINE = {
   tram: { gears: [0, 100], gain: 1.0 }, bike: { gears: [0, 100], gain: 0 },
 };
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+const noop = () => {};
 function smooth(param, value, ac, time = .16) { if (Number.isFinite(value)) param.setTargetAtTime(value, ac.currentTime, time); }
 export async function add(ctx) {
   const Audio = window.AudioContext || window.webkitAudioContext;
@@ -99,7 +101,7 @@ export async function add(ctx) {
     const tone = ac.createBiquadFilter(); tone.type = 'lowpass'; tone.frequency.value = 700; tone.Q.value = .5;
     const srcGain = ac.createGain(); srcGain.gain.value = 1;
     tone.connect(srcGain).connect(gain); gain.connect(pan).connect(buses?.vehicles || master);
-    return { src: null, buf: null, tone, srcGain, gain, pan, road: looper('road', pan), roll: looper('bikeRoll', pan), motor: looper('ebike', pan), keys: {}, mover: null, prevSpeed: 0, rev: 0, phase: Math.random() * 6 };
+    return { src: null, buf: null, tone, srcGain, gain, pan, road: looper('road', pan), roll: looper('bikeRoll', pan), motor: looper('ebike', pan), keys: {}, mover: null, cand: null, prevSpeed: 0, rev: 0, phase: Math.random() * 6 };
   }
   function start() {
     if (!ac) {
@@ -107,7 +109,7 @@ export async function add(ctx) {
       buses = {};
       for (const name of ['sfx', 'vehicles', 'music', 'radio']) { const g = ac.createGain(); g.gain.value = volume(name); g.connect(master); buses[name] = g; }
       windBed = looper('wind', buses.sfx);
-      engines = engineBank(ac, buffers, () => buffers[choose('pop')]);
+      engines = engineBank(ac, buffers, () => { const key = pick('pop'); return key ? buffers[key] : null; });
       voices = Array.from({ length: ctx.touch ? 5 : 10 }, (_, i) => makeVoice(i));
       init = true; for (const list of Object.values(GROUPS)) for (const k of list) load(ac, k);
     }
@@ -119,13 +121,27 @@ export async function add(ctx) {
   document.addEventListener('visibilitychange', () => { if (ac && document.hidden) { smooth(master.gain, 0, ac, .05); } else if (ac && !muted) smooth(master.gain, .58, ac, .07); });
 
   const direction = new ctx.THREE.Vector3(), nearby = [], candidates = [];
+  const candidatePool = [], pickList = [];
+  const byDistance = (a, b) => a.distance - b.distance;
+  // Shared scratch result: valid only until the next call to listen(), so copy the numbers out at once.
+  const loc = { distance: 0, pan: 0 };
+  // Reused option filters for oneShot, never mutated by it.
+  const SHOT_FILTERS = {
+    curb: { freq: 340 }, boom: { type: 'lowpass', freq: 500 }, hitBody: { type: 'lowpass', freq: 2600, q: .5 },
+    teep: { type: 'lowpass', freq: 1100, q: .5 }, step: { type: 'lowpass', freq: 2400, q: .4 },
+  };
+  // Reused input for the two-wheeler rpm model (lib/engine-two.js reads it synchronously).
+  const twoInput = { speed: 0, throttle: 0, gear: undefined, cut: undefined, dt: 0 };
   function listen(x, z) {
-    const c = ctx.camera.position; ctx.camera.getWorldDirection(direction); const dx = x - c.x, dz = z - c.z, distance = Math.hypot(dx, dz, Math.max(0, c.y - 2));
-    const pan = clamp((dx * -direction.z + dz * direction.x) / Math.max(5, Math.hypot(dx, dz)), -1, 1);
-    return { distance, pan };
+    const c = ctx.camera.position; ctx.camera.getWorldDirection(direction); const dx = x - c.x, dz = z - c.z, dy = Math.max(0, c.y - 2);
+    const flat2 = dx * dx + dz * dz;
+    loc.distance = Math.sqrt(flat2 + dy * dy);
+    loc.pan = clamp((dx * -direction.z + dz * direction.x) / Math.max(5, Math.sqrt(flat2)), -1, 1);
+    return loc;
   }
-  // One real sample, enveloped at both ends so repeated shots never click.
-  function oneShot(key, { gain = .3, rate = 1, offset = 0, dur = null, pan = 0, filter = null, delay = 0, out = null } = {}) {
+  // One real sample, enveloped at both ends so repeated shots never click. Positional arguments (no options object
+  // is allocated): key, gain, rate, offset, dur, pan, { type, freq, q } | null, delay, output node.
+  function oneShot(key, gain = .3, rate = 1, offset = 0, dur = null, pan = 0, filter = null, delay = 0, out = null) {
     const buf = buffers[key]; if (!buf) return false;
     const now = ac.currentTime + delay, length = Math.max(.05, Math.min(dur ?? buf.duration / rate, (buf.duration - offset - .01) / rate));
     const s = ac.createBufferSource(); s.buffer = buf; s.playbackRate.value = rate;
@@ -145,8 +161,9 @@ export async function add(ctx) {
     return blasts;
   }
   function pick(group) {
-    let list = GROUPS[group].filter(k => buffers[k]);
-    if (list.length < GROUPS[group].length) for (const k of GROUPS[group]) load(ac, k, true);
+    const all = GROUPS[group], list = pickList; list.length = 0;
+    for (let i = 0; i < all.length; i++) { const k = all[i]; if (buffers[k]) list.push(k); }
+    if (list.length < all.length) for (let i = 0; i < all.length; i++) load(ac, all[i], true);
     return list.length ? choose(group, list) : null;
   }
   // Every vehicle has one horn of its own, always the same recording; `by` is the vehicle, its mover, or 'player'
@@ -157,27 +174,28 @@ export async function add(ctx) {
     if (buffers[key]) return key;
     pick(group); return null;                  // still loading: nothing, rather than another car's horn
   }
-  // A take from a family, with a little jitter of pitch and level
-  function sample(group, { gain = .3, rate = 1, jitter = .07, ...o } = {}) {
+  // A take from a family, with a little jitter of pitch and level.
+  // Positional arguments: group, gain, rate, jitter, pan, offset, dur, filter, delay, out (no options object allocated).
+  function sample(group, gain = .3, rate = 1, jitter = .07, pan = 0, offset = 0, dur = null, filter = null, delay = 0, out = null) {
     const key = pick(group); if (!key) return false;
     stats.played[group] = (stats.played[group] || 0) + 1; stats.last = key;
-    return oneShot(key, { ...o, gain: gain * (.85 + Math.random() * .3), rate: rate * (1 + (Math.random() * 2 - 1) * jitter) });
+    return oneShot(key, gain * (.85 + Math.random() * .3), rate * (1 + (Math.random() * 2 - 1) * jitter), offset, dur, pan, filter, delay, out);
   }
   // A prop recording, placed at (x, z) and attenuated by distance. Used by lib/prop-audio.js; silent when muted or not started.
-  function propSound(group, x, z, { gain = .5, rate = 1, jitter = .08, filter = null, offset = 0, dur = null } = {}) {
+  function propSound(group, x, z, opts) {
     if (!init || muted || document.hidden || !GROUPS[group]) return false;
-    const loc = listen(x, z); if (loc.distance > 60) return false;
-    const loud = clamp(gain, 0, 1.5) / (1 + (loc.distance / 10) ** 2);
+    const l = listen(x, z); if (l.distance > 60) return false;
+    const loud = clamp(opts?.gain ?? .5, 0, 1.5) / (1 + (l.distance / 10) ** 2);
     if (loud < .012) return false;
-    return sample(group, { gain: loud, rate, jitter, pan: loc.pan, filter, offset, dur });
+    return sample(group, loud, opts?.rate ?? 1, opts?.jitter ?? .08, l.pan, opts?.offset ?? 0, opts?.dur ?? null, opts?.filter ?? null);
   }
   // A crash: what is heard depends on how hard, against what, and how heavy
   function crash(speed, loud, pan, info) {
     const rate = (info?.mass || 0) > 4000 ? .82 : 1, post = info?.post || info?.kind === 'post';
-    if (post) sample('pole', { gain: .55 * loud, rate, pan });
-    if (speed < 6) { sample('knock', { gain: .7 * loud, rate, pan }); if (speed > 4.5 && !post) sample('crunch', { gain: .25 * loud, rate: rate * 1.1, pan }); return; }
-    if (speed < 11) { sample('crunch', { gain: .72 * loud, rate, pan }); if (!post) sample('knock', { gain: .35 * loud, rate: rate * .85, pan }); if (Math.random() < .2) sample('glass', { gain: .2 * loud, pan }); return; }
-    sample('smash', { gain: .8 * loud, rate, pan }); sample('crunch', { gain: .4 * loud, rate: rate * .8, pan }); if (Math.random() < .65) sample('glass', { gain: .35 * loud, pan });
+    if (post) sample('pole', .55 * loud, rate, .07, pan);
+    if (speed < 6) { sample('knock', .7 * loud, rate, .07, pan); if (speed > 4.5 && !post) sample('crunch', .25 * loud, rate * 1.1, .07, pan); return; }
+    if (speed < 11) { sample('crunch', .72 * loud, rate, .07, pan); if (!post) sample('knock', .35 * loud, rate * .85, .07, pan); if (Math.random() < .2) sample('glass', .2 * loud, 1, .07, pan); return; }
+    sample('smash', .8 * loud, rate, .07, pan); sample('crunch', .4 * loud, rate * .8, .07, pan); if (Math.random() < .65) sample('glass', .35 * loud, 1, .07, pan);
   }
   // Voices: screams of fright and cries of pain, the person's own sex, a few at a time so a crowd never shouts in chorus
   const voiceEnds = []; let nextScream = 0, nextPain = 0, punchAt = -1, thudAt = -1;
@@ -186,9 +204,10 @@ export async function add(ctx) {
     const now = ac.currentTime, fear = type === 'scream';
     for (let i = voiceEnds.length - 1; i >= 0; i--) if (voiceEnds[i] <= now) voiceEnds.splice(i, 1);
     if (now < (fear ? nextScream : nextPain) || voiceEnds.length >= (fear ? 2 : 3)) return;
-    const loc = listen(e.x, e.z); if (loc.distance > 50) return;
-    const woman = e.woman ?? Math.random() < .5, group = type + (woman ? 'F' : 'M');
-    if (!sample(group, { gain: (fear ? .42 : .55) / (1 + (loc.distance / 13) ** 2), rate: e.age === 0 ? 1.22 : 1, jitter: .06, pan: loc.pan })) return;
+    const l = listen(e.x, e.z); if (l.distance > 50) return;
+    const distance = l.distance, pan = l.pan;
+    const woman = e.woman ?? Math.random() < .5, group = fear ? (woman ? 'screamF' : 'screamM') : (woman ? 'painF' : 'painM');
+    if (!sample(group, (fear ? .42 : .55) / (1 + (distance / 13) ** 2), e.age === 0 ? 1.22 : 1, .06, pan)) return;
     voiceEnds.push(now + Math.min(1.7, buffers[stats.last].duration));
     if (fear) nextScream = now + .5 + Math.random() * .9; else nextPain = now + .16;
   }
@@ -198,14 +217,16 @@ export async function add(ctx) {
   let squeal = null, scrape = null, blaze = null;
   function tyres() {
     const D = ctx.traffic?.driving, v = D?.v, two = v?.t.kind === 'bike'; if (!squeal) { if (!v) return; squeal = looper('squeal', buses?.vehicles || master); scrape = looper('scrape', buses?.vehicles || master); }
-    const slip = v && ctx.driver ? D.slip || 0 : 0, sp = v ? Math.hypot(v.vx, v.vz) : 0;
+    const slip = v && ctx.driver ? D.slip || 0 : 0, sp = v ? Math.sqrt(v.vx * v.vx + v.vz * v.vz) : 0;
     squeal.set(slip > .3 && !two ? Math.min(1, (slip - .2) * 1.5) * Math.min(1, sp / 5 + .3) * .5 : 0, .88 + sp * .008 + slip * .08, .05);
     scrape.set(v && D.grind > 2 ? Math.min(.5, D.grind * .03) : 0, .85 + Math.min(.4, sp * .03), .04);
   }
   // what is on fire nearby roars and crackles, whether one is driving or not
   function fire() {
     let near = 1e9, at = null;
-    for (const list of [ctx.fx?.burning, ctx.fire?.fires]) for (const q of list || []) { const d = listen(q.x, q.z).distance; if (d < near) { near = d; at = q; } }
+    const burning = ctx.fx?.burning, fires = ctx.fire?.fires;
+    if (burning) for (let i = 0; i < burning.length; i++) { const q = burning[i], d = listen(q.x, q.z).distance; if (d < near) { near = d; at = q; } }
+    if (fires) for (let i = 0; i < fires.length; i++) { const q = fires[i], d = listen(q.x, q.z).distance; if (d < near) { near = d; at = q; } }
     if (!blaze) { if (!at) return; const p = ac.createStereoPanner(); p.connect(buses?.sfx || master); blaze = looper('fire', p); blaze.pan = p; }
     if (at) smooth(blaze.pan.pan, listen(at.x, at.z).pan, ac, .2);
     blaze.set(near < 60 ? .9 / (1 + (near / 9) ** 2) : 0);
@@ -213,54 +234,57 @@ export async function add(ctx) {
   function pulse(kind, intensity = 1, position, info) {
     if (init && (kind === 'punch' || kind === 'hitHeavy' || kind === 'hitBody' || kind === 'hitKick' || kind === 'lowKick' || kind === 'teep' || kind === 'highKick')) punchAt = ac.currentTime; else if (init && kind === 'thud') thudAt = ac.currentTime;
     if (!init || muted || document.hidden) return;
-    const now = ac.currentTime, loc = position ? listen(position.x, position.z) : { distance: 0, pan: 0 };
-    if (loc.distance > (kind === 'boom' ? 260 : 90)) return;
-    const loud = clamp(intensity, .12, 1) / (1 + (loc.distance / 10) ** 2), pan = loc.pan, lr = .96 + Math.random() * .08;
+    if (position) listen(position.x, position.z); else { loc.distance = 0; loc.pan = 0; }
+    const distance = loc.distance, pan = loc.pan;
+    if (distance > (kind === 'boom' ? 260 : 90)) return;
+    const loud = clamp(intensity, .12, 1) / (1 + (distance / 10) ** 2);
     const horn = HORNS[kind];
-    if (horn) { const key = hornTake(horn[0], info?.by); if (key) { stats.played[horn[0]] = (stats.played[horn[0]] || 0) + 1; stats.last = key; oneShot(key, { gain: horn[1] * loud, rate: 1, pan, out: buses?.vehicles }); } return; }
+    if (horn) { const key = hornTake(horn[0], info?.by); if (key) { stats.played[horn[0]] = (stats.played[horn[0]] || 0) + 1; stats.last = key; oneShot(key, horn[1] * loud, 1, 0, null, pan, null, 0, buses?.vehicles); } return; }
     if (kind === 'crash') { crash(info?.speed ?? intensity * 10, loud, pan, info); return; }
     if (kind === 'thud') {                     // a body against bodywork: deep, short, with the sheet metal giving way
-      sample('thud', { gain: .8 * loud, rate: .8, pan }); sample('body', { gain: .9 * loud, rate: .85, pan }); sample('knock', { gain: .5 * loud, rate: .8, pan }); return;
+      sample('thud', .8 * loud, .8, .07, pan); sample('body', .9 * loud, .85, .07, pan); sample('knock', .5 * loud, .8, .07, pan); return;
     }
-    if (kind === 'glass') { sample('glass', { gain: .4 * loud, pan }); return; }
-    if (kind === 'ring') { sample('ring', { gain: .14 * clamp(intensity, .15, 1), rate: 1.6, jitter: .03 }); return; }        // ears ringing after a blast close by
+    if (kind === 'glass') { sample('glass', .4 * loud, 1, .07, pan); return; }
+    if (kind === 'ring') { sample('ring', .14 * clamp(intensity, .15, 1), 1.6, .03); return; }        // ears ringing after a blast close by
     if (kind === 'rubble') {                   // masonry giving way, then bricks knocking down onto the pavement
-      sample('collapse', { gain: .8 * loud, rate: 1.1 - intensity * .25, pan }); sample('stoneRubble', { gain: .4 * loud, pan });
-      for (let i = 0, n = Math.round(intensity * 5); i < n; i++) sample('stoneHit', { gain: (.1 + Math.random() * .16) * loud, rate: .8 + Math.random() * .5, pan, delay: .13 + Math.random() * .9 });
+      sample('collapse', .8 * loud, 1.1 - intensity * .25, .07, pan); sample('stoneRubble', .4 * loud, 1, .07, pan);
+      for (let i = 0, n = Math.round(intensity * 5); i < n; i++) sample('stoneHit', (.1 + Math.random() * .16) * loud, .8 + Math.random() * .5, .07, pan, 0, null, null, .13 + Math.random() * .9);
       return;
     }
-    if (kind === 'curb') { sample('knock', { gain: .2 * loud, rate: .55, pan, dur: .16, filter: { freq: 340 } }); return; }      // a tyre bumping over the kerb: only the dull part of a knock
-    if (kind === 'snap') { sample('arc', { gain: .6 * loud, pan }); return; }      // trolley pole jumping off the wire: the crack of the arc
-    if (kind === 'magnum') { sample('magnum', { gain: 1.4 * loud, jitter: .03, pan }); return; }
-    if (kind === 'magnumDry') { sample('magnumCock', { gain: .85 * loud, jitter: .02, pan }); return; }
-    if (kind === 'magnumCock') { sample('magnumCock', { gain: .65 * loud, jitter: .03, pan }); return; }
-    if (kind === 'rocket') { sample('rocket', { gain: 2.4 * loud, jitter: .04, pan, out: blastOut() }); return; }      // the launch of a bazooka
+    if (kind === 'curb') { sample('knock', .2 * loud, .55, .07, pan, 0, .16, SHOT_FILTERS.curb); return; }      // a tyre bumping over the kerb: only the dull part of a knock
+    if (kind === 'snap') { sample('arc', .6 * loud, 1, .07, pan); return; }      // trolley pole jumping off the wire: the crack of the arc
+    if (kind === 'magnum') { sample('magnum', 1.4 * loud, 1, .03, pan); return; }
+    if (kind === 'magnumDry') { sample('magnumCock', .85 * loud, 1, .02, pan); return; }
+    if (kind === 'magnumCock') { sample('magnumCock', .65 * loud, 1, .03, pan); return; }
+    if (kind === 'rocket') { sample('rocket', 2.4 * loud, 1, .04, pan, 0, null, null, 0, blastOut()); return; }      // the launch of a bazooka
     if (kind === 'boom') {      // carries much further than a knock: half as loud at 35 m
-      const far = clamp(intensity, .12, 1) / (1 + (loc.distance / 35) ** 2), out = blastOut();
-      sample('boom', { gain: 2.6 * far, jitter: .05, pan, out }); sample('boom', { gain: 2 * far, rate: .6, delay: .015, pan, out, filter: { type: 'lowpass', freq: 500 } }); sample('glass', { gain: .6 * far, pan, out }); sample('smash', { gain: .8 * far, rate: .7, pan, out }); return; }
-    if (kind === 'prop') {
-      const group = MATERIAL.find(m => m[0].test(info?.type || ''))?.[1] || 'wood';
-      sample(group, { gain: .5 * loud, jitter: .13, pan }); if (group === 'glass') sample('knock', { gain: .35 * loud, pan }); return;
+      const far = clamp(intensity, .12, 1) / (1 + (distance / 35) ** 2), out = blastOut();
+      sample('boom', 2.6 * far, 1, .05, pan, 0, null, null, 0, out); sample('boom', 2 * far, .6, .07, pan, 0, null, SHOT_FILTERS.boom, .015, out); sample('glass', .6 * far, 1, .07, pan, 0, null, null, 0, out); sample('smash', .8 * far, .7, .07, pan, 0, null, null, 0, out); return;
     }
-    if (kind === 'punch') { sample('punch', { gain: .7 * loud, pan }); return; }
+    if (kind === 'prop') {
+      const typ = info?.type || ''; let group = 'wood';
+      for (let i = 0; i < MATERIAL.length; i++) if (MATERIAL[i][0].test(typ)) { group = MATERIAL[i][1]; break; }
+      sample(group, .5 * loud, 1, .13, pan); if (group === 'glass') sample('knock', .35 * loud, 1, .07, pan); return;
+    }
+    if (kind === 'punch') { sample('punch', .7 * loud, 1, .07, pan); return; }
     // blows that land: a slap of skin for the light ones, weight under the heavy ones, the thump of the trunk, the boot
-    if (kind === 'hitHeavy') { sample('hitHeavy', { gain: .75 * loud, pan }); sample('punch', { gain: .3 * loud, pan }); return; }
-    if (kind === 'hitBody') { sample('hitHeavy', { gain: .5 * loud, rate: .82, pan, filter: { type: 'lowpass', freq: 2600, q: .5 } }); sample('clothHit', { gain: .55 * loud, pan }); return; }
-    if (kind === 'hitKick') { sample('hitKick', { gain: .85 * loud, pan }); sample('body', { gain: .4 * loud, rate: .9, pan }); return; }
+    if (kind === 'hitHeavy') { sample('hitHeavy', .75 * loud, 1, .07, pan); sample('punch', .3 * loud, 1, .07, pan); return; }
+    if (kind === 'hitBody') { sample('hitHeavy', .5 * loud, .82, .07, pan, 0, null, SHOT_FILTERS.hitBody); sample('clothHit', .55 * loud, 1, .07, pan); return; }
+    if (kind === 'hitKick') { sample('hitKick', .85 * loud, 1, .07, pan); sample('body', .4 * loud, .9, .07, pan); return; }
     // the other kicks: the sharp slap on a thigh, the dull shove of a sole, the crack to the head
-    if (kind === 'lowKick') { sample('punch', { gain: .85 * loud, rate: .72, pan }); sample('body', { gain: .3 * loud, rate: 1.2, pan }); return; }
-    if (kind === 'teep') { sample('body', { gain: .8 * loud, rate: .76, pan }); sample('clothHit', { gain: .6 * loud, rate: .8, pan }); sample('hitKick', { gain: .35 * loud, rate: .7, pan, filter: { type: 'lowpass', freq: 1100, q: .5 } }); return; }
-    if (kind === 'highKick') { sample('hitKick', { gain: .9 * loud, rate: 1.1, pan }); sample('hitHeavy', { gain: .6 * loud, rate: 1.05, pan }); return; }
-    if (kind === 'bodyFall') { sample('bodyFall', { gain: .7 * loud, pan }); return; }
-    if (kind === 'effort') { sample('effort', { gain: .2 * clamp(intensity, .3, 1), jitter: .05 }); return; }
-    if (kind === 'breath') { sample('breath', { gain: .13, jitter: .04, delay: .25 }); sample('breath', { gain: .1, jitter: .04, delay: 1.25 }); return; }
-    if (kind === 'swingHeavy') { sample('swing', { gain: .26 * loud, rate: .8, jitter: .08, pan }); return; }
-    if (kind === 'body') { sample('body', { gain: .8 * loud, pan }); return; }
-    if (kind === 'step') { sample('step', { gain: (intensity || .5) * .3, jitter: .08, filter: { type: 'lowpass', freq: 2400 + Math.random() * 900, q: .4 } }); return; }
-    if (kind === 'door') { sample('door', { gain: .3 * loud, jitter: .05, pan }); return; }
-    if (kind === 'coin') { sample('coin', { gain: .35 * loud, pan }); return; }
-    if (kind === 'lighter') { sample('lighter', { gain: .35 * loud, pan }); return; }
-    if (kind === 'swing') { sample('swing', { gain: .2 * loud, jitter: .12, pan }); return; }
+    if (kind === 'lowKick') { sample('punch', .85 * loud, .72, .07, pan); sample('body', .3 * loud, 1.2, .07, pan); return; }
+    if (kind === 'teep') { sample('body', .8 * loud, .76, .07, pan); sample('clothHit', .6 * loud, .8, .07, pan); sample('hitKick', .35 * loud, .7, .07, pan, 0, null, SHOT_FILTERS.teep); return; }
+    if (kind === 'highKick') { sample('hitKick', .9 * loud, 1.1, .07, pan); sample('hitHeavy', .6 * loud, 1.05, .07, pan); return; }
+    if (kind === 'bodyFall') { sample('bodyFall', .7 * loud, 1, .07, pan); return; }
+    if (kind === 'effort') { sample('effort', .2 * clamp(intensity, .3, 1), 1, .05); return; }
+    if (kind === 'breath') { sample('breath', .13, 1, .04, 0, 0, null, null, .25); sample('breath', .1, 1, .04, 0, 0, null, null, 1.25); return; }
+    if (kind === 'swingHeavy') { sample('swing', .26 * loud, .8, .08, pan); return; }
+    if (kind === 'body') { sample('body', .8 * loud, 1, .07, pan); return; }
+    if (kind === 'step') { SHOT_FILTERS.step.freq = 2400 + Math.random() * 900; sample('step', (intensity || .5) * .3, 1, .08, 0, 0, null, SHOT_FILTERS.step); return; }
+    if (kind === 'door') { sample('door', .3 * loud, 1, .05, pan); return; }
+    if (kind === 'coin') { sample('coin', .35 * loud, 1, .07, pan); return; }
+    if (kind === 'lighter') { sample('lighter', .35 * loud, 1, .07, pan); return; }
+    if (kind === 'swing') { sample('swing', .2 * loud, 1, .12, pan); return; }
   }
   function engineKey(m) {
     const ref = m.ref === 'player' ? ctx.traffic?.driving.v : m.ref;
@@ -278,7 +302,17 @@ export async function add(ctx) {
   // A scooter or motorbike: the player's gas and gears, or for the others what their speed says; Doppler and distance
   function twoWheeler(v, q, kind, t) {
     if (v.two && (v.two.kind !== kind || v.two.mover !== q.m)) stopTwo(v);
-    if (!v.two) { const spec = TWO[kind], keys = v.keys[kind] ||= { idle: chooseLoop(spec.idle), ride: chooseLoop(spec.ride) }; v.two = engines?.start(kind, v.tone, keys.idle, keys.ride); if (!v.two) return; for (const k of v.two.takes) stats.takes[k] = (stats.takes[k] || 0) + 1; v.two.mover = q.m; v.at = t; v.prevSpeed = q.speed; v.accel = 0; v.range = null; setEngineBuffer(v, null); }
+    if (!v.two) {
+      const spec = TWO[kind], keys = v.keys[kind] ||= { idle: chooseLoop(spec.idle), ride: chooseLoop(spec.ride) };
+      v.two = engines?.start(kind, v.tone, keys.idle, keys.ride);
+      if (!v.two) {
+        // a take may have been dropped by the sound bank's LRU: ask for it again
+        if (engines && (!buffers[keys.idle] || !buffers[keys.ride])) { load(ac, keys.idle, true); load(ac, keys.ride, true); }
+        return;
+      }
+      for (const k of v.two.takes) stats.takes[k] = (stats.takes[k] || 0) + 1;
+      v.two.mover = q.m; v.at = t; v.prevSpeed = q.speed; v.accel = 0; v.range = null; setEngineBuffer(v, null);
+    }
     const dt = clamp(t - v.at, .02, .25); v.at = t; if (!Number.isFinite(v.accel)) v.accel = 0; if (!Number.isFinite(v.vr)) v.vr = 0; v.accel += (clamp((q.speed - v.prevSpeed) / dt, -8, 8) - v.accel) * .4; v.prevSpeed = q.speed;
     const D = ctx.traffic?.driving, mine = q.m.ref === 'player' && D?.v ? D : null, riding = mine && ctx.driver === mine.api;
     let throttle = q.speed < .4 && v.accel < .3 || v.accel < -.7 ? 0 : clamp(.3 + v.accel * .28, 0, 1), gear, cut, doppler = 1;
@@ -286,10 +320,11 @@ export async function add(ctx) {
     let speed = q.speed; if (riding && mine.v.u < -.3) { speed = Math.min(speed, 1.5); throttle = .2; }     // backing up: just above idle
     if (riding && mine.v.t.gears) { gear = mine.gear; cut = Math.max(0, mine.cut || 0); }
     if (riding && mine.v.dmg > .7 && Math.random() < .35) throttle = 0;                          // a damaged engine that stumbles
-    const c = ctx.camera.position, range = Math.hypot(q.m.x - c.x, q.m.z - c.z, c.y - 1);
+    const c = ctx.camera.position, cdx = q.m.x - c.x, cdz = q.m.z - c.z, cdy = c.y - 1, range = Math.sqrt(cdx * cdx + cdz * cdz + cdy * cdy);
     if (!mine && v.range !== null) { const vr = (range - v.range) / dt; v.vr += ((Math.abs(vr) < 60 ? vr : 0) - v.vr) * .35; doppler = clamp(343 / (343 + v.vr), .85, 1.18); } else v.vr = 0;
     v.range = range;
-    const st = v.two.update({ speed, throttle, gear, cut, dt }, doppler), spec = TWO[kind];
+    twoInput.speed = speed; twoInput.throttle = throttle; twoInput.gear = gear; twoInput.cut = cut; twoInput.dt = dt;
+    const st = v.two.update(twoInput, doppler), spec = TWO[kind];
     v.doppler = doppler;
     smooth(v.tone.frequency, (1100 + st.load * 3200 + st.rpm * .28) / (1 + q.distance / 40), ac, .07);
     smooth(v.gain.gain, ENGINE[kind].gain * spec.gain * (.48 + st.load * .34 + st.rpm / spec.red * .25) / (1 + (q.distance / 9) ** 2), ac, .09);
@@ -302,29 +337,45 @@ export async function add(ctx) {
   const electric = m => (m.ref === 'player' ? m.veh : m.ref)?.t?.n === 'ebike' && (m.ref === 'player' ? m.veh : m.ref).battery !== 0;
   function motor(v, q) { const sp = q ? q.speed : 0; v.motor.set(q ? .8 * clamp((sp - .4) / 2.5, 0, 1) / (1 + (q.distance / 8) ** 2) : 0, clamp(.7 + sp * .07, .7, 1.45)); }
   // A voice freed or given to another vehicle: silence it, and forget which takes it was using
-  function release(v) { v.mover = null; v.keys = {}; stopTwo(v); setEngineBuffer(v, null); v.road.stop(); v.roll.stop(); v.motor.stop(); }
+  function release(v) { v.mover = null; for (const k in v.keys) delete v.keys[k]; stopTwo(v); setEngineBuffer(v, null); v.road.stop(); v.roll.stop(); v.motor.stop(); }
   function refresh() {
     if (!init || !ac) return;
     const c = ctx.camera.position, foot = ctx.mode === 'walk' && !ctx.driver, t = ac.currentTime;
-    ctx.movers.near(c.x, c.z, 67, nearby); candidates.length = 0; let people = 0;
-    for (const m of nearby) {
-      const distance = Math.hypot(m.x - c.x, m.z - c.z, Math.max(0, c.y - 2));
+    ctx.movers.near(c.x, c.z, 67, nearby);
+    let people = 0, count = 0;
+    const camY = Math.max(0, c.y - 2);
+    for (let i = 0; i < nearby.length; i++) {
+      const m = nearby[i], dx = m.x - c.x, dz = m.z - c.z;
+      const distance = Math.sqrt(dx * dx + dz * dz + camY * camY);
       if (m.kind === 'ped') { if (!m.hidden && m.fade !== 0 && distance < 34) people += 1 - distance / 34; continue; }
-      const speed = Math.hypot(m.vx || 0, m.vz || 0), ref = m.ref;
+      const vx = m.vx || 0, vz = m.vz || 0, speed = Math.sqrt(vx * vx + vz * vz), ref = m.ref;
       if (ref?.slot || ref?.burnt || ref?.mode === 3 && !ref.driver || distance > 65) continue;
       if (m.kind === 'bike' && speed < .5) continue;
       if (m.kind === 'moto' && m.ref !== 'player' && ref?.driver === false) continue;                 // left there: engine off
-      candidates.push({ m, distance, speed });
+      const q = candidatePool[count] || (candidatePool[count] = { m: null, distance: 0, speed: 0, used: false });
+      q.m = m; q.distance = distance; q.speed = speed; q.used = false; candidates[count] = q; count++;
     }
-    candidates.sort((a, b) => a.distance - b.distance); candidates.length = Math.min(candidates.length, voices.length);
-    for (const v of voices) {
-      let q = candidates.find(q => q.m === v.mover && !q.used);
-      if (q) q.used = true; else if (v.mover) { release(v); smooth(v.gain.gain, 0, ac, .16); }
+    candidates.length = count;
+    candidates.sort(byDistance);
+    if (count > voices.length) { count = voices.length; candidates.length = count; }
+    for (let vi = 0; vi < voices.length; vi++) {
+      const v = voices[vi];
+      if (!v.mover) { v.cand = null; continue; }
+      let q = null;
+      for (let ci = 0; ci < count; ci++) { const cand = candidates[ci]; if (cand.m === v.mover && !cand.used) { q = cand; break; } }
+      if (q) { q.used = true; v.cand = q; }
+      else { v.cand = null; release(v); smooth(v.gain.gain, 0, ac, .16); }
     }
-    for (const q of candidates) if (!q.used) { const v = voices.find(v => !v.mover); if (!v) break; v.mover = q.m; q.used = true; v.prevSpeed = q.speed; }
-    for (const v of voices) {
-      if (!v.mover) continue;
-      const q = candidates.find(q => q.m === v.mover); if (!q) continue;
+    for (let ci = 0; ci < count; ci++) {
+      const q = candidates[ci]; if (q.used) continue;
+      let free = null;
+      for (let vi = 0; vi < voices.length; vi++) { const v = voices[vi]; if (!v.mover) { free = v; break; } }
+      if (!free) break;
+      free.mover = q.m; free.cand = q; q.used = true; free.prevSpeed = q.speed;
+    }
+    for (let vi = 0; vi < voices.length; vi++) {
+      const v = voices[vi]; if (!v.mover) continue;
+      const q = v.cand; if (!q) continue;
       const key = engineKey(q.m), spec = ENGINE[key] || ENGINE.hatch, bike = key === 'bike' || key === 'ebike', tram = key === 'tram';
       motor(v, bike && electric(q.m) ? q : null);
       if (key === 'scooter' || key === 'moto') { twoWheeler(v, q, key, t); continue; }
@@ -362,34 +413,55 @@ export async function add(ctx) {
     if (crowd) {
       const breath = .84 + .16 * Math.sin(t * .31 + 1.3);
       const wa = .5 + .5 * Math.sin(t * .05 + .6), wb = 1 - wa;
-      crowd.forEach((c, i) => {
-        c.bed.set(crowdLevel * (i ? wb : wa) * breath * 1.45, .97 + .035 * Math.sin(t * .023 + i * 2), .3);
-        if ((i ? wb : wa) < .02 || c.bed.key && c.bed.key === crowd[1 - i].bed.key) c.bed.stop();
-        smooth(c.f.frequency, 1600 + 450 * Math.sin(t * .071 + i * 2), ac, .4);
-      });
+      for (let i = 0; i < crowd.length; i++) {
+        const cbed = crowd[i];
+        cbed.bed.set(crowdLevel * (i ? wb : wa) * breath * 1.45, .97 + .035 * Math.sin(t * .023 + i * 2), .3);
+        if ((i ? wb : wa) < .02 || cbed.bed.key && cbed.bed.key === crowd[1 - i].bed.key) cbed.bed.stop();
+        smooth(cbed.f.frequency, 1600 + 450 * Math.sin(t * .071 + i * 2), ac, .4);
+      }
     }
     windBed.set(ctx.falling ? Math.min(.9, ctx.falling / 40) : clamp((c.y - 8) / 180 + ctx.player.speed / 65 - .05, 0, .3) * .5, 1, ctx.falling ? .1 : .4);
   }
   // The speakers young people bring out at night: each plays a techno loop of its own, the two nearest are heard
-  const boxes = [null, null];
+  const boxes = [null, null], nearSpeakers = [null, null];
   function speakers() {
-    const c = ctx.camera.position, near = (ctx.nightlife?.speakers || []).map(sp => [Math.hypot(sp.x - c.x, sp.z - c.z), sp]).filter(q => q[0] < 58).sort((a, b) => a[0] - b[0]).slice(0, 2).map(q => q[1]);
-    boxes.forEach((b, i) => { if (b?.sp && !near.includes(b.sp)) b.sp = null; });
-    for (const sp of near) {
-      let b = boxes.find(b => b?.sp === sp);
-      if (!b) { const i = boxes.findIndex(b => !b?.sp), pan = boxes[i]?.pan || ac.createStereoPanner(); pan.connect(buses?.music || master); b = boxes[i] ||= { pan, bed: looper('beat', pan) }; b.bed.stop(); b.sp = sp; }
+    const c = ctx.camera.position, list = ctx.nightlife?.speakers;
+    let s0 = null, s1 = null, d0 = 0, d1 = 0;
+    if (list) for (let i = 0; i < list.length; i++) {
+      const sp = list[i], dx = sp.x - c.x, dz = sp.z - c.z, d = Math.sqrt(dx * dx + dz * dz);
+      if (d >= 58) continue;
+      if (!s0 || d < d0) { s1 = s0; d1 = d0; s0 = sp; d0 = d; }
+      else if (!s1 || d < d1) { s1 = sp; d1 = d; }
     }
-    for (const b of boxes) if (b) {
+    nearSpeakers[0] = s0; nearSpeakers[1] = s1; const nn = s0 ? (s1 ? 2 : 1) : 0;
+    for (let i = 0; i < boxes.length; i++) {
+      const b = boxes[i]; if (!b?.sp) continue;
+      let keep = false; for (let j = 0; j < nn; j++) if (nearSpeakers[j] === b.sp) { keep = true; break; }
+      if (!keep) b.sp = null;
+    }
+    for (let j = 0; j < nn; j++) {
+      const sp = nearSpeakers[j]; let b = null;
+      for (let i = 0; i < boxes.length; i++) if (boxes[i]?.sp === sp) { b = boxes[i]; break; }
+      if (!b) {
+        let i = -1; for (let k = 0; k < boxes.length; k++) if (!boxes[k]?.sp) { i = k; break; }
+        if (i < 0) continue;
+        const pan = boxes[i]?.pan || ac.createStereoPanner(); pan.connect(buses?.music || master);
+        b = boxes[i] ||= { pan, bed: looper('beat', pan) };
+        b.bed.stop(); b.sp = sp;
+      }
+    }
+    for (let i = 0; i < boxes.length; i++) {
+      const b = boxes[i]; if (!b) continue;
       if (!b.sp) { b.bed.set(0); continue; }
-      const loc = listen(b.sp.x, b.sp.z), loud = Math.max(0, 1 - loc.distance / 58); smooth(b.pan.pan, loc.pan, ac, .1); b.bed.set(.7 * loud * loud);
+      const l = listen(b.sp.x, b.sp.z), loud = Math.max(0, 1 - l.distance / 58), pan = l.pan; smooth(b.pan.pan, pan, ac, .1); b.bed.set(.7 * loud * loud);
     }
   }
   function hornKind(e) {
     let kind = e.by === 'player' ? (ctx.traffic?.driving.v?.t?.kind || (ctx.transit?.driving ? (ctx.transit.driving.r.type.tram ? 'tram' : 'bus') : 'car')) : (e.by?.t?.kind || e.by?.kind || 'bus');
-    if (kind === 'bike') return 'bike'; if (kind === 'tram') return 'tram'; if (e.by === 'player' && ctx.traffic?.driving.v?.t?.n === 'coach') return 'bus'; if (/bus|artic|trolley|lorry/.test(kind)) return 'bus'; if (kind === 'van') return 'van'; return 'car';
+    if (kind === 'bike') return 'bike'; if (kind === 'tram') return 'tram'; if (e.by === 'player' && ctx.traffic?.driving.v?.t?.n === 'coach') return 'bus'; if (BUS_LIKE.test(kind)) return 'bus'; if (kind === 'van') return 'van'; return 'car';
   }
   // The player's horn: a loop for as long as it is held. The player's own 'horn' events are only for those who hear it.
-  const HELD = { bike: 'bell', tram: 'hornTram', bus: 'hornBus', van: 'hornCar2', car: 'hornCar' };
+  const HELD = { bike: 'bell', tram: 'hornTram', bus: 'hornBus', van: 'hornCar2', car: 'hornCar' }, playerEvent = { by: 'player' };
   const loops = {}; let held = null;
   // The steady middle of a horn take, its end crossfaded into what precedes its start: no click and no gap at the seam. A bell just rings again.
   function sustain(key) {
@@ -409,11 +481,11 @@ export async function add(ctx) {
   ctx.bus.on('hornhold', e => {
     if (!e.on) { if (!held) return; const { s, g } = held, t = ac.currentTime; held = null; g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t); g.gain.linearRampToValueAtTime(0, t + .05); s.stop(t + .06); return; }
     if (!init || muted || document.hidden) return;
-    const loc = listen(e.x, e.z), [group, level] = HORNS[HELD[hornKind({ by: 'player' })]], peak = level * .85 / (1 + (loc.distance / 10) ** 2);
-    if (held) { smooth(held.g.gain, peak, ac, .08); smooth(held.p.pan, loc.pan, ac, .08); return; }
+    const l = listen(e.x, e.z), [group, level] = HORNS[HELD[hornKind(playerEvent)]], peak = level * .85 / (1 + (l.distance / 10) ** 2), pan = l.pan;
+    if (held) { smooth(held.g.gain, peak, ac, .08); smooth(held.p.pan, pan, ac, .08); return; }
     const key = hornTake(group, 'player'); if (!key) return;
     stats.played[group] = (stats.played[group] || 0) + 1;
-    const s = ac.createBufferSource(), g = ac.createGain(), p = ac.createStereoPanner(), t = ac.currentTime; s.buffer = sustain(key); s.loop = true; p.pan.value = loc.pan; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(peak, t + .015); s.connect(g).connect(p).connect(buses?.vehicles || master); s.start(t); held = { s, g, p };
+    const s = ac.createBufferSource(), g = ac.createGain(), p = ac.createStereoPanner(), t = ac.currentTime; s.buffer = sustain(key); s.loop = true; p.pan.value = pan; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(peak, t + .015); s.connect(g).connect(p).connect(buses?.vehicles || master); s.start(t); held = { s, g, p };
   });
   ctx.bus.on('horn', e => { if (e.by === 'player') return; const k = hornKind(e); pulse(k === 'bike' ? 'bell' : k === 'tram' ? 'hornTram' : k === 'bus' ? 'hornBus' : k === 'van' ? 'hornCar2' : 'hornCar', .85, e, e); });
   let lastProp = -1;
@@ -422,13 +494,13 @@ export async function add(ctx) {
   // Somebody knocked down: the blow (unless a punch or a bumper has just sounded it) and then the cry. The event is read
   // now, the sound made just after, once whoever caused it has had its say.
   ctx.bus.on('pedhit', e => {
-    if (!ac) return; const hit = { x: e.x, z: e.z, woman: e.woman, age: e.age }, s = Math.hypot(e.vx || 0, e.vz || 0);
+    if (!ac) return; const hit = { x: e.x, z: e.z, woman: e.woman, age: e.age }, vx = e.vx || 0, vz = e.vz || 0, s = Math.sqrt(vx * vx + vz * vz);
     queueMicrotask(() => { if (ac.currentTime - punchAt > .05 && ac.currentTime - thudAt > .05) pulse('body', Math.min(1, s / 7), hit); voice('pain', hit); });
   });
   ctx.bus.on('fear', e => { if (Math.random() < .5) voice('scream', e); });
-  ctx.bus.on('impact', e => { if (!ac || ac.currentTime - lastImpact < .25 || Math.hypot(e.vx || 0, e.vz || 0) < 3) return; if (e.by === 'ped') { lastImpact = ac.currentTime; pulse('punch', .6, e); } });
+  ctx.bus.on('impact', e => { const vx = e.vx || 0, vz = e.vz || 0; if (!ac || ac.currentTime - lastImpact < .25 || Math.sqrt(vx * vx + vz * vz) < 3) return; if (e.by === 'ped') { lastImpact = ac.currentTime; pulse('punch', .6, e); } });
   // A gulp or a bite, close to the ear
-  function sip(drink) { if (!init || muted || !ac) return; if (drink) for (const delay of [.05, .55]) sample('gulp', { gain: .3, delay }); else sample('bite', { gain: .35, delay: .05 }); }
+  function sip(drink) { if (!init || muted || !ac) return; if (drink) { sample('gulp', .3, 1, .07, 0, 0, null, null, .05); sample('gulp', .3, 1, .07, 0, 0, null, null, .55); } else sample('bite', .35, 1, .07, 0, 0, null, null, .05); }
   // Music from loudspeakers at a place: louder and fuller nearby, only the bass from far away. tracks = [{ url, dur, bpm }] play
   // in random order, one at a time, streamed. The set goes on while nobody listens: coming back finds it further along.
   function music(tracks, x, z, reach = 130) {
@@ -446,7 +518,7 @@ export async function add(ctx) {
       if (e !== el || id !== asked) { if (src !== url) URL.revokeObjectURL(src); return; }
       if (blob) URL.revokeObjectURL(blob); blob = src === url ? null : src;
       e.src = src; if (blob) e.addEventListener('loadedmetadata', () => { if (id === asked) e.currentTime = offset; }, { once: true });
-      e.play().catch(() => {});
+      e.play().catch(noop);
     }
     function skip() { next(); since = now(); load(0); }
     function begin() {
@@ -457,12 +529,12 @@ export async function add(ctx) {
       load(Math.max(0, now() - since));
     }
     function end() { if (!el) return; const e = el, g = gain, n = node, b = blob; el = null; blob = null; e.onended = e.onerror = e.onplaying = null; g.gain.setTargetAtTime(0, ac.currentTime, .3); setTimeout(() => { e.pause(); e.removeAttribute('src'); e.load(); n.disconnect(); if (b) URL.revokeObjectURL(b); }, 1500); }
-    m.tick = () => { if (!m.on) return 0; if (!el) begin(); if (!el || !ac) return 0; const L = listen(x, z), d = L.distance, near = Math.max(0, 1 - d/reach), k = ac.currentTime, loud = near*near*.95/(1 + (d/38)**2); ctx.audioMix.venue(tracks[0].url, loud); if (!el.paused && el.currentTime > 0) since = now() - el.currentTime; else if (el.src && el.paused && !el.ended && !el.error && !document.hidden) el.play().catch(() => {}); gain.gain.setTargetAtTime(loud * ctx.audioMix.now().venue, k, .15); lp.frequency.setTargetAtTime(d < 18 ? 18000 : Math.max(170, 18000*Math.exp(-(d-18)/14)), k, .15); pan.pan.setTargetAtTime(L.pan*Math.min(1, d/12), k, .1); an.getByteFrequencyData(bins); return (bins[1]+bins[2])/510; };
+    m.tick = () => { if (!m.on) return 0; if (!el) begin(); if (!el || !ac) return 0; listen(x, z); const d = loc.distance, panPos = loc.pan, near = Math.max(0, 1 - d/reach), k = ac.currentTime, loud = near*near*.95/(1 + (d/38)**2); ctx.audioMix.venue(tracks[0].url, loud); if (!el.paused && el.currentTime > 0) since = now() - el.currentTime; else if (el.src && el.paused && !el.ended && !el.error && !document.hidden) el.play().catch(noop); gain.gain.setTargetAtTime(loud * ctx.audioMix.now().venue, k, .15); lp.frequency.setTargetAtTime(d < 18 ? 18000 : Math.max(170, 18000*Math.exp(-(d-18)/14)), k, .15); pan.pan.setTargetAtTime(panPos*Math.min(1, d/12), k, .1); an.getByteFrequencyData(bins); return (bins[1]+bins[2])/510; };
     return m;
   }
   const pause = on => { paused = on; if (ac) (on ? ac.suspend() : ac.resume()).catch(() => {}); };
   ctx.audio = { pause, sip, music, start, setEnabled, play: pulse, prop: propSound, bus: name => (buses && buses[name]) || master || null, volumes: getVolumes, get engines() { return voices.filter(v => v.two).map(v => ({ kind: v.two.kind, takes: v.two.takes, player: v.mover?.ref === 'player', ...v.two.state, doppler: v.doppler, pops: v.two.pops, gain: v.gain.gain.value, levels: v.two.levels })); }, get context() { return ac; }, get output() { return master; }, get enabled() { return !muted; }, get level() { return muted || paused || document.hidden ? 0 : .58; }, get state() { return ac?.state || 'waiting'; }, get loaded() { return Object.keys(buffers).length; }, groups: ALL, stats };
-  onVolumes(() => { if (!ac || !buses) return; for (const name of ['sfx', 'vehicles', 'music', 'radio']) { const gain = buses[name].gain; if (ac.state === 'running') smooth(gain, volume(name), ac, .05); else { gain.cancelScheduledValues(ac.currentTime); gain.setValueAtTime(volume(name), ac.currentTime); } } });
+  onVolumes(() => { if (!ac || !buses) return; for (const name of ['sfx', 'vehicles', 'music', 'radio']) { const gain = buses[name].gain; if (ac.state === 'running') smooth(gain, volume(name), ac, .05); else { gain.cancelScheduledValues(ac.currentTime); gain.value = volume(name); } } });
   ctx.propAudio ||= createPropAudio(ctx);
   ctx.audioMix = createAudioMix(ctx);
   return dt => {

@@ -219,7 +219,7 @@ const setup = `(async () => { window.b = bologna; window.sleep = ms => new Promi
   window.unread = () => b.messages.thread('prova').filter(m => !m.read).length;      // (not the sample conversations' ones)
   window.seen = () => ({ talk: !$('#mission-talk').hidden, hud: $('#mission-hud').hidden ? '' : $('#mission-hud').textContent, act: $('#act').hidden ? '' : $('#act').textContent, menu: !$('#menu').hidden, journal: !$('#journal').hidden });
   window.D = await import('./test/missione-demo.js'); b.setTime(11); return 1; })()`;
-const load = async () => { await g.until('window.bologna && bologna.farReady && !!bologna.missions', 300000); await g.evaluate(setup); };
+const load = async () => { await g.until('window.bologna && bologna.farReady && bologna.bootDone && !!bologna.missions', 300000); await g.evaluate(setup); };
 const run = async (name, code) => { try { const r = await g.evaluate(`(async () => { ${code} })()`); check(name, r.ok, r.ok ? '' : JSON.stringify(r.note)); } catch (e) { check(name, false, e.message.split('\n')[0]); } };
 const shot = async name => { if (!process.env.SHOTS) return; const { data } = await g.send('Page.captureScreenshot', { format: 'jpeg', quality: 80 }); writeFileSync(`${process.env.SHOTS}/${name}.jpg`, Buffer.from(data, 'base64')); };
 const size = async (w, h, mobile) => { await g.send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: !!mobile }); await new Promise(r => setTimeout(r, 900)); };

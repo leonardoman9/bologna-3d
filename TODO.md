@@ -23,6 +23,84 @@ La 0.4.2 è pubblicata su `main` (menu Impostazioni, Missioni e Comandi; changel
 - [x] Sullo scooter della missione il bauletto con la scritta «mafia» non cade più: resta sempre attaccato al veicolo. `lib/model-cars.js` (`keepParts`), `layers/missions.js`. Pubblicato nella 0.4.2.
 - [x] In Modalità Storia non compare più «R ripara» (né l’avviso «Premi R per riparare il veicolo») quando un veicolo si rompe. `lib/driving.js`. Pubblicato nella 0.4.2.
 
+### Fix di prestazioni del 28/12 (PR #143, in questa release)
+
+- [~] **Fix di prestazioni e densità del 28/12**: recupero della regressione di boot (`main.js`, `lib/prewarm.js`, timer differiti tracciati), stutter al cambio modello auto (`lib/model-cars.js` preload/pool/prewarm), nuovo `breach-switch` senza contesa durante il gioco, nuova scala di densità con «Elevata» = vecchio «Bassa» (`lib/density.js`, `lib/station-crowd.js`), hotspot proporzionali per i pedoni (`lib/hotspots.js`, `layers/people.js`), distribuzione e audit dei veicoli (`lib/vehicles-ai.js`, `layers/traffic.js`, `lib/roadgraph.js`), correzioni minori telemetria/dynres/shatter dai fix Codex. Vanno pubblicati nella prossima release insieme alla folla LOD e alle migliorie grafiche. Dettagli e misure su PR #143; piano completo in `/Users/leonardomannini/.opencode/plan`.
+  - **Esito verifiche 28/12 (`archleo`)**: a parità di popolazione (230 pedoni/52 auto) base 39,8 fps vs candidata 39,5 fps (−0,6%, in pari), CPU 23,8 vs 23,9 ms, `_render` −1,4%, GPU 15,2→14,4 ms, draw call 691→655, scatti >33 ms 114→80, allocazioni −36%, GC −39%: regressione chiusa. Confronto prodotto (700→230 pedoni) a Piazza Maggiore: 29,7→34,9 fps (+17,5%), CPU −12,4%, scatti >50 ms 21→2. Boot: primo frame 6,6 s (base 31 s), `farReady` 11,3 s (base 50 s), `bootDone` 52,9 s. Test verdi: `run.mjs`, `density`, `hotspots`, `gfx`, `dynres`, `perf-recorder`, `tower-recut`, `prestazioni`, `placement`, `placement-traffic`. Restano da verificare in gioco: guida (differenza in una singola ripetizione), stutter auto sul Mac di lavoro, e i task futuri sotto.
+
+### Prossimo task: folla leggera / LOD pedoni (richiesta del 28/12, **da fare per primo dopo la chiusura di PR #143, nella prossima release**)
+
+- [ ] **Avere più folla visibile a costo basso senza manichini intoccabili**: come i tripla A, tenere pedoni completi vicino al giocatore e attori leggeri/LOD oltre il raggio o fuori vista. Il leggero è solo visivo (dati minimi, animazione semplice, aggiornamento 2–5 Hz), ma **si attiva** diventando un pedone completo appena il giocatore si avvicina, mira, spara, arriva un veicolo o un’esplosione; gli NPC scriptati restano come ora. Obiettivo: poter abbassare ancora i pedoni completi e riempire il resto della città con folla visibile, senza perdere “tutto come la strada”.
+
+  - **Obiettivi:**
+    - Pedone completo entro ~50–60 m (AI, navigazione, collisioni, fisica, interazioni, missioni) e attore leggero oltre/fuori vista, con promozione istantanea a completo nello stesso punto e demozione con fade.
+    - Tutti colpibili: il leggero ha raycast/AABB per fucili, esplosioni e veicoli; se promosso risolve il colpo come un pedone vero, niente manichini intoccabili né colpi “assorbiti”.
+    - Pool, prewarm e coda a budget per evitare pop-in e stutter alla promozione/demozione (stessa lezione di `car-lod`).
+    - La scala densità 50/100/160/230 + scriptati e gli hotspot Moline/Verdi/Maggiore restano la base; il LOD aggiunge presenza oltre il raggio completo, non cambia i conteggi veri né i salvataggi.
+  - **Cosa fare:** nuovo `lib/crowd-lod.js` (o modulo equivalente) con attori leggeri istanziati/animati, aggiornamento a bassa frequenza; integrazione in `layers/people.js` e `lib/people-view.js`; promozione/demozione con pool e coda budget; raycast/colpi/veicoli/esplosioni; telemetria e conteggi (leggeri/promossi/demossi); non toccare densità/traffico/auto.
+  - **Criticità e cose da non rompere:** principio “tutto come la strada” (tutto colpibile, fisico, distruttibile), niente pop in frustum, niente regressione fps/p95/scatti già chiusa con PR #143, nessuna allocazione per frame, niente nuovi `discard`/`frustumCulled=false`/luci con ombre, test su Storia/Libero/Debug e touch, Firefox/Zen (niente pointer lock), `Esc` sempre funzionante, salvataggi/missioni intatti.
+  - **File da guardare:** `lib/crowd-lod.js` (nuovo), `layers/people.js`, `lib/people-view.js`, `test/crowd-lod.mjs` (nuovo), `test/placement.mjs`, `tools/perf.mjs`, `tools/bench-ab.mjs`.
+  - **Criteri di accettazione:**
+    - Promozione a pedone completo verificata per avvicinamento, mira/colpo, auto in arrivo, esplosione; demozione con fade quando si allontana; nessun doppione né stato bloccato.
+    - Nessun pop visibile in vista (test automatico e prova manuale); conteggi “veri” entro i limiti della densità scelta.
+    - Costo marginale misurato ≤0,5–1 ms CPU per 200–400 attori leggeri; nessuna regressione fps, p95, scatti >50/>250 ms a parità di densità (A/B su `archleo`).
+    - `node test/crowd-lod.mjs`, `test/placement.mjs`, `test/run.mjs`, `test/piani.mjs` verdi; console pulita; prova qualitativa sul Mac 720p/Basso senza stutter.
+    - Tenere solo se i numeri confermano il beneficio; altrimenti scartare e lasciare la scala attuale.
+  - **Prove:** `node test/crowd-lod.mjs`, `node test/placement.mjs`, `node test/run.mjs`, `tools/vivo.mjs`, `tools/perf.mjs`, `tools/bench-ab.mjs` su `archleo` (subagent `crowd-lod` + `bench-crowd-lod`), prova a mano a Via delle Moline/Piazza Verdi/Maggiore.
+  - **Dipendenze / decisioni aperte:** parte **dopo** la chiusura di PR #143; i numeri finali di pedoni completi vs leggeri vanno decisi dopo la prima misura; dettagli in `/Users/leonardomannini/.opencode/plan` §14.
+
+### Prossimo task: auto leggere / LOD traffico (richiesta del 28/12, **nella prossima release**)
+
+- [ ] **Più traffico visibile a costo basso mantenendo tutte le auto interattive**: come per la folla e per i tripla A, tenere veicoli completi vicino al giocatore (AI, fisica, incidenti, danni, incendi, guida) e veicoli leggeri/LOD oltre il raggio o fuori vista. Il veicolo leggero segue le corsie/grafo con movimento semplice e aggiornamenti ridotti, senza fisica completa; **si attiva** diventando veicolo vero appena il giocatore si avvicina, mira, spara, arriva un’esplosione o lo guida. Parcheggiati, mezzi di missione e treni restano come ora.
+
+  - **Obiettivi:**
+    - Veicolo completo entro il raggio utile (guida, incidenti, danni, interazioni) e attore leggero oltre/fuori vista; promozione istantanea a veicolo completo nello stesso punto e demozione con fade quando si allontana.
+    - Tutti colpibili e interattivi: il leggero ha raycast/AABB per proiettili, esplosioni e urti; se colpito viene promosso e si comporta come un veicolo vero (niente auto fantasma che assorbono colpi).
+    - Pool, prewarm e coda a budget per evitare pop-in e stutter alla promozione/demozione, riusando l’esperienza di `car-lod`.
+    - La scala densità attuale (34–54 veicoli attivi, 7 auto a motore in centro, ecc.) e i test placement restano la base; il LOD aggiunge presenza oltre il raggio completo, non cambia i salvataggi né i mezzi speciali/missione.
+  - **Cosa fare:** nuovo modulo (es. `lib/traffic-lod.js` o estensione mirata di `lib/vehicles-ai.js`) per attori leggeri su corsie/grafo con aggiornamento a bassa frequenza; integrazione in `layers/traffic.js` e riuso di `lib/roadgraph.js`/`lib/model-cars.js`; promozione/demozione poolata/prewarmata; raycast/colpi/veicoli; conteggi e telemetria; non toccare `lib/density.js` né `layers/people.js`.
+  - **Criticità e cose da non rompere:** coerenza con il LOD visivo di `model-cars` (24/55 m) e con la guida del giocatore; niente pop in vista, niente allocazioni per frame, niente nuovi `discard`/`frustumCulled=false`/luci con ombre; incidenti, incendi, distruzione, missioni, autobus/treni e parcheggiati intatti; Storia/Libero/Debug, touch, Firefox/Zen (niente pointer lock), Esc sempre funzionante.
+  - **File da guardare:** `lib/traffic-lod.js` (nuovo se serve), `lib/vehicles-ai.js`, `layers/traffic.js`, `lib/roadgraph.js`, `lib/model-cars.js`, `test/traffic-lod.mjs` (nuovo), `test/placement-traffic.mjs`, `tools/perf.mjs`, `tools/bench-ab.mjs`.
+  - **Criteri di accettazione:**
+    - Promozione a veicolo completo verificata per avvicinamento, mira/colpo, esplosione, ingresso/guida; demozione con fade; nessun doppione né stato bloccato.
+    - Nessun pop visibile in vista e nessuna auto leggera “fantasma” nei test di collisione; conteggi veri entro i limiti della densità scelta.
+    - Costo marginale misurato ≤0,5–1 ms CPU per 50–100 veicoli leggeri; nessuna regressione fps, p95, scatti >50/>250 ms a parità di densità (A/B su `archleo`).
+    - `node test/traffic-lod.mjs`, `test/placement-traffic.mjs`, `test/run.mjs`, `test/piani.mjs` verdi; console pulita; prova qualitativa su Mac 720p/Basso senza stutter.
+    - Tenere solo se i numeri confermano il beneficio; altrimenti scartare e restare sulla scala attuale.
+  - **Prove:** `node test/traffic-lod.mjs`, `node test/placement-traffic.mjs`, `node test/run.mjs`, `tools/vivo.mjs`, `tools/perf.mjs`, `tools/bench-ab.mjs` su `archleo` (subagent dedicato + verifica), prova manuale in centro/stazione/periferia.
+  - **Dipendenze / decisioni aperte:** parte dopo la chiusura di PR #143; condividere principi e test con `crowd-lod` ma su file disgiunti; i numeri di veicoli completi vs leggeri vanno decisi dopo la prima misura; dettagli in `/Users/leonardomannini/.opencode/plan` §14 (stessa impostazione della folla LOD).
+
+### Prossimo task: supporto Steam Deck e controller (richiesta del 28/12, **nella prossima release**)
+
+- [ ] **Giocare bene su Steam Deck e con un controller**: l’autore ha uno Steam Deck e vuole il supporto nella prossima release. Oggi il gioco è pensato soprattutto per mouse+tastiera; deve diventare completamente giocabile con un gamepad (Steam Deck in modalità gioco/Steam Input o controller Xbox/PlayStation collegato), senza rompere mouse/tastiera e Firefox/Zen.
+
+  - **Obiettivi:**
+    - Mappatura completa da controller: movimento e camera (stick sinistro/destro, sensibilità e zona morta), corsa, salto, interazione (`E`), armi e mirino, guida/freno/retro/cambio mezzo, mappa, telefono, missioni/diario, menu e pausa. `Esc`/Start deve sempre chiudere menu o liberare il mouse; mai pointer lock su Firefox/Zen.
+    - Prompt a schermo contestuali (glyph/lettere del gamepad) che compaiono quando si usa il controller e tornano mouse/tastiera quando si muove il mouse; menu, telefono, mappa e diario navigabili con D-pad/stick e conferma/annulla.
+    - Steam Deck: avvio leggibile e giocabile a 1280×800/16:10, UI scalabile e testi non tagliati, touch per i menu dove utile; preset grafico Bassa/Media consigliato senza cambi automatici di qualità, fps e frame pacing verificati sul dispositivo (obiettivo minimo 30 fps stabili a Bassa, 40–60 a Media se possibile).
+    - Rilevamento automatico del controller via Gamepad API (connessione/disconnessione, deadzone, pulsanti tenuti/ripetuti), nessun conflitto tra giocatore e menu/veicoli.
+  - **Cosa fare:** nuovo `lib/gamepad.js` (lettura Gamepad API, polling nel loop senza allocazioni per frame, deadzone, mappatura pulsanti → azioni); integrazione in `layers/controls.js` (input giocatore, menu, prompt), `layers/weapons.js`, `layers/firstperson.js`, `lib/driving.js` (guida), `layers/phone.js`/menu missioni/mappa; CSS/HTML per i glyph/prompt; test automatico con Gamepad API simulata; prova reale su Steam Deck via Chrome/Chromium/Steam Input; documentare la mappatura nel menu Comandi.
+  - **Criticità e cose da non rompere:** mouse+tastiera devono restare identici; niente pointer lock su Firefox/Zen; `Esc` sempre funzionante; niente cambi automatici di qualità/risoluzione; salvataggi/missioni/fisica/densità intatti; nessuna allocazione per frame nel polling; supporto touch/Steam Deck senza rompere desktop; crediti se si usano icone/asset controller (licenza ridistribuibile).
+  - **File da guardare:** `lib/gamepad.js` (nuovo), `layers/controls.js`, `layers/weapons.js`, `layers/firstperson.js`, `lib/driving.js`, `layers/phone.js`, `lib/commands-menu.js`, `style.css`/`play/index.html`, `test/gamepad.mjs` (nuovo), `test/run.mjs`.
+  - **Criteri di accettazione:**
+    - Con solo controller si gioca: movimento/camera, interazione, armi, guida, mappa, telefono, missioni, menu, pausa e chiusura con Start/Esc; nessun punto morto (es. non si può uscire da un menu o da una schermata).
+    - I prompt passano da tastiera a controller automaticamente e tornano indietro muovendo il mouse; la mappatura è visibile nel menu Comandi.
+    - Su Steam Deck: schermo 1280×800 leggibile, nessun testo tagliato, gioco avviabile e giocabile; fps misurati su dispositivo a Bassa/Media (obiettivo 30 fps stabili minimo, 40–60 se possibile), nessun pointer lock; console pulita.
+    - Su Chrome desktop, Firefox/Zen (anche mouse+tastiera) nessuna regressione; `node test/gamepad.mjs`, `test/run.mjs`, `test/piani.mjs`, `test/prestazioni.mjs` verdi; console pulita.
+  - **Prove:** `node test/gamepad.mjs` con controller simulato (eventi connessione, deadzone, pulsanti, cambio input), `node test/run.mjs`, `tools/vivo.mjs`, prova manuale su Steam Deck (Chrome/Steam Input, Bassa/Media a 1280×800), screenshot dei menu/telefono/mappa su schermo 16:10.
+  - **Dipendenze / decisioni aperte:** nella prossima release insieme ai fix di oggi, folla/auto LOD e migliorie grafiche; da decidere con l’autore la mappatura predefinita dei tasti e il browser da usare su Steam Deck; target fps sul dispositivo da confermare dopo la prima prova; eventuale supporto touch dedicato valutato a parte.
+### Migliorie grafiche per la prossima release (richiesta del 28/12, **da definire con l’autore**)
+
+- [ ] **Migliorie grafiche della prossima release, insieme ai fix di oggi e alla folla LOD**: il contenuto preciso è ancora da definire con Leonardo; il task è raccogliere le scelte, misurare e implementarle senza regressioni di prestazioni. Non partire con interventi a caso prima dell’approvazione dell’autore.
+
+  - **Obiettivi:** concordare 2–4 migliorie visive concrete (candidati esistenti in `## Grafica`: strada e marciapiedi, auto parcheggiate, fori/danni proiettili, vetri e rotture, sangue, facciate/negozi/materiali/illuminazione, pipeline di rendering) e portarle nella stessa release; ognuna con screenshot prima/dopo e costo misurato.
+  - **Cosa fare:** prima decidere con l’autore quali voci e in che ordine; poi un intervento per commit, screenshot prima/dopo a confronto, misure su `archleo`/Mac, eventuali asset solo con licenza ridistribuibile e crediti.
+  - **Criticità e cose da non rompere:** niente CDN, niente cambi automatici di qualità/risoluzione/densità, budget prestazioni (nessun nuovo `discard`, `frustumCulled=false` o luci con ombre), pixel/screenshot coerenti, salvataggi/missioni/test intatti; rispettare `AGENTS.md`/`CONTRACT.md`.
+  - **File da guardare:** dipendono dalle voci scelte (candidati: `layers/…`, `lib/surfaces.js`, `lib/fine-pass.js`, `lib/grade.js`, `lib/indoor.js`, `CREDITS.md`); da definire con l’autore.
+  - **Criteri di accettazione:** lista approvata dall’autore; per ogni voce screenshot prima/dopo e nessuna regressione >3% fps / >5% p95 a parità di densità; `test/run.mjs` e test grafici verdi; console pulita; crediti aggiornati se entrano asset.
+  - **Prove:** confronto visivo e `tools/perf.mjs`/`bench-ab` su `archleo`, `tools/vivo.mjs`, `node test/run.mjs`, `node test/gfx.mjs`.
+  - **Decisioni aperte:** quali migliorie esattamente, quanto ambiziose (obiettivo qualità visiva GTA V 2013 o più), se vanno tutte nella stessa release o spostare la versione; serve la scelta dell’autore prima di implementare.
+
 ## Da fare per prima
 
 ### Viale Angelo Masini (richiesta del 27/12, prima del prologo)
@@ -1001,6 +1079,10 @@ Piano approvato in `piani/stazione-centrale.md`: blocchi pubblicabili, ognuno co
 
 - [ ] Prova «chi è posato in un treno che parte va con il treno» (`test/run.mjs`): da sola passa (scarto 0,09 m), nel giro completo a volte fallisce (4,8 m). Capire cosa lasciano le prove precedenti, o se la persona scivola davvero. Da fare con i piani veri.
 ### Prestazioni: 45–60 fps (richiesta del 26/12, MacBook Air 13" M4 16 GB)
+
+- [~] **Nuova scala di densità** (ramo `opt/density-scale`): più leggera, con «Elevata» (predefinita) pari alla vecchia «Bassa» (qualità normale: 230 pedoni dinamici più quelli scriptati, 52 auto; stazione 90 sotto e 40 sopra). Costanti riunite in `lib/density.js` (anche quelle della stazione, prima in `lib/station-crowd.js`), hint del menu aggiornato, prova Node `test/density.mjs`. Prestazioni non misurate; da provare in gioco e pubblicare.
+- [~] Eliminata la scansione continua per ritagliare le torri crollate: coda incrementale attivata da crollo, streaming o sostituzione di geometria (`lib/towers-fall.js`, `lib/tower-recut-queue.js`). Telemetria M4: 801/801 frame del finale ≥3 ms per le torri; verifica sintetica della coda `node test/tower-recut.mjs`, benchmark prima/dopo e prova di crollo/ricaricamento da completare.
+- [~] Corretta telemetria: conservare la storia dei layer, attribuire gli intervalli al frame che li produce, distinguere durata della sessione e finestra registrata, mantenere aggregati per secondo e compatibilità dei report. Verifiche Node in `test/perf-recorder.mjs`, export reale v1 verificato con `tools/perf-report.mjs`; da misurare overhead in finestra vera.
 
 - [ ] Profiling in finestra vera (fps, 1% low, CPU per layer, GPU per passaggio, draw call, memoria, GC), ottimizzazioni misurate una per commit a parità di qualità e popolazione, risoluzione dinamica graduale (senza cambiare le impostazioni del menu), tabella prima/dopo per scenario. Ramo `grafica-rendering`, PR #77. Non pubblicare su main.
 - [~] Texture: quelle non usate si liberano dalla scheda grafica (`lib/tex-release.js`; dopo un giro 575 → 273 MB). Disegno delle insegne al caricamento: 0,38 s su 12, non vale un lavoro layer per layer.
