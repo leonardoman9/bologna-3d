@@ -15,6 +15,7 @@ import { MODE, saveKey } from '../lib/game-mode.js';
 import { tutorialModal } from '../lib/tutorial-modal.js';
 import { VOLUMES, getVolumes, setVolume, resetVolumes } from '../lib/audio-settings.js';
 import { mountCommands } from '../lib/commands-menu.js';
+import { createDynRes } from '../lib/dynamic-res.js';
 const EYE = 1.7, R = .4;
 // walk: stand at [x, z] looking at [x, y, z]; fly: camera and target
 const PLACES = [
@@ -94,8 +95,9 @@ export async function add(ctx) {
           <div class="menu-field"><span title="Colore da film, con qualità Elevata">Bologna Cinematic</span><div id="menu-cinema" class="seg" role="group" aria-label="Bologna Cinematic"><button type="button" data-c="1">On</button><button type="button" data-c="0">Off</button></div></div>
           <div class="menu-field"><span title="Righe disegnate (la larghezza segue la forma della finestra): meno è più veloce, più sfocato">Risoluzione</span><div id="menu-res" class="seg" role="group" aria-label="Risoluzione"><button type="button" data-r="0"></button><button type="button" data-r="2160"></button><button type="button" data-r="1440"></button><button type="button" data-r="1080"></button><button type="button" data-r="720"></button></div></div>
           <div class="menu-field"><span title="Più veloce: disegna al 70% e ingrandisce tenendo i bordi nitidi">Nitida veloce</span><div id="menu-sharp" class="seg" role="group" aria-label="Nitida veloce"><button type="button" data-r="-70" title="Più veloce: disegna al 70% e ingrandisce tenendo i bordi nitidi"></button></div></div>
+          <div class="menu-field"><span title="Scelta esplicita: quando il gioco non tiene i 60 fps abbassa da solo la risoluzione di disegno (fino al 55%) e la rialza appena c’è margine; con «Elevata» ingrandisce con Nitida veloce">Risoluzione dinamica</span><div id="menu-dynres" class="seg" role="group" aria-label="Risoluzione dinamica"><button type="button" data-dyn="1">On</button><button type="button" data-dyn="0">Off</button></div></div>
           <div class="menu-field"><span title="Legenda, mappa, scritte, finestre: tutto ciò che sta sopra la città">Dimensione interfaccia</span><div id="menu-ui" class="seg" role="group" aria-label="Dimensione interfaccia">${STEPS.map(v => `<button type="button" data-u="${v}">${v}%</button>`).join('')}</div></div>
-          <p class="menu-hint">Qualità e risoluzione cambiano subito. Su schermi piccoli la dimensione dell’interfaccia si riduce da sola per restare dentro lo schermo.</p>
+          <p class="menu-hint">Qualità e risoluzione cambiano subito. Con «Risoluzione dinamica» accesa, la risoluzione si adatta da sola per tenere i 60 fps, restando tra il 55% e il 100% di quella scelta. Su schermi piccoli la dimensione dell’interfaccia si riduce da sola per restare dentro lo schermo.</p>
         </section>
         <section class="settings-sec" aria-labelledby="set-audio">
           <h4 id="set-audio">Audio</h4>
@@ -552,11 +554,32 @@ export async function add(ctx) {
   const shown = () => res > 0 && res >= rows() ? 0 : res;      // a size the window does not reach is drawn native
   // the pixel ratio for a choice; half a row more, or rounding can lose one
   const ratio = (r, q) => r > 0 ? (r + .5) / innerHeight : r < 0 && q !== 3 ? devicePixelRatio * -r / 100 : devicePixelRatio;
-  let applied = 0;
-  function sharpen(q) {
-    ctx.upscale = shown() === SHARP && q === 3 ? -SHARP / 100 : 1;
-    renderer.setPixelRatio(applied = ratio(shown(), q)); dispatchEvent(new Event('resize'));
+  let applied = 0, dyn = 1;      // applied: the base pixel ratio of the chosen resolution (not the dynamic factor)
+  let dynOn = false; try { dynOn = localStorage.getItem('bologna-dynres') === '1'; } catch {}
+  const dynRes = createDynRes({ min: .55 });      // explicit choice, off unless the player turns it on
+  // The chosen resolution and quality, times the dynamic factor when on: with «Elevata» the city is drawn at the
+  // smaller size and lib/fine-pass.js enlarges it with FSR1 (lib/upscale.js); lower qualities lower the canvas ratio.
+  function applyResolution(q, notify = true) {
+    const base = ratio(shown(), q), s = dynOn ? dyn : 1;
+    applied = base;
+    if (q === 3) { ctx.upscale = (shown() === SHARP ? -SHARP / 100 : 1) * s; renderer.setPixelRatio(base); }
+    else { ctx.upscale = 1; renderer.setPixelRatio(base * s); }
+    if (notify) dispatchEvent(new Event('resize'));
   }
+  // a step of the dynamic factor alone: the chosen base resolution does not change and no window resize is fired
+  function applyDyn(q) {
+    const s = dynOn ? dyn : 1;
+    if (q === 3) ctx.upscale = (shown() === SHARP ? -SHARP / 100 : 1) * s;
+    else renderer.setPixelRatio(ratio(shown(), q) * s);
+  }
+  function sharpen(q) { dynRes.reset(); applyResolution(q); }
+  function setDynRes(on, quiet) {
+    dynOn = !!on;
+    if (!quiet) { try { localStorage.setItem('bologna-dynres', dynOn ? '1' : '0'); } catch {} }
+    if (!dynOn) { dyn = 1; dynRes.set(1); } else dyn = dynRes.scale;
+    dynRes.reset(); applyResolution(ctx.fine ? 3 : ctx.quality); labelRes();
+  }
+  ctx.dynRes = { get on() { return dynOn; }, get scale() { return dynOn ? dyn : 1; }, get min() { return dynRes.min; }, get ratio() { return renderer.getPixelRatio(); }, get upscale() { return ctx.upscale; } };
   // each button says the pixels it draws in this window (rounded as three.js and lib/fine-pass.js do)
   function labelRes() {
     const q = ctx.fine ? 3 : ctx.quality;
@@ -619,6 +642,7 @@ export async function add(ctx) {
     menu.querySelectorAll('#menu-modes [data-m]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.m === ctx.mode)));
     menu.querySelectorAll('#menu-quality [data-q]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.q === (ctx.fine ? 3 : ctx.quality))));
     { const on = !!(ctx.fine && ctx.cinematic); menu.querySelectorAll('#menu-cinema [data-c]').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.c === '1') === on))); }
+    menu.querySelectorAll('#menu-dynres [data-dyn]').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.dyn === '1') === dynOn)));
     labelRes();
     menu.querySelectorAll('#menu-density [data-d]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.d === ctx.density)));
     menu.querySelectorAll('#menu-navmode [data-n]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.n === ctx.navMode)));
@@ -630,6 +654,7 @@ export async function add(ctx) {
     resetVolumes();
     setRes(0);
     setQuality(touch ? 0 : 3);
+    setDynRes(false);
     ctx.setCinematic?.(true);
     setUiScale(100); pressUi();
     setDensity(3);
@@ -723,6 +748,7 @@ export async function add(ctx) {
     else if (b.id === 'menu-reset-yes') resetSettings();
     else if (b.dataset.c !== undefined) { const on = b.dataset.c === '1'; if (on && !ctx.fine) setQuality(3); ctx.setCinematic?.(on); syncMenu(); }      // switching it on also switches «Elevata» on
     else if (b.dataset.r !== undefined) { setRes(+b.dataset.r); syncMenu(); }
+    else if (b.dataset.dyn !== undefined) { setDynRes(b.dataset.dyn === '1'); syncMenu(); }
     else if (b.id === 'menu-sound') { if (ctx.audio?.setEnabled) ctx.audio.setEnabled(!ctx.audio.enabled); else document.getElementById('audio-toggle')?.click(); syncMenu(); }
     else if (b.dataset.q !== undefined) { setQuality(+b.dataset.q); syncMenu(); }
     else if (b.dataset.d !== undefined) { setDensity(+b.dataset.d); syncMenu(); }
@@ -841,6 +867,8 @@ export async function add(ctx) {
   // eyes back a little in flight, up at the sky on one's back
   const tilt = () => { if (drop) camera.rotation.x += (drop.phase === 'fly' ? .1 : drop.phase === 'down' ? .5 : .5 * Math.max(0, 1 - drop.t / .7)) * drop.k; if (slide) { camera.rotation.x -= .09 * slide.k; camera.rotation.z += .075 * slide.k; } };
   return dt => {
+    // dynamic resolution: only when the player turned it on, and only while the game really runs (the menu pauses it)
+    if (dt > 0 && dynOn && dynRes.frame(dt * 1000)) { dyn = dynRes.scale; applyDyn(ctx.fine ? 3 : ctx.quality); }
     // no aiming dot aboard anything, driven or ridden
     const noDot = !(ctx.mode === 'walk' && playing() && (!ctx.driver || ctx.driver.kind === 'walk' && !ctx.driver.seated)); if (dot.hidden !== noDot) dot.hidden = noDot;
     if (photo) { stepPhoto(); return; }
