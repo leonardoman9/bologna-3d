@@ -433,6 +433,10 @@ Scaletta degli agenti: `piani/missioni-pizza-mafia.md`. Polizia e coltello hanno
 
 ## Missioni
 
+### Documentazione della storia
+
+- [~] Portare nel branch per `develop` i 46 documenti della storia e delle questline dal branch locale `quest-pizza-mafia` (`quest/`); verificare il contenuto prima della pubblicazione.
+
 ### Missione secondaria RideBolo (richiesta del 27/12)
 
 - [ ] Arriva un messaggio nell'app RideBolo (bike sharing): c'è un lavoro, portare in giro per la città le bici e lasciarle in una stazione RideBolo qualsiasi; ogni consegna dà dei soldi; le bici sono un numero finito; si sblocca una missione secondaria e, una volta finita, in regalo una bici.
@@ -458,7 +462,7 @@ Scaletta degli agenti: `piani/missioni-pizza-mafia.md`. Polizia e coltello hanno
 
 ### La fidanzata (richiesta del 27/12)
 
-- [ ] Una questline sentimentale, che si apre da una missione con i coinquilini. La storia è in `quest/` (solo in locale).
+- [ ] Una questline sentimentale, che si apre da una missione con i coinquilini. La storia è documentata in `quest/`.
 
 ### Elezioni comunali (richiesta del 27/12)
 
