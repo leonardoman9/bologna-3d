@@ -69,8 +69,9 @@ export async function add(ctx) {
   const room = new THREE.Group(), out = new THREE.Group(), side = new THREE.Group(); root.add(room, out);
   side.position.set(P2.x, 0, P2.z); side.rotation.y = P2.yaw; ctx.scene.add(side);
   // ---- holes in the house's walls: the front door and windows, the door in the portico
-  { const [x, z] = F.at(0, 0); addRoom({ x, z, yaw: F.yaw, out: 1, W: X1 - X0, D: -ZB, far: 80, base: street, w0: -.6, w1: .3, holes: [[DOOR[0], DOOR[1], -.4, DH], ...WINDOWS.map(([a, b]) => [a, b, SILL, DH])], set() {} }); }
-  { const c = (SIDE[0] + SIDE[1]) / 2, h = (SIDE[1] - SIDE[0]) / 2, [x, z] = P2.at(c, 0); addRoom({ x, z, yaw: P2.yaw, out: 1, W: h * 2, D: 1, far: 80, base: H0(x, z), w0: -.6, w1: .25, holes: [[-h, h, -.4, 2.75]], set() {} }); }
+  let cutFront = false, cutSide = false;
+  { const [x, z] = F.at(0, 0); addRoom({ x, z, yaw: F.yaw, out: 1, W: X1 - X0, D: -ZB, far: 80, base: street, w0: -.6, w1: .3, holes: [[DOOR[0], DOOR[1], -.4, DH], ...WINDOWS.map(([a, b]) => [a, b, SILL, DH])], set(o) { cutFront = o; } }); }
+  { const c = (SIDE[0] + SIDE[1]) / 2, h = (SIDE[1] - SIDE[0]) / 2, [x, z] = P2.at(c, 0); addRoom({ x, z, yaw: P2.yaw, out: 1, W: h * 2, D: 1, far: 80, base: H0(x, z), w0: -.6, w1: .25, holes: [[-h, h, -.4, 2.75]], set(o) { cutSide = o; } }); }
 
   const lamp = { value: .3 }, atlas = { texture: sheet(), size: 2048, regions: R };
   const specs = [], outSpecs = [];
@@ -308,9 +309,15 @@ export async function add(ctx) {
   registerVisitable(ctx, { name: 'Gelateria Giannino', x: door[0], z: door[1], yaw: F.yaw, sub: 'via San Vitale 2/a, sotto le Due Torri', poly: rect, h: 0 });
 
   let tick = 1;
+  const fc = Math.cos(F.yaw), fs = Math.sin(F.yaw), fx = F.x, fz = F.z;
   return dt => {
-    const p = ctx.camera.position, d = Math.hypot(p.x - F.x, p.z - F.z);
+    const p = ctx.camera.position, d = Math.hypot(p.x - fx, p.z - fz);
     root.visible = side.visible = d < 220;
+    if (!ctx.tobacco?.shops.length) updateRooms(p, dt);
+    // the room lies behind the city wall: it can only be seen where a doorway or window is cut open, or from inside
+    // (the room itself, the doorway or the passage from the portico); otherwise the wall already hides it
+    const dx = p.x - fx, dz = p.z - fz, lx = dx * fc - dz * fs, lz = dx * fs + dz * fc;
+    room.visible = cutFront || cutSide || inRoom(lx, lz) || inDoor(lx, lz) || inPassage(lx, lz);
     if ((tick += dt) > .4) { tick = 0;
       if (!carved && d < 200) carved = openWalls();
       lamp.value = .28 + ctx.uniforms.uNight.value * .12;
@@ -318,6 +325,5 @@ export async function add(ctx) {
       fill(d < 55);
     }
     if (d < 45) serve(dt);
-    if (!ctx.tobacco?.shops.length) updateRooms(ctx.camera.position, dt);
   };
 }
