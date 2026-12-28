@@ -415,12 +415,11 @@ export async function add(ctx) {
   function passing(p) {
     for (let i = 0; i < veh.length; i++) {
       const v = veh[i];
-      if (geo.apart?.(p, v)) continue;
       const speed = Math.hypot(v.vx, v.vz);
       if (speed < .4) continue;
       const dx = p.x - v.x, dz = p.z - v.z;
       const along = (dx*v.vx + dz*v.vz)/speed, across = Math.abs(dx*v.vz - dz*v.vx)/speed;
-      if (across < v.hw + 2 && along > -v.hl - 1 && along < v.hl + Math.max(2, speed*1.2)) return true;
+      if (across < v.hw + 2 && along > -v.hl - 1 && along < v.hl + Math.max(2, speed*1.2) && !geo.apart?.(p, v)) return true;
     }
     return false;
   }
@@ -681,19 +680,29 @@ export async function add(ctx) {
     }
     const L = peopleLimit(ctx); want = Math.max(L * (1 - Math.exp(-s * CROWD_CURVE[ctx.quality] / L)), movingPeopleMin(ctx, speed)); busy = s > want * 1.25; return T;
   }
+  // Multiple arrival attempts in one frame use the same chunk weights. Prepare each chosen chunk once,
+  // preserving node order and the seeded random draws even when a placement attempt fails.
+  const arrivalWeights = new WeakMap();
   function choose(total) {
     let r = R() * total; const f = ctx.focus, sp = speed, fx = dirX, fz = dirZ, mvf = moving, far2 = (FAR - 6) * (FAR - 6);
     for (let ci = 0; ci < nav.list.length; ci++) {
       const ch = nav.list[ci]; if (!(ch.near > 0) || (r -= ch.near) >= 0) continue;
-      // Pick a walking point that can be used right now, leaning towards where the viewer is going when moving.
-      let wsum = 0;
-      for (let ni = 0; ni < ch.nodes.length; ni++) { const n = ch.nodes[ni]; if (!(n.d > 0)) continue; const dx = n.x - f.x, dz = n.z - f.z, d2 = dx*dx + dz*dz; if (d2 > far2) continue; let w = n.d; if (sp > 1.2) { const dd = Math.sqrt(d2) || 1, a = (dx * fx + dz * fz) / dd; if (a > 0) w *= 1 + 2.2 * a * mvf; } wsum += w; }
-      if (!(wsum > 0)) return null;
-      let q = R() * wsum;
-      for (let ni = 0; ni < ch.nodes.length; ni++) {
-        const n = ch.nodes[ni]; if (!(n.d > 0)) continue; const dx = n.x - f.x, dz = n.z - f.z, d2 = dx*dx + dz*dz; if (d2 > far2) continue; let w = n.d; if (sp > 1.2) { const dd = Math.sqrt(d2) || 1, a = (dx * fx + dz * fz) / dd; if (a > 0) w *= 1 + 2.2 * a * mvf; }
-        if ((q -= w) < 0) return n;
+      let cache = arrivalWeights.get(ch);
+      if (!cache) { cache = { frame: -1, nodes: [], weights: [], sum: 0 }; arrivalWeights.set(ch, cache); }
+      if (cache.frame !== frame) {
+        cache.frame = frame; cache.nodes.length = 0; cache.weights.length = 0; cache.sum = 0;
+        for (const n of ch.nodes) {
+          if (!(n.d > 0)) continue;
+          const dx = n.x - f.x, dz = n.z - f.z, d2 = dx*dx + dz*dz;
+          if (d2 > far2) continue;
+          let w = n.d;
+          if (sp > 1.2) { const dd = Math.sqrt(d2) || 1, a = (dx * fx + dz * fz) / dd; if (a > 0) w *= 1 + 2.2 * a * mvf; }
+          cache.sum += w; cache.nodes.push(n); cache.weights.push(w);
+        }
       }
+      if (!(cache.sum > 0)) return null;
+      let q = R() * cache.sum;
+      for (let ni = 0; ni < cache.nodes.length; ni++) if ((q -= cache.weights[ni]) < 0) return cache.nodes[ni];
       return null;
     }
     return null;
@@ -780,7 +789,7 @@ export async function add(ctx) {
     head.fill(-1); stamp++; for (let i = 0; i < act.length; i++) link(act[i]);
     // fast vehicles: jump out of the way, or be bowled over
     for (let i = 0; i < veh.length; i++) { const v = veh[i], s2 = v.vx*v.vx + v.vz*v.vz, mine = playerVehicle(v); if (s2 < (mine ? .25 : 5)) continue; const s = Math.sqrt(s2), hx = v.vx/s, hz = v.vz/s, R0 = v.hl + Math.max(s*.85, mine ? 2 : 0), ci = Math.floor((v.x - R0)/HC), ce = Math.floor((v.x + R0)/HC), cj = Math.floor((v.z - R0)/HC), cf = Math.floor((v.z + R0)/HC);
-      for (let a = ci; a <= ce; a++) for (let b = cj; b <= cf; b++) for (let q = head[((a * 73856093) ^ (b * 19349663)) & (HG - 1)]; q >= 0; q = nextP[q]) { const p = pool[q]; if (p.state === 'fall' || p.y > .6 || v === p.ghost || geo.apart?.(p, v)) continue; const dx = p.x - v.x, dz = p.z - v.z, al = dx*hx + dz*hz, ac = Math.abs(dx*hz - dz*hx); if (al < -v.hl || al > R0) continue; if (s2 >= 5 && ac < v.hw + .22 && al < v.hl + .25) { if (mine) scare(9); hitByVehicle(p, v.vx, v.vz); } else if (ac < v.hw + (mine ? .75 : .45) && p.state !== 'dodge' && al < v.hl + Math.max(s*.8, 2)) dodge(p, v.vx, v.vz, v.x, v.z, s2 < 5); } }
+      for (let a = ci; a <= ce; a++) for (let b = cj; b <= cf; b++) for (let q = head[((a * 73856093) ^ (b * 19349663)) & (HG - 1)]; q >= 0; q = nextP[q]) { const p = pool[q]; if (p.state === 'fall' || p.y > .6 || v === p.ghost) continue; const dx = p.x - v.x, dz = p.z - v.z, al = dx*hx + dz*hz, ac = Math.abs(dx*hz - dz*hx); if (al < -v.hl || al > R0 || ac >= v.hw + (mine ? .75 : .45) || geo.apart?.(p, v)) continue; if (s2 >= 5 && ac < v.hw + .22 && al < v.hl + .25) { if (mine) scare(9); hitByVehicle(p, v.vx, v.vz); } else if (ac < v.hw + (mine ? .75 : .45) && p.state !== 'dodge' && al < v.hl + Math.max(s*.8, 2)) dodge(p, v.vx, v.vz, v.x, v.z, s2 < 5); } }
     ctx.physics?.moving?.(flying, 2.5);
     // A player who has just hurt someone, crashed or smashed things is feared for a few seconds; ordinary driving is not.
     if (dangerT > 0) { dangerT -= dt; if ((frame & 3) === 0) { const P = ctx.player; for (let k = act.length - 1; k >= 0; k--) { const p = act[k]; if (p.fleeT > 0 || p.state === 'fall' || p.state === 'dodge' || p.state === 'wall' || (p.script && !p.reactive) || p.y > .6) continue; const d = Math.hypot(p.x - P.x, p.z - P.z); if (d < 11) watch(p, P.x, P.z, 2); if (d < 6 && R() < .24) flee(p, P.x, P.z, 2.5 + R() * 3.5, 3.6); } } }
