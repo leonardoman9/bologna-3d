@@ -62,34 +62,33 @@ export async function add(ctx) {
   const blocks = [], SWITCH = 1800; let t = performance.now();
   const paint = () => new Promise(f => setTimeout(f, 0));
   const lay = async (g, tol, small) => { const it = drape(T, g, 3000, tol, small); let r; while (!(r = it.next()).done) if (performance.now() - t > 60) { await paint(); t = performance.now(); } return r.value; };
-  // The city-wide layers are draped in the world worker: one job per layer (near and far version together), all sent
-  // at once so they run in parallel and while the loading screen animates. The main thread only wraps the transferred
-  // buffers into BufferGeometry, in the original layer order. Without Workers, or if a job fails, the same generator
-  // runs on the main thread in slices, exactly as before.
-  const lt = (ctx.loadTimes ||= {}); let jobs = null, tw = 0;
+  // The city-wide layers are draped in the world worker: near and far version of every layer are separate jobs, all
+  // sent at once so the pool spreads them over the cores in parallel (longest first) while the loading screen animates.
+  // The main thread only wraps the transferred buffers into BufferGeometry, in the original layer order. Without
+  // Workers, or if a job fails, the same generator runs on the main thread in slices, exactly as before.
+  const lt = (ctx.loadTimes ||= {}); let nearJobs = null, farJobs = null, tw = 0;
   try {
     const pool = worldPool(new URL('../lib/world-worker.js', import.meta.url));
     if (pool.ok && layers.length) {
       tw = performance.now(); ctx.perf?.mark?.('terrain-drape-start', { layers: layers.length, worker: true });
-      const sampler = { F: T.F, C: T.C, L: T.L };
-      jobs = layers.map(o => pool.run('drape-layer', { sampler, geo: packGeometry(o.geometry), size: 3000, tolNear: .03, tolFar: 2, smallFar: o.renderOrder === -12 ? 220 : 0 }).then(r => r, () => null));
+      const sampler = { F: T.F, C: T.C, L: T.L }, send = (o, tol, small) => pool.run('drape', { sampler, geo: packGeometry(o.geometry), size: 3000, tol, small }).then(r => r.blocks, () => null);
+      nearJobs = layers.map(o => send(o, .03, 0)); farJobs = layers.map(o => send(o, 2, o.renderOrder === -12 ? 220 : 0));
+      lt.terrainDispatch = Math.round(performance.now() - tw);
     }
-  } catch (e) { jobs = null; }
+  } catch (e) { nearJobs = farJobs = null; }
   let usedWorker = false, waited = 0, tm = 0, wrapped = 0;
+  const wrap = list => { const out = []; for (const b of list) { const g = new THREE.BufferGeometry(); for (const a of b.attrs) g.setAttribute(a.name, new THREE.BufferAttribute(a.array, a.itemSize, a.normalized)); g.setIndex(new THREE.BufferAttribute(b.index, 1)); g.computeBoundingSphere(); g.computeBoundingBox(); out.push(g); } return out; };
   for (let li = 0; li < layers.length; li++) {
     const o = layers[li]; let near, far;
-    const raw = jobs ? await jobs[li] : null;
-    if (raw) {
-      if (waited === 0) waited = performance.now() - tw;   // the longest job decides when the first layer can be laid
-      usedWorker = true; const t0 = performance.now();
-      const wrap = list => { const out = []; for (const b of list) { const g = new THREE.BufferGeometry(); for (const a of b.attrs) g.setAttribute(a.name, new THREE.BufferAttribute(a.array, a.itemSize, a.normalized)); g.setIndex(new THREE.BufferAttribute(b.index, 1)); g.computeBoundingSphere(); g.computeBoundingBox(); out.push(g); } return out; };
-      near = wrap(raw.near); far = wrap(raw.far); tm += performance.now() - t0;
-    } else { near = await lay(o.geometry, .03); far = await lay(o.geometry, 2, o.renderOrder === -12 ? 220 : 0); }
+    let a = nearJobs ? performance.now() : 0, rawN = nearJobs ? await nearJobs[li] : null; if (rawN) { waited += performance.now() - a; near = wrap(rawN); }
+    a = farJobs ? performance.now() : 0; let rawF = farJobs ? await farJobs[li] : null; if (rawF) { waited += performance.now() - a; far = wrap(rawF); }
+    if (!near) { near = await lay(o.geometry, .03); far = await lay(o.geometry, 2, o.renderOrder === -12 ? 220 : 0); } else usedWorker = true;
+    tm = lt.terrainDispatch ? Math.round(performance.now() - tw - waited) : Math.round(performance.now() - tw);
     scene.remove(o); o.geometry.dispose(); wrapped++;
-    for (const [list, isFar] of [[near, false], [far, true]]) for (const q of list) { const m = new THREE.Mesh(q, o.material); m.renderOrder = o.renderOrder; m.receiveShadow = o.receiveShadow; m.castShadow = o.castShadow; m.matrixAutoUpdate = false; m.visible = !isFar; scene.add(m); blocks.push({ m, isFar, b: q.boundingBox }); }
+    for (const [list, isFar] of [[near, false], [far, true]]) for (const q of list) { const m = new THREE.Mesh(q, o.material); m.renderOrder = o.renderOrder; m.receiveShadow = q.receiveShadow; m.castShadow = q.castShadow; m.matrixAutoUpdate = false; m.visible = !isFar; scene.add(m); blocks.push({ m, isFar, b: q.boundingBox }); }
     if (wrapped < layers.length) await paint();
   }
-  if (jobs) {
+  if (nearJobs) {
     if (usedWorker) { lt.terrainWorker = Math.round(waited); lt.terrainMain = Math.round(tm); ctx.perf?.mark?.('terrain-drape-end', { worker: true, ms: Math.round(waited), main: Math.round(tm) }); }
     else { lt.terrainWorker = 0; lt.terrainMain = Math.round(performance.now() - tw); ctx.perf?.mark?.('terrain-drape-end', { worker: false, ms: lt.terrainMain }); }
   }
