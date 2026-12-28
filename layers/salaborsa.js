@@ -10,6 +10,7 @@ import * as P from '../lib/salaborsa-plan.js';
 import * as art from '../lib/salaborsa-art.js';
 import * as indoor from '../lib/indoor.js';
 import { addRoom, merge } from '../lib/openings.js';
+import { portalBoxAt, portalVisible } from '../lib/occlusion.js';
 import { Bake, litMaterial } from '../lib/salaborsa-kit.js';
 import { build, light } from '../lib/salaborsa-model.js';
 import { KINDS, furniture } from '../lib/salaborsa-furniture.js';
@@ -113,6 +114,8 @@ export async function add(ctx) {
   // ================================================================ inside, built in slices while one comes near
   const hall = new THREE.Group(); hall.position.set(P.CENTRE[0], 0, P.CENTRE[1]); hall.rotation.y = P.YAW; hall.visible = false; scene.add(hall);
   let model = null, mats = null, lamps = [], ready = false, job = null, peek = false, layered = false, dim = 1, dimmed = 1;
+  // Whole-hall bounds for the portal cull from the street (one box; see lib/occlusion.js)
+  let peekPortal = null; const peekVis = { shown: true, hold: 0 };
   const cuts = new Set();
   const paint = k => { if (!hall.children.length) return; hall.traverse(o => { if (o.material) o.material.color.setScalar(k); }); };
   const layers = () => { hall.traverse(o => { o.layers.set(1); if (peek) o.layers.enable(0); }); layered = peek; };
@@ -153,6 +156,12 @@ export async function add(ctx) {
     cut(P.EXIT, P.NYAW, H1, [[-7, 12, -1, 9]], -14, -.56, 45);
     // what one sees from indoors: the doors and the windows of the front rooms
     for (const q of [{ x: 0, y: 1.75, z: P.DEPTH - .03, w: 1.96, h: 3.5 }, { x: P.EXIT_X - .03, y: drop + 1.7, z: P.EXIT_Z, w: 1.96, h: 3.4, side: true }, ...made.windows]) opening(q);
+    // Local extents of the whole hall (rooms all round the square, front wall, exit passage, excavation), one metre slack,
+    // cut into a small grid: four world boxes hug the rotated palace far more tightly than one huge box (lib/occlusion.js)
+    peekPortal = [];
+    const PA = -20.4 - 1, PB = Math.max(19.6, P.EXIT_X) + 1, PC = Math.min(-27.6, P.EXIT_Z) - 1, PD = P.DEPTH + 1, PY0 = LEVEL + P.DIG - 1, PY1 = LEVEL + P.TOP + 1;
+    for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++)
+      peekPortal.push(portalBoxAt(world, PA + (PB - PA) * i / 2, PA + (PB - PA) * (i + 1) / 2, PY0, PY1, PC + (PD - PC) * j / 2, PC + (PD - PC) * (j + 1) / 2, 1));
     ready = true; fill();
   }
   let doorLamps = [];
@@ -351,7 +360,10 @@ export async function add(ctx) {
     if (inside && ctx.driver !== driver && ctx.driver?.kind !== 'seat') { inside = false; panel.hidden = true; document.body.classList.remove('in-salaborsa'); setLabel(''); }
     show(inside && walking && indoorsNow());
     const isOpen = P.OPEN(ctx.time ?? 12);
-    peek = ready && !shown && cuts.size > 0;
+    // From the square the hall is only seen while its own bounds are in view; looking away from the palace it is not
+    // drawn (the wall cuts stay where they are, off screen). Seen from indoors it is always on (lib/occlusion.js).
+    peek = ready && !shown && cuts.size > 0 && !!peekPortal && portalVisible(ctx, peekVis, peekPortal, false, dt, .3);
+    if (!(ready && !shown && cuts.size > 0)) { peekVis.shown = false; peekVis.hold = 0; }
     if (ready) {
       if (peek !== layered) layers();
       hall.visible = shown || peek;
