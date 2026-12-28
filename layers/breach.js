@@ -68,7 +68,7 @@ export async function add(ctx) {
     const painted = new Set(); for (const c of ctx.porticoCells || []) if (c.far) painted.add(c.far);
     for (const [k, e] of ctx.nearTiles || []) { if (!e.ready) continue; const [i, j] = k.split(',').map(Number); if (x < i * 500 - 120 || x > i * 500 + 620 || z < j * 500 - 120 || z > j * 500 + 620) continue;
       shown = true;
-      e.g.traverse(m => { if (!m.isMesh || painted.has(m) || r.seen.has(m)) return; const board = m.material === ctx.boardMaterial; if (m.material !== ctx.facade && !board) return; if (m.geometry.attributes.aAnchor) return; r.seen.add(m); n += r.cut(m, board); }); }
+      e.g.traverse(m => { if (!m.isMesh || painted.has(m) || r.seen.has(m)) return; const board = m.material === ctx.boardMaterial; if (m.material !== ctx.facade && !board) return; r.seen.add(m); n += r.cut(m, board); }); }
     // hand-made buildings (custom geometry drawn by their own layers, e.g. Via Brenta) use the same breach panel/room logic
     if (!r.customChecked) {
       r.customChecked = true; const skip = new Set([ctx.facade, ctx.boardMaterial, materials.inside, materials.damaged]);
