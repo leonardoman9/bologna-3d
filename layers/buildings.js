@@ -8,6 +8,7 @@ import { heights, buildPortico } from '../lib/portico.js';
 import { trimBuilding, closed, boardMaterial, boards } from '../lib/portico-trim.js';
 import { detailBuilding } from '../lib/facade-detail.js';
 import { buildingsFar } from '../lib/far-geo.js';
+import { batchIndexed, showRange } from '../lib/cell-batch.js';
 const col = a => a.map(h => new THREE.Color(h));
 const OLD = col(['#cf8160', '#dca06c', '#c9735a', '#e0b77e', '#c27a5e', '#e3c090', '#d68f6c', '#dcab7a', '#cb8468', '#e6cda3', '#bf6a54', '#dfc4a0']);
 const NEW = col(['#dfc9a6', '#d9b48c', '#c98d6d', '#e6d9c2', '#cfa27c', '#d8cdb9', '#c47d62', '#e3c79a', '#bfb5a4', '#d39f7f', '#e9dfcd', '#b98a70']);
@@ -58,7 +59,18 @@ export async function add(ctx) {
       if (++n % 12 === 0) yield;
     }
     flush(); yield;
-    for (const c of e.cells.values()) { if (c.paint.idx.length) g.add(c.far = mesh(c.paint, ctx.facade)); c.paint = null; c.g = g; cells.add(c); }
+    // The far paint of every 100 m cell is one static mesh per tile sharing ctx.facade: merge them into a single mesh
+    // and keep a range of the index buffer for each cell (collapsed to 0 while its fine version is drawn), like the far walls.
+    const farCells = [], farGeos = [];
+    for (const c of e.cells.values()) { if (c.paint.idx.length) { farCells.push(c); farGeos.push(c.paint.geometry()); } c.paint = null; c.g = g; cells.add(c); }
+    if (farCells.length) {
+      const batch = batchIndexed(farGeos), G = new THREE.BufferGeometry();
+      for (const name in batch.attributes) { const a = batch.attributes[name]; G.setAttribute(name, new THREE.BufferAttribute(a.array, a.itemSize, a.normalized)); }
+      G.setIndex(new THREE.BufferAttribute(batch.index, 1)); G.computeBoundingSphere();
+      const far = new THREE.Mesh(G, ctx.facade); far.castShadow = true; far.receiveShadow = true; g.add(far);
+      for (let i = 0; i < farCells.length; i++) { const c = farCells[i]; c.far = far; c.farShown = true; c.showFar = on => { if (c.farShown === on) return; c.farShown = on; showRange(G.index, batch.ranges[i], on); }; }
+      for (const q of farGeos) q.dispose();
+    }
     const off = e.off; e.off = () => { off?.(); for (const c of e.cells.values()) { cells.delete(c); c.state = -1; dropDetail(c); c.lamps?.forEach(l => l.remove?.()); } };
   });
   // Is this spot in front of a wall really open air, or covered by the house next door?
@@ -73,7 +85,7 @@ export async function add(ctx) {
       for (const s of shops) if (s.to > s.from) hang.push({ kind: 'board', mesh: m, from: s.from, to: s.to, x: s.F.x(s.u, -.1), z: s.F.z(s.u, -.1), y: s.y, w: s.w, h: .42, d: .08, color: new THREE.Color(0x3a2a20), yaw: Math.atan2(-s.F.u[1], s.F.u[0]), nx: -s.F.v[0], nz: -s.F.v[1] }); }
     c.hang = hang;
     if (c.state < 0) return G.traverse(o => o.geometry?.dispose());
-    c.fine = G; c.g.add(G); c.state = 2; c.parts = B.parts; c.mesh = B.idx.length ? G.children[0] : null; if (c.far) c.far.visible = false; if (c.d < 160) ctx.shadowsDirty = true;
+    c.fine = G; c.g.add(G); c.state = 2; c.parts = B.parts; c.mesh = B.idx.length ? G.children[0] : null; if (c.far) c.showFar(false); if (c.d < 160) ctx.shadowsDirty = true;
     c.lamps = ctx.lights?.add ? lamps.map(([x, y, z]) => ctx.lights.add({ x, y, z, color: '#ffb765', intensity: 1.3, radius: 6, night: true, glow: 1 })).filter(Boolean) : null;
     for (const q of hang) if (fallen.has(keyOf(q))) strip(q);
     ctx.onFine?.(c);      // columns broken earlier stay broken (layers/colonne.js)
@@ -104,7 +116,7 @@ export async function add(ctx) {
     }
     return n;
   } };
-  const drop = c => { dropDetail(c); c.g.remove(c.fine); c.fine.traverse(o => o.geometry?.dispose()); c.fine = null; c.parts = c.mesh = c.hang = null; c.state = 0; ctx.onFine?.(c); if (c.far) c.far.visible = true; c.lamps?.forEach(l => l.remove?.()); c.lamps = null; };
+  const drop = c => { dropDetail(c); c.g.remove(c.fine); c.fine.traverse(o => o.geometry?.dispose()); c.fine = null; c.parts = c.mesh = c.hang = null; c.state = 0; ctx.onFine?.(c); if (c.far) c.showFar(true); c.lamps?.forEach(l => l.remove?.()); c.lamps = null; };
   const update = dt => {
     if ((tick += dt) > .2) { tick = 0; const p = ctx.camera.position, g = ctx.gfx;
       const R = g ? g.facadeRange() : ctx.quality < 2 ? Math.min(NEAR, 90) : NEAR, detailOn = g ? g.values.detail : !!ctx.fine, DR = g ? g.detailRange() : 45;

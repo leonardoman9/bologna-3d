@@ -8,6 +8,7 @@ import { CrowdLOD } from '../lib/crowd-lod.js';
 import { Density } from '../lib/crowd-density.js';
 import { hotspotWeight } from '../lib/hotspots.js';
 import { PeopleView, ROW } from '../lib/people-view.js';
+import { PeopleLod, canTrim } from '../lib/people-lod.js';
 import { aimRider, unhorse } from '../lib/rider-punch.js';
 import { POSE, P0, NP, K, gesture, wallStep } from '../lib/people-pose.js';
 import { PART } from '../lib/people-body.js';
@@ -46,7 +47,7 @@ export async function add(ctx) {
   const shops = new Map(); for (let i = 0; i < info.shops.length; i += 3) { const x = info.shops[i] / 10, z = info.shops[i+1] / 10, k = Math.floor(x / 12) * 8192 + Math.floor(z / 12); shops.set(k, info.shops[i+2]); }
   info.d = info.cross = info.shops = null;
   // ---- the pool
-  const pool = Array.from({ length: capacity }, (_, id) => ({ id, stride: STR, row: data.subarray(id * STR, id * STR + STR), pose: data.subarray(id * STR + P0, id * STR + P0 + NP), kind: 'ped', hw: .24, hl: .2, x: 0, z: 0, yaw: 0, vx: 0, vz: 0, on: false, avx: 0, avz: 0 }));
+  const pool = Array.from({ length: capacity }, (_, id) => ({ id, stride: STR, row: data.subarray(id * STR, id * STR + STR), pose: data.subarray(id * STR + P0, id * STR + P0 + NP), kind: 'ped', hw: .24, hl: .2, x: 0, z: 0, yaw: 0, vx: 0, vz: 0, on: false, avx: 0, avz: 0, lodT: 2, visT: -1e9, bid: 0, layer: false }));
   for (const p of pool) p.ref = p; const free = pool.slice(0, MAX).map(p => p.id).reverse(), reserve = pool.slice(MAX).map(p => p.id).reverse(), act = [], veh = [], tgt = new Float32Array(NP);
   const light = new CrowdLOD(lightTarget), lightNear = [], lightOptions = { plain: 1, age: 1 };
   for (const a of light.actors) {
@@ -231,7 +232,7 @@ export async function add(ctx) {
       lightStats.drawn++;
     }
   }
-  let stamp = 1; const head = new Int32Array(HG).fill(-1), nextP = new Int32Array(capacity), hash = (x, z) => ((Math.floor(x / HC) * 73856093) ^ (Math.floor(z / HC) * 19349663)) & (HG - 1);
+  let stamp = 1, birth = 0; const head = new Int32Array(HG).fill(-1), nextP = new Int32Array(capacity), hash = (x, z) => ((Math.floor(x / HC) * 73856093) ^ (Math.floor(z / HC) * 19349663)) & (HG - 1);
   let rhythmSync = 0, busy = false, hour = -1, frame = 0, clock = 0, want = 0, lastX = 1e9, lastZ = 1e9, fresh = 0, crowd = 0, ox = 0, oz = 0, fwdX = 0, fwdZ = -1, cosFov = .5, high = false, vehT = 0;
   // Viewer motion, smoothed from the focus; the walking network and new walkers lean towards where it is heading.
   let mvx = 0, mvz = 0, speed = 0, moving = 0, dirX = 0, dirZ = 0;
@@ -248,7 +249,7 @@ export async function add(ctx) {
   const playerVehicle = v => { if (v.ref === 'player') return true; const sec = ctx.transit?.driving?.sec; if (!sec) return false; for (let i = 0; i < sec.length; i++) if (sec[i].m === v) return true; return false; };
 
   function take(why, opt) {
-    if (!free.length && !(opt === lightOptions && reserve.length)) return null; const p = pool[free.length ? free.pop() : reserve.pop()]; p.gen = (p.gen || 0) + 1; p.freeze = p.hideIn = p.paceT = 0; p.dog = null; p.on = true; health.reset(p); p.immortal = false; p.brolly = false; p.opt = opt; p.reactive = false; p.student = false; p.school = null; p.schoolFlow = 0; p.lead = p.group = p.link = p.next = p.prev = p.face = p.seat = p.resolve = p.path = null; p.seed = R(); p.why = why; p.dog = null; p.way = 0; p.roll = 0; p.jolt = 0; p.flinch = 0; p.react = null; p.row[58] = 0; p.daze = 0; p.struck = false; p.blows = 0; p.blowAt = -99; p.poseMix = null; p.fleeT = 0; p.angry = null; p.ejected = false; p.double = p.quick = false; p.fallYaw = undefined; p.wantYaw = null; p.lockPose = false; p.partner = false; p.play = false; p.turning = false; p.fy = undefined; p.sipT = undefined; p.up = null; p.over = null; p.state = 'walk'; p.mode = null; p.home = p.ghost = p.back = null; p.t = 0; p.hold = 0; p.go = false; p.lat = clamp(.45 + (R() - .5) * 1.2, -.9, .95);
+    if (!free.length && !(opt === lightOptions && reserve.length)) return null; const p = pool[free.length ? free.pop() : reserve.pop()]; p.gen = (p.gen || 0) + 1; p.bid = ++birth; p.lodT = 2; p.visT = -1e9; p.freeze = p.hideIn = p.paceT = 0; p.dog = null; p.on = true; health.reset(p); p.immortal = false; p.brolly = false; p.opt = opt; p.reactive = false; p.student = false; p.school = null; p.schoolFlow = 0; p.lead = p.group = p.link = p.next = p.prev = p.face = p.seat = p.resolve = p.path = null; p.seed = R(); p.why = why; p.dog = null; p.way = 0; p.roll = 0; p.jolt = 0; p.flinch = 0; p.react = null; p.row[58] = 0; p.daze = 0; p.struck = false; p.blows = 0; p.blowAt = -99; p.poseMix = null; p.fleeT = 0; p.angry = null; p.ejected = false; p.double = p.quick = false; p.fallYaw = undefined; p.wantYaw = null; p.lockPose = false; p.partner = false; p.play = false; p.turning = false; p.fy = undefined; p.sipT = undefined; p.up = null; p.over = null; p.state = 'walk'; p.mode = null; p.home = p.ghost = p.back = null; p.t = 0; p.hold = 0; p.go = false; p.lat = clamp(.45 + (R() - .5) * 1.2, -.9, .95);
     p.own = null; p.deep = false; p.place = p.gone = null; p.held = false; p.alight = null; p.posed = false; p.phase = R(); p.walkA = 0; p.vx = p.vz = p.avx = p.avz = 0; p.y = 0; p.fade = 0; p.fadeTo = 1; p.fadeV = 1.2; p.owed = 0; p.lookT = 0; p.look = null; p.hurry = 0; p.gest = 0; p.stuckT = 0; p.sx = p.sz = 1e9; p.stuckN = 0; p.goalX = p.goalZ = 0; p.brake = 1; p.tick = p.id & 3; p.script = false; p.hidden = false; p.spin = 0; p.base = POSE.stand; p.actor = null; p.mission = false; p.idleN = 0; p.phoneT = 0; p.sp = 0; p.blend = 7; p.placed = false; p.chunk = 0; p.layer = false; p.fromVehicle = false; p.talkName = null; p.lodUntil=0; p.lodOrigin=false;
     dress(p, data, R, why, hour, opt); p.pose.set(POSE.stand); p.crowd = !opt?.script; if (p.crowd) crowd++; act.push(p); p.ai = act.length - 1; stats.spawned++; return p;
   }
@@ -967,12 +968,25 @@ export async function add(ctx) {
   function usePhone(p) { p.phoneT = 1e9; flag(p, PART.phone, 1); p.poseMix = POSE.phone; }
 
   // ---- drawing: pose blending for everybody, then level of detail by distance
-  const camF = ctx.camera.position.clone(), dogOwners = [];
+  const camF = ctx.camera.position.clone(), dogOwners = [], lodSel = new PeopleLod(MAX), lodRef = new Array(MAX);
   const nearestDog = (a, b) => a.dogDistance - b.dogDistance;
   function show(dt, now) {
     ctx.camera.getWorldDirection(camF); const c = ctx.camera, h = Math.hypot(camF.x, camF.z) || 1e-6, tanV = Math.tan(c.fov * Math.PI / 360), halfDiag = Math.atan(tanV * Math.hypot(1, c.aspect)), cosD = Math.cos(Math.min(1.5, halfDiag + .06)); fwdX = camF.x / h; fwdZ = camF.z / h; cosFov = Math.cos(Math.min(1.5, Math.atan(tanV * c.aspect) + .16)); high = ctx.mode === 'fly';
     ox = Math.round(ctx.focus.x / 64) * 64; oz = Math.round(ctx.focus.z / 64) * 64; view.begin(ox, oz); under.begin(ox, oz); props.begin(ox, oz); dogOwners.length = 0;
-    const Q = ctx.quality, n0 = Q > 1 ? 11 : Q ? 6 : 0, n1 = Q > 1 ? 34 : Q ? 22 : 12, sun = Q > 1 && (ctx.lightDir?.y ?? 1) > .03; let near = 0, mid = 0, mNear = 0, mAhead = 0; drawn = 0;
+    const Q = ctx.quality, sun = Q > 1 && (ctx.lightDir?.y ?? 1) > .03; let mNear = 0, mAhead = 0; drawn = 0;
+    // Level of detail is chosen for every visible candidate before drawing: deterministic by distance and persistent
+    // lifetime identity (p.bid), 1.15x dead band, same caps (lib/people-lod.js). Whoever is drawn in view is remembered so
+    // the soft trimmer leaves them alone for a short grace.
+    lodSel.begin(Q);
+    for (let i = 0, n = act.length; i < n; i++) {
+      const p = act[i]; if (!(p.fade > 0 || p.fadeTo > 0)) continue;
+      const dx = p.x - cam.x, dy = .9 + p.y - cam.y, dz = p.z - cam.z, d = Math.sqrt(dx*dx + dy*dy + dz*dz);
+      if (d > FAR + 25 || !(d < 3 || (dx*camF.x + dy*camF.y + dz*camF.z) / d > cosD - 1.4 / d)) continue;
+      const k = lodSel.add(p.bid, d, p.lodT, !!p.actor); if (k < 0) continue;
+      lodRef[k] = p; p.visT = clock;
+    }
+    lodSel.solve();
+    for (let k = 0, n = lodSel.count; k < n; k++) lodRef[k].lodT = lodSel.tier(k);
     for (let i = act.length - 1; i >= 0; i--) {
       const p = act[i], r = p.row; if (p.fade !== p.fadeTo) p.fade = p.fadeTo > p.fade ? Math.min(p.fadeTo, p.fade + dt * p.fadeV) : Math.max(p.fadeTo, p.fade - dt * p.fadeV); if (p.fade <= 0 && p.fadeTo === 0 && !p.hidden) { drop(p); continue; } if (p.fade <= 0) continue;
       const dx = p.x - cam.x, dy = .9 + p.y - cam.y, dz = p.z - cam.z, d = Math.sqrt(dx*dx + dy*dy + dz*dz), see = d < 3 || (dx*camF.x + dy*camF.y + dz*camF.z) / d > cosD - 1.4 / d; const rare = d > 45 || !see && d > 6, settle = rare && ((frame + p.id) & 3) !== 0;      // far off or out of view: posed one frame in four
@@ -988,7 +1002,7 @@ export async function add(ctx) {
       if (p.prop === 'dog' && d < 90) { p.dogDistance = d; p.dogVisible = see; dogOwners.push(p); }
       if (!see || d > FAR + 25) continue; drawn++;
       if (geo.floor && !p.held && (d < 40 || p.fl === undefined || ((frame + p.id) & 7) === 0)) rise(p, d < 40 ? dt : dt * 8); r[ROW.floor] = p.fl || 0; r[0] = p.x - ox; r[1] = p.y + (p.fl || 0); r[2] = p.z - oz; r[3] = p.yaw; r[4] = p.phase; r[5] = p.walkA; r[6] = p.C || .6; r[10] = p.run || 0; r[11] = Math.min(p.fade, high ? 1 : smooth(FAR + 6, FAR - 14, d)); if (geo.height && (p.held || ((frame + p.id) & 7) === 0)) ground(p);
-      const lod = p.actor || d < n0 && near < 14 ? (near++, 0) : d < n1 && mid < 48 ? (mid++, 1) : 2; (p.deep ? under : view).draw(p.id, p.outfit, lod, !p.deep && sun && d < 55); if (p.prop && p.prop !== 'dog') props.put(p, d, dt); }
+      const lod = p.actor ? 0 : p.lodT; (p.deep ? under : view).draw(p.id, p.outfit, lod, !p.deep && sun && d < 55); if (p.prop && p.prop !== 'dog') props.put(p, d, dt); }
     props.flee(dt); dogOwners.sort(nearestDog); for (const p of dogOwners) props.put(p, p.dogDistance, dt, p.dogVisible);
     props.dogHits();
     spill.update(dt); for (const it of spill.items) if (it.age > 90) { spill.remove(it); break; }
@@ -1034,11 +1048,11 @@ export async function add(ctx) {
       // low-hotspot, far and hidden ones (never anyone scripted, in a mission, held or on a vehicle), fading out
       // whoever is still in view so nobody pops away, and dropping the hidden ones at once.
       if ((frame & 3) === 0 && act.length) {
-        const over = crowd > want * 1.12 + 4, tries = over ? 8 : busy ? 1 : 0;
+        const over = crowd > want * 1.12 + 4, tries = over ? 8 : busy ? 1 : 0, relief = over && crowd > want * 1.45 + 8;
         for (let k = 0; k < tries && act.length; k++) {
           let best = null, bs = -Infinity;
           for (let i = 0; i < act.length; i++) {
-            const p = act[i]; if (!removable(p)) continue;
+            const p = act[i]; if (!removable(p) || !canTrim(p, clock, relief)) continue;
             if (lightTarget && p.lodUntil>clock) continue;
             const dx = p.x - f.x, dz = p.z - f.z, d2 = dx * dx + dz * dz;
             if (!over && d2 <= 7000) continue;
@@ -1052,7 +1066,7 @@ export async function add(ctx) {
           if (best.fade > .05 && !hiddenAt(best.x, best.z)) { best.fadeTo = 0; best.fadeV = 2.2; } else drop(best);
         }
       }
-      if (act.length) { for (let k = 0; k < 3; k++) { const p = act[Math.floor(R() * act.length)]; if (removable(p) && (p.state === 'walk' || p.state === 'idle') && around(p.x, p.z, 2.5) > CLUMP && hiddenAt(p.x, p.z)) { drop(p); break; } } }
+      if (act.length) { for (let k = 0; k < 3; k++) { const p = act[Math.floor(R() * act.length)]; if (removable(p) && canTrim(p, clock, false) && (p.state === 'walk' || p.state === 'idle') && around(p.x, p.z, 2.5) > CLUMP && hiddenAt(p.x, p.z)) { drop(p); break; } } }
       // While travelling fast, unseen walkers left behind are released in small batches, so the crowd can follow the
       // road ahead instead of lingering around a point the viewer has already passed; the emptiest spots go first.
       let culled = 0;
