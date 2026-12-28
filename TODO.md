@@ -48,6 +48,27 @@ La 0.4.2 è pubblicata su `main` (menu Impostazioni, Missioni e Comandi; changel
   - **Prove:** `node test/crowd-lod.mjs`, `node test/placement.mjs`, `node test/run.mjs`, `tools/vivo.mjs`, `tools/perf.mjs`, `tools/bench-ab.mjs` su `archleo` (subagent `crowd-lod` + `bench-crowd-lod`), prova a mano a Via delle Moline/Piazza Verdi/Maggiore.
   - **Dipendenze / decisioni aperte:** parte **dopo** la chiusura di PR #143; i numeri finali di pedoni completi vs leggeri vanno decisi dopo la prima misura; dettagli in `/Users/leonardomannini/.opencode/plan` §14.
 
+### Prossimo task: auto leggere / LOD traffico (richiesta del 28/12, **nella prossima release**)
+
+- [ ] **Più traffico visibile a costo basso mantenendo tutte le auto interattive**: come per la folla e per i tripla A, tenere veicoli completi vicino al giocatore (AI, fisica, incidenti, danni, incendi, guida) e veicoli leggeri/LOD oltre il raggio o fuori vista. Il veicolo leggero segue le corsie/grafo con movimento semplice e aggiornamenti ridotti, senza fisica completa; **si attiva** diventando veicolo vero appena il giocatore si avvicina, mira, spara, arriva un’esplosione o lo guida. Parcheggiati, mezzi di missione e treni restano come ora.
+
+  - **Obiettivi:**
+    - Veicolo completo entro il raggio utile (guida, incidenti, danni, interazioni) e attore leggero oltre/fuori vista; promozione istantanea a veicolo completo nello stesso punto e demozione con fade quando si allontana.
+    - Tutti colpibili e interattivi: il leggero ha raycast/AABB per proiettili, esplosioni e urti; se colpito viene promosso e si comporta come un veicolo vero (niente auto fantasma che assorbono colpi).
+    - Pool, prewarm e coda a budget per evitare pop-in e stutter alla promozione/demozione, riusando l’esperienza di `car-lod`.
+    - La scala densità attuale (34–54 veicoli attivi, 7 auto a motore in centro, ecc.) e i test placement restano la base; il LOD aggiunge presenza oltre il raggio completo, non cambia i salvataggi né i mezzi speciali/missione.
+  - **Cosa fare:** nuovo modulo (es. `lib/traffic-lod.js` o estensione mirata di `lib/vehicles-ai.js`) per attori leggeri su corsie/grafo con aggiornamento a bassa frequenza; integrazione in `layers/traffic.js` e riuso di `lib/roadgraph.js`/`lib/model-cars.js`; promozione/demozione poolata/prewarmata; raycast/colpi/veicoli; conteggi e telemetria; non toccare `lib/density.js` né `layers/people.js`.
+  - **Criticità e cose da non rompere:** coerenza con il LOD visivo di `model-cars` (24/55 m) e con la guida del giocatore; niente pop in vista, niente allocazioni per frame, niente nuovi `discard`/`frustumCulled=false`/luci con ombre; incidenti, incendi, distruzione, missioni, autobus/treni e parcheggiati intatti; Storia/Libero/Debug, touch, Firefox/Zen (niente pointer lock), Esc sempre funzionante.
+  - **File da guardare:** `lib/traffic-lod.js` (nuovo se serve), `lib/vehicles-ai.js`, `layers/traffic.js`, `lib/roadgraph.js`, `lib/model-cars.js`, `test/traffic-lod.mjs` (nuovo), `test/placement-traffic.mjs`, `tools/perf.mjs`, `tools/bench-ab.mjs`.
+  - **Criteri di accettazione:**
+    - Promozione a veicolo completo verificata per avvicinamento, mira/colpo, esplosione, ingresso/guida; demozione con fade; nessun doppione né stato bloccato.
+    - Nessun pop visibile in vista e nessuna auto leggera “fantasma” nei test di collisione; conteggi veri entro i limiti della densità scelta.
+    - Costo marginale misurato ≤0,5–1 ms CPU per 50–100 veicoli leggeri; nessuna regressione fps, p95, scatti >50/>250 ms a parità di densità (A/B su `archleo`).
+    - `node test/traffic-lod.mjs`, `test/placement-traffic.mjs`, `test/run.mjs`, `test/piani.mjs` verdi; console pulita; prova qualitativa su Mac 720p/Basso senza stutter.
+    - Tenere solo se i numeri confermano il beneficio; altrimenti scartare e restare sulla scala attuale.
+  - **Prove:** `node test/traffic-lod.mjs`, `node test/placement-traffic.mjs`, `node test/run.mjs`, `tools/vivo.mjs`, `tools/perf.mjs`, `tools/bench-ab.mjs` su `archleo` (subagent dedicato + verifica), prova manuale in centro/stazione/periferia.
+  - **Dipendenze / decisioni aperte:** parte dopo la chiusura di PR #143; condividere principi e test con `crowd-lod` ma su file disgiunti; i numeri di veicoli completi vs leggeri vanno decisi dopo la prima misura; dettagli in `/Users/leonardomannini/.opencode/plan` §14 (stessa impostazione della folla LOD).
+
 ### Migliorie grafiche per la prossima release (richiesta del 28/12, **da definire con l’autore**)
 
 - [ ] **Migliorie grafiche della prossima release, insieme ai fix di oggi e alla folla LOD**: il contenuto preciso è ancora da definire con Leonardo; il task è raccogliere le scelte, misurare e implementarle senza regressioni di prestazioni. Non partire con interventi a caso prima dell’approvazione dell’autore.
