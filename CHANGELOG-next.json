@@ -1,6 +1,7 @@
 {
   "features": [],
   "fixes": [
-    "Corretto il nome di chi assegna la missione nel diario quando il dialogo comincia con un avviso"
+    "Corretto il nome di chi assegna la missione nel diario quando il dialogo comincia con un avviso",
+    "Aggiornata la documentazione del progetto."
   ]
 }
