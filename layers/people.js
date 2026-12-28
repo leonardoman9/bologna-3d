@@ -31,6 +31,7 @@ const wrap = a => { while (a > Math.PI) a -= 6.283185307; while (a < -Math.PI) a
 const yawTo = (dx, dz) => Math.atan2(-dx, -dz);       // yaw 0 looks north (-z)
 const GAP = 2.6, CLUMP = 6;       // open ground kept between two companies (m); no more than this many shoulder to shoulder
 const G = 9.81, VMAX = 10, air = p => p.y > 0 || p.fy > 0;       // fastest a person is ever thrown (m/s)
+const CROWD_CURVE = [.3, .6, 1];
 const SIGHTS = [[15, 58, 52, 14], [-27, -52, 26, 3], [299, -55, 62, 5], [330, 120, 40, 14]];       // worth a photo: San Petronio, Neptune, Two Towers, Santo Stefano: x, z, from how far, how near
 
 export async function add(ctx) {
@@ -50,7 +51,7 @@ export async function add(ctx) {
   const blood = new Blood(ctx);
   // Fear is not automatic: people only panic for a while after real violence, reckless driving or vandalism by the player.
   let dangerT = 0; const scare = (t = 8) => { dangerT = Math.max(dangerT, t); };
-  const playerVehicle = v => v.ref === 'player' || !!(ctx.transit?.driving && ctx.transit.driving.sec?.some(e => e.m === v));
+  const playerVehicle = v => { if (v.ref === 'player') return true; const sec = ctx.transit?.driving?.sec; if (!sec) return false; for (let i = 0; i < sec.length; i++) if (sec[i].m === v) return true; return false; };
 
   function take(why, opt) {
     if (!free.length) return null; const p = pool[free.pop()]; p.gen = (p.gen || 0) + 1; p.freeze = p.hideIn = p.paceT = 0; p.dog = null; p.on = true; health.reset(p); p.immortal = false; p.brolly = false; p.opt = opt; p.reactive = false; p.student = false; p.school = null; p.schoolFlow = 0; p.lead = p.group = p.link = p.next = p.prev = p.face = p.seat = p.resolve = p.path = null; p.seed = R(); p.why = why; p.dog = null; p.way = 0; p.roll = 0; p.jolt = 0; p.flinch = 0; p.react = null; p.row[58] = 0; p.daze = 0; p.struck = false; p.blows = 0; p.blowAt = -99; p.poseMix = null; p.fleeT = 0; p.angry = null; p.ejected = false; p.double = p.quick = false; p.fallYaw = undefined; p.wantYaw = null; p.lockPose = false; p.partner = false; p.play = false; p.turning = false; p.fy = undefined; p.sipT = undefined; p.up = null; p.over = null; p.state = 'walk'; p.mode = null; p.home = p.ghost = p.back = null; p.t = 0; p.hold = 0; p.go = false; p.lat = clamp(.45 + (R() - .5) * 1.2, -.9, .95);
@@ -60,9 +61,9 @@ export async function add(ctx) {
   function place(p, x, z, yaw) { p.x = x; p.z = z; p.yaw = yaw; p.fl = undefined; movers.add(p); if (geo.height) ground(p); }
   // the ground under somebody: the city's, or their own for those below the street or aboard a train
   const floorOf = (p, x, z) => p.own?.floor ? p.own.floor(x, z, p) : geo.floorFor ? geo.floorFor(p, x, z) : geo.floor?.(x, z) || 0;
-  function ground(p) { const height = (x,z) => geo.height(x,z) + (floorOf(p, x, z) || 0); const h = height(p.x, p.z); p.row[ROW.ground] = h; const g = geo.height(p.x, p.z), flat = h - g; p.row[ROW.slopeX] = (flat ? geo.height(p.x + 1, p.z) - g : height(p.x + 1, p.z) - h); p.row[ROW.slopeZ] = (flat ? geo.height(p.x, p.z + 1) - g : height(p.x, p.z + 1) - h); }
+  function ground(p) { const x = p.x, z = p.z, g = geo.height(x, z), h = g + (floorOf(p, x, z) || 0), flat = h - g; p.row[ROW.ground] = h; p.row[ROW.slopeX] = (flat ? geo.height(x + 1, z) - g : (geo.height(x + 1, z) + (floorOf(p, x + 1, z) || 0)) - h); p.row[ROW.slopeZ] = (flat ? geo.height(x, z + 1) - g : (geo.height(x, z + 1) + (floorOf(p, x, z + 1) || 0)) - h); }
   // Steps and raised floors: feet stand on the highest tread under them, never inside it; going up or down is smoothed
-  function rise(p, dt) { const s = -Math.sin(p.yaw) * .2, c = -Math.cos(p.yaw) * .2, F = (x, z) => floorOf(p, x, z), f = Math.max(F(p.x, p.z), F(p.x + s, p.z + c), F(p.x - s, p.z - c)); p.fl = p.fl === undefined || Math.abs(f - p.fl) > .9 ? f : p.fl + (f - p.fl) * Math.min(1, dt * 11); if (Math.abs(f - p.fl) < .002) p.fl = f; }
+  function rise(p, dt) { const s = -Math.sin(p.yaw) * .2, c = -Math.cos(p.yaw) * .2, f = Math.max(floorOf(p, p.x, p.z), floorOf(p, p.x + s, p.z + c), floorOf(p, p.x - s, p.z - c)); p.fl = p.fl === undefined || Math.abs(f - p.fl) > .9 ? f : p.fl + (f - p.fl) * Math.min(1, dt * 11); if (Math.abs(f - p.fl) < .002) p.fl = f; }
   const leaveSeat = p => { if (p.seat) { p.seat.sitters &= ~p.seatSide; p.seat = null; } };
   function drop(p) {
     dolls?.stop(p); p.held = false; health.forget(p); if (p.own) { const f = p.own; p.own = null; p.deep = false; f.out?.(false); } if (p.gone) { p.gone(false); p.gone = null; } for (const l of p.lost || []) if (l.part || l.it) l.it.age = Math.max(l.it.age, 1); p.lost = null; p.noBrolly = false;
@@ -133,7 +134,7 @@ export async function add(ctx) {
     if (p.paceT > 0) p.paceT -= dt; else if ((frame + p.id & 31) === 0 && p.fleeT <= 0 && !p.school && around(p.x, p.z, 2.5) > CLUMP) { p.paceT = 4 + R() * 4; p.pace = R() < .5 ? .55 : 1.4; p.lat = R() * 1.7 - .85; }
     let v = p.paceT > 0 ? p.v0 * p.pace : p.v0; if (p.fleeT <= 0 && p.home) { p.base = walkPose(p); goHome(p); return; } if (p.fleeT > 0) { p.fleeT -= dt; v = p.fv; if (p.fleeT <= 0) p.base = walkPose(p); } else if (p.play && !l.x && R() < dt * .35) { p.fleeT = 2 + R() * 5; p.fv = 2.3 + p.seed; } else if (p.hurry > 0) {       // children in parks run about in bursts
       p.hurry -= dt; v = Math.max(v * 1.6, 2.2); }
-    let stop = false; if (n.x && !p.go) { if (t > l.len - 1.6 && (p.tick & 3) === 0 && safe(p, n)) p.go = true; if (!p.go) { v = Math.min(v, Math.max(0, (l.len - .12 - t) * 1.6)); stop = v < .15; if (stop) { p.hold += dt; if (p.hold > 25 + p.seed * 20) { p.hold = 0; let alt = null; for (const q of l.b.L) if (!q.x && q.b !== l.a) alt = q; p.next = alt || l.b.L.find(q => q.b === l.a); return; } } } }
+    let stop = false; if (n.x && !p.go) { if (t > l.len - 1.6 && (p.tick & 3) === 0 && safe(p, n)) p.go = true; if (!p.go) { v = Math.min(v, Math.max(0, (l.len - .12 - t) * 1.6)); stop = v < .15; if (stop) { p.hold += dt; if (p.hold > 25 + p.seed * 20) { p.hold = 0; let alt = null; for (const q of l.b.L) if (!q.x && q.b !== l.a) alt = q; if (!alt) for (let i = 0; i < l.b.L.length; i++) { const q = l.b.L[i]; if (q.b === l.a) { alt = q; break; } } p.next = alt; return; } } } }
     if (l.x && p.fleeT <= 0) { v = Math.max(v, 1.25); if ((frame & 15) === (p.id & 15) && ctx.signals?.canWalk?.(l.mx, l.mz, 0) === false) p.hurry = .5; }   // light turned amber or red while crossing: hurry across
     if (!stop && t > l.len - Math.max(.3, Math.min(l.c, .9)) && (!n.x || p.go) && segD(n, p.x, p.z) <= n.c * .97) { p.prev = l; p.link = n; p.next = null; p.go = false; p.hold = 0; p.goalX = p.goalX * .8 + n.dx * .2; p.goalZ = p.goalZ * .8 + n.dz * .2; if (!l.x) pause(p, n.a); return; }
     const look = .8 + v * .55, tt = t + look, o = p.lat; let gx, gz; if (tt <= l.len || !p.go && n.x) { const u = Math.min(tt, l.len), c = l.c * o; gx = l.a.x + l.dx*u - l.dz*c; gz = l.a.z + l.dz*u + l.dx*c; } else { const u = Math.min(tt - l.len, n.len), c = n.c * o; gx = n.a.x + n.dx*u - n.dz*c; gz = n.a.z + n.dz*u + n.dx*c; }
@@ -152,7 +153,8 @@ export async function add(ctx) {
     if (d > 9) { p.lead = null; p.v0 = q.v0; rejoin(p); } if (q.state === 'idle') { p.face = q.face; if (p.base === POSE.stand || p.base === walkPose(p)) { p.base = R() < .5 ? POSE.hipL : POSE.hipR; p.gest = 4; } } else if (p.gest === 4) { p.gest = 0; p.base = walkPose(p); }
   }
   // Free movement, tested against walls every step. Only for the few people who are not on the network.
-  function roam(p, dx, dz) { if (p.own?.room) { if (!p.own.room(p.x + dx, p.z + dz, p)) return 0; p.x += dx; p.z += dz; return Math.hypot(dx, dz); } const r = geo.move(p.x, p.z, dx, dz, .28); const moved = Math.hypot(r[0] - p.x, r[1] - p.z); p.x = r[0]; p.z = r[1]; return moved; }
+  const roamOut = [0, 0];
+  function roam(p, dx, dz) { if (p.own?.room) { if (!p.own.room(p.x + dx, p.z + dz, p)) return 0; p.x += dx; p.z += dz; return Math.hypot(dx, dz); } const r = geo.move(p.x, p.z, dx, dz, .28, undefined, roamOut); const moved = Math.hypot(r[0] - p.x, r[1] - p.z); p.x = r[0]; p.z = r[1]; return moved; }
   function toward(p, x, z, v, dt) { const dx = x - p.x, dz = z - p.z, d = Math.hypot(dx, dz) || 1, k = Math.min(1, dt*6), s = Math.min(v, d * 2.5 + .15); p.vx += (dx/d*s + p.avx*.6 - p.vx) * k; p.vz += (dz/d*s + p.avz*.6 - p.vz) * k; const m = roam(p, p.vx*dt, p.vz*dt); if (m < Math.hypot(p.vx, p.vz) * dt * .3) p.t -= dt * 3; return d; }
 
   // ---- when something happens
@@ -330,8 +332,14 @@ export async function add(ctx) {
     p.walkA = 0; p.sp = 0;
   }
   // somebody covering up after a blow (or back on their feet after one)
+  const reactFace = [0, 0], reactThreat = [0, 0];
   function reacting(p, dt) {
-    const P = ctx.player, close = Math.hypot(P.x - p.x, P.z - p.z) < 6, t = reactions.step(p, dt, close ? [P.x, P.z] : p.angry, ctx.mode === 'walk' && !ctx.driver ? [P.x, P.z] : null);
+    const P = ctx.player, close = Math.hypot(P.x - p.x, P.z - p.z) < 6;
+    let face = p.angry;
+    if (close) { reactFace[0] = P.x; reactFace[1] = P.z; face = reactFace; }
+    let threat = null;
+    if (ctx.mode === 'walk' && !ctx.driver) { reactThreat[0] = P.x; reactThreat[1] = P.z; threat = reactThreat; }
+    const t = reactions.step(p, dt, face, threat);
     p.vx = p.vz = 0;
     if (t < 2.7) return;
     reactions.stop(p); p.angry = null; p.blend = 7;
@@ -606,6 +614,12 @@ export async function add(ctx) {
     if (p.state === 'x') rejoin(p);
   }
   // still on the ground, then up again (lib/getup.js); a vehicle over them or coming into them is dealt with first
+  let risingP = null, risingMove = null;
+  const risingWrite = pts => {
+    const p = risingP, move = risingMove, x = p.x, z = p.z;
+    dolls.write(p, pts); p.vx = p.vz = 0;
+    if (!geo.free(p.x, p.z, .15) && geo.free(x, z, .15)) { move.shift[0] += x - p.x; move.shift[1] += z - p.z; p.x = x; p.z = z; }
+  };
   function rising(p, dt) {
     const u = p.up, low = p.pose[K.drop] > .5; p.sp = 0; p.walkA = 0; p.vx = p.vz = 0;
     for (const m of movers.near(p.x, p.z, 7, near)) if (isVehicle(m) && !geo.apart?.(p, m) && onBox(m, p.x, p.z, low ? .75 : .3)) {
@@ -615,7 +629,7 @@ export async function add(ctx) {
       return; }                                          // nobody gets up with a vehicle over them
     if (u.wait > 0) { u.wait -= dt; p.pose[K.nod] += Math.sin(u.wait * 5 + p.seed * 9) * dt * .25; return; }
     u.move ||= standUp.start(u.body, p.scale, p.seed, p.force || 0, p.quick);
-    const done = standUp.step(p, u.move, dt, pts => { const x = p.x, z = p.z; dolls.write(p, pts); p.vx = p.vz = 0; if (!geo.free(p.x, p.z, .15) && geo.free(x, z, .15)) { u.move.shift[0] += x - p.x; u.move.shift[1] += z - p.z; p.x = x; p.z = z; } });
+    risingP = p; risingMove = u.move; const done = standUp.step(p, u.move, dt, risingWrite);
     if (done) { p.up = null; p.pose.set(POSE.stand); recovered(p); }
   }
   // ---- back to their place, for people with a part to play
@@ -654,10 +668,10 @@ export async function add(ctx) {
   // ---- arrivals and departures
   const old = (x, z) => inside(x, z, ring);
   function refresh() {                                // expected crowd per chunk; one chunk per frame, or all after a jump
-    let left = fresh > 0 ? 99 : 1; for (const ch of nav.chunks.values()) { if (ch.state < 2 || !ch.dirty) continue; ch.sum = 0; for (const n of ch.nodes) { n.d = n.L.length ? dens.at(n.x, n.z, n.old ??= old(n.x, n.z)) * n.w : 0; ch.sum += n.d; } ch.dirty = false; if (--left <= 0) break; }
-    let s = 0, T = 0; const f = ctx.focus; for (const ch of nav.chunks.values()) { const d = Math.hypot(ch.i*100 + 50 - f.x, ch.j*100 + 50 - f.z); ch.near = ch.state === 2 && d < RANGE + 40 ? ch.sum * smooth(RANGE + 45, RANGE - 55, d) : 0; s += ch.near; ch.near *= .22 + Math.exp(-((d / 75) ** 2)); T += ch.near; } const L = peopleLimit(ctx); want = Math.max(L * (1 - Math.exp(-s * [.3, .6, 1][ctx.quality] / L)), peopleMin(ctx)); busy = s > want * 1.25; return T;
+    let left = fresh > 0 ? 99 : 1; for (let ci = 0; ci < nav.list.length; ci++) { const ch = nav.list[ci]; if (ch.state < 2 || !ch.dirty) continue; ch.sum = 0; for (const n of ch.nodes) { n.d = n.L.length ? dens.at(n.x, n.z, n.old ??= old(n.x, n.z)) * n.w : 0; ch.sum += n.d; } ch.dirty = false; if (--left <= 0) break; }
+    let s = 0, T = 0; const f = ctx.focus; for (let ci = 0; ci < nav.list.length; ci++) { const ch = nav.list[ci], d = Math.hypot(ch.i*100 + 50 - f.x, ch.j*100 + 50 - f.z); ch.near = ch.state === 2 && d < RANGE + 40 ? ch.sum * smooth(RANGE + 45, RANGE - 55, d) : 0; s += ch.near; ch.near *= .22 + Math.exp(-((d / 75) ** 2)); T += ch.near; } const L = peopleLimit(ctx); want = Math.max(L * (1 - Math.exp(-s * CROWD_CURVE[ctx.quality] / L)), peopleMin(ctx)); busy = s > want * 1.25; return T;
   }
-  function choose(total) { let r = R() * total; for (const ch of nav.chunks.values()) if (ch.near > 0 && (r -= ch.near) < 0) { let q = R() * ch.sum; for (const n of ch.nodes) if ((q -= n.d) < 0) return n; } return null; }
+  function choose(total) { let r = R() * total; for (let ci = 0; ci < nav.list.length; ci++) { const ch = nav.list[ci]; if (ch.near > 0 && (r -= ch.near) < 0) { let q = R() * ch.sum; for (let ni = 0; ni < ch.nodes.length; ni++) { const n = ch.nodes[ni]; if ((q -= n.d) < 0) return n; } } } return null; }
   function around(x, z, r) { let n = 0; const i1 = Math.floor((x + r) / HC), j0 = Math.floor((z - r) / HC), j1 = Math.floor((z + r) / HC); for (let i = Math.floor((x - r) / HC); i <= i1; i++) for (let j = j0; j <= j1; j++) for (let q = head[((i * 73856093) ^ (j * 19349663)) & (HG - 1)]; q >= 0; q = nextP[q]) { const o = pool[q]; if (o.on && Math.floor(o.x / HC) === i && Math.floor(o.z / HC) === j && (o.x - x) ** 2 + (o.z - z) ** 2 < r*r) n++; } return n; }
   // room for a new company of radius r: nobody else close, and not a carpet of people all around
   const roomy = (x, z, r) => !around(x, z, r + GAP) && around(x, z, 9) < 18;
@@ -698,7 +712,7 @@ export async function add(ctx) {
     for (let i = act.length - 1; i >= 0; i--) {
       const p = act[i], r = p.row; if (p.fade !== p.fadeTo) p.fade = p.fadeTo > p.fade ? Math.min(p.fadeTo, p.fade + dt * p.fadeV) : Math.max(p.fadeTo, p.fade - dt * p.fadeV); if (p.fade <= 0 && p.fadeTo === 0 && !p.hidden) { drop(p); continue; } if (p.fade <= 0) continue;
       const dx = p.x - cam.x, dy = .9 + p.y - cam.y, dz = p.z - cam.z, d = Math.sqrt(dx*dx + dy*dy + dz*dz), see = d < 3 || (dx*camF.x + dy*camF.y + dz*camF.z) / d > cosD - 1.4 / d; const rare = d > 45 || !see && d > 6, settle = rare && ((frame + p.id) & 3) !== 0;      // far off or out of view: posed one frame in four
-      if (!p.rag && !p.up && !p.alight && !p.still && (r[56] || r[57])) { for (const j of [56, 57]) r[j] = Math.abs(r[j]) < .02 ? 0 : r[j] * .8; }
+      if (!p.rag && !p.up && !p.alight && !p.still && (r[56] || r[57])) { r[56] = Math.abs(r[56]) < .02 ? 0 : r[56] * .8; r[57] = Math.abs(r[57]) < .02 ? 0 : r[57] * .8; }
       if (!settle && !p.rag && !p.up && !p.alight?.pts && !p.still && !p.posed && !p.react) { tgt.set(p.poseMix && p.state === 'sit' ? mixSit(p) : p.base); if (p.state === 'wall') wallStep(Math.min(1, p.t/p.wallDuration), tgt, p.wallDistance); if (p.brolly) { tgt[K.aRp] = .5; tgt[K.aRo] = .04; tgt[K.aRt] = .3; tgt[K.aRe] = 1.9; tgt[K.swR] = 0; } if (d < 45 || p.gest === 3) gesture(tgt, p.gest, now, p.seed, 1); if (p.lookT > 0 && p.look) { p.lookT -= dt * (d > 45 ? 4 : 1); const a = wrap(yawTo(p.look[0] - p.x, p.look[1] - p.z) - p.yaw); tgt[K.turn] = clamp(a, -1.15, 1.15); tgt[K.twist] += clamp(a, -1.6, 1.6) * .22; tgt[K.nod] *= .3; } if (p.jolt > 0) { p.jolt -= dt; tgt.set(POSE.startle); } else if (p.actor) p.actor(tgt, p);
         if (p.flinch > 0) { p.flinch -= dt; const f = Math.max(0, p.flinch / .45), k = f > .75 ? (1 - f) * 4 : f / .75, side = p.flinchSide;
           if (p.flinchY > 1.35) { tgt[K.nod] -= .8 * k; tgt[K.pitch] -= .3 * k; tgt[K.twist] += .55 * side * k; }      // the head snaps back
@@ -715,14 +729,14 @@ export async function add(ctx) {
     spill.update(dt); for (const it of spill.items) if (it.age > 90) { spill.remove(it); break; }
     view.end(true); under.end(false); props.end();
   }
-  let drawn = 0; const sitMix = new Float32Array(NP); function mixSit(p) { sitMix.set(p.base); const q = POSE.phone; for (const k of ['aRp', 'aRo', 'aRt', 'aRe', 'hRt', 'nod']) sitMix[K[k]] = q[K[k]]; sitMix[K.aRe] = 1.35; return sitMix; }
+  let drawn = 0; const sitMix = new Float32Array(NP); function mixSit(p) { sitMix.set(p.base); const q = POSE.phone; sitMix[K.aRp] = q[K.aRp]; sitMix[K.aRo] = q[K.aRo]; sitMix[K.aRt] = q[K.aRt]; sitMix[K.aRe] = q[K.aRe]; sitMix[K.hRt] = q[K.hRt]; sitMix[K.nod] = q[K.nod]; sitMix[K.aRe] = 1.35; return sitMix; }
 
   // ---- every frame
   function update(dt, now) {
-    frame++; clock += dt; if ((rhythmSync -= dt) <= 0) { rhythmSync = 5; if (rhythm.sync(ctx)) for (const ch of nav.chunks.values()) ch.dirty = true; } const f = ctx.focus, off = high && cam.y > 260; pvx = dt ? (ctx.player.x - ppx) / dt : 0; pvz = dt ? (ctx.player.z - ppz) / dt : 0; if (pvx*pvx + pvz*pvz > 400) pvx = pvz = 0; ppx = ctx.player.x; ppz = ctx.player.z;
+    frame++; clock += dt; if ((rhythmSync -= dt) <= 0) { rhythmSync = 5; if (rhythm.sync(ctx)) for (let ci = 0; ci < nav.list.length; ci++) nav.list[ci].dirty = true; } const f = ctx.focus, off = high && cam.y > 260; pvx = dt ? (ctx.player.x - ppx) / dt : 0; pvz = dt ? (ctx.player.z - ppz) / dt : 0; if (pvx*pvx + pvz*pvz > 400) pvx = pvz = 0; ppx = ctx.player.x; ppz = ctx.player.z;
     if (Math.hypot(f.x - lastX, f.z - lastZ) > 60) fresh = 2.5; const moved = Math.hypot(f.x - lastX, f.z - lastZ) / (dt || 1); lastX = f.x; lastZ = f.z; if (fresh > 0) fresh -= dt;
     if (!off && (moved < 90 || fresh > 0)) { const idle = nav.run(f.x, f.z, fresh > 0 ? 3 : ctx.busy ? .5 : .9); if (fresh > 0 && idle && crowd > want * .9) fresh = 0; }
-    if (Math.abs((ctx.time ?? 12) - hour) > .08) { hour = ctx.time ?? 12; dens.setHour(hour); for (const ch of nav.chunks.values()) ch.dirty = true; }
+    if (Math.abs((ctx.time ?? 12) - hour) > .08) { hour = ctx.time ?? 12; dens.setHour(hour); for (let ci = 0; ci < nav.list.length; ci++) nav.list[ci].dirty = true; }
     if ((vehT -= dt) <= 0) { vehT = .15; veh.length = 0; for (const m of movers.all) if (m.kind !== 'ped' && Math.abs(m.x - f.x) < FAR && Math.abs(m.z - f.z) < FAR && veh.length < 160) veh.push(m); }
     head.fill(-1); stamp++; for (let i = 0; i < act.length; i++) link(act[i]);
     // fast vehicles: jump out of the way, or be bowled over
@@ -803,11 +817,14 @@ export async function add(ctx) {
   function ride(p) {
     const c = p.own.frame(), [x0, z0, t0] = p.was; if (c.x === x0 && c.z === z0 && c.turn === t0) return;
     const a = Math.cos(t0), b = Math.sin(t0), C = Math.cos(c.turn), S = Math.sin(c.turn);
-    const carry = (v, i, j) => { const dx = v[i] - x0, dz = v[j] - z0, lx = dx * a - dz * b, lz = dx * b + dz * a; v[i] = c.x + lx * C + lz * S; v[j] = c.z - lx * S + lz * C; };
-    const at = [p.x, p.z]; carry(at, 0, 1); p.x = at[0]; p.z = at[1]; p.yaw += c.turn - t0;
-    if (p.rag) for (let i = 0; i < 39; i += 3) { carry(p.rag.x, i, i + 2); carry(p.rag.o, i, i + 2); }
+    let dx = p.x - x0, dz = p.z - z0, lx = dx * a - dz * b, lz = dx * b + dz * a; p.x = c.x + lx * C + lz * S; p.z = c.z - lx * S + lz * C; p.yaw += c.turn - t0;
+    if (p.rag) for (let i = 0; i < 39; i += 3) {
+      const rx = p.rag.x, ro = p.rag.o;
+      dx = rx[i] - x0; dz = rx[i + 2] - z0; lx = dx * a - dz * b; lz = dx * b + dz * a; rx[i] = c.x + lx * C + lz * S; rx[i + 2] = c.z - lx * S + lz * C;
+      dx = ro[i] - x0; dz = ro[i + 2] - z0; lx = dx * a - dz * b; lz = dx * b + dz * a; ro[i] = c.x + lx * C + lz * S; ro[i + 2] = c.z - lx * S + lz * C;
+    }
     // the spot they go back to after a fright is in the car too
-    const h = p.home; if (h) { at[0] = h.x; at[1] = h.z; carry(at, 0, 1); h.x = at[0]; h.z = at[1]; h.yaw += c.turn - t0; if (h.wantYaw !== null && h.wantYaw !== undefined) h.wantYaw += c.turn - t0; }
+    const h = p.home; if (h) { dx = h.x - x0; dz = h.z - z0; lx = dx * a - dz * b; lz = dx * b + dz * a; h.x = c.x + lx * C + lz * S; h.z = c.z - lx * S + lz * C; h.yaw += c.turn - t0; if (h.wantYaw !== null && h.wantYaw !== undefined) h.wantYaw += c.turn - t0; }
     p.was[0] = c.x; p.was[1] = c.z; p.was[2] = c.turn; movers.update(p); ground(p);
   }
   function letBack() {
