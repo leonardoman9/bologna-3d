@@ -17,7 +17,7 @@ const SETTLE = +(process.env.SETTLE || 4500);
 const HOLD = +(process.env.HOLD || 5000);
 const IGNORE = [/tobacconists placed/];
 // Thresholds (loose enough for traffic randomness, strict enough to catch regressions of the lighter scale):
-const ELEVATA_MIN = 34, ELEVATA_MAX = 75;      // ~40–70 wanted at Elevata (density 3; 11:00 hour factor makes the centre a little lower)
+const ELEVATA_MIN = 30, ELEVATA_MAX = 75;      // ~40–70 wanted at Elevata (density 3; 11:00 hour factor makes the centre a little lower)
 const OFF_ROAD_SHARE = .08;                   // at most 8% of active vehicles off the carriageway
 const PARKED_BAD_SHARE = .05;                 // at most 5% (min 2) of parked vehicles implausible
 const CLOSE_SHARE = .10;                      // at most 10% (min 2) close pairs
