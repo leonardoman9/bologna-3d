@@ -57,7 +57,30 @@ Il primo caricamento scarica i dati locali (`data/`); non serve alcuna connessio
 
 Con il telefono aperto le frecce e `Invio` navigano nel telefono; `W` `A` `S` `D` continuano a muovere il personaggio o il veicolo. L’app **Musica** legge file audio personali e cartelle con sottocartelle direttamente dal dispositivo. Nei browser che supportano il collegamento alle cartelle salva solo il riferimento e può chiedere di nuovo il permesso; negli altri occorre riselezionare i file a ogni visita. I brani importati prima di questa modifica rimangono nel browser finché non vengono rimossi; può riprodurli in ordine casuale anche a telefono chiuso. Finché un brano è selezionato il personaggio indossa auricolari con filo. Dal banner: `4` precedente, `5` pausa/riprendi, `6` successivo, `-`/`+` volume, `0` ferma e chiude. **Parvenza** mostra la festa di Piazza Scaravilli quando è in corso (23:00–05:00) e permette di impostare il navigatore.
 
-Nel menu **Esc** ci sono **Impostazioni**, **Comandi**, Crediti, Changelog, «Vai a» e il salvataggio. **Impostazioni** è diviso in Grafica (qualità, Bologna Cinematic, risoluzione con i pixel veri, Nitida veloce, risoluzione dinamica — spenta di default: se accesa adatta da sola la risoluzione di disegno tra il 55% e il 100% per tenere i 60 fps, ingrandendo con Nitida veloce su «Elevata» —, dimensione interfaccia), Audio (audio generale e volumi separati per effetti/ambiente, veicoli, musica e radio, in percentuale), Comandi (collegamento al menu dei comandi) e Gioco (densità di veicoli e persone Bassa / Media / Alta / Elevata, modalità navigatore, mappa, e in Gioco Libero/Debug ora e meteo). Tutte le scelte sono salvate in `localStorage`; **Ripristina predefiniti** chiede conferma e riporta subito ogni sezione ai valori iniziali. Il changelog nel menu mostra gli ultimi 5 aggiornamenti, con il link alle release GitHub per tutti gli altri.
+Nel menu **Esc** ci sono **Impostazioni**, **Comandi**, Crediti, Changelog, «Vai a» e il salvataggio. **Impostazioni** è diviso in Grafica (qualità Bassa / Media / Alta / Elevata o Personalizzato, tutte le voci grafiche manuali, risoluzione con i pixel veri, Nitida veloce, risoluzione dinamica — spenta di default: se accesa adatta da sola la risoluzione di disegno tra il 55% e il 100% per tenere i 60 fps, ingrandendo con Nitida veloce quando l’occlusione ambientale è attiva —, dimensione interfaccia), Audio (audio generale e volumi separati per effetti/ambiente, veicoli, musica e radio, in percentuale), Comandi (collegamento al menu dei comandi) e Gioco (densità di veicoli e persone Bassa / Media / Alta / Elevata, modalità navigatore, mappa, e in Gioco Libero/Debug ora e meteo). Tutte le scelte sono salvate in `localStorage`; **Ripristina predefiniti** chiede conferma e riporta subito ogni sezione ai valori iniziali. Il changelog nel menu mostra gli ultimi 5 aggiornamenti, con il link alle release GitHub per tutti gli altri.
+
+**Grafica — preset** (`lib/gfx-settings.js`, salvati in `localStorage['bologna-gfx']`, con migrazione dai vecchi `bologna-quality` e `bologna-cinematic`):
+
+| Voce | Bassa | Media | Alta | Elevata |
+| --- | --- | --- | --- | --- |
+| Qualità dei layer (`quality`) | 0 | 1 | 2 | 2 |
+| Occlusione ambientale e glow (`ao`, passaggio fine-pass) | Off | Off | On | On |
+| Riflessi (`reflections`) | Off | Off | Off | On |
+| Bologna Cinematic (`cinematic`) | Off | Off | Off | On |
+| Superfici PBR (`pbr`) | Off | Off | On | On |
+| Dettagli facciate (`detail`) | Off | Off | On | On |
+| Ombre (`shadows`) | Spente | Normali | Normali | Dettagliate |
+| Vegetazione ed erba (`vegetation`) | Poca | Media | Piena | Piena |
+| Pioggia e neve (`particles`) | Poche | Medie | Medie | Molte |
+| Nuvole (`clouds`) | Leggere | Medie | Dettagliate | Dettagliate |
+| Distanza visuale massima (`viewDistance`) | 200 m | 330 m | 450 m | 600 m |
+| Nebbia (`fog`) | Normale | Normale | Normale | Normale |
+
+**Alta** è il compromesso equilibrato: passaggio fine-pass con occlusione ambientale e glow, superfici PBR, dettagli facciate e nuvole piene, ma senza riflessi cubemap e senza ACES/graduazione (ombre normali, pioggia e neve medie). **Elevata** aggiunge riflessi, Bologna Cinematic, ombre ravvicinate, pioggia e neve piene e la distanza massima.
+
+**Voci manuali** (ognuna si applica e si salva subito; se una voce non corrisponde più al preset, la qualità mostra «Personalizzato»): Qualità grafica (Bassa / Media / Alta / Elevata), Occlusione ambientale e glow (On / Off), Riflessi (On / Off), Bologna Cinematic (On / Off; accendendolo si accende anche l’occlusione ambientale se serve), Superfici PBR (On / Off), Dettagli facciate (On / Off), Ombre (Spente / Normali / Dettagliate), Vegetazione ed erba (Poca / Media / Piena), Pioggia e neve (Poche / Medie / Molte), Nuvole (Leggere / Medie / Dettagliate), Distanza visuale (200 / 330 / 450 / 600 m), Nebbia (Leggera / Normale / Densa).
+
+**Distanza adattiva e nebbia.** La distanza visuale è un massimo: a piedi in città il raggio dei dettagli è circa il 62% del valore scelto (i palazzi coprono) e sale fino al 100% in alto (`ctx.viewHigh`, colline) o in volo. `ctx.gfx.viewDistance()` / `effectiveDetail()` danno il raggio effettivo, usato dai tile di dettaglio (`layers/stream.js`), dalle facciate (`layers/buildings.js`), da alberi ed erba (`layers/trees.js`, `layers/grass.js`), dai lampioni (`layers/effects.js`) e da `lib/far-cull.js`. A livello strada la nebbia arriva piena al bordo dei tile di dettaglio (distanza effettiva più 260 m, regolata da Nebbia), così il passaggio alla città semplificata non si vede; in alto e in volo la foschia resta ampia per la vista aperta. Il meteo (Nebbia, Temporale, Pioggia) può solo stringere la nebbia, mai allargarla oltre quella della distanza visuale. Le impostazioni grafiche non cambiano mai da sole: adattiva è solo la distanza dei dettagli (resa), non il preset né la risoluzione.
 
 **Ora e Meteo**, in Gioco Libero e debug (Esc → Impostazioni): Auto (ciclo lento, default), Sereno, Poco nuvoloso, Coperto, Pioggia, Temporale, Nebbia, Neve (solo da menu). Il meteo attuale si legge anche sul telefono; per le prove si può aprire `?weather=storm`.
 
