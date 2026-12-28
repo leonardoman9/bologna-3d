@@ -48,19 +48,20 @@ Il primo caricamento scarica i dati locali (`data/`); non serve alcuna connessio
 | Ruota delle armi | a piedi: tieni premuto `Tab` (il gioco si ferma), punta col mouse e lascia; al centro le mani. Un tocco di `Tab` passa all’arma dopo |
 | Telefono (Moviti, RideBolo, Musica, Parvenza) | `P`; frecce e `Invio` per navigare tra app e controlli |
 | Mappa grande (volo) | `M` (o `F`); in volo un clic mostra “Walk here” |
-| Menu, impostazioni, “Vai a” | `Esc` |
+| Menu, impostazioni, comandi, “Vai a” | `Esc` |
+| Diario delle missioni | `J` (in Modalità Storia e Debug) |
 | Guidare mezzi | `W`/`S` acceleratore e freno, `Space` freno a mano, `A`/`D` sterzo, `V` vista, `R` ripara / rimetti l'asta del filobus, `E` sali / scendi / salta fuori |
 | Acrobazie | bici non elettrica e moto: tieni `Q` per impennare (in moto con `W`), `Space`/`S` rimettono giù la ruota; bici: `C` salta (tienuto un attimo, più in alto) |
 | Bici: sprint | colpi rapidi di `Shift` o `W` mentre si pedala |
 | Chiudere pannelli o menu | `Esc` |
 
-Con il telefono aperto le frecce e `Invio` navigano nel telefono; `W` `A` `S` `D` continuano a muovere il personaggio o il veicolo. L’app **Musica** legge file audio personali e cartelle con sottocartelle direttamente dal dispositivo. Nei browser che supportano il collegamento alle cartelle salva solo il riferimento e può chiedere di nuovo il permesso; negli altri occorre riselezionare i file a ogni visita. I brani importati prima di questa modifica rimangono nel browser finché non vengono rimossi; può riprodurli in ordine casuale anche a telefono chiuso. Finché un brano è selezionato il personaggio indossa auricolari con filo. Dal banner: `1` precedente, `2` pausa/riprendi, `3` successivo, `4`/`5` volume, `0` ferma e chiude. **Parvenza** mostra la festa di Piazza Scaravilli quando è in corso (23:00–05:00) e permette di impostare il navigatore.
+Con il telefono aperto le frecce e `Invio` navigano nel telefono; `W` `A` `S` `D` continuano a muovere il personaggio o il veicolo. L’app **Musica** legge file audio personali e cartelle con sottocartelle direttamente dal dispositivo. Nei browser che supportano il collegamento alle cartelle salva solo il riferimento e può chiedere di nuovo il permesso; negli altri occorre riselezionare i file a ogni visita. I brani importati prima di questa modifica rimangono nel browser finché non vengono rimossi; può riprodurli in ordine casuale anche a telefono chiuso. Finché un brano è selezionato il personaggio indossa auricolari con filo. Dal banner: `4` precedente, `5` pausa/riprendi, `6` successivo, `-`/`+` volume, `0` ferma e chiude. **Parvenza** mostra la festa di Piazza Scaravilli quando è in corso (23:00–05:00) e permette di impostare il navigatore.
 
-Nel menu (Esc → **Impostazioni**) si regolano suono, qualità grafica e **densità di veicoli e persone** (Bassa / Media / Alta / Elevata) e si apre la mappa. Le scelte di qualità e densità sono salvate in `localStorage`.
+Nel menu **Esc** ci sono **Impostazioni**, **Comandi**, Crediti, Changelog, «Vai a» e il salvataggio. **Impostazioni** è diviso in Grafica (qualità, Bologna Cinematic, risoluzione con i pixel veri, Nitida veloce, dimensione interfaccia), Audio (audio generale e volumi separati per effetti/ambiente, veicoli, musica e radio, in percentuale), Comandi (collegamento al menu dei comandi) e Gioco (densità di veicoli e persone Bassa / Media / Alta / Elevata, modalità navigatore, mappa, e in Gioco Libero/Debug ora e meteo). Tutte le scelte sono salvate in `localStorage`; **Ripristina predefiniti** chiede conferma e riporta subito ogni sezione ai valori iniziali. Il changelog nel menu mostra gli ultimi 5 aggiornamenti, con il link alle release GitHub per tutti gli altri.
 
 **Ora e Meteo**, in Gioco Libero e debug (Esc → Impostazioni): Auto (ciclo lento, default), Sereno, Poco nuvoloso, Coperto, Pioggia, Temporale, Nebbia, Neve (solo da menu). Il meteo attuale si legge anche sul telefono; per le prove si può aprire `?weather=storm`.
 
-In alto a destra c’è una piccola **legenda dei comandi rapidi** (cliccabile): Menu e impostazioni, Inventario, Telefono. La barra in basso è stata rimossa: tutte le funzioni restano accessibili da tastiera (`Esc`, `I`, `P`, `M`) o dal menu.
+In alto a destra c’è una piccola **legenda dei comandi rapidi** (cliccabile): Menu e impostazioni, Inventario, Telefono, Missioni, Mappa. La barra in basso è stata rimossa: tutte le funzioni restano accessibili da tastiera (`Esc`, `I`, `P`, `J`, `M`) o dal menu. Il menu **Comandi** (Esc → Comandi) è diviso per sezioni (Camminare, Lotta, Armi, Veicoli, Mezzi pubblici, Mappa, Telefono, Zaino e oggetti, Altro), con ricerca, tabella delle combinazioni di lotta e voci adattate alla modalità e al touch.
 
 ---
 

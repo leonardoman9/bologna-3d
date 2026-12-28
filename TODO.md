@@ -15,8 +15,8 @@ Argomenti: Da fare per prima · Gameplay · Meccaniche (fisica, distruzione, com
 Voci rimandate dalla 0.4.0, da fare dopo il rilascio:
 - [ ] **Licenza e donazioni**: `LICENSE`, donazione e decisione su AGPL-3.0 / nome. Dettagli nella sezione qui sotto.
 - [ ] **Salvataggi rimasti**: capire cosa salvare di preciso (posizione, ora, meteo, ecc.) e salvare tutte le scelte; dettagli nella sezione «Salvataggi».
-- [ ] **Menu impostazioni fatto per bene** (sezioni ordinate, volumi separati, ecc.).
-- [ ] **Menu missioni (J)**: rifinitura completa (disponibili, in corso, fallite, dettagli, ecc.).
+- [~] **Menu impostazioni fatto per bene** (sezioni ordinate, volumi separati, ecc.). Fatto in stage: `layers/controls.js`, `lib/audio-settings.js`, `layers/audio.js`, `lib/commands-menu.js`, `style.css`; da pubblicare su `main`.
+- [~] **Menu missioni (J)**: rifinitura completa (disponibili, in corso, fallite, dettagli, scheda missione, ecc.). Fatto in stage: `layers/missions.js`, `style.css`, `test/missioni.mjs`; da pubblicare su `main`.
 - [ ] **Test automatici**: riallineare `test/missioni.mjs` al tutorial radio bloccante e rilanciare `test/run.mjs`.
 
 ### Correzioni rapide prima della release (richiesta del 27/12)
@@ -43,7 +43,7 @@ Voci rimandate dalla 0.4.0, da fare dopo il rilascio:
 
 ### Menu impostazioni (richiesta del 27/12, **0.4.1**)
 
-- [ ] Un menu impostazioni fatto per bene: ordinato per sezioni (grafica, audio con i volumi separati, comandi, gioco), chiaro, usabile con mouse, tastiera e telefono, con le scelte salvate e il ritorno ai valori iniziali.
+- [~] Un menu impostazioni fatto per bene: ordinato per sezioni (Grafica, Audio, Comandi, Gioco), chiaro, usabile con mouse, tastiera e telefono, con le scelte salvate e il ritorno ai valori iniziali. In stage: sezioni ordinate, volumi separati per effetti/ambiente, veicoli, musica e radio (`lib/audio-settings.js`, bus in `layers/audio.js`, `lib/phone-music.js`, `lib/car-radio.js`), «Ripristina predefiniti» con conferma, meteo e ora nella sezione Gioco. File: `layers/controls.js`, `style.css`, `lib/audio-settings.js`, `layers/audio.js`, `lib/commands-menu.js`, `test/run.mjs`. Da pubblicare su `main`.
 
 ### Fix e miglioramenti gameplay
 
@@ -386,7 +386,7 @@ Voci rimandate dalla 0.4.0, da fare dopo il rilascio:
 - Flusso deciso (tipo Cyberpunk 2077): si accettano e restano in attesa nel diario e nel mondo; si avviano solo andandoci di persona; dal diario si sceglie quale seguire, e di quella si vedono il percorso su minimappa e mappa e l’obiettivo a schermo.
 - [~] Missioni accettate in attesa (partono andando sul posto), una seguita con percorso su mappa e minimappa, categoria «Missioni» nei punti di interesse (27/12). `lib/missions.js`, `layers/{missions,navigation,minimap,maplabels,poimenu}.js`, `lib/mission-save.js`.
 
-- [ ] Fare per bene il menu delle missioni (J): vederle separate (disponibili, in corso, completate, fallite), scegliere quale seguire, tracciarla sulla mappa e a schermo, leggere i dettagli di ognuna.
+- [~] Fare per bene il menu delle missioni (J): vederle separate (disponibili, accettate in attesa, in corso, completate, fallite), scegliere quale seguire, tracciarla sulla mappa e a schermo, leggere i dettagli di ognuna, con scheda missione e documenti. In stage: `layers/missions.js`, `style.css`, `test/missioni.mjs`; da pubblicare su `main`.
 
 ## Chi scende dai veicoli (richiesta del 27/12)
 
@@ -398,7 +398,7 @@ Voci rimandate dalla 0.4.0, da fare dopo il rilascio:
 
 ## Diario delle missioni (richiesta del 27/12)
 
-- [~] Menu Missioni a parte, con il tasto J (journal), presente nei comandi rapidi. `layers/missions.js`, `layers/controls.js`.
+- [~] Menu Missioni a parte, con il tasto J (journal), presente nei comandi rapidi. Rifatto in stage con questline, stati, dettaglio della missione e scheda missione: `layers/missions.js`, `style.css`, `test/missioni.mjs`; da pubblicare su `main`.
 
 ## Questline Pizza Mafia: cosa manca (richiesta del 27/12)
 
@@ -452,7 +452,7 @@ Scaletta degli agenti: `piani/missioni-pizza-mafia.md`. Polizia e coltello hanno
 
 ### Scheda missione nel diario (richiesta del 27/12)
 
-- [ ] Nel menu Missioni (J), per ogni missione presente nel diario, una «i» che apre una scheda con tutto quello che sappiamo sulla missione: una spiegazione, lo stato e gli obiettivi, e tutti i documenti eventuali trovati a riguardo (note, fogli, foto), rileggibili da lì.
+- [~] Nel menu Missioni (J), per ogni missione presente nel diario, una «i» che apre una scheda con tutto quello che sappiamo sulla missione: una spiegazione, lo stato e gli obiettivi, ricompense, prerequisiti e tutti i documenti eventuali trovati a riguardo (note, fogli, foto), rileggibili dal lettore esistente. In stage: `layers/missions.js`, `style.css`, `test/missioni.mjs`; da pubblicare su `main`.
 
 ### Diario diviso per questline (richiesta del 27/12)
 
@@ -921,6 +921,14 @@ Piano approvato in `piani/stazione-centrale.md`: blocchi pubblicabili, ognuno co
 
 ## Interfaccia e telefono
 
+### Menu Comandi (richiesta del 28/12)
+
+- [~] Rifatto il menu Esc → Comandi: sezioni chiare (Camminare, Lotta, Armi, Veicoli, Mezzi pubblici, Mappa, Telefono, Zaino e oggetti, Altro), ricerca, differenze tra le modalità, tabella delle combinazioni di lotta, layout responsive per mouse, tastiera e touch. File: `lib/commands-menu.js`, `layers/controls.js`, `style.css`, `test/run.mjs`. In stage, da pubblicare su `main`.
+
+### Changelog del menu: ultimi 5 aggiornamenti e link a GitHub (richiesta del 28/12)
+
+- [~] Il changelog del menu Esc mostra solo gli ultimi 5 aggiornamenti; per tutti gli altri c’è il link alla pagina delle release GitHub. File: `layers/controls.js`, `style.css`, `test/run.mjs`. In stage, da pubblicare su `main`.
+
 ### Telefono
 
 - [x] **Parvenza**: app eventi con festa in Piazza Scaravilli quando è in corso (23–05), stato vuoto fuori orario e pulsante per il navigatore; verificata in Chromium e confermata dall’utente in locale (`layers/phone.js`).
@@ -1001,6 +1009,10 @@ Quando farlo: a nessun agente al lavoro sugli stessi file; un passo alla volta, 
 - [ ] **Versione per smartphone, sempre da browser**: rendere il gioco pienamente giocabile da smartphone/tablet direttamente dal browser, senza app né installazione (WebGL mobile): controlli touch completi (joystick sinistro, trascinamento per guardare, pulsanti azione/salto/corsa/E/G/Q, guida e freno), menu, telefono, mappa, inventario e foto adattivi e leggibili su schermi piccoli, orientamento portrait/landscape e schermo intero, niente effetti hover/pointer lock, audio sbloccato al primo tocco, qualità grafica/densità automatiche e modalità prestazioni per non scaldare troppo o consumare batteria, caricamento più leggero e progressivo dei dati/modelli/suoni, test reali su iOS Safari e Android Chrome (touch, FPS, memoria, rotazione, ritorno dalla sospensione), crediti e link condivisibili.
 
 - [x] **Sito online**: `grandtheftbolo.archleo.net` (GitHub Pages da `main`, `CNAME`, `.nojekyll`); in attesa del certificato HTTPS, poi “Enforce HTTPS”.
+
+### Ricontrollo di `develop` a ogni push (richiesta del 28/12)
+
+- [~] Regola aggiunta in `AGENTS.md`: dopo ogni push o merge su `develop` si fa `git fetch`, si verifica che il commit sia su `origin/develop`, che `CHANGELOG-next.json` e `TODO.md` siano coerenti, che non siano state sovrascritte modifiche altrui e che non ci siano conflitti. File: `AGENTS.md`.
 
 ### Changelog senza spoiler delle missioni (richiesta del 27/12)
 

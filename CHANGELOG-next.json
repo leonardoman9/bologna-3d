@@ -2,6 +2,10 @@
   "features": [
     "Ricostruita Via Alfredo Calzolari (Bolognina): case, facciate, portoni, balconi e cortili",
     "Segnata da definire la rosa completa delle armi e la loro provenienza nelle missioni",
+    "Menu Impostazioni rifatto: sezioni Grafica, Audio, Comandi e Gioco, volumi separati per effetti, veicoli, musica e radio, e «Ripristina predefiniti»",
+    "Rifatto il menu Missioni (J): missioni divise per questline e stato, dettaglio e scheda missione",
+    "Menu Comandi rifatto: comandi divisi per sezioni, ricerca e tabella delle combinazioni di lotta, con le differenze tra le modalità",
+    "Changelog nel menu: mostra gli ultimi 5 aggiornamenti con il link a GitHub per tutti gli altri",
     "Aggiunte al TODO la subquest dei goliardi e la spada come ricompensa da modellare"
   ],
   "fixes": [
