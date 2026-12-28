@@ -247,6 +247,7 @@ Il problema non è un singolo bug: geometria visiva, collisioni (`geo.walls`), a
 11. **Detriti**: caduta fisica dal punto del colpo e mucchio a terra solo per danno terreno (`ef13b40`, `03d924c`); feedback utente positivo.
 12. **Danno bazooka**: potenziato ×1,8, raggio/fori/crateri più grandi (`66b8a45`); feedback utente positivo.
 13. **Buchi per terra creati dal nulla**: i crateri (`lib/craters.js`, `make()`) compaiono istantaneamente già scavati, senza effetto di formazione; sarebbe bello vedere una breve animazione procedurale (affossamento della buca in 0,25–0,4 s, polvere/fumo, detriti/lastre che saltano, suono) mantenendo le stesse regole di `geo.floor`/collisioni e senza costi per frame dopo l’animazione.
+14. **Dopo aver rotto vari muri coi razzi a volte non si riesce più a saltare**: dopo una serie di breach/razzi il salto (Space) smette di funzionare senza motivo evidente; da diagnosticare (stato `falling`/`perched`/`lift`/`driver`, `parkour`, `surface`/`ledge` o reset in `controls.js`/`breach.js`) e aggiungere un test di regressione.
 
 #### 4. Tentativi e commit del branch (cronologia)
 - `9b32daa`: LOD pedoni/auto, `tex-release`, streaming, `cell-batch` `c.far`, minimappa, shader, `shatter` indice, torri/breach differiti.
