@@ -75,6 +75,8 @@ Il menu del gioco mostra `CHANGELOG.json`.
 
 **Controlli.** In un clone nuovo: `git config core.hooksPath .githooks`. L'hook e la GitHub Action `changelog` bloccano o segnalano: verso `develop` senza righe nuove; verso `main` senza una versione nuova o con righe ancora in `CHANGELOG-next.json`.
 
+**Ricontrollo di `develop` (obbligatorio).** A ogni push su `develop` (push diretto o merge di una PR) il ramo `develop` va ricontrollato: fare `git fetch`, verificare che il commit/modifica sia effettivamente su `origin/develop`, che `CHANGELOG-next.json` e `TODO.md` siano coerenti e aggiornati, che non siano state sovrascritte modifiche altrui e che non ci siano conflitti o errori di merge. Solo dopo questo controllo il lavoro si considera concluso.
+
 ### Provare in fretta (mentre si lavora)
 
 - **Browser sempre aperto:** `node tools/vivo.mjs [--zona stazione] [--shot foto.jpg] 'return bologna.player'` (o un file `.js`, corpo di una funzione async con `b` e `sleep`). Il gioco si carica una volta; i comandi dopo rispondono in mezzo secondo; se il codice cambia si ricarica da sé. Ognuno il suo, per copia del progetto; a fine lavoro `node tools/vivo.mjs stop`.
