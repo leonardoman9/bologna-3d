@@ -68,16 +68,29 @@ export async function add(ctx) {
   }
 
   // one falling onto another: the second breaks where it is met and goes the same way; standing it is solid, so the first comes off it
-  const at = new THREE.Vector3();
+  const at = new THREE.Vector3(), candidates = [], sampleY = [-1, -.5, 0, .5, 1], sampleXZ = [-1, 0, 1];
   function meet(a) {
     const f = a.fall;
     for (const s of f.segments) {
       if (s.gone || !s.group.parent) continue;
-      for (const dy of [-1, -.5, 0, .5, 1]) for (const dx of [-1, 0, 1]) for (const dz of [-1, 0, 1]) {
+      // A sphere enclosing this segment contains all 45 samples, in either of its poses.
+      // Reject distant tower boxes once per segment, preserving the existing contact order.
+      const p = s.pose, centre = s.group.position;
+      const x = p ? p.px : centre.x, y = p ? p.py : centre.y, z = p ? p.pz : centre.z;
+      const radius = Math.hypot(s.hx, s.hy, s.hz) + .001;
+      candidates.length = 0;
+      for (const t of towers) {
+        if (t === a || f.met?.has(t) || !(t.state === 'standing' || t.state === 'falling' && t.fall.phase === 'warn')) continue;
+        const box = t.def.box;
+        if (x + radius < box[0] || x - radius > box[2] || z + radius < box[1] || z - radius > box[3] || y + radius < 2 || y - radius > t.def.H) continue;
+        candidates.push(t);
+      }
+      if (!candidates.length) continue;
+      for (const dy of sampleY) for (const dx of sampleXZ) for (const dz of sampleXZ) {
         if (s.pose) { const q = s.pose, r = q.r, x = dx * s.hx, y = dy * s.hy, z = dz * s.hz; at.set(q.px + r[0] * x + r[1] * y + r[2] * z, q.py + r[3] * x + r[4] * y + r[5] * z, q.pz + r[6] * x + r[7] * y + r[8] * z); }
         else at.set(dx * s.hx, dy * s.hy, dz * s.hz).applyQuaternion(s.group.quaternion).add(s.group.position);
-        for (const t of towers) {
-          if (t === a || f.met?.has(t) || !(t.state === 'standing' || t.state === 'falling' && t.fall.phase === 'warn') || !inBox(t, at.x, at.z) || at.y > t.def.H || at.y < 2) continue;
+        for (const t of candidates) {
+          if (!inBox(t, at.x, at.z) || at.y > t.def.H || at.y < 2) continue;
           if (edge(t.def.ring(at.y), at.x, at.z).d > .5) continue;
           (f.met ||= new Set()).add(t);
           if (t.state === 'standing') { t.hits.length = 0; t.hits.push({ x: at.x, y: at.y, z: at.z, nx: f.dir[0], nz: f.dir[1], w: 1 }); t.damage = t.def.need; if (collapse(t)) t.fall.warn = .25; }
