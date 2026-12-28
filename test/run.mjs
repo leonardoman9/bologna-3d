@@ -16,7 +16,7 @@ if (!url) {      // a free port: a server left running elsewhere would serve ano
 let failed = 0; const check = (name, ok, note = '') => { if (!ok) failed++; console.log(`${ok ? 'ok  ' : 'NO  '} ${name}${note ? ` (${note})` : ''}`); };
 const g = await open(url + 'play/?modo=prova', { size: '900,600' });
 try {
-  await g.until('window.bologna && bologna.farReady');
+  await g.until('window.bologna && bologna.farReady && bologna.bootDone');
   check('il gioco si carica', true);
   await g.evaluate(`(()=>{ const b = bologna; b.setTime(11); b.placePlayer(325, -494, -2.11); window.sleep = ms => new Promise(r => setTimeout(r, ms)); return 1; })()`);
   await new Promise(r => setTimeout(r, 8000));

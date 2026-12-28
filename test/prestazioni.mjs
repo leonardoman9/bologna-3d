@@ -46,7 +46,7 @@ const g = await open(url + 'play/?modo=prova', {
   args: ['--enable-precise-memory-info', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows'],
 });
 try {
-  await g.until('window.bologna && bologna.farReady', 120000);
+  await g.until('window.bologna && bologna.farReady && bologna.bootDone', 120000);
   await new Promise(r => setTimeout(r, 4000));
   const m = await g.evaluate(`(async () => {
     const b = window.bologna, R = b.renderer;

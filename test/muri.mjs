@@ -17,7 +17,7 @@ if (!url) {
   url = `http://127.0.0.1:${port}/`; await new Promise(r => setTimeout(r, 800));
 }
 const g = await open(url + 'play/?modo=prova', { size: '900,600' });
-await g.until('window.bologna && bologna.farReady', 300000);
+await g.until('window.bologna && bologna.farReady && bologna.bootDone', 300000);
 const found = await g.evaluate(`(async () => (await import('./test/muri-page.js')).default(bologna, ${JSON.stringify({ only })}))()`);
 console.log(`muri e sostegni da guardare: ${found.length}`); for (const f of found) console.log('  ' + JSON.stringify(f));
 await g.close(); server?.kill(); process.exit(shut.length ? 1 : 0);

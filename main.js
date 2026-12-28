@@ -83,9 +83,17 @@ async function start() {
   let sky = null;      // the one thing that still answers while the game is paused: the menu's time slider
   const note = from => { for (let k = from; k < scene.children.length; k++) live.add(scene.children[k]); };      // what a live layer adds to the scene
   const wanted = ctx.zone ? LAYERS.filter(l => ctx.zone.layers.split(' ').includes(l[0])) : LAYERS;
-  for (let i = 0; i < wanted.length; i++) {
-    const [name, msg, optional] = wanted[i];
-    if (msg) progress(0.2 + 0.75 * i / wanted.length, msg + '…'); else $('bar').style.width = `${(0.2 + 0.75 * i / wanted.length) * 100}%`; await paint();
+  // Boot in two phases. Before the curtain: only what gives a valid first view at the start and what builds the detailed
+  // and far tiles (streets, buildings, trees, signs). The rest is added after the first frame, one layer at a time in
+  // the original order (later layers use what earlier ones registered on ctx), in small slices so the city keeps moving.
+  const FIRST = new Set(['sky', 'streets', 'buildings', 'landmarks', 'terrain', 'trees', 'signs', 'controls', 'stream']);
+  const BOOT_SLICE = 7;      // ms of late layers per frame
+  const done = new Set(), queue = [];
+  let resolveBoot; ctx.bootDone = false; ctx.boot = new Promise(r => { resolveBoot = r; });
+  const finishBoot = () => { if (ctx.bootDone) return; ctx.bootDone = true; resolveBoot?.(ctx); };
+  const addLayer = async (name, optional, late = false) => {
+    if (done.has(name)) return;
+    done.add(name);
     const began = performance.now();
     try {
       const mod = await import(`./layers/${name}.js`), before = scene.children.length, update = await mod.add(ctx), alive = LIVE.has(name);
@@ -95,10 +103,47 @@ async function start() {
       if (update) updates.push(guard(name, alive ? (dt, t) => { if (ctx.mode === 'fly') return; const n = scene.children.length; update(dt, t); note(n); }
         : name === 'sky' ? (dt, t) => update(ctx.mode === 'fly' ? 0 : dt, t) : update));      // the clock stops too
     }
-    catch (e) { if (!optional) throw e; console.warn(`layer ${name} skipped:`, e.message); }
+    catch (e) {
+      if (optional) console.warn(`layer ${name} skipped:`, e.message);
+      else if (late) console.error('layer', name, e);
+      else throw e;
+    }
     (ctx.loadTimes ||= {})[name] = Math.round(performance.now() - began);
+  };
+  if (ctx.zone) {
+    // ?zona=: only what that place needs, all before the curtain (as before)
+    for (let i = 0; i < wanted.length; i++) {
+      const [name, msg, optional] = wanted[i];
+      if (msg) progress(0.2 + 0.75 * i / wanted.length, msg + '…'); else $('bar').style.width = `${(0.2 + 0.75 * i / wanted.length) * 100}%`; await paint();
+      await addLayer(name, optional);
+    }
+    finishBoot();
+  } else {
+    const first = wanted.filter(l => FIRST.has(l[0]));
+    for (let i = 0; i < first.length; i++) {
+      const [name, msg, optional] = first[i];
+      progress(0.15 + 0.4 * i / first.length, (msg || 'Loading the map') + '…'); await paint();
+      await addLayer(name, optional);
+    }
+    for (const l of wanted) if (!done.has(l[0])) queue.push(l);
   }
   progress(1, 'Ready');
+  let bootBusy = false;
+  const bootOne = async t0 => {
+    bootBusy = true;
+    try {
+      while (queue.length && performance.now() - t0 < BOOT_SLICE) {
+        const [name, , optional] = queue.shift();
+        await addLayer(name, optional, true);
+      }
+    } finally { bootBusy = false; if (!queue.length) finishBoot(); }
+  };
+  const pump = () => {
+    if (bootBusy) return;
+    if (!queue.length) { if (!ctx.bootDone) finishBoot(); return; }
+    bootOne(performance.now());
+  };
+  if (!ctx.zone && !queue.length) finishBoot();
   const cull = guard('far-cull', farCull(ctx)), release = guard('tex-release', texRelease(ctx));
   const holeTest = breachSwitch(ctx), breaches = guard('breach-switch', holeTest); ctx.shadersPending = holeTest.pending;
 
@@ -124,6 +169,7 @@ async function start() {
     try { ctx.render ? ctx.render() : ctx.drawScene ? ctx.drawScene() : renderer.render(scene, camera); }
     finally { ctx.terrain?.after(ctx); ctx.shot?.after(); }
     if (drawing) ctx.prof._render = (ctx.prof._render || 0) + performance.now() - drawing;      // CPU side of the draw calls
+    pump();      // late layers, after the frame is drawn: never before the first view
   });
   $('loading').classList.add('done');
   ctx.loaded?.();

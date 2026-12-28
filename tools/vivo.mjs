@@ -49,13 +49,13 @@ const page = tabs.find(t => t.type === 'page')?.id;
 let g = await talk(sock, { page });
 await g.send('Page.setWebLifecycleState', { state: 'active' }); await g.send('Page.bringToFront'); await g.send('Emulation.setFocusEmulationEnabled', { enabled: true });
 const { stamp } = await (await fetch(base + '__dev')).json();
-const loaded = await g.evaluate(`location.href === ${JSON.stringify(url)} && window.__vivo === ${stamp} && !!window.bologna?.farReady`).catch(() => false);
+const loaded = await g.evaluate(`location.href === ${JSON.stringify(url)} && window.__vivo === ${stamp} && !!window.bologna?.farReady && !!window.bologna?.bootDone`).catch(() => false);
 if (!loaded || reload) {
   // a new tab each time: a page that has been frozen does not always load again
   const t0 = Date.now(), old = (await (await fetch(`http://127.0.0.1:${debug}/json/list`)).json()).filter(t => t.type === 'page');
   g = await talk(sock, { url });
   for (const t of old) await g.send('Target.closeTarget', { targetId: t.id }, undefined);
-  await g.until('!!window.bologna?.farReady', 300000);
+  await g.until('!!window.bologna?.farReady && !!window.bologna?.bootDone', 300000);
   await g.evaluate(`(window.__vivo = ${stamp}, 1)`);
   console.log(`caricato in ${((Date.now() - t0) / 1000).toFixed(1)} s`);
 }
