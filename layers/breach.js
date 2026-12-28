@@ -112,7 +112,10 @@ export async function add(ctx) {
     // the widest run round the blow that is deep enough for a room, or at least for a recess
     for (const need of [1.6, .8]) { let best = null, from = -1;
       for (let i = 0; i <= samples.length; i++) { const ok = i < samples.length && samples[i][1] >= need; if (ok && from < 0) from = i; if (!ok && from >= 0) { const u0 = samples[from][0] - .05, u1 = samples[i - 1][0] + .05; if (u1 - u0 > .8 && u > u0 - .6 && u < u1 + .6 && (!best || u1 - u0 > best.u1 - best.u0)) best = { u0, u1, D: Math.min(...samples.slice(from, i).map(s => s[1])) }; from = -1; } }
-      if (best) { best.D = Math.min(3.4, best.D); best.u0 = Math.max(best.u0, r.lo + .05); best.u1 = Math.min(best.u1, r.hi - .05); const g = r.ground((best.u0 + best.u1) / 2, height); best.H = Math.min(3.15, r.top - g - .02);
+      if (best) { best.D = Math.min(3.4, best.D); best.u0 = Math.max(best.u0, r.lo + .05); best.u1 = Math.min(best.u1, r.hi - .05);
+        // openings vary by blow: jitter the room edges and depth a little so repeated breaches never look identical
+        best.u0 = Math.min(best.u1 - .9, Math.max(r.lo + .05, best.u0 + (Math.random() - .5) * .6)); best.u1 = Math.max(best.u0 + .9, Math.min(r.hi - .05, best.u1 + (Math.random() - .5) * .6)); best.D = Math.max(.8, Math.min(best.D, best.D * (.86 + Math.random() * .2)));
+        const g = r.ground((best.u0 + best.u1) / 2, height); best.H = Math.min(3.15, r.top - g - .02);
         best.has = (x, z) => { const a = r.u(x, z), w = r.w(x, z); return a > best.u0 - .05 && a < best.u1 + .05 && w > -.05 && w < (best.deep ?? best.D) + .05; }; return best; } }
     return null;
   }
@@ -341,15 +344,26 @@ export async function add(ctx) {
     if (r.fresh) { r.fresh.p = Math.max(r.fresh.p, p); return; }
     strike(r, e, p);
   }
+  // a later hit on an intact stretch of an already breached wall widens the room so that stretch can open too
+  function widen(r, u) {
+    const m = r.room; if (!m || m.thin) return false;
+    if (u >= m.u0 - .25 && u <= m.u1 + .25) return true;
+    const nu0 = Math.max(r.lo + .05, Math.min(m.u0, u - 1.3)), nu1 = Math.min(r.hi - .05, Math.max(m.u1, u + 1.3));
+    if (nu1 - nu0 < 1) return false;
+    const d = depthAt(r, clamp(u, r.lo + .08, r.hi - .05), inPoly, list); if (d < .8) return false;
+    m.u0 = nu0; m.u1 = nu1; m.D = Math.min(m.D, Math.max(.8, d)); m.opt.u0 = nu0; m.opt.u1 = nu1; m.opt.D = m.D;
+    redraw(r, m); collide(r); return true;
+  }
   function strike(r, e, p) {
     const t0 = performance.now();
     // one blow is reported several times (each side of the bumper, several steps): only its peak counts
     let add = p; if (clock - r.at < .45) { add = Math.max(0, p - r.last); r.last = Math.max(r.last, p); } else r.last = p; r.at = clock;
     if (add < 300) return; stats.hits++;
     const veh = e.vehicle, two = e.mass < 600, big = e.mass > 5000, hw = veh?.hw ?? (big ? 1.25 : two ? .35 : .85);
-    const size = .75 + Math.min(.75, Math.sqrt(add / 60000)) + Math.min(.35, r.total / 250000);
-    const rx = clamp(hw * size, .4, 2.6), ry = (two ? .7 : big ? 1.35 : 1) * clamp(.55 + size * .45, .7, 1.35);
-    const u = clamp(r.u(e.x, e.z), r.lo + .25, r.hi - .25), y = r.ground(u, height) + (e.up !== undefined ? clamp(e.up, .7, Math.max(.7, r.top - .6)) : big ? 1.25 : two ? .7 : .85);
+    const size = .75 + Math.min(.75, Math.sqrt(add / 60000)) + Math.min(.35, r.total / 250000) + Math.random() * .3;
+    const rx = clamp(hw * size * (.85 + Math.random() * .35), .4, 2.8), ry = (two ? .7 : big ? 1.35 : 1) * clamp(.55 + size * .45, .7, 1.45);
+    const u = clamp(r.u(e.x, e.z), r.lo + .25, r.hi - .25), y = r.ground(u, height) + (e.up !== undefined ? clamp(e.up, .7, Math.max(.7, r.top - .6)) : big ? 1.25 : two ? .7 : .85) + (Math.random() - .5) * .25;
+    if (r.room && !r.virtual) widen(r, u);
     if (!r.room && !r.virtual) { r.room = plan(r, u) || false; if (r.room) r.ceil = r.ground(u, height) + r.room.H; }
     const m = r.room, had = r.holes, gapsBefore = JSON.stringify(r.gaps);
     const range = m ? [m.u0 + .2, m.u1 - .2] : [0, -1], ceiling = m ? r.ground(u, height) + m.H + .8 : 0;
