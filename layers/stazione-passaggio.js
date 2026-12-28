@@ -120,7 +120,7 @@ export async function add(ctx) {
   for (const S of SIDES) side(ctx, K, S, specs);
   const g = K.geometry(); g.deleteAttribute('aAnchor');
   const group = new THREE.Group(); group.name = 'passaggio'; scene.add(group);
-  const mesh = new THREE.Mesh(g, placeMaterial(uniforms)); mesh.castShadow = mesh.receiveShadow = true; mesh.matrixAutoUpdate = false; group.add(mesh);
+  const mesh = new THREE.Mesh(g, placeMaterial(uniforms, {})); mesh.castShadow = mesh.receiveShadow = true; mesh.matrixAutoUpdate = false; group.add(mesh);
   carveProps(ctx, group, specs);
   ctx.shadowsDirty = true;
 }

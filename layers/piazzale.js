@@ -98,7 +98,7 @@ export async function add(ctx) {
   const island = new THREE.Mesh(I.geometry(), paveMat); island.renderOrder = -6.6; island.receiveShadow = true; scene.add(island); ctx.terrain?.adopt(island);
   // ---- the raised bed and the memorial
   const group = new THREE.Group(); group.name = 'piazzale'; scene.add(group);
-  group.add(bed(placeMaterial(uniforms)), wheel());
+  group.add(bed(placeMaterial(uniforms, {})), wheel());
   { const [x, z] = at(WHEEL.u, WHEEL.d); for (const s of [-1, 0, 1]) geo.addPost?.(x + s * .78, z + s * .146, .55); }
   geo.addSurface?.((x, z) => { const [u, d] = local(x, z); if (!inBed(u, d)) return 0; return inBed(u, d, .9) ? BED.top : .17; });
   ctx.shadowsDirty = true;
