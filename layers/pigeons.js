@@ -198,7 +198,7 @@ export async function add(ctx) {
   const freeStack = [];
   for (let i = MAX - 1; i >= 0; i--) freeStack.push(i);
   const groups = [];
-  const nearBuf = [];
+  const nearBuf = [], moveOut = [0, 0];
 
   // ---- zone groups
   for (const z of ZONES) {
@@ -544,7 +544,7 @@ export async function add(ctx) {
             else {
               b.yaw = turnTo(b.yaw, Math.atan2(-dx, -dz), dt * 7);
               const step = Math.min(d, b.wspeed * dt), nx = b.x + dx / d * step, nz = b.z + dz / d * step;
-              const r = geo.move(b.x, b.z, nx - b.x, nz - b.z, .2), moved = Math.hypot(r[0] - b.x, r[1] - b.z);
+              const r = geo.move(b.x, b.z, nx - b.x, nz - b.z, .2, undefined, moveOut), moved = Math.hypot(r[0] - b.x, r[1] - b.z);
               if (moved < step * .35) { b.act = 'idle'; b.actT = .5 + rnd() * 1.2; }
               else { b.x = r[0]; b.z = r[1]; }
             }
