@@ -1,5 +1,10 @@
 {
-  "features": [],
+  "features": [
+    "Nuove impostazioni grafiche: preset Bassa, Media, Alta ed Elevata con opzioni manuali per occlusione ambientale, riflessi, Bologna Cinematic, superfici PBR, dettagli delle facciate, ombre, vegetazione, pioggia e neve, nuvole, distanza visuale e nebbia, con distanza adattiva.",
+    "Caricamento più rapido: la città è giocabile in circa 7 secondi invece di 30, con terreno e palazzi lontani preparati in background e la vista vicina costruita per prima.",
+    "Texture PBR compresse KTX2 con fallback automatico WebP: meno memoria sulla scheda grafica (circa 29 MiB invece di 117).",
+    "Telemetria nel menu debug: pannello Prestazioni con registratore di frame, scatti, export e report leggibile."
+  ],
   "fixes": [
     "Corretto il nome di chi assegna la missione nel diario quando il dialogo comincia con un avviso",
     "Aggiornata la documentazione del progetto.",
@@ -8,6 +13,11 @@
     "Aggiornate le note della storia e del TODO.",
     "Aggiornate le note del prologo e della pubblicazione.",
     "Ridotto il lavoro in background dopo il crollo delle torri, anche quando si torna nei luoghi distrutti.",
-    "Ridotte folla e traffico per strade più fluide: la nuova densità «Elevata» corrisponde alla vecchia «Bassa»"
+    "Ridotte folla e traffico per strade più fluide: la nuova densità «Elevata» corrisponde alla vecchia «Bassa»",
+    "Ripristinata la fluidità della versione precedente dopo le ottimizzazioni: a parità di abitanti non è più lenta e consuma meno memoria e chiamate di disegno.",
+    "Eliminato lo scatto quando un'auto passa dal modello leggero a quello dettagliato.",
+    "Eliminata la compilazione degli shader dei varchi durante il gioco che rallentava l'esecuzione.",
+    "Migliorata la distribuzione di pedoni e veicoli: luoghi vivi come Via delle Moline, Piazza Verdi e Piazza Maggiore più affollati in proporzione, veicoli sulle strade principali, parcheggiati ai bordi e nessuna comparsa improvvisa in vista.",
+    "Sistemati risoluzione dinamica, telemetria, fisica di detriti e torri lontane, piccioni, torri già crollate, dati delle geometrie spezzate, volumi nel menu con audio in pausa, uscita dal treno con E e geometrie con valori non validi."
   ]
 }
