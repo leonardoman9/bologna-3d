@@ -54,7 +54,7 @@ export async function add(ctx) {
     positions.forEach((point, index) => {
       const source = ac.createBufferSource(), gain = ac.createGain(), pan = ac.createStereoPanner();
       source.buffer = buffers[sounds[index % sounds.length]];
-      gain.gain.value = 0; source.connect(gain).connect(pan).connect(audio.output);
+      gain.gain.value = 0; source.connect(gain).connect(pan).connect(audio.bus?.('sfx') || audio.output);
       const voice = { ...point, source, gain, pan, ac }; voices.push(voice);
       source.onended = () => { const i = voices.indexOf(voice); if (i !== -1) voices.splice(i, 1); source.disconnect(); gain.disconnect(); pan.disconnect(); };
       source.start();
