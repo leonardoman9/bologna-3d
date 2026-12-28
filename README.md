@@ -170,6 +170,8 @@ Serve Node 22 o più recente, Python 3 e Google Chrome (altro percorso: variabil
 
 `node tools/perf-confronta.mjs piani/perf/prima.json piani/perf/dopo.json` confronta due file di `tools/perf.mjs` e stampa per ogni scenario le differenze di fps, p95, CPU totale e layer principali, draw call, triangoli, heap, allocazioni e GC; scenari o valori mancanti compaiono come tali. È uno strumento di lettura, non un test.
 
+Per i lavori sulle prestazioni c'è la skill `.claude/skills/ottimizza/SKILL.md` (`/ottimizza <testo>`): regole, strumenti di misura e procedura PRIMA/DOPO.
+
 ### I testi delle missioni (dialoghi, messaggi, obiettivi)
 
 Sono in `lib/story/testi/`, un file Markdown per missione (`01-studenti.md`). Si modificano a mano: ogni testo è una riga
