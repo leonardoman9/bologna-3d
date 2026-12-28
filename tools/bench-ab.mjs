@@ -265,7 +265,7 @@ async function runPass({ side, dir, extra, rep, cfg, collectPort, perfSource, ha
     await sleep(700);
     const url = `http://127.0.0.1:${port}/play/?modo=prova${extra}`;
     browser = await launchBrowser(url, cfg.headless);
-    await browser.until('window.bologna && bologna.farReady && bologna.bootDone', 180000);
+    await browser.until('window.bologna && bologna.farReady && bologna.bootDone !== false', 180000);
     const params = new URLSearchParams(extra.replace(/^&/, ''));
     params.set('perf', String(collectPort));
     params.set('label', `${cfg.label}-${side}-r${rep}`);

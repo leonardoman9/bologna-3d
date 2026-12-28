@@ -124,7 +124,7 @@ const SCENARIOS = {
 };
 
 const out = { label, agent: navigator.userAgent, size: [innerWidth, innerHeight], dpr: devicePixelRatio, ratio: R.getPixelRatio(), fine: b.fine, quality: b.quality, density: b.density, gpuTimer: !!EXT, scenarios: {} };
-while (!b.farReady || !b.bootDone) await sleep(300);
+while (!b.farReady || b.bootDone === false) await sleep(300);      // (old builds have no bootDone)
 await sleep(4000);
 // experiments, to find what the frame rate hangs on: &fine=0 (without «Elevata»), &res=50 (percent of the screen's pixels)
 if (q.get('fine') === '0') b.setFine?.(false);
