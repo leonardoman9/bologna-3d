@@ -462,7 +462,7 @@ export async function add(ctx) {
   }
   const pause = on => { paused = on; if (ac) (on ? ac.suspend() : ac.resume()).catch(() => {}); };
   ctx.audio = { pause, sip, music, start, setEnabled, play: pulse, prop: propSound, bus: name => (buses && buses[name]) || master || null, volumes: getVolumes, get engines() { return voices.filter(v => v.two).map(v => ({ kind: v.two.kind, takes: v.two.takes, player: v.mover?.ref === 'player', ...v.two.state, doppler: v.doppler, pops: v.two.pops, gain: v.gain.gain.value, levels: v.two.levels })); }, get context() { return ac; }, get output() { return master; }, get enabled() { return !muted; }, get level() { return muted || paused || document.hidden ? 0 : .58; }, get state() { return ac?.state || 'waiting'; }, get loaded() { return Object.keys(buffers).length; }, groups: ALL, stats };
-  onVolumes(() => { if (!ac || !buses) return; for (const name of ['sfx', 'vehicles', 'music', 'radio']) smooth(buses[name].gain, volume(name), ac, .05); });
+  onVolumes(() => { if (!ac || !buses) return; for (const name of ['sfx', 'vehicles', 'music', 'radio']) { const gain = buses[name].gain; if (ac.state === 'running') smooth(gain, volume(name), ac, .05); else { gain.cancelScheduledValues(ac.currentTime); gain.setValueAtTime(volume(name), ac.currentTime); } } });
   ctx.propAudio ||= createPropAudio(ctx);
   ctx.audioMix = createAudioMix(ctx);
   return dt => {

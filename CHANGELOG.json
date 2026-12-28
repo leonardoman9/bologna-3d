@@ -11,7 +11,8 @@
       "Aggiunte le istruzioni di guida dello scooter in modalità Storia."
     ],
     "fixes": [
-      "Corretta la presa e l’animazione di lancio della Molotov."
+      "Corretta la presa e l’animazione di lancio della Molotov.",
+      "I volumi impostati nel menu si aggiornano anche quando il gioco è in pausa."
     ]
   },
   {
