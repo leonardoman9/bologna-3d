@@ -268,8 +268,8 @@ export async function add(ctx) {
           const widest = () => { for (const [a, b] of [[lu0, lu1], [c - 1.1, c + 1.1], [c - .7, c + .7]]) { const u0 = Math.max(lu0, a), u1 = Math.min(lu1, b), far = room(r, c, from, u0, u1); if (far - from >= 1.4) return { u0, u1, far }; } return null; };
           let fit = null, opened = false;
           if (hasNext) { const nx = segs[si], n0 = nx.u0 ?? lu0, n1 = nx.u1 ?? lu1; if (c < n0 - .2 || c > n1 + .2) continue; }
-          else { fit = widest(); if (!fit) { if (out(r, c, from, m.y0 - r.ground(c, height) + 1.2)) { const half = Math.max(.6, Math.min(.85, (lu1 - lu0) / 2 - .1)); last.doors = [...oldDoors, [c - half, c + half]]; last.door = last.doors[last.doors.length - 1]; opened = true; } else if (nextDoor(r, c, from)) fit = widest(); if (!fit && !opened) continue; } }
-          const half = Math.max(.6, Math.min(.85, (fit ? fit.u1 - fit.u0 : lu1 - lu0) / 2 - .1));
+          else { fit = widest(); if (!fit) { if (out(r, c, from, m.y0 - r.ground(c, height) + 1.2)) { const span = lu1 - lu0, half = Math.max(.45, Math.min(.55 + Math.random() * .6, span / 2 - .08, c - lu0 + .15, lu1 - c + .15)); last.doors = [...oldDoors, [c - half, c + half]]; last.door = last.doors[last.doors.length - 1]; opened = true; } else if (nextDoor(r, c, from)) fit = widest(); if (!fit && !opened) continue; } }
+          const span = fit ? fit.u1 - fit.u0 : lu1 - lu0, half = Math.max(.45, Math.min(.55 + Math.random() * .6, span / 2 - .08, c - lu0 + .15, lu1 - c + .15));
           if (fit) {
             last.doors = [...oldDoors, [c - half, c + half]]; last.door = last.doors[last.doors.length - 1];
             const type = roomKind(last.opt?.type), s = { u0: fit.u0, u1: fit.u1, D: fit.far, type, opt: { u0: fit.u0, u1: fit.u1, D: fit.far, H: m.H, shop: false, seed: Math.random() * 100, type, w0: from, y0: m.y0 } };
@@ -299,8 +299,8 @@ export async function add(ctx) {
         const widest = () => { for (const [a, b] of [[lu0, lu1], [c - 1.1, c + 1.1], [c - .7, c + .7]]) { const u0 = Math.max(lu0, a), u1 = Math.min(lu1, b), far = room(r, c, from, u0, u1); if (far - from >= 1.4) return { u0, u1, far }; } return null; };
         let fit = null, opened = false;
         if (hasNext) { const nx = segs[si], n0 = nx.u0 ?? lu0, n1 = nx.u1 ?? lu1; if (c < n0 - .2 || c > n1 + .2) continue; }
-        else { fit = widest(); if (!fit) { if (out(r, c, from)) { const half = door ? .6 : Math.max(.6, Math.min(.85, (lu1 - lu0) / 2 - .1)); last.doors = [...oldDoors, [c - half, c + half]]; last.door = last.doors[last.doors.length - 1]; opened = true; } else if (nextDoor(r, c, from)) fit = widest(); if (!fit && !opened && !door) continue; } }
-        const half = door ? .6 : Math.max(.6, Math.min(.85, (fit ? fit.u1 - fit.u0 : lu1 - lu0) / 2 - .1));
+        else { fit = widest(); if (!fit) { if (out(r, c, from)) { const span = lu1 - lu0, half = door ? .6 : Math.max(.45, Math.min(.55 + Math.random() * .6, span / 2 - .08, c - lu0 + .15, lu1 - c + .15)); last.doors = [...oldDoors, [c - half, c + half]]; last.door = last.doors[last.doors.length - 1]; opened = true; } else if (nextDoor(r, c, from)) fit = widest(); if (!fit && !opened && !door) continue; } }
+        const spanF = fit ? fit.u1 - fit.u0 : lu1 - lu0, half = door ? .6 : Math.max(.45, Math.min(.55 + Math.random() * .6, spanF / 2 - .08, c - lu0 + .15, lu1 - c + .15));
         if (fit) {
           last.doors = [...oldDoors, [c - half, c + half]]; last.door = last.doors[last.doors.length - 1]; last.clean = !!door;
           const type = roomKind(last.type), s = { u0: fit.u0, u1: fit.u1, D: fit.far, type }, opt = s.opt = { u0: fit.u0, u1: fit.u1, D: fit.far, H: m.H, shop: false, seed: Math.random() * 100, type, w0: from };
