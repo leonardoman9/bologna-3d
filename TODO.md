@@ -1004,6 +1004,11 @@ Quando farlo: a nessun agente al lavoro sugli stessi file; un passo alla volta, 
 
 ## Infrastruttura e pubblicazione
 
+### Launcher Electron e compatibilità browser — prima release pubblica
+
+- [ ] **Prima release pubblica:** realizzare un launcher desktop con Electron per il gioco.
+- [ ] **Prima release pubblica:** rendere il gioco compatibile con Firefox e gli altri browser, verificando funzionamento, comandi, audio e prestazioni.
+
 ### Infrastruttura
 
 - [ ] **Ambiente develop pubblicato** (da fare più avanti): mantenere GitHub Pages per la produzione su `main` e valutare Cloudflare Pages per pubblicare automaticamente un ramo `develop` su un sito separato, dove testare le nuove funzionalità prima del merge su `main`. Verificare prima i limiti del piano gratuito, in particolare numero e dimensione dei file, e provare caricamento, audio e prestazioni sul sito pubblicato. Valutare anche le anteprime per singoli rami o pull request.
