@@ -17,6 +17,7 @@ import { damageVehicle } from '../lib/vehicle-damage.js';
 import { WALLS as PAINTED } from './graffiti.js';
 import { local as station } from '../lib/station-plan.js';
 import { prewarmShatter } from '../lib/shatter.js';
+import { workQueue } from '../lib/tower-recut-queue.js';
 
 const MAX = 24, SERIOUS = 4000;      // momentum (kg m/s): a car at 11 km/h
 // Places that stay intact although their walls are ordinary map buildings: centre x, z and radius
@@ -28,6 +29,7 @@ export async function add(ctx) {
   const list = [], stats = { hits: 0, breaches: 0, holes: 0, bricks: 0, ms: 0 };
   const materials = { facade: ctx.facade, damaged: damagedMaterial(facadeMaterial(ctx.uniforms)), inside: insideMaterial(ctx.uniforms) };
   const rubble = new Pieces(ctx, [40, 90, 170]), queue = [], near = [], color = new THREE.Color(), DUSTY = new THREE.Color(0xb3a58e);
+  const builds = workQueue(2);      // non-critical wall rebuilds: coalesced per breach, at most 2 ms per frame, eventual completion
   const landmarks = new Set(ctx.data?.buildings || []), height = (x, z) => geo.height?.(x, z) ?? 0;
 
   // Only the walls of plain houses and sheds. Churches, towers, gates, city walls, palaces, hand-made places and painted walls are left alone.
@@ -100,7 +102,7 @@ export async function add(ctx) {
     add(m.u0, THICK, m.u0, m.D); add(m.u1, THICK, m.u1, m.D);
     // the rooms beyond (deeper): each far wall is whole until a rocket opens it
     const back = (D, door, u0 = m.u0, u1 = m.u1) => { if (!door) return add(u0, D, u1, D); add(u0, D, door[0], D); add(door[1], D, u1, D); };
-    if (!m.thin) back(m.D, m.door);      // a way out has no far wall
+    if (!m.thin) back(m.D, m.door);      // a thin tunnel (through a far wall or party wall) is open at its far end
     let near_ = m.D; for (const s of r.segs || []) { add(s.u0, near_, s.u0, s.D); add(s.u1, near_, s.u1, s.D); back(s.D, s.door, s.u0, s.u1); near_ = s.D; }
     let at = m.u0; for (const [a, b] of gaps) { if (a - at > .05) add(at, THICK, a, THICK); at = b; add(a, 0, a, THICK); add(b, 0, b, THICK); } if (m.u1 - at > .05) add(at, THICK, m.u1, THICK);
   }
@@ -409,6 +411,7 @@ export async function add(ctx) {
     const gone = new Set(list.filter(r => list.every(o => o.building !== r.building || far(o.x, o.z))));
     if (!gone.size) return;
     for (const r of gone) {
+      builds.cancel(r); r.queued = false;
       r.restore(); r.walls.forEach(remove); r.walls = [];
       for (const w of r.covered) { originals.get(w).gaps.delete(r); split(w); }
       for (const w of r.shut || []) w.off = false;
@@ -420,7 +423,7 @@ export async function add(ctx) {
     for (const q of [queue, puffs]) for (let i = q.length - 1; i >= 0; i--) if (gone.has(q[i].r)) q.splice(i, 1);
     stats.breaches = list.length; stats.holes = list.filter(o => o.holes).length; ctx.shadowsDirty = true;
   }
-  (ctx.menders ||= []).push(mend);
+  // Destruction is persistent: breached walls stay broken when the player leaves (no far restoration).
 
   let tidy = 0, frames = 0;
   return dt => {
@@ -432,7 +435,19 @@ export async function add(ctx) {
     rubble.update(dt);
     for (let i = puffs.length - 1; i >= 0; i--) { const q = puffs[i]; if (q.at > clock) continue; dust(q.r, q.u, Math.max(.3, q.y), q.R, q.n); puffs.splice(i, 1); }
     if (!list.length) return;
-    for (const r of list) if (r.dirty || r.patchDirty || r.pendingCore) r.build();
+    builds.update();
+    for (const r of list) if ((r.dirty || r.patchDirty || r.pendingCore) && !r.queued) {
+      r.queued = true;
+      builds.schedule(r, ++r.gen, () => (function* () {
+        try {
+          // Coalesce everything pending on this wall into one budgeted pass (panel, patch, core).
+          for (let pass = 0; pass < 6; pass++) {
+            yield* r.buildSteps(false);
+            if (!r.dirty && !r.patchDirty && !r.pendingCore) break;
+          }
+        } finally { r.queued = false; }
+      })());
+    }
     if ((tidy += dt) < .25) return; tidy = 0; const p = ctx.camera.position;
     for (const r of list) {
       solidify(r);

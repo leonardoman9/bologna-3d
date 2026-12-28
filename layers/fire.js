@@ -140,7 +140,7 @@ export async function add(ctx) {
   const around = [], things = [], posts = [];
   const later = (delay, f, heavy = false) => tasks.push({ at: clock + delay, f, heavy });
   // power: a warhead brings down more than a car going up; height: a blast high on a wall reaches less far down the street
-  function blast(x, z, { source = null, own = false, power = 1, height = 0, quiet = false, deep = !!source?.deep } = {}) {
+  function blast(x, z, { source = null, own = false, power = 1, height = 0, quiet = false, deep = !!source?.deep, panicR = 16, panicT = 4, bang = true } = {}) {
     const t0 = performance.now(), inc = source?.incident || incident(), chain = (source?.chain || 0) + 1, f = ctx.focus, near = Math.hypot(x - f.x, z - f.z) < 260; stats.blasts++;
     const high = Math.max(0, height - 2), k = d => clamp(1 - ((high ? Math.hypot(d, high) : d) - 1.6) / (RADIUS - 1.6), 0, 1), wave = d => d / 55;
     if (!near) return true;
@@ -195,7 +195,7 @@ export async function add(ctx) {
     const folk = ctx.people?.list;
     if (folk) for (const p of folk) { const dx = p.x - x, dz = p.z - z; if (Math.abs(dx) > RADIUS || Math.abs(dz) > RADIUS) continue; const d = Math.hypot(dx, dz) || 1, kk = clamp(1 - (Math.hypot(d, high) - 2) / (RADIUS - 2), 0, 1); if (kk < .12 || p.hidden || otherLevel(p.fl || 0, low, deep) || !deep && !p.own?.room && blocked(x, z, p.x, p.z)) continue;
       const s = 3 + 8 * kk; ctx.people.knock(p, dx / d * s, dz / d * s, kk > .6 ? 1 : 0, { h: 1.1, spread: 1.4, base: .7, up: .8 + 2.4 * kk, max: 12 }); ctx.people.hurt?.(p, 170 * kk - 10, dx / d, dz / d, 1, 'explosion'); stats.people++; }
-    if (!deep) { ctx.people?.panic?.(x, z, 16, 4); ctx.bus.emit('bang', { x, z, r: 70, kind: 'blast' }); }
+    if (!deep) { ctx.people?.panic?.(x, z, panicR, panicT); if (bang) ctx.bus.emit('bang', { x, z, r: 70, kind: 'blast' }); }
     // the player on foot
     if (ctx.mode === 'walk' && !indoors() && !otherLevel(ctx.player.floor || 0, low, deep)) { const p = ctx.player, dx = p.x - x, dz = p.z - z, d = Math.hypot(dx, dz) || 1, kk = k(d);
       if (kk > .02 && (deep || !blocked(x, z, p.x, p.z))) body.hit(kk * (own ? .3 : .75) /* thrown clear of one's own car: nothing worse */, dx / d, dz / d, kk);

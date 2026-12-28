@@ -9,6 +9,7 @@ import { reverseBeep } from '../lib/reverse-beep.js';
 import { Signals } from '../lib/signals.js';
 import { Fleet, TYPES, T, ON, paintFor } from '../lib/vehicles.js';
 import { Traffic } from '../lib/vehicles-ai.js';
+import { TrafficLod } from '../lib/traffic-lod.js';
 import { Driving, boxes } from '../lib/driving.js';
 import { Riders } from '../lib/riders.js';
 import { heldConsumable } from '../lib/held-consumable.js';
@@ -53,9 +54,10 @@ export async function add(ctx) {
   };
 
   // ---- parked vehicles: a list of the ones around the viewer, refreshed when the viewer has moved on
-  let parked = [], solid = [], solidNext = [], pxz = [1e9, 0], pver = -1, pR = 0, pDens = -1;
+  let parked = [], solid = [], solidNext = [], pxz = [1e9, 0], pver = -1, pR = 0, pDens = -1, parkedId = 0;
   const slotCand = [];
   const setup = p => {                       // looks of a parked vehicle depend only on its place
+    p.id ??= -(++parkedId); p.nearLod = false;      // stable negative id (traffic ids are positive): deterministic LOD tie-break
     const h = hash(p.x, p.z, 1), g = hash(p.x, p.z, 2), old = !!p._m?.old;
     p.type = p.cat === 1 ? (g < .72 ? T.scooter : g < .9 ? T.moto : T.bike)
       : old ? (h < .22 ? T.mini : h < .60 ? T.hatch : h < .73 ? T.saloon : h < .84 ? T.estate : h < .965 ? T.suv : T.hatch)
@@ -153,11 +155,16 @@ export async function add(ctx) {
   const showFallen = dt => { const d = fallen?.d; if (!d) return; d.t += dt; const p = fallen.position, k = d.t < .35 ? d.t / .35 : d.t < 2.4 ? 1 : Math.max(0, 1 - (d.t - 2.4) / 1.1), s = Math.exp(-d.t * 2.5) * dt; ctx.geo.move(p.x, p.z, d.vx * s, d.vz * s, .3, undefined, moveOut); p.x = moveOut[0]; p.z = moveOut[1]; fallen.rotation.x = -k * 1.5; p.y = k * .16; if (d.t > 3.6) { const w = 1.5 * dt, y = fallen.rotation.y; ctx.geo.move(p.x, p.z, -Math.sin(y) * w, -Math.cos(y) * w, .3, undefined, moveOut); p.x = moveOut[0]; p.z = moveOut[1]; p.y = Math.abs(Math.sin(d.t * 7)) * .03; } if (d.t > 9 && !traffic.seen(p.x, p.z) || d.t > 40) { fallen.visible = false; fallen.d = null; } };
 
   // ---- drawing
-  const fwd = new THREE.Vector3(), lamps = []; let near0 = 46, solidT = 0, graphT = 0;
+  const fwd = new THREE.Vector3(), lamps = [], lodSel = new TrafficLod(1024), lodV = new Array(1024); let solidT = 0, graphT = 0;
+  // First pass of each frame: same frustum test as draw(); the detailed quota is chosen before anything is drawn
+  const collect = (v, x, z) => {
+    const p = cam.position, dx = x - p.x, dz = z - p.z, d = Math.sqrt(dx*dx + dz*dz + p.y*p.y); if (d > 14 && dx*fwd.x + dz*fwd.z < -(p.y + 9)) return; if (d > 30 && (dx*fwd.x + dz*fwd.z) < d * tight - p.y - 8) return;
+    const k = lodSel.add(v.id, d, !!v.t.two, !!v.nearLod); if (k >= 0) lodV[k] = v;
+  };
   const draw = (v, x, z, yaw, two) => {
     const p = cam.position, dx = x - p.x, dz = z - p.z, d = Math.sqrt(dx*dx + dz*dz + p.y*p.y); if (d > 14 && dx*fwd.x + dz*fwd.z < -(p.y + 9)) return; if (d > 30 && (dx*fwd.x + dz*fwd.z) < d * tight - p.y - 8) return;
     if (v !== driving.v && !(v.flags & ON.DRIVER) && v.flags) v.flags &= ~(ON.LIGHTS | ON.BRAKE);      // nobody at the wheel: lamps off
-    const lod = d < near0 * (v.t.two ? .7 : 1) ? 0 : 1; if (!lod) shown++;
+    const lod = v.nearLod ? 0 : 1;
     // on steps (lib/treads.js) the body is lifted and tipped on top of what the road and the springs give it
     treads(ctx.geo, v, frame);
     // the ground under a vehicle: asked once, and by the parked ones only now and then
@@ -279,12 +286,21 @@ export async function add(ctx) {
     if (!traffic.paused) traffic.simulate(dt); pushWalker(); showFallen(dt); ownLight(); paint.update();
     cam.getWorldDirection(fwd); const l = Math.hypot(fwd.x, fwd.z) || 1; fwd.x /= l; fwd.z /= l; const hf = Math.atan(Math.tan(cam.fov * Math.PI / 360) * cam.aspect); tight = Math.cos(Math.min(1.5, hf + .12)); if (fwd.y < -.7) tight = -2; night = ctx.uniforms.uNight.value; shade = .52 - night * .15;
     shown = 0; asked = 0; frames++; clock = now; riders.begin(); driving.board.update(dt); fleet.begin();
-    const cars = traffic.cars; for (let i = 0; i < cars.length; i++) { const v = cars[i]; if (!v.hid) draw(v, v.x, v.z, v.yaw); }
-    const dropped = traffic.dropped; for (let i = 0; i < dropped.length; i++) { const v = dropped[i]; draw(v, v.x, v.z, v.yaw); }
+    // Level of detail as a deterministic quota over the vehicles inside the frustum (lib/traffic-lod.js): at most the
+    // quality cap detailed, two-wheelers at 0.7x, 1.15x exit band, incumbents keep a 15% edge. No self-driven near0 any more.
+    const cars = traffic.cars, dropped = traffic.dropped, parkedDrawn = cam.position.y < 750;
+    lodSel.begin(ctx.quality);
+    for (let i = 0; i < cars.length; i++) { const v = cars[i]; if (!v.hid) collect(v, v.x, v.z); }
+    for (let i = 0; i < dropped.length; i++) { const v = dropped[i]; collect(v, v.x, v.z); }
+    if (driving.v) collect(driving.v, driving.v.x, driving.v.z);
+    if (parkedDrawn) for (let i = 0; i < parked.length; i++) { const p = parked[i]; if (!p.gone) collect(p, p.x, p.z); }
+    shown = lodSel.solve();
+    for (let k = 0; k < lodSel.count; k++) lodV[k].nearLod = lodSel.near(k) === 1;
+    for (let i = 0; i < cars.length; i++) { const v = cars[i]; if (!v.hid) draw(v, v.x, v.z, v.yaw); }
+    for (let i = 0; i < dropped.length; i++) { const v = dropped[i]; draw(v, v.x, v.z, v.yaw); }
     if (driving.v) draw(driving.v, driving.v.x, driving.v.z, driving.v.yaw);
-    if (cam.position.y < 750) for (let i = 0; i < parked.length; i++) { const p = parked[i]; if (!p.gone) draw(p, p.x, p.z, p.yaw); }
+    if (parkedDrawn) for (let i = 0; i < parked.length; i++) { const p = parked[i]; if (!p.gone) draw(p, p.x, p.z, p.yaw); }
     fleet.end(); riders.end();
     ctx.vehiclePunch?.update();      // alarms and the marks of fists, on the vehicles just moved
-    const cap = ctx.quality > 1 ? 62 : ctx.quality ? 30 : 14; near0 += (shown > cap ? -1 : shown < cap * .8 && near0 < 46 ? .4 : 0); near0 = Math.max(9, near0);   // keep the number of detailed vehicles in check
   };
 }

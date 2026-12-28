@@ -66,12 +66,35 @@ export async function add(ctx) {
     const vx = cx - camX, vz = cz - camZ, l = Math.hypot(vx, vz), a = l > 1e-6 ? (vx * dirX + vz * dirZ) / l : 0;
     return dc * (1.5 - .5 * Math.max(-1, Math.min(1, a)));
   };
-  const drop = g => { scene.remove(g); g.traverse(o => { if (o.isInstancedMesh) o.dispose(); else if (o.geometry) o.geometry.dispose(); }); };
+  // ---- tile lifetime for other layers (reports/03.md handoff): 'ready' after the group is in the scene and the far tile
+  // is hidden; 'range'/'view' after detach, e.off and the far tile back on show. Listeners are isolated from each other.
+  const listeners = new Set(); let readyCount = 0;
+  const notify = (k, active, reason) => { for (const fn of [...listeners]) { try { fn(k, active, reason); } catch (err) { console.warn('tileLife listener:', err?.message || err); } } };
+  // ---- teardown: geometry goes to a queue drained within a small budget every frame; a bounded backlog is flushed at once
+  const disposals = [], DISPOSE_BUDGET = 2, MAX_BACKLOG = 8;
+  function disposeGroup(g) {
+    if (!g) return;
+    const seen = new Set();
+    g.traverse(o => {
+      if (o.isInstancedMesh) { o.dispose(); if (o.userData?.owned && o.geometry && !seen.has(o.geometry)) { seen.add(o.geometry); o.geometry.dispose(); } }      // shared instanced geometry stays (trees, etc.)
+      else if (o.geometry && !seen.has(o.geometry)) { seen.add(o.geometry); o.geometry.dispose(); }
+    });
+  }
+  const enqueueDispose = g => { if (!g) return; disposals.push(g); while (disposals.length > MAX_BACKLOG) disposeGroup(disposals.shift()); };
+  const drainDisposals = () => { if (!disposals.length) return; const t0 = performance.now(); do { disposeGroup(disposals.shift()); } while (disposals.length && performance.now() - t0 < DISPOSE_BUDGET); };
+  // builders that keep state per tile must not run again before a short backoff when they failed
+  const backoff = new Map();
+  const failed = k => { const n = (backoff.get(k)?.n || 0) + 1, ms = Math.min(30000, 1000 * 2 ** (n - 1)); backoff.set(k, { until: performance.now() + ms, n }); return ms; };
+  const releaseEntry = (e, g) => {
+    if (e.off) { const off = e.off; e.off = null; try { off(); } catch (err) { console.warn('tile off:', err?.message || err); } }
+    if (g) { scene.remove(g); enqueueDispose(g); }
+  };
   function* build(k, e) {                    // detailed tile
     if (near.get(k) !== e) return;           // the viewer jumped away before the work began
     const t0 = performance.now(); ctx.perf?.mark?.('tile-build-start', { tile: k, ms: t0 - (e.t ?? t0) });
     const s = tiles.subs.get(k), g = new THREE.Group(); e.g = g; const T = ctx.terrain;
     const current = () => near.get(k) === e;
+    let ok = false;
     try {
       for (const f of ctx.detail) {
         for (const part of f(s, g, e)) { yield part; if (!current()) return; }
@@ -82,15 +105,34 @@ export async function add(ctx) {
         for (const o of flat) { [o.geometry] = yield* drape(T, o.geometry); yield; if (!current()) return; }
       }
       if (T) g.add = (...objects) => { for (const o of objects) T.adopt(o); return THREE.Group.prototype.add.apply(g, objects); }; // for what layers add from now on
-    } finally {                            // partial tile builders own their registrations until they finish
-      if (!current()) { e.off?.(); e.off = null; drop(g); }
+      ok = current();
+    } catch (err) {
+      const retryMs = failed(k);
+      ctx.perf?.mark?.('tile-build-fail', { tile: k, reason: String(err?.message || err).slice(0, 160), retryMs });
+    } finally {                            // cancelled, failed or never finished: clean up once; the far tile stays on show
+      if (!ok || !current()) {
+        if (near.get(k) === e) near.delete(k);
+        e.ready = false; releaseEntry(e, g); e.g = null;
+      }
     }
-    if (!current()) return;
+    if (!ok || !current()) return;
     scene.add(g); e.ready = true; showFar(k, false); ctx.shadowsDirty = true;
+    backoff.delete(k);
+    if (!e.life) { e.life = true; readyCount++; notify(k, true, 'ready'); }
     ctx.perf?.mark?.('tile-build-end', { tile: k, ms: performance.now() - t0 });
   }
   const showFar = (k, on) => { const F = far.get(k); if (F) F.visible = on; walls.show(k, on); };
-  const dropNear = (k, e) => { near.delete(k); ctx.perf?.mark?.('tile-drop', { tile: k }); if (e.ready) { e.off?.(); e.off = null; drop(e.g); showFar(k, true); ctx.shadowsDirty = true; } };
+  const dropNear = (k, e, reason = 'range') => {
+    if (near.get(k) !== e) return false;     // stale or repeated cleanup: nothing to do
+    near.delete(k);
+    ctx.perf?.mark?.('tile-drop', { tile: k, reason });
+    if (e.ready) {
+      e.ready = false; releaseEntry(e, e.g); e.g = null;      // detach now, dispose later
+      showFar(k, true); ctx.shadowsDirty = true;
+      if (e.life) { e.life = false; if (readyCount > 0) readyCount--; notify(k, false, reason); }
+    }
+    return true;
+  };
   function* buildFar(d) {
     aim(); const p = ctx.focus;
     const order = Object.keys(d).sort((a, b) => {
@@ -114,8 +156,10 @@ export async function add(ctx) {
     const [i, j] = k.split(',').map(Number);
     for (let fi = 0; fi < ctx.far.length; fi++) {
       const f = ctx.far[fi], slot = e[fi];
-      if (slot && !slot.fail) { const o = f.build(slot.q); if (o) g.add(o); }
-      else for (const _ of f(d[k], g)) yield;
+      let o = null;
+      if (slot && !slot.fail) { try { o = f.build(slot.q); } catch (err) { o = null; } }
+      if (o) g.add(o);
+      else for (const _ of f(d[k], g)) yield;      // failed or missing worker result: the same tile is built on the main thread
     }
     if (!g.children.length) return;
     g.updateMatrixWorld(); ctx.terrain?.settle(g, i*SUB, j*SUB); far.set(k, g); g.visible = !near.get(k)?.ready; scene.add(g); delete d[k];
@@ -128,20 +172,29 @@ export async function add(ctx) {
     ctx.perf?.mark?.('far-worker-start', { tiles: order.length, batches: nb, workers: pool.size });
     for (let b = 0; b < order.length; b += FWBATCH) {
       const keys = order.slice(b, b + FWBATCH);
-      for (const { f, idx } of wf) pool.run(f.worker, { tiles: keys.map(k => ({ k, ...f.payload(d[k]) })) }).then(res => {
-        for (const r of res) entries.get(r.k)[idx] = { q: r.q };
-      }, () => { for (const k of keys) entries.get(k)[idx] = { fail: true }; });
+      for (const { f, idx } of wf) {
+        // partial or failed answers never leave a tile waiting: whatever is still pending becomes a main-thread fallback
+        const settle = () => { for (const k of keys) { const e = entries.get(k); if (e && e[idx] === null) e[idx] = { fail: true }; } };
+        let run = null;
+        try { run = pool.run(f.worker, { tiles: keys.map(k => ({ k, ...f.payload(d[k]) })) }); } catch (err) { settle(); continue; }
+        run.then(res => {
+          if (Array.isArray(res)) for (const r of res) { const e = r && entries.get(r.k); if (e && e[idx] === null) e[idx] = { q: r.q }; }      // unknown keys, duplicates and late answers are ignored
+          settle();
+        }, settle);
+      }
     }
-    let oi = 0, sub = null, waite = 0, waiting = 0;
+    let oi = 0, sub = null, subK = '', waite = 0, waiting = 0;
     while (oi < order.length || sub) {
       if (!sub) {
         const k = order[oi], e = entries.get(k);
         let wait = false; for (const { idx } of wf) if (e[idx] === null) { wait = true; break; }
         if (wait) { waiting++; yield WAIT; continue; }
         const [i, j] = k.split(',').map(Number), g = new THREE.Group(); g.position.set(i*SUB, 0, j*SUB); g.userData.k = k;
-        oi++; sub = tileFar(d, k, e, g); continue;
+        oi++; sub = tileFar(d, k, e, g); subK = k; continue;
       }
-      const s0 = performance.now(), r = sub.next(); waite += performance.now() - s0;
+      const s0 = performance.now(); let r = null;
+      try { r = sub.next(); } catch (err) { console.warn('far tile', subK, err?.message || err); sub = null; continue; }
+      waite += performance.now() - s0;
       if (r.done) sub = null; else yield r.value;
     }
     ctx.perf?.mark?.('far-worker-done', { ms: Math.round(performance.now() - t0), waited: waiting });
@@ -150,14 +203,20 @@ export async function add(ctx) {
     ctx.shadowsDirty = true; ctx.farReady = true;
     ctx.perf?.mark?.('far-ready', { tiles: far.size });
   }
-  const run = ms => { const t = performance.now(); while (jobs.length && performance.now() - t < ms) { const r = jobs[0].next(); if (r.done) jobs.shift(); else if (r.value === WAIT) break; } ctx.busy = jobs.length > 0; };
+  function* farJob(d) {                         // whatever happens, the far city stops blocking the stream
+    const can = pool.ok && ctx.far.some(f => f.worker && f.payload && f.build), inner = can ? buildFarWorker(d) : buildFar(d);
+    try { yield* inner; }
+    catch (err) { console.warn('far view:', err?.message || err); }
+    finally { if (!ctx.farReady) { ctx.farReady = true; ctx.perf?.mark?.('far-ready', { tiles: far.size, partial: true }); } }
+  }
+  const run = ms => { const t = performance.now(); while (jobs.length && performance.now() - t < ms) { let r; try { r = jobs[0].next(); } catch (err) { console.warn('stream job:', err?.message || err); r = { done: true }; } if (r.done) jobs.shift(); else if (r.value === WAIT) break; } ctx.busy = jobs.length > 0; };
   function plan() {
     const p = ctx.focus, h = camera.position.y, g = ctx.gfx, maxV = g ? g.maxViewDistance() : 600;
     const r = ctx.mode === 'walk' ? (ctx.zone?.reach ?? (g ? g.viewDistance() : ctx.viewHigh ? 520 : 330)) : h > 900 ? -1 : g ? Math.max(350, g.viewDistance()) : 450;
     const open = g ? g.isOpen() : ctx.mode !== 'walk' || (ctx.viewHigh || 0) > 12;
     const keep = r < 0 ? 750 : r + (open ? 420 : 260);        // ground: the fog ends right here; high/fly: more hysteresis
-    if (maxV !== lastView) { const was = lastView; lastView = maxV; if (was >= 0 && r >= 0) for (const [k, e] of near) if (dist(k, p) > r) dropNear(k, e); }      // a shorter view distance drops far tiles at once
-    for (const [k, e] of near) if (dist(k, p) > keep) dropNear(k, e);
+    if (maxV !== lastView) { const was = lastView; lastView = maxV; if (was >= 0 && r >= 0) for (const [k, e] of near) if (dist(k, p) > r) dropNear(k, e, 'view'); }      // a shorter view distance drops far tiles at once
+    for (const [k, e] of near) if (dist(k, p) > keep) dropNear(k, e, 'range');
     if (r < 0) { ctx.perf?.mark?.('tiles-plan', { count: 0, near: near.size }); return; } aim(); const want = [];
     for (let i = Math.floor((p.x-r)/SUB); i <= Math.floor((p.x+r)/SUB); i++) for (let j = Math.floor((p.z-r)/SUB); j <= Math.floor((p.z+r)/SUB); j++) {
       const k = i+','+j; if (near.has(k)) continue;
@@ -166,13 +225,19 @@ export async function add(ctx) {
     }
     want.sort((a, b) => a.c - b.c);
     if (want.length) ctx.perf?.mark?.('tiles-plan', { count: want.length, near: near.size });
+    const now = performance.now();
     // jobs.unshift puts each new build at the front: walk the list backwards so the best tile is built first
-    for (let n = want.length - 1; n >= 0; n--) { const { k, i, j } = want[n]; if (!tiles.subs.has(k)) { tiles.load(tiles.key(i*SUB, j*SUB)); continue; } const e = { t: performance.now() }; near.set(k, e); jobs.unshift(build(k, e)); }
+    for (let n = want.length - 1; n >= 0; n--) { const { k, i, j } = want[n]; if (!tiles.subs.has(k)) { tiles.load(tiles.key(i*SUB, j*SUB)); continue; } const b = backoff.get(k); if (b) { if (b.until > now) continue; backoff.delete(k); } const e = { t: now }; near.set(k, e); jobs.unshift(build(k, e)); }
   }
   ctx.nearTiles = near; ctx.farTiles = far;
+  ctx.tileLife = {
+    active: k => near.get(k)?.ready === true,
+    on(fn) { if (typeof fn !== 'function') return () => {}; listeners.add(fn); return () => listeners.delete(fn); },
+    counters: () => ({ near: near.size, ready: readyCount, pending: near.size - readyCount, far: far.size, disposePending: disposals.length }),
+  };
   // First view: build the tiles around the start before the curtain opens
   await tiles.ensure(ctx.focus.x, ctx.focus.z, ctx.zone?.reach ?? Math.max(200, Math.min(330, ctx.gfx ? ctx.gfx.viewDistance() : 330)));
   plan(); while (jobs.length) { run(40); await new Promise(r => setTimeout(r, 0)); }
-  if (ctx.zone) ctx.farReady = true; else ctx.json('far').then(d => { const can = pool.ok && ctx.far.some(f => f.worker && f.payload && f.build); jobs.push(can ? buildFarWorker(d) : buildFar(d)); }).catch(e => console.warn('far view', e.message));
-  let t = 0; return dt => { if ((t += dt) > .25) { t = 0; plan(); } run(ctx.farReady ? 5 : 8); };
+  if (ctx.zone) ctx.farReady = true; else ctx.json('far').then(d => { jobs.push(farJob(d)); }).catch(e => { console.warn('far view', e.message); ctx.farReady = true; });
+  let t = 0; return dt => { if ((t += dt) > .25) { t = 0; plan(); } run(ctx.farReady ? 5 : 8); drainDisposals(); };
 }
