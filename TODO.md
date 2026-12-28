@@ -23,6 +23,43 @@ La 0.4.2 è pubblicata su `main` (menu Impostazioni, Missioni e Comandi; changel
 - [x] Sullo scooter della missione il bauletto con la scritta «mafia» non cade più: resta sempre attaccato al veicolo. `lib/model-cars.js` (`keepParts`), `layers/missions.js`. Pubblicato nella 0.4.2.
 - [x] In Modalità Storia non compare più «R ripara» (né l’avviso «Premi R per riparare il veicolo») quando un veicolo si rompe. `lib/driving.js`. Pubblicato nella 0.4.2.
 
+### Fix di prestazioni del 28/12 (PR #143, in questa release)
+
+- [~] **Fix di prestazioni e densità del 28/12**: recupero della regressione di boot (`main.js`, `lib/prewarm.js`, timer differiti tracciati), stutter al cambio modello auto (`lib/model-cars.js` preload/pool/prewarm), nuovo `breach-switch` senza contesa durante il gioco, nuova scala di densità con «Elevata» = vecchio «Bassa» (`lib/density.js`, `lib/station-crowd.js`), hotspot proporzionali per i pedoni (`lib/hotspots.js`, `layers/people.js`), distribuzione e audit dei veicoli (`lib/vehicles-ai.js`, `layers/traffic.js`, `lib/roadgraph.js`), correzioni minori telemetria/dynres/shatter dai fix Codex. Vanno pubblicati nella prossima release insieme alla folla LOD e alle migliorie grafiche. Dettagli e misure su PR #143; piano completo in `/Users/leonardomannini/.opencode/plan`.
+
+### Prossimo task: folla leggera / LOD pedoni (richiesta del 28/12, **da fare per primo dopo la chiusura di PR #143, nella prossima release**)
+
+- [ ] **Avere più folla visibile a costo basso senza manichini intoccabili**: come i tripla A, tenere pedoni completi vicino al giocatore e attori leggeri/LOD oltre il raggio o fuori vista. Il leggero è solo visivo (dati minimi, animazione semplice, aggiornamento 2–5 Hz), ma **si attiva** diventando un pedone completo appena il giocatore si avvicina, mira, spara, arriva un veicolo o un’esplosione; gli NPC scriptati restano come ora. Obiettivo: poter abbassare ancora i pedoni completi e riempire il resto della città con folla visibile, senza perdere “tutto come la strada”.
+
+  - **Obiettivi:**
+    - Pedone completo entro ~50–60 m (AI, navigazione, collisioni, fisica, interazioni, missioni) e attore leggero oltre/fuori vista, con promozione istantanea a completo nello stesso punto e demozione con fade.
+    - Tutti colpibili: il leggero ha raycast/AABB per fucili, esplosioni e veicoli; se promosso risolve il colpo come un pedone vero, niente manichini intoccabili né colpi “assorbiti”.
+    - Pool, prewarm e coda a budget per evitare pop-in e stutter alla promozione/demozione (stessa lezione di `car-lod`).
+    - La scala densità 50/100/160/230 + scriptati e gli hotspot Moline/Verdi/Maggiore restano la base; il LOD aggiunge presenza oltre il raggio completo, non cambia i conteggi veri né i salvataggi.
+  - **Cosa fare:** nuovo `lib/crowd-lod.js` (o modulo equivalente) con attori leggeri istanziati/animati, aggiornamento a bassa frequenza; integrazione in `layers/people.js` e `lib/people-view.js`; promozione/demozione con pool e coda budget; raycast/colpi/veicoli/esplosioni; telemetria e conteggi (leggeri/promossi/demossi); non toccare densità/traffico/auto.
+  - **Criticità e cose da non rompere:** principio “tutto come la strada” (tutto colpibile, fisico, distruttibile), niente pop in frustum, niente regressione fps/p95/scatti già chiusa con PR #143, nessuna allocazione per frame, niente nuovi `discard`/`frustumCulled=false`/luci con ombre, test su Storia/Libero/Debug e touch, Firefox/Zen (niente pointer lock), `Esc` sempre funzionante, salvataggi/missioni intatti.
+  - **File da guardare:** `lib/crowd-lod.js` (nuovo), `layers/people.js`, `lib/people-view.js`, `test/crowd-lod.mjs` (nuovo), `test/placement.mjs`, `tools/perf.mjs`, `tools/bench-ab.mjs`.
+  - **Criteri di accettazione:**
+    - Promozione a pedone completo verificata per avvicinamento, mira/colpo, auto in arrivo, esplosione; demozione con fade quando si allontana; nessun doppione né stato bloccato.
+    - Nessun pop visibile in vista (test automatico e prova manuale); conteggi “veri” entro i limiti della densità scelta.
+    - Costo marginale misurato ≤0,5–1 ms CPU per 200–400 attori leggeri; nessuna regressione fps, p95, scatti >50/>250 ms a parità di densità (A/B su `archleo`).
+    - `node test/crowd-lod.mjs`, `test/placement.mjs`, `test/run.mjs`, `test/piani.mjs` verdi; console pulita; prova qualitativa sul Mac 720p/Basso senza stutter.
+    - Tenere solo se i numeri confermano il beneficio; altrimenti scartare e lasciare la scala attuale.
+  - **Prove:** `node test/crowd-lod.mjs`, `node test/placement.mjs`, `node test/run.mjs`, `tools/vivo.mjs`, `tools/perf.mjs`, `tools/bench-ab.mjs` su `archleo` (subagent `crowd-lod` + `bench-crowd-lod`), prova a mano a Via delle Moline/Piazza Verdi/Maggiore.
+  - **Dipendenze / decisioni aperte:** parte **dopo** la chiusura di PR #143; i numeri finali di pedoni completi vs leggeri vanno decisi dopo la prima misura; dettagli in `/Users/leonardomannini/.opencode/plan` §14.
+
+### Migliorie grafiche per la prossima release (richiesta del 28/12, **da definire con l’autore**)
+
+- [ ] **Migliorie grafiche della prossima release, insieme ai fix di oggi e alla folla LOD**: il contenuto preciso è ancora da definire con Leonardo; il task è raccogliere le scelte, misurare e implementarle senza regressioni di prestazioni. Non partire con interventi a caso prima dell’approvazione dell’autore.
+
+  - **Obiettivi:** concordare 2–4 migliorie visive concrete (candidati esistenti in `## Grafica`: strada e marciapiedi, auto parcheggiate, fori/danni proiettili, vetri e rotture, sangue, facciate/negozi/materiali/illuminazione, pipeline di rendering) e portarle nella stessa release; ognuna con screenshot prima/dopo e costo misurato.
+  - **Cosa fare:** prima decidere con l’autore quali voci e in che ordine; poi un intervento per commit, screenshot prima/dopo a confronto, misure su `archleo`/Mac, eventuali asset solo con licenza ridistribuibile e crediti.
+  - **Criticità e cose da non rompere:** niente CDN, niente cambi automatici di qualità/risoluzione/densità, budget prestazioni (nessun nuovo `discard`, `frustumCulled=false` o luci con ombre), pixel/screenshot coerenti, salvataggi/missioni/test intatti; rispettare `AGENTS.md`/`CONTRACT.md`.
+  - **File da guardare:** dipendono dalle voci scelte (candidati: `layers/…`, `lib/surfaces.js`, `lib/fine-pass.js`, `lib/grade.js`, `lib/indoor.js`, `CREDITS.md`); da definire con l’autore.
+  - **Criteri di accettazione:** lista approvata dall’autore; per ogni voce screenshot prima/dopo e nessuna regressione >3% fps / >5% p95 a parità di densità; `test/run.mjs` e test grafici verdi; console pulita; crediti aggiornati se entrano asset.
+  - **Prove:** confronto visivo e `tools/perf.mjs`/`bench-ab` su `archleo`, `tools/vivo.mjs`, `node test/run.mjs`, `node test/gfx.mjs`.
+  - **Decisioni aperte:** quali migliorie esattamente, quanto ambiziose (obiettivo qualità visiva GTA V 2013 o più), se vanno tutte nella stessa release o spostare la versione; serve la scelta dell’autore prima di implementare.
+
 ## Da fare per prima
 
 ### Viale Angelo Masini (richiesta del 27/12, prima del prologo)
@@ -1002,7 +1039,6 @@ Piano approvato in `piani/stazione-centrale.md`: blocchi pubblicabili, ognuno co
 - [ ] Prova «chi è posato in un treno che parte va con il treno» (`test/run.mjs`): da sola passa (scarto 0,09 m), nel giro completo a volte fallisce (4,8 m). Capire cosa lasciano le prove precedenti, o se la persona scivola davvero. Da fare con i piani veri.
 ### Prestazioni: 45–60 fps (richiesta del 26/12, MacBook Air 13" M4 16 GB)
 
-- [ ] **Folla leggera / LOD pedoni (dopo la chiusura di densità/placement e PR #143 — non iniziare prima)**: più folla visibile a costo basso senza manichini intoccabili. Pedone completo entro ~50–60 m (AI, collisioni, fisica, interazioni; restano 50/100/160/230 della nuova scala + scriptati) e attore leggero oltre/fuori vista (dati minimi, animazione semplice, aggiornamento 2–5 Hz); promozione istantanea a completo su avvicinamento/mira/colpo/veicolo/esplosione; demozione con fade; pool, prewarm e budget per niente pop/stutter. File: `lib/crowd-lod.js` (nuovo), `layers/people.js`, `lib/people-view.js`; test `test/crowd-lod.mjs`, `test/placement.mjs`; subagent dedicato `crowd-lod` + verifica `bench-crowd-lod` su archleo e prova qualitativa sul Mac. Tenere solo se costo marginale ≤0,5–1 ms CPU per 200–400 leggeri e nessuna regressione fps/p95/scatti; altrimenti scartare. Dettagli in `/Users/leonardomannini/.opencode/plan` §14.
 - [~] **Nuova scala di densità** (ramo `opt/density-scale`): più leggera, con «Elevata» (predefinita) pari alla vecchia «Bassa» (qualità normale: 230 pedoni dinamici più quelli scriptati, 52 auto; stazione 90 sotto e 40 sopra). Costanti riunite in `lib/density.js` (anche quelle della stazione, prima in `lib/station-crowd.js`), hint del menu aggiornato, prova Node `test/density.mjs`. Prestazioni non misurate; da provare in gioco e pubblicare.
 - [~] Eliminata la scansione continua per ritagliare le torri crollate: coda incrementale attivata da crollo, streaming o sostituzione di geometria (`lib/towers-fall.js`, `lib/tower-recut-queue.js`). Telemetria M4: 801/801 frame del finale ≥3 ms per le torri; verifica sintetica della coda `node test/tower-recut.mjs`, benchmark prima/dopo e prova di crollo/ricaricamento da completare.
 - [~] Corretta telemetria: conservare la storia dei layer, attribuire gli intervalli al frame che li produce, distinguere durata della sessione e finestra registrata, mantenere aggregati per secondo e compatibilità dei report. Verifiche Node in `test/perf-recorder.mjs`, export reale v1 verificato con `tools/perf-report.mjs`; da misurare overhead in finestra vera.
