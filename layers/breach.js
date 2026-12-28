@@ -10,7 +10,7 @@ import { prewarm } from '../lib/prewarm.js';
 import { Pieces } from '../lib/debris-pieces.js';
 import { facadeMaterial } from '../lib/facade.js';
 import { inPoly } from '../lib/geo.js';
-import { Wall, damagedMaterial, brickColour, THICK } from '../lib/breach-wall.js';
+import { Wall, damagedMaterial, brickColour, THICK, h2 } from '../lib/breach-wall.js';
 import { insideMaterial, buildRoom, furnish, furniture, depthAt, roomKind, doorSpan } from '../lib/breach-room.js';
 import { nearRoom } from '../lib/openings.js';
 import { damageVehicle } from '../lib/vehicle-damage.js';
