@@ -74,8 +74,9 @@ export async function add(ctx) {
       r.customChecked = true; const skip = new Set([ctx.facade, ctx.boardMaterial, materials.inside, materials.damaged]);
       scene.traverse(o => {
         if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || o.isBatchedMesh || r.seen.has(o) || o.userData.breachRoom) return;
+        if (o.parent?.name === 'breach') return;
         const m = o.material; if (!m || Array.isArray(m) || skip.has(m) || m.transparent || m.map || !m.vertexColors || m.userData.noTerrain || o.renderOrder < 0) return;
-        const g = o.geometry, a = g?.attributes; if (!a?.position || !a?.normal || !a?.color || a.position.count < 1200) return;
+        const g = o.geometry, a = g?.attributes; if (!a?.position || !a?.normal || !a?.color || a.position.count < 240) return;
         if (!g.boundingSphere) g.computeBoundingSphere(); const bs = g.boundingSphere, dx = bs.center.x - x, dz = bs.center.z - z; if (Math.hypot(dx, dz) > bs.radius + (r.hi - r.lo) + 40) return;
         r.seen.add(o); n += r.cut(o, false);
       });
