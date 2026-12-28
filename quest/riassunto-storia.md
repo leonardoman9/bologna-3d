@@ -34,7 +34,7 @@ A una festa con i coinquilini conosci **Eva** (Elena), capelli blu, femminista e
 Un’altra uscita ti fa conoscere chi le organizza. Sblocca la questline e la meccanica delle gare. *Idea.*
 
 ### I taxi
-Batti in gara uno che di giorno fa il tassista: ti propone quello che sembra un lavoro pulito. Scopri che entrare in quel mondo è molto più difficile, e ti scontri con la lobby dei tassisti. *Idea.*
+Batti in gara un tassista bulgaro: ti propone quello che sembra un lavoro pulito. Scopri che entrare in quel mondo è molto più difficile, e ti scontri con la lobby dei tassisti. *Idea.*
 
 ### La polizia
 L’agente di Pizza Mafia torna come antagonista, in una linea sui problemi della polizia. Sblocca altre armi, fra cui un mitra; dalla stessa rete può arrivare il bazooka della manifestazione (vedi sotto e `polizia/descrizione-generale.md`). *Idea.*

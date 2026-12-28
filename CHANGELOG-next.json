@@ -19,6 +19,7 @@
     "Eliminata la compilazione degli shader dei varchi durante il gioco che rallentava l'esecuzione.",
     "Migliorata la distribuzione di pedoni e veicoli: luoghi vivi come Via delle Moline, Piazza Verdi e Piazza Maggiore più affollati in proporzione, veicoli sulle strade principali, parcheggiati ai bordi e nessuna comparsa improvvisa in vista.",
     "Sistemati risoluzione dinamica, telemetria, fisica di detriti e torri lontane, piccioni, torri già crollate, dati delle geometrie spezzate, volumi nel menu con audio in pausa, uscita dal treno con E e geometrie con valori non validi.",
-    "Eliminati i blocchi di diversi secondi quando si spara con il bazooka o si apre un varco nei muri."
+    "Eliminati i blocchi di diversi secondi quando si spara con il bazooka o si apre un varco nei muri.",
+    "Aggiornate le schede interne delle questline"
   ]
 }
