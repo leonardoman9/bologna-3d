@@ -696,6 +696,9 @@ export async function add(ctx) {
           const dx = n.x - f.x, dz = n.z - f.z, d2 = dx*dx + dz*dz;
           if (d2 > far2) continue;
           let w = n.d;
+          // Prefer the player's nearer streets without changing total crowd size or spawn visibility rules.
+          // Still leave weight on every eligible distant node so adjacent streets remain populated.
+          w *= 1 + .45 * Math.max(0, 1 - d2 / 10000);
           if (sp > 1.2) { const dd = Math.sqrt(d2) || 1, a = (dx * fx + dz * fz) / dd; if (a > 0) w *= 1 + 2.2 * a * mvf; }
           cache.sum += w; cache.nodes.push(n); cache.weights.push(w);
         }
@@ -794,7 +797,7 @@ export async function add(ctx) {
     // A player who has just hurt someone, crashed or smashed things is feared for a few seconds; ordinary driving is not.
     if (dangerT > 0) { dangerT -= dt; if ((frame & 3) === 0) { const P = ctx.player; for (let k = act.length - 1; k >= 0; k--) { const p = act[k]; if (p.fleeT > 0 || p.state === 'fall' || p.state === 'dodge' || p.state === 'wall' || (p.script && !p.reactive) || p.y > .6) continue; const d = Math.hypot(p.x - P.x, p.z - P.z); if (d < 11) watch(p, P.x, P.z, 2); if (d < 6 && R() < .24) flee(p, P.x, P.z, 2.5 + R() * 3.5, 3.6); } } }
     // Whoever is far off or out of view lives at a lower rate, with the time they missed handed to them in one go
-    for (let i = act.length - 1; i >= 0; i--) { const p = act[i]; if (!p) continue; const k = p.own ? 1 : pace(p); if (k > 1 && (frame + p.id) % k) { p.owed += dt; continue; } const owed = dt + p.owed; p.owed = 0; step(p, owed < .12 ? owed : .12); }
+    for (let i = act.length - 1; i >= 0; i--) { const p = act[i]; if (!p) continue; const k = p.own ? 1 : pace(p, dt); if (k > 1 && (frame + p.id) % k) { p.owed += dt; continue; } const owed = dt + p.owed; p.owed = 0; step(p, owed < .12 ? owed : .12); }
     health.update(dt); blood.update(dt); letBack();
     for (let i = groups.length - 1; i >= 0; i--) { const g = groups[i]; if (g.n < 1) { groups.splice(i, 1); continue; } if ((g.t -= dt) <= 0) { g.t = 2.5 + R() * 6; let k = Math.floor(R() * g.n); g.talker = null; for (const p of act) if (p.group === g && k-- === 0) g.talker = p; for (const p of act) if (p.group === g && p.state === 'sit') p.gest = p === g.talker ? 1 : 2; } if ((g.life -= dt) <= 0) { let L = null; for (const p of act) if (p.group === g && p.state === 'chat') { p.group = null; g.n--; flag(p, PART.drink, 0); rejoin(p); L = p; } if (!L) g.life = 5; } }
     const total = refresh(); if (off) { for (const p of act) if (p.crowd) p.fadeTo = 0; }
@@ -815,10 +818,20 @@ export async function add(ctx) {
   }
   let ppx = 0, ppz = 0;
   // every how many frames somebody takes a step: in view close by, or with something happening to them, every one
-  function pace(p) {
-    if (p.state === 'fall' || p.state === 'dodge' || p.state === 'wall' || p.state === 'fist' || p.held || p.alight || p.react || p.rag || p.fleeT > 0 || p.y > 0) return 1;
+  function pace(p, dt) {
+    if (p.state === 'fall' || p.state === 'dodge' || p.state === 'wall' || p.state === 'fist' || p.held || p.alight || p.react || p.rag || p.y > 0) return 1;
     const dx = p.x - cam.x, dz = p.z - cam.z, d2 = dx*dx + dz*dz; if (d2 < 144) return 1;
-    const along = dx * fwdX + dz * fwdZ; if (along > 0 && along * along > cosFov * cosFov * d2) return d2 < 3600 ? 1 : d2 < 12100 ? 2 : 3;
+    const along = dx * fwdX + dz * fwdZ;
+    if (p.fleeT > 0) {
+      // A panic can involve the whole crowd. Only ordinary solitary walkers far behind both
+      // the camera and player can alternate updates; collision detection still runs each frame.
+      // Stay at full frequency on crossings, during scripted actions and on already slow frames.
+      const playerDX = p.x - ctx.player.x, playerDZ = p.z - ctx.player.z;
+      if (dt <= .06 && d2 > 3600 && playerDX*playerDX + playerDZ*playerDZ > 3600 && along < 0 && !high &&
+          !p.script && !p.lead && !p.group && !p.link?.x && !p.next?.x && (p.state === 'walk' || p.state === 'idle')) return 2;
+      return 1;
+    }
+    if (along > 0 && along * along > cosFov * cosFov * d2) return d2 < 3600 ? 1 : d2 < 12100 ? 2 : 3;
     return d2 < 625 ? 2 : 4;
   }
 
