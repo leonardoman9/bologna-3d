@@ -48,6 +48,7 @@ export async function add(ctx) {
   const drop = g => { scene.remove(g); g.traverse(o => { if (o.isInstancedMesh) o.dispose(); else if (o.geometry) o.geometry.dispose(); }); };
   function* build(k, e) {                    // detailed tile
     if (near.get(k) !== e) return;           // the viewer jumped away before the work began
+    const t0 = performance.now(); ctx.perf?.mark?.('tile-build-start', { tile: k, ms: t0 - (e.t ?? t0) });
     const s = tiles.subs.get(k), g = new THREE.Group(); e.g = g; const T = ctx.terrain;
     const current = () => near.get(k) === e;
     try {
@@ -65,15 +66,17 @@ export async function add(ctx) {
     }
     if (!current()) return;
     scene.add(g); e.ready = true; showFar(k, false); ctx.shadowsDirty = true;
+    ctx.perf?.mark?.('tile-build-end', { tile: k, ms: performance.now() - t0 });
   }
   const showFar = (k, on) => { const F = far.get(k); if (F) F.visible = on; walls.show(k, on); };
-  const dropNear = (k, e) => { near.delete(k); if (e.ready) { e.off?.(); e.off = null; drop(e.g); showFar(k, true); ctx.shadowsDirty = true; } };
+  const dropNear = (k, e) => { near.delete(k); ctx.perf?.mark?.('tile-drop', { tile: k }); if (e.ready) { e.off?.(); e.off = null; drop(e.g); showFar(k, true); ctx.shadowsDirty = true; } };
   function* buildFar(d) {
     const order = Object.keys(d).sort((a, b) => dist(a, ctx.focus) - dist(b, ctx.focus));
     for (const k of order) { const [i, j] = k.split(',').map(Number), g = new THREE.Group(); g.position.set(i*SUB, 0, j*SUB); g.userData.k = k;
       for (const f of ctx.far) yield* f(d[k], g); if (!g.children.length) continue; g.updateMatrixWorld(); ctx.terrain?.settle(g, i*SUB, j*SUB); far.set(k, g); g.visible = !near.get(k)?.ready; scene.add(g); delete d[k]; }
     yield* walls.join(far);
     ctx.shadowsDirty = true; ctx.farReady = true;
+    ctx.perf?.mark?.('far-ready');
   }
   const run = ms => { const t = performance.now(); while (jobs.length && performance.now() - t < ms) if (jobs[0].next().done) jobs.shift(); ctx.busy = jobs.length > 0; };
   function plan() {
@@ -86,7 +89,8 @@ export async function add(ctx) {
     if (r < 0) return; const want = [];
     for (let i = Math.floor((p.x-r)/SUB); i <= Math.floor((p.x+r)/SUB); i++) for (let j = Math.floor((p.z-r)/SUB); j <= Math.floor((p.z+r)/SUB); j++) { const k = i+','+j; if (dist(k, p) <= r && !near.has(k)) want.push(k); }
     want.sort((a, b) => dist(a, p) - dist(b, p));
-    for (const k of want) { if (!tiles.subs.has(k)) { const [i, j] = k.split(',').map(Number); tiles.load(tiles.key(i*SUB, j*SUB)); continue; } const e = {}; near.set(k, e); jobs.unshift(build(k, e)); }
+    for (const k of want) { if (!tiles.subs.has(k)) { const [i, j] = k.split(',').map(Number); tiles.load(tiles.key(i*SUB, j*SUB)); continue; } const e = { t: performance.now() }; near.set(k, e); jobs.unshift(build(k, e)); }
+    if (want.length) ctx.perf?.mark?.('tiles-plan', { count: want.length });
   }
   ctx.nearTiles = near; ctx.farTiles = far;
   // First view: build the tiles around the start before the curtain opens
