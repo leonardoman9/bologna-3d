@@ -129,9 +129,10 @@ export async function add(ctx) {
         const k = Math.max(gloom * .9, cur.fog);
         tmp.copy(sky.wxHor.value); if (cur.fog > .5) tmp.multiplyScalar(1 - .12 * night);
         scene.fog.color.lerp(tmp, k); scene.fog.color.r += flash * .25; scene.fog.color.g += flash * .27; scene.fog.color.b += flash * .34; sky.haze.value.copy(scene.fog.color);
-        // the haze of a clear day is left exactly as the other layers made it
+        // the haze of a clear day is left as sky.js made it (view distance fog); weather only closes in when it is thicker
         if (cur.far < 4990) { const w = clamp((5000 - cur.far) / 1400, 0, 1), up = walk ? 0 : P.y, far = cur.far + up * 6;
-          scene.fog.far += (far - scene.fog.far) * w; scene.fog.near += ((cur.far < 800 ? cur.far * .03 : cur.far * .05) + up * .8 - scene.fog.near) * w; }
+          if (far < scene.fog.far) { const nearW = (cur.far < 800 ? cur.far * .03 : cur.far * .05) + up * .8;
+            scene.fog.far += (far - scene.fog.far) * w; scene.fog.near += (Math.min(nearW, scene.fog.far * .8) - scene.fog.near) * w; } }
       }
     }
     // reflections in the puddles: the sky as it looks now
@@ -155,7 +156,8 @@ export async function add(ctx) {
     fall.shared.uC.value.set(P.x + fwd.x / l * 9, walk ? Math.max(9, P.y + 6) : Math.max(9, P.y - 4), P.z + fwd.z / l * 9);
     const light = fall.shared.uLight.value; light.copy(scene.fog.color).lerp(WHITE, .35 * (1 - night)).multiplyScalar(1.05); light.r += flash * .5; light.g += flash * .5; light.b += flash * .6;
     const alt = 1 - smoothstep(P.y, 90, 220);
-    const show = (m, cap, amount) => { const n = Math.floor(cap[q] * amount * alt); m.visible = n > 0; m.geometry.instanceCount = n; return m.material.uniforms; };
+    const pd = ctx.gfx?.particleScale?.() ?? 1;
+    const show = (m, cap, amount) => { const n = Math.floor(cap[q] * amount * alt * pd); m.visible = n > 0; m.geometry.instanceCount = n; return m.material.uniforms; };
     off.x = (off.x + Wx * wind * 7 * dt) % 36; off.y = (off.y - 9.5 * dt) % 22; off.z = (off.z + Wz * wind * 7 * dt) % 36;
     let u = show(fall.rain, fall.CAP.rain, rain ? .25 + .75 * rain : 0); u.uOff.value.copy(off); u.uWind.value.set(Wx * wind * 7, 0, Wz * wind * 7); u.uA.value = (.42 + .22 * rain) * smoothstep(rain, 0, .12) * (1 - .35 * night);
     soff.x += Wx * wind * 2.4 * dt; soff.y -= 1.15 * dt; soff.z += Wz * wind * 2.4 * dt;
