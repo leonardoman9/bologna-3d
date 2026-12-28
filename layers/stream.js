@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { SUB } from '../lib/tiles.js';
 import { drape } from '../lib/terrain.js';
+import { worldPool } from '../lib/worker-pool.js';
 // The far walls of nine tiles are drawn as one mesh: one draw call instead of nine. The tile whose detailed version is on show
 // drops out of it by having its triangles collapsed, and comes back when the detail goes.
 const BLOCK = 3;
@@ -44,6 +45,10 @@ function farWalls(scene) {
 export async function add(ctx) {
   const { scene, tiles, camera } = ctx;
   const near = new Map(), far = new Map(), jobs = [], walls = farWalls(scene); let lastView = -1;
+  // Far tiles: the buffers of worker-capable builders (far buildings, see lib/far-geo.js) are computed by the world
+  // worker in batches in display order; the main thread only adds each tile's meshes (worker ones and the rest) and
+  // keeps the exact same order as the old all-on-main generator. Without Workers the old generator runs unchanged.
+  const WAIT = Symbol('wait'), FWBATCH = 12, pool = worldPool(new URL('../lib/world-worker.js', import.meta.url));
   const dist = (k, p) => { const [i, j] = k.split(',').map(Number), dx = Math.max(i*SUB - p.x, 0, p.x - (i+1)*SUB), dz = Math.max(j*SUB - p.z, 0, p.z - (j+1)*SUB); return Math.hypot(dx, dz); };
   // View priority: the tile under the focus first, then those ahead of the camera, the sides, those behind. The direction
   // is read once per plan (or when far tiles start) into a vector made once; cost() allocates nothing.
@@ -98,7 +103,54 @@ export async function add(ctx) {
     ctx.shadowsDirty = true; ctx.farReady = true;
     ctx.perf?.mark?.('far-ready', { tiles: far.size });
   }
-  const run = ms => { const t = performance.now(); while (jobs.length && performance.now() - t < ms) if (jobs[0].next().done) jobs.shift(); ctx.busy = jobs.length > 0; };
+  function farOrder(d) {
+    aim(); const p = ctx.focus;
+    return Object.keys(d).sort((a, b) => {
+      const [ai, aj] = a.split(',').map(Number), [bi, bj] = b.split(',').map(Number);
+      return cost(ai, aj, p) - cost(bi, bj, p);
+    });
+  }
+  function* tileFar(d, k, e, g) {
+    const [i, j] = k.split(',').map(Number);
+    for (let fi = 0; fi < ctx.far.length; fi++) {
+      const f = ctx.far[fi], slot = e[fi];
+      if (slot && !slot.fail) { const o = f.build(slot.q); if (o) g.add(o); }
+      else for (const _ of f(d[k], g)) yield;
+    }
+    if (!g.children.length) return;
+    g.updateMatrixWorld(); ctx.terrain?.settle(g, i*SUB, j*SUB); far.set(k, g); g.visible = !near.get(k)?.ready; scene.add(g); delete d[k];
+  }
+  function* buildFarWorker(d) {
+    const order = farOrder(d), t0 = performance.now(), wf = [];
+    ctx.far.forEach((f, idx) => { if (f.worker && f.payload && f.build) wf.push({ f, idx }); });
+    const entries = new Map(); for (const k of order) entries.set(k, ctx.far.map(() => null));      // null: pending, { q }, { fail }
+    const nb = Math.ceil(order.length / FWBATCH);
+    ctx.perf?.mark?.('far-worker-start', { tiles: order.length, batches: nb, workers: pool.size });
+    for (let b = 0; b < order.length; b += FWBATCH) {
+      const keys = order.slice(b, b + FWBATCH);
+      for (const { f, idx } of wf) pool.run(f.worker, { tiles: keys.map(k => ({ k, ...f.payload(d[k]) })) }).then(res => {
+        for (const r of res) entries.get(r.k)[idx] = { q: r.q };
+      }, () => { for (const k of keys) entries.get(k)[idx] = { fail: true }; });
+    }
+    let oi = 0, sub = null, waite = 0, waiting = 0;
+    while (oi < order.length || sub) {
+      if (!sub) {
+        const k = order[oi], e = entries.get(k);
+        let wait = false; for (const { idx } of wf) if (e[idx] === null) { wait = true; break; }
+        if (wait) { waiting++; yield WAIT; continue; }
+        const [i, j] = k.split(',').map(Number), g = new THREE.Group(); g.position.set(i*SUB, 0, j*SUB); g.userData.k = k;
+        oi++; sub = tileFar(d, k, e, g); continue;
+      }
+      const s0 = performance.now(), r = sub.next(); waite += performance.now() - s0;
+      if (r.done) sub = null; else yield r.value;
+    }
+    ctx.perf?.mark?.('far-worker-done', { ms: Math.round(performance.now() - t0), waited: waiting });
+    (ctx.loadTimes ||= {}).farTiles = Math.round(performance.now() - t0); (ctx.loadTimes ||= {}).farTilesMain = Math.round(waite);
+    yield* walls.join(far);
+    ctx.shadowsDirty = true; ctx.farReady = true;
+    ctx.perf?.mark?.('far-ready', { tiles: far.size });
+  }
+  const run = ms => { const t = performance.now(); while (jobs.length && performance.now() - t < ms) { const r = jobs[0].next(); if (r.done) jobs.shift(); else if (r.value === WAIT) break; } ctx.busy = jobs.length > 0; };
   function plan() {
     const p = ctx.focus, h = camera.position.y, g = ctx.gfx, maxV = g ? g.maxViewDistance() : 600;
     const r = ctx.mode === 'walk' ? (ctx.zone?.reach ?? (g ? g.viewDistance() : ctx.viewHigh ? 520 : 330)) : h > 900 ? -1 : g ? Math.max(350, g.viewDistance()) : 450;
@@ -121,6 +173,6 @@ export async function add(ctx) {
   // First view: build the tiles around the start before the curtain opens
   await tiles.ensure(ctx.focus.x, ctx.focus.z, ctx.zone?.reach ?? Math.max(200, Math.min(330, ctx.gfx ? ctx.gfx.viewDistance() : 330)));
   plan(); while (jobs.length) { run(40); await new Promise(r => setTimeout(r, 0)); }
-  if (ctx.zone) ctx.farReady = true; else ctx.json('far').then(d => jobs.push(buildFar(d))).catch(e => console.warn('far view', e.message));
+  if (ctx.zone) ctx.farReady = true; else ctx.json('far').then(d => { const can = pool.ok && ctx.far.some(f => f.worker && f.payload && f.build); jobs.push(can ? buildFarWorker(d) : buildFar(d)); }).catch(e => console.warn('far view', e.message));
   let t = 0; return dt => { if ((t += dt) > .25) { t = 0; plan(); } run(ctx.farReady ? 5 : 8); };
 }
