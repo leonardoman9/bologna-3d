@@ -13,6 +13,8 @@ import { panes } from '../lib/panes.js';
 import { savePhoto as storePhoto } from '../lib/photo-store.js';
 import { MODE, saveKey } from '../lib/game-mode.js';
 import { tutorialModal } from '../lib/tutorial-modal.js';
+import { VOLUMES, getVolumes, setVolume, resetVolumes } from '../lib/audio-settings.js';
+import { mountCommands } from '../lib/commands-menu.js';
 const EYE = 1.7, R = .4;
 // walk: stand at [x, z] looking at [x, y, z]; fly: camera and target
 const PLACES = [
@@ -58,54 +60,80 @@ export async function add(ctx) {
   </aside>
   <div id="stick" hidden><i></i></div><div id="dot" hidden></div><p id="hint" role="status" hidden></p><p id="act" hidden></p><button id="punch" hidden>Punch</button>
   <div id="pin" hidden><button id="here">Walk here</button><i></i></div>`;
-  // ---- pause menu, opened with Esc (or the Menu button): settings, places and the list of commands
+  // ---- pause menu, opened with Esc (or the Menu button): views for settings, commands, credits and changelog
   const menu = document.createElement('div'); menu.id = 'menu'; menu.hidden = true;
-  const COMMANDS = touch
-    ? `<p><b>Cammina</b> Il pollice sinistro ti muove, il destro gira lo sguardo.</p><p><b>Lotta</b> Tocca Punch per i pugni, tienilo premuto per un calcio (alto, al corpo o basso secondo dove miri).</p><p><b>Mappa</b> Apri la mappa con il tasto Mappa: un dito la muove, due dita zoom e rotazione. ${MODE.tools ? 'Tocca un punto e scegli Walk here.' : ''}</p><p><b>Armi</b> Il pulsante in basso cambia arma; tocca Fuoco per sparare, tieni Mira per mirare e tocca Ricarica per riempire il tamburo della Magnum.</p><p><b>Lotta</b> Tocca Punch; toccalo di seguito per la combinazione (diretto, diretto, gancio, montante, calcio).</p><p><b>Prendere e lanciare</b> Guarda una persona caduta o un oggetto e tocca Prendi; tocca Lascia per posarlo o Lancia per scagliarlo.</p>`
-    : `<p><b>Cammina</b> <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> per camminare; tieni <kbd>Shift</kbd> (o attiva <kbd>Caps Lock</kbd>) per correre, <kbd>Ctrl</kbd> o <kbd>⌘</kbd> per andare piano, <kbd>Space</kbd> per saltare (davanti a un’auto, un muro o un ostacolo alto ci si aggrappa e ci si sale sopra), <kbd>C</kbd> per accovacciarsi (mentre corri fa una scivolata, in volo raccoglie le gambe senza perdere lo slancio). Clicca la vista e il mouse gira lo sguardo; <kbd>Esc</kbd> apre questo menu.</p><p><b>Lotta</b> Clic o <kbd>Q</kbd> pugni, <kbd>tasto destro</kbd> calci: alto, al corpo o basso secondo dove miri; alternati a tempo fanno combinazioni.</p><p><b>Armi</b> La <kbd>rotellina</kbd> o <kbd>Tab</kbd> cambiano fra mani, bazooka, Magnum e Molotov; tieni <kbd>Tab</kbd> per la ruota delle armi; clic o <kbd>Q</kbd> spara. Con la Magnum tieni premuto il <kbd>tasto destro</kbd> per mirare e clicca il sinistro per sparare; ha sei colpi e riserva ${MODE.endless ? 'infinita' : 'limitata'}, <kbd>R</kbd> ricarica. Si sceglie anche dallo zaino (<kbd>I</kbd>).</p>${MODE.tools ? `<p><b>Veicoli</b> <kbd>Z</kbd> apre l’elenco dei veicoli da far comparire davanti a te.</p>` : ''}<p><b>Mappa</b> <kbd>M</kbd> apre la mappa dall'alto: trascina per muoverti, tasto destro per ruotare, rotella per lo zoom (anche <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd>). ${MODE.tools ? 'Clicca un punto e scegli <b>Walk here</b> (o <kbd>Enter</kbd>) per andare lì a piedi; ' : ''}<kbd>M</kbd> di nuovo per chiuderla.</p><p><b>Guida</b> <kbd>E</kbd> accanto a un veicolo lento o parcheggiato per salire, <kbd>E</kbd> per scendere. <kbd>Space</kbd> è il freno a mano, <kbd>V</kbd> cambia visuale, <kbd>H</kbd> è il clacson${MODE.tools ? ', <kbd>R</kbd> ti rimette in strada' : ''}.</p><p><b>Treni</b> In stazione, alla testa o in coda di un treno (dal marciapiede o da dentro) <kbd>E</kbd> prende i comandi: <kbd>W</kbd> vai, <kbd>S</kbd> frena e poi retromarcia, <kbd>Space</kbd> frenata rapida, <kbd>A</kbd>/<kbd>D</kbd> scelgono il prossimo scambio, <kbd>O</kbd> porte a treno fermo, <kbd>L</kbd> fari, <kbd>H</kbd> fischio, <kbd>V</kbd> visuale, <kbd>E</kbd> scende.</p><p><b>Acrobazie</b> In bici (non elettrica) o in moto tieni <kbd>Q</kbd> per impennare (in moto con <kbd>W</kbd>): dosa il tasto per restare in equilibrio, <kbd>Space</kbd> o <kbd>S</kbd> rimettono giù la ruota; se esageri ti ribalti. In bici <kbd>C</kbd> fa il salto (tienilo un attimo per saltare più in alto): atterra con il manubrio dritto.</p><p><b>Bus e tram</b> A una fermata <kbd>E</kbd> sale come passeggero e <kbd>E</kbd> scende. Vicino a un bus o tram <kbd>T</kbd> prende il volante e <kbd>E</kbd> scende: <kbd>W</kbd>/<kbd>S</kbd> guida, <kbd>Space</kbd> freno a mano, <kbd>V</kbd> visuale, <kbd>H</kbd> clacson${MODE.tools ? ', <kbd>R</kbd> torna in linea' : ''}.</p><p><b>Lotta</b> <kbd>Q</kbd> o clic: pugno. Premi di seguito per la combinazione: diretto sinistro, diretto destro, gancio, montante, calcio. Guarda in basso per colpire chi è a terra.</p><p><b>Prendere e lanciare</b> Guarda una persona caduta o un oggetto a terra e premi <kbd>E</kbd> per sollevarlo (<kbd>G</kbd> per sedie, tavolini e altro ancora in piedi, se <kbd>E</kbd> serve ad altro). <kbd>E</kbd> lo posa, un clic o <kbd>Q</kbd> lo lancia. Le cose pesanti rallentano o si trascinano.</p><p><b>Zaino e tabaccherie</b> <kbd>I</kbd> apre lo zaino; vicino a una tabaccheria <kbd>E</kbd> entra e compra.</p><p><b>Telefono</b> <kbd>P</kbd> apre il telefono: ${MODE.missions ? '<b>Messaggi</b> per leggere chi ti scrive, ' : ''}<b>Moviti</b> per fermate, orari e percorsi di bus e tram, <b>RideBolo</b> per le bici condivise.</p><p><b>Bici RideBolo</b> Vicino a una stazione o a una e-bike parcheggiata in giro <kbd>E</kbd> prende una bici; pedala con <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> e lasciala con <kbd>E</kbd> vicino a una stazione per restituirla e ricaricarla (altrove resta dove l'hai lasciata, con la batteria che le rimane).</p><p><b>Mappa grande</b> Tasto destro sulla mappa per fissare una destinazione.</p>`;
-  // the fight combinations, step by step: S a punch, D a kick (on touch: a tap, a long press)
-  const [S, D] = touch ? ['tocco', 'premi'] : ['S', 'D'];
-  const COMBOS = [['Jab, cross, calcio al corpo', 'S S D', 'busto'], ['Jab, cross, calcio basso', 'S S D', 'gambe'], ['Jab, cross, calcio alto', 'S S D', 'testa'], ['Jab, cross, gancio, calcio', 'S S S D', 'busto o gambe'],
-    ['Spinta, cross (anche su auto e oggetti)', 'D S', 'busto'], ['Jab, calcio basso, cross', 'S D S', 'gambe sul calcio'], ['Calcio basso, cross, calcio al corpo', 'D S D', 'gambe, poi busto'], ['Calcio al corpo, calcio alto', 'D D', 'busto'], ...(touch ? [] : [['Dropkick (calcio volante, meglio in corsa)', 'Spazio D', 'davanti a te']])];
-  const GUIDE = `<p>${touch ? '<b>tocco</b> = Punch, <b>premi</b> = Punch tenuto premuto' : '<b>S</b> = clic sinistro o <kbd>Q</kbd> (pugno), <b>D</b> = clic destro (calcio); tieni premuto per caricare il colpo e rilascia'}. Ogni colpo entro circa un secondo dal precedente.</p>
-    <table>${COMBOS.map(([name, keys, aim]) => `<tr><th>${name}<small>mira: ${aim}</small></th><td>${keys.split(' ').map(k => `<kbd>${k === 'S' ? S : k === 'D' ? D : k}</kbd>`).join(' ')}</td></tr>`).join('')}</table>
-    <p><b>Calci singoli</b> La mira sceglie: gambe basso, busto spinta, testa alto.</p>`;
+  const volFields = VOLUMES.map(v => `<label class="menu-field menu-slider"><span>${v.label} <output id="vol-${v.id}-out" for="vol-${v.id}">${getVolumes()[v.id]}%</output></span><input id="vol-${v.id}" data-vol="${v.id}" type="range" min="0" max="100" step="5" value="${getVolumes()[v.id]}" aria-label="Volume ${v.label.toLowerCase()}"></label>`).join('');
   menu.innerHTML = `
-  <section id="menu-panel" role="dialog" aria-modal="true" aria-labelledby="menu-title">
-    <header><h2 id="menu-title">Bologna in 3D</h2><button id="menu-x" aria-label="Chiudi">×</button></header>
-    <div id="menu-main">
-      <button id="menu-resume" class="menu-big">Riprendi</button>
-      <button id="menu-cmds-btn" class="menu-big" aria-controls="menu-cmds" aria-expanded="false">Comandi</button>
-      <button id="menu-credits-btn" class="menu-big" aria-controls="menu-credits" aria-expanded="false">Crediti</button>
-      <button id="menu-log-btn" class="menu-big" aria-controls="menu-log" aria-expanded="false">Changelog</button>
-      <h3>Impostazioni</h3>
-      <label class="menu-field"><span>Ora del giorno <output id="menu-hour"></output></span><input id="menu-time" type="range" min="5.5" max="23" step="0.05" aria-label="Ora del giorno"></label>
-      <div class="menu-field"><span>Suono</span><button id="menu-sound" aria-pressed="true">On</button></div>
-      <div class="menu-field"><span>Qualità grafica</span><div id="menu-quality" role="group" aria-label="Qualità grafica"><button data-q="3">Elevata</button><button data-q="2">Alta</button><button data-q="1">Media</button><button data-q="0">Bassa</button></div></div>
-      <div class="menu-field"><span title="Colore da film, con qualità Elevata">Bologna Cinematic</span><div id="menu-cinema" role="group" aria-label="Bologna Cinematic"><button data-c="1">On</button><button data-c="0">Off</button></div></div>
-      <div class="menu-field"><span title="Righe disegnate (la larghezza segue la forma della finestra): meno è più veloce, più sfocato">Risoluzione</span><div id="menu-res" role="group" aria-label="Risoluzione"><button data-r="0"></button><button data-r="2160"></button><button data-r="1440"></button><button data-r="1080"></button><button data-r="720"></button></div></div>
-      <div class="menu-field"><span title="Più veloce: disegna al 70% e ingrandisce tenendo i bordi nitidi">Nitida veloce</span><div id="menu-sharp" role="group" aria-label="Nitida veloce"><button data-r="-70" title="Più veloce: disegna al 70% e ingrandisce tenendo i bordi nitidi"></button></div></div>
-      <div class="menu-field"><span title="Legenda, mappa, scritte, finestre: tutto ciò che sta sopra la città">Dimensione interfaccia</span><div id="menu-ui" role="group" aria-label="Dimensione interfaccia">${STEPS.map(v => `<button data-u="${v}">${v}%</button>`).join('')}</div></div>
-      <div class="menu-field"><span>Densità di veicoli e persone</span><div id="menu-density" role="group" aria-label="Densità di veicoli e persone"><button data-d="0">Bassa</button><button data-d="1">Media</button><button data-d="2">Alta</button><button data-d="3">Elevata</button></div></div>
-      <div class="menu-field"><span title="Sicura: segue sensi unici, divieti e viabilità. Fretta: la strada più veloce da A a B, anche contromano e senza le altre regole.">Modalità navigatore</span><div id="menu-navmode" role="group" aria-label="Modalità navigatore"><button data-n="safe" title="Segue sensi unici, divieti e viabilità">Sicura</button><button data-n="fast" title="La strada più veloce, anche contromano e ignorando le altre regole">Fretta</button></div></div>
-      <div class="menu-field"><span>Mappa</span><div id="menu-modes" role="group" aria-label="Mappa"><button data-m="fly">Apri la mappa (M)</button></div></div>
-      <h3 id="menu-go">Vai a</h3>
-      <div id="menu-places">${PLACES.map((p, i) => `<button data-p="${i}">${p.n}</button>`).join('')}</div>
-    </div>
-    <div id="menu-cmds" hidden>
-      <div class="cmd-cols">
-        <div><h3>Comandi</h3>
-        ${COMMANDS}</div>
-        <div id="menu-combos"><h3>Combo</h3>
-        ${GUIDE}</div>
+  <section id="menu-panel" role="dialog" aria-modal="true" aria-labelledby="menu-title" data-view="main">
+    <header class="menu-head"><h2 id="menu-title">Bologna in 3D</h2><button id="menu-x" type="button" aria-label="Chiudi menu" title="Chiudi (Esc)">×</button></header>
+    <div id="menu-main" class="menu-view">
+      <div class="menu-top">
+        <button id="menu-resume" class="menu-big primary" type="button">Riprendi</button>
+        <a id="menu-home" class="menu-big ghost" href="./">Menu principale</a>
+        <div class="menu-two">
+          <button id="menu-settings-btn" class="menu-big" type="button" aria-controls="menu-settings" aria-expanded="false">Impostazioni</button>
+          <button id="menu-cmds-btn" class="menu-big" type="button" aria-controls="menu-cmds" aria-expanded="false">Comandi</button>
+        </div>
+        <div class="menu-two">
+          <button id="menu-credits-btn" class="menu-big ghost" type="button" aria-controls="menu-credits" aria-expanded="false">Crediti</button>
+          <button id="menu-log-btn" class="menu-big ghost" type="button" aria-controls="menu-log" aria-expanded="false">Changelog</button>
+        </div>
       </div>
-      <button id="menu-cmds-back" class="menu-big">← Indietro</button>
+      <div id="menu-save-slot"></div>
+      <section id="menu-go-section" class="menu-card">
+        <h3 id="menu-go">Vai a</h3>
+        <div id="menu-places">${PLACES.map((p, i) => `<button type="button" data-p="${i}">${p.n}</button>`).join('')}</div>
+      </section>
     </div>
-    <div id="menu-log" hidden>
-      <h3>Changelog</h3>
+    <div id="menu-settings" class="menu-view" hidden>
+      <div class="menu-subhead"><button id="menu-settings-back" class="menu-back" type="button">← Indietro</button><h3>Impostazioni</h3></div>
+      <div class="settings-scroll">
+        <section class="settings-sec" aria-labelledby="set-gfx">
+          <h4 id="set-gfx">Grafica</h4>
+          <div class="menu-field"><span>Qualità grafica</span><div id="menu-quality" class="seg" role="group" aria-label="Qualità grafica"><button type="button" data-q="3">Elevata</button><button type="button" data-q="2">Alta</button><button type="button" data-q="1">Media</button><button type="button" data-q="0">Bassa</button></div></div>
+          <div class="menu-field"><span title="Colore da film, con qualità Elevata">Bologna Cinematic</span><div id="menu-cinema" class="seg" role="group" aria-label="Bologna Cinematic"><button type="button" data-c="1">On</button><button type="button" data-c="0">Off</button></div></div>
+          <div class="menu-field"><span title="Righe disegnate (la larghezza segue la forma della finestra): meno è più veloce, più sfocato">Risoluzione</span><div id="menu-res" class="seg" role="group" aria-label="Risoluzione"><button type="button" data-r="0"></button><button type="button" data-r="2160"></button><button type="button" data-r="1440"></button><button type="button" data-r="1080"></button><button type="button" data-r="720"></button></div></div>
+          <div class="menu-field"><span title="Più veloce: disegna al 70% e ingrandisce tenendo i bordi nitidi">Nitida veloce</span><div id="menu-sharp" class="seg" role="group" aria-label="Nitida veloce"><button type="button" data-r="-70" title="Più veloce: disegna al 70% e ingrandisce tenendo i bordi nitidi"></button></div></div>
+          <div class="menu-field"><span title="Legenda, mappa, scritte, finestre: tutto ciò che sta sopra la città">Dimensione interfaccia</span><div id="menu-ui" class="seg" role="group" aria-label="Dimensione interfaccia">${STEPS.map(v => `<button type="button" data-u="${v}">${v}%</button>`).join('')}</div></div>
+          <p class="menu-hint">Qualità e risoluzione cambiano subito. Su schermi piccoli la dimensione dell’interfaccia si riduce da sola per restare dentro lo schermo.</p>
+        </section>
+        <section class="settings-sec" aria-labelledby="set-audio">
+          <h4 id="set-audio">Audio</h4>
+          <div class="menu-field"><span>Audio generale</span><button id="menu-sound" type="button" aria-pressed="true">Attivo</button></div>
+          ${volFields}
+          <p class="menu-hint">I volumi si salvano su questo dispositivo e si applicano subito. «Musica» regola i brani del telefono e la musica in città; «Radio» tutte le radio, del telefono e delle auto.</p>
+        </section>
+        <section class="settings-sec" aria-labelledby="set-controls">
+          <h4 id="set-controls">Comandi</h4>
+          <div class="menu-field"><span>Tasti, veicoli, mezzi pubblici e combinazioni di lotta</span><button id="menu-settings-cmds" type="button" aria-controls="menu-cmds">Apri i comandi</button></div>
+          <p class="menu-hint">Tutto quello che si può fare, diviso per sezioni: camminare, lotta, armi, veicoli, mezzi pubblici, mappa, telefono, zaino e altro.</p>
+        </section>
+        <section class="settings-sec" aria-labelledby="set-game">
+          <h4 id="set-game">Gioco</h4>
+          <div class="menu-field"><span>Densità di veicoli e persone</span><div id="menu-density" class="seg" role="group" aria-label="Densità di veicoli e persone"><button type="button" data-d="0">Bassa</button><button type="button" data-d="1">Media</button><button type="button" data-d="2">Alta</button><button type="button" data-d="3">Elevata</button></div></div>
+          <div class="menu-field"><span title="Sicura: segue sensi unici, divieti e viabilità. Fretta: la strada più veloce da A a B, anche contromano e senza le altre regole.">Modalità navigatore</span><div id="menu-navmode" class="seg" role="group" aria-label="Modalità navigatore"><button type="button" data-n="safe" title="Segue sensi unici, divieti e viabilità">Sicura</button><button type="button" data-n="fast" title="La strada più veloce, anche contromano e ignorando le altre regole">Fretta</button></div></div>
+          <div class="menu-field"><span>Mappa</span><div id="menu-modes" class="seg" role="group" aria-label="Mappa"><button type="button" data-m="fly">Apri la mappa (M)</button></div></div>
+          <label class="menu-field menu-slider" id="menu-time-field"><span>Ora del giorno <output id="menu-hour"></output></span><input id="menu-time" type="range" min="5.5" max="23" step="0.05" aria-label="Ora del giorno"></label>
+          <div id="settings-weather-slot"></div>
+        </section>
+        <div class="settings-reset">
+          <button id="menu-reset-settings" class="menu-wide" type="button">Ripristina predefiniti</button>
+          <div id="menu-reset-confirm" class="reset-confirm" hidden role="alertdialog" aria-labelledby="reset-title">
+            <p id="reset-title"><b>Ripristinare i valori iniziali?</b> Grafica, audio, comandi e gioco tornano come all’inizio. Missioni e salvataggi non cambiano.</p>
+            <div class="reset-actions"><button id="menu-reset-no" type="button">Annulla</button><button id="menu-reset-yes" type="button">Sì, ripristina</button></div>
+          </div>
+          <p id="menu-settings-status" role="status" aria-live="polite"></p>
+        </div>
+      </div>
+    </div>
+    <div id="menu-cmds" class="menu-view" hidden>
+      <div class="menu-subhead"><button id="menu-cmds-back" class="menu-back" type="button">← Indietro</button><h3>Comandi</h3></div>
+      <div id="menu-cmds-body"></div>
+    </div>
+    <div id="menu-log" class="menu-view" hidden>
+      <div class="menu-subhead"><button id="menu-log-back" class="menu-back" type="button">← Indietro</button><h3>Changelog</h3></div>
       <p id="menu-log-notice" style="margin:0 0 12px;padding:10px 12px;border-radius:10px;background:#ffe9c9;color:#6b2d16;border:1px solid #e0b07a;font-size:13px;line-height:1.4"><b>Avviso:</b> la prima missione è implementata, ma i dialoghi non sono ancora stati scritti: al loro posto compaiono i segnaposto «DA SCRIVERE».</p>
       <div class="credit-list" id="menu-log-list"><p>Caricamento…</p></div>
-      <button id="menu-log-back" class="menu-big">← Indietro</button>
     </div>
     <div id="menu-credits" hidden>
       <h3>Crediti</h3>
@@ -132,11 +160,11 @@ export async function add(ctx) {
       </div>
       <button id="menu-credits-back" class="menu-big">← Indietro</button>
     </div>
+
   </section>`;
   document.body.append(menu);
   // what only free play and the test bench offer: choosing the hour, being taken somewhere. The menu leads back to the choice of game
-  if (!MODE.tools) for (const s of ['.menu-field:has(#menu-time)', '#menu-go', '#menu-places']) menu.querySelector(s).style.display = 'none';
-  menu.querySelector('#menu-resume').insertAdjacentHTML('afterend', '<a id="menu-home" class="menu-big" href="./" style="display:block;text-align:center;text-decoration:none;box-sizing:border-box">Menu principale</a>');
+  if (!MODE.tools) for (const s of ['#menu-time-field', '#menu-go-section']) menu.querySelector(s).style.display = 'none';
   const $menu = s => menu.querySelector(s);
   { const st = document.createElement('style'); st.textContent = 'body.map-open #drive, body.map-open #drivekeys, body.map-open #drivepad, body.map-open #transit-hud, body.map-open #rb-status, body.map-open #tobacco-hud { display: none !important; }'; document.head.append(st); }
   // ---- photo mode: free camera around the player, filters, time of day and a clean PNG
@@ -238,12 +266,14 @@ export async function add(ctx) {
   const power = () => Math.max(0, Math.min(1, ((performance.now() - charge.at) / 1000 - TAP) / (FULL - TAP)));
   const drawBack = () => { charge = null; meter.hidden = true; fight.windup(0); };
   function begin(kind) {
-    // a weapon, or both feet in the air: there is nothing to wind up
+    if (kind === 'punch' && ctx.weapons?.current === 'molotov' && ctx.weapons?.drawn && !ctx.paused && !ctx.frozen) { charge ||= { kind, at: performance.now(), weapon: 'molotov' }; return; }
+    // Other weapons fire immediately; an airborne kick does not wind up.
     if (ctx.weapons?.armed || ctx.carry?.holding || ctx.handsBusy || drop || !afoot() || !ctx.people?.punch || (kind === 'kick' && airborne() && !vault && lift > .12)) return kind === 'kick' ? kick() : punch();
     charge ||= { kind, at: performance.now() };
   }
   function letGo(kind) {
-    if (charge?.kind !== kind) return; const c = power(); drawBack(); if (ctx.mode !== 'walk') return;
+    if (charge?.kind !== kind) return; const c = power(), weapon = charge.weapon; drawBack(); if (ctx.mode !== 'walk' || ctx.paused || ctx.frozen) return;
+    if (weapon) { if (ctx.weapons?.current === weapon && ctx.weapons?.drawn) ctx.weapons.fire(c); return; }
     (kind === 'kick' ? kick : punch)(1 + 1.6 * c);
   }
   addEventListener('mouseup', e => { if (e.button === 0) letGo('punch'); else if (e.button === 2) letGo('kick'); });
@@ -251,8 +281,8 @@ export async function add(ctx) {
   addEventListener('blur', drawBack);
   function winding() {
     if (!charge) return;
-    if (!afoot() || ctx.carry?.holding || ctx.handsBusy || ctx.weapons?.armed) return drawBack();
-    const c = power(); takenHands(); fight.windup(c); meter.hidden = !c; meter.firstChild.style.width = c * 100 + '%'; meter.firstChild.style.background = c >= 1 ? '#ff4a2e' : '#ffb02e';
+    if (!afoot() || ctx.paused || ctx.frozen || ctx.carry?.holding || ctx.handsBusy || (charge.weapon ? ctx.weapons?.current !== charge.weapon || !ctx.weapons?.drawn : ctx.weapons?.armed)) return drawBack();
+    const c = power(); if (!charge.weapon) { takenHands(); fight.windup(c); } meter.hidden = !c; meter.firstChild.style.width = c * 100 + '%'; meter.firstChild.style.background = c >= 1 ? '#ff4a2e' : '#ffb02e';
   }
   // ---- the dropkick: the jump carries on along the way one looks, at the speed one had (lib/dropkick.js)
   let drop = null;
@@ -295,7 +325,9 @@ export async function add(ctx) {
   }
   let holdT = 0, held = false;
   punchButton.style.cssText += ';user-select:none;-webkit-user-select:none;-webkit-touch-callout:none';
-  punchButton.addEventListener('pointerdown', () => { held = false; clearTimeout(holdT); if (!ctx.weapons?.armed) holdT = setTimeout(() => { held = true; kick(); }, 230); });
+  punchButton.addEventListener('pointerdown', e => { held = false; clearTimeout(holdT); if (ctx.weapons?.current === 'molotov' && ctx.weapons?.drawn) { held = true; begin('punch'); try { punchButton.setPointerCapture(e.pointerId); } catch {} } else if (!ctx.weapons?.armed) holdT = setTimeout(() => { held = true; kick(); }, 230); });
+  punchButton.addEventListener('pointerup', () => { if (charge?.weapon === 'molotov') letGo('punch'); });
+  punchButton.addEventListener('pointercancel', () => { if (charge?.weapon === 'molotov') drawBack(); });
   for (const n of ['pointerup', 'pointercancel', 'pointerleave']) punchButton.addEventListener(n, () => clearTimeout(holdT));
   punchButton.addEventListener('contextmenu', e => e.preventDefault());
   function animatePunch(dt) {
@@ -563,10 +595,27 @@ export async function add(ctx) {
     n = n === 'fast' ? 'fast' : 'safe'; if (ctx.navMode === n) return;
     ctx.navMode = n; try { localStorage.setItem('bologna-navmode', n); } catch {} ctx.nav?.recalc?.();
   }
+  // ---- views inside the menu (main, settings, commands, credits, changelog)
+  const panel = $menu('#menu-panel');
+  const VIEWS = ['main', 'settings', 'cmds', 'credits', 'log'];
+  function showView(view, focusSel) {
+    for (const v of VIEWS) $menu('#menu-' + v).hidden = v !== view;
+    panel.dataset.view = view;
+    for (const [btn, v] of [['#menu-settings-btn', 'settings'], ['#menu-cmds-btn', 'cmds'], ['#menu-credits-btn', 'credits'], ['#menu-log-btn', 'log']]) $menu(btn).setAttribute('aria-expanded', String(view === v));
+    if (view === 'log') showLog();
+    panel.scrollTop = 0;
+    const target = focusSel && $menu(focusSel); if (target) target.focus({ preventScroll: true });
+  }
+  mountCommands($menu('#menu-cmds-body'), { touch, MODE });
+  function updateVolUi() {
+    const vols = getVolumes();
+    for (const v of VOLUMES) { const inp = $menu('#vol-' + v.id), out = $menu('#vol-' + v.id + '-out'); if (inp && document.activeElement !== inp) inp.value = vols[v.id]; if (out) out.textContent = vols[v.id] + '%'; }
+  }
   function syncMenu() {
     syncTime();
     const sound = $menu('#menu-sound'), a = document.getElementById('audio-toggle');
-    if (!a) sound.hidden = true; else { sound.hidden = false; const on = a.getAttribute('aria-pressed') !== 'false'; sound.setAttribute('aria-pressed', String(on)); sound.textContent = on ? 'On' : 'Off'; }
+    if (!a) sound.hidden = true; else { sound.hidden = false; const on = a.getAttribute('aria-pressed') !== 'false'; sound.setAttribute('aria-pressed', String(on)); sound.textContent = on ? 'Attivo' : 'Disattivo'; }
+    updateVolUi();
     menu.querySelectorAll('#menu-modes [data-m]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.m === ctx.mode)));
     menu.querySelectorAll('#menu-quality [data-q]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.q === (ctx.fine ? 3 : ctx.quality))));
     { const on = !!(ctx.fine && ctx.cinematic); menu.querySelectorAll('#menu-cinema [data-c]').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.c === '1') === on))); }
@@ -574,20 +623,47 @@ export async function add(ctx) {
     menu.querySelectorAll('#menu-density [data-d]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.d === ctx.density)));
     menu.querySelectorAll('#menu-navmode [data-n]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.n === ctx.navMode)));
   }
+  let resetT = 0;
+  function resetSettings() {
+    if (ctx.audio?.setEnabled) ctx.audio.setEnabled(true);
+    else if (document.getElementById('audio-toggle')?.getAttribute('aria-pressed') === 'false') document.getElementById('audio-toggle').click();
+    resetVolumes();
+    setRes(0);
+    setQuality(touch ? 0 : 3);
+    ctx.setCinematic?.(true);
+    setUiScale(100); pressUi();
+    setDensity(3);
+    setNavMode('safe');
+    if (MODE.tools) ctx.weather?.set?.('auto');
+    syncMenu();
+    $menu('#menu-reset-confirm').hidden = true; const rb = $menu('#menu-reset-settings'); rb.hidden = false; rb.focus({ preventScroll: true });
+    const st = $menu('#menu-settings-status'); st.textContent = 'Impostazioni riportate ai valori iniziali.';
+    clearTimeout(resetT); resetT = setTimeout(() => { if (st.textContent.startsWith('Impostazioni')) st.textContent = ''; }, 3500);
+  }
   // The changelog (CHANGELOG.json, written at every push: tools/changelog.mjs); its first entry is the version being played
   let log = null;
   const changelog = () => log ||= fetch('CHANGELOG.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : Promise.reject()).catch(e => { log = null; throw e; });
+  const RELEASES = 'https://github.com/leonardoman9/bologna-3d/releases';
+  function logMore(total) {
+    const p = document.createElement('p'); p.className = 'menu-log-more';
+    if (total > 5) p.append(Object.assign(document.createElement('span'), { textContent: `Mostrati gli ultimi 5 aggiornamenti su ${total}.` }));
+    const a = document.createElement('a'); a.href = RELEASES; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'Tutti gli aggiornamenti su GitHub ↗';
+    p.append(a); return p;
+  }
   async function showLog() {
     const box = $menu('#menu-log-list');
     try {
-      const list = await changelog();
-      box.replaceChildren(...list.flatMap((e, i) => {
+      const all = await changelog(), list = all.slice(0, 5);
+      const lines = l => { const ul = document.createElement('ul'); ul.style.cssText = 'margin:0 0 14px;padding-left:18px;font-size:13px;line-height:1.45'; for (const c of l) { const li = document.createElement('li'); li.textContent = c; ul.append(li); } return ul; };
+      const nodes = list.flatMap((e, i) => {
         const h = document.createElement('p'), b = document.createElement('b'); b.textContent = `Versione ${e.version}`; h.append(b, ` · ${e.date.split('-').reverse().join('/')}${i ? '' : ' · attuale'}`);
-        const list = lines => { const ul = document.createElement('ul'); ul.style.cssText = 'margin:0 0 14px;padding-left:18px;font-size:13px;line-height:1.45'; for (const c of lines) { const li = document.createElement('li'); li.textContent = c; ul.append(li); } return ul; };
-        if (e.changes) return [h, list(e.changes)];      // versions before new things and fixes were kept apart
-        return [h, ...[['Novità', e.features], ['Correzioni', e.fixes]].filter(([, l]) => l.length).flatMap(([name, l]) => { const t = document.createElement('p'); t.textContent = name; t.style.cssText = 'margin:6px 0 4px;font-weight:700'; return [t, list(l)]; })];
-      }));
-    } catch { box.textContent = 'Changelog non disponibile.'; }
+        if (e.changes) return [h, lines(e.changes)];      // versions before new things and fixes were kept apart
+        return [h, ...[['Novità', e.features], ['Correzioni', e.fixes]].filter(([, l]) => l.length).flatMap(([name, l]) => { const t = document.createElement('p'); t.textContent = name; t.style.cssText = 'margin:6px 0 4px;font-weight:700'; return [t, lines(l)]; })];
+      });
+      box.replaceChildren(...nodes, logMore(all.length));
+    } catch {
+      box.replaceChildren(Object.assign(document.createElement('p'), { textContent: 'Changelog non disponibile.' }), logMore(0));
+    }
   }
   // After an update the changelog opens by itself once the city has loaded. Somebody who never played has nothing to catch up on.
   const played = (() => { try { return Object.keys(localStorage).some(k => k.startsWith('bologna')); } catch { return false; } })();
@@ -615,8 +691,8 @@ export async function add(ctx) {
     showVersion();
     if (menuOpen) return;
     menuOpen = true; pause(true); release(); menu.hidden = false;
-    $menu('#menu-log').hidden = true; $menu('#menu-main').hidden = false; $menu('#menu-cmds').hidden = true; $menu('#menu-cmds-btn').setAttribute('aria-expanded', 'false'); $menu('#menu-credits').hidden = true; $menu('#menu-credits-btn').setAttribute('aria-expanded', 'false');
-    syncMenu(); hint(); $menu('#menu-resume').focus({ preventScroll: true });
+    $menu('#menu-reset-confirm').hidden = true; $menu('#menu-reset-settings').hidden = false; $menu('#menu-settings-status').textContent = '';
+    syncMenu(); hint(); showView('main', '#menu-resume');
   }
   // the menu is the pause: the city, its sounds and what one was listening to all stand still until it is closed
   function pause(on) {
@@ -624,24 +700,54 @@ export async function add(ctx) {
   }
   function closeMenu() {
     if (!menuOpen) return; menuOpen = false; pause(false); menu.hidden = true; hint();
+    $menu('#menu-reset-confirm').hidden = true; $menu('#menu-reset-settings').hidden = false;
   }
+  menu.addEventListener('input', e => {
+    const t = e.target;
+    if (t.dataset?.vol) { setVolume(t.dataset.vol, +t.value); updateVolUi(); }
+  });
   menu.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) { if (e.target === menu) { closeMenu(); if (ctx.mode === 'walk') lock(); } return; }
     if (b.id === 'menu-x' || b.id === 'menu-resume') { closeMenu(); if (ctx.mode === 'walk') lock(); }
-    else if (b.id === 'menu-cmds-btn') { $menu('#menu-main').hidden = true; $menu('#menu-credits').hidden = true; $menu('#menu-credits-btn').setAttribute('aria-expanded', 'false'); $menu('#menu-cmds').hidden = false; $menu('#menu-cmds-btn').setAttribute('aria-expanded', 'true'); $menu('#menu-cmds-back').focus({ preventScroll: true }); }
-    else if (b.id === 'menu-cmds-back') { $menu('#menu-cmds').hidden = true; $menu('#menu-main').hidden = false; $menu('#menu-cmds-btn').setAttribute('aria-expanded', 'false'); $menu('#menu-cmds-btn').focus({ preventScroll: true }); }
-    else if (b.id === 'menu-credits-btn') { $menu('#menu-main').hidden = true; $menu('#menu-cmds').hidden = true; $menu('#menu-cmds-btn').setAttribute('aria-expanded', 'false'); $menu('#menu-credits').hidden = false; $menu('#menu-credits-btn').setAttribute('aria-expanded', 'true'); $menu('#menu-credits-back').focus({ preventScroll: true }); }
-    else if (b.id === 'menu-log-btn') { $menu('#menu-main').hidden = true; $menu('#menu-log').hidden = false; b.setAttribute('aria-expanded', 'true'); showLog(); $menu('#menu-log-back').focus({ preventScroll: true }); }
-    else if (b.id === 'menu-log-back') { $menu('#menu-log').hidden = true; $menu('#menu-main').hidden = false; $menu('#menu-log-btn').setAttribute('aria-expanded', 'false'); $menu('#menu-log-btn').focus({ preventScroll: true }); }
-    else if (b.id === 'menu-credits-back') { $menu('#menu-credits').hidden = true; $menu('#menu-main').hidden = false; $menu('#menu-credits-btn').setAttribute('aria-expanded', 'false'); $menu('#menu-credits-btn').focus({ preventScroll: true }); }
+    else if (b.id === 'menu-settings-btn') showView('settings', '#menu-settings-back');
+    else if (b.id === 'menu-settings-back') showView('main', '#menu-settings-btn');
+    else if (b.id === 'menu-cmds-btn') showView('cmds', '#menu-cmds-back');
+    else if (b.id === 'menu-cmds-back') showView('main', '#menu-cmds-btn');
+    else if (b.id === 'menu-settings-cmds') showView('cmds', '#menu-cmds-back');
+    else if (b.id === 'menu-credits-btn') showView('credits', '#menu-credits-back');
+    else if (b.id === 'menu-log-btn') showView('log', '#menu-log-back');
+    else if (b.id === 'menu-log-back') showView('main', '#menu-log-btn');
+    else if (b.id === 'menu-credits-back') showView('main', '#menu-credits-btn');
+    else if (b.id === 'menu-reset-settings') { $menu('#menu-reset-settings').hidden = true; $menu('#menu-reset-confirm').hidden = false; $menu('#menu-reset-no').focus({ preventScroll: true }); }
+    else if (b.id === 'menu-reset-no') { $menu('#menu-reset-confirm').hidden = true; const rb = $menu('#menu-reset-settings'); rb.hidden = false; rb.focus({ preventScroll: true }); }
+    else if (b.id === 'menu-reset-yes') resetSettings();
     else if (b.dataset.c !== undefined) { const on = b.dataset.c === '1'; if (on && !ctx.fine) setQuality(3); ctx.setCinematic?.(on); syncMenu(); }      // switching it on also switches «Elevata» on
     else if (b.dataset.r !== undefined) { setRes(+b.dataset.r); syncMenu(); }
-    else if (b.id === 'menu-sound') { document.getElementById('audio-toggle')?.click(); syncMenu(); }
+    else if (b.id === 'menu-sound') { if (ctx.audio?.setEnabled) ctx.audio.setEnabled(!ctx.audio.enabled); else document.getElementById('audio-toggle')?.click(); syncMenu(); }
     else if (b.dataset.q !== undefined) { setQuality(+b.dataset.q); syncMenu(); }
     else if (b.dataset.d !== undefined) { setDensity(+b.dataset.d); syncMenu(); }
     else if (b.dataset.n !== undefined) { setNavMode(b.dataset.n); syncMenu(); }
     else if (b.dataset.m) { closeMenu(); toggleMap(); }
     else if (b.dataset.p !== undefined) { const i = +b.dataset.p; closeMenu(); ctx.goTo(i, 'walk'); if (i === 0) save(null); }
+  });
+  // keyboard inside the menu: focus stays in the dialog, arrows move inside button groups and change the choice
+  menu.addEventListener('keydown', e => {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.code === 'Tab') {
+      const all = [...panel.querySelectorAll('button, a[href], input, [tabindex]:not([tabindex="-1"])')].filter(el => !el.disabled && el.getClientRects().length && !el.closest('[hidden]'));
+      if (!all.length) return;
+      const i = all.indexOf(document.activeElement), n = e.shiftKey ? (i <= 0 ? all.length - 1 : i - 1) : (i < 0 || i === all.length - 1 ? 0 : i + 1);
+      e.preventDefault(); all[n].focus({ preventScroll: true }); return;
+    }
+    if (!/^Arrow(Up|Down|Left|Right)$/.test(e.code)) return;
+    const t = e.target;
+    if (t.tagName === 'INPUT' && t.type === 'range') return;      // native range keys
+    const group = t.closest?.('[role="group"]'); if (!group) return;
+    const buttons = [...group.querySelectorAll('button')].filter(b => !b.hidden && b.getClientRects().length); if (!buttons.length) return;
+    const i = buttons.indexOf(t); if (i < 0) return;
+    const step = e.code === 'ArrowLeft' || e.code === 'ArrowUp' ? -1 : 1;
+    const next = buttons[(i + step + buttons.length) % buttons.length];
+    e.preventDefault(); next.focus({ preventScroll: true }); if (next.getAttribute('aria-pressed') !== null || next.dataset.r !== undefined || next.dataset.q !== undefined || next.dataset.c !== undefined || next.dataset.d !== undefined || next.dataset.n !== undefined || next.dataset.u !== undefined || next.dataset.m !== undefined) next.click();
   });
 
   // Caps Lock is a switch: running stays on until it is pressed again

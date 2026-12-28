@@ -8,6 +8,7 @@ A layer is `layers/x.js` exporting `async add(ctx)`, returning an optional `upda
 - `geo`: `free(x,z,r)`, `move(x,z,dx,dz,r)`, `inBuilding`, `wallDistance`, `streetDistance`, `roads.near(x,z,r)` ({a,b,s}), `addPost`, `addWall`, `ceiling(x,z)`, `fronts` (whole facades; `walls` is street level only).
 - `player` {x, z, yaw, lift, speed}. `placePlayer(x,z,yaw)`, `look(yaw,pitch)`.
 - `audioMix` (lib/audio-mix.js): every source of music asks it its share (`now().phone|cab|street|venue`, times its own volume). A venue or musician says how loud it is here (`venue(id, level)`); an audio context of one's own is handed over (`own(ac)`) so that the menu and the hidden tab stop it. New rules go there and in piani/audio-conflitti.md.
+- audio volumes (`lib/audio-settings.js`): four saved percentages (0..100) — `sfx` (effects and ambience), `vehicles` (engines, tyres, horns), `music` (phone music and venue music), `radio` (phone and car radios) — keys `bologna-vol-sfx|vehicles|music|radio`. `ctx.audio.bus(name)` gives the gain node of a bus (null before the audio starts), `ctx.audio.setEnabled(on)` turns the sound on or off (`bologna-muted`), and `volume(name)` / `onVolumes(fn)` let a source follow changes live. Other layers connect their own nodes to `ctx.audio.bus(name) || ctx.audio.output`.
 - `movers` (lib/shared.js): register every moving thing within simulation range: `{x,z,yaw,hw,hl,vx,vz,kind:'car'|'moto'|'bike'|'bus'|'tram'|'ped', ref}`; call `movers.update(o)` after moving it, `remove` when gone; `near(x,z,r,out)` to look for obstacles.
 - `actions`: push a function returning `{label, dist, run}` or null; the nearest is offered on the E key and as a tap button (walk mode only).
 - `driver`: set to `{update(dt,input), leave(), key?(code)}` to take over the player (driving, riding). `input` = {x: right, y: forward, run, brake (Space), yaw, pitch (mouse look)}. In update move `ctx.player.x/z` and place the camera. `leave()` must set `ctx.driver = null` and call `placePlayer` on a free spot. E is not handled while driving: handle it with `ctx.actions`-independent `key('KeyE')`; controls passes only Shift/Space to `key`, and E goes to `ctx.driver.key` too.
@@ -203,6 +204,12 @@ The journal groups known missions and their notes by `questline`: give each line
 and its displayed name in `QUESTLINES` in `lib/story/index.js`. Definitions without a questline are shown in «Altre missioni».
 The current or followed mission's group is selected on opening. Found notes remain readable in their respective group
 even if their mission cannot yet be listed as available.
+The journal (J, `layers/missions.js`) lists missions by state (In corso, Accettate in attesa, Disponibili / Da accettare,
+Completate, Fallite when a run was failed and can be retried), shows a detail pane with objectives/progress, timer, rewards
+(read from mission effects) and prerequisites, and a mission sheet (the «i» button) with explanation, state, objectives and
+the found documents re-read through `lib/note-reader.js`. An optional `description` (or `summary`) string on a mission
+definition, if present, is used as the explanation; otherwise one is built from questline, giver, hours, prerequisites and
+the start label. Save management (quick save, reset, export/import) stays in the Esc menu under `#menu-missions`.
 
 **Words**: the story keeps no text in code. Each mission has a Markdown file in `lib/story/testi/`, lines `- key = text`
 (everything else is notes), read by `lib/story-text.js`; a missing or empty one shows `[DA SCRIVERE: key]`. Dialogue is

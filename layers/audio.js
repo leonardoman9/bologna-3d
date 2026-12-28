@@ -6,6 +6,7 @@ import { createAudioMix } from '../lib/audio-mix.js';
 import { engineBank, TWO } from '../lib/engine-two.js';
 import { createPropAudio } from '../lib/prop-audio.js';
 import { buffers, load, chooser, series } from '../lib/sound-bank.js';
+import { volume, onVolumes, getVolumes } from '../lib/audio-settings.js';
 // Short takes, warmed up in this order as soon as the sound starts
 const GROUPS = {
   step: series('step', 5), swing: series('hit-swing', 6), door: ['door', ...series('door', 5, 2)],
@@ -63,11 +64,12 @@ function smooth(param, value, ac, time = .16) { if (Number.isFinite(value)) para
 export async function add(ctx) {
   const Audio = window.AudioContext || window.webkitAudioContext;
   if (!Audio) return;
-  let ac, master, windBed, crowd = null, crowdLevel = 0, voices = [], muted = false, paused = false, init = false, elapsed = 0, engines = null, stepT = 0, lastImpact = -1, lastCrash = -1;
+  let ac, master, buses = null, windBed, crowd = null, crowdLevel = 0, voices = [], muted = false, paused = false, init = false, elapsed = 0, engines = null, stepT = 0, lastImpact = -1, lastCrash = -1;
   const pickers = {}, choose = (group, from) => (pickers[group] ||= chooser(ALL[group]))(from);
   try { muted = localStorage.getItem('bologna-muted') === '1'; } catch {}
   const tools = document.getElementById('tools'), button = document.createElement('button'); button.id = 'audio-toggle'; if (tools) tools.append(button); else { button.hidden = true; document.body.append(button); }
   function label() { button.textContent = muted ? 'Sound off' : 'Sound on'; button.setAttribute('aria-pressed', String(!muted)); }
+  function setEnabled(on) { muted = !on; try { localStorage.setItem('bologna-muted', muted ? '1' : '0'); } catch {} label(); if (!muted) start(); if (ac) smooth(master.gain, muted ? 0 : .58, ac, .04); }
   label();
 
   // A take of a loop, fetched at once if it is not here yet
@@ -96,13 +98,15 @@ export async function add(ctx) {
     const gain = ac.createGain(); gain.gain.value = 0; const pan = ac.createStereoPanner();
     const tone = ac.createBiquadFilter(); tone.type = 'lowpass'; tone.frequency.value = 700; tone.Q.value = .5;
     const srcGain = ac.createGain(); srcGain.gain.value = 1;
-    tone.connect(srcGain).connect(gain); gain.connect(pan).connect(master);
+    tone.connect(srcGain).connect(gain); gain.connect(pan).connect(buses?.vehicles || master);
     return { src: null, buf: null, tone, srcGain, gain, pan, road: looper('road', pan), roll: looper('bikeRoll', pan), motor: looper('ebike', pan), keys: {}, mover: null, prevSpeed: 0, rev: 0, phase: Math.random() * 6 };
   }
   function start() {
     if (!ac) {
       ac = new Audio(); master = ac.createGain(); const limiter = ac.createDynamicsCompressor(); master.gain.value = muted ? 0 : .58; master.connect(limiter).connect(ac.destination);
-      windBed = looper('wind', master);
+      buses = {};
+      for (const name of ['sfx', 'vehicles', 'music', 'radio']) { const g = ac.createGain(); g.gain.value = volume(name); g.connect(master); buses[name] = g; }
+      windBed = looper('wind', buses.sfx);
       engines = engineBank(ac, buffers, () => buffers[choose('pop')]);
       voices = Array.from({ length: ctx.touch ? 5 : 10 }, (_, i) => makeVoice(i));
       init = true; for (const list of Object.values(GROUPS)) for (const k of list) load(ac, k);
@@ -111,7 +115,7 @@ export async function add(ctx) {
   }
   // Browser autoplay rules permit audio after a real interaction. Keep the toggle persistent.
   for (const type of ['pointerdown', 'keydown']) addEventListener(type, () => { if (!muted) start(); }, { passive: true });
-  button.addEventListener('click', () => { muted = !muted; try { localStorage.setItem('bologna-muted', muted ? '1' : '0'); } catch {} label(); if (!muted) start(); if (ac) smooth(master.gain, muted ? 0 : .58, ac, .04); });
+  button.addEventListener('click', () => setEnabled(muted));
   document.addEventListener('visibilitychange', () => { if (ac && document.hidden) { smooth(master.gain, 0, ac, .05); } else if (ac && !muted) smooth(master.gain, .58, ac, .07); });
 
   const direction = new ctx.THREE.Vector3(), nearby = [], candidates = [];
@@ -127,7 +131,7 @@ export async function add(ctx) {
     const s = ac.createBufferSource(); s.buffer = buf; s.playbackRate.value = rate;
     let node = s, f = null;
     if (filter) { f = ac.createBiquadFilter(); f.type = filter.type || 'lowpass'; f.frequency.value = filter.freq || 1500; f.Q.value = filter.q ?? .7; s.connect(f); node = f; }
-    const g = ac.createGain(), p = ac.createStereoPanner(); p.pan.value = pan; node.connect(g).connect(p).connect(out || master);
+    const g = ac.createGain(), p = ac.createStereoPanner(); p.pan.value = pan; node.connect(g).connect(p).connect(out || (buses ? buses.sfx : master));
     const peak = Math.max(.0003, gain), release = Math.min(.09, length * .3);
     g.gain.setValueAtTime(.0001, now); g.gain.exponentialRampToValueAtTime(peak, now + Math.min(.02, length * .2));
     g.gain.setValueAtTime(peak, now + Math.max(.02, length - release)); g.gain.exponentialRampToValueAtTime(.0001, now + length);
@@ -137,7 +141,7 @@ export async function add(ctx) {
   // explosions have a way out of their own: the limiter on everything else would flatten them to the level of a footstep
   let blasts = null;
   function blastOut() {
-    if (!blasts) { blasts = ac.createGain(); blasts.gain.value = 1; const c = ac.createDynamicsCompressor(); c.threshold.value = -5; c.knee.value = 4; c.ratio.value = 8; c.attack.value = .002; c.release.value = .25; blasts.connect(c).connect(ac.destination); }
+    if (!blasts) { blasts = ac.createGain(); blasts.gain.value = 1; const c = ac.createDynamicsCompressor(); c.threshold.value = -5; c.knee.value = 4; c.ratio.value = 8; c.attack.value = .002; c.release.value = .25; blasts.connect(c).connect(buses ? buses.sfx : ac.destination); }
     return blasts;
   }
   function pick(group) {
@@ -193,7 +197,7 @@ export async function add(ctx) {
   // The player's own tyres: squeal while they slide, scraping along a wall; and the roar of a fire
   let squeal = null, scrape = null, blaze = null;
   function tyres() {
-    const D = ctx.traffic?.driving, v = D?.v, two = v?.t.kind === 'bike'; if (!squeal) { if (!v) return; squeal = looper('squeal', master); scrape = looper('scrape', master); }
+    const D = ctx.traffic?.driving, v = D?.v, two = v?.t.kind === 'bike'; if (!squeal) { if (!v) return; squeal = looper('squeal', buses?.vehicles || master); scrape = looper('scrape', buses?.vehicles || master); }
     const slip = v && ctx.driver ? D.slip || 0 : 0, sp = v ? Math.hypot(v.vx, v.vz) : 0;
     squeal.set(slip > .3 && !two ? Math.min(1, (slip - .2) * 1.5) * Math.min(1, sp / 5 + .3) * .5 : 0, .88 + sp * .008 + slip * .08, .05);
     scrape.set(v && D.grind > 2 ? Math.min(.5, D.grind * .03) : 0, .85 + Math.min(.4, sp * .03), .04);
@@ -202,7 +206,7 @@ export async function add(ctx) {
   function fire() {
     let near = 1e9, at = null;
     for (const list of [ctx.fx?.burning, ctx.fire?.fires]) for (const q of list || []) { const d = listen(q.x, q.z).distance; if (d < near) { near = d; at = q; } }
-    if (!blaze) { if (!at) return; const p = ac.createStereoPanner(); p.connect(master); blaze = looper('fire', p); blaze.pan = p; }
+    if (!blaze) { if (!at) return; const p = ac.createStereoPanner(); p.connect(buses?.sfx || master); blaze = looper('fire', p); blaze.pan = p; }
     if (at) smooth(blaze.pan.pan, listen(at.x, at.z).pan, ac, .2);
     blaze.set(near < 60 ? .9 / (1 + (near / 9) ** 2) : 0);
   }
@@ -213,7 +217,7 @@ export async function add(ctx) {
     if (loc.distance > (kind === 'boom' ? 260 : 90)) return;
     const loud = clamp(intensity, .12, 1) / (1 + (loc.distance / 10) ** 2), pan = loc.pan, lr = .96 + Math.random() * .08;
     const horn = HORNS[kind];
-    if (horn) { const key = hornTake(horn[0], info?.by); if (key) { stats.played[horn[0]] = (stats.played[horn[0]] || 0) + 1; stats.last = key; oneShot(key, { gain: horn[1] * loud, rate: 1, pan }); } return; }
+    if (horn) { const key = hornTake(horn[0], info?.by); if (key) { stats.played[horn[0]] = (stats.played[horn[0]] || 0) + 1; stats.last = key; oneShot(key, { gain: horn[1] * loud, rate: 1, pan, out: buses?.vehicles }); } return; }
     if (kind === 'crash') { crash(info?.speed ?? intensity * 10, loud, pan, info); return; }
     if (kind === 'thud') {                     // a body against bodywork: deep, short, with the sheet metal giving way
       sample('thud', { gain: .8 * loud, rate: .8, pan }); sample('body', { gain: .9 * loud, rate: .85, pan }); sample('knock', { gain: .5 * loud, rate: .8, pan }); return;
@@ -354,7 +358,7 @@ export async function add(ctx) {
     // Crowd: two different recordings breathing against one another, one of them changed now and then
     const target = clamp(people / 42, 0, 1) * (foot ? 1 : .62);
     crowdLevel += (target - crowdLevel) * .22;
-    if (!crowd && crowdLevel > .01) crowd = [0, 1].map(() => { const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 1800; f.Q.value = .35; f.connect(master); return { f, bed: looper('crowd', f) }; });
+    if (!crowd && crowdLevel > .01) crowd = [0, 1].map(() => { const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 1800; f.Q.value = .35; f.connect(buses?.sfx || master); return { f, bed: looper('crowd', f) }; });
     if (crowd) {
       const breath = .84 + .16 * Math.sin(t * .31 + 1.3);
       const wa = .5 + .5 * Math.sin(t * .05 + .6), wb = 1 - wa;
@@ -373,7 +377,7 @@ export async function add(ctx) {
     boxes.forEach((b, i) => { if (b?.sp && !near.includes(b.sp)) b.sp = null; });
     for (const sp of near) {
       let b = boxes.find(b => b?.sp === sp);
-      if (!b) { const i = boxes.findIndex(b => !b?.sp), pan = boxes[i]?.pan || ac.createStereoPanner(); pan.connect(master); b = boxes[i] ||= { pan, bed: looper('beat', pan) }; b.bed.stop(); b.sp = sp; }
+      if (!b) { const i = boxes.findIndex(b => !b?.sp), pan = boxes[i]?.pan || ac.createStereoPanner(); pan.connect(buses?.music || master); b = boxes[i] ||= { pan, bed: looper('beat', pan) }; b.bed.stop(); b.sp = sp; }
     }
     for (const b of boxes) if (b) {
       if (!b.sp) { b.bed.set(0); continue; }
@@ -409,7 +413,7 @@ export async function add(ctx) {
     if (held) { smooth(held.g.gain, peak, ac, .08); smooth(held.p.pan, loc.pan, ac, .08); return; }
     const key = hornTake(group, 'player'); if (!key) return;
     stats.played[group] = (stats.played[group] || 0) + 1;
-    const s = ac.createBufferSource(), g = ac.createGain(), p = ac.createStereoPanner(), t = ac.currentTime; s.buffer = sustain(key); s.loop = true; p.pan.value = loc.pan; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(peak, t + .015); s.connect(g).connect(p).connect(master); s.start(t); held = { s, g, p };
+    const s = ac.createBufferSource(), g = ac.createGain(), p = ac.createStereoPanner(), t = ac.currentTime; s.buffer = sustain(key); s.loop = true; p.pan.value = loc.pan; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(peak, t + .015); s.connect(g).connect(p).connect(buses?.vehicles || master); s.start(t); held = { s, g, p };
   });
   ctx.bus.on('horn', e => { if (e.by === 'player') return; const k = hornKind(e); pulse(k === 'bike' ? 'bell' : k === 'tram' ? 'hornTram' : k === 'bus' ? 'hornBus' : k === 'van' ? 'hornCar2' : 'hornCar', .85, e, e); });
   let lastProp = -1;
@@ -448,7 +452,7 @@ export async function add(ctx) {
     function begin() {
       if (el || !ac) return;
       since ??= now(); while (now() - since >= track().dur - 2) { since += track().dur; next(); }
-      el = new window.Audio(); el.preload = 'auto'; node = ac.createMediaElementSource(el); lp = ac.createBiquadFilter(); lp.type = 'lowpass'; gain = ac.createGain(); gain.gain.value = 0; pan = ac.createStereoPanner(); an = ac.createAnalyser(); an.fftSize = 512; bins = new Uint8Array(an.frequencyBinCount); node.connect(an); node.connect(lp).connect(gain).connect(pan).connect(master);
+      el = new window.Audio(); el.preload = 'auto'; node = ac.createMediaElementSource(el); lp = ac.createBiquadFilter(); lp.type = 'lowpass'; gain = ac.createGain(); gain.gain.value = 0; pan = ac.createStereoPanner(); an = ac.createAnalyser(); an.fftSize = 512; bins = new Uint8Array(an.frequencyBinCount); node.connect(an); node.connect(lp).connect(gain).connect(pan).connect(buses?.music || master);
       el.onended = skip; el.onerror = () => { if (++failed < tracks.length) skip(); }; el.onplaying = () => { failed = 0; };
       load(Math.max(0, now() - since));
     }
@@ -457,7 +461,8 @@ export async function add(ctx) {
     return m;
   }
   const pause = on => { paused = on; if (ac) (on ? ac.suspend() : ac.resume()).catch(() => {}); };
-  ctx.audio = { pause, sip, music, start, play: pulse, prop: propSound, get engines() { return voices.filter(v => v.two).map(v => ({ kind: v.two.kind, takes: v.two.takes, player: v.mover?.ref === 'player', ...v.two.state, doppler: v.doppler, pops: v.two.pops, gain: v.gain.gain.value, levels: v.two.levels })); }, get context() { return ac; }, get output() { return master; }, get enabled() { return !muted; }, get level() { return muted || paused || document.hidden ? 0 : .58; }, get state() { return ac?.state || 'waiting'; }, get loaded() { return Object.keys(buffers).length; }, groups: ALL, stats };
+  ctx.audio = { pause, sip, music, start, setEnabled, play: pulse, prop: propSound, bus: name => (buses && buses[name]) || master || null, volumes: getVolumes, get engines() { return voices.filter(v => v.two).map(v => ({ kind: v.two.kind, takes: v.two.takes, player: v.mover?.ref === 'player', ...v.two.state, doppler: v.doppler, pops: v.two.pops, gain: v.gain.gain.value, levels: v.two.levels })); }, get context() { return ac; }, get output() { return master; }, get enabled() { return !muted; }, get level() { return muted || paused || document.hidden ? 0 : .58; }, get state() { return ac?.state || 'waiting'; }, get loaded() { return Object.keys(buffers).length; }, groups: ALL, stats };
+  onVolumes(() => { if (!ac || !buses) return; for (const name of ['sfx', 'vehicles', 'music', 'radio']) { const gain = buses[name].gain; if (ac.state === 'running') smooth(gain, volume(name), ac, .05); else { gain.cancelScheduledValues(ac.currentTime); gain.setValueAtTime(volume(name), ac.currentTime); } } });
   ctx.propAudio ||= createPropAudio(ctx);
   ctx.audioMix = createAudioMix(ctx);
   return dt => {

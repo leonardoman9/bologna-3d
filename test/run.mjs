@@ -93,11 +93,12 @@ try {
   await run('la radio lasciata accesa in un’auto resta accesa anche accendendo quella di un’altra', `const { STATIONS } = await import('./lib/radio-stations.js'), kept = STATIONS.map(s => [s.stream, s.now]); for (const s of STATIONS) { s.stream = 'sounds/radio-static.mp3'; s.now = null; }
     const C = b.carRadio, T = b.traffic, wait = () => new Promise(r => setTimeout(r, 400)), got = {};
     b.placePlayer(20, 20, 0); await wait(); b.audio.start(); await wait(); b.frozen = true;
-    const cars = T.cars.filter(c => c.t.kind === 'car' && !c.burnt).slice(0, 2), was = T.cars.map(c => [c, c.radio, c.x, c.z]), dropped = T.dropped.map(c => [c, c.radio]);
+    const cars = T.cars.filter(c => c.t.kind === 'car' && !c.burnt).slice(0, 2), was = T.cars.map(c => [c, c.radio, c.x, c.z, c.lastRadio]), dropped = T.dropped.map(c => [c, c.radio]);
     const step = () => { C.update(.1); C.update(.1); }, key = type => dispatchEvent(new KeyboardEvent(type, { code: 'KeyN', key: 'n' })), n = () => { key('keydown'); key('keyup'); };
     try {
       for (const [c] of was) c.radio = null; for (const [c] of dropped) c.radio = null;
       const [A, B] = cars, eye = b.camera.position, on = c => C.voices.some(v => v.car === c && v.playing === c.radio && v.mix.gain > 0);
+      A.lastRadio = B.lastRadio = 0;
       A.x = eye.x + 5; A.z = eye.z; B.x = eye.x - 5; B.z = eye.z; A.hid = B.hid = false;
       T.driving.v = A; step(); n(); step(); got.accesaNellaPrima = A.radio === 0;
       T.driving.v = null; step(); got.sceso = on(A);
@@ -107,7 +108,7 @@ try {
       T.driving.v = A; step(); got.stessaStazione = C.own === 0 && B.radio === 1 && on(B);
       T.driving.v = null; step();
     } finally {
-      for (const c of cars) c.radio = null; T.driving.v = null; step(); for (const [c, radio, x, z] of was) { c.radio = radio; c.x = x; c.z = z; } for (const [c, radio] of dropped) c.radio = radio;
+      for (const c of cars) c.radio = null; T.driving.v = null; step(); for (const [c, radio, x, z, lastRadio] of was) { c.radio = radio; c.x = x; c.z = z; c.lastRadio = lastRadio; } for (const [c, radio] of dropped) c.radio = radio;
       STATIONS.forEach((s, i) => { [s.stream, s.now] = kept[i]; }); b.frozen = false;
     }
     const no = Object.keys(got).filter(k => !got[k]); return { ok: !no.length && Object.keys(got).length === 7, note: no.join(' ') };`);
@@ -196,6 +197,28 @@ try {
     const m = [...b.movers.all].find(m => m.kind === 'car' && m.ref?.deep && Math.abs(P.local(m.x, m.z)[0] + 112) < 6); if (!m) return { ok: false, note: 'nessuna auto' };
     const [u, d] = P.local(m.x, m.z); b.binari.resume(u, d - m.hw - .7, P.LEVEL.kiss); await sleep(300); const yaw = Math.atan2(b.player.x - m.x, b.player.z - m.z); b.look(yaw, -.55); await sleep(600);
     const hit = punchSurface(b, yaw, -.55); b.binari.leave(); b.placePlayer(20, 20, 0); return { ok: !!hit && /vehicle/.test(hit.what), note: hit ? hit.what + ' ' + hit.surface : 'niente' };`);
+  await run('impostazioni rifatte: sezioni, volumi separati, comandi, changelog breve e ripristino', `document.querySelector('#quickhelp [data-help=menu]').click(); await sleep(250);
+    const mainOpen = !document.querySelector('#menu').hidden; document.querySelector('#menu-settings-btn').click(); await sleep(200);
+    const secs = [...document.querySelectorAll('#menu-settings .settings-sec h4')].map(e => e.textContent);
+    b.audio.start?.(); await sleep(200); const sfx = document.querySelector('#vol-sfx'); sfx.value = 40; sfx.dispatchEvent(new Event('input', { bubbles: true })); await sleep(300);
+    const volOk = localStorage.getItem('bologna-vol-sfx') === '40' && document.querySelector('#vol-sfx-out').textContent === '40%' && Math.abs((b.audio.bus?.('sfx')?.gain.value ?? 1) - .4) < .06;
+    document.querySelector('#menu-density [data-d="1"]').click(); document.querySelector('#menu-navmode [data-n="fast"]').click(); await sleep(100);
+    const changed = b.density === 1 && b.navMode === 'fast';
+    document.querySelector('#menu-settings-cmds').click(); await sleep(200);
+    const titles = [...document.querySelectorAll('.cmd-sec h3')].map(e => e.textContent.trim());
+    const cmdOk = titles.join('|') === 'Camminare|Lotta|Armi|Veicoli|Mezzi pubblici|Mappa|Telefono|Zaino e oggetti|Altro';
+    const search = document.querySelector('#cmd-search'); search.value = 'clacson'; search.dispatchEvent(new Event('input', { bubbles: true })); await sleep(100);
+    const filtered = [...document.querySelectorAll('.cmd-row')].filter(e => !e.hidden).length > 0 && [...document.querySelectorAll('.cmd-sec')].filter(e => !e.hidden).length === 2;
+    search.value = ''; search.dispatchEvent(new Event('input', { bubbles: true }));
+    document.querySelector('#menu-cmds-back').click(); await sleep(120); document.querySelector('#menu-settings-btn').click(); await sleep(150);
+    document.querySelector('#menu-panel').scrollTop = 99999; document.querySelector('#menu-reset-settings').click(); await sleep(120);
+    const confirm = !document.querySelector('#menu-reset-confirm').hidden; document.querySelector('#menu-reset-yes').click(); await sleep(350);
+    const reset = b.density === 3 && b.navMode === 'safe' && localStorage.getItem('bologna-vol-sfx') === null && document.querySelector('#vol-sfx').value === '100' && localStorage.getItem('bologna-ui') === '100';
+    document.querySelector('#menu-settings-back').click(); await sleep(100); document.querySelector('#menu-log-btn').click(); await sleep(600);
+    const log = document.querySelector('#menu-log-list'), versions = [...log.querySelectorAll('b')].filter(b => /^Versione /.test(b.textContent)).length, link = log.querySelector('.menu-log-more a');
+    const logOk = versions <= 5 && versions > 0 && !!link && /github\\.com\\/leonardoman9\\/bologna-3d\\/releases/.test(link.href);
+    document.querySelector('#menu-x').click(); await sleep(200);
+    return { ok: mainOpen && secs.join('|') === 'Grafica|Audio|Comandi|Gioco' && volOk && changed && cmdOk && filtered && confirm && reset && logOk && document.querySelector('#menu').hidden, note: [secs.join(','), volOk, changed, cmdOk, filtered, confirm, reset, versions, !!link].join('/') };`);
   const errors = g.errors.filter(e => !IGNORE.some(r => r.test(e)));
   check('console senza errori né avvisi', !errors.length, errors.slice(0, 5).join(' | '));
 } catch (e) { check('il gioco si carica', false, e.message + ' ' + g.errors.slice(0, 3).join(' | ')); }
