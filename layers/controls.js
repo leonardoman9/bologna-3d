@@ -266,12 +266,14 @@ export async function add(ctx) {
   const power = () => Math.max(0, Math.min(1, ((performance.now() - charge.at) / 1000 - TAP) / (FULL - TAP)));
   const drawBack = () => { charge = null; meter.hidden = true; fight.windup(0); };
   function begin(kind) {
-    // a weapon, or both feet in the air: there is nothing to wind up
+    if (kind === 'punch' && ctx.weapons?.current === 'molotov' && ctx.weapons?.drawn && !ctx.paused && !ctx.frozen) { charge ||= { kind, at: performance.now(), weapon: 'molotov' }; return; }
+    // Other weapons fire immediately; an airborne kick does not wind up.
     if (ctx.weapons?.armed || ctx.carry?.holding || ctx.handsBusy || drop || !afoot() || !ctx.people?.punch || (kind === 'kick' && airborne() && !vault && lift > .12)) return kind === 'kick' ? kick() : punch();
     charge ||= { kind, at: performance.now() };
   }
   function letGo(kind) {
-    if (charge?.kind !== kind) return; const c = power(); drawBack(); if (ctx.mode !== 'walk') return;
+    if (charge?.kind !== kind) return; const c = power(), weapon = charge.weapon; drawBack(); if (ctx.mode !== 'walk' || ctx.paused || ctx.frozen) return;
+    if (weapon) { if (ctx.weapons?.current === weapon && ctx.weapons?.drawn) ctx.weapons.fire(c); return; }
     (kind === 'kick' ? kick : punch)(1 + 1.6 * c);
   }
   addEventListener('mouseup', e => { if (e.button === 0) letGo('punch'); else if (e.button === 2) letGo('kick'); });
@@ -279,8 +281,8 @@ export async function add(ctx) {
   addEventListener('blur', drawBack);
   function winding() {
     if (!charge) return;
-    if (!afoot() || ctx.carry?.holding || ctx.handsBusy || ctx.weapons?.armed) return drawBack();
-    const c = power(); takenHands(); fight.windup(c); meter.hidden = !c; meter.firstChild.style.width = c * 100 + '%'; meter.firstChild.style.background = c >= 1 ? '#ff4a2e' : '#ffb02e';
+    if (!afoot() || ctx.paused || ctx.frozen || ctx.carry?.holding || ctx.handsBusy || (charge.weapon ? ctx.weapons?.current !== charge.weapon || !ctx.weapons?.drawn : ctx.weapons?.armed)) return drawBack();
+    const c = power(); if (!charge.weapon) { takenHands(); fight.windup(c); } meter.hidden = !c; meter.firstChild.style.width = c * 100 + '%'; meter.firstChild.style.background = c >= 1 ? '#ff4a2e' : '#ffb02e';
   }
   // ---- the dropkick: the jump carries on along the way one looks, at the speed one had (lib/dropkick.js)
   let drop = null;
@@ -323,7 +325,9 @@ export async function add(ctx) {
   }
   let holdT = 0, held = false;
   punchButton.style.cssText += ';user-select:none;-webkit-user-select:none;-webkit-touch-callout:none';
-  punchButton.addEventListener('pointerdown', () => { held = false; clearTimeout(holdT); if (!ctx.weapons?.armed) holdT = setTimeout(() => { held = true; kick(); }, 230); });
+  punchButton.addEventListener('pointerdown', e => { held = false; clearTimeout(holdT); if (ctx.weapons?.current === 'molotov' && ctx.weapons?.drawn) { held = true; begin('punch'); try { punchButton.setPointerCapture(e.pointerId); } catch {} } else if (!ctx.weapons?.armed) holdT = setTimeout(() => { held = true; kick(); }, 230); });
+  punchButton.addEventListener('pointerup', () => { if (charge?.weapon === 'molotov') letGo('punch'); });
+  punchButton.addEventListener('pointercancel', () => { if (charge?.weapon === 'molotov') drawBack(); });
   for (const n of ['pointerup', 'pointercancel', 'pointerleave']) punchButton.addEventListener(n, () => clearTimeout(holdT));
   punchButton.addEventListener('contextmenu', e => e.preventDefault());
   function animatePunch(dt) {
