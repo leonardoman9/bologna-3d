@@ -185,6 +185,58 @@ export async function add(ctx) {
     collideUpper(r, m); return m;
   }
 
+  function makeUpper(r, u, fy) {
+    const ups = r.ups ||= [], p = plan(r, u); if (!p) return null;
+    const H = Math.min(3.05, Math.max(1.6, r.top - fy - .08)); if (H < 1.6) return null;
+    const type = roomKind(), opt = { u0: p.u0, u1: p.u1, D: p.D, H, shop: false, seed: Math.random() * 100, type, y0: fy, floorHoles: [], ceilHoles: [] };
+    const mesh = buildRoom(ctx, r, materials.inside, opt); r.group.add(mesh);
+    const stuff = new THREE.Group(); r.group.add(stuff);
+    const things = furnish(ctx, r, materials.inside, stuff, opt);
+    const m = { y0: fy, u0: p.u0, u1: p.u1, D: p.D, H, opt, mesh, stuff, things, walls: [], segs: [] };
+    ups.push(m); collideUpper(r, m); return m;
+  }
+  const holeAt = (hs, u, w) => (hs || []).some(h => { const du = u - h.u, dw = w - h.w, d = Math.hypot(du, dw), t = Math.atan2(dw, du); return d < h.r * (1 + .12 * Math.sin(t * 5 + (h.s || 0)) + .08 * Math.sin(t * 9 + (h.s || 0) * 2.3)); });
+  // vertical rockets: ceiling from below, floor from above
+  function verticalHit(x, y, z, py) {
+    for (const r of list) {
+      const u = r.u(x, z), w = r.w(x, z), m = r.room;
+      if (m && !m.thin && m.mesh) {
+        const inG = (m.has && m.has(x, z)) || (r.segs || []).some(s => u >= s.u0 && u <= s.u1 && w >= (s.opt?.w0 ?? m.D) && w <= s.D);
+        if (inG) { const ceil = r.ground(u, height) + m.H; if (py < ceil - .06 && y >= ceil - .06) return { kind: 'ceiling', r, room: m, x, z, y: ceil, u, w }; }
+      }
+      for (const up of r.ups || []) {
+        const inU = (u >= up.u0 - .05 && u <= up.u1 + .05 && w >= THICK - .05 && w <= up.D + .05) || (up.segs || []).some(s => u >= s.u0 && u <= s.u1 && w >= up.D && w <= s.D);
+        if (!inU) continue;
+        if (py > up.y0 + .06 && y <= up.y0 + .06) return { kind: 'floor', r, upRoom: up, x, z, y: up.y0, u, w };
+        const c = up.y0 + up.H; if (py < c - .06 && y >= c - .06) return { kind: 'ceiling', r, upRoom: up, x, z, y: c, u, w };
+      }
+    }
+    return null;
+  }
+  function breakVertical(hit) {
+    const { r, u, w, kind } = hit;
+    if (kind === 'ceiling') {
+      const lower = hit.upRoom || hit.room, fy = (lower.y0 !== undefined ? lower.y0 : r.ground(u, height)) + lower.H + .02;
+      (lower.opt ||= {}); (lower.opt.ceilHoles ||= []).push({ u, w, r: 1.0 + Math.random() * .55, s: Math.random() * 6.28 });
+      redraw(r, lower); if (hit.upRoom) collideUpper(r, lower); else collide(r);
+      const up = makeUpper(r, u, fy);
+      if (up) { up.opt.floorHoles.push({ u, w, r: 1.0 + Math.random() * .55, s: Math.random() * 6.28 }); }
+      for (const o of list) for (const q of o.ups || []) { if (w > q.D + .05 && (q.segs || []).length) { /* holes on front main room only for now */ } }
+      return up;
+    }
+    if (kind === 'floor') {
+      const upper = hit.upRoom; (upper.opt ||= {}); (upper.opt.floorHoles ||= []).push({ u, w, r: 1.0 + Math.random() * .55, s: Math.random() * 6.28 });
+      redraw(r, upper); collideUpper(r, upper);
+      for (const r2 of list) {
+        let done = false;
+        for (const b of r2.ups || []) { if (Math.abs(b.y0 + b.H - upper.y0) < .55 && u >= (b.u0 - .3) && u <= (b.u1 + .3) && w <= b.D + .3) { (b.opt ||= {}); (b.opt.ceilHoles ||= []).push({ u, w, r: 1.0 + Math.random() * .55, s: Math.random() * 6.28 }); redraw(r2, b); collideUpper(r2, b); done = true; break; } }
+        const gm = r2.room;
+        if (!done && gm && !gm.thin && Math.abs((r2.ground(u, height) + gm.H) - upper.y0) < .55 && gm.has && gm.has(x, z)) { (gm.opt ||= {}); (gm.opt.ceilHoles ||= []).push({ u, w, r: 1.0 + Math.random() * .55, s: Math.random() * 6.28 }); redraw(r2, gm); collide(r2); }
+      }
+      return upper;
+    }
+  }
+
   // ---- going on: a rocket on the far wall knocks it through into another room, and at the other side of the house out
   // into the open. Ground floor only.
   function redraw(r, s) {      // the room `s` again, now with its opening
@@ -345,6 +397,7 @@ export async function add(ctx) {
     }
     for (const r of list) for (const m of r.ups || []) {
       const u = r.u(x, z), w = r.w(x, z); if (u < m.u0 || u > m.u1 || w < -.15 || w > m.D + .15) continue;
+      if (holeAt(m.opt?.floorHoles, u, w)) continue;
       const h = m.y0 - r.ground(u, height), ok = h <= from + reach, was = best !== undefined && best <= from + reach;
       if (best === undefined || (ok ? !was || h > best : !was && h < best)) best = h;
     }
@@ -357,7 +410,7 @@ export async function add(ctx) {
       const u = r.u(x, z), w = r.w(x, z), floor = y0 - r.ground(u, height); if (u >= u0 && u <= u1 && w >= -.15 && w <= 1.4 && Math.abs(floor - from) < .55) return { r, u, floor };
     }
     for (const r of list) for (const m of r.ups || []) {
-      const u = r.u(x, z), w = r.w(x, z), floor = m.y0 - r.ground(u, height); if (u >= m.u0 && u <= m.u1 && w >= -.15 && w <= m.D + .15 && Math.abs(floor - from) < .55) return { r, u, floor };
+      const u = r.u(x, z), w = r.w(x, z), floor = m.y0 - r.ground(u, height); if (u >= m.u0 && u <= m.u1 && w >= -.15 && w <= m.D + .15 && !holeAt(m.opt?.floorHoles, u, w) && Math.abs(floor - from) < .55) return { r, u, floor };
     }
     return null;
   }
@@ -499,7 +552,7 @@ export async function add(ctx) {
   // the colour of the plaster that was hit, for the lumps that fall off it
   function sampleColour(r) { const T = r.src[0]; return T ? new THREE.Color(T.a[0][3], T.a[0][4], T.a[0][5]).lerp(new THREE.Color(0xc9b094), .3) : new THREE.Color(0xc9b094); }
   ctx.bus.on('crash', hit);
-  ctx.breach = { covers, list, stats, rubble, hit, deeper, doorAt, openDoor, ledge, above, roofSpot, materials };
+  ctx.breach = { covers, list, stats, rubble, hit, deeper, doorAt, openDoor, ledge, above, roofSpot, verticalHit, breakVertical, materials };
 
   // Shaders are made ready while nothing happens yet, so that the first blow does not stall a frame
   function warm() {
