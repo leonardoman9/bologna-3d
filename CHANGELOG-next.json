@@ -1,9 +1,12 @@
 {
   "features": [
     "Segnata da definire la rosa completa delle armi e la loro provenienza nelle missioni",
-    "Aggiunte al TODO la subquest dei goliardi e la spada come ricompensa da modellare"
+    "Aggiunte al TODO la subquest dei goliardi e la spada come ricompensa da modellare",
+    "La Molotov si può caricare per lanciarla più lontano.",
+    "Aggiunte le istruzioni di guida dello scooter in modalità Storia."
   ],
   "fixes": [
-    "Aggiornata la documentazione della storia."
+    "Aggiornata la documentazione della storia.",
+    "Corretta la presa e l’animazione di lancio della Molotov."
   ]
 }
