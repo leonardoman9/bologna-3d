@@ -61,6 +61,8 @@ export async function add(ctx) {
   }
   function demoteLight(p) {
     if (!lightTarget || !transferable(p) || Math.hypot(p.x-ctx.focus.x,p.z-ctx.focus.z) <= 75 || !hiddenAt(p.x,p.z)) return false;
+    const u=(p.x-p.link.a.x)*p.link.dx+(p.z-p.link.a.z)*p.link.dz;
+    if (u < 0 || u > p.link.len) return false;
     for (const q of act) if (q.lead === p) return false;
     if (light.count >= lightTarget) {
       let far = null, distance = 155;
@@ -74,7 +76,7 @@ export async function add(ctx) {
     }
     const a = light.acquire(); if (!a) return false;
     dressAs(a,p); a.job = p.job; a.carry = p.carry; a.why = p.why;
-    a.link = p.link; a.edgeNext=null; a.u = Math.max(0,Math.min(a.link.len,(p.x-a.link.a.x)*a.link.dx+(p.z-a.link.a.z)*a.link.dz));
+    a.link = p.link; a.edgeNext=null; a.u = u;
     a.lat = ((p.z-a.link.a.z)*a.link.dx-(p.x-a.link.a.x)*a.link.dz);
     a.x=p.x; a.z=p.z; a.y=geo.height(p.x,p.z)+(p.fl||0); a.floor=p.fl||0; a.floorTo=a.floor; a.yTo=a.y;
     a.radius=.32*a.scale; a.height=1.8*a.scale; a.yaw=p.yaw; a.speed=p.v0; a.phase=p.phase; a.fade=p.fade; a.pose.set(p.pose); a.C=p.C||.9; a.walkA=p.walkA;
@@ -173,8 +175,13 @@ export async function add(ctx) {
         if (!a.active) continue;
         if (!a.edgeNext || a.edgeNext.b.dead) {
           const n = a.link.b;
-          let next = null;
-          for (const l of n.L) if (!l.x && !l.b.dead && l.b !== a.link.a) { next = l; break; }
+          let next = null, weight=0;
+          for (const l of n.L) {
+            if (l.x || l.b.dead || l.b === a.link.a) continue;
+            const turn=l.dx*a.link.dx+l.dz*a.link.dz;
+            const w=(1.1+turn)**2*(.5+Math.sqrt(Math.max(0,l.b.d||0)));
+            weight+=w; if(R()*weight<w) next=l;
+          }
           if (!next) for (const l of n.L) if (!l.x && !l.b.dead) { next = l; break; }
           if (!next) for (const l of n.L) if (!l.b.dead) { next=l; break; }
           if (!next && hiddenAt(a.x,a.z)) { light.release(a); continue; }
