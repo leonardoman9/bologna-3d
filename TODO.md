@@ -132,6 +132,10 @@ Voci rimandate dalla 0.4.0, da fare dopo il rilascio:
 
 ## Meccaniche (fisica, distruzione, combattimento, armi)
 
+### Presa e lancio caricato della Molotov
+
+- [~] Provati in stage presa, animazione con preparazione in alto a destra, carica con la barra dei pugni e lancio al rilascio, più lontano quanto maggiore la carica (`lib/weapon-molotov.js`, `layers/controls.js`, `layers/weapons.js`). Prova generale passata; da pubblicare.
+
 - [ ] Salto + scavalco: riuscire a superare anche le recinzioni. Obiettivo di prova: quelle tra via de’ Carracci e i binari della stazione. Per dopo. (richiesta del 27/12)
 - [ ] Bazooka: animazione della ricarica tra un razzo e l’altro (un razzo alla volta è giusto, ma oggi non si vede ricaricare). Per dopo. (richiesta del 27/12)
 - [~] Razzo nel sottopasso (27/12): il fotogramma precedente mostrava i getti di sangue collegati in volo; ora le esplosioni producono gocce separate, conservando macchie e pozze. Polvere, scintille e fiamme partono alla quota del colpo, limitate dal pavimento e dal soffitto; niente bagliore o detriti stradali sopra lo scoppio sotterraneo. File: `lib/{blast-fx,vehicle-fx,weapon-bazooka,blood,people-health}.js`, `layers/{binari,fire}.js`. Da verificare a mano nel sottopasso e al Kiss&Ride.
@@ -515,6 +519,10 @@ Scelte del proprietario (27/12):
 
 ## Audio e radio
 
+### Test autoradio e stazione ricordata
+
+- [~] Il test delle autoradio inizializza e ripristina la stazione ricordata (`test/run.mjs`); prova generale passata. Da pubblicare.
+
 ### Suono degli scooter (richiesta del 27/12)
 
 - [ ] Il suono degli scooter «fa schifo» (segnalato dal proprietario dopo la prova del 27/12): da rifare o sostituire con registrazioni migliori. Oggi in `lib/engine-two.js`, `layers/audio.js`; vedi anche «Rumore scooter/moto» qui sotto.
@@ -858,6 +866,10 @@ Piano approvato in `piani/stazione-centrale.md`: blocchi pubblicabili, ognuno co
 - [x] **Salaborsa, dentro non ci si muoveva**: dal sistema comune per sedersi (`d02da34`) la variabile `S` in `layers/salaborsa.js` copriva il seno della rotazione della sala: ogni passo dava NaN e si restava fermi all’ingresso. Corretto; al bancone «E · Ordina al bar» compare solo se E non fa sedere su uno sgabello; Esc sul pannello del bar non apre più anche il menu. Provato a piedi nel clone (due porte, tre piani, scavi, bar, sedie, menu mappa). File: `layers/salaborsa.js`, `layers/controls.js`.
 
 ## Veicoli e traffico
+
+### Tutorial di guida dello scooter in Storia
+
+- [~] Alla prima salita sullo scooter in Storia il tutorial di guida precede quello della radio (`lib/car-radio.js`); verificata la sequenza, prova generale passata. Da pubblicare.
 
 - [~] Le auto che scappano o fanno manovra (dopo gli spari, davanti a un ostacolo) sembrano finte: devono guidare con la fisica normale dei veicoli, solo su percorsi improvvisati e alternativi, senza animazioni a parte (richiesta del 27/12, dopo il collaudo). Prima parte in develop (PR #99/#100). Seconda PR (branch auto-in-fuga), dopo il collaudo: chi sente gli spari ha un solo scopo, allontanarsi da chi spara (`lib/flee.js`): accelera, contromano, col rosso, gira attorno agli ostacoli anche sul marciapiede; inversione e retromarcia solo se andando avanti si avvicinerebbe; bici (pedalata più veloce), moto e scooter lo stesso; bus e tram di linea restano sul percorso, saltano le fermate e passano col rosso, o si fermano se gli spari sono davanti (`layers/transit.js`); i bambini non vengono mai toccati. Al massimo 8 mezzi guidano così insieme, entro 130 m. Resta da collaudare.
 
