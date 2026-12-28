@@ -78,6 +78,8 @@ Nel menu **Esc** ci sono **Impostazioni**, **Comandi**, Crediti, Changelog, «Va
 
 **Alta** è il compromesso equilibrato: passaggio fine-pass con occlusione ambientale e glow, superfici PBR, dettagli facciate e nuvole piene, ma senza riflessi cubemap e senza ACES/graduazione (ombre normali, pioggia e neve medie). **Elevata** aggiunge riflessi, Bologna Cinematic, ombre ravvicinate, pioggia e neve piene e la distanza massima.
 
+**Superfici PBR (KTX2).** Quando la voce `pbr` è accesa, `lib/surfaces.js` carica gli array compressi `textures/pbr/surfaces_a.ktx2` (colore sRGB e altezza) e `surfaces_b.ktx2` (normale, ruvidità e occlusione) con `KTX2Loader` locale e il transcoder Basis Universal in `vendor/ktx2/` (nessun CDN); occupano circa un quarto della memoria delle texture RGBA8 con mipmap. Se il browser non ha WebAssembly, Worker o una texture compresa supportata, oppure se un file o `means.json` manca/è errato, il gioco ripiega senza errori in console sulle WebP originali in `textures/pbr/`. Con `pbr` spenta (Bassa, Media) i file KTX2 non vengono richiesti.
+
 **Voci manuali** (ognuna si applica e si salva subito; se una voce non corrisponde più al preset, la qualità mostra «Personalizzato»): Qualità grafica (Bassa / Media / Alta / Elevata), Occlusione ambientale e glow (On / Off), Riflessi (On / Off), Bologna Cinematic (On / Off; accendendolo si accende anche l’occlusione ambientale se serve), Superfici PBR (On / Off), Dettagli facciate (On / Off), Ombre (Spente / Normali / Dettagliate), Vegetazione ed erba (Poca / Media / Piena), Pioggia e neve (Poche / Medie / Molte), Nuvole (Leggere / Medie / Dettagliate), Distanza visuale (200 / 330 / 450 / 600 m), Nebbia (Leggera / Normale / Densa).
 
 **Distanza adattiva e nebbia.** La distanza visuale è un massimo: a piedi in città il raggio dei dettagli è circa il 62% del valore scelto (i palazzi coprono) e sale fino al 100% in alto (`ctx.viewHigh`, colline) o in volo. `ctx.gfx.viewDistance()` / `effectiveDetail()` danno il raggio effettivo, usato dai tile di dettaglio (`layers/stream.js`), dalle facciate (`layers/buildings.js`), da alberi ed erba (`layers/trees.js`, `layers/grass.js`), dai lampioni (`layers/effects.js`) e da `lib/far-cull.js`. A livello strada la nebbia arriva piena al bordo dei tile di dettaglio (distanza effettiva più 260 m, regolata da Nebbia), così il passaggio alla città semplificata non si vede; in alto e in volo la foschia resta ampia per la vista aperta. Il meteo (Nebbia, Temporale, Pioggia) può solo stringere la nebbia, mai allargarla oltre quella della distanza visuale. Le impostazioni grafiche non cambiano mai da sole: adattiva è solo la distanza dei dettagli (resa), non il preset né la risoluzione.
@@ -98,7 +100,7 @@ lib/                       librerie condivise (geometria, terreno, veicoli, pers
 data/                      dati della città, del terreno, del traffico e dei pedoni
 sounds/                    campioni audio reali + CREDITS.txt
 models/                    modelli 3D locali (pigeon.glb; crediti in CREDITS.md)
-vendor/                    Three.js e controlli (MIT), Rapier (Apache 2.0)
+vendor/                    Three.js e controlli (MIT), Rapier (Apache 2.0), Basis Universal per KTX2 (Apache 2.0)
 CREDITS.md                 crediti di modelli e asset (licenze CC BY 4.0 ecc.)
 tools/                     server locale e script di generazione/aggiornamento dei dati
 CONTRACT.md                interfacce condivise tra i layer
@@ -231,6 +233,8 @@ node tools/patch-vie.mjs data          # Zamboni, Pratello, San Vitale, Petroni:
 ```
 
 Dopo ogni ricostruzione di `build-city`, ripetere `build-props`, `build-transit`, `build-roadgraph` e le patch. Dettagli in `NOTES.md`.
+
+Le texture PBR compresse (`textures/pbr/surfaces_a.ktx2`, `surfaces_b.ktx2` e `means.json`) si rigenerano dalle WebP con `node tools/build-textures-ktx2.mjs` (servono `ffmpeg` e `basisu` di Basis Universal; non servono al gioco).
 
 ### 5. Convenzioni
 
