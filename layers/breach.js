@@ -301,27 +301,35 @@ export async function add(ctx) {
     const u = r.u(x, z), w = r.w(x, z);
     if (!(Math.min(Math.abs(u - lu0), Math.abs(u - lu1)) < .55 && w > THICK - .4 && w < lastD + .4)) return null;
     const su = Math.abs(u - lu0) <= Math.abs(u - lu1) ? lu0 : lu1, sgn = su === lu0 ? -1 : 1;
-    for (const sw of geo.walls.near(x, z, .45)) {
+    for (const sw of geo.walls.near(x, z, .8)) {
       if (!sw.building || sw.off || !covers(sw, true, true)) continue;
       const ex = sw.b[0] - sw.a[0], ez = sw.b[1] - sw.a[1], L = Math.hypot(ex, ez); if (L < .3) continue;
       if (Math.abs((ex * r.nx + ez * r.nz) / L) < .6) continue;
-      const k = clamp(((x - sw.a[0]) * ex + (z - sw.a[1]) * ez) / (L * L), 0, 1), PX = sw.a[0] + ex * k, PZ = sw.a[1] + ez * k; if (Math.hypot(PX - x, PZ - z) > .45) continue;
+      const k = clamp(((x - sw.a[0]) * ex + (z - sw.a[1]) * ez) / (L * L), 0, 1), PX = sw.a[0] + ex * k, PZ = sw.a[1] + ez * k; if (Math.hypot(PX - x, PZ - z) > .8) continue;
       pending.push(() => hit({ wall: sw, x: PX, z: PZ, nx: r.tx * sgn, nz: r.tz * sgn, speed: 26, mass: 6000, vehicle: null, up, blast: true, through: true }));
       return true;
     }
     return false;
   }
-  function partyWall(r, x, z) {
-    for (const q of geo.walls.near(x, z, .8)) {
-      if (q.off || q.building === r.building || !covers(q, true, true)) continue;
-      const ex = q.b[0] - q.a[0], ez = q.b[1] - q.a[1], L = Math.hypot(ex, ez); if (L < .6 || Math.abs((ex * r.nx + ez * r.nz) / L) > .86) continue;
-      if (Math.hypot(q.a[0] - q.b[0], q.a[1] - q.b[1]) < .6) continue; return q;
+  // scan forward along the tunnel line for the first real wall (shared wall or the back wall of the house)
+  function partyWall(r, c, from) {
+    let fallback = null;
+    for (let d = from; d < from + 6; d += .18) {
+      const x = r.px(c, d), z = r.pz(c, d);
+      for (const q of geo.walls.near(x, z, .42)) {
+        if (q.off || !covers(q, true, true)) continue;
+        const ex = q.b[0] - q.a[0], ez = q.b[1] - q.a[1], L = Math.hypot(ex, ez); if (L < .6 || Math.abs((ex * r.nx + ez * r.nz) / L) > .86) continue;
+        const k = clamp(((x - q.a[0]) * ex + (z - q.a[1]) * ez) / (L * L), 0, 1), PX = q.a[0] + ex * k, PZ = q.a[1] + ez * k;
+        if (Math.hypot(PX - x, PZ - z) > .42) continue;
+        if (q.building && q.building !== r.building) return { wall: q, x: PX, z: PZ };
+        if (!fallback) fallback = { wall: q, x: PX, z: PZ };
+      }
+      if (fallback) return fallback;
     }
     return null;
   }
   function partyHit(r, sw, x, z, up) {
-    const ex = sw.b[0] - sw.a[0], ez = sw.b[1] - sw.a[1], L2 = ex * ex + ez * ez, k = clamp(((x - sw.a[0]) * ex + (z - sw.a[1]) * ez) / L2, 0, 1), PX = sw.a[0] + ex * k, PZ = sw.a[1] + ez * k;
-    pending.push(() => hit({ wall: sw, x: PX, z: PZ, nx: -r.nx, nz: -r.nz, speed: 26, mass: 6000, vehicle: null, up, blast: true, through: true }));
+    pending.push(() => hit({ wall: sw, x, z, nx: -r.nx, nz: -r.nz, speed: 26, mass: 6000, vehicle: null, up, blast: true, through: true }));
   }
   function deeper(x, z, door, y) {
     // upper storeys: same logic for rooms placed at their own floor height
@@ -341,7 +349,7 @@ export async function add(ctx) {
           const widest = () => { for (const [a, b] of [[lu0, lu1], [c - 1.1, c + 1.1], [c - .7, c + .7]]) { const u0 = Math.max(lu0, a), u1 = Math.min(lu1, b), far = room(r, c, from, u0, u1); if (far - from >= 1.4) return { u0, u1, far }; } return null; };
           let fit = null, opened = false;
           if (hasNext) { const nx = segs[si], n0 = nx.u0 ?? lu0, n1 = nx.u1 ?? lu1; if (c < n0 - .2 || c > n1 + .2) continue; }
-          else { fit = widest(); if (!fit) { if (out(r, c, from, m.y0 - r.ground(c, height) + 1.2)) { const span = lu1 - lu0, half = Math.max(.45, Math.min(.55 + Math.random() * .6, span / 2 - .08, c - lu0 + .15, lu1 - c + .15)); last.doors = [...oldDoors, [c - half, c + half]]; last.door = last.doors[last.doors.length - 1]; opened = true; } else if (nextDoor(r, c, from)) fit = widest(); } if (!fit && !opened) { const sw = partyWall(r, x, z); if (sw) { partyHit(r, sw, x, z, ly - r.ground(c, height) + 1.2); return true; } continue; } }
+          else { fit = widest(); if (!fit) { if (out(r, c, from, m.y0 - r.ground(c, height) + 1.2)) { const span = lu1 - lu0, half = Math.max(.45, Math.min(.55 + Math.random() * .6, span / 2 - .08, c - lu0 + .15, lu1 - c + .15)); last.doors = [...oldDoors, [c - half, c + half]]; last.door = last.doors[last.doors.length - 1]; opened = true; } else if (nextDoor(r, c, from)) fit = widest(); } if (!fit && !opened) { const pw = partyWall(r, c, from); if (pw) { partyHit(r, pw.wall, pw.x, pw.z, ly - r.ground(c, height) + 1.2); return true; } continue; } }
           const span = fit ? fit.u1 - fit.u0 : lu1 - lu0, half = Math.max(.45, Math.min(.55 + Math.random() * .6, span / 2 - .08, c - lu0 + .15, lu1 - c + .15));
           if (fit) {
             last.doors = [...oldDoors, [c - half, c + half]]; last.door = last.doors[last.doors.length - 1];
@@ -372,7 +380,7 @@ export async function add(ctx) {
         const widest = () => { for (const [a, b] of [[lu0, lu1], [c - 1.1, c + 1.1], [c - .7, c + .7]]) { const u0 = Math.max(lu0, a), u1 = Math.min(lu1, b), far = room(r, c, from, u0, u1); if (far - from >= 1.4) return { u0, u1, far }; } return null; };
         let fit = null, opened = false;
         if (hasNext) { const nx = segs[si], n0 = nx.u0 ?? lu0, n1 = nx.u1 ?? lu1; if (c < n0 - .2 || c > n1 + .2) continue; }
-        else { fit = widest(); if (!fit) { if (out(r, c, from)) { const span = lu1 - lu0, half = door ? .6 : Math.max(.45, Math.min(.55 + Math.random() * .6, span / 2 - .08, c - lu0 + .15, lu1 - c + .15)); last.doors = [...oldDoors, [c - half, c + half]]; last.door = last.doors[last.doors.length - 1]; opened = true; } else if (nextDoor(r, c, from)) fit = widest(); } if (!fit && !opened && !door) { const sw = partyWall(r, x, z); if (sw) { partyHit(r, sw, x, z, 1.2); return true; } continue; } }
+        else { fit = widest(); if (!fit) { if (out(r, c, from)) { const span = lu1 - lu0, half = door ? .6 : Math.max(.45, Math.min(.55 + Math.random() * .6, span / 2 - .08, c - lu0 + .15, lu1 - c + .15)); last.doors = [...oldDoors, [c - half, c + half]]; last.door = last.doors[last.doors.length - 1]; opened = true; } else if (nextDoor(r, c, from)) fit = widest(); } if (!fit && !opened && !door) { const pw = partyWall(r, c, from); if (pw) { partyHit(r, pw.wall, pw.x, pw.z, 1.2); return true; } continue; } }
         const spanF = fit ? fit.u1 - fit.u0 : lu1 - lu0, half = door ? .6 : Math.max(.45, Math.min(.55 + Math.random() * .6, spanF / 2 - .08, c - lu0 + .15, lu1 - c + .15));
         if (fit) {
           last.doors = [...oldDoors, [c - half, c + half]]; last.door = last.doors[last.doors.length - 1]; last.clean = !!door;
