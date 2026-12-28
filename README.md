@@ -143,6 +143,10 @@ node test/run.mjs
 
 Serve Node 22 o più recente, Python 3 e Google Chrome (altro percorso: variabile `CHROME`); niente pacchetti da installare. Avvia un server suo su una porta libera, carica il gioco in Chrome senza finestra e controlla: caricamento, layer presenti, console senza errori né avvisi e le funzioni principali (camminare, calci, mezzi, mappa, armi). Stampa `ok` / `NO` per ogni voce ed esce con 1 se qualcosa non va. Con `URL=http://127.0.0.1:8017/ node test/run.mjs` usa un server già acceso. `test/chrome.mjs` è il piccolo pilota di Chrome, riusabile per prove mirate (`open`, `evaluate`, `until`).
 
+`node test/prestazioni.mjs` è il controllo delle prestazioni in Chrome senza finestra: carica il gioco in prova, ferma il giocatore in Piazza Maggiore alle 11, lascia assestare la scena e misura per circa 7 secondi draw call e triangoli per frame, heap JS, allocazioni e GC, fps e console. Stampa `ok` / `NO` con limiti larghi anti-regressione (non obiettivi) ed esce con 1 se qualcosa non va; accetta `URL=` come `run.mjs` e `SECS=` / `WARM=` per i secondi di misura e di assestamento.
+
+`node tools/perf-confronta.mjs piani/perf/prima.json piani/perf/dopo.json` confronta due file di `tools/perf.mjs` e stampa per ogni scenario le differenze di fps, p95, CPU totale e layer principali, draw call, triangoli, heap, allocazioni e GC; scenari o valori mancanti compaiono come tali. È uno strumento di lettura, non un test.
+
 ### I testi delle missioni (dialoghi, messaggi, obiettivi)
 
 Sono in `lib/story/testi/`, un file Markdown per missione (`01-studenti.md`). Si modificano a mano: ogni testo è una riga
