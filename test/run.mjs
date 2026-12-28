@@ -53,7 +53,9 @@ try {
     const kept = STATIONS.map(s => [s.stream, s.now]); for (const s of STATIONS) { s.stream = 'sounds/radio-static.mp3'; s.now = null; }
     const P = b.phoneMusic, C = b.carRadio, T = b.traffic, wait = () => new Promise(r => setTimeout(r, 400)), got = {};
     b.placePlayer(20, 20, 0); await wait(); b.audio.start(); await wait(); b.frozen = true;
-    const cars = T.cars.filter(c => c.t.kind === 'car' && !c.burnt).slice(0, 4), was = T.cars.map(c => [c, c.radio, c.x, c.z]), dropped = T.dropped.map(c => [c, c.radio]);
+    const cars = T.cars.filter(c => c.t.kind === 'car' && !c.burnt).slice(0, 4), fake = [], atEye = b.camera.position;
+    while (cars.length < 4) { const c = { t: { kind: 'car', two: false }, x: atEye.x + 20 + cars.length * 4, z: atEye.z, vx: 0, vz: 0, radio: null, hid: false, burnt: false }; T.cars.push(c); fake.push(c); cars.push(c); }
+    const was = T.cars.filter(c => !fake.includes(c)).map(c => [c, c.radio, c.x, c.z]), dropped = T.dropped.map(c => [c, c.radio]);
     const step = () => { C.update(.1); C.update(.1); };
     try {
       for (const [c] of was) c.radio = null; for (const [c] of dropped) c.radio = null;
@@ -70,7 +72,7 @@ try {
       P.toggle(); await wait(); b.audioMix.pause(true); const held = P.audio.paused; b.audioMix.pause(false); await wait(); got.menu = held && !P.audio.paused;
       await P.remove(P.tracks.find(t => t.name === 'prova').id);
     } finally {
-      T.driving.v = null; P.stop(); for (const [c, radio, x, z] of was) { c.radio = radio; c.x = x; c.z = z; } for (const [c, radio] of dropped) c.radio = radio;
+      T.driving.v = null; P.stop(); for (const [c, radio, x, z] of was) { c.radio = radio; c.x = x; c.z = z; } for (const [c, radio] of dropped) c.radio = radio; for (const c of fake) { const k = T.cars.indexOf(c); if (k >= 0) T.cars.splice(k, 1); }
       STATIONS.forEach((s, i) => { [s.stream, s.now] = kept[i]; }); b.frozen = false;
     }
     const no = Object.keys(got).filter(k => !got[k]); return { ok: !no.length && Object.keys(got).length === 7, note: no.join(' ') };`);
