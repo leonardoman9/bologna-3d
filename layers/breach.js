@@ -171,7 +171,7 @@ export async function add(ctx) {
     if (m) {
       if (u < m.u0 - .25 || u > m.u1 + .25) {
         const nu0 = Math.max(r.lo + .05, Math.min(m.u0, u - 1.3)), nu1 = Math.min(r.hi - .05, Math.max(m.u1, u + 1.3)), d = depthAt(r, clamp(u, r.lo + .08, r.hi - .05), inPoly, list);
-        if (nu1 - nu0 > 1 && d >= .8) { m.u0 = nu0; m.u1 = nu1; m.D = Math.min(m.D, Math.max(.8, d)); m.opt.u0 = nu0; m.opt.u1 = nu1; m.opt.D = m.D; redraw(r, m); collideUpper(r, m); }
+        if (nu1 - nu0 > .6 && d >= .8) { m.u0 = nu0; m.u1 = nu1; m.D = Math.min(m.D, Math.max(.8, d)); m.opt.u0 = nu0; m.opt.u1 = nu1; m.opt.D = m.D; redraw(r, m); collideUpper(r, m); }
       }
       return m;
     }
@@ -466,7 +466,16 @@ export async function add(ctx) {
   // ---- a blow
   let clock = 0; const pending = [], puffs = [];
   function hit(e) {
-    const w = e.wall; if (!w || !w.building || e.speed < 3.2) return;
+    const w = e.wall; if (!w || e.speed < 3.2) return;
+    if (!w.building) {
+      // interior/venue walls of hand-made buildings were registered without a building record: adopt the building they
+      // stand in (or a conservative local footprint) so they go through the same procedural breach system
+      let b = null;
+      for (const q of geo.solid.near(e.x, e.z)) if (q?.p && (q.h ?? 8) >= 2.6 && inPoly(e.x, e.z, q.p)) { b = q; break; }
+      if (!b) for (const o of geo.walls.near(e.x, e.z, 6)) if (o.building?.p && o.building.h >= 2.6) { b = o.building; break; }
+      if (!b) { const R = 7; b = { k: 'house', h: 9, st: 0, p: [[[e.x - R, e.z - R], [e.x + R, e.z - R], [e.x + R, e.z + R], [e.x - R, e.z + R]]] }; geo.solid.add(e.x - R, e.z - R, e.x + R, e.z + R, b); }
+      w.building = b;
+    }
     const f = ctx.focus; if (Math.hypot(e.x - f.x, e.z - f.z) > (e.blast ? 320 : 140)) return;
     const p = (e.mass || 1000) * e.speed; if (!(p > 1500)) return;
     let ux = w.b[0] - w.a[0], uz = w.b[1] - w.a[1]; const len = Math.hypot(ux, uz); if (len < .02) return; ux /= len; uz /= len;
@@ -512,7 +521,7 @@ export async function add(ctx) {
     const m = r.room; if (!m || m.thin) return false;
     if (u >= m.u0 - .25 && u <= m.u1 + .25) return true;
     const nu0 = Math.max(r.lo + .05, Math.min(m.u0, u - 1.3)), nu1 = Math.min(r.hi - .05, Math.max(m.u1, u + 1.3));
-    if (nu1 - nu0 < 1) return false;
+    if (nu1 - nu0 < .6) return false;
     const d = depthAt(r, clamp(u, r.lo + .08, r.hi - .05), inPoly, list); if (d < .8) return false;
     m.u0 = nu0; m.u1 = nu1; m.D = Math.min(m.D, Math.max(.8, d)); m.opt.u0 = nu0; m.opt.u1 = nu1; m.opt.D = m.D;
     redraw(r, m); collide(r); return true;
