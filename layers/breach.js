@@ -224,73 +224,86 @@ export async function add(ctx) {
   }
   function openDoor() { const P = ctx.player, at = doorAt(P.x, P.z); return !!at && deeper(at.x, at.z, at); }
   ctx.actions?.push(() => ctx.mode === 'walk' && !ctx.driver && doorAt(ctx.player.x, ctx.player.z) ? { key: 'e', label: 'Apri la porta', dist: -1, run: openDoor } : null);
-  // a rocket (or, with `door`, a hand on the handle) at the far wall
+  // a rocket (or, with `door`, a hand on the handle) at the far wall of any room or room segment
+  function openSide(r, x, z, lu0, lu1, lastD, up) {
+    const u = r.u(x, z), w = r.w(x, z);
+    if (!(Math.min(Math.abs(u - lu0), Math.abs(u - lu1)) < .55 && w > THICK - .4 && w < lastD + .4)) return null;
+    const su = Math.abs(u - lu0) <= Math.abs(u - lu1) ? lu0 : lu1, sgn = su === lu0 ? -1 : 1;
+    for (const sw of geo.walls.near(x, z, .45)) {
+      if (!sw.building || !houses(r).includes(sw.building) || sw.off || !covers(sw, true, true)) continue;
+      const ex = sw.b[0] - sw.a[0], ez = sw.b[1] - sw.a[1], L = Math.hypot(ex, ez); if (L < .3) continue;
+      if (Math.abs((ex * r.nx + ez * r.nz) / L) < .6) continue;
+      const k = clamp(((x - sw.a[0]) * ex + (z - sw.a[1]) * ez) / (L * L), 0, 1), PX = sw.a[0] + ex * k, PZ = sw.a[1] + ez * k; if (Math.hypot(PX - x, PZ - z) > .45) continue;
+      pending.push(() => hit({ wall: sw, x: PX, z: PZ, nx: r.tx * sgn, nz: r.tz * sgn, speed: 26, mass: 6000, vehicle: null, up, blast: true, through: true }));
+      return true;
+    }
+    return false;
+  }
   function deeper(x, z, door, y) {
-    // upper storeys: the same extension / way-out logic for rooms placed at their own floor height
+    // upper storeys: same logic for rooms placed at their own floor height
     if (!door && y !== undefined && y > 2.4) {
       for (const r of list) for (const m of r.ups || []) {
-        const u = r.u(x, z), w = r.w(x, z), ly = y + r.ground(u, height);
+        const segs = m.segs || [], u = r.u(x, z), w = r.w(x, z), ly = y + r.ground(u, height);
         if (ly < m.y0 - 1 || ly > m.y0 + m.H + .6) continue;
-        const last = m.segs?.length ? m.segs[m.segs.length - 1] : m, lu0 = last.u0 ?? m.u0, lu1 = last.u1 ?? m.u1;
-        if (u < lu0 - .5 || u > lu1 + .5 || Math.abs(w - last.D) > 1.1) continue;
-        const c = clamp(u, lu0 + .6, Math.max(lu0 + .6, lu1 - .6)), from = last.D;
-        const oldDoors = last.doors || (last.door ? [last.door] : []);
-        if (oldDoors.some(([a, b]) => c > a - .25 && c < b + .25)) continue;
-        const widest = () => { for (const [a, b] of [[lu0, lu1], [c - 1.1, c + 1.1], [c - .7, c + .7]]) { const u0 = Math.max(lu0, a), u1 = Math.min(lu1, b), far = room(r, c, from, u0, u1); if (far - from >= 1.4) return { u0, u1, far }; } return null; };
-        let fit = widest(), opened = false;
-        if (!fit) { if (out(r, c, from, m.y0 - r.ground(c, height) + 1.2)) { const half = Math.max(.6, Math.min(.85, (lu1 - lu0) / 2 - .1)); last.doors = [...oldDoors, [c - half, c + half]]; last.door = last.doors[last.doors.length - 1]; opened = true; } else if (nextDoor(r, c, from)) fit = widest(); if (!fit && !opened) continue; }
-        const half = Math.max(.6, Math.min(.85, (fit ? fit.u1 - fit.u0 : lu1 - lu0) / 2 - .1));
-        if (fit) {
-          last.doors = [...oldDoors, [c - half, c + half]]; last.door = last.doors[last.doors.length - 1];
-          const type = roomKind(last.opt?.type), s = { u0: fit.u0, u1: fit.u1, D: fit.far, type, opt: { u0: fit.u0, u1: fit.u1, D: fit.far, H: m.H, shop: false, seed: Math.random() * 100, type, w0: from, y0: m.y0 } };
-          r.group.add(s.mesh = buildRoom(ctx, r, materials.inside, s.opt)); (m.segs ||= []).push(s);
-          for (const t of furnish(ctx, r, materials.inside, m.stuff, s.opt)) m.things.push(t);
+        for (let si = 0; si < 1 + segs.length; si++) {
+          const last = si === 0 ? m : segs[si - 1], lu0 = last.u0 ?? m.u0, lu1 = last.u1 ?? m.u1;
+          const side = openSide(r, x, z, lu0, lu1, last.D, m.y0 - r.ground(u, height) + 1.2);
+          if (side !== null) { if (side) return true; continue; }
+          if (u < lu0 - .5 || u > lu1 + .5 || Math.abs(w - last.D) > 1.1) continue;
+          const c = clamp(u, lu0 + .6, Math.max(lu0 + .6, lu1 - .6)), from = last.D;
+          const oldDoors = last.doors || (last.door ? [last.door] : []);
+          if (oldDoors.some(([a, b]) => c > a - .25 && c < b + .25)) continue;
+          const hasNext = si < segs.length;
+          const widest = () => { for (const [a, b] of [[lu0, lu1], [c - 1.1, c + 1.1], [c - .7, c + .7]]) { const u0 = Math.max(lu0, a), u1 = Math.min(lu1, b), far = room(r, c, from, u0, u1); if (far - from >= 1.4) return { u0, u1, far }; } return null; };
+          let fit = null, opened = false;
+          if (hasNext) { const nx = segs[si], n0 = nx.u0 ?? lu0, n1 = nx.u1 ?? lu1; if (c < n0 - .2 || c > n1 + .2) continue; }
+          else { fit = widest(); if (!fit) { if (out(r, c, from, m.y0 - r.ground(c, height) + 1.2)) { const half = Math.max(.6, Math.min(.85, (lu1 - lu0) / 2 - .1)); last.doors = [...oldDoors, [c - half, c + half]]; last.door = last.doors[last.doors.length - 1]; opened = true; } else if (nextDoor(r, c, from)) fit = widest(); if (!fit && !opened) continue; } }
+          const half = Math.max(.6, Math.min(.85, (fit ? fit.u1 - fit.u0 : lu1 - lu0) / 2 - .1));
+          if (fit) {
+            last.doors = [...oldDoors, [c - half, c + half]]; last.door = last.doors[last.doors.length - 1];
+            const type = roomKind(last.opt?.type), s = { u0: fit.u0, u1: fit.u1, D: fit.far, type, opt: { u0: fit.u0, u1: fit.u1, D: fit.far, H: m.H, shop: false, seed: Math.random() * 100, type, w0: from, y0: m.y0 } };
+            r.group.add(s.mesh = buildRoom(ctx, r, materials.inside, s.opt)); segs.push(s);
+            for (const t of furnish(ctx, r, materials.inside, m.stuff, s.opt)) m.things.push(t);
+          } else { last.doors = [...oldDoors, [c - half, c + half]]; last.door = last.doors[last.doors.length - 1]; }
+          redraw(r, last); collideUpper(r, m);
+          dust(r, c, m.y0 + 1.2, .9, 14); ctx.audio?.play?.('rubble', 1, { x, z });
+          fall(r, 'brick', Array.from({ length: 24 }, () => [c + (rand() - .5) * half * 2, m.y0 + rand() * 1.6]), 24, 2.5, { w: from - .1 });
+          return true;
         }
-        redraw(r, last); collideUpper(r, m);
-        dust(r, c, m.y0 + 1.2, .9, 14); ctx.audio?.play?.('rubble', 1, { x, z });
-        fall(r, 'brick', Array.from({ length: 24 }, () => [c + (rand() - .5) * half * 2, m.y0 + rand() * 1.6]), 24, 2.5, { w: from - .1 });
-        return true;
       }
     }
     for (const r of door ? [door.r] : list) {
       const m = r.room; if (!m?.mesh || m.thin || !r.holes) continue;
-      const u = r.u(x, z), w = r.w(x, z), last = r.segs?.length ? r.segs[r.segs.length - 1] : m;
-      const lu0 = last.u0 ?? m.u0, lu1 = last.u1 ?? m.u1;
-      // side wall of a breach room (perpendicular to the facade): breach the real masonry there through the same system
-      if (Math.min(Math.abs(u - lu0), Math.abs(u - lu1)) < .55 && w > THICK - .4 && w < last.D + .4) {
-        const su = Math.abs(u - lu0) <= Math.abs(u - lu1) ? lu0 : lu1, sgn = su === lu0 ? -1 : 1;
-        for (const sw of geo.walls.near(x, z, .45)) {
-          if (!sw.building || !houses(r).includes(sw.building) || sw.off || !covers(sw, true, true)) continue;
-          const ex = sw.b[0] - sw.a[0], ez = sw.b[1] - sw.a[1], L = Math.hypot(ex, ez); if (L < .3) continue;
-          if (Math.abs((ex * r.nx + ez * r.nz) / L) < .6) continue;
-          const k = clamp(((x - sw.a[0]) * ex + (z - sw.a[1]) * ez) / (L * L), 0, 1), PX = sw.a[0] + ex * k, PZ = sw.a[1] + ez * k; if (Math.hypot(PX - x, PZ - z) > .45) continue;
-          pending.push(() => hit({ wall: sw, x: PX, z: PZ, nx: r.tx * sgn, nz: r.tz * sgn, speed: 26, mass: 6000, vehicle: null, up: r.ground(clamp(u, lu0, lu1), height) + 1.2, blast: true, through: true }));
-          return true;
-        }
-        return false;
+      const segs = r.segs || [], u = r.u(x, z), w = r.w(x, z);
+      for (let si = 0; si < 1 + segs.length; si++) {
+        const last = si === 0 ? m : segs[si - 1], lu0 = last.u0 ?? m.u0, lu1 = last.u1 ?? m.u1;
+        if (door && si !== segs.length) continue;
+        const side = door ? null : openSide(r, x, z, lu0, lu1, last.D, 1.2);
+        if (side !== null) { if (side) return true; continue; }
+        if (u < lu0 - .5 || u > lu1 + .5 || Math.abs(w - last.D) > 1.1) continue;
+        const c = door ? (door.span[0] + door.span[1]) / 2 : clamp(u, lu0 + .6, Math.max(lu0 + .6, lu1 - .6)), from = last.D;
+        const oldDoors = last.doors || (last.door ? [last.door] : []);
+        if (!door && oldDoors.some(([a, b]) => c > a - .25 && c < b + .25)) continue;
+        const hasNext = si < segs.length;
+        const widest = () => { for (const [a, b] of [[lu0, lu1], [c - 1.1, c + 1.1], [c - .7, c + .7]]) { const u0 = Math.max(lu0, a), u1 = Math.min(lu1, b), far = room(r, c, from, u0, u1); if (far - from >= 1.4) return { u0, u1, far }; } return null; };
+        let fit = null, opened = false;
+        if (hasNext) { const nx = segs[si], n0 = nx.u0 ?? lu0, n1 = nx.u1 ?? lu1; if (c < n0 - .2 || c > n1 + .2) continue; }
+        else { fit = widest(); if (!fit) { if (out(r, c, from)) { const half = door ? .6 : Math.max(.6, Math.min(.85, (lu1 - lu0) / 2 - .1)); last.doors = [...oldDoors, [c - half, c + half]]; last.door = last.doors[last.doors.length - 1]; opened = true; } else if (nextDoor(r, c, from)) fit = widest(); if (!fit && !opened && !door) continue; } }
+        const half = door ? .6 : Math.max(.6, Math.min(.85, (fit ? fit.u1 - fit.u0 : lu1 - lu0) / 2 - .1));
+        if (fit) {
+          last.doors = [...oldDoors, [c - half, c + half]]; last.door = last.doors[last.doors.length - 1]; last.clean = !!door;
+          const type = roomKind(last.type), s = { u0: fit.u0, u1: fit.u1, D: fit.far, type }, opt = s.opt = { u0: fit.u0, u1: fit.u1, D: fit.far, H: m.H, shop: false, seed: Math.random() * 100, type, w0: from };
+          r.group.add(s.mesh = buildRoom(ctx, r, materials.inside, opt)); segs.push(s); m.deep = fit.far;
+          if (r.also) party(r, c, from, fit.far);
+          for (const t of furnish(ctx, r, materials.inside, r.stuff, opt)) r.things.push(t);
+          maybeHidden(r, opt);
+        } else { last.doors = [...oldDoors, [c - half, c + half]]; last.door = last.doors[last.doors.length - 1]; }
+        redraw(r, last); collide(r);
+        if (door) { ctx.audio?.play?.('door', .8, { x, z }); return true; }
+        dust(r, c, 1.2, .9, 14); ctx.audio?.play?.('rubble', 1, { x, z });
+        fall(r, 'brick', Array.from({ length: 24 }, () => [c + (rand() - .5) * half * 2, r.ground(c, height) + .2 + rand() * 1.8]), 24, 2.5, { w: from - .1 });
+        return true;
       }
-      if (u < lu0 - .5 || u > lu1 + .5 || Math.abs(w - last.D) > 1.1) continue;
-      const c = door ? (door.span[0] + door.span[1]) / 2 : clamp(u, lu0 + .6, Math.max(lu0 + .6, lu1 - .6)), from = last.D;
-      const oldDoors = last.doors || (last.door ? [last.door] : []);
-      if (!door && oldDoors.some(([a, b]) => c > a - .25 && c < b + .25)) continue;
-      // as wide as the room before, or narrower where the house closes in
-      const widest = () => { for (const [a, b] of [[lu0, lu1], [c - 1.1, c + 1.1], [c - .7, c + .7]]) { const u0 = Math.max(m.u0, a), u1 = Math.min(m.u1, b), far = room(r, c, from, u0, u1); if (far - from >= 1.4) return { u0, u1, far }; } return null; };
-      let fit = widest(), opened = false;
-      if (!fit) { if (out(r, c, from)) { const half = Math.max(.6, Math.min(.85, (lu1 - lu0) / 2 - .1)); last.doors = [...oldDoors, [c - half, c + half]]; last.door = last.doors[last.doors.length - 1]; opened = true; } else if (nextDoor(r, c, from)) fit = widest(); if (!fit && !opened) continue; }
-      const half = door ? .6 : Math.max(.6, Math.min(.85, (fit ? fit.u1 - fit.u0 : lu1 - lu0) / 2 - .1));
-      if (fit) {
-        last.doors = [...oldDoors, [c - half, c + half]]; last.door = last.doors[last.doors.length - 1]; last.clean = !!door;
-        const type = roomKind(last.type), s = { u0: fit.u0, u1: fit.u1, D: fit.far, type }, opt = s.opt = { u0: fit.u0, u1: fit.u1, D: fit.far, H: m.H, shop: false, seed: Math.random() * 100, type, w0: from };
-        r.group.add(s.mesh = buildRoom(ctx, r, materials.inside, opt)); (r.segs ||= []).push(s); m.deep = fit.far;
-        if (r.also) party(r, c, from, fit.far);
-        for (const t of furnish(ctx, r, materials.inside, r.stuff, opt)) r.things.push(t);
-        maybeHidden(r, opt);
-      }
-      redraw(r, last); collide(r);
-      if (door) { ctx.audio?.play?.('door', .8, { x, z }); return true; }
-      dust(r, c, 1.2, .9, 14); ctx.audio?.play?.('rubble', 1, { x, z });
-      fall(r, 'brick', Array.from({ length: 24 }, () => [c + (rand() - .5) * half * 2, r.ground(c, height) + .2 + rand() * 1.8]), 24, 2.5, { w: from - .1 });
-      return true;
     }
     return false;
   }
