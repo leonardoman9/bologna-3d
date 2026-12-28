@@ -59,6 +59,8 @@ Con il telefono aperto le frecce e `Invio` navigano nel telefono; `W` `A` `S` `D
 
 Nel menu **Esc** ci sono **Impostazioni**, **Comandi**, Crediti, Changelog, «Vai a» e il salvataggio. **Impostazioni** è diviso in Grafica (qualità Bassa / Media / Alta / Elevata o Personalizzato, tutte le voci grafiche manuali, densità di veicoli e persone Bassa / Media / Alta / Elevata, risoluzione con i pixel veri, Nitida veloce, risoluzione dinamica — spenta di default: se accesa adatta da sola la risoluzione di disegno tra il 55% e il 100% per tenere i 60 fps, ingrandendo con Nitida veloce quando l’occlusione ambientale è attiva —, dimensione interfaccia), Audio (audio generale e volumi separati per effetti/ambiente, veicoli, musica e radio, in percentuale), Comandi (collegamento al menu dei comandi) e Gioco (modalità navigatore, mappa, e in Gioco Libero/Debug ora e meteo). Tutte le scelte sono salvate in `localStorage`; **Ripristina predefiniti** chiede conferma e riporta subito ogni sezione ai valori iniziali. Il changelog nel menu mostra gli ultimi 5 aggiornamenti, con il link alle release GitHub per tutti gli altri.
 
+**Densità di veicoli e persone** (`lib/density.js`, salvata in `localStorage['bologna-density']`): la scala è più leggera di prima e il livello predefinito **Elevata** corrisponde alla vecchia «Bassa»: a qualità normale circa 230 pedoni dinamici più quelli scriptati e 52 auto in strada, 90 persone sotto la stazione e 40 in superficie.
+
 **Grafica — preset** (`lib/gfx-settings.js`, salvati in `localStorage['bologna-gfx']`, con migrazione dai vecchi `bologna-quality` e `bologna-cinematic`):
 
 | Voce | Bassa | Media | Alta | Elevata |
