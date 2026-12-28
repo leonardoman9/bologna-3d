@@ -380,7 +380,7 @@ export async function add(ctx) {
     if (locked()) { if (!want) { unlock(); return; } gotAt = performance.now(); soft = false; wasLocked = true; }
     else {
       const was = wasLocked && !mine; wasLocked = mine = false;
-      const panel = document.getElementById('mission-talk')?.hidden === false || document.getElementById('journal')?.hidden === false || document.getElementById('note')?.hidden === false || !document.getElementById('tobacco-panel')?.hidden || document.getElementById('verdi-panel')?.hidden === false || !document.getElementById('shop-panel')?.hidden || !document.getElementById('phone')?.hidden || !document.getElementById('dealer-panel')?.hidden || !document.getElementById('bar-panel')?.hidden || document.getElementById('rave-bar')?.hidden === false || document.getElementById('caffe-panel')?.hidden === false || document.getElementById('cinema-bar')?.hidden === false || document.getElementById('sit-menu')?.hidden === false || document.getElementById('sit-paper')?.hidden === false || document.getElementById('sb-bar')?.hidden === false;
+      const panel = document.getElementById('mission-talk')?.hidden === false || document.getElementById('journal')?.hidden === false || document.getElementById('note')?.hidden === false || document.getElementById('tobacco-panel')?.hidden === false || document.getElementById('verdi-panel')?.hidden === false || document.getElementById('shop-panel')?.hidden === false || document.getElementById('phone')?.hidden === false || document.getElementById('dealer-panel')?.hidden === false || document.getElementById('bar-panel')?.hidden === false || document.getElementById('rave-bar')?.hidden === false || document.getElementById('caffe-panel')?.hidden === false || document.getElementById('cinema-bar')?.hidden === false || document.getElementById('sit-menu')?.hidden === false || document.getElementById('sit-paper')?.hidden === false || document.getElementById('sb-bar')?.hidden === false;
       // the browser can swallow Esc while the mouse is captured: losing the capture without us asking means "open the menu"
       if (was && !menuOpen && !ctx.tutorial?.open && performance.now() - unlockAt > 300 && !panel) openMenu();
       else if (performance.now() - gotAt < 500) goSoft();
@@ -440,7 +440,7 @@ export async function add(ctx) {
   }
   function togglePhoto() {
     if (photo) { leavePhoto(); return; }
-    if (ctx.mode !== 'walk' || menuOpen || !document.getElementById('phone')?.hidden) return;
+    if (ctx.mode !== 'walk' || menuOpen || document.getElementById('phone')?.hidden === false) return;
     photo = { mode: 'fp', yaw, aim0: yaw, aim: yaw, el: .2, dist: 7, fov: camera.fov, anchorY: camera.position.y - .15, px: x, pz: z, savedFov: camera.fov, fpPos: camera.position.clone(), fpQuat: camera.quaternion.clone(), lookYaw: 0, lookPitch: 0 };
     want = soft = false; unlock(); keys.clear(); mouse = null; joy.x = joy.y = 0; fight.cancel();
     if (!ctx.driver || ctx.driver.kind === 'walk') { ctx.tobacco?.stopSmoking?.(); ctx.food?.away?.(); }      // in a vehicle the figure goes on holding it
@@ -802,7 +802,7 @@ export async function add(ctx) {
   addEventListener('keydown', e => {
     if (e.code !== 'Escape') return;
     if (photo) { e.preventDefault(); e.stopPropagation(); leavePhoto(); return; }
-    const panel = document.getElementById('mission-talk')?.hidden === false || document.getElementById('journal')?.hidden === false || document.getElementById('note')?.hidden === false || !document.getElementById('tobacco-panel')?.hidden || document.getElementById('verdi-panel')?.hidden === false || !document.getElementById('shop-panel')?.hidden || !document.getElementById('phone')?.hidden || !document.getElementById('dealer-panel')?.hidden || !document.getElementById('bar-panel')?.hidden || document.getElementById('rave-bar')?.hidden === false || document.getElementById('caffe-panel')?.hidden === false || document.getElementById('cinema-bar')?.hidden === false || document.getElementById('sit-menu')?.hidden === false || document.getElementById('sit-paper')?.hidden === false || document.getElementById('sb-bar')?.hidden === false;
+    const panel = document.getElementById('mission-talk')?.hidden === false || document.getElementById('journal')?.hidden === false || document.getElementById('note')?.hidden === false || document.getElementById('tobacco-panel')?.hidden === false || document.getElementById('verdi-panel')?.hidden === false || document.getElementById('shop-panel')?.hidden === false || document.getElementById('phone')?.hidden === false || document.getElementById('dealer-panel')?.hidden === false || document.getElementById('bar-panel')?.hidden === false || document.getElementById('rave-bar')?.hidden === false || document.getElementById('caffe-panel')?.hidden === false || document.getElementById('cinema-bar')?.hidden === false || document.getElementById('sit-menu')?.hidden === false || document.getElementById('sit-paper')?.hidden === false || document.getElementById('sb-bar')?.hidden === false;
     if (panel) return;                                   // the bag, shop or phone closes itself on Esc
     e.preventDefault();
     if (menuOpen) {
