@@ -103,11 +103,16 @@ export async function add(ctx) {
   }
   function split(w) {
     const o = originals.get(w); o.added.forEach(remove); o.added = [];
-    const gaps = []; for (const [r, list] of o.gaps) for (const [a, b] of list) gaps.push([[r.px(a, 0), r.pz(a, 0)], [r.px(b, 0), r.pz(b, 0)]]);
+    const gaps = [], tops = []; for (const [r, list] of o.gaps) for (const [a, b] of list) { gaps.push([[r.px(a, 0), r.pz(a, 0)], [r.px(b, 0), r.pz(b, 0)]]); const g = r.ground ? r.ground((a + b) / 2, height) : 0; tops.push(Math.max(2.2, g + (r.room?.H ?? 3.15))); }
     const dx = w.b[0] - w.a[0], dz = w.b[1] - w.a[1], L = Math.hypot(dx, dz), t = p => ((p[0] - w.a[0]) * dx + (p[1] - w.a[1]) * dz) / L, P = s => [w.a[0] + dx * s / L, w.a[1] + dz * s / L];
-    const cuts = gaps.map(([a, b]) => { const s = t(a), e = t(b); return [Math.min(s, e), Math.max(s, e)]; }).filter(([s, e]) => e > .01 && s < L - .01).sort((a, b) => a[0] - b[0]);
+    const cuts = gaps.map(([a, b], k) => { const s = t(a), e = t(b); return [Math.min(s, e), Math.max(s, e), tops[k]]; }).filter(([s, e]) => e > .01 && s < L - .01).sort((a, b) => a[0] - b[0]);
     w.off = !!cuts.length; if (!cuts.length) return;
-    let at = 0; for (const [s, e] of cuts) { if (s - at > .02) o.added.push(segment(P(at), P(s), w.kind, w.building)); at = Math.max(at, e); } if (L - at > .02) o.added.push(segment(P(at), P(L), w.kind, w.building));
+    let at = 0; for (const [s, e, top] of cuts) {
+      if (s - at > .02) o.added.push(segment(P(at), P(s), w.kind, w.building));
+      // the wall above the ground-floor opening still exists upstairs: keep a collision/hit lintel from the ceiling up
+      if (e - s > .02) o.added.push(segment(P(s), P(e), w.kind, w.building, top, undefined));
+      at = Math.max(at, e);
+    } if (L - at > .02) o.added.push(segment(P(at), P(L), w.kind, w.building));
   }
   // walls of the room, the inner face of the broken wall and the two sides of the opening
   function collide(r) {
