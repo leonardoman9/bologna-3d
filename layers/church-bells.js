@@ -64,7 +64,10 @@ export async function add(ctx) {
     const audio = ctx.audio, ac = audio?.context;
     if (ac && !loading) { loading = true; for (const name of SOUNDS) load(ac, name); }
     const time = ctx.time;
-    if (crossedHour(previous, time, dt, ctx.clock) && Math.floor(time) % 3 === 0 && ac && audio.enabled && !document.hidden) pendingUntil = now + 5;
+    if (crossedHour(previous, time, dt, ctx.clock) && Math.floor(time) % 3 === 0 && ac && audio.enabled && !document.hidden) {
+      pendingUntil = now + 5;
+      for (let i = 0; i < SOUNDS.length; i++) if (!buffers[SOUNDS[i]]) load(ac, SOUNDS[i], true);   // in case the cache dropped them
+    }
     previous = time;
     if (pendingUntil) {
       if (now > pendingUntil || !ac || !audio.enabled || document.hidden) pendingUntil = 0;
