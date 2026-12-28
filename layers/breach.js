@@ -75,7 +75,7 @@ export async function add(ctx) {
 
   // ---- the opening in the collision walls
   const originals = new Map(), solids = geo.holes ||= [];
-  function segment(a, b, kind, building) { const w = geo.addWall(a, b, kind, building); w.mine = true; return w; }
+  function segment(a, b, kind, building, y0, y1) { const w = geo.addWall(a, b, kind, building, y0, y1); w.mine = true; return w; }
   function remove(w) { w.off = true; const C = 16, a = w.a, b = w.b; for (let i = Math.floor(Math.min(a[0], b[0]) / C); i <= Math.floor(Math.max(a[0], b[0]) / C); i++) for (let j = Math.floor(Math.min(a[1], b[1]) / C); j <= Math.floor(Math.max(a[1], b[1]) / C); j++) { const l = geo.walls.m.get(i * 4096 + j), k = l?.indexOf(w); if (k >= 0) l.splice(k, 1); } }
   function collect(r) {
     r.covered = [];
@@ -97,7 +97,7 @@ export async function add(ctx) {
   function collide(r) {
     const gaps = r.gaps, m = r.room; r.walls.forEach(remove); r.walls = [];
     for (const w of r.covered) { originals.get(w).gaps.set(r, gaps); split(w); }
-    if (!m) return; const add = (u0, w0, u1, w1) => r.walls.push(segment([r.px(u0, w0), r.pz(u0, w0)], [r.px(u1, w1), r.pz(u1, w1)], 0, null));
+    if (!m) return; const gy1 = r.ground((m.u0 + m.u1) / 2, height) + m.H + .25; const add = (u0, w0, u1, w1) => r.walls.push(segment([r.px(u0, w0), r.pz(u0, w0)], [r.px(u1, w1), r.pz(u1, w1)], 0, null, -2, gy1));
     add(m.u0, THICK, m.u0, m.D); add(m.u1, THICK, m.u1, m.D);
     // the rooms beyond (deeper): each far wall is whole until a rocket opens it
     const back = (D, door, u0 = m.u0, u1 = m.u1) => { if (!door) return add(u0, D, u1, D); add(u0, D, door[0], D); add(door[1], D, u1, D); };
@@ -129,6 +129,38 @@ export async function add(ctx) {
     r.group.add(m.mesh = buildRoom(ctx, r, materials.inside, opt));
     r.stuff = new THREE.Group(); r.group.add(r.stuff); r.things = furnish(ctx, r, materials.inside, r.stuff, opt);
     solids.push(r.solid = (x, z) => r.gaps.length > 0 && m.has(x, z));
+  }
+
+  // ---- upper storeys: same breach logic, with each room placed at its own floor height
+  function collideUpper(r, m) {
+    m.walls?.forEach(remove); m.walls = [];
+    const add = (u0, w0, u1, w1) => m.walls.push(segment([r.px(u0, w0), r.pz(u0, w0)], [r.px(u1, w1), r.pz(u1, w1)], 0, null, m.y0, m.y0 + m.H));
+    add(m.u0, THICK, m.u0, m.D); add(m.u1, THICK, m.u1, m.D);
+    const back = (D, door, u0 = m.u0, u1 = m.u1) => { if (!door) return add(u0, D, u1, D); add(u0, D, door[0], D); add(door[1], D, u1, D); };
+    back(m.D, m.door);
+    let near_ = m.D; for (const s of m.segs || []) { add(s.u0, near_, s.u0, s.D); add(s.u1, near_, s.u1, s.D); back(s.D, s.door, s.u0, s.u1); near_ = s.D; }
+  }
+  function upperRoom(r, u, y) {
+    const ups = r.ups ||= [], g = r.ground(u, height);
+    let box = null; for (const b of (r.upper || []).slice().reverse()) if (u >= b[0] - .2 && u <= b[1] + .2 && y >= b[2] - .5 && y <= b[3] + .5) { box = b; break; }
+    const fy = Math.max(g + 2.7, box ? box[2] : y - 1.3);
+    let m = ups.find(q => Math.abs(q.y0 - fy) < 1.4);
+    if (m) {
+      if (u < m.u0 - .25 || u > m.u1 + .25) {
+        const nu0 = Math.max(r.lo + .05, Math.min(m.u0, u - 1.3)), nu1 = Math.min(r.hi - .05, Math.max(m.u1, u + 1.3)), d = depthAt(r, clamp(u, r.lo + .08, r.hi - .05), inPoly, list);
+        if (nu1 - nu0 > 1 && d >= .8) { m.u0 = nu0; m.u1 = nu1; m.D = Math.min(m.D, Math.max(.8, d)); m.opt.u0 = nu0; m.opt.u1 = nu1; m.opt.D = m.D; redraw(r, m); collideUpper(r, m); }
+      }
+      return m;
+    }
+    const p = plan(r, u); if (!p) return null;
+    const H = Math.min(3.05, Math.max(1.6, r.top - fy - .08)); if (H < 1.6) return null;
+    const type = roomKind(), opt = { u0: p.u0, u1: p.u1, D: p.D, H, shop: false, seed: Math.random() * 100, type, y0: fy };
+    const mesh = buildRoom(ctx, r, materials.inside, opt); r.group.add(mesh);
+    const stuff = new THREE.Group(); r.group.add(stuff);
+    const things = furnish(ctx, r, materials.inside, stuff, opt);
+    m = { y0: fy, u0: p.u0, u1: p.u1, D: p.D, H, opt, mesh, stuff, things, walls: [], segs: [] };
+    ups.push(m); r.noNiches = true; r.dirty = true;
+    collideUpper(r, m); return m;
   }
 
   // ---- going on: a rocket on the far wall knocks it through into another room, and at the other side of the house out
@@ -182,7 +214,31 @@ export async function add(ctx) {
   function openDoor() { const P = ctx.player, at = doorAt(P.x, P.z); return !!at && deeper(at.x, at.z, at); }
   ctx.actions?.push(() => ctx.mode === 'walk' && !ctx.driver && doorAt(ctx.player.x, ctx.player.z) ? { key: 'e', label: 'Apri la porta', dist: -1, run: openDoor } : null);
   // a rocket (or, with `door`, a hand on the handle) at the far wall
-  function deeper(x, z, door) {
+  function deeper(x, z, door, y) {
+    // upper storeys: the same extension / way-out logic for rooms placed at their own floor height
+    if (!door && y !== undefined && y > 2.4) {
+      for (const r of list) for (const m of r.ups || []) {
+        const u = r.u(x, z), w = r.w(x, z), ly = y + r.ground(u, height);
+        if (ly < m.y0 - 1 || ly > m.y0 + m.H + .6) continue;
+        const last = m.segs?.length ? m.segs[m.segs.length - 1] : m, lu0 = last.u0 ?? m.u0, lu1 = last.u1 ?? m.u1;
+        if (u < lu0 - .5 || u > lu1 + .5 || Math.abs(w - last.D) > 1.1 || last.door) continue;
+        const c = clamp(u, lu0 + .6, Math.max(lu0 + .6, lu1 - .6)), from = last.D;
+        const widest = () => { for (const [a, b] of [[lu0, lu1], [c - 1.1, c + 1.1], [c - .7, c + .7]]) { const u0 = Math.max(lu0, a), u1 = Math.min(lu1, b), far = room(r, c, from, u0, u1); if (far - from >= 1.4) return { u0, u1, far }; } return null; };
+        let fit = widest();
+        if (!fit) { if (out(r, c, from, m.y0 - r.ground(c, height) + 1.2)) { const half = Math.max(.6, Math.min(.85, (lu1 - lu0) / 2 - .1)); last.door = [c - half, c + half]; } else if (nextDoor(r, c, from)) fit = widest(); if (!fit && !last.door) continue; }
+        const half = Math.max(.6, Math.min(.85, (fit ? fit.u1 - fit.u0 : lu1 - lu0) / 2 - .1));
+        if (fit) {
+          last.door = [c - half, c + half];
+          const type = roomKind(last.opt?.type), s = { u0: fit.u0, u1: fit.u1, D: fit.far, type, opt: { u0: fit.u0, u1: fit.u1, D: fit.far, H: m.H, shop: false, seed: Math.random() * 100, type, w0: from, y0: m.y0 } };
+          r.group.add(s.mesh = buildRoom(ctx, r, materials.inside, s.opt)); (m.segs ||= []).push(s);
+          for (const t of furnish(ctx, r, materials.inside, m.stuff, s.opt)) m.things.push(t);
+        }
+        redraw(r, last); collideUpper(r, m);
+        dust(r, c, m.y0 + 1.2, .9, 14); ctx.audio?.play?.('rubble', 1, { x, z });
+        fall(r, 'brick', Array.from({ length: 24 }, () => [c + (rand() - .5) * half * 2, m.y0 + rand() * 1.6]), 24, 2.5, { w: from - .1 });
+        return true;
+      }
+    }
     for (const r of door ? [door.r] : list) {
       const m = r.room; if (!m?.mesh || m.thin || !r.holes) continue;
       const u = r.u(x, z), w = r.w(x, z), last = r.segs?.length ? r.segs[r.segs.length - 1] : m;
@@ -223,15 +279,15 @@ export async function add(ctx) {
     return false;
   }
   // the far side of the house: the facade there is struck from outside, straight across from the tunnel
-  function out(r, c, from) {
+  function out(r, c, from, up = 1.1) {
     for (let d = from; d < from + 2.2; d += .1) {
       const x = r.px(c, d), z = r.pz(c, d);
       for (const w of geo.walls.near(x, z, .3)) {
         if (!houses(r).includes(w.building) || w.off || !covers(w, true, true) || [...geo.solid.near(x, z)].some(b => b !== w.building && b.p && within(b, r.px(c, d + .35), r.pz(c, d + .35)))) continue;
         const ex = w.b[0] - w.a[0], ez = w.b[1] - w.a[1], L = Math.hypot(ex, ez); if (L < 1.1 || Math.abs((ex * r.nx + ez * r.nz) / L) > .6) continue;      // not facing the other way
         const k = clamp(((x - w.a[0]) * ex + (z - w.a[1]) * ez) / (L * L), 0, 1), X = w.a[0] + ex * k, Z = w.a[1] + ez * k; if (Math.hypot(X - x, Z - z) > .2) continue;
-        for (let n = 0; n < 3; n++) pending.push(() => hit({ wall: w, x: X, z: Z, nx: -r.nx, nz: -r.nz, speed: 40, mass: 6000, vehicle: null, up: 1.1, blast: true, through: true }));
-        r.room.deep = d + .3; return true;      // up to the inside of the facade, with no sliver of house left between
+        for (let n = 0; n < 3; n++) pending.push(() => hit({ wall: w, x: X, z: Z, nx: -r.nx, nz: -r.nz, speed: 40, mass: 6000, vehicle: null, up, blast: true, through: true }));
+        if (r.room) r.room.deep = d + .3; return true;      // up to the inside of the facade, with no sliver of house left between
       }
     }
     return false;
@@ -246,6 +302,11 @@ export async function add(ctx) {
       const h = y0 - r.ground(u, height), ok = h <= from + reach, was = best !== undefined && best <= from + reach;
       if (best === undefined || (ok ? !was || h > best : !was && h < best)) best = h;
     }
+    for (const r of list) for (const m of r.ups || []) {
+      const u = r.u(x, z), w = r.w(x, z); if (u < m.u0 || u > m.u1 || w < -.15 || w > m.D + .15) continue;
+      const h = m.y0 - r.ground(u, height), ok = h <= from + reach, was = best !== undefined && best <= from + reach;
+      if (best === undefined || (ok ? !was || h > best : !was && h < best)) best = h;
+    }
     return best;
   }
 
@@ -253,6 +314,9 @@ export async function add(ctx) {
   function standing(x, z, from) {
     for (const r of list) for (const [u0, u1, y0] of r.upper || []) {
       const u = r.u(x, z), w = r.w(x, z), floor = y0 - r.ground(u, height); if (u >= u0 && u <= u1 && w >= -.15 && w <= 1.4 && Math.abs(floor - from) < .55) return { r, u, floor };
+    }
+    for (const r of list) for (const m of r.ups || []) {
+      const u = r.u(x, z), w = r.w(x, z), floor = m.y0 - r.ground(u, height); if (u >= m.u0 && u <= m.u1 && w >= -.15 && w <= m.D + .15 && Math.abs(floor - from) < .55) return { r, u, floor };
     }
     return null;
   }
@@ -369,6 +433,7 @@ export async function add(ctx) {
     const range = m ? [m.u0 + .2, m.u1 - .2] : [0, -1], ceiling = m ? r.ground(u, height) + m.H + .8 : 0;
     const lossBefore = r.loss.reduce((a, b) => a + Math.min(1, b), 0);
     const out = r.blow(u, y, rx, ry, add, range, ceiling, e.blast);
+    if (e.blast && y - r.ground(u, height) > 3.2) upperRoom(r, u, y);
     r.gaps = r.holes ? r.gapsOf(height) : [];
     if (r.holes && m && !m.mesh) open(r);
     for (const w of out.torn) if (w.severity > 1) {      // shards, stone and a shutter come down from upstairs
@@ -454,6 +519,7 @@ export async function add(ctx) {
     for (const w of r.shut || []) w.off = false;
     for (const c of r.hulls || []) ctx.physics?.world.removeCollider(c, false);
     for (const t of r.things || []) if (t.prop) ctx.indoorProps?.drop(t.prop);
+    for (const m of r.ups || []) { m.walls?.forEach(remove); for (const t of m.things || []) if (t.prop) ctx.indoorProps?.drop(t.prop); }
     const k = solids.indexOf(r.solid); if (k >= 0) solids.splice(k, 1);
     scene.remove(r.group); r.dispose(); list.splice(list.indexOf(r), 1);
     for (const q of [queue, puffs]) for (let i = q.length - 1; i >= 0; i--) if (q[i].r === r) q.splice(i, 1);
