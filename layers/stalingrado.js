@@ -118,7 +118,7 @@ export async function add(ctx) {
   geo.addWall(at(102.6, HALF + .05), at(102.6, 10.45));
 
   const g = K.geometry(); g.deleteAttribute('aAnchor'); g.setAttribute('aGround', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count).fill(4096), 1));      // heights are real ones
-  const M = placeMaterial(ctx.uniforms); M.side = THREE.DoubleSide; const body = new THREE.Mesh(g, M); body.name = 'Ponte di Stalingrado'; body.renderOrder = -13.5; body.castShadow = body.receiveShadow = true; body.frustumCulled = false; scene.add(body);
+  const M = placeMaterial(ctx.uniforms, { side: THREE.DoubleSide }); const body = new THREE.Mesh(g, M); body.name = 'Ponte di Stalingrado'; body.renderOrder = -13.5; body.castShadow = body.receiveShadow = true; body.frustumCulled = false; scene.add(body);
 
   // ---- paving: carriageway with its cycle lanes, kerbs and pavements
   if (ctx.deckMaterial) {
