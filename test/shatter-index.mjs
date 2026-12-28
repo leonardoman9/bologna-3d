@@ -5,7 +5,7 @@ const root = new URL('..', import.meta.url);
 registerHooks({ resolve(spec, ctx, next) { if (spec === 'three') return next(new URL('vendor/three.module.js', root), ctx); return next(spec, ctx); } });
 const THREE = await import('three');
 const { getBlocks, nearBlocks, blockStart, blockEnd, BLOCK } = await import('../lib/tri-blocks.js');
-const { shatter, shatterIndex } = await import('../lib/shatter.js');
+const { shatter, shatterIndex, seen } = await import('../lib/shatter.js');
 
 const results = [];
 const check = (name, fn) => { try { const r = fn(); results.push(true); console.log('ok  ', name, r ?? ''); } catch (e) { results.push(false); console.log('NO  ', name, e.message); } };
@@ -85,6 +85,20 @@ check('B4 big mesh: only nearby blocks visited, indexed much faster than exhaust
   assert.equal(a.bites, 0); assert.equal(b.bites, 0); assert.deepEqual(a.index, b.index); assert.deepEqual(a.position, b.position);
   assert.ok(a.ms < b.ms, `indexed (${a.ms.toFixed(1)}ms) should beat exhaustive scan (${b.ms.toFixed(1)}ms)`);
   return `blocks ${near.length}/${blocks.nBlocks}; indexed ${a.ms.toFixed(1)}ms vs scan ${b.ms.toFixed(1)}ms`;
+});
+
+check('B5 seen() ignores breach panels/rooms and furniture from breached houses', () => {
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(); camera.layers.enableAll();
+  const mk = extra => { const o = meshOf(2, { pos: [0, 0, 3] }); o.material = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }); Object.assign(o.userData, extra); scene.add(o); return o; };
+  const ctx = { scene, camera, geo: { height: () => 0 } };
+  const br = mk({}); br.name = 'breach';
+  const room = mk({ breachRoom: true });
+  assert.equal(seen(ctx, 0, 1.8, 6, 0, -1), null, 'breach group and breach room meshes must not be taken for hand-made fronts');
+  scene.remove(br); scene.remove(room);
+  const wall = mk({});
+  const hit = seen(ctx, 0, 1.8, 6, 0, -1);
+  assert.ok(hit && hit.hand === true, 'a real hand-made front is still seen');
+  return 'breach excluded, hand front kept';
 });
 
 const bad = results.filter(ok => !ok).length;

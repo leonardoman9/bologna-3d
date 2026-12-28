@@ -423,7 +423,7 @@ export async function add(ctx) {
     for (const q of [queue, puffs]) for (let i = q.length - 1; i >= 0; i--) if (gone.has(q[i].r)) q.splice(i, 1);
     stats.breaches = list.length; stats.holes = list.filter(o => o.holes).length; ctx.shadowsDirty = true;
   }
-  // Destruction is persistent: breached walls stay broken when the player leaves (no far restoration).
+  (ctx.menders ||= []).push(mend);
 
   let tidy = 0, frames = 0;
   return dt => {
