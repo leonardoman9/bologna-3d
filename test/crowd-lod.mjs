@@ -48,9 +48,20 @@ if (process.env.UNIT_ONLY !== '1') {
     await new Promise(resolve=>setTimeout(resolve,800));
     browser = await open(`http://127.0.0.1:${port}/play/?modo=prova&crowdlod=200`,{size:'900,600'});
     await browser.until('bologna?.bootDone && bologna.people?.lightStats.active >= 100',180000);
+    const shot=await browser.send('Page.captureScreenshot',{format:'png'});
+    writeFileSync('piani/perf/crowd-lod.png',Buffer.from(shot.data,'base64'));
+    const approach = await browser.evaluate(`(async()=>{
+      const b=bologna, people=b.people, a=people.lightActors.find(a=>a.active && a.fade>.8);
+      if(!a)return false;
+      const g=a.generation,x=a.x,z=a.z,skin=a.row[12],outfit=a.outfit;
+      b.placePlayer(x,z+3,0);
+      await new Promise(r=>setTimeout(r,700));
+      return (!a.active || a.generation!==g) && people.list.some(p=>p.outfit===outfit && p.row[12]===skin && Math.hypot(p.x-x,p.z-z)<4);
+    })()`);
+    assert.equal(approach,true,'approach promotes in place');
     const result = await browser.evaluate(`(()=>{
       const b=bologna, people=b.people; b.frozen=true;
-      const a=people.lightActors.find(a=>a.active && a.fade>.9);
+      const a=people.lightActors.find(a=>a.active && a.fade>.9 && a.age!==0);
       if(!a) return {error:'no visible-ready actor'};
       const old={x:a.x,z:a.z,yaw:a.yaw,phase:a.phase,outfit:a.outfit,fade:a.fade};
       const ray=people.lightRaycast(a.x,a.y+.9,a.z,0,1,0,1);
@@ -59,15 +70,31 @@ if (process.env.UNIT_ONLY !== '1') {
       while((p=people.take(4,{script:1,plain:1,age:1}))) fills.push(p);
       const promoted=people.promoteLight(a);
       const same=!!promoted && Object.keys(old).every(k=>promoted[k]===old[k]);
-      const unique=!!promoted && !a.active && people.list.filter(p=>p===promoted).length===1;
+      const unique=!!promoted && !people.lightActors.some(q=>q.active && q.x===old.x && q.z===old.z && q.outfit===old.outfit) && people.list.filter(p=>p===promoted).length===1;
+      let demoted=false, roundtrip=false;
+      if(promoted) {
+        // Force the viewer outside the hysteresis band while frozen. No simulation step can intervene.
+        const camera=b.camera.position.clone(),focus=b.focus.clone();
+        b.camera.position.set(old.x+350,camera.y,old.z); b.focus.set(old.x+350,0,old.z);
+        promoted.lodUntil=0;
+        demoted=people.demoteLight(promoted);
+        const returned=people.lightActors.find(q=>q.active && q.x===old.x && q.z===old.z && q.outfit===old.outfit);
+        if(returned) { const p=people.promoteLight(returned); roundtrip=!!p && Object.keys(old).every(k=>p[k]===old[k]); if(p)people.hurt(p,110,1,0,1,'bullet'); }
+        b.camera.position.copy(camera); b.focus.copy(focus);
+      }
+
       for(const q of fills) people.drop(q);
-      if(promoted) people.hurt(promoted,110,1,0,1,'bullet');
-      return {exact,same,unique,physical:!!promoted?.dead,reserved:!!promoted,active:people.lightStats.active};
+      const physical=people.list.some(p=>p.dead && p.outfit===old.outfit && Math.hypot(p.x-old.x,p.z-old.z)<.01);
+      const victim=people.lightActors.find(q=>q.active && q.fade>.5);
+      let occluded=false;
+      if(victim) {
+        const x=victim.x,z=victim.z; b.geo.addWall([x-1,z-2],[x-1,z+2]);
+        people.wakeLight(x-2,z,3,victim.floor+.9); occluded=victim.active;
+      }
+      return {exact,same,unique,physical,reserved:!!promoted,demoted,roundtrip,occluded,active:people.lightStats.active};
     })()`);
     console.log('Crowd LOD browser:',result);
-    for (const k of ['exact','same','unique','physical','reserved']) assert.equal(result[k],true,k);
-    const shot=await browser.send('Page.captureScreenshot',{format:'png'});
-    writeFileSync('piani/perf/crowd-lod.png',Buffer.from(shot.data,'base64'));
+    for (const k of ['exact','same','unique','physical','reserved','demoted','roundtrip','occluded']) assert.equal(result[k],true,k);
     assert.deepEqual(browser.errors.filter(e=>!/tobacconists placed/.test(e)),[]);
   } finally { await browser?.close(); server.kill(); }
 }
