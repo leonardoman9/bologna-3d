@@ -3,7 +3,9 @@
     "Nuove impostazioni grafiche: preset Bassa, Media, Alta ed Elevata con opzioni manuali per occlusione ambientale, riflessi, Bologna Cinematic, superfici PBR, dettagli delle facciate, ombre, vegetazione, pioggia e neve, nuvole, distanza visuale e nebbia, con distanza adattiva.",
     "Caricamento più rapido: la città è giocabile in circa 7 secondi invece di 30, con terreno e palazzi lontani preparati in background e la vista vicina costruita per prima.",
     "Texture PBR compresse KTX2 con fallback automatico WebP: meno memoria sulla scheda grafica (circa 29 MiB invece di 117).",
-    "Telemetria nel menu debug: pannello Prestazioni con registratore di frame, scatti, export e report leggibile."
+    "Telemetria nel menu debug: pannello Prestazioni con registratore di frame, scatti, export e report leggibile.",
+    "Folla leggera/LOD dei pedoni: pedoni completi vicino al giocatore e attori leggeri oltre il raggio o fuori vista, colpibili e promossi a pedone completo quando servono.",
+    "Densità di pedoni e veicoli regolabili separatamente nel menu e salvate nelle impostazioni."
   ],
   "fixes": [
     "Corretto il nome di chi assegna la missione nel diario quando il dialogo comincia con un avviso",
@@ -20,6 +22,9 @@
     "Migliorata la distribuzione di pedoni e veicoli: luoghi vivi come Via delle Moline, Piazza Verdi e Piazza Maggiore più affollati in proporzione, veicoli sulle strade principali, parcheggiati ai bordi e nessuna comparsa improvvisa in vista.",
     "Sistemati risoluzione dinamica, telemetria, fisica di detriti e torri lontane, piccioni, torri già crollate, dati delle geometrie spezzate, volumi nel menu con audio in pausa, uscita dal treno con E e geometrie con valori non validi.",
     "Eliminati i blocchi di diversi secondi quando si spara con il bazooka o si apre un varco nei muri.",
-    "Aggiornate le schede interne delle questline"
+    "Aggiornate le schede interne delle questline",
+    "Bazooka più forte con fori e crateri più grandi; detriti dal punto del colpo e finestre/serrande che cadono con il muro.",
+    "Distruttibilità più stabile: muri condivisi e facciate tagliabili, soffitti e pavimenti forati, propagazione dei fori ai piani superiori.",
+    "Meno scatti e più stabilità: LOD pedoni e auto con isteresi, streaming delle zone, batching delle celle lontane, minimappa e shader."
   ]
 }
