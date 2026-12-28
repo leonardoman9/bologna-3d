@@ -77,4 +77,17 @@ check('risale con calma quando c’è margine', d.scale > .7 && d.scale <= .73, 
 run(d, 60000, 16.7);
 check('torna al massimo ma non oltre', d.scale === 1, `scale ${d.scale}`);
 
+// A scene that was GPU-limited can become CPU-limited after explosions or dense traffic.
+d = createDynRes();
+d.set(.55);
+run(d, 185000, 50);
+check('CPU-bound al minimo: recupera la nitidezza anche sotto il target FPS', d.scale > .95, `scale ${d.scale.toFixed(3)}`);
+
+// When pixels still cost time, the upward probe must be reversed.
+d = createDynRes();
+d.set(.55);
+let atFloor = 0;
+for (let i = 0; i < 3000; i++) { d.frame(20 + 100 * d.scale * d.scale); if (Math.abs(d.scale - .55) < 1e-9) atFloor++; }
+check('GPU-bound al minimo: ripristina la scala efficace', atFloor / 3000 > .8, `${(atFloor / 30).toFixed(1)}% al minimo`);
+
 if (failed) process.exitCode = 1;
