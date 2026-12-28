@@ -6,29 +6,28 @@ Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/b
 
 Argomenti: Da fare per prima · Gameplay · Meccaniche (fisica, distruzione, combattimento, armi) · Missioni · Audio e radio · Grafica · Luoghi ed edifici · Veicoli e traffico · Personaggi e animali · Interfaccia e telefono · Prestazioni e motore · Infrastruttura e pubblicazione · Storico e voci miste.
 
-## Prossima release: 0.4.0 (27/12, in preparazione su develop)
+## Prossima versione (dopo la 0.4.2)
 
-- [~] Deve avere almeno la **prima missione** di Pizza Mafia (quindi il motore delle missioni) e le correzioni decise fin qui. Versione 0.4.0 pronta in `CHANGELOG.json` su `develop`; restano la prova manuale e il merge su `main`.
-
-## Prossima versione: 0.4.1 (fix release, dopo la 0.4.0)
-
-Voci rimandate dalla 0.4.0, da fare dopo il rilascio:
+La 0.4.2 è pubblicata su `main` (menu Impostazioni, Missioni e Comandi; changelog breve con link a GitHub; Molotov caricabile; tutorial scooter; volumi in pausa). Priorità per le prossime versioni:
+- [ ] **Ordine della storia dall'inizio** (richiesta del 27/12): prima **sistemare viale Angelo Masini** (da lì probabilmente si prende il mezzo per arrivare in via Belmeloro) → **1. Prologo** (prima missione: arrivo in treno a Bologna, discesa al binario 1 est, casa nuova in via Belmeloro, dialogo con i coinquilini che danno l'incarico di andare in pizzeria) → **2. Seconda missione** (da scrivere: la prima lezione in università, la mattina) → **pomeriggio: missione della pizzeria** (le tre consegne). Dettagli sotto «Viale Angelo Masini», «Prologo» e «Seconda missione».
 - [ ] **Licenza e donazioni**: `LICENSE`, donazione e decisione su AGPL-3.0 / nome. Dettagli nella sezione qui sotto.
 - [ ] **Salvataggi rimasti**: capire cosa salvare di preciso (posizione, ora, meteo, ecc.) e salvare tutte le scelte; dettagli nella sezione «Salvataggi».
-- [x] **Menu impostazioni fatto per bene** (sezioni ordinate, volumi separati, ecc.). Pubblicato nella 0.4.2: `layers/controls.js`, `lib/audio-settings.js`, `layers/audio.js`, `lib/commands-menu.js`, `style.css`.
-- [x] **Menu missioni (J)**: rifinitura completa (disponibili, in corso, fallite, dettagli, scheda missione, ecc.). Pubblicato nella 0.4.2: `layers/missions.js`, `style.css`, `test/missioni.mjs`.
-- [ ] **Test automatici**: riallineare `test/missioni.mjs` al tutorial radio bloccante e rilanciare `test/run.mjs`.
+- [~] **Test automatici**: riallineare `test/missioni.mjs` al tutorial radio bloccante e rilanciare `test/run.mjs` (allineamento parziale in develop; restano verifiche).
 
-### Correzioni rapide prima della release (richiesta del 27/12)
+### Correzioni rapide prima della release (richiesta del 27/12, pubblicate nella 0.4.2)
 
 - [ ] **Mani quando fuma e modelli del personaggio principale** (richiesta del 27/12): sistemare le mani mentre si fuma (sigaretta, canna) e rivedere in generale tutti i modelli del personaggio principale, in prima e terza persona (braccia, mani, corpo, oggetti in mano). File principali: `lib/fp-kit.js`, `lib/fp-fight.js`, `lib/fp-rig.js`, `lib/held-consumable.js`, `layers/firstperson.js`, `layers/tobacco.js`.
-- [~] Nei titoli delle missioni di film compare l’anno: «Il posto (1961)» (diario, avvisi, mappa, HUD, pannello debug). `lib/missions.js` (`titleOf`), `lib/story/studenti.js` (`filmYear`), `layers/missions.js`, `lib/debug-panel.js`.
-- [~] Tolta «Foto» dai comandi rapidi e la modalità foto non si apre più con K (resta l’app Foto sul telefono). `layers/controls.js`.
-- [~] Le risposte ai messaggi arrivano dopo 3–5 secondi, non all’istante, con «sta scrivendo…» nella chat e nella lista; l’avviso non resta in coda dietro altre notifiche. `lib/messages.js`, `lib/missions.js`, `lib/mission-save.js`, `lib/phone-messages.js`, `lib/notify.js`.
-- [~] Sullo scooter della missione il bauletto con la scritta «mafia» non cade più: resta sempre attaccato al veicolo. `lib/model-cars.js` (`keepParts`), `layers/missions.js`.
-- [~] In Modalità Storia non compare più «R ripara» (né l’avviso «Premi R per riparare il veicolo») quando un veicolo si rompe. `lib/driving.js`.
+- [x] Nei titoli delle missioni di film compare l’anno: «Il posto (1961)» (diario, avvisi, mappa, HUD, pannello debug). `lib/missions.js` (`titleOf`), `lib/story/studenti.js` (`filmYear`), `layers/missions.js`, `lib/debug-panel.js`. Pubblicato nella 0.4.2.
+- [x] Tolta «Foto» dai comandi rapidi e la modalità foto non si apre più con K (resta l’app Foto sul telefono). `layers/controls.js`. Pubblicato nella 0.4.2.
+- [x] Le risposte ai messaggi arrivano dopo 3–5 secondi, non all’istante, con «sta scrivendo…» nella chat e nella lista; l’avviso non resta in coda dietro altre notifiche. `lib/messages.js`, `lib/missions.js`, `lib/mission-save.js`, `lib/phone-messages.js`, `lib/notify.js`. Pubblicato nella 0.4.2.
+- [x] Sullo scooter della missione il bauletto con la scritta «mafia» non cade più: resta sempre attaccato al veicolo. `lib/model-cars.js` (`keepParts`), `layers/missions.js`. Pubblicato nella 0.4.2.
+- [x] In Modalità Storia non compare più «R ripara» (né l’avviso «Premi R per riparare il veicolo») quando un veicolo si rompe. `lib/driving.js`. Pubblicato nella 0.4.2.
 
 ## Da fare per prima
+
+### Viale Angelo Masini (richiesta del 27/12, prima del prologo)
+
+- [ ] **Sistemare viale Angelo Masini** prima del prologo: da lì probabilmente si prenderà il mezzo pubblico per arrivare in via Belmeloro, la via della nuova casa. Da controllare e correggere strada, marciapiedi, fermate, mezzi, attraversamenti, arredi, collisioni e resa; verificare a piedi e con i mezzi che dal punto di presa si arrivi in via Belmeloro. Dettagli specifici del problema da confermare con l’utente.
 
 ### Cartelli del sottopasso della stazione (richiesta del 27/12, importantissimo, prima del prologo)
 
@@ -41,9 +40,13 @@ Voci rimandate dalla 0.4.0, da fare dopo il rilascio:
 
 ## Gameplay
 
-### Menu impostazioni (richiesta del 27/12, **0.4.1**)
+### Menu impostazioni (richiesta del 27/12, nella 0.4.2)
 
 - [x] Un menu impostazioni fatto per bene: ordinato per sezioni (Grafica, Audio, Comandi, Gioco), chiaro, usabile con mouse, tastiera e telefono, con le scelte salvate e il ritorno ai valori iniziali. Pubblicato nella 0.4.2: sezioni ordinate, volumi separati per effetti/ambiente, veicoli, musica e radio (`lib/audio-settings.js`, bus in `layers/audio.js`, `lib/phone-music.js`, `lib/car-radio.js`), «Ripristina predefiniti» con conferma, meteo e ora nella sezione Gioco. File: `layers/controls.js`, `style.css`, `lib/audio-settings.js`, `layers/audio.js`, `lib/commands-menu.js`, `test/run.mjs`.
+
+### Dormire a casa (richiesta del 27/12)
+
+- [ ] Andare a letto a casa (la nuova casa in via Belmeloro) permette di **passare il tempo** con una **ruota del passaggio del tempo** che indica quanto tempo dormire (selettore a ghiera, da definire le durate possibili) e di **salvare** la partita. Il tempo del gioco avanza di conseguenza aggiornando ora, ciclo giorno/notte, meteo e ritmi della città; al risveglio la partita è salvata. Da integrare con la casa del prologo, il salvataggio automatico/veloce e il ciclo giorno/notte. File da guardare: `lib/autosave.js`, `lib/mission-save.js`, `layers/controls.js`, `layers/sky.js`, casa in via Belmeloro (da costruire).
 
 ### Fix e miglioramenti gameplay
 
@@ -134,7 +137,7 @@ Voci rimandate dalla 0.4.0, da fare dopo il rilascio:
 
 ### Presa e lancio caricato della Molotov
 
-- [~] Provati in stage presa, animazione con preparazione in alto a destra, carica con la barra dei pugni e lancio al rilascio, più lontano quanto maggiore la carica (`lib/weapon-molotov.js`, `layers/controls.js`, `layers/weapons.js`). Prova generale passata; da pubblicare.
+- [x] Presa, preparazione in alto a destra, carica con la barra dei pugni e lancio al rilascio, più lontano quanto maggiore la carica (`lib/weapon-molotov.js`, `layers/controls.js`, `layers/weapons.js`). Pubblicato nella 0.4.2.
 
 - [ ] Salto + scavalco: riuscire a superare anche le recinzioni. Obiettivo di prova: quelle tra via de’ Carracci e i binari della stazione. Per dopo. (richiesta del 27/12)
 - [ ] Bazooka: animazione della ricarica tra un razzo e l’altro (un razzo alla volta è giusto, ma oggi non si vede ricaricare). Per dopo. (richiesta del 27/12)
@@ -319,6 +322,7 @@ Voci rimandate dalla 0.4.0, da fare dopo il rilascio:
 - [ ] Salvare **tutte le scelte** fatte nelle missioni, comprese quelle a scelta multipla nei dialoghi e nelle risposte ai messaggi (il motore tiene già quelle dichiarate dalla missione: controllare che non ne sfugga nessuna).
 
 ## Missione 1: tre consegne (deciso il 27/12)
+- [ ] Posizione nella storia (richiesta del 27/12): è la **missione della pizzeria del pomeriggio**, dopo il prologo e la seconda missione (prima lezione in università la mattina). Diventa il terzo passo in ordine di tempo, anche se nei file e nel salvataggio resta l’attuale «Missione 1».
 
 - [~] Tre pizze in tre vie (Zamboni, Strada Maggiore, Torleone), in ordine libero: salendo su un veicolo si accendono i tre segnalini (sul bordo della minimappa se fuori), senza percorso, con 5 minuti; il tempo si ferma mentre si parla; sforando non si fallisce.
 
@@ -335,10 +339,6 @@ Voci rimandate dalla 0.4.0, da fare dopo il rilascio:
 - [ ] Chi parla si gira verso il giocatore e lo segue con la testa.
 - [ ] Se non si consegna entro il tempo, Marco non paga e si apre un dialogo diverso (sostituisce «sforando non si fallisce, Marco brontola»).
 - [ ] In futuro: rifinitura generale dell’interfaccia.
-
-## Chi scende dai veicoli (richiesta del 27/12)
-
-- [ ] Chi scende spaventato (o comunque scende) da auto, moto, bici e bus deve farlo con un’animazione: portiera che si apre, uscita dal posto, poi la fuga. Oggi compare fuori di colpo, ed è brutto. Animazioni già pronte cercate online (licenza adatta e crediti), non fatte a mano.
 
 ## Due modalità: gioco vero e debug (richiesta del 27/12)
 
@@ -367,7 +367,7 @@ Voci rimandate dalla 0.4.0, da fare dopo il rilascio:
 
 - [~] La scritta «mafia» sullo scooter della prima missione; configurazione `ride.lettering` per i futuri mezzi di Marco (`lib/lettering.js`, `layers/missions.js`, `lib/story/studenti.js`). Da provare a mano.
 
-## Menu principale e modalità (richiesta del 27/12, **in questa release**)
+## Menu principale e modalità (richiesta del 27/12)
 
 - [~] Pagina d’ingresso su grandtheftbolo.archleo.net: presentazione del gioco, «Play», scelta fra **Modalità Storia** (il gioco vero) e **Gioco Libero**.
 - [~] **Gioco Libero:** nessuna missione né cose della storia; tutte le armi, invincibile, vita e munizioni infinite, teletrasporto, crea veicolo, ora e meteo.
@@ -375,17 +375,17 @@ Voci rimandate dalla 0.4.0, da fare dopo il rilascio:
 - Fatto in `menu-principale`: `index.html`, `play/`, `play/debug/`, `lib/game-mode.js`, `lib/debug-panel.js` (vedi `CONTRACT.md`, “Game modes”). In Gioco Libero il layer missioni non viene installato, i commessi della pizzeria sono generici e le note non compaiono; salvataggi e galleria separati anche in prova locale. **Da provare a mano dal proprietario** (su richiesta niente altre prove automatiche).
 - Indirizzi: GitHub Pages pubblica `main` dalla radice; bastano `play/index.html` e `play/debug/index.html`. Salvataggi separati per modalità. Chi conosce l’indirizzo del debug può aprirlo (il sito è statico e il codice pubblico).
 
-## Licenza e donazioni (richiesta del 27/12, **rimandata alla 0.4.1**)
+## Licenza e donazioni (richiesta del 27/12, rimandata)
 
 - [ ] Gioco «donationware»: gratuito, con un invito a donare. Aggiungere `LICENSE` e il collegamento per le donazioni.
   - Proposta, da confermare: codice **AGPL-3.0**; storia, testi e personaggi **tutti i diritti riservati**; modelli, suoni e librerie di altri con le loro licenze.
-  - Prima di chiedere soldi: ripensare il nome «Grand Theft Bolo» (richiama un marchio altrui).
+  - Nome del gioco: «Grand Theft Bolo» va cambiato, vedi «Nuovo nome del gioco e aggiornamento della presentazione».
 
 ## Autobus che partono a razzo (bug, richiesta del 27/12, non ora)
 
 - [ ] Un autobus fermo troppo a lungo, per recuperare la fermata, riparte a velocità enorme e travolge tutto ciò che trova. Probabile causa: la posizione segue l’orario; deve ripartire a velocità normale, accumulando ritardo.
 
-## Menu delle missioni (richiesta del 27/12, **rifinitura rimandata alla 0.4.1**)
+## Menu delle missioni (richiesta del 27/12, nella 0.4.2)
 
 - Flusso deciso (tipo Cyberpunk 2077): si accettano e restano in attesa nel diario e nel mondo; si avviano solo andandoci di persona; dal diario si sceglie quale seguire, e di quella si vedono il percorso su minimappa e mappa e l’obiettivo a schermo.
 - [~] Missioni accettate in attesa (partono andando sul posto), una seguita con percorso su mappa e minimappa, categoria «Missioni» nei punti di interesse (27/12). `lib/missions.js`, `layers/{missions,navigation,minimap,maplabels,poimenu}.js`, `lib/mission-save.js`.
@@ -405,6 +405,8 @@ Voci rimandate dalla 0.4.0, da fare dopo il rilascio:
 - [x] Menu Missioni a parte, con il tasto J (journal), presente nei comandi rapidi. Rifatto nella 0.4.2 con questline, stati, dettaglio della missione e scheda missione: `layers/missions.js`, `style.css`, `test/missioni.mjs`.
 
 ## Questline Pizza Mafia: cosa manca (richiesta del 27/12)
+
+- [ ] **Scelta dell’autore (27/12, proposta da confermare): la prima beta pubblica = prologo + tutta la questline di Pizza Mafia tranne la missione 7 (quella con la polizia).** Oltre al prologo (arrivo al binario 1 est, casa in via Belmeloro, coinquilini) la beta porterebbe le **missioni 1–6 di Pizza Mafia** (compresa l’attuale Missione 1 delle tre consegne) e la **secondaria di Silvia**, con la seconda missione della prima lezione in università nel percorso d’apertura. **Da decidere:** come chiudere la beta senza la missione 7 — se la missione 6 chiude un arco, cartello «continua nella prossima versione»; se il finale è dentro la missione 7, spostarlo o scrivere un finale alternativo. **Polizia e questura restano fuori dalla beta** (dopo). Restano da chiudere prima della beta: coltello e mazza da baseball, luoghi della questline (fornitore, case popolari, locale della catena e furgoni), minacce e riscossione, azioni notturne, perdere e recuperare con i 500 € d’affitto se resta nel gioco, Magnum e munizioni, salvataggi completi (scelte, armi, note, messaggi, soldi), menu missioni e scheda missione, tutti i dialoghi scritti dall’autore e prove complete dall’inizio alla fine della beta.
 
 Scaletta degli agenti: `piani/missioni-pizza-mafia.md`. Polizia e coltello hanno la loro voce.
 
@@ -439,7 +441,7 @@ Scaletta degli agenti: `piani/missioni-pizza-mafia.md`. Polizia e coltello hanno
 
 ### Documentazione della storia
 
-- [~] Portare nel branch per `develop` i 46 documenti della storia e delle questline dal branch locale `quest-pizza-mafia` (`quest/`); verificare il contenuto prima della pubblicazione.
+- [x] Portati in `develop` e nella 0.4.2 i 46 documenti della storia e delle questline (`quest/`); contenuto da verificare con l’autore.
 
 ### Missione secondaria RideBolo (richiesta del 27/12)
 
@@ -468,13 +470,21 @@ Scaletta degli agenti: `piani/missioni-pizza-mafia.md`. Polizia e coltello hanno
 
 - [ ] Una questline sentimentale, che si apre da una missione con i coinquilini. La storia è documentata in `quest/`.
 
+### Coinquilini: messaggi per la spesa (richiesta del 27/12)
+
+- [ ] Ogni tanto arrivano messaggi dai coinquilini che chiedono di andare al supermercato a comprare qualcosa (oggetti e lista della spesa da definire). Andare a comprare e portare la spesa a casa migliora la relazione con i coinquilini e fa arrivare le missioni della questline dei coinquilini (contenuti da definire). Da integrare con il telefono (app Messaggi), la casa in via Belmeloro e i supermercati/negozi da aggiungere.
+
 ### Elezioni comunali (richiesta del 27/12)
 
 - [ ] Una questline sulle elezioni comunali di Bologna, che saranno a breve. È già seminata in Pizza Mafia (il candidato Tepore, i buoni «se vince», il collettivo): da lì si riparte. Candidati, liste e collettivi inventati.
 
-### Prologo: arrivo alla stazione e casa in via Belmeloro (richiesta del 27/12, prima missione)
+### Prologo: arrivo alla stazione, casa in via Belmeloro e coinquilini (richiesta del 27/12, prima missione)
 
-- [ ] **Prima missione, il prologo.** Il protagonista arriva a Bologna in treno: il treno di arrivo ferma al **binario 1 est** e si scende da lì. Dalla banchina del binario 1 est si va verso la **nuova casa in affitto**, da fare in **via Belmeloro** (vicino all’università e al futuro lavoro di Pizza Mafia). Da definire e costruire: la scena dell’arrivo con il treno al binario 1 est, il percorso a piedi dal binario alla casa, la casa in affitto in via Belmeloro e l’aggancio all’inizio della Modalità Storia. Serve anche per la questline dei coinquilini. Il tragitto mostra sia il percorso a piedi sia quello con i mezzi pubblici (vedi «Percorsi delle missioni»).
+- [ ] **Prima missione, il prologo.** Il protagonista arriva a Bologna in treno: il treno di arrivo ferma al **binario 1 est** e si scende da lì. Dalla banchina del binario 1 est si va verso la **nuova casa in affitto**, da fare in **via Belmeloro** (vicino all’università e al futuro lavoro di Pizza Mafia); il mezzo pubblico per arrivare in via Belmeloro si prende probabilmente in **viale Angelo Masini** (da sistemare prima, vedi la voce). Arrivato a casa **parla con i coinquilini**, che gli danno la **missione di andare in pizzeria** e lo indirizzano alla prima lezione in università del mattino. Da definire e costruire: la scena dell’arrivo con il treno al binario 1 est, il percorso a piedi o con i mezzi pubblici dal binario alla casa, la casa in affitto in via Belmeloro, i coinquilini e l’aggancio all’inizio della Modalità Storia. Serve anche per la questline dei coinquilini. Il tragitto mostra sia il percorso a piedi sia quello con i mezzi pubblici (vedi «Percorsi delle missioni»).
+
+### Seconda missione: prima lezione in università (richiesta del 27/12, da scrivere)
+
+- [ ] **Seconda missione (da scrivere): la prima lezione in università, la mattina.** Dopo il prologo parte questa missione: il protagonista va in università per la sua prima lezione del mattino. Svolgimento, obiettivi e dialoghi sono ancora da scrivere (i testi li scrive l’autore, come per le altre missioni; vedi la questline Università). Solo dopo, nel pomeriggio, si può andare a fare la missione della pizzeria (le tre consegne).
 
 ### Percorsi delle missioni: a piedi e con i mezzi pubblici (richiesta del 27/12)
 
@@ -521,7 +531,7 @@ Scelte del proprietario (27/12):
 
 ### Test autoradio e stazione ricordata
 
-- [~] Il test delle autoradio inizializza e ripristina la stazione ricordata (`test/run.mjs`); prova generale passata. Da pubblicare.
+- [x] Il test delle autoradio inizializza e ripristina la stazione ricordata (`test/run.mjs`); pubblicato nella 0.4.2.
 
 ### Suono degli scooter (richiesta del 27/12)
 
@@ -606,7 +616,7 @@ Scelte del proprietario (27/12):
 ### Strada e marciapiedi (richiesta del 27/12)
 
 - [ ] Dividere meglio la strada dai marciapiedi: marciapiede leggermente rialzato in tutta la mappa dove c’è davvero. I pedoni non vanno in mezzo alla strada se non costretti o sulle strisce. Attenzione alle altezze: dopo non ci devono essere pedoni, props, veicoli, portici o altro compenetrati nel marciapiede o nella strada. Più bello, e con una fisica di veicoli e passi che renda bene salire e scendere, senza rompere nulla. Prima un piano, con una via campione.
-- [ ] Auto parcheggiate (insieme ai marciapiedi): non devono invadere troppo né la carreggiata né il marciapiede; dove non ci stanno si tolgono; dove ha senso possono stare con due ruote sul marciapiede e due sulla strada (inclinate, con la fisica giusta). Rivede la PR #91, che toglieva tutte quelle sul marciapiede.
+- [ ] Auto parcheggiate (insieme ai marciapiedi): non devono invadere troppo né la carreggiata né il marciapiede; dove non ci stanno si tolgono; dove ha senso possono stare con due ruote sul marciapiede e due sulla strada (inclinate, con la fisica giusta). La vecchia proposta (PR #91) è stata chiusa: qui serve una soluzione nuova, da decidere.
 
 ### Fori e danni dei proiettili (richiesta del 27/12)
 
@@ -662,6 +672,10 @@ Scelte del proprietario (27/12):
 ### Via Calzolari
 
 - [~] Ricreare Via Alfredo Calzolari seguendo la skill `decora-via`; rendere visitabile il civico 34 con appartamenti ispirati agli annunci di affitto: easter egg, non menzionarlo in alcun changelog. Piano approvato; prima versione scartata dall’autore. In develop (28/12, non pubblicato su main): strada ricostruita con case su impronte OSM (`lib/calzolari-street.js`), edificio del 34 e secondo edificio del complesso modellati da foto/planimetrie con balconi a cassetta sui fianchi corti (non sulla facciata strada a fessure), ingresso pedonale a destra delle cassette postali, garage sulla facciata strada, cancello verde scorrevole e corte parcheggio a ovest, scala, ascensore con scelta del piano nella cabina e tre appartamenti (3°, 6°, 7° piano) arredati con arredi fisici separati (`lib/calzolari-plan.js`, `lib/calzolari-model.js`, `lib/calzolari-furnish.js`, `layers/calzolari.js`, `main.js`, `models/calzolari/`, `CREDITS.md`, `piani/via-alfredo-calzolari.md`); nessun POI/indicatore in mappa, caricamento senza messaggio dedicato e nessuna zona di prova. Restano: brecce sulle facciate nuove, garage/interni garage e interrato, piani 1–2–4–5 chiusi, finestra bagno 6°, residenti, prova completa dell’autore (non eseguita su sua richiesta).
+
+### Supermercati e negozi (richiesta del 27/12)
+
+- [ ] Aggiungere **supermercati e negozi** in città, utili per la vita quotidiana e per le commissioni dei coinquilini: punti vendita con interni visitabili, arredi fisici e distruttibili come gli altri luoghi, prodotti acquistabili, casse/commessi, orari, insegne, ingresso nella mappa e nei Punti di interesse. Da decidere elenco, catene (reali o verosimili) e assortimento; seguire le regole di `ricreare-interni` e i crediti.
 
 ### Treni di notte (richiesta del 27/12)
 
@@ -867,9 +881,13 @@ Piano approvato in `piani/stazione-centrale.md`: blocchi pubblicabili, ognuno co
 
 ## Veicoli e traffico
 
+### Evento speciale: treno ghepardo
+
+- [ ] Implementare un evento speciale con il «treno ghepardo», ispirato all’immagine fornita dall’autore: un treno con livrea maculata e una grande testa di felino sulla parte anteriore. Il treno corre sulle zampe e può muoversi anche fuori dai binari.
+
 ### Tutorial di guida dello scooter in Storia
 
-- [~] Alla prima salita sullo scooter in Storia il tutorial di guida precede quello della radio (`lib/car-radio.js`); verificata la sequenza, prova generale passata. Da pubblicare.
+- [x] Alla prima salita sullo scooter in Storia il tutorial di guida precede quello della radio (`lib/car-radio.js`); verificata la sequenza. Pubblicato nella 0.4.2.
 
 - [~] Le auto che scappano o fanno manovra (dopo gli spari, davanti a un ostacolo) sembrano finte: devono guidare con la fisica normale dei veicoli, solo su percorsi improvvisati e alternativi, senza animazioni a parte (richiesta del 27/12, dopo il collaudo). Prima parte in develop (PR #99/#100). Seconda PR (branch auto-in-fuga), dopo il collaudo: chi sente gli spari ha un solo scopo, allontanarsi da chi spara (`lib/flee.js`): accelera, contromano, col rosso, gira attorno agli ostacoli anche sul marciapiede; inversione e retromarcia solo se andando avanti si avvicinerebbe; bici (pedalata più veloce), moto e scooter lo stesso; bus e tram di linea restano sul percorso, saltano le fermate e passano col rosso, o si fermano se gli spari sono davanti (`layers/transit.js`); i bambini non vengono mai toccati. Al massimo 8 mezzi guidano così insieme, entro 130 m. Resta da collaudare.
 
@@ -896,6 +914,10 @@ Piano approvato in `piani/stazione-centrale.md`: blocchi pubblicabili, ognuno co
 - [x] **RideBolo e-bike sparse (in stage, da testare)**: 56 e-bike sparse in 26 zone, deterministiche, batteria 10–45%, presa con E/prompt con carica, lasciate dove si vuole o restituite/ricaricate in stazione; app RideBolo (“In giro”), POI e marker mappa (`layers/bikeshare.js`, `layers/traffic.js`, `layers/phone.js`, `lib/phone-map.js`, `layers/poimenu.js`).: trovare e-bike in giro anche fuori dalle stazioni, in punti casuali (marciapiedi, angoli, vicino ai portici), ma con batteria più scarica (es. 10–45%); prelevabili e restituibili come le altre.
 
 ## Personaggi e animali
+
+### Animazioni dei clienti seduti nei locali
+
+- [ ] Le persone sedute in bar, locali e ristoranti devono avere animazioni in cui mangiano, invece di restare sedute senza fare nulla.
 
 ### Protezioni in un solo file (27/12)
 
@@ -952,6 +974,18 @@ Piano approvato in `piani/stazione-centrale.md`: blocchi pubblicabili, ognuno co
 - [x] **Navigazione del telefono da tastiera**: frecce e Invio selezionano app e controlli senza muovere personaggio o veicolo; WASD rimane disponibile. Verificata in Chromium e confermata dall’utente in locale (`layers/phone.js`, `layers/controls.js`, `lib/driving.js`, `lib/phone-music-ui.js`).
 
 - [x] **Schermata iniziale più pulita**: griglia di quattro app per riga con icone grandi e relativi nomi, senza saluto, descrizioni o testo aggiuntivo; verificata in Chromium desktop e mobile e confermata dall’utente in locale (`layers/phone.js`).
+
+### Avviso all'avvio del Gioco Libero (richiesta del 27/12)
+
+- [~] Quando si apre il **Gioco Libero**, un prompt con OK (come i suggerimenti automatici già usati per la radio, ricordato per modalità) spiega all'utente cosa in più può fare rispetto alla Modalità Storia: teletrasportarsi per esplorare (mappa con «Walk here» e «Vai a»), tutte le armi già nell'inventario con munizioni infinite, invincibilità, creare veicoli (`Z`), riparare i veicoli (`R`), scegliere ora del giorno e meteo, senza missioni né cose della storia. Fatto in `layers/controls.js`: si apre una volta per modalità, aspetta la chiusura del changelog se c'è un aggiornamento e non compare in Modalità Storia; provato in Chrome headless. Modifica locale non ancora in `develop`: da portare in PR.
+
+### Schermata di caricamento (richiesta del 27/12)
+
+- [ ] Cambiare la **schermata di caricamento** del gioco (oggi è solo uno sfondo chiaro con «Bologna», una barra e i messaggi dei layer in inglese): renderla curata e riconoscibile, coerente con lo stile del gioco (vedi «Identità visiva dell’interfaccia»), con titolo/logo, indicatore di avanzamento, messaggi di caricamento in italiano e una buona resa su desktop e telefono. File: `play/index.html`, `play/debug/index.html`, `style.css`, `main.js`.
+
+### Identità visiva dell’interfaccia (richiesta del 27/12)
+
+- [ ] Usare una skill di ricerca (per esempio una skill di ricerca sul web/design o `deep-research`) per studiare e definire uno **stile identificativo e riconoscibile del gioco**, poi applicarlo a tutta l’interfaccia: palette, tipografia, bottoni, icone, cornici, pannelli, animazioni e suoni UI, coerenti con Bologna e col tono del gioco. Deve coprire HUD, menu, telefono, diario e missioni, mappa e minimappa, notifiche, crediti, avvisi e tutorial, restando leggibile e usabile con mouse, tastiera e touch e con la dimensione interfaccia. Prima documentare la ricerca e le linee guida, poi modificare il codice. File principali: `style.css`, `layers/controls.js`, `layers/phone.js`, `lib/mission-ui.js`, `lib/notify.js`, `lib/tutorial-modal.js`, `lib/ui-scale.js`, `layers/minimap.js`.
 
 ### Menu: risoluzione nativa (richiesta del 26/12, sostituisce la PR #81)
 
@@ -1016,6 +1050,22 @@ Quando farlo: a nessun agente al lavoro sugli stessi file; un passo alla volta, 
 
 - [ ] **Prima release pubblica:** realizzare un launcher desktop con Electron per il gioco.
 - [ ] **Prima release pubblica:** rendere il gioco compatibile con Firefox e gli altri browser, verificando funzionamento, comandi, audio e prestazioni.
+
+### Nuovo nome del gioco e aggiornamento della presentazione
+
+- [ ] Ragionare sul nome definitivo del gioco, valutando la storia e altre idee insieme all’autore. «Grand Theft Bolo» è troppo derivativo; «Bologna 3D» è troppo generico e nasce come nome del progetto iniziale della sola città 3D. Shortlist di partenza: **Felsinea ⭐**, Felsina, Pendenza, Inclinazione, Contrappeso, Dentro le mura, La Rossa, Le Due Torri. La scelta resta aperta. Valutare anche il dominio del sito, comprese disponibilità, costi e condizioni di registrazione (possibile idea: felsi.na, non verificato). Una volta scelto il nome, aggiornare tutti i nomi pertinenti nella repository e rinnovare il README con screenshot, tutorial, spiegazione del gioco e link utili, inclusi sito e donazioni quando disponibili.
+
+### Ricerca automatica nelle mappe (richiesta del 28/12)
+
+- [~] Consentire nella skill `decora-via` la raccolta automatica di informazioni e immagini di riferimento da Google Maps e Street View; file `.claude/skills/decora-via/SKILL.md`. Modifica locale, non pubblicata.
+
+### Ricarica delle modifiche senza aggiornare la pagina
+
+- [ ] Esaminare e implementare dove possibile il caricamento delle modifiche al gioco senza ricaricare la pagina, preservando lo stato; usare il rilevamento dei cambiamenti già esistente.
+
+### Test automatici dei salvataggi nelle pull request (richiesta del 27/12)
+
+- [ ] Creare dei test automatici (magari con GitHub Actions) che, a ogni pull request verso `develop` o `main`, verifichino che i salvataggi di versioni precedenti del gioco vengano caricati correttamente dalla PR. Servono salvataggi di esempio di ogni versione (o generati dalle versioni precedenti) da importare/caricare nel gioco della PR e controllare che missioni, progressi e portafoglio vengano letti senza errori né perdite di dati, segnalando il fallimento nella PR.
 
 ### Infrastruttura
 
