@@ -180,7 +180,21 @@ export async function add(ctx) {
     for (const r of door ? [door.r] : list) {
       const m = r.room; if (!m?.mesh || m.thin || !r.holes) continue;
       const u = r.u(x, z), w = r.w(x, z), last = r.segs?.length ? r.segs[r.segs.length - 1] : m;
-      const lu0 = last.u0 ?? m.u0, lu1 = last.u1 ?? m.u1; if (u < lu0 - .5 || u > lu1 + .5 || Math.abs(w - last.D) > 1.1 || last.door) continue;
+      const lu0 = last.u0 ?? m.u0, lu1 = last.u1 ?? m.u1;
+      // side wall of a breach room (perpendicular to the facade): breach the real masonry there through the same system
+      if (Math.min(Math.abs(u - lu0), Math.abs(u - lu1)) < .55 && w > THICK - .4 && w < last.D + .4) {
+        const su = Math.abs(u - lu0) <= Math.abs(u - lu1) ? lu0 : lu1, sgn = su === lu0 ? -1 : 1;
+        for (const sw of geo.walls.near(x, z, .45)) {
+          if (!sw.building || !houses(r).includes(sw.building) || sw.off || !covers(sw, true, true)) continue;
+          const ex = sw.b[0] - sw.a[0], ez = sw.b[1] - sw.a[1], L = Math.hypot(ex, ez); if (L < .3) continue;
+          if (Math.abs((ex * r.nx + ez * r.nz) / L) < .6) continue;
+          const k = clamp(((x - sw.a[0]) * ex + (z - sw.a[1]) * ez) / (L * L), 0, 1), PX = sw.a[0] + ex * k, PZ = sw.a[1] + ez * k; if (Math.hypot(PX - x, PZ - z) > .45) continue;
+          pending.push(() => hit({ wall: sw, x: PX, z: PZ, nx: r.tx * sgn, nz: r.tz * sgn, speed: 26, mass: 6000, vehicle: null, up: r.ground(clamp(u, lu0, lu1), height) + 1.2, blast: true, through: true }));
+          return true;
+        }
+        return false;
+      }
+      if (u < lu0 - .5 || u > lu1 + .5 || Math.abs(w - last.D) > 1.1 || last.door) continue;
       const c = door ? (door.span[0] + door.span[1]) / 2 : clamp(u, lu0 + .6, Math.max(lu0 + .6, lu1 - .6)), from = last.D;
       // as wide as the room before, or narrower where the house closes in
       const widest = () => { for (const [a, b] of [[lu0, lu1], [c - 1.1, c + 1.1], [c - .7, c + .7]]) { const u0 = Math.max(m.u0, a), u1 = Math.min(m.u1, b), far = room(r, c, from, u0, u1); if (far - from >= 1.4) return { u0, u1, far }; } return null; };
