@@ -185,14 +185,15 @@ export async function add(ctx) {
     collideUpper(r, m); return m;
   }
 
-  function makeUpper(r, u, fy) {
+  function makeUpper(r, u, fy, wHit) {
     const ups = r.ups ||= [], p = plan(r, u); if (!p) return null;
     const H = Math.min(3.05, Math.max(1.6, r.top - fy - .08)); if (H < 1.6) return null;
-    const type = roomKind(), opt = { u0: p.u0, u1: p.u1, D: p.D, H, shop: false, seed: Math.random() * 100, type, y0: fy, floorHoles: [], ceilHoles: [] };
+    const D = Math.min(9, Math.max(p.D, (wHit ?? 0) + 2.6));
+    const type = roomKind(), opt = { u0: p.u0, u1: p.u1, D, H, shop: false, seed: Math.random() * 100, type, y0: fy, floorHoles: [], ceilHoles: [] };
     const mesh = buildRoom(ctx, r, materials.inside, opt); r.group.add(mesh);
     const stuff = new THREE.Group(); r.group.add(stuff);
     const things = furnish(ctx, r, materials.inside, stuff, opt);
-    const m = { y0: fy, u0: p.u0, u1: p.u1, D: p.D, H, opt, mesh, stuff, things, walls: [], segs: [] };
+    const m = { y0: fy, u0: p.u0, u1: p.u1, D, H, opt, mesh, stuff, things, walls: [], segs: [] };
     ups.push(m); collideUpper(r, m); return m;
   }
   const holeAt = (hs, u, w) => (hs || []).some(h => { const du = u - h.u, dw = w - h.w, d = Math.hypot(du, dw), t = Math.atan2(dw, du); return d < h.r * (1 + .12 * Math.sin(t * 5 + (h.s || 0)) + .08 * Math.sin(t * 9 + (h.s || 0) * 2.3)); });
@@ -201,14 +202,17 @@ export async function add(ctx) {
     for (const r of list) {
       const u = r.u(x, z), w = r.w(x, z), m = r.room;
       if (m && !m.thin && m.mesh) {
-        const inG = (m.has && m.has(x, z)) || (r.segs || []).some(s => u >= s.u0 && u <= s.u1 && w >= (s.opt?.w0 ?? m.D) && w <= s.D);
-        if (inG) { const ceil = r.ground(u, height) + m.H; if (py < ceil - .06 && y >= ceil - .06) return { kind: 'ceiling', r, room: m, x, z, y: ceil, u, w }; }
+        const segG = (r.segs || []).find(s => u >= s.u0 && u <= s.u1 && w >= (s.opt?.w0 ?? m.D) && w <= s.D);
+        const inG = (m.has && m.has(x, z)) || !!segG;
+        if (inG) { const roomG = segG || m, ceil = r.ground(u, height) + m.H; if (py < ceil - .06 && y >= ceil - .06) return { kind: 'ceiling', r, room: roomG, x, z, y: ceil, u, w }; }
       }
       for (const up of r.ups || []) {
-        const inU = (u >= up.u0 - .05 && u <= up.u1 + .05 && w >= THICK - .05 && w <= up.D + .05) || (up.segs || []).some(s => u >= s.u0 && u <= s.u1 && w >= up.D && w <= s.D);
+        const segU = (up.segs || []).find(s => u >= s.u0 && u <= s.u1 && w >= up.D && w <= s.D);
+        const inU = (u >= up.u0 - .05 && u <= up.u1 + .05 && w >= THICK - .05 && w <= up.D + .05) || !!segU;
         if (!inU) continue;
-        if (py > up.y0 + .06 && y <= up.y0 + .06) return { kind: 'floor', r, upRoom: up, x, z, y: up.y0, u, w };
-        const c = up.y0 + up.H; if (py < c - .06 && y >= c - .06) return { kind: 'ceiling', r, upRoom: up, x, z, y: c, u, w };
+        const roomU = segU || up;
+        if (py > up.y0 + .06 && y <= up.y0 + .06) return { kind: 'floor', r, upRoom: up, room: roomU, x, z, y: up.y0, u, w };
+        const c = up.y0 + up.H; if (py < c - .06 && y >= c - .06) return { kind: 'ceiling', r, upRoom: up, room: roomU, x, z, y: c, u, w };
       }
     }
     return null;
@@ -216,22 +220,22 @@ export async function add(ctx) {
   function breakVertical(hit) {
     const { r, u, w, kind } = hit;
     if (kind === 'ceiling') {
-      const lower = hit.upRoom || hit.room, fy = (lower.y0 !== undefined ? lower.y0 : r.ground(u, height)) + lower.H + .02;
+      const lower = hit.room || hit.upRoom || r.room, fy = (lower.y0 !== undefined ? lower.y0 : r.ground(u, height)) + lower.H + .02;
       (lower.opt ||= {}); (lower.opt.ceilHoles ||= []).push({ u, w, r: 1.0 + Math.random() * .55, s: Math.random() * 6.28 });
       redraw(r, lower); if (hit.upRoom) collideUpper(r, lower); else collide(r);
-      const up = makeUpper(r, u, fy);
-      if (up) { up.opt.floorHoles.push({ u, w, r: 1.0 + Math.random() * .55, s: Math.random() * 6.28 }); }
-      for (const o of list) for (const q of o.ups || []) { if (w > q.D + .05 && (q.segs || []).length) { /* holes on front main room only for now */ } }
+      const up = makeUpper(r, u, fy, w);
+      if (up) { up.opt.floorHoles.push({ u, w, r: 1.0 + Math.random() * .55, s: Math.random() * 6.28 }); redraw(r, up); collideUpper(r, up); }
       return up;
     }
     if (kind === 'floor') {
-      const upper = hit.upRoom; (upper.opt ||= {}); (upper.opt.floorHoles ||= []).push({ u, w, r: 1.0 + Math.random() * .55, s: Math.random() * 6.28 });
-      redraw(r, upper); collideUpper(r, upper);
-      for (const r2 of list) {
-        let done = false;
-        for (const b of r2.ups || []) { if (Math.abs(b.y0 + b.H - upper.y0) < .55 && u >= (b.u0 - .3) && u <= (b.u1 + .3) && w <= b.D + .3) { (b.opt ||= {}); (b.opt.ceilHoles ||= []).push({ u, w, r: 1.0 + Math.random() * .55, s: Math.random() * 6.28 }); redraw(r2, b); collideUpper(r2, b); done = true; break; } }
-        const gm = r2.room;
-        if (!done && gm && !gm.thin && Math.abs((r2.ground(u, height) + gm.H) - upper.y0) < .55 && gm.has && gm.has(x, z)) { (gm.opt ||= {}); (gm.opt.ceilHoles ||= []).push({ u, w, r: 1.0 + Math.random() * .55, s: Math.random() * 6.28 }); redraw(r2, gm); collide(r2); }
+      const upper = hit.upRoom, roomU = hit.room || upper; (roomU.opt ||= {}); (roomU.opt.floorHoles ||= []).push({ u, w, r: 1.0 + Math.random() * .55, s: Math.random() * 6.28 });
+      redraw(r, roomU); collideUpper(r, upper);
+      let done = false;
+      for (const b of r.ups || []) { if (b === upper) continue; if (Math.abs(b.y0 + b.H - upper.y0) < .55 && u >= (b.u0 - .3) && u <= (b.u1 + .3) && w <= b.D + .3) { (b.opt ||= {}); (b.opt.ceilHoles ||= []).push({ u, w, r: 1.0 + Math.random() * .55, s: Math.random() * 6.28 }); redraw(r, b); collideUpper(r, b); done = true; break; } }
+      const gm = r.room;
+      if (!done && gm && !gm.thin && Math.abs((r.ground(u, height) + gm.H) - upper.y0) < .55) {
+        const seg = (r.segs || []).find(s => w >= (s.opt?.w0 ?? gm.D) && w <= s.D), target = seg || gm;
+        (target.opt ||= {}); (target.opt.ceilHoles ||= []).push({ u, w, r: 1.0 + Math.random() * .55, s: Math.random() * 6.28 }); redraw(r, target); collide(r);
       }
       return upper;
     }
@@ -324,7 +328,7 @@ export async function add(ctx) {
           const span = fit ? fit.u1 - fit.u0 : lu1 - lu0, half = Math.max(.45, Math.min(.55 + Math.random() * .6, span / 2 - .08, c - lu0 + .15, lu1 - c + .15));
           if (fit) {
             last.doors = [...oldDoors, [c - half, c + half]]; last.door = last.doors[last.doors.length - 1];
-            const type = roomKind(last.opt?.type), s = { u0: fit.u0, u1: fit.u1, D: fit.far, type, opt: { u0: fit.u0, u1: fit.u1, D: fit.far, H: m.H, shop: false, seed: Math.random() * 100, type, w0: from, y0: m.y0 } };
+            const type = roomKind(last.opt?.type), opt = { u0: fit.u0, u1: fit.u1, D: fit.far, H: m.H, shop: false, seed: Math.random() * 100, type, w0: from, y0: m.y0 }, s = { u0: fit.u0, u1: fit.u1, D: fit.far, H: m.H, y0: m.y0, type, opt };
             r.group.add(s.mesh = buildRoom(ctx, r, materials.inside, s.opt)); segs.push(s);
             for (const t of furnish(ctx, r, materials.inside, m.stuff, s.opt)) m.things.push(t);
           } else { last.doors = [...oldDoors, [c - half, c + half]]; last.door = last.doors[last.doors.length - 1]; }
@@ -355,7 +359,7 @@ export async function add(ctx) {
         const spanF = fit ? fit.u1 - fit.u0 : lu1 - lu0, half = door ? .6 : Math.max(.45, Math.min(.55 + Math.random() * .6, spanF / 2 - .08, c - lu0 + .15, lu1 - c + .15));
         if (fit) {
           last.doors = [...oldDoors, [c - half, c + half]]; last.door = last.doors[last.doors.length - 1]; last.clean = !!door;
-          const type = roomKind(last.type), s = { u0: fit.u0, u1: fit.u1, D: fit.far, type }, opt = s.opt = { u0: fit.u0, u1: fit.u1, D: fit.far, H: m.H, shop: false, seed: Math.random() * 100, type, w0: from };
+          const type = roomKind(last.type), s = { u0: fit.u0, u1: fit.u1, D: fit.far, H: m.H, type }; const opt = s.opt = { u0: fit.u0, u1: fit.u1, D: fit.far, H: m.H, shop: false, seed: Math.random() * 100, type, w0: from };
           r.group.add(s.mesh = buildRoom(ctx, r, materials.inside, opt)); segs.push(s); m.deep = fit.far;
           if (r.also) party(r, c, from, fit.far);
           for (const t of furnish(ctx, r, materials.inside, r.stuff, opt)) r.things.push(t);
