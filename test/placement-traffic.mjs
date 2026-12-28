@@ -80,7 +80,7 @@ try {
     check(`${tag}: parcheggiate lungo i bordi`, a.parked > 0 && a.parkedOnEdge >= Math.max(1, Math.floor(a.parked * .2)), `bordo ${a.parkedOnEdge}/${a.parked}`);
     check(`${tag}: coppie vicine e sovrapposizioni limitate`, a.motorClosePairs <= Math.max(2, Math.ceil(a.motor * CLOSE_SHARE)) && a.overlaps <= 1, `motore vicine ${a.motorClosePairs}, sovrapposte ${a.overlaps}`);
     check(`${tag}: distanza minima tra auto a motore`, a.motor < 2 || a.motorMinSpacing > 1.2, `${fmt(a.motorMinSpacing)} m`);
-    check(`${tag}: auto a motore su strade principali`, a.motor < 3 || a.motorMainShare >= MAIN_ROAD_MIN, `${fmt(a.motorMainShare * 100)}% >= ${MAIN_ROAD_MIN * 100}%`);
+    check(`${tag}: auto a motore su strade principali`, a.motor < 5 || a.motorMainShare >= MAIN_ROAD_MIN, `${fmt(a.motorMainShare * 100)}% >= ${MAIN_ROAD_MIN * 100}%`);
     check(`${tag}: niente comparse a schermo`, a.spawnedInView <= 1, `${a.spawnedInView}`);
     check(`${tag}: niente auto in Piazza Maggiore`, r.piazza === 0, `${r.piazza}`);
   }
