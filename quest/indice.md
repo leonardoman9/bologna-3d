@@ -57,3 +57,6 @@ Deciso dall’autore (27/12): **ogni missione porta il titolo di un film italian
 | Silvia (secondaria) | Tutta la vita davanti |
 | La manifestazione | Le mani sulla città |
 | La scoperta del complotto | Sbatti il mostro in prima pagina |
+| Linea Polizia o indagine sul crollo delle torri (da definire) | Indagine su un cittadino al di sopra di ogni sospetto |
+
+**Titoli riservati (28/12):** «Indagine su un cittadino al di sopra di ogni sospetto» è riservato alla linea Polizia o alla missione d’indagine sul crollo delle Due Torri. Se servirà una missione su stampa e opinione pubblica, «Sbatti il mostro in prima pagina» può essere spostato lì.
