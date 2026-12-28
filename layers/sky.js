@@ -20,10 +20,11 @@ export async function add(ctx) {
   ctx.skyU = u;
   // Clouds are soft, so they are computed in a small map of the whole sky a few times per second instead of for every pixel.
   // Two maps: the one on screen, and the next one, filled a strip at a time and swapped in when whole (all at once it was a hitch 8 times a second).
-  // The desktop default (quality 2) keeps the full 1024 map and a strip per frame; lower qualities and phones use 512 and a strip every other frame.
+  // The desktop default (quality 2) keeps the full 1024 map and paints a strip every other frame (16 frames per map); lower qualities
+  // and phones use 512 and a strip every third frame. Clouds drift so slowly that the cadence is invisible, and the map shader is heavy.
   const NOISE = `float h(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
 float n(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }`;
-  const STRIPS = 8, cloudLow = () => ctx.touch || (ctx.quality ?? 2) < 2, cloudTargets = s => [new THREE.WebGLRenderTarget(s, s, { depthBuffer: false }), new THREE.WebGLRenderTarget(s, s, { depthBuffer: false })];
+  const STRIPS = 8, cloudLow = () => ctx.touch || (ctx.quality ?? 2) < 2, cloudEvery = () => cloudLow() ? 3 : 2, cloudTargets = s => [new THREE.WebGLRenderTarget(s, s, { depthBuffer: false }), new THREE.WebGLRenderTarget(s, s, { depthBuffer: false })];
   let SIZE = cloudLow() ? 512 : 1024, cloudMaps = cloudTargets(SIZE), strip = 0, next = 1, first = true, cloudSkip = 0;
   const cloudTime = { value: 0 };
   u.clouds = { value: cloudMaps[0].texture };
@@ -56,7 +57,7 @@ void main(){ vec3 r=normalize(d); float y=max(r.y,0.); vec2 az=normalize(sun.xz+
   vec3 deck=mix(wxHor,wxZen,smoothstep(0.,.5,y))*(.8+.4*m)+sunC*pow(s,9.)*.1*day*(1.-.7*m); c=mix(c,deck,wxOver); }
  c=mix(haze,c,smoothstep(0.,.075,y));                          // meets the haze over the far city without a seam
  c=mix(c,haze,wxFog*(1.-.55*smoothstep(.05,.8,y)));
- c+=vec3(.55,.6,.8)*wxFlash*(.35+.65*textureLod(clouds, r.xz/(1.+r.y)*.5+.5, 0.).r);
+ if(wxFlash>0.) c+=vec3(.55,.6,.8)*wxFlash*(.35+.65*textureLod(clouds, r.xz/(1.+r.y)*.5+.5, 0.).r);
  gl_FragColor=vec4(c,1.);
  #include <colorspace_fragment>
  gl_FragColor.rgb+=(h(gl_FragCoord.xy*.013)-.5)/255.;            // hides the steps in slow gradients
@@ -109,7 +110,7 @@ void main(){ vec3 r=normalize(d); float y=max(r.y,0.); vec2 az=normalize(sun.xz+
       SIZE = wanted; cloudMaps = cloudTargets(SIZE); strip = 0; next = 1; first = true; cloudSkip = 0;
     }
     if (first) { first = false; cloudTime.value = u.time.value; paintClouds(cloudMaps[0], 0, SIZE); u.clouds.value = cloudMaps[0].texture; return; }
-    if (cloudLow() && (cloudSkip++ & 1)) return;      // on low quality and phones a strip every other frame is enough
+    if (cloudSkip++ % cloudEvery()) return;      // phone/low: every third frame; desktop: every other
     if (!strip) cloudTime.value = u.time.value;      // one instant for the whole map, or the strips would not meet
     paintClouds(cloudMaps[next], strip * SIZE / STRIPS, SIZE / STRIPS);
     if (++strip === STRIPS) { strip = 0; u.clouds.value = cloudMaps[next].texture; next = 1 - next; }
