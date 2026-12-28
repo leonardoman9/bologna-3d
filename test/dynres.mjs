@@ -90,4 +90,28 @@ let atFloor = 0;
 for (let i = 0; i < 3000; i++) { d.frame(20 + 100 * d.scale * d.scale); if (Math.abs(d.scale - .55) < 1e-9) atFloor++; }
 check('GPU-bound al minimo: ripristina la scala efficace', atFloor / 3000 > .8, `${(atFloor / 30).toFixed(1)}% al minimo`);
 
+// Long GPU-bound run at the floor: failed recovery probes lengthen the cooldown, so the scale does not climb
+// repeatedly and oscillate; it stays at the minimum almost all the time.
+d = createDynRes();
+d.set(.55);
+let longFloor = 0, upMoves = 0, prevScale = d.scale;
+for (let i = 0; i < 12000; i++) {
+  d.frame(20 + 100 * d.scale * d.scale);
+  if (d.scale > prevScale + 1e-9) upMoves++;
+  prevScale = d.scale;
+  if (Math.abs(d.scale - .55) < 1e-9) longFloor++;
+}
+check('GPU-bound lungo: resta al minimo per la maggior parte del tempo', longFloor / 12000 > .9, `${(100 * longFloor / 12000).toFixed(1)}% al minimo`);
+check('GPU-bound lungo: non sale ripetutamente', upMoves <= 10, `${upMoves} risalite in 12000 frame`);
+
+// A real change of bottleneck (frames at the floor improve by 4% for two windows) resets the backoff and lets the
+// CPU-bound scene recover its sharpness even after failed GPU probes.
+d = createDynRes();
+d.set(.55);
+for (let i = 0; i < 3000; i++) d.frame(20 + 100 * d.scale * d.scale);
+const failedBefore = d.failedRecovery;
+run(d, 2000, 10);             // now CPU-bound and faster than the failed low-scale baseline
+run(d, 120000, 20);           // detailed frames still slow, but resolution no longer matters
+check('cambio di collo di bottiglia: il recupero riparte e recupera la nitidezza', failedBefore >= 2 && d.scale > .95, `falliti ${failedBefore}, scala ${d.scale.toFixed(3)}`);
+
 if (failed) process.exitCode = 1;
