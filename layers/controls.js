@@ -16,7 +16,8 @@ import { tutorialModal } from '../lib/tutorial-modal.js';
 import { VOLUMES, getVolumes, setVolume, resetVolumes } from '../lib/audio-settings.js';
 import { mountCommands } from '../lib/commands-menu.js';
 import { createDynRes } from '../lib/dynamic-res.js';
-const EYE = 1.7, R = .4;
+import { installGfx, OPTIONS, encodeGfxValue, parseGfxValue } from '../lib/gfx-settings.js';
+const EYE = 1.7, R = .4, PRESET_Q = { bassa: 0, media: 1, alta: 2, elevata: 3 }, Q_PRESET = { 0: 'bassa', 1: 'media', 2: 'alta', 3: 'elevata' };
 // walk: stand at [x, z] looking at [x, y, z]; fly: camera and target
 const PLACES = [
   { n: 'Piazza Maggiore', walk: [[-18, 2], [16, 13, 58]], fly: [[-60, 75, -125], [8, 5, 20]] },
@@ -31,6 +32,7 @@ const PLACES = [
 ];
 export async function add(ctx) {
   const { camera, renderer, geo, touch, terrain: T } = ctx, cv = renderer.domElement, ui = document.getElementById('ui');
+  if (!ctx.gfx) installGfx(ctx, { touch });
   let tutorialResume = false, tutorialWasPaused = false;
   ctx.tutorial = tutorialModal({
     pause() {
@@ -64,6 +66,7 @@ export async function add(ctx) {
   // ---- pause menu, opened with Esc (or the Menu button): views for settings, commands, credits and changelog
   const menu = document.createElement('div'); menu.id = 'menu'; menu.hidden = true;
   const volFields = VOLUMES.map(v => `<label class="menu-field menu-slider"><span>${v.label} <output id="vol-${v.id}-out" for="vol-${v.id}">${getVolumes()[v.id]}%</output></span><input id="vol-${v.id}" data-vol="${v.id}" type="range" min="0" max="100" step="5" value="${getVolumes()[v.id]}" aria-label="Volume ${v.label.toLowerCase()}"></label>`).join('');
+  const gfxRows = OPTIONS.map(o => `<div class="menu-field"><span title="${o.title}">${o.label}</span><div id="menu-gfx-${o.key}" class="seg" role="group" aria-label="${o.label}">${o.values.map(v => `<button type="button" data-g="${o.key}" data-gv="${encodeGfxValue(v.v)}"${v.title ? ` title="${v.title}"` : ''}>${v.label}</button>`).join('')}</div></div>`).join('');
   menu.innerHTML = `
   <section id="menu-panel" role="dialog" aria-modal="true" aria-labelledby="menu-title" data-view="main">
     <header class="menu-head"><h2 id="menu-title">Bologna in 3D</h2><button id="menu-x" type="button" aria-label="Chiudi menu" title="Chiudi (Esc)">×</button></header>
@@ -95,13 +98,14 @@ export async function add(ctx) {
       <div class="settings-scroll">
         <section class="settings-sec" aria-labelledby="set-gfx">
           <h4 id="set-gfx">Grafica</h4>
-          <div class="menu-field"><span>Qualità grafica</span><div id="menu-quality" class="seg" role="group" aria-label="Qualità grafica"><button type="button" data-q="3">Elevata</button><button type="button" data-q="2">Alta</button><button type="button" data-q="1">Media</button><button type="button" data-q="0">Bassa</button></div></div>
-          <div class="menu-field"><span title="Colore da film, con qualità Elevata">Bologna Cinematic</span><div id="menu-cinema" class="seg" role="group" aria-label="Bologna Cinematic"><button type="button" data-c="1">On</button><button type="button" data-c="0">Off</button></div></div>
+          <div class="menu-field"><span title="Preset da Bassa a Elevata; modificando una singola voce la qualità diventa Personalizzato">Qualità grafica <em id="menu-gfx-custom" style="font-style:normal;font-size:11.5px;font-weight:700;color:var(--brick);margin-left:6px" hidden>Personalizzato</em></span><div id="menu-quality" class="seg" role="group" aria-label="Qualità grafica"><button type="button" data-q="0">Bassa</button><button type="button" data-q="1">Media</button><button type="button" data-q="2">Alta</button><button type="button" data-q="3">Elevata</button></div></div>
+          ${gfxRows}
+          <div class="menu-field"><span title="Quanta gente e quanti veicoli in giro: meno è più leggero, più è più viva la città">Densità di veicoli e persone</span><div id="menu-density" class="seg" role="group" aria-label="Densità di veicoli e persone"><button type="button" data-d="0">Bassa</button><button type="button" data-d="1">Media</button><button type="button" data-d="2">Alta</button><button type="button" data-d="3">Elevata</button></div></div>
           <div class="menu-field"><span title="Righe disegnate (la larghezza segue la forma della finestra): meno è più veloce, più sfocato">Risoluzione</span><div id="menu-res" class="seg" role="group" aria-label="Risoluzione"><button type="button" data-r="0"></button><button type="button" data-r="2160"></button><button type="button" data-r="1440"></button><button type="button" data-r="1080"></button><button type="button" data-r="720"></button></div></div>
           <div class="menu-field"><span title="Più veloce: disegna al 70% e ingrandisce tenendo i bordi nitidi">Nitida veloce</span><div id="menu-sharp" class="seg" role="group" aria-label="Nitida veloce"><button type="button" data-r="-70" title="Più veloce: disegna al 70% e ingrandisce tenendo i bordi nitidi"></button></div></div>
-          <div class="menu-field"><span title="Scelta esplicita: quando il gioco non tiene i 60 fps abbassa da solo la risoluzione di disegno (fino al 55%) e la rialza appena c’è margine; con «Elevata» ingrandisce con Nitida veloce">Risoluzione dinamica</span><div id="menu-dynres" class="seg" role="group" aria-label="Risoluzione dinamica"><button type="button" data-dyn="1">On</button><button type="button" data-dyn="0">Off</button></div></div>
+          <div class="menu-field"><span title="Scelta esplicita: quando il gioco non tiene i 60 fps abbassa da solo la risoluzione di disegno (fino al 55%) e la rialza appena c’è margine; con l’occlusione ambientale attiva ingrandisce con Nitida veloce">Risoluzione dinamica</span><div id="menu-dynres" class="seg" role="group" aria-label="Risoluzione dinamica"><button type="button" data-dyn="1">On</button><button type="button" data-dyn="0">Off</button></div></div>
           <div class="menu-field"><span title="Legenda, mappa, scritte, finestre: tutto ciò che sta sopra la città">Dimensione interfaccia</span><div id="menu-ui" class="seg" role="group" aria-label="Dimensione interfaccia">${STEPS.map(v => `<button type="button" data-u="${v}">${v}%</button>`).join('')}</div></div>
-          <p class="menu-hint">Qualità e risoluzione cambiano subito. Con «Risoluzione dinamica» accesa, la risoluzione si adatta da sola per tenere i 60 fps, restando tra il 55% e il 100% di quella scelta. Su schermi piccoli la dimensione dell’interfaccia si riduce da sola per restare dentro lo schermo.</p>
+          <p class="menu-hint">Preset e voci singole cambiano e si salvano subito; se una voce non corrisponde più al preset compare «Personalizzato». La distanza visuale è adattiva: in strada tra i palazzi si accorcia da sola (la nebbia nasconde il taglio), in alto o in volo si allunga fino al massimo scelto. Con «Risoluzione dinamica» accesa, la risoluzione si adatta da sola per tenere i 60 fps, restando tra il 55% e il 100% di quella scelta. Su schermi piccoli la dimensione dell’interfaccia si riduce da sola per restare dentro lo schermo.</p>
         </section>
         <section class="settings-sec" aria-labelledby="set-audio">
           <h4 id="set-audio">Audio</h4>
@@ -116,7 +120,6 @@ export async function add(ctx) {
         </section>
         <section class="settings-sec" aria-labelledby="set-game">
           <h4 id="set-game">Gioco</h4>
-          <div class="menu-field"><span>Densità di veicoli e persone</span><div id="menu-density" class="seg" role="group" aria-label="Densità di veicoli e persone"><button type="button" data-d="0">Bassa</button><button type="button" data-d="1">Media</button><button type="button" data-d="2">Alta</button><button type="button" data-d="3">Elevata</button></div></div>
           <div class="menu-field"><span title="Sicura: segue sensi unici, divieti e viabilità. Fretta: la strada più veloce da A a B, anche contromano e senza le altre regole.">Modalità navigatore</span><div id="menu-navmode" class="seg" role="group" aria-label="Modalità navigatore"><button type="button" data-n="safe" title="Segue sensi unici, divieti e viabilità">Sicura</button><button type="button" data-n="fast" title="La strada più veloce, anche contromano e ignorando le altre regole">Fretta</button></div></div>
           <div class="menu-field"><span>Mappa</span><div id="menu-modes" class="seg" role="group" aria-label="Mappa"><button type="button" data-m="fly">Apri la mappa (M)</button></div></div>
           <label class="menu-field menu-slider" id="menu-time-field"><span>Ora del giorno <output id="menu-hour"></output></span><input id="menu-time" type="range" min="5.5" max="23" step="0.05" aria-label="Ora del giorno"></label>
@@ -547,7 +550,7 @@ export async function add(ctx) {
   pressUi();
   // resolution: 0 = the screen's own pixels (the usual, with any quality level); 2160, 1440, 1080, 720 = that many rows, the
   // width following the window's shape; -70 = «Nitida veloce»: the city drawn at 70% and enlarged by lib/upscale.js
-  // (without «Elevata», just the smaller picture)
+  // when the post pass is on, otherwise just the smaller picture
   const SHARP = -70, ROWS = [2160, 1440, 1080, 720], rows = () => Math.floor(innerHeight * devicePixelRatio);
   let res = 0; try { res = +localStorage.getItem('bologna-res') || 0; } catch {}
   if (res === 100) res = 0;
@@ -561,8 +564,9 @@ export async function add(ctx) {
   let applied = 0, dyn = 1;      // applied: the base pixel ratio of the chosen resolution (not the dynamic factor)
   let dynOn = false; try { dynOn = localStorage.getItem('bologna-dynres') === '1'; } catch {}
   const dynRes = createDynRes({ min: .55 });      // explicit choice, off unless the player turns it on
-  // The chosen resolution and quality, times the dynamic factor when on: with «Elevata» the city is drawn at the
-  // smaller size and lib/fine-pass.js enlarges it with FSR1 (lib/upscale.js); lower qualities lower the canvas ratio.
+  const resQ = () => ctx.fine ? 3 : ctx.quality;      // 3 = post pass on (fine-pass target and FSR path); otherwise layers' 0..2
+  // The chosen resolution and quality, times the dynamic factor when on: with the post pass on the city is drawn at the
+  // smaller size and lib/fine-pass.js enlarges it with FSR1 (lib/upscale.js); without it the canvas ratio is lowered.
   function applyResolution(q, notify = true) {
     const base = ratio(shown(), q), s = dynOn ? dyn : 1;
     applied = base;
@@ -581,12 +585,12 @@ export async function add(ctx) {
     dynOn = !!on;
     if (!quiet) { try { localStorage.setItem('bologna-dynres', dynOn ? '1' : '0'); } catch {} }
     if (!dynOn) { dyn = 1; dynRes.set(1); } else dyn = dynRes.scale;
-    dynRes.reset(); applyResolution(ctx.fine ? 3 : ctx.quality); labelRes();
+    dynRes.reset(); applyResolution(resQ()); labelRes();
   }
   ctx.dynRes = { get on() { return dynOn; }, get scale() { return dynOn ? dyn : 1; }, get min() { return dynRes.min; }, get ratio() { return renderer.getPixelRatio(); }, get upscale() { return ctx.upscale; } };
   // each button says the pixels it draws in this window (rounded as three.js and lib/fine-pass.js do)
   function labelRes() {
-    const q = ctx.fine ? 3 : ctx.quality;
+    const q = resQ();
     for (const b of menu.querySelectorAll('[data-r]')) {
       const r = +b.dataset.r, k = ratio(r, q), size = v => r === SHARP && q === 3 ? Math.round(Math.floor(v * k) * -SHARP / 100) : Math.floor(v * k), px = `${size(innerWidth)} × ${size(innerHeight)}`;
       b.innerHTML = r === SHARP ? `disegna ${px}` : `${r ? r + 'p' : 'Nativa'} <small>${px}</small>`;
@@ -596,18 +600,19 @@ export async function add(ctx) {
   }
   // the window resized, full screen, another screen: the labels change, and what is drawn if it no longer fits the choice
   // (only then: tools/perf-page.js sets a ratio of its own and resizes)
-  function refit() { const q = ctx.fine ? 3 : ctx.quality; if (Math.abs(ratio(shown(), q) - applied) > 1e-6) sharpen(q); labelRes(); }
+  function refit() { const q = resQ(); if (Math.abs(ratio(shown(), q) - applied) > 1e-6) sharpen(q); labelRes(); }
   addEventListener('resize', refit);
   (function watch() { matchMedia(`(resolution: ${devicePixelRatio}dppx)`).addEventListener('change', () => { refit(); watch(); }, { once: true }); })();
-  function setRes(r) { res = r; try { localStorage.setItem('bologna-res', String(r)); } catch {} sharpen(ctx.fine ? 3 : ctx.quality); }
-  function setQuality(q, quiet) {      // 3, «Elevata», is quality 2 plus reflections: layers index their tables with 0-2
-    ctx.setFine?.(q === 3); ctx.quality = Math.min(q, 2); sharpen(q);
-    if (!quiet) { try { localStorage.setItem('bologna-quality', String(q)); } catch {} }
-  }
-  sharpen(ctx.quality);
-  { let q = null; try { const v = localStorage.getItem('bologna-quality'); if (v !== null && v !== '') q = Math.max(0, Math.min(3, Math.round(+v))); } catch {}
-    if (q === null && !touch) q = 3;      // nothing chosen yet: «Elevata» (with «Bologna Cinematic»), not on phones
-    if (q !== null && q !== ctx.quality) setQuality(q, true); }      // (3 is never equal: switched on again)
+  function setRes(r) { res = r; try { localStorage.setItem('bologna-res', String(r)); } catch {} sharpen(resQ()); }
+  sharpen(resQ());
+  // gfx presets/options are loaded by sky.js; when the post pass turns on or off the resolution path changes too
+  let postApplied = !!ctx.fine;
+  ctx.gfx.subscribe(() => {
+    const post = !!ctx.fine;
+    if (post !== postApplied) { postApplied = post; sharpen(resQ()); }
+    labelRes();
+    if (menuOpen) syncMenu();
+  });
   function setDensity(d, quiet) {
     ctx.density = Math.max(0, Math.min(3, Math.round(+d || 0)));
     if (!quiet) { try { localStorage.setItem('bologna-density', String(ctx.density)); } catch {} }
@@ -644,8 +649,10 @@ export async function add(ctx) {
     if (!a) sound.hidden = true; else { sound.hidden = false; const on = a.getAttribute('aria-pressed') !== 'false'; sound.setAttribute('aria-pressed', String(on)); sound.textContent = on ? 'Attivo' : 'Disattivo'; }
     updateVolUi();
     menu.querySelectorAll('#menu-modes [data-m]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.m === ctx.mode)));
-    menu.querySelectorAll('#menu-quality [data-q]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.q === (ctx.fine ? 3 : ctx.quality))));
-    { const on = !!(ctx.fine && ctx.cinematic); menu.querySelectorAll('#menu-cinema [data-c]').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.c === '1') === on))); }
+    const gfx = ctx.gfx, vals = gfx.values, preset = gfx.preset;
+    menu.querySelectorAll('#menu-quality [data-q]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.q === PRESET_Q[preset])));
+    $menu('#menu-gfx-custom').hidden = preset !== 'custom';
+    menu.querySelectorAll('[data-g]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.gv === encodeGfxValue(vals[b.dataset.g]))));
     menu.querySelectorAll('#menu-dynres [data-dyn]').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.dyn === '1') === dynOn)));
     labelRes();
     menu.querySelectorAll('#menu-density [data-d]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.d === ctx.density)));
@@ -656,10 +663,9 @@ export async function add(ctx) {
     if (ctx.audio?.setEnabled) ctx.audio.setEnabled(true);
     else if (document.getElementById('audio-toggle')?.getAttribute('aria-pressed') === 'false') document.getElementById('audio-toggle').click();
     resetVolumes();
+    ctx.gfx?.reset();
     setRes(0);
-    setQuality(touch ? 0 : 3);
     setDynRes(false);
-    ctx.setCinematic?.(true);
     setUiScale(100); pressUi();
     setDensity(3);
     setNavMode('safe');
@@ -755,11 +761,11 @@ export async function add(ctx) {
     else if (b.id === 'menu-reset-settings') { $menu('#menu-reset-settings').hidden = true; $menu('#menu-reset-confirm').hidden = false; $menu('#menu-reset-no').focus({ preventScroll: true }); }
     else if (b.id === 'menu-reset-no') { $menu('#menu-reset-confirm').hidden = true; const rb = $menu('#menu-reset-settings'); rb.hidden = false; rb.focus({ preventScroll: true }); }
     else if (b.id === 'menu-reset-yes') resetSettings();
-    else if (b.dataset.c !== undefined) { const on = b.dataset.c === '1'; if (on && !ctx.fine) setQuality(3); ctx.setCinematic?.(on); syncMenu(); }      // switching it on also switches «Elevata» on
     else if (b.dataset.r !== undefined) { setRes(+b.dataset.r); syncMenu(); }
     else if (b.dataset.dyn !== undefined) { setDynRes(b.dataset.dyn === '1'); syncMenu(); }
     else if (b.id === 'menu-sound') { if (ctx.audio?.setEnabled) ctx.audio.setEnabled(!ctx.audio.enabled); else document.getElementById('audio-toggle')?.click(); syncMenu(); }
-    else if (b.dataset.q !== undefined) { setQuality(+b.dataset.q); syncMenu(); }
+    else if (b.dataset.q !== undefined) { ctx.gfx.setPreset(Q_PRESET[+b.dataset.q] || 'elevata'); syncMenu(); }
+    else if (b.dataset.g !== undefined) { ctx.gfx.set(b.dataset.g, parseGfxValue(b.dataset.g, b.dataset.gv)); syncMenu(); }
     else if (b.dataset.d !== undefined) { setDensity(+b.dataset.d); syncMenu(); }
     else if (b.dataset.n !== undefined) { setNavMode(b.dataset.n); syncMenu(); }
     else if (b.dataset.m) { closeMenu(); toggleMap(); }
@@ -782,7 +788,7 @@ export async function add(ctx) {
     const i = buttons.indexOf(t); if (i < 0) return;
     const step = e.code === 'ArrowLeft' || e.code === 'ArrowUp' ? -1 : 1;
     const next = buttons[(i + step + buttons.length) % buttons.length];
-    e.preventDefault(); next.focus({ preventScroll: true }); if (next.getAttribute('aria-pressed') !== null || next.dataset.r !== undefined || next.dataset.q !== undefined || next.dataset.c !== undefined || next.dataset.d !== undefined || next.dataset.n !== undefined || next.dataset.u !== undefined || next.dataset.m !== undefined) next.click();
+    e.preventDefault(); next.focus({ preventScroll: true }); if (next.getAttribute('aria-pressed') !== null || next.dataset.r !== undefined || next.dataset.q !== undefined || next.dataset.g !== undefined || next.dataset.d !== undefined || next.dataset.n !== undefined || next.dataset.u !== undefined || next.dataset.m !== undefined) next.click();
   });
 
   // Caps Lock is a switch: running stays on until it is pressed again
@@ -881,7 +887,7 @@ export async function add(ctx) {
   const tilt = () => { if (drop) camera.rotation.x += (drop.phase === 'fly' ? .1 : drop.phase === 'down' ? .5 : .5 * Math.max(0, 1 - drop.t / .7)) * drop.k; if (slide) { camera.rotation.x -= .09 * slide.k; camera.rotation.z += .075 * slide.k; } };
   return dt => {
     // dynamic resolution: only when the player turned it on, and only while the game really runs (the menu pauses it)
-    if (dt > 0 && dynOn && dynRes.frame(dt * 1000)) { dyn = dynRes.scale; applyDyn(ctx.fine ? 3 : ctx.quality); }
+    if (dt > 0 && dynOn && dynRes.frame(dt * 1000)) { dyn = dynRes.scale; applyDyn(resQ()); }
     // no aiming dot aboard anything, driven or ridden
     const noDot = !(ctx.mode === 'walk' && playing() && (!ctx.driver || ctx.driver.kind === 'walk' && !ctx.driver.seated)); if (dot.hidden !== noDot) dot.hidden = noDot;
     if (photo) { stepPhoto(); return; }

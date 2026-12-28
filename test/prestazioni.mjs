@@ -16,10 +16,8 @@ import { open } from './chrome.mjs';
 const root = fileURLToPath(new URL('..', import.meta.url));
 const SECS = +(process.env.SECS || 7);
 const WARM = +(process.env.WARM || 6);
-// Messages that are not failures here: the harmless startup log, and a known geometry error already present on
-// develop (see IGNORE_KNOWN): it is reported on its own line, not hidden, so it is noticed when it disappears.
+// Messages that are not failures here: only the harmless startup log.
 const IGNORE = [/tobacconists placed/];
-const IGNORE_KNOWN = [/THREE\.BufferGeometry\.computeBoundingSphere\(\): Computed radius is NaN/];
 
 // Guardrails (broad anti-regression limits, not performance goals): about 2x today's measured values, so
 // ordinary content changes fit and a big jump (a broken layer, a leak, a lost merge) is caught.
@@ -101,10 +99,7 @@ try {
     check('heap JS', false, 'performance.memory non disponibile');
   }
   console.log(`--  fps ${fmt(m.fps)} (mediana ${fmt(m.median, 1)} ms, p95 ${fmt(m.p95, 1)} ms); geometrie ${m.geometries}, texture ${m.textures}, programmi ${m.programs ?? '-'}`);
-  const seen = g.errors.filter(e => !IGNORE.some(r => r.test(e)));
-  const known = seen.filter(e => IGNORE_KNOWN.some(r => r.test(e)));
-  const errors = seen.filter(e => !IGNORE_KNOWN.some(r => r.test(e)));
-  if (known.length) console.log(`--  nota: ${known.length} messaggio già presente su develop, non di questo controllo: ${known[0].slice(0, 120)}`);
+  const errors = g.errors.filter(e => !IGNORE.some(r => r.test(e)));
   check('console senza errori né avvisi', !errors.length, errors.slice(0, 5).join(' | '));
 } catch (e) {
   check('il gioco si carica', false, e.message + ' ' + g.errors.slice(0, 3).join(' | '));
