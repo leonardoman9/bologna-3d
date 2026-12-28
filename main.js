@@ -10,6 +10,7 @@ import { farCull } from './lib/far-cull.js';
 import { breachSwitch } from './lib/breach-switch.js';
 import { onAirCard } from './lib/on-air.js';
 import { texRelease } from './lib/tex-release.js';
+import { createPerfRecorder } from './lib/perf-recorder.js';
 
 const $ = id => document.getElementById(id);
 const progress = (f, msg) => { $('bar').style.width = `${f * 100}%`; $('loadmsg').textContent = msg; };
@@ -64,6 +65,7 @@ async function start() {
     player: { x: 0, z: 0, yaw: 0, lift: 0, speed: 0 }, driver: null, actions: [],
     zone: MODE.tools ? ZONES[new URLSearchParams(location.search).get('zona')] || null : null,
   };
+  ctx.perf = createPerfRecorder(ctx);      // flight recorder: on by itself in debug or with ?trace
   ctx.geo.add(landmarks);
   // Must come before the layers: it teaches every shader the height of the ground. Without it the city is simply flat.
   await loadTerrain(ctx).catch(e => console.warn('terrain skipped:', e.message));
@@ -76,7 +78,7 @@ async function start() {
   };
   addEventListener('resize', resize); resize();
 
-  const updates = [], guard = (name, f) => { let bad = 0; return (dt, t) => { if (bad > 5) return; const t0 = ctx.prof ? performance.now() : 0; try { f(dt, t); bad = 0; if (t0) ctx.prof[name] = (ctx.prof[name] || 0) + performance.now() - t0; } catch (e) { if (++bad === 1 || bad > 5) console.error('layer', name, e); } }; };
+  const updates = [], guard = (name, f) => { let bad = 0; return (dt, t) => { if (bad > 5) return; const prof = ctx.perf?.prof || ctx.prof; const t0 = prof ? performance.now() : 0; try { f(dt, t); bad = 0; if (t0) prof[name] = (prof[name] || 0) + performance.now() - t0; } catch (e) { if (++bad === 1 || bad > 5) console.error('layer', name, e); } }; };
   // The big map is a paused city: what lives or can be moved stands still and is out of sight while it is open
   const LIVE = new Set(['streetlife', 'caffe', 'buskers', 'people', 'traffic', 'transit', 'loose', 'physics', 'effects', 'nightlife', 'studentlife', 'rave', 'fire', 'bikeshare', 'audio', 'carry', 'firstperson', 'pigeons', 'felling', 'colonne', 'breach', 'destruction']);
   const live = new Set(), hidden = new Set();
@@ -147,11 +149,13 @@ async function start() {
   const cull = guard('far-cull', farCull(ctx)), release = guard('tex-release', texRelease(ctx));
   const holeTest = breachSwitch(ctx), breaches = guard('breach-switch', holeTest); ctx.shadersPending = holeTest.pending;
 
+  const perf = ctx.perf;
   let last = performance.now(), fpsAcc = 0, fpsFrames = 0; ctx.fps = 0;      // measured every half second (shown in debug)
   renderer.setAnimationLoop(now => {
     const step = (now - last) / 1000, dt = Math.min(step, 0.1); last = now;
     if (step > 0 && step < .25) { fpsAcc += step; fpsFrames++; if (fpsAcc >= .5) { ctx.fps = fpsFrames / fpsAcc; fpsAcc = 0; fpsFrames = 0; } }
     else if (step >= .25) { fpsAcc = 0; fpsFrames = 0; }
+    perf.beginFrame();
     if (ctx.mode !== 'fly' && hidden.size) { for (const o of hidden) o.visible = true; hidden.clear(); }
     // stopped with the menu (paused) or with the wheel of radios (frozen): the picture stays as it is
     if (!ctx.frozen && !ctx.paused) {
@@ -163,12 +167,18 @@ async function start() {
     if (ctx.mode === 'fly') { for (const o of live) if (o.visible) { o.visible = false; hidden.add(o); } }
     // Layers think in flat coordinates; only while drawing are the camera and the sun raised to the real ground
     ctx.shot?.before();      // the close-up of a conversation replaces the player's view (lib/talk.js)
-    cull(); release(dt); breaches(dt);
-    const drawing = ctx.prof ? performance.now() : 0;
+    if (perf.active) {
+      let t0 = performance.now(); cull(); perf.prof._cull = performance.now() - t0;
+      t0 = performance.now(); release(dt); perf.prof._texRelease = performance.now() - t0;
+      t0 = performance.now(); breaches(dt); perf.prof._breach = performance.now() - t0;
+    } else { cull(); release(dt); breaches(dt); }
+    const dp = ctx.perf?.prof || ctx.prof;
+    const drawing = dp ? performance.now() : 0;
     ctx.terrain?.before(ctx);
     try { ctx.render ? ctx.render() : ctx.drawScene ? ctx.drawScene() : renderer.render(scene, camera); }
     finally { ctx.terrain?.after(ctx); ctx.shot?.after(); }
-    if (drawing) ctx.prof._render = (ctx.prof._render || 0) + performance.now() - drawing;      // CPU side of the draw calls
+    if (drawing) { const p = ctx.perf?.prof || ctx.prof; if (p) p._render = (p._render || 0) + performance.now() - drawing; }      // CPU side of the draw calls
+    perf.endFrame(step * 1000, { now });
     pump();      // late layers, after the frame is drawn: never before the first view
   });
   $('loading').classList.add('done');
