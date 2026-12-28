@@ -75,10 +75,14 @@ export async function add(ctx) {
       scene.traverse(o => {
         if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || o.isBatchedMesh || r.seen.has(o) || o.userData.breachRoom) return;
         if (o.parent?.name === 'breach') return;
-        const m = o.material; if (!m || Array.isArray(m) || skip.has(m) || m.transparent || m.map || !m.vertexColors || m.userData.noTerrain || o.renderOrder < 0) return;
-        const g = o.geometry, a = g?.attributes; if (!a?.position || !a?.normal || !a?.color || a.position.count < 240) return;
+        const m = o.material; if (!m || Array.isArray(m) || skip.has(m) || m.transparent || m.userData.noTerrain || o.renderOrder < 0) return;
+        const g = o.geometry, a = g?.attributes; if (!a?.position || !a?.normal || a.position.count < 120) return;
+        if (!m.vertexColors && !m.map) return;
         if (!g.boundingSphere) g.computeBoundingSphere(); const bs = g.boundingSphere, dx = bs.center.x - x, dz = bs.center.z - z; if (Math.hypot(dx, dz) > bs.radius + (r.hi - r.lo) + 40) return;
-        r.seen.add(o); n += r.cut(o, false);
+        r.seen.add(o);
+        // textured detail layers over a vertex-coloured wall are cut away only; the main wall supplies the damaged panel
+        const overlay = !!m.map && !a.color;
+        n += r.cut(o, false, overlay);
       });
     }
     for (const o of list) if (o !== r && o.building === r.building && o.nx * r.nx + o.nz * r.nz > .97 && Math.abs(r.w(o.x, o.z)) < .1) r.take(o);
