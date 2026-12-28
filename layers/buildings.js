@@ -7,6 +7,7 @@ import { fallings } from '../lib/falling.js';
 import { heights, buildPortico } from '../lib/portico.js';
 import { trimBuilding, closed, boardMaterial, boards } from '../lib/portico-trim.js';
 import { detailBuilding } from '../lib/facade-detail.js';
+import { buildingsFar } from '../lib/far-geo.js';
 const col = a => a.map(h => new THREE.Color(h));
 const OLD = col(['#cf8160', '#dca06c', '#c9735a', '#e0b77e', '#c27a5e', '#e3c090', '#d68f6c', '#dcab7a', '#cb8468', '#e6cda3', '#bf6a54', '#dfc4a0']);
 const NEW = col(['#dfc9a6', '#d9b48c', '#c98d6d', '#e6d9c2', '#cfa27c', '#d8cdb9', '#c47d62', '#e3c79a', '#bfb5a4', '#d39f7f', '#e9dfcd', '#b98a70']);
@@ -127,18 +128,15 @@ export async function add(ctx) {
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(1.,.6,.28)*wl*uNight*.9;');
   };
   openable(m);
-  ctx.far.push(function* (t, g) {
-    if (!t.b.length) return; const pos = [], nor = [], c4 = [], idx = [], anc = []; let n = 0;
-    const v = (x, y, z, nx, ny, nz, c) => { pos.push(x, y, z); nor.push(nx * 127, ny * 127, nz * 127, 0); c4.push(c.r * 255, c.g * 255, c.b * 255, 0); return pos.length / 3 - 1; };
-    for (const [h, r, st, ...d] of t.b) {
-      const p = []; for (let i = 0; i < d.length; i += 2) p.push([d[i] / 10, d[i+1] / 10]); const H = h / 10, R = r / 1000, w = wallOf(st, R), rf = roofOf(st, R);
-      p.forEach((a, i) => { const b = p[(i+1)%p.length], L = Math.hypot(b[0]-a[0], b[1]-a[1]) || 1, nx = (b[1]-a[1])/L, nz = -(b[0]-a[0])/L, k = v(a[0], 0, a[1], nx, 0, nz, w); v(b[0], 0, b[1], nx, 0, nz, w); v(b[0], H, b[1], nx, 0, nz, w); v(a[0], H, a[1], nx, 0, nz, w); idx.push(k, k+2, k+1, k, k+3, k+2); });
-      const tri = THREE.ShapeUtils.triangulateShape(p.map(q => new THREE.Vector2(...q)), []), k = pos.length / 3; for (const q of p) v(q[0], H, q[1], 0, 1, 0, rf); for (const [a, b, c] of tri) idx.push(k+a, k+c, k+b);
-      const ax = p.reduce((s, q) => s + q[0], 0) / p.length, az = p.reduce((s, q) => s + q[1], 0) / p.length; while (anc.length < pos.length / 3 * 2) anc.push(ax, az);
-      if (++n % 60 === 0) yield;
-    }
-    const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); G.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(nor), 4, true)); G.setAttribute('color', new THREE.BufferAttribute(new Uint8Array(c4), 4, true)); G.setAttribute('aAnchor', new THREE.Float32BufferAttribute(anc, 2)); G.setIndex(idx);   // aAnchor here is relative to the tile, like the positions
-    const o = new THREE.Mesh(G, m); o.castShadow = o.receiveShadow = true; g.add(o); yield;
-  });
+  // Far buildings: plain boxes and roof triangles. The buffers are computed by lib/far-geo.js (pure over arrays), so
+  // the world worker builds them for the whole city and the main thread only wraps them in a BufferGeometry; without
+  // Workers the same function runs here, in the tile generator. aAnchor is relative to the tile, like the positions.
+  const farGeometry = q => { const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.BufferAttribute(q.pos, 3)); G.setAttribute('normal', new THREE.BufferAttribute(q.nor, 4, true)); G.setAttribute('color', new THREE.BufferAttribute(q.col, 4, true)); G.setAttribute('aAnchor', new THREE.BufferAttribute(q.anc, 2)); G.setIndex(new THREE.BufferAttribute(q.idx, 1)); return G; };
+  const farMesh = q => { if (!q) return null; const o = new THREE.Mesh(farGeometry(q), m); o.castShadow = o.receiveShadow = true; return o; };
+  const farBuild = function* (t, g) {
+    const o = farMesh(buildingsFar(t, THREE)); if (!o) return; g.add(o); yield;
+  };
+  farBuild.worker = 'far-buildings'; farBuild.payload = t => ({ b: t.b }); farBuild.build = q => farMesh(q);
+  ctx.far.push(farBuild);
   return update;
 }
