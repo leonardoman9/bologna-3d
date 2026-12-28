@@ -96,7 +96,7 @@ async function start() {
   // Deferred warm-ups (timers in layers and lib/prewarm.js) register here: boot is not done until the queue is empty
   // and every tracked promise has settled, so their work does not leak into play and benchmarks.
   const maybeFinishBoot = () => {
-    if (ctx.bootDone || bootPhase === 'loading' || bootBusy || queue.length || ctx.bootPending > 0) return;
+    if (ctx.bootDone || bootPhase === 'loading' || bootBusy || queue.length || ctx.bootPending > 0 || (typeof ctx.shadersPending === 'function' && ctx.shadersPending() > 0)) return;
     ctx.bootDone = true; resolveBoot?.(ctx);
   };
   ctx.trackBoot = promise => {
