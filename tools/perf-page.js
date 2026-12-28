@@ -112,8 +112,9 @@ const SCENARIOS = {
   maggiore: { at: [10, 40, 0], hour: 11 },
   verdinotte: { at: [590, -262, -1.072], hour: 22 },
   molinesera: { at: [345,-487,-2.11], hour:22 },
-  mira: {at:[10,40,0],hour:11,before:async()=>{b.weapons.select('magnum'); await sleep(900); dispatchEvent(new MouseEvent('mousedown',{button:2,buttons:2}));}},
+  mira: {at:[10,40,0],hour:11,before:async()=>{b.weapons.select('magnum'); await sleep(900); R.domElement.dispatchEvent(new MouseEvent('mousedown',{button:2,buttons:2,bubbles:true}));}},
   spari: {at:[10,40,0],hour:11,before:async()=>{b.weapons.select('magnum'); await sleep(900);},each:()=>{let t=0;return dt=>{if((t+=dt)>.65){t=0;if(!b.weapons.fire())b.weapons.reload();}};}},
+  razzi: {at:[10,40,0],hour:11,before:async()=>{b.weapons.select('bazooka'); await sleep(900);},each:()=>{let t=0;return dt=>{if((t+=dt)>1.5){t=0;b.weapons.fire();}};}},
   guida: { at: [-300, -250, -1.57], hour: 17, each: () => route(-300, -250, 420, -300, 17) },
   traffico: { at: [-300, -250, 0], hour: 17.5, before: async () => { const P = b.player, v = [...b.traffic.cars].sort((a, c) => Math.hypot(a.x - P.x, a.z - P.z) - Math.hypot(c.x - P.x, c.z - P.z))[0]; if (v) b.placePlayer(v.x + Math.sin(v.yaw + .5) * 5.5, v.z + Math.cos(v.yaw + .5) * 5.5, v.yaw + .5); await sleep(2500); } },
   pioggia: { at: [314, -510.5, -2.186], hour: 21.5, weather: 'rain' },
@@ -140,6 +141,6 @@ for (const [name, s] of Object.entries(SCENARIOS)) {
   out.ratio = R.getPixelRatio(); out.fine = b.fine; out.density = b.density; out.quality = b.quality;
   const m = await measure(s.each?.()); m.light = b.people?.lightStats ? {...b.people.lightStats} : null; m.indoor = !!b.indoor; m.dyn = b.dynRes ? +b.dynRes.scale.toFixed(3) : null; out.scenarios[name] = m;
   await post({ progress: name, m });
-  if (name === "mira" || name === "spari") { dispatchEvent(new MouseEvent("mouseup",{button:2})); b.weapons.select("hands"); }
+  if (name === "mira" || name === "spari" || name === "razzi") { dispatchEvent(new MouseEvent("mouseup",{button:2})); b.weapons.select("hands"); }
 }
 await post({ done: out });

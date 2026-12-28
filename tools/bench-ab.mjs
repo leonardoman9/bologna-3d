@@ -19,7 +19,7 @@ import { fileURLToPath } from 'node:url';
 import { talk } from '../test/chrome.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
-export const KNOWN_SCENARIOS = ['maggiore', 'verdinotte', 'molinesera', 'mira', 'spari', 'guida', 'traffico', 'pioggia', 'disastro', 'interno', 'giardini', 'canale', 'nettuno'];
+export const KNOWN_SCENARIOS = ['maggiore', 'verdinotte', 'molinesera', 'mira', 'spari', 'razzi', 'guida', 'traffico', 'pioggia', 'disastro', 'interno', 'giardini', 'canale', 'nettuno'];
 const IGNORE_CONSOLE = [/tobacconists placed/];
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
@@ -361,7 +361,7 @@ async function main() {
     B: { dir: cfg.bDir, extra: cfg.bExtra },
   };
   const raw = Object.fromEntries(cfg.scenarios.map(s => [s, { A: [], B: [] }]));
-  const meta = { A: null, B: null }, allErrors = { A: [], B: [] }, ratios = { A: [], B: [] };
+  const meta = { A: null, B: null }, allErrors = { A: [], B: [] }, ratios = { A: [], B: [] }, bootTimes = { A: [], B: [] };
   const started = new Date().toISOString();
   process.stderr.write(`bench-ab: A=${cfg.aDir}  B=${cfg.bDir}  scenari=${cfg.scenarios.join(',')}  reps=${cfg.reps}  secs=${cfg.secs}  warm=${cfg.warm}\n`);
   try {
@@ -377,6 +377,7 @@ async function main() {
         const info = { agent: out.agent, size: out.size, dpr: out.dpr, ratio: out.ratio, fine: out.fine, quality: out.quality, density: out.density, gpuTimer: out.gpuTimer, boot: out.boot };
         if (!meta[side]) meta[side] = info;
         ratios[side].push(out.ratio);
+        bootTimes[side].push(out.boot);
         allErrors[side].push(...errors);
         for (const name of cfg.scenarios) {
           const m = out.scenarios?.[name];
@@ -411,6 +412,7 @@ async function main() {
       A: meta.A ? { ...meta.A, ratios: stats(ratios.A) } : null,
       B: meta.B ? { ...meta.B, ratios: stats(ratios.B) } : null,
     },
+    bootTimes,
     warnings,
     scenarios: summaries,
   };
