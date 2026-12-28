@@ -406,7 +406,7 @@ export async function add(ctx) {
     unlock(); camera.position.set(cx, 330, cz + 40); map.target.set(cx, 0, cz); apply('fly'); picking = true; cv.style.cursor = MODE.tools ? 'crosshair' : ''; hint();
   }
   // The old Fly view is now simply the map: M (or the Map button) opens and closes it
-  const toggleMap = () => { if (ctx.mode === 'fly' || picking) { apply('walk'); lock(); } else openMap(); };
+  const toggleMap = () => { if (ctx.mode === 'fly' || picking) { ctx.perf?.mark?.('map', { on: false }); apply('walk'); lock(); } else { ctx.perf?.mark?.('map', { on: true }); openMap(); } };
   ctx.toggleMap = toggleMap;
   // ---- photo mode state and controls
   const PHOTO_FILTERS = [['Nessuno', 'none'], ['Caldo', 'saturate(1.12) contrast(1.04) sepia(.16)'], ['B/n', 'grayscale(1) contrast(1.12)'], ['Vintage', 'sepia(.55) contrast(1.05) saturate(.85) brightness(1.03)'], ['Vivido', 'saturate(1.42) contrast(1.08)'], ['Blu notte', 'contrast(1.08) saturate(1.1) hue-rotate(-8deg) brightness(1.03)']];
@@ -523,12 +523,12 @@ export async function add(ctx) {
   const [bx0, bz0, bx1, bz1] = ctx.city.bounds, clampX = n => Math.max(bx0, Math.min(bx1, n)), clampZ = n => Math.max(bz0, Math.min(bz1, n));
   let trip = 0;                                  // newest journey wins if several are requested while tiles load
   const travel = (tx, tz, then) => { const id = ++trip; return ctx.tiles.ensure(tx, tz).then(() => { if (id === trip) { then(); ctx.focus.set(x, 0, z); } }); };
-  ctx.goTo = (i, m = ctx.mode) => { const p = PLACES[i]; if (ctx.driver) ctx.driver.leave?.();
+  ctx.goTo = (i, m = ctx.mode) => { ctx.perf?.mark?.('teleport', { place: i }); const p = PLACES[i]; if (ctx.driver) ctx.driver.leave?.();
     if (m === 'walk' && p.walk) return travel(...p.walk[0], () => { [x, z] = geo.nearestFree(...p.walk[0], R); lookAt(p.walk[1]); lift = rise = 0; apply('walk'); });
     { trip++; unlock(); camera.position.set(...p.fly[0]); if (camera.aspect < .8) camera.position.sub(v.set(...p.fly[1])).multiplyScalar(1.35).add(v); map.target.set(...p.fly[1]); apply('fly'); } };
-  ctx.flyTo = (c, t) => { trip++; unlock(); camera.position.set(...c); map.target.set(...t); apply('fly'); };
+  ctx.flyTo = (c, t) => { ctx.perf?.mark?.('teleport', { x: c[0], z: c[2] }); trip++; unlock(); camera.position.set(...c); map.target.set(...t); apply('fly'); };
   // Jump on foot to any point of interest: stand on the nearest free spot and look at it
-  ctx.goToPlace = (px, pz) => { if (ctx.driver) ctx.driver.leave?.(); const id = ++trip; return ctx.tiles.ensure(px, pz).then(() => { if (id !== trip) return; const [nx, nz] = geo.nearestFree(px, pz, R); x = nx; z = nz; const dx = px - nx, dz = pz - nz; yaw = Math.hypot(dx, dz) > .05 ? Math.atan2(-dx, -dz) : ctx.player.yaw; pitch = 0; lift = rise = 0; ctx.focus.set(x, 0, z); apply('walk'); lock(); }); };
+  ctx.goToPlace = (px, pz) => { ctx.perf?.mark?.('teleport', { x: px, z: pz }); if (ctx.driver) ctx.driver.leave?.(); const id = ++trip; return ctx.tiles.ensure(px, pz).then(() => { if (id !== trip) return; const [nx, nz] = geo.nearestFree(px, pz, R); x = nx; z = nz; const dx = px - nx, dz = pz - nz; yaw = Math.hypot(dx, dz) > .05 ? Math.atan2(-dx, -dz) : ctx.player.yaw; pitch = 0; lift = rise = 0; ctx.focus.set(x, 0, z); apply('walk'); lock(); }); };
   ctx.setMode = setMode; ctx.walker = { get: () => ({ x, z, yaw, pitch }), set: (a, b, y = yaw, p = 0) => { x = a; z = b; yaw = y; pitch = p; } };
 
   ui.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
@@ -561,7 +561,7 @@ export async function add(ctx) {
   const shown = () => res > 0 && res >= rows() ? 0 : res;      // a size the window does not reach is drawn native
   // the pixel ratio for a choice; half a row more, or rounding can lose one
   const ratio = (r, q) => r > 0 ? (r + .5) / innerHeight : r < 0 && q !== 3 ? devicePixelRatio * -r / 100 : devicePixelRatio;
-  let applied = 0, dyn = 1;      // applied: the base pixel ratio of the chosen resolution (not the dynamic factor)
+  let applied = 0, dyn = 1, dynApplied = 1;      // applied: the base pixel ratio of the chosen resolution (not the dynamic factor); dynApplied: the dynamic factor in use
   let dynOn = false; try { const q = new URLSearchParams(location.search).get('dynres'); dynOn = q !== null ? q === '1' : localStorage.getItem('bologna-dynres') === '1'; } catch {}
   const dynRes = createDynRes({ min: .55 });      // explicit choice, off unless the player turns it on
   const resQ = () => ctx.fine ? 3 : ctx.quality;      // 3 = post pass on (fine-pass target and FSR path); otherwise layers' 0..2
@@ -569,7 +569,7 @@ export async function add(ctx) {
   // smaller size and lib/fine-pass.js enlarges it with FSR1 (lib/upscale.js); without it the canvas ratio is lowered.
   function applyResolution(q, notify = true) {
     const base = ratio(shown(), q), s = dynOn ? dyn : 1;
-    applied = base;
+    applied = base; dynApplied = s;
     if (q === 3) { ctx.upscale = (shown() === SHARP ? -SHARP / 100 : 1) * s; renderer.setPixelRatio(base); }
     else { ctx.upscale = 1; renderer.setPixelRatio(base * s); }
     if (notify) dispatchEvent(new Event('resize'));
@@ -579,6 +579,7 @@ export async function add(ctx) {
     const s = dynOn ? dyn : 1;
     if (q === 3) ctx.upscale = (shown() === SHARP ? -SHARP / 100 : 1) * s;
     else renderer.setPixelRatio(ratio(shown(), q) * s);
+    if (s !== dynApplied) { dynApplied = s; ctx.perf?.mark?.('dynres', { scale: s, quality: q }); }
   }
   function sharpen(q) { dynRes.reset(); applyResolution(q); }
   function setDynRes(on, quiet) {
@@ -732,7 +733,9 @@ export async function add(ctx) {
   }
   // the menu is the pause: the city, its sounds and what one was listening to all stand still until it is closed
   function pause(on) {
+    const was = !!ctx.paused;
     ctx.paused = on; ctx.carRadio?.closeWheel?.(); ctx.audio?.pause?.(on); ctx.audioMix?.pause(on);      // (the phone and the videos: lib/audio-mix.js)
+    if (was !== !!on) ctx.perf?.mark?.('pause', { on: !!on });
   }
   function closeMenu() {
     if (!menuOpen) return; menuOpen = false; pause(false); menu.hidden = true; hint();
