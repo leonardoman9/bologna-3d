@@ -154,7 +154,7 @@ export async function add(ctx) {
       if (!a.active) continue;
       const distance = Math.hypot(a.x - f.x, a.z - f.z);
       if (distance < 60) { promoteLight(a); continue; }
-      if (distance > 200 && (!inView(a.x,a.z) || a.fade <= .01)) {
+      if (distance > 200) {
         light.release(a);
         continue;
       }
@@ -221,10 +221,11 @@ export async function add(ctx) {
     lightStats.drawn = 0;
     for (const a of light.actors) {
       if (!a.active || !inView(a.x, a.z)) continue;
+      const distance=Math.hypot(a.x-cam.x,a.z-cam.z); if(distance>=195) continue;
       const r = a.row;
       r[0] = a.x - ox; r[1] = a.floor; r[ROW.floor]=a.floor;
       r[2] = a.z - oz; r[3] = a.yaw; r[4] = a.phase;
-      r[5] = a.walkA; r[6] = a.C; r[10] = 0; r[11] = Math.min(a.fade,smooth(195,160,Math.hypot(a.x-cam.x,a.z-cam.z)));
+      r[5] = a.walkA; r[6] = a.C; r[10] = 0; r[11] = Math.min(a.fade,smooth(195,160,distance));
       r[ROW.ground] = a.y;
       view.draw(a.slot, a.outfit, 2, false);
       lightStats.drawn++;
