@@ -17,3 +17,9 @@ Stato: **idea** dell’autore (27/12), da fare più avanti. È l’inizio del gi
 
 ## Proposte di Claude, da approvare
 - Nessuna schermata di istruzioni: i comandi si imparano facendo.
+
+## Deciso dall’autore (28/12)
+- **Niente meccanica del biglietto dei mezzi:** non si inserisce nel gioco.
+- Il divertimento del prologo sta nel **raggiungere la casa**, **imparare a usare i mezzi** e **vedere la città per la prima volta**.
+- La scelta morale c’è già: prendere i mezzi o rubare un’auto.
+- Quindi il prologo può già funzionare così com’è, senza aggiungere azione artificiale o timer.
