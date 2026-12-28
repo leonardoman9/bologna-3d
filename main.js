@@ -91,8 +91,27 @@ async function start() {
   const FIRST = new Set(['sky', 'streets', 'buildings', 'landmarks', 'terrain', 'trees', 'signs', 'controls', 'stream']);
   const BOOT_SLICE = 7;      // ms of late layers per frame
   const done = new Set(), queue = [];
-  let resolveBoot; ctx.bootDone = false; ctx.boot = new Promise(r => { resolveBoot = r; });
-  const finishBoot = () => { if (ctx.bootDone) return; ctx.bootDone = true; resolveBoot?.(ctx); };
+  let resolveBoot, bootPhase = 'loading', bootBusy = false;
+  ctx.bootDone = false; ctx.bootPending = 0; ctx.boot = new Promise(r => { resolveBoot = r; });
+  // Deferred warm-ups (timers in layers and lib/prewarm.js) register here: boot is not done until the queue is empty
+  // and every tracked promise has settled, so their work does not leak into play and benchmarks.
+  const maybeFinishBoot = () => {
+    if (ctx.bootDone || bootPhase === 'loading' || bootBusy || queue.length || ctx.bootPending > 0) return;
+    ctx.bootDone = true; resolveBoot?.(ctx);
+  };
+  ctx.trackBoot = promise => {
+    ctx.bootPending++;
+    const p = Promise.resolve(promise);
+    const end = () => { ctx.bootPending = Math.max(0, ctx.bootPending - 1); maybeFinishBoot(); };
+    p.then(end, end);
+    return p;
+  };
+  ctx.defer = (ms, fn) => ctx.trackBoot(new Promise(resolve => {
+    setTimeout(() => {
+      try { resolve(typeof fn === 'function' ? fn() : undefined); }
+      catch (e) { console.warn('deferred task skipped:', e?.message || e); resolve(); }
+    }, Math.max(0, ms || 0));
+  }));
   const addLayer = async (name, optional, late = false) => {
     if (done.has(name)) return;
     done.add(name);
@@ -119,7 +138,8 @@ async function start() {
       if (msg) progress(0.2 + 0.75 * i / wanted.length, msg + '…'); else $('bar').style.width = `${(0.2 + 0.75 * i / wanted.length) * 100}%`; await paint();
       await addLayer(name, optional);
     }
-    finishBoot();
+    bootPhase = 'ready';
+    maybeFinishBoot();
   } else {
     const first = wanted.filter(l => FIRST.has(l[0]));
     for (let i = 0; i < first.length; i++) {
@@ -128,9 +148,9 @@ async function start() {
       await addLayer(name, optional);
     }
     for (const l of wanted) if (!done.has(l[0])) queue.push(l);
+    bootPhase = 'ready';
   }
   progress(1, 'Ready');
-  let bootBusy = false;
   const bootOne = async t0 => {
     bootBusy = true;
     try {
@@ -138,14 +158,14 @@ async function start() {
         const [name, , optional] = queue.shift();
         await addLayer(name, optional, true);
       }
-    } finally { bootBusy = false; if (!queue.length) finishBoot(); }
+    } finally { bootBusy = false; maybeFinishBoot(); }
   };
   const pump = () => {
     if (bootBusy) return;
-    if (!queue.length) { if (!ctx.bootDone) finishBoot(); return; }
+    if (!queue.length) { maybeFinishBoot(); return; }
     bootOne(performance.now());
   };
-  if (!ctx.zone && !queue.length) finishBoot();
+  maybeFinishBoot();
   const cull = guard('far-cull', farCull(ctx)), release = guard('tex-release', texRelease(ctx));
   const holeTest = breachSwitch(ctx), breaches = guard('breach-switch', holeTest); ctx.shadersPending = holeTest.pending;
 
