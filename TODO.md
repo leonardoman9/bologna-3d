@@ -1025,6 +1025,10 @@ Quando farlo: a nessun agente al lavoro sugli stessi file; un passo alla volta, 
 
 - [ ] Un modo più semplice di lanciare tutto con un **singolo comando** invece di `python3 tools/serve.py`: anche solo un file shell (es. `./start` o `./avvia`), con molte opzioni e parametri utili (porta, apertura automatica del browser, modalità/percorso, server già in uso, arresto, ecc. da definire). Tutto spiegato bene nel `README.md`, con attenzione anche alle **dipendenze** (cosa serve, come controllarle e messaggi chiari se manca qualcosa).
 
+### Server Docker automatico (richiesta del 28/12)
+
+- [ ] **Immagine Docker del server pubblicata in automatico**: aggiungere un `Dockerfile` (server statico del gioco, porta 8017, file locali del repo) e una GitHub Actions che a ogni release/merge su `main` (o tag `v*`) costruisca e pubblichi l’immagine su GitHub Packages, `ghcr.io/leonardoman9/bologna-3d:latest` e con il tag della versione. Deve funzionare con `docker run -p 8017:8017 ghcr.io/leonardoman9/bologna-3d`, con permessi `packages: write` nel workflow, senza dipendenze esterne a runtime; verificare build, avvio, caricamento del gioco dal contenitore e documentare il comando nel `README.md`. Valutare dimensione dell’immagine e cache dei layer.
+
 ### Pubblicazione online
 
 - [ ] **Versione per smartphone, sempre da browser**: rendere il gioco pienamente giocabile da smartphone/tablet direttamente dal browser, senza app né installazione (WebGL mobile): controlli touch completi (joystick sinistro, trascinamento per guardare, pulsanti azione/salto/corsa/E/G/Q, guida e freno), menu, telefono, mappa, inventario e foto adattivi e leggibili su schermi piccoli, orientamento portrait/landscape e schermo intero, niente effetti hover/pointer lock, audio sbloccato al primo tocco, qualità grafica/densità automatiche e modalità prestazioni per non scaldare troppo o consumare batteria, caricamento più leggero e progressivo dei dati/modelli/suoni, test reali su iOS Safari e Android Chrome (touch, FPS, memoria, rotazione, ritorno dalla sospensione), crediti e link condivisibili.
