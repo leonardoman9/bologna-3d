@@ -245,6 +245,7 @@ Il problema non è un singolo bug: geometria visiva, collisioni (`geo.walls`), a
 10. **Muri tra palazzi vicini/kind 2**: vedere punti 3 e 8; `covers` ora permette kind 2 con blast e `collect` accetta muri paralleli offset ≤.55 (`2a16e2c`), `openSide` accetta muri di edifici vicini, `partyWall`/`partyHit` aprono il muro trovato e la porta nella stanza (`2a16e2c`).
 11. **Detriti**: caduta fisica dal punto del colpo e mucchio a terra solo per danno terreno (`ef13b40`, `03d924c`); feedback utente positivo.
 12. **Danno bazooka**: potenziato ×1,8, raggio/fori/crateri più grandi (`66b8a45`); feedback utente positivo.
+13. **Buchi per terra creati dal nulla**: i crateri (`lib/craters.js`, `make()`) compaiono istantaneamente già scavati, senza effetto di formazione; sarebbe bello vedere una breve animazione procedurale (affossamento della buca in 0,25–0,4 s, polvere/fumo, detriti/lastre che saltano, suono) mantenendo le stesse regole di `geo.floor`/collisioni e senza costi per frame dopo l’animazione.
 
 #### 4. Tentativi e commit del branch (cronologia)
 - `9b32daa`: LOD pedoni/auto, `tex-release`, streaming, `cell-batch` `c.far`, minimappa, shader, `shatter` indice, torri/breach differiti.
