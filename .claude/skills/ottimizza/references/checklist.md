@@ -96,7 +96,7 @@ Sintesi operativa delle skill globali (`threejs-performance`, `optimize-threejs-
 
 - [ ] `lib/gfx-settings.js`: preset Bassa/Media/Alta/Elevata + voci manuali; salvataggio e migrazione testati da `node test/gfx.mjs`. Non cambiare la matrice dei preset per un'ottimizzazione puntuale: semmai aggiungi/aggiusta un layer o una voce esplicita.
 - [ ] Distanza adattiva e nebbia sono parte del preset: `adaptiveFactor`, `fogRangeFor`, `effectiveDetail()`; il meteo può solo stringere la nebbia.
-- [ ] Risoluzione dinamica (`lib/dynamic-res.js`): solo scelta esplicita nel menu (spenta di default), scala 0,55–1,00, finestre di 1 s, isteresi; test `node test/dynres.mjs`. Non attivarla d'ufficio né farla decidere al codice.
+- [ ] Risoluzione dinamica (`lib/dynamic-res.js`): solo scelta esplicita nel menu (spenta di default), scala 0,55–1,00, target 60 fps, finestre di 1 s, isteresi, probe del guadagno dopo ogni discesa e ripristino/sospensione se il frame time non migliora (CPU-bound); test `node test/dynres.mjs`. Non attivarla d'ufficio né farla decidere al codice.
 - [ ] Qualità 0/1 devono scalare conteggi e distanze (non solo nascondere gli stessi oggetti).
 - [ ] «Nitida veloce» (`lib/upscale.js`) e i passaggi fine pass restano scelte del giocatore.
 

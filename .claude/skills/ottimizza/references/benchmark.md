@@ -45,8 +45,11 @@ node tools/perf.mjs <etichetta> [chrome|open:<App>] [scenario,…]
 
 - Apre una finestra Chrome propria (`chrome`, default) o apre l'indirizzo in un browser già aperto (`open:Zen`, `open:Safari`, `open:Firefox`: deve restare in primo piano).
 - Avvia un server suo, carica `/play/?modo=prova&perf=…` con le impostazioni di un giocatore nuovo («Elevata», densità Elevata), aspetta `farReady`, poi passa agli scenari.
-- Scrive il risultato in `piani/perf/<etichetta>.json` e stampa una riga per scenario con fps, 1% low, mediana, p95, CPU, GPU, draw call, triangoli.
-- Ambiente: `CHROME=/percorso/Chrome`; `UNCAPPED=1` toglie vsync/limite frame (per vedere il costo, non gli fps reali); `EXTRA='…'` aggiunge parametri all'URL.
+- Scrive il risultato in `piani/perf/<etichetta>.json` e stampa una riga per scenario con fps, 1% low, mediana, p95, p99, CPU, GPU, draw call, triangoli e scatti (`>22/33/50/250 ms`).
+- Ambiente: `CHROME=/percorso/Chrome`; `UNCAPPED=1` toglie vsync/limite frame (per vedere il costo, non gli fps reali); `EXTRA='…'` aggiunge parametri all'URL (anche `&density=0..3` per fissare la densità di veicoli e persone).
+- **Timer GPU:** `gpu.frame` è il tempo GPU dell'intero frame misurato con UNA sola query `EXT_disjoint_timer_query_webgl2` per frame, aperta al primo `renderer.render` del task e chiusa in microtask dopo l'ultimo passaggio, con `gl.flush()` per isolarla: più query nello stesso frame/command buffer vengono riportate cumulate da Chrome/ANGLE Metal (gonfiando il totale ben oltre il frame). Se il timer manca, la coda supera il limite o arriva `GPU_DISJOINT_EXT`, il valore è `null`/`gpuReliable: false` invece di numeri falsati.
+- **Telemetria e `&trace`:** se `ctx.perf` (registratore, attivo in debug o con `&trace`) è in funzione, `tools/perf-page.js` lo ferma durante la misura e lo riavvia dopo: altrimenti il suo `autoReset`/`prof` confligge con il profilo del benchmark e i contatori delle draw call vengono azzerati a ogni frame. Con o senza `&trace` la misura deve dare gli stessi numeri (a meno del rumore).
+- **Scatti:** i frame sono tutte le attese rAF dopo la prima, senza clamp né esclusioni; `over22`, `over33`, `over50`, `over250` contano i frame oltre 22,3/33,4/50/250 ms (un blocco di 300 ms compare come un frame da ~300 ms in `max`, `p99`, `over250` e abbassa fps/1% low).
 
 Scenari (`tools/perf-page.js`):
 
@@ -87,9 +90,29 @@ TOP=8 node tools/perf-confronta.mjs piani/perf/prima.json piani/perf/dopo.json
 
 Finestra vera sul PC fisso dell'autore (`archleo`): usala solo se richiesta esplicitamente, con il gioco fermo e nessun altro carico; chiudi browser e processi a fine prova. La misura di riferimento per il giudizio resta quella sul Mac di Leonardo con `tools/perf.mjs`.
 
+### Benchmark A/B automatico: `tools/bench-ab.mjs`
+
+Per confrontare due build/cartelle o due configurazioni con ripetizioni alternate (A-B, B-A, A-B…), stessi scenari, stessa finestra e qualità/densità/pixel fissi, senza npm (solo Node + Chrome via CDP e `tools/serve.py`):
+
+```sh
+# due worktree/cartelle, 5 ripetizioni, 30 s per scenario, qualità Elevata e densità 3
+node tools/bench-ab.mjs --a /percorso/baseline --b /percorso/dopo --scenarios maggiore,guida --reps 5 --secs 30
+
+# due configurazioni della stessa copia: preset media, dynres, senza passaggio fine, pixel al 50%
+node tools/bench-ab.mjs --a . --b . --scenarios maggiore --reps 3 --secs 30 --extra '&gfx=media&dynres=1&fine=0&res=50'
+
+# configurazioni diverse per lato (esempio: con e senza un passaggio)
+node tools/bench-ab.mjs --a . --b . --a-extra '&fine=0' --b-extra '' --scenarios maggiore,guida
+
+node tools/bench-ab.mjs --help          # tutte le opzioni: --warm, --density, --headless, --out, --label…
+node tools/bench-ab.mjs --self-test     # prova la logica di aggregazione/tabella senza browser
+```
+
+Ogni esecuzione apre un server e una finestra Chrome fresca (stessa finestra 1470×920 di `tools/perf.mjs`, profilo nuovo) e inietta nel lato A o B il `tools/perf-page.js` di QUESTA copia: così anche una build vecchia viene misurata con lo stesso strumento. La telemetria viene sospesa durante la misura. Stampa lo stato su stderr e alla fine una tabella per scenario con mediana e `[min–max]` di ogni lato, variazione percentuale B rispetto ad A (`Δ B vs A`) e scrive JSON (default `piani/perf/ab-<etichetta>.json`, oppure `--out`) con: fps, 1% low, mediana/p95/p99/max, scatti >22/>33/>50/>250 ms, CPU totale e per layer, GPU frame (se affidabile), memoria/heap/allocazioni/GC, draw call, triangoli, deviazione standard (`sd`), `cvPct`, `spreadPct`, meta (viewport, ratio, preset, densità) e risultati grezzi per ripetizione. Se A e B hanno preset/densità/viewport diversi lo segnala in `warnings`. Per misure vere usare Chrome con finestra (`--headless` solo per prove rapide); su `archleo` lanciarlo con il gioco fermo e nessun altro carico. Durata consigliata: `--secs` 30–60 s per gli scenari pesanti; non lanciare benchmark lunghi sul Mac.
+
 ### Alternare PRIMA e DOPO nella stessa sessione
 
-Le misure del Mac oscillano (MacBook Air senza ventola). Non fidarti di una ripresa sola: fai due giri completi alternando le due versioni, poi confronta le mediane.
+Le misure del Mac oscillano (MacBook Air senza ventola). Non fidarti di una ripresa sola: fai due giri completi alternando le due versioni, poi confronta le mediane. In alternativa usa `tools/bench-ab.mjs` qui sopra, che alterna e aggrega da solo.
 
 ```sh
 # versione A (PRIMA)
@@ -119,16 +142,17 @@ Tieni il Mac fermo e non lanciare altro durante le prove: un'altra compilazione,
   "gpuTimer": true,          // EXT_disjoint_timer_query_webgl2 disponibile
   "scenarios": {
     "maggiore": {
-      "frames": 234,
+      "frames": 234, "seconds": 8.04,
       "fps": 29.1, "low1": 19.9,           // 1% low (peggiori frame)
-      "median": 33.3, "p95": 50, "max": 50.3,
-      "over22": 225,                        // frame oltre 22,3 ms
+      "median": 33.3, "p95": 50, "p99": 66.7, "max": 83.3,
+      "over22": 225, "over33": 140, "over50": 60, "over250": 0,  // frame oltre 22,3/33,4/50/250 ms (nessun clamp/esclusione)
       "cpu": { "_render": 7.335, "people": 1.933, "traffic": 1.081, "…": 0.2 },  // ms per frame, solo voci ≥ 0.02
-      "gpu": { "scene-offscreen": 57.27, "final": 32.56, "pass-1176x666": 31.03, "…": 8.2 }, // ms, o null
+      "gpu": { "frame": 14.2 },             // UNA query isolata per frame, ms; null se timer assente/disjoint
+      "gpuSamples": 232, "gpuDropped": 0, "gpuReliable": true,
       "calls": 862, "tris": 4878562,
       "geometries": 1333, "textures": 229, "programs": 219,
       "heapMB": 1573, "allocKBs": 100859, "collections": 32,
-      "indoor": false
+      "indoor": false, "dyn": 1
     }
   }
 }
@@ -162,7 +186,7 @@ Usalo come rete di sicurezza prima e dopo ogni modifica: se draw call/triangoli/
 ```sh
 node --check lib/file.js                # sintassi di ogni file toccato
 node test/gfx.mjs                       # preset, voci manuali, migrazione, distanza adattiva, nebbia
-node test/dynres.mjs                    # regola della risoluzione dinamica (senza browser)
+node test/dynres.mjs                    # regola della risoluzione dinamica (senza browser; include target, probing e caso CPU-bound)
 node test/piani.mjs                     # piani e quote (se tocchi livelli/streaming/terreno)
 node test/run.mjs                       # gioco intero: pesante, prima di pubblicare
 node tools/bench-graphics.mjs /tmp/out elevata   # ms/frame con readPixels, draw call e screenshot per vista (giorno/notte)
@@ -208,4 +232,5 @@ Ogni copia del progetto ha il proprio `tools/vivo.mjs` (profilo e server separat
 - **Se `allocKBs` alto / `collections` frequenti / scatti periodici:** allocazioni per frame e GC; cerca `new`, array temporanei, closure nel loop.
 - **Se i triangoli salgono senza fps che scendono:** controlla merge/instancing/LOD e che il frustum culling funzioni (bounding sphere aggiornata).
 - **Se lo scatto compare al primo uso di un effetto:** shader/pipeline non precompilati (`prewarm`) o texture caricata tardi.
-- **Se il guadagno è dentro il rumore tra due giri:** non è un guadagno; ripeti, allarga la finestra (`&secs=12`) o scarta.
+- **Se il guadagno è dentro il rumore tra due giri:** non è un guadagno; ripeti, allarga la finestra (`&secs=12`) o scarta. Con `tools/bench-ab.mjs` guarda `cvPct`/`spreadPct` e gli intervalli `[min–max]` nel JSON: variazioni piccole rispetto alla varianza non contano.
+- **Risoluzione dinamica (`&dynres=1`, `lib/dynamic-res.js`):** il target è 60 fps (`target` in fps, soglie derivate: slow ~18,3 ms, fast ~17,2 ms); dopo un passo di discesa misura due finestre e, se il frame time non è migliorato almeno del 4%, riporta la scala precedente e sospende l'adattamento per 12 finestre (collo di bottiglia CPU: non resta al 55% senza guadagno). Con `dynres=1` la risoluzione può cambiare durante lo scenario: per un confronto a pixel fissi usa `&dynres=0` o `&res=50`.

@@ -101,7 +101,7 @@ Annota i numeri PRIMA in una tabella per scenario: fps, 1% low, p95, CPU totale 
 ## File utili
 
 - Budget e regole: `CONTRACT.md`, `AGENTS.md`, `TODO.md`.
-- Misure: `tools/perf.mjs`, `tools/perf-confronta.mjs`, `test/prestazioni.mjs`, `tools/bench-graphics.mjs`, `test/gfx.mjs`, `test/dynres.mjs`, `tools/vivo.mjs`.
+- Misure: `tools/perf.mjs`, `tools/bench-ab.mjs`, `tools/perf-confronta.mjs`, `test/prestazioni.mjs`, `tools/bench-graphics.mjs`, `test/gfx.mjs`, `test/dynres.mjs`, `tools/vivo.mjs`.
 - Telemetria (in arrivo): `lib/perf-recorder.js`, `tools/perf-report.mjs`, `piani/telemetria.md`.
 - Impostazioni/risoluzione: `lib/gfx-settings.js`, `lib/dynamic-res.js`.
 - Rendering e memoria: `lib/mat-cache.js`, `lib/far-cull.js`, `layers/stream.js`, `lib/prewarm.js`, `lib/tex-release.js`, `lib/sound-bank.js`, `lib/breach-switch.js`.
