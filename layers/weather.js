@@ -47,7 +47,7 @@ export async function add(ctx) {
   };
 
   // ---- menu and phone
-  const menu = MODE.tools ? document.getElementById('menu-main') : null, before = menu?.querySelector('#menu-places')?.previousElementSibling;
+  const menu = MODE.tools ? document.getElementById('menu-settings') : null, slot = menu?.querySelector('#settings-weather-slot'), before = menu?.querySelector('#menu-go-section');
   let field = null, chip = null;
   if (menu) {
     const st = document.createElement('style');
@@ -55,7 +55,7 @@ export async function add(ctx) {
     document.head.append(st);
     field = document.createElement('div'); field.className = 'menu-field';
     field.innerHTML = `<span>Meteo</span><div id="menu-weather" role="group" aria-label="Meteo"><button data-w="auto">Auto</button>${Object.entries(PRESETS).map(([k, p]) => `<button data-w="${k}" title="${p.label}">${p.icon} ${p.label}</button>`).join('')}</div>`;
-    menu.insertBefore(field, before || null);
+    if (slot) slot.append(field); else menu?.append(field);
     field.addEventListener('click', e => { const b = e.target.closest('[data-w]'); if (b) { e.stopPropagation(); api.set(b.dataset.w); } });
   }
   function paintUi() {

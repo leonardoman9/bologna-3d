@@ -1,4 +1,9 @@
 {
-  "features": [],
+  "features": [
+    "Menu Impostazioni riorganizzato con sezioni, volumi separati e ripristino dei valori predefiniti",
+    "Menu Missioni rinnovato con questline, stati, dettagli e documenti",
+    "Menu Comandi con ricerca, sezioni e combinazioni di lotta",
+    "Il changelog mostra gli ultimi cinque aggiornamenti con un link allo storico completo"
+  ],
   "fixes": []
 }

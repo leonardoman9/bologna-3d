@@ -921,6 +921,10 @@ Piano approvato in `piani/stazione-centrale.md`: blocchi pubblicabili, ognuno co
 
 ## Interfaccia e telefono
 
+### Rinnovamento dei menu
+
+- [~] Aggiornati menu Impostazioni, Missioni, Comandi e changelog; regolazioni audio separate e ripristino impostazioni. File: `layers/controls.js`, `layers/missions.js`, `layers/audio.js`, `lib/audio-settings.js`, `lib/commands-menu.js`, `style.css` e moduli audio collegati. Da pubblicare su main.
+
 ### Telefono
 
 - [x] **Parvenza**: app eventi con festa in Piazza Scaravilli quando è in corso (23–05), stato vuoto fuori orario e pulsante per il navigatore; verificata in Chromium e confermata dall’utente in locale (`layers/phone.js`).

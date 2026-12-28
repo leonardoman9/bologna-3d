@@ -103,7 +103,7 @@ export async function add(ctx) {
     if (on && !s.buffer && !s.rendering) { s.rendering = true; render(ac, s.tune).then(b => { s.buffer = b; s.rendering = false; }); }
     if (on && s.buffer && !s.src) {
       s.src = ac.createBufferSource(); s.src.buffer = s.buffer; s.gain = ac.createGain(); s.gain.gain.value = 0; s.pan = ac.createStereoPanner();
-      s.src.connect(s.gain).connect(s.pan).connect(A.output); s.from = ac.currentTime; s.src.onended = () => { s.src = s.buffer = null; s.gain.disconnect(); }; s.src.start();      // at the end of a piece, another
+      s.src.connect(s.gain).connect(s.pan).connect(A.bus?.('music') || A.output); s.from = ac.currentTime; s.src.onended = () => { s.src = s.buffer = null; s.gain.disconnect(); }; s.src.start();      // at the end of a piece, another
     }
     if (!s.src) return;
     if (!on) { const { src, gain } = s; s.src = s.buffer = null; gain.gain.setTargetAtTime(0, ac.currentTime, .2); src.stop(ac.currentTime + 1); src.onended = () => gain.disconnect(); return; }
