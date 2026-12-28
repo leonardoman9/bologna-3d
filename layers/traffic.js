@@ -166,7 +166,7 @@ export async function add(ctx) {
   return (dt, now) => {
     radios.update(dt); beeper.update(dt, driving.v);
     frame = dt;
-    if ((graphT -= dt) < 0) { graphT = .4; const v = driving.v; graph.ensure(ctx.focus.x + (v ? v.vx * 5 : 0), ctx.focus.z + (v ? v.vz * 5 : 0)); if (v) ctx.tiles.ensure(v.x + v.vx * 7, v.z + v.vz * 7); }
+    if ((graphT -= dt) < 0) { graphT = .4; const v = driving.v; if (v) { graph.ensure(ctx.focus.x + v.vx * 5, ctx.focus.z + v.vz * 5, 520); ctx.tiles.ensure(v.x + v.vx * 7, v.z + v.vz * 7); } else graph.ensure(ctx.focus.x, ctx.focus.z); }
     if (Math.hypot(ctx.focus.x - pxz[0], ctx.focus.z - pxz[1]) > 22 || pver !== graph.version || (ctx.mode === 'fly') !== (pR > 240 || pR === 0)) listParked(); if ((solidT -= dt) < 0) { solidT = .3; listSolid(); }
     if (!traffic.paused) traffic.simulate(dt); pushWalker(); showFallen(dt); ownLight(); paint.update();
     cam.getWorldDirection(fwd); const l = Math.hypot(fwd.x, fwd.z) || 1; fwd.x /= l; fwd.z /= l; const hf = Math.atan(Math.tan(cam.fov * Math.PI / 360) * cam.aspect); tight = Math.cos(Math.min(1.5, hf + .12)); if (fwd.y < -.7) tight = -2; night = ctx.uniforms.uNight.value; shade = .52 - night * .15;
