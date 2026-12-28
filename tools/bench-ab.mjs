@@ -132,6 +132,7 @@ Benchmark A/B alternato con Chrome vero (CDP), stessa finestra e stessi parametr
   --extra <query>        parametri URL per entrambi i lati, es. '&gfx=media&dynres=1&fine=0&res=50'
   --a-extra <query>      parametri URL solo per A (si sommano a --extra)
   --b-extra <query>      parametri URL solo per B (si sommano a --extra)
+  --b-alt-extra <query>  seconda configurazione B, alternata con la stessa baseline
   --out <file>           file JSON di uscita (default: piani/perf/ab-<etichetta>.json)
   --label <testo>        etichetta della prova
   --timeout <sec>        timeout massimo per una singola esecuzione (default: calcolato)
@@ -147,7 +148,7 @@ Ordine dei lati alternato a ogni ripetizione (A-B, B-A, A-B…).`);
 function parseArgs(argv) {
   const o = {
     a: root, b: root, scenarios: 'maggiore,guida', reps: 5, secs: 30, warm: 9, density: 3,
-    extra: process.env.EXTRA || '', aExtra: '', bExtra: '', out: '', label: '', headless: false, timeout: 0, help: false, selfTest: false,
+    extra: process.env.EXTRA || '', aExtra: '', bExtra: '', bAltExtra: null, out: '', label: '', headless: false, timeout: 0, help: false, selfTest: false,
   };
   const need = (i, name) => { if (i + 1 >= argv.length) throw new Error(`manca il valore per ${name}`); return argv[i + 1]; };
   for (let i = 0; i < argv.length; i++) {
@@ -167,6 +168,7 @@ function parseArgs(argv) {
       case '--extra': o.extra = need(i, arg); i++; break;
       case '--a-extra': o.aExtra = need(i, arg); i++; break;
       case '--b-extra': o.bExtra = need(i, arg); i++; break;
+      case '--b-alt-extra': o.bAltExtra = need(i,arg); i++; break;
       case '--out': o.out = need(i, arg); i++; break;
       case '--label': o.label = need(i, arg); i++; break;
       case '--timeout': o.timeout = +need(i, arg); i++; break;
@@ -253,7 +255,7 @@ function validateConfig(o) {
   const extra = normExtra(o.extra), aExtra = normExtra(o.aExtra), bExtra = normExtra(o.bExtra);
   return {
     aDir, bDir, scenarios, reps: o.reps, secs: o.secs, warm: o.warm, density: o.density,
-    extra, aExtra: extra + aExtra, bExtra: extra + bExtra, out: o.out, label: o.label || 'ab',
+    extra, aExtra: extra + aExtra, bExtra: extra + bExtra, bAltExtra: o.bAltExtra === null ? null : extra + normExtra(o.bAltExtra), out: o.out, label: o.label || 'ab',
     headless: o.headless, timeout: o.timeout,
   };
 }
@@ -360,13 +362,15 @@ async function main() {
     A: { dir: cfg.aDir, extra: cfg.aExtra },
     B: { dir: cfg.bDir, extra: cfg.bExtra },
   };
-  const raw = Object.fromEntries(cfg.scenarios.map(s => [s, { A: [], B: [] }]));
-  const meta = { A: null, B: null }, allErrors = { A: [], B: [] }, ratios = { A: [], B: [] }, bootTimes = { A: [], B: [] };
+  if (cfg.bAltExtra !== null) sides.C = {dir:cfg.bDir,extra:cfg.bAltExtra};
+  const sideNames=Object.keys(sides), bySide=()=>Object.fromEntries(sideNames.map(s=>[s,[]]));
+  const raw = Object.fromEntries(cfg.scenarios.map(s => [s, bySide()]));
+  const meta = {}, allErrors = bySide(), ratios = bySide(), bootTimes = bySide();
   const started = new Date().toISOString();
   process.stderr.write(`bench-ab: A=${cfg.aDir}  B=${cfg.bDir}  scenari=${cfg.scenarios.join(',')}  reps=${cfg.reps}  secs=${cfg.secs}  warm=${cfg.warm}\n`);
   try {
     for (let rep = 1; rep <= cfg.reps; rep++) {
-      const order = rep % 2 ? ['A', 'B'] : ['B', 'A'];
+      const order = rep % 2 ? sideNames : [...sideNames].reverse();
       for (const side of order) {
         const { dir, extra } = sides[side];
         process.stderr.write(`[${rep}/${cfg.reps}] ${side} (${dir})...\n`);
@@ -389,40 +393,43 @@ async function main() {
   } finally {
     collectServer.close();
   }
-  const warnings = [];
-  for (const side of ['A', 'B']) {
-    if (allErrors[side].length) warnings.push(`${side}: ${allErrors[side].length} messaggi in console (${allErrors[side].slice(0, 2).join(' | ')})`);
-    for (const name of cfg.scenarios) if (raw[name][side].length !== cfg.reps) warnings.push(`${side}/${name}: ${raw[name][side].length}/${cfg.reps} ripetizioni`);
+  for (const alternate of sideNames.slice(1)) {
+    const label=sideNames.length===2 ? cfg.label : `${cfg.label}-${alternate}`;
+    const warnings = [];
+    for (const side of ['A', alternate]) {
+      if (allErrors[side].length) warnings.push(`${side}: ${allErrors[side].length} messaggi in console (${allErrors[side].slice(0, 2).join(' | ')})`);
+      for (const name of cfg.scenarios) if (raw[name][side].length !== cfg.reps) warnings.push(`${side}/${name}: ${raw[name][side].length}/${cfg.reps} ripetizioni`);
+    }
+    if (meta.A && meta[alternate]) {
+      for (const k of ['fine', 'quality', 'density']) if (meta.A[k] !== meta[alternate][k]) warnings.push(`metadati diversi tra A e B per ${k}: A=${meta.A[k]} B=${meta[alternate][k]}`);
+      if (String(meta.A.size) !== String(meta[alternate].size)) warnings.push(`viewport diverso tra A e B: A=${meta.A.size} B=${meta[alternate].size}`);
+    }
+    const summaries = {};
+    for (const name of cfg.scenarios) {
+      const A = summarizeRuns(raw[name].A), B = summarizeRuns(raw[name][alternate]);
+      A.meta = meta.A; B.meta = meta[alternate];
+      summaries[name] = { a: A, b: B };
+    }
+    const finished = new Date().toISOString();
+    const report = {
+      label, startedAt: started, finishedAt: finished,
+      config: { a: cfg.aDir, b: cfg.bDir, extraA: cfg.aExtra, extraB: sides[alternate].extra, scenarios: cfg.scenarios, reps: cfg.reps, secs: cfg.secs, warm: cfg.warm, density: cfg.density, headless: cfg.headless, uncapped: !!process.env.UNCAPPED, chrome: defaultChrome() },
+      meta: {
+        A: meta.A ? { ...meta.A, ratios: stats(ratios.A) } : null,
+        B: meta[alternate] ? { ...meta[alternate], ratios: stats(ratios[alternate]) } : null,
+      },
+      bootTimes: { A: bootTimes.A, B: bootTimes[alternate] },
+      warnings,
+      scenarios: summaries,
+    };
+    const outFile = cfg.out ? resolve(sideNames.length===2 ? cfg.out : cfg.out.replace(/\.json$/, '')+'-'+alternate+'.json') : join(root, 'piani', 'perf', `ab-${label}.json`);
+    mkdirSync(dirname(outFile), { recursive: true });
+    writeFileSync(outFile, JSON.stringify(report, null, 1));
+    console.log(`bench-ab: ${cfg.scenarios.join(', ')} · A=${cfg.aDir} · B=${cfg.bDir} · ${cfg.reps} ripetizioni · ${cfg.secs}s · qualità/densità fisse`);
+    console.log(formatTable('A', 'B', cfg.scenarios, summaries, +(process.env.TOP || 8)));
+    console.log(`\nJSON: ${outFile}`);
+    for (const w of warnings) console.error(`attenzione: ${w}`);
   }
-  if (meta.A && meta.B) {
-    for (const k of ['fine', 'quality', 'density']) if (meta.A[k] !== meta.B[k]) warnings.push(`metadati diversi tra A e B per ${k}: A=${meta.A[k]} B=${meta.B[k]}`);
-    if (String(meta.A.size) !== String(meta.B.size)) warnings.push(`viewport diverso tra A e B: A=${meta.A.size} B=${meta.B.size}`);
-  }
-  const summaries = {};
-  for (const name of cfg.scenarios) {
-    const A = summarizeRuns(raw[name].A), B = summarizeRuns(raw[name].B);
-    A.meta = meta.A; B.meta = meta.B;
-    summaries[name] = { a: A, b: B };
-  }
-  const finished = new Date().toISOString();
-  const report = {
-    label: cfg.label, startedAt: started, finishedAt: finished,
-    config: { a: cfg.aDir, b: cfg.bDir, extraA: cfg.aExtra, extraB: cfg.bExtra, scenarios: cfg.scenarios, reps: cfg.reps, secs: cfg.secs, warm: cfg.warm, density: cfg.density, headless: cfg.headless, uncapped: !!process.env.UNCAPPED, chrome: defaultChrome() },
-    meta: {
-      A: meta.A ? { ...meta.A, ratios: stats(ratios.A) } : null,
-      B: meta.B ? { ...meta.B, ratios: stats(ratios.B) } : null,
-    },
-    bootTimes,
-    warnings,
-    scenarios: summaries,
-  };
-  const outFile = cfg.out ? resolve(cfg.out) : join(root, 'piani', 'perf', `ab-${cfg.label}.json`);
-  mkdirSync(dirname(outFile), { recursive: true });
-  writeFileSync(outFile, JSON.stringify(report, null, 1));
-  console.log(`bench-ab: ${cfg.scenarios.join(', ')} · A=${cfg.aDir} · B=${cfg.bDir} · ${cfg.reps} ripetizioni · ${cfg.secs}s · qualità/densità fisse`);
-  console.log(formatTable('A', 'B', cfg.scenarios, summaries, +(process.env.TOP || 8)));
-  console.log(`\nJSON: ${outFile}`);
-  for (const w of warnings) console.error(`attenzione: ${w}`);
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
