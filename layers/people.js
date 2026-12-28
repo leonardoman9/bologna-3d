@@ -594,7 +594,11 @@ export async function add(ctx) {
   // How far one can get to that side before a wall. Stay on the same storey.
   function room(p, ux, uz) {
     let d = 0;
-    while (d < 1.3 && geo.free(p.x + ux*(d + .1), p.z + uz*(d + .1), .26, false, (p.fl || 0) + .5)) d += .1;
+    while (d < 1.3) {
+      const x=p.x+ux*(d+.1), z=p.z+uz*(d+.1);
+      if (!(p.own?.room ? p.own.room(x,z,p) : geo.free(x,z,.26,false,(p.fl||0)+.5))) break;
+      d+=.1;
+    }
     return d;
   }
   // Take a real backward step to the side, facing the street, then brace if there is a wall.
@@ -710,7 +714,7 @@ export async function add(ctx) {
         const progress = wallStep(Math.min(1, p.t / p.wallDuration));
         const x = p.wallX + (p.tx - p.wallX)*progress;
         const z = p.wallZ + (p.tz - p.wallZ)*progress;
-        if (geo.free(x, z, .26, false, (p.fl || 0) + .5)) { p.x = x; p.z = z; }
+        if (p.own?.room ? p.own.room(x,z,p) : geo.free(x, z, .26, false, (p.fl || 0) + .5)) { p.x = x; p.z = z; }
         p.y = 0; p.vx = p.vz = 0;
         p.yaw = wrap(p.yaw + wrap(p.wallYaw - p.yaw)*Math.min(1, dt*12));
         if (p.t > p.wallDuration + .3 && !passing(p)) {
@@ -1149,6 +1153,14 @@ export async function add(ctx) {
       const rx = p.rag.x, ro = p.rag.o;
       dx = rx[i] - x0; dz = rx[i + 2] - z0; lx = dx * a - dz * b; lz = dx * b + dz * a; rx[i] = c.x + lx * C + lz * S; rx[i + 2] = c.z - lx * S + lz * C;
       dx = ro[i] - x0; dz = ro[i + 2] - z0; lx = dx * a - dz * b; lz = dx * b + dz * a; ro[i] = c.x + lx * C + lz * S; ro[i + 2] = c.z - lx * S + lz * C;
+    }
+    // A sidestep is relative to the moving carriage, just like its return point.
+    if (p.state === 'wall') {
+      dx=p.wallX-x0; dz=p.wallZ-z0; lx=dx*a-dz*b; lz=dx*b+dz*a;
+      p.wallX=c.x+lx*C+lz*S; p.wallZ=c.z-lx*S+lz*C;
+      dx=p.tx-x0; dz=p.tz-z0; lx=dx*a-dz*b; lz=dx*b+dz*a;
+      p.tx=c.x+lx*C+lz*S; p.tz=c.z-lx*S+lz*C;
+      p.wallYaw+=c.turn-t0; if (p.wantYaw!=null) p.wantYaw+=c.turn-t0;
     }
     // the spot they go back to after a fright is in the car too
     const h = p.home; if (h) { dx = h.x - x0; dz = h.z - z0; lx = dx * a - dz * b; lz = dx * b + dz * a; h.x = c.x + lx * C + lz * S; h.z = c.z - lx * S + lz * C; h.yaw += c.turn - t0; if (h.wantYaw !== null && h.wantYaw !== undefined) h.wantYaw += c.turn - t0; }
