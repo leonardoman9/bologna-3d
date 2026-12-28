@@ -47,4 +47,46 @@ assert.equal(data.meta.totalFrames, recorder.capacity + 5);
 assert(data.meta.firstFrameMs > 0);
 assert.equal(data.seconds.reduce((n, s) => n + s.frames, 0), data.meta.totalFrames - 1);
 assert.equal(data.seconds.reduce((n, s) => n + s.layers._render, 0), data.meta.totalFrames - 1);
+// hidden vs interrupted: the last visible frame before a hidden tab keeps its visibility and stays active; the
+// interrupted interval (which spans the hidden gap) never becomes a spike or a baseline sample.
+const doc = { hidden: false, listener: null, addEventListener(type, cb) { if (type === 'visibilitychange') this.listener = cb; }, querySelector() { return null; } };
+globalThis.document = doc;
+const toggleHidden = hidden => { doc.hidden = hidden; doc.listener?.(); };
+const hiddenRec = createPerfRecorder(ctx);
+let hnow = performance.now() + 1000;
+hiddenRec.start();
+function hframe(ms, timings) {
+  hnow += ms;
+  hiddenRec.beginFrame();
+  Object.assign(hiddenRec.prof, timings || { _render: 1 });
+  hiddenRec.endFrame(ms, { now: hnow });
+}
+hframe(16); hframe(16); hframe(16);
+toggleHidden(true);
+toggleHidden(false);
+hframe(5000);                 // first frame after returning: the 5 s gap belongs to the interrupted interval
+hframe(16);
+let hdata = hiddenRec.export();
+assert.equal(hdata.frames[2].hidden, 0, 'last visible frame is not marked hidden');
+assert.equal(hdata.frames[2].dt, 16, 'interrupted hidden gap is not attributed to the visible frame');
+assert.equal(hdata.spikes.length, 0, 'interrupted interval does not create a false spike');
+assert.equal(hdata.seconds.reduce((n, s) => n + s.framesActive, 0), 4, 'last visible frame enters framesActive');
+const active = hdata.frames.filter(f => !f.paused && !f.hidden && f.dt > 0);
+assert.equal(active.length, 4);
+assert.equal(1000 / (active.reduce((n, f) => n + f.dt, 0) / active.length), 62.5, 'active fps includes the last visible frame');
+
+toggleHidden(true);
+hframe(8000);                 // hidden frame: excluded from active stats, its arrival interrupts the visible frame's gap
+hframe(16);
+toggleHidden(false);
+hframe(16);
+hframe(16);
+hdata = hiddenRec.export();
+assert.equal(hdata.frames[4].hidden, 0, 'visible frame before hiding stays visible');
+assert.equal(hdata.frames[4].dt, 16, 'hidden gap skipped for the visible frame');
+assert.equal(hdata.frames[5].hidden, 1, 'frame drawn while hidden stays hidden');
+assert.equal(hdata.frames[6].hidden, 1, 'frame drawn while hidden stays hidden');
+assert.equal(hdata.spikes.length, 0, 'no spike from hidden gaps');
+assert.equal(hdata.seconds.reduce((n, s) => n + s.framesActive, 0), 6, 'hidden frames stay out of framesActive');
+
 console.log('perf recorder: all checks passed');
