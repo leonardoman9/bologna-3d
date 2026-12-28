@@ -86,7 +86,7 @@ export async function add(ctx) {
     get armed() { return current !== 'hands' && onFoot(); },      // a punch then fires instead
     get drawn() { return current !== 'hands' && free(); },
     get aiming() { return aiming && current === 'magnum' && free() && !ctx.paused && !ctx.frozen; },        // the arms are on the weapon
-    fire() { if (ctx.paused || ctx.frozen || !free()) return false; const fired = made.get(current)?.fire(); if (fired) label(); return fired; },
+    fire(power) { if (ctx.paused || ctx.frozen || !free()) return false; const fired = made.get(current)?.fire(power); if (fired) label(); return fired; },
     reload,
     get: id => made.get(id),
     select, cycle,

@@ -1,4 +1,9 @@
 {
-  "features": [],
-  "fixes": []
+  "features": [
+    "La Molotov si può caricare per lanciarla più lontano.",
+    "Aggiunte le istruzioni di guida dello scooter in modalità Storia."
+  ],
+  "fixes": [
+    "Corretta la presa e l’animazione di lancio della Molotov."
+  ]
 }
