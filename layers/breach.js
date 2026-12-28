@@ -574,9 +574,14 @@ export async function add(ctx) {
     if (e.blast && y - r.ground(u, height) > 3.2) upperRoom(r, u, y);
     r.gaps = r.holes ? r.gapsOf(height) : [];
     if (r.holes && m && !m.mesh) open(r);
-    for (const w of out.torn) if (w.severity > 1) {      // shards, stone and a shutter come down from upstairs
+    const fallenWins = [...(out.torn || []), ...(out.felled || [])];
+    for (const w of out.torn) if (w.severity > 1) {      // shards and stone come down from upstairs
       fall(r, 'glass', [[w.uc, w.y0 + .2], [w.uc - .3, w.y0], [w.uc + .3, w.y0]], 8, 1, { w: -.2 }); fall(r, 'plaster', [[w.uc - .4, w.y0 - .1], [w.uc + .4, w.y1 + .1]], 6, 1, { colour: w.trim });
-      if (w.hasShutters) fall(r, 'cloth', [[w.uc + w.side, w.y0 + .3]], 1, 1.5, { colour: w.shutter, size: .46, w: -.3 }); ctx.audio?.play?.('glass', .5, { x: e.x, z: e.z }); }
+      ctx.audio?.play?.('glass', .5, { x: e.x, z: e.z }); }
+    for (const w of fallenWins) {      // every shutter leaf drawn and the torn frame fall as physical pieces
+      if (w.hasShutters) { const bad = w.severity > 1; fall(r, 'cloth', [[w.uc + w.side * .95, w.y0 + .25]], 1, 1.6, { colour: w.shutter, size: .46, w: -.3 }); if (!(bad && h2(w.uc, 5) < .6)) fall(r, 'cloth', [[w.uc - w.side * .95, w.y0 + .25]], 1, 1.6, { colour: w.shutter, size: .46, w: -.3 }); }
+      fall(r, 'cloth', [[w.uc - .3, w.y1 - .25]], 1, 1.8, { colour: w.trim, size: .32, w: -.25 }); fall(r, 'cloth', [[w.uc + .3, w.y0 + .3]], 1, 1.8, { colour: w.trim, size: .3, w: -.25 });
+    }
     if (JSON.stringify(r.gaps) !== gapsBefore || (r.holes && !had)) collide(r);
     // nothing painted or hung stays in the air where the masonry has gone
     if (r.holes) ctx.graffiti?.strip((x, y, z) => { const a = r.u(x, z), w = r.w(x, z); return w > -.6 && w < .4 && a > r.lo && a < r.hi && r.broken(a, y + r.ground(a, height)); });
