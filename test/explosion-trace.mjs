@@ -16,7 +16,7 @@ function harness() {
   const calls = { fire: [], panic: [], bang: [], impact: [], breach: [], towers: [], explode: 0, order: [] };
   const ctx = {
     scene, camera, mode: 'walk', player: { x: 0, z: 0 },
-    geo: { height: () => 0, floor: () => 0, vfloor: () => 0, below: () => null, holes: [], indoors: () => false, solid: { near: () => [] }, walls: { near: () => [] }, posts: { near: () => [] }, inBuilding: () => false },
+    geo: { height: () => 0, floor: () => 0, vfloor: () => 0, below: () => null, holes: [], indoors: () => false, solid: { near: () => [] }, walls: { near: () => [] }, posts: { near: () => [] }, inBuilding: () => false, walkIn: [] },
     audio: { play() {} }, craters: { make: () => null }, graffiti: { scrape() {} },
     breach: { covers: () => true, hit: e => { calls.breach.push(e); calls.order.push('breach'); }, deeper: () => false, rubble: null },
     towers: { hit: () => { calls.towers.push(1); calls.order.push('tower'); } },
@@ -72,6 +72,17 @@ check('E3 direct car hit: car explosion + warhead blast, no third panic/bang dup
   assert.equal(calls.bang.length, 2, 'blast (car) + shot (rocket)');
   assert.equal(calls.impact.length, 2, 'car explosion impact + warhead impact');
   return `fire=${calls.fire.length} panic=${calls.panic.length} bang=${calls.bang.length} impact=${calls.impact.length}`;
+});
+
+check('E4 virtual breach-room wall hit does not create a breakthrough brick tunnel', () => {
+  const { calls, weapon, rocket, ctx } = harness();
+  const facade = new THREE.Mesh(new THREE.PlaneGeometry(6, 6), new THREE.MeshLambertMaterial()); facade.position.set(.5, 1, -1.5); ctx.scene.add(facade);
+  const wall = { building: null, mine: true, a: [0, 0], b: [1, 0], kind: 0, off: false };
+  weapon._burst({ hit: { kind: 'wall', wall, x: .5, z: 0, nx: 0, nz: 1 }, p: new THREE.Vector3(.5, 1, 0), y: 1 }, rocket);
+  assert.equal(calls.breach.length, 0, 'breach.hit must not be called for a virtual room wall');
+  assert.equal(ctx.cavities?.length || 0, 0, 'no brick-lined tunnel (ctx.cavities)');
+  assert.equal(ctx.broken?.length || 0, 0, 'no breakthrough registered');
+  return 'room wall left alone, no brick tunnel';
 });
 
 const bad = results.filter(x => !x).length;
