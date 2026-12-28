@@ -39,8 +39,9 @@
   #modes a:hover { transform: translateY(-3px); }
   #modes b { display: block; margin-bottom: 4px; font-size: 21px; color: #a8432a; }
   a:focus-visible, button:focus-visible { outline: 3px solid #ffd9b8; outline-offset: 3px; }
-  footer { margin-top: 34px; font-size: 12px; color: #cdbfb0; }
-  footer a { color: inherit; }
+  footer { position: fixed; right: max(12px, env(safe-area-inset-right)); bottom: max(10px, env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 7px; padding: 5px 9px; border-radius: 7px; background: #1f140fd9; font: 11px/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: #f1e6d8; z-index: 5; }
+  footer a { color: inherit; text-decoration: none; } footer a:hover { text-decoration: underline; }
+  @media (max-width: 480px) { footer { font-size: 10px; gap: 5px; } }
 </style>
 </head>
 <body>
@@ -51,11 +52,34 @@
     <a href="play/"><b>Modalità Storia</b>Il gioco vero: si parte da zero e i progressi si salvano.</a>
     <a href="play/?modo=libero"><b>Gioco Libero</b>La città senza la storia, con tutto a disposizione.</a>
   </nav>
-  <footer><a href="CREDITS.md" target="_blank" rel="noopener">Crediti</a></footer>
+  <footer>
+    <a href="CREDITS.md" target="_blank" rel="noopener">Crediti</a>
+    <span aria-hidden="true">·</span>
+    <a id="commit-link" href="https://github.com/leonardoman9/bologna-3d" target="_blank" rel="noopener">commit …</a>
+    <span aria-hidden="true">·</span>
+    <a id="version-link" href="https://github.com/leonardoman9/bologna-3d/releases" target="_blank" rel="noopener">versione …</a>
+  </footer>
 </main>
 <script>
   const play = document.getElementById('play'), modes = document.getElementById('modes');
   play.addEventListener('click', () => { play.hidden = true; play.setAttribute('aria-expanded', 'true'); modes.hidden = false; modes.querySelector('a').focus(); });
+  // Version and commit, bottom right: links to the GitHub release and to the commit of this page.
+  (async () => {
+    const repo = 'https://github.com/leonardoman9/bologna-3d', api = 'https://api.github.com/repos/leonardoman9/bologna-3d';
+    const commitEl = document.getElementById('commit-link'), versionEl = document.getElementById('version-link');
+    try { const version = (await (await fetch('CHANGELOG.json', { cache: 'no-store' })).json())[0].version;
+      if (version) { versionEl.textContent = `versione ${version}`; versionEl.href = `${repo}/releases/tag/v${version}`; } } catch {}
+    let sha = '';
+    try {
+      if (!/^(localhost|127\.|192\.168\.)/.test(location.hostname)) {
+        const built = Date.parse((await fetch('main.js', { method: 'HEAD' })).headers.get('last-modified'));
+        const list = await (await fetch(`${api}/deployments?environment=github-pages&per_page=20`)).json();
+        const d = list.find(d => Date.parse(d.created_at) <= built + 60000) || list[0]; sha = d?.sha || '';
+      }
+    } catch {}
+    if (!sha) try { sha = (await (await fetch(`${api}/commits/main`)).json()).sha || ''; } catch {}
+    if (sha) { commitEl.textContent = `commit ${sha.slice(0, 7)}`; commitEl.href = `${repo}/commit/${sha}`; }
+  })();
 </script>
 </body>
 </html>

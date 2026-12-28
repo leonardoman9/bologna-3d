@@ -10,6 +10,14 @@
     ]
   },
   {
+    "version": "0.4.0.2",
+    "date": "2026-12-27",
+    "features": [],
+    "fixes": [
+      "Nella pagina iniziale, in basso a destra, ci sono la versione con il link alla release e la firma della commit su GitHub"
+    ]
+  },
+  {
     "version": "0.4.0.1",
     "date": "2026-12-27",
     "features": [
