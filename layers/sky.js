@@ -18,11 +18,14 @@ export async function add(ctx) {
   const u = { haze: col(), zen: col(), hor: col(), opp: col(), sunC: col(), sun: v3(), moon: v3(), night: uniforms.uNight, low: { value: 0 }, time: { value: 0 },
     wxCover: { value: -.14 }, wxOver: { value: 0 }, wxFog: { value: 0 }, wxFlash: { value: 0 }, wxHor: col(), wxZen: col() };   // written by layers/weather.js
   ctx.skyU = u;
-  // Clouds are soft, so they are computed in a small map of the whole sky a few times per second instead of for every pixel
+  // Clouds are soft, so they are computed in a small map of the whole sky a few times per second instead of for every pixel.
+  // Two maps: the one on screen, and the next one, filled a strip at a time and swapped in when whole (all at once it was a hitch 8 times a second).
+  // The desktop default (quality 2) keeps the full 1024 map and a strip per frame; lower qualities and phones use 512 and a strip every other frame.
   const NOISE = `float h(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
 float n(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }`;
-  // Two maps: the one on screen, and the next one, filled a strip per frame and swapped in when whole (all at once it was a hitch 8 times a second)
-  const SIZE = ctx.touch ? 512 : 1024, STRIPS = 8, cloudMaps = [0, 1].map(() => new THREE.WebGLRenderTarget(SIZE, SIZE, { depthBuffer: false })), cloudTime = { value: 0 };
+  const STRIPS = 8, cloudLow = () => ctx.touch || (ctx.quality ?? 2) < 2, cloudTargets = s => [new THREE.WebGLRenderTarget(s, s, { depthBuffer: false }), new THREE.WebGLRenderTarget(s, s, { depthBuffer: false })];
+  let SIZE = cloudLow() ? 512 : 1024, cloudMaps = cloudTargets(SIZE), strip = 0, next = 1, first = true, cloudSkip = 0;
+  const cloudTime = { value: 0 };
   u.clouds = { value: cloudMaps[0].texture };
   const cloudScene = new THREE.Scene(), cloudCam = new THREE.Camera(), cloudQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, toneMapped: false, uniforms: { sun: u.sun, time: cloudTime, wxCover: u.wxCover },
     vertexShader: 'varying vec2 v; void main(){ v = position.xy; gl_Position = vec4(position.xy,0.,1.); }',
@@ -98,16 +101,21 @@ void main(){ vec3 r=normalize(d); float y=max(r.y,0.); vec2 az=normalize(sun.xz+
     renderer.toneMappingExposure = (1.05 + .12 * night) * (ctx.fine && ctx.cinematic && ctx.gradeExposure || 1);
     ctx.weatherLight?.(sun, hemi);
   };
-  let strip = 0, next = 1, first = true;
   const paintClouds = (map, y, h) => { const t = renderer.getRenderTarget(); map.scissorTest = true; map.scissor.set(0, y, SIZE, h); renderer.setRenderTarget(map); renderer.render(cloudScene, cloudCam); renderer.setRenderTarget(t); };
   function drawClouds() {
-    if (first) { first = false; cloudTime.value = u.time.value; paintClouds(cloudMaps[0], 0, SIZE); return; }
+    const wanted = cloudLow() ? 512 : 1024;
+    if (wanted !== SIZE) {      // quality changed (or came from the saved settings): build the two maps at the size it asks for
+      for (let i = 0; i < cloudMaps.length; i++) cloudMaps[i].dispose();
+      SIZE = wanted; cloudMaps = cloudTargets(SIZE); strip = 0; next = 1; first = true; cloudSkip = 0;
+    }
+    if (first) { first = false; cloudTime.value = u.time.value; paintClouds(cloudMaps[0], 0, SIZE); u.clouds.value = cloudMaps[0].texture; return; }
+    if (cloudLow() && (cloudSkip++ & 1)) return;      // on low quality and phones a strip every other frame is enough
     if (!strip) cloudTime.value = u.time.value;      // one instant for the whole map, or the strips would not meet
     paintClouds(cloudMaps[next], strip * SIZE / STRIPS, SIZE / STRIPS);
     if (++strip === STRIPS) { strip = 0; u.clouds.value = cloudMaps[next].texture; next = 1 - next; }
   }
   ctx.setTime(9.5);
-  const f = new THREE.Vector3(), c = new THREE.Vector3(), used = new THREE.Vector3(); let X = 1e9, Z = 0, HS = 0, area = 120; const LX = new THREE.Vector3(), LY = new THREE.Vector3();
+  const f = new THREE.Vector3(), c = new THREE.Vector3(), used = new THREE.Vector3(); let X = 1e9, Z = 0, HS = 0, area = 120, lastTime = ctx.time, lastNearOn = false; const LX = new THREE.Vector3(), LY = new THREE.Vector3();
   return (dt, now) => {
     updateRooms(ctx, dt, uniforms.uNight.value, Math.min(1, (ctx.weather?.rain || 0) + (ctx.weather?.snow || 0)));
     if (ctx.clock.playing && !ctx.clock.held) advanceClock(dt);
@@ -124,7 +132,13 @@ void main(){ vec3 r=normalize(d); float y=max(r.y,0.); vec2 az=normalize(sun.xz+
     if (walk) c.copy(camera.position).addScaledVector(f.setY(0).normalize(), 55); else { const k = f.y < -.05 ? Math.min(-hgt / f.y, half * 1.3) : half * .8; c.copy(camera.position).addScaledVector(f, k); }
     const hs = Math.round(half / 20) * 20; c.set(Math.round(c.x / grid) * grid, 0, Math.round(c.z / grid) * grid);
     const step = walk ? .0022 : .0045 + half * 3e-6, turned = used.distanceToSquared(ctx.lightDir) > step * step && sun.intensity > 0;
-    if (near(ctx.fine && !ctx.noNear && sun.intensity > 0 && !ctx.touch, ctx)) renderer.shadowMap.needsUpdate = true;
+    // while the menu or the map is open (dt = 0) nothing moves: redraw the near map only when the time slider, the quality or a dirty shadow asks for it
+    const timeChanged = ctx.time !== lastTime; lastTime = ctx.time;
+    const nearOn = ctx.fine && !ctx.noNear && sun.intensity > 0 && !ctx.touch;
+    if (dt > 0 || timeChanged || ctx.shadowsDirty || nearOn !== lastNearOn) {
+      lastNearOn = nearOn;
+      if (near(nearOn, ctx)) renderer.shadowMap.needsUpdate = true;
+    }
     if (c.x === X && c.z === Z && hs === HS && !turned && !ctx.shadowsDirty) return; X = c.x; Z = c.z; HS = hs; ctx.shadowsDirty = false; used.copy(ctx.lightDir);
     const s = sun.shadow.camera; s.left = s.bottom = -hs; s.right = s.top = hs; s.near = 10; s.far = 6000; sun.shadow.normalBias = Math.max(.12, hs * 2 / size * 1.3); s.updateProjectionMatrix();
     c.y = ctx.geo.height?.(c.x, c.z) ?? 0;
