@@ -324,6 +324,7 @@ export async function add(ctx) {
   }
   const contactNames = new Map(Object.entries(STORY.CONTACTS).map(([id, c]) => [id, c.name]));
   function giverOf(def) {
+    if (def.start?.giver && contactNames.has(def.start.giver)) return contactNames.get(def.start.giver);
     const nodes = def.start?.dialog ? engine.dialogOf(def, def.start.dialog) : null;
     if (!Array.isArray(nodes)) return '';
     const known = nodes.find(n => contactNames.has(n.who)); if (known) return contactNames.get(known.who);
