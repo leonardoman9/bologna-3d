@@ -15,6 +15,7 @@ import { BUSKERS } from '../lib/busker-spots.js';
 import { merge } from '../lib/merge.js';
 import { POSE, K } from '../lib/people-pose.js';
 import { sitting } from '../lib/sit.js';
+import { zoneCull } from '../lib/far-cull.js';
 
 const NONE = 4096, D = 4.6, H = 3.15, FLOOR = .065, NEAR = 75, FAR = 100;
 const DRINKS = { vino: '#6d1226', spritz: '#f0641c', birra: '#d98a1c', caffe: '#3a1d10' };
@@ -171,6 +172,11 @@ export async function add(ctx) {
     // lamps lit, one mesh for each material
     lampLit(room, .4); mergeRoom(room); mergeRoom(g); mergeRoom(shut); g.updateMatrixWorld(true);
     b.props = k.build(); b.inner = inner;
+    // the room's own loose furniture (furniture instances with no per-mesh frustum test): drawn only while the room is
+    // in view and still reasonably close, unless one of its pieces has been moved or is being carried (then it stays on)
+    { const [cx, cz] = wp(0, D / 2), pieces = b.props;
+      zoneCull(ctx, inner, { x: cx, y: base + 1.4, z: cz, r: Math.hypot(W / 2, D / 2, 1.8) + .5, near: 28, far: 38, frustum: true, margin: 2,
+        keep: () => { for (let i = 0; i < pieces.length; i++) if (pieces[i].moved || pieces[i].carried) return true; return false; } }); }
     for (const seat of b.seats) seat.set = b.props;
     room.visible = false;
     b.room = addRoom({ x: wallX, z: wallZ, yaw, base, out: -1, W, D: D + .1, w0: -.55, w1: D - .1, holes: [[door[0], door[1], -.4, top], ...wins.map(q => [...q])], far: 45, set(o) { room.visible = o; shut.visible = !o; } });
