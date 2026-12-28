@@ -71,6 +71,10 @@ export async function add(ctx) {
       <div class="menu-top">
         <button id="menu-resume" class="menu-big primary" type="button">Riprendi</button>
         <a id="menu-home" class="menu-big ghost" href="./">Menu principale</a>
+        <div id="menu-leave-confirm" class="reset-confirm" hidden role="alertdialog" aria-labelledby="leave-title">
+          <p id="leave-title"><b>Sei sicuro?</b> Uscirai dal gioco.</p>
+          <div class="reset-actions"><button id="menu-leave-no" type="button">No</button><button id="menu-leave-yes" type="button">Sì</button></div>
+        </div>
         <div class="menu-two">
           <button id="menu-settings-btn" class="menu-big" type="button" aria-controls="menu-settings" aria-expanded="false">Impostazioni</button>
           <button id="menu-cmds-btn" class="menu-big" type="button" aria-controls="menu-cmds" aria-expanded="false">Comandi</button>
@@ -717,6 +721,7 @@ export async function add(ctx) {
     if (menuOpen) return;
     menuOpen = true; pause(true); release(); menu.hidden = false;
     $menu('#menu-reset-confirm').hidden = true; $menu('#menu-reset-settings').hidden = false; $menu('#menu-settings-status').textContent = '';
+    $menu('#menu-leave-confirm').hidden = true;
     syncMenu(); hint(); showView('main', '#menu-resume');
   }
   // the menu is the pause: the city, its sounds and what one was listening to all stand still until it is closed
@@ -725,14 +730,18 @@ export async function add(ctx) {
   }
   function closeMenu() {
     if (!menuOpen) return; menuOpen = false; pause(false); menu.hidden = true; hint();
-    $menu('#menu-reset-confirm').hidden = true; $menu('#menu-reset-settings').hidden = false;
+    $menu('#menu-reset-confirm').hidden = true; $menu('#menu-reset-settings').hidden = false; $menu('#menu-leave-confirm').hidden = true;
   }
   menu.addEventListener('input', e => {
     const t = e.target;
     if (t.dataset?.vol) { setVolume(t.dataset.vol, +t.value); updateVolUi(); }
   });
   menu.addEventListener('click', e => {
+    if (e.target.closest('#menu-home')) { e.preventDefault(); $menu('#menu-leave-confirm').hidden = false; $menu('#menu-leave-no').focus({ preventScroll: true }); return; }
+    if (!e.target.closest('#menu-leave-confirm')) $menu('#menu-leave-confirm').hidden = true;
     const b = e.target.closest('button'); if (!b) { if (e.target === menu) { closeMenu(); if (ctx.mode === 'walk') lock(); } return; }
+    if (b.id === 'menu-leave-no') { $menu('#menu-leave-confirm').hidden = true; $menu('#menu-home').focus({ preventScroll: true }); return; }
+    if (b.id === 'menu-leave-yes') { location.href = $menu('#menu-home').href; return; }
     if (b.id === 'menu-x' || b.id === 'menu-resume') { closeMenu(); if (ctx.mode === 'walk') lock(); }
     else if (b.id === 'menu-settings-btn') showView('settings', '#menu-settings-back');
     else if (b.id === 'menu-settings-back') showView('main', '#menu-settings-btn');
@@ -786,7 +795,11 @@ export async function add(ctx) {
     if (photo) { e.preventDefault(); e.stopPropagation(); leavePhoto(); return; }
     const panel = document.getElementById('mission-talk')?.hidden === false || document.getElementById('journal')?.hidden === false || document.getElementById('note')?.hidden === false || !document.getElementById('tobacco-panel')?.hidden || document.getElementById('verdi-panel')?.hidden === false || !document.getElementById('shop-panel')?.hidden || !document.getElementById('phone')?.hidden || !document.getElementById('dealer-panel')?.hidden || !document.getElementById('bar-panel')?.hidden || document.getElementById('rave-bar')?.hidden === false || document.getElementById('caffe-panel')?.hidden === false || document.getElementById('cinema-bar')?.hidden === false || document.getElementById('sit-menu')?.hidden === false || document.getElementById('sit-paper')?.hidden === false || document.getElementById('sb-bar')?.hidden === false;
     if (panel) return;                                   // the bag, shop or phone closes itself on Esc
-    e.preventDefault(); if (menuOpen) closeMenu(); else openMenu();
+    e.preventDefault();
+    if (menuOpen) {
+      if (!$menu('#menu-leave-confirm').hidden) { $menu('#menu-leave-confirm').hidden = true; $menu('#menu-home').focus({ preventScroll: true }); }
+      else closeMenu();
+    } else openMenu();
   }, true);
   const isTyping = t => !!t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable);
   addEventListener('keydown', e => { if (photo) { if (e.code === 'KeyK' && !e.repeat) { e.preventDefault(); leavePhoto(); } return; }
