@@ -305,6 +305,7 @@ export async function add(ctx) {
       cut(r); if (!r.src.length) return;                                                                        // nothing drawn there to take out
       r.room = null; r.virtual = !!w.virtual; r.gaps = []; r.walls = []; r.at = -1; r.last = 0; r.groundAt = u => r.ground(u, height); r.height = height;
       collect(r); scene.add(r.group); list.push(r); r.build(true);
+      ctx.perf?.mark?.('breach', { x: q[0], z: q[1], w: r.hi - r.lo, h: r.top });
       const u0 = clamp(r.u(e.x, e.z), r.lo + .25, r.hi - .25);
       // the first blow is split in two frames: now the stretch is swapped (it looks just the same), next frame it is struck
       const b = r.fresh = { x: e.x, z: e.z, up: e.up, speed: e.speed, mass: e.mass, vehicle: e.vehicle, blast: e.blast, p }; pending.push(() => { r.room = r.virtual ? false : e.through ? thin(r, u0) : plan(r, u0) || false; if (r.room) { r.ceil = r.ground(u0, height) + r.room.H; if (!r.room.thin) open(r); } }, () => { r.fresh = null; strike(r, b, b.p); }); return;

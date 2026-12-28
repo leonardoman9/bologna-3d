@@ -16,7 +16,8 @@ export async function add(ctx) {
   const { scene, camera, movers } = ctx, sky = ctx.skyU;
   const roofs = new Roofs(ctx), fall = makeFall(ctx), audio = makeWeatherAudio(ctx), brollies = makeUmbrellas(ctx);
   const cur = { ...PRESETS.clear };
-  let mode = 'auto', state = 'clear', hold = 150 + Math.random() * 100, quick = false;
+  let mode = 'auto', state = 'clear', hold = 150 + Math.random() * 100, quick = false, markedWeather = state;
+  const markWeather = name => { if (PRESETS[name] && name !== markedWeather) { markedWeather = name; ctx.perf?.mark?.('weather', { name }); } };
   let wet = 0, puddle = 0, snowCover = 0, flash = 0, nextStrike = 6, strikeT = -1, time = 0, slow = 0, covered = false, lit = '';
   const near = [], grey = new THREE.Color(), DAY = new THREE.Color('#aeb6c0'), DAYZ = new THREE.Color('#77838f'), NIGHT = new THREE.Color('#2c2a31'), NIGHTZ = new THREE.Color('#14161f'),
     STORM = new THREE.Color('#4c5561'), WHITE = new THREE.Color('#cfd4da'), tmp = new THREE.Color();
@@ -28,7 +29,7 @@ export async function add(ctx) {
     covered: (x, z) => roofs.at(x, z) > 1.5,
     // name: a preset or 'auto'. instant: jump there, wet ground and lying snow included (tests, saved choice)
     set(name, instant = false) {
-      if (name === 'auto') { mode = 'auto'; hold = instant ? 180 : 20; } else if (PRESETS[name]) { mode = state = name; quick = true; } else return;
+      if (name === 'auto') { mode = 'auto'; hold = instant ? 180 : 20; } else if (PRESETS[name]) { mode = state = name; quick = true; markWeather(name); } else return;
       try { localStorage.setItem(KEY, mode); } catch {}
       if (instant) { Object.assign(cur, PRESETS[state]); wet = puddle = cur.rain ? 1 : cur.snow ? .3 : 0; snowCover = cur.snow; }
       paintUi();
@@ -70,7 +71,7 @@ export async function add(ctx) {
     if (mode !== 'auto' || (hold -= dt) > 0) return;
     const to = NEXT[state]; let sum = 0, pick = 'clear'; for (const k in to) sum += to[k];
     let r = Math.random() * sum; for (const k in to) if ((r -= to[k]) < 0) { pick = k; break; }
-    state = pick; quick = false; const [a, b] = DURATION[pick]; hold = a + Math.random() * (b - a); paintUi();
+    state = pick; quick = false; const [a, b] = DURATION[pick]; hold = a + Math.random() * (b - a); markWeather(pick); paintUi();
   }
   // every number moves towards the target at a steady pace; a choice from the menu arrives sooner than the cycle
   function approach(dt) {
