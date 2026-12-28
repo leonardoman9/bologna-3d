@@ -11,6 +11,7 @@ import { addRoom, updateRooms } from '../lib/openings.js';
 import { registerVisitable } from '../lib/visitabili.js';
 import { sitting } from '../lib/sit.js';
 import { paint, frameAt, builder, loosen, solid, crowd } from '../lib/verdi-kit.js';
+import { portalBoxAt, portalVisible, breachNearRoom } from '../lib/occlusion.js';
 import { FLAVOURS, SIZES, gelatoId, scoopGeometry } from '../lib/gelato.js';
 
 const CORNER = [309.77, -81.91], FAR_END = [315.4, -93.4], BACK_END = [319.15, -78.72];     // the building's own ground floor lines
@@ -72,6 +73,15 @@ export async function add(ctx) {
   let cutFront = false, cutSide = false;
   { const [x, z] = F.at(0, 0); addRoom({ x, z, yaw: F.yaw, out: 1, W: X1 - X0, D: -ZB, far: 80, base: street, w0: -.6, w1: .3, holes: [[DOOR[0], DOOR[1], -.4, DH], ...WINDOWS.map(([a, b]) => [a, b, SILL, DH])], set(o) { cutFront = o; } }); }
   { const c = (SIDE[0] + SIDE[1]) / 2, h = (SIDE[1] - SIDE[0]) / 2, [x, z] = P2.at(c, 0); addRoom({ x, z, yaw: P2.yaw, out: 1, W: h * 2, D: 1, far: 80, base: H0(x, z), w0: -.6, w1: .25, holes: [[-h, h, -.4, 2.75]], set(o) { cutSide = o; } }); }
+
+  // The cut facade is not necessarily in sight: use both street and portico apertures.
+  const portals = [portalBoxAt(F.at, DOOR[0], DOOR[1], street - .4, street + DH, -.6, .3)];
+  for (const [a, b] of WINDOWS) portals.push(portalBoxAt(F.at, a, b, street + SILL, street + DH, -.6, .3));
+  const [sx, sz] = P2.at((SIDE[0] + SIDE[1]) / 2, 0), sideBase = H0(sx, sz);
+  portals.push(portalBoxAt(P2.at, SIDE[0], SIDE[1], sideBase - .4, sideBase + 2.75, -.6, .25));
+  const vis = { shown: true, hold: 0 };
+  let spawnInside = true;
+  const maySpawn = s => spawnInside || s.out;
 
   const lamp = { value: .3 }, atlas = { texture: sheet(), size: 2048, regions: R };
   const specs = [], outSpecs = [];
@@ -239,7 +249,7 @@ export async function add(ctx) {
   const passers = [[-3.4, 1.25, -2.7, 1.5], [-2.7, 1.5, -3.4, 1.25], [2.9, 1.0, 2.2, .4]].map(([x, z, tx, tz]) => ({ x, z, a: Math.atan2(tx - x, tz - z), out: 1 }));
   function fill(near) {
     const h = ctx.time ?? 12, k = (ctx.quality ?? 2) < 2 ? .5 : 1, busy = h >= 15 && h < 23 ? 1 : h >= 11 && h < 24 ? .7 : .3;
-    crew.fill(near ? [server, ...queue.slice(0, Math.round(3 * busy * k)), ...guests.filter((q, i) => i < Math.round(guests.length * busy * k) && !ctx.sit?.mine(...F.at(q.x, q.z))), ...passers.slice(0, Math.round(3 * busy * k))] : []);
+    crew.fill(near ? [server, ...queue.slice(0, Math.round(3 * busy * k)), ...guests.filter((q, i) => i < Math.round(guests.length * busy * k) && !ctx.sit?.mine(...F.at(q.x, q.z))), ...passers.slice(0, Math.round(3 * busy * k))] : [], maySpawn);
   }
 
   // ================================================================ ordering: cone or cup, size, flavours; the gelataio fills it
@@ -317,7 +327,10 @@ export async function add(ctx) {
     // the room lies behind the city wall: it can only be seen where a doorway or window is cut open, or from inside
     // (the room itself, the doorway or the passage from the portico); otherwise the wall already hides it
     const dx = p.x - fx, dz = p.z - fz, lx = dx * fc - dz * fs, lz = dx * fs + dz * fc;
-    room.visible = cutFront || cutSide || inRoom(lx, lz) || inDoor(lx, lz) || inPassage(lx, lz);
+    const inside = inRoom(lx, lz) || inDoor(lx, lz) || inPassage(lx, lz);
+    const breached = d < 220 && breachNearRoom(fx, fz, 12);
+    room.visible = (cutFront || cutSide || inside || breached) && portalVisible(ctx, vis, portals, inside || breached, dt);
+    spawnInside = room.visible || Math.hypot(ctx.player.x - fx, ctx.player.z - fz) < 20;
     if ((tick += dt) > .4) { tick = 0;
       if (!carved && d < 200) carved = openWalls();
       lamp.value = .28 + ctx.uniforms.uNight.value * .12;
