@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.4.1",
+    "date": "2026-12-28",
+    "features": [
+      "Ricostruita Via Alfredo Calzolari (Bolognina): case, facciate, portoni, balconi e cortili"
+    ],
+    "fixes": [
+      "Aggiornata la documentazione della storia."
+    ]
+  },
+  {
     "version": "0.4.0.2",
     "date": "2026-12-27",
     "features": [],

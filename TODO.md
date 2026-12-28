@@ -289,6 +289,10 @@ Voci rimandate dalla 0.4.0, da fare dopo il rilascio:
 - [x] **Dropkick** (tasto destro in aria): volo da mocap CMU 90_07 adattato a due piedi, caduta di schiena e rialzata; non provato, solo sintassi. Da provare: forma del corpo in prima persona e in foto, telecamera, colpo su persone, auto e muri, al chiuso. Su touch manca il salto, quindi non si può fare.
   File: `lib/dropkick.js`, `lib/dropkick-data.js`, `tools/bake-dropkick.mjs`, `layers/{controls,people}.js`.
 
+### Rosa completa delle armi
+
+- [ ] **Definire la rosa completa delle armi**: nove posti nella ruota. Già pensati: Magnum, molotov, coltello, mazza da baseball, mitra e bazooka (quest’ultimo viene dato verso la fine della storia; chi lo dà è da decidere). Restano tre armi da scegliere, con funzione, provenienza narrativa e missione/questline in cui si ottengono.
+
 ### Armi e bazooka (branch bazooka)
 
 - [x] **«Il bazooka, prima arma»**: nell'inventario di tutti fin dall'inizio, munizioni infinite, rotellina fra le armi (0 mani/pugni, 1 bazooka); distrugge persone, pavimento (cratere), palazzi, veicoli, arredi. Modello preso in rete con licenza libera. Sistema fatto per aggiungere altre armi (`layers/weapons.js`).
@@ -429,6 +433,10 @@ Scaletta degli agenti: `piani/missioni-pizza-mafia.md`. Polizia e coltello hanno
 
 ## Missioni
 
+### Documentazione della storia
+
+- [~] Portare nel branch per `develop` i 46 documenti della storia e delle questline dal branch locale `quest-pizza-mafia` (`quest/`); verificare il contenuto prima della pubblicazione.
+
 ### Missione secondaria RideBolo (richiesta del 27/12)
 
 - [ ] Arriva un messaggio nell'app RideBolo (bike sharing): c'è un lavoro, portare in giro per la città le bici e lasciarle in una stazione RideBolo qualsiasi; ogni consegna dà dei soldi; le bici sono un numero finito; si sblocca una missione secondaria e, una volta finita, in regalo una bici.
@@ -454,7 +462,7 @@ Scaletta degli agenti: `piani/missioni-pizza-mafia.md`. Polizia e coltello hanno
 
 ### La fidanzata (richiesta del 27/12)
 
-- [ ] Una questline sentimentale, che si apre da una missione con i coinquilini. La storia è in `quest/` (solo in locale).
+- [ ] Una questline sentimentale, che si apre da una missione con i coinquilini. La storia è documentata in `quest/`.
 
 ### Elezioni comunali (richiesta del 27/12)
 
@@ -484,6 +492,8 @@ Scelte del proprietario (27/12):
   - Il fine è amaro, come in ogni satira: niente scopo simpatico, niente redenzione, niente lieto fine.
   - Scheda in scrittura in `quest/pizza-mafia/` (skill `questline`).
 - [ ] **Coinquilini:** il protagonista vive nella nuova casa in affitto di **via Belmeloro** (vicino all’università e al futuro lavoro di Pizza Mafia; vedi «Prologo»), con dei coinquilini, ognuno con le sue missioni secondarie: feste in casa, problemi vari, eccetera.
+  - [ ] **Subquest dei goliardi:** introdurre i goliardi bolognesi come linea secondaria dei coinquilini, con una missione goliardica originale; completandola si riceve una spada come premio. Da sviluppare personaggi, prova e ruolo della subquest.
+  - [ ] **Spada:** modellare una spada utilizzabile come arma da mischia, con moveset dedicato e combattimento ispirato ai soulslike (schivata/rotolata); è la ricompensa della subquest dei goliardi. Definire animazioni, controlli, bilanciamento e comportamento nel mondo.
 
 ### Missioni: infrastruttura di gioco (da progettare e creare)
 
@@ -640,6 +650,10 @@ Scelte del proprietario (27/12):
 - [ ] **Vento** (da aggiungere in seguito): oscillazione di chiome, erba, oggetti leggeri, effetti atmosferici. In parte: le chiome oscillano secondo il meteo, pioggia e neve sono inclinate, c’è il suono del vento; restano erba e oggetti leggeri.
 
 ## Luoghi ed edifici
+
+### Via Calzolari
+
+- [~] Ricreare Via Alfredo Calzolari seguendo la skill `decora-via`; rendere visitabile il civico 34 con appartamenti ispirati agli annunci di affitto: easter egg, non menzionarlo in alcun changelog. Piano approvato; prima versione scartata dall’autore. In develop (28/12, non pubblicato su main): strada ricostruita con case su impronte OSM (`lib/calzolari-street.js`), edificio del 34 e secondo edificio del complesso modellati da foto/planimetrie con balconi a cassetta sui fianchi corti (non sulla facciata strada a fessure), ingresso pedonale a destra delle cassette postali, garage sulla facciata strada, cancello verde scorrevole e corte parcheggio a ovest, scala, ascensore con scelta del piano nella cabina e tre appartamenti (3°, 6°, 7° piano) arredati con arredi fisici separati (`lib/calzolari-plan.js`, `lib/calzolari-model.js`, `lib/calzolari-furnish.js`, `layers/calzolari.js`, `main.js`, `models/calzolari/`, `CREDITS.md`, `piani/via-alfredo-calzolari.md`); nessun POI/indicatore in mappa, caricamento senza messaggio dedicato e nessuna zona di prova. Restano: brecce sulle facciate nuove, garage/interni garage e interrato, piani 1–2–4–5 chiusi, finestra bagno 6°, residenti, prova completa dell’autore (non eseguita su sua richiesta).
 
 ### Treni di notte (richiesta del 27/12)
 
