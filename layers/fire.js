@@ -6,7 +6,7 @@
 import { ON } from '../lib/vehicles.js';
 import { otherLevel } from '../lib/geo.js';
 import * as THREE from 'three';
-import { prewarm } from '../lib/prewarm.js';
+import { prewarm, deferBoot } from '../lib/prewarm.js';
 import { Particles, SMOKE, FLAME, SPARK, EMBER } from '../lib/vehicle-fx.js';
 import { blastFX } from '../lib/blast-fx.js';
 import { damageVehicle } from '../lib/vehicle-damage.js';
@@ -327,14 +327,15 @@ export async function add(ctx) {
     for (let n = acc(f, 'em', 9 * w * scale * (1 - rain), dt); n > 0; n--) P.add(EMBER, x + (R() - .5) * f.r, f.y + R() * .6, z + (R() - .5) * f.r, (R() - .5) * 1.2, .8 + R() * 2.2, (R() - .5) * 1.2, .012 + R() * .022, 1 + R() * 2.2);
   }
 
-  // shaders are made ready while nothing happens, one object every few frames, so that the first explosion does not stall one
+  // shaders are made ready during the boot, spread over time (the shared queue already draws one at a time), so that
+  // the first explosion does not stall a frame and bootDone waits for all of them
   const cold = () => [marks, smudges, P.m, fx.p.m, ...boom.meshes(), ...fx.loose.map(k => k.m)];
-  let todo = null;
-  let tick = 0, panicT = 0, frames = 0, drawn = [];
+  cold().forEach((o, i) => deferBoot(ctx, 900 + i * 120, () => prewarm(ctx, o)));
+  let tick = 0, panicT = 0, drawn = [];
   const byDist = (a, b) => a.d - b.d;
   const overlay = (el, o) => { const on = o > .015; if (on) el.style.opacity = o.toFixed(2); if (on !== (el.style.display !== 'none')) el.style.display = on ? 'block' : 'none'; };
   return dt => {
-    const t0 = performance.now(); clock += dt; if (++frames === 150) todo = cold(); else if (todo?.length && frames % 8 === 0) prewarm(ctx, todo.pop());
+    const t0 = performance.now(); clock += dt;
     // the consequences of a blast, a few each frame
     if (tasks.length) { let n = 10, heavy = 1; for (let i = 0; i < tasks.length && n > 0; i++) { const t = tasks[i]; if (t.at > clock || t.heavy && !heavy) continue; if (t.heavy) heavy--; n--; tasks.splice(i--, 1); t.f(); } }
     // fires grow, burn and die
