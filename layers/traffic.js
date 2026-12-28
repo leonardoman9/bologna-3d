@@ -1,7 +1,9 @@
 import { MODELS, parkedModel, paintOf } from '../lib/model-cars.js';
 import { pose as treads } from '../lib/treads.js';
 import * as THREE from 'three';
-import { Graph, HIDDEN, CAR } from '../lib/roadgraph.js';
+import { Graph, HIDDEN, CAR, OLD } from '../lib/roadgraph.js';
+import { Density } from '../lib/crowd-density.js';
+import { trafficMult } from '../lib/density.js';
 import { carRadio } from '../lib/car-radio.js';
 import { reverseBeep } from '../lib/reverse-beep.js';
 import { Signals } from '../lib/signals.js';
@@ -21,11 +23,43 @@ const hash = (x, z, k) => { const v = Math.abs(Math.sin(x * 12.9898 + z * 78.233
 export async function add(ctx) {
   const graph = new Graph(ctx); await graph.init(); await graph.ensure(ctx.focus.x, ctx.focus.z); const tracks = await getTracks(ctx);
   const signals = new Signals(ctx, graph), traffic = new Traffic(ctx, graph, signals), fleet = new Fleet(ctx), paint = new RoadPaint(ctx, graph), driving = new Driving(ctx, traffic, graph), cam = ctx.camera; await traffic.loadRing(); const riders = ctx.riders = new Riders(ctx); riders.thing = heldConsumable(ctx);
+  // Existing crowd data (same data the people layer reads) ranks how lively a spot is at mid-day; parked vehicles in the
+  // liveliest places are kept first when density is low, and the cars of the centre look different from those of the outskirts.
+  const crowd = await ctx.json('crowd').catch(() => null), crowdDensity = crowd ? new Density(crowd) : null;
+  if (crowdDensity) crowdDensity.setHour(11);
+
+  // Nearest real carriageway (CAR edges only, no tunnels): distance to the centreline, position along the edge and
+  // distance from its ends. Used both for parked choice and for the placement audit.
+  const roadNearScratch = [];
+  const roadNear = (x, z, maxR) => {
+    const list = graph.near(x, z, maxR, roadNearScratch); let best = null, bd = 1e9;
+    for (let li = 0; li < list.length; li++) {
+      const e = list[li]; if (!(e.flags & CAR) || e.flags & HIDDEN) continue;
+      const p = e.p; let acc = 0, d2min = 1e9, sMin = 0;
+      for (let i = 2; i < p.length; i += 2) {
+        const ax = p[i-2], az = p[i-1], dx = p[i] - ax, dz = p[i+1] - az, l2 = dx*dx + dz*dz, l = Math.sqrt(l2);
+        const u = l2 ? Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / l2)) : 0;
+        const ex = x - ax - dx * u, ez = z - az - dz * u, d2 = ex*ex + ez*ez;
+        if (d2 < d2min) { d2min = d2; sMin = acc + l * u; } acc += l;
+      }
+      if (d2min < bd * bd) { bd = Math.sqrt(d2min); best = { e, d: bd, s: sMin, end: Math.min(sMin, e.L - sMin), k: e.k, w: e.w, flags: e.flags }; }
+    }
+    return best;
+  };
+  const slotMeta = p => {
+    if (p._m) return p._m; const r = roadNear(p.x, p.z, 12);
+    const live = crowdDensity ? crowdDensity.at(p.x, p.z, false) : 0, kerb = !!r && r.d <= r.w / 2 + 2.4 && r.end >= 2, old = !!r && !!(r.flags & OLD);
+    return p._m = { live, kerb, old, good: kerb, ord: hash(p.x, p.z, 9), prio: live * 2.5 + (kerb ? 2.2 : 0) + (p.cat === 1 ? .05 : 0) };
+  };
 
   // ---- parked vehicles: a list of the ones around the viewer, refreshed when the viewer has moved on
-  let parked = [], solid = [], solidNext = [], pxz = [1e9, 0], pver = -1, pR = 0;
+  let parked = [], solid = [], solidNext = [], pxz = [1e9, 0], pver = -1, pR = 0, pDens = -1;
+  const slotCand = [];
   const setup = p => {                       // looks of a parked vehicle depend only on its place
-    const h = hash(p.x, p.z, 1), g = hash(p.x, p.z, 2); p.type = p.cat === 1 ? (g < .72 ? T.scooter : g < .9 ? T.moto : T.bike) : h < .19 ? T.mini : h < .55 ? T.hatch : h < .66 ? T.saloon : h < .79 ? T.estate : h < .93 ? T.suv : h < .985 || p.cat === 2 ? T.van : T.hatch;
+    const h = hash(p.x, p.z, 1), g = hash(p.x, p.z, 2), old = !!p._m?.old;
+    p.type = p.cat === 1 ? (g < .72 ? T.scooter : g < .9 ? T.moto : T.bike)
+      : old ? (h < .22 ? T.mini : h < .60 ? T.hatch : h < .73 ? T.saloon : h < .84 ? T.estate : h < .965 ? T.suv : T.hatch)
+      : (h < .19 ? T.mini : h < .55 ? T.hatch : h < .66 ? T.saloon : h < .79 ? T.estate : h < .93 ? T.suv : h < .985 || p.cat === 2 ? T.van : T.hatch);
     if (p.type === T.van && p.cat === 2) p.type = T.suv; p.t = TYPES[p.type]; p.col = paintFor(p.type, g); p.look = Math.floor(h * 90); p.slot = true; p.steer = g > .8 ? (h - .5) * .7 : 0; const s = hash(p.x, p.z, 3) - .5; if (p.cat !== 1) { p.x += -Math.sin(p.yaw) * s * .5; p.z += -Math.cos(p.yaw) * s * .5; p.yaw += s * .06; } p.roll = p.cat === 1 ? .12 : 0;
     p.m = { x: p.x, z: p.z, yaw: p.yaw, hw: p.t.hw, hl: p.t.hl, vx: 0, vz: 0, kind: p.t.kind, ref: p }; p.driver = false;
     // a parked vehicle is one of the new models
@@ -47,11 +81,21 @@ export async function add(ctx) {
   };
   const parkedRadius = () => ctx.quality < 1 ? 110 : ctx.mode === 'fly' ? (cam.position.y > 700 ? 0 : 420) : ctx.quality < 2 ? 170 : 240;
   const listParked = (R) => {
-    const f = ctx.focus; pR = R; pxz[0] = f.x; pxz[1] = f.z; pver = graph.version; parked.length = 0; if (!R) return;
-    for (let i = Math.floor((f.x-R)/100); i <= Math.floor((f.x+R)/100); i++) for (let j = Math.floor((f.z-R)/100); j <= Math.floor((f.z+R)/100); j++) { const l = graph.parked.get(i*8192+j); if (l) for (let k = 0; k < l.length; k++) { const p = l[k]; if (p.gone || (p.x-f.x)**2 + (p.z-f.z)**2 > R*R) continue; if (tracks.blocked(p.x, p.z, .5)) { p.gone = true; continue; } if (!p.t) setup(p); if (!p.checked && ctx.tiles.ready(p.x, p.z) && !stand(p)) continue; parked.push(p); } }
+    const f = ctx.focus; pR = R; pxz[0] = f.x; pxz[1] = f.z; pver = graph.version; pDens = ctx.density;
+    for (let k = 0; k < parked.length; k++) parked[k].active = false;
+    parked.length = 0; if (!R) return;
+    slotCand.length = 0;
+    for (let i = Math.floor((f.x-R)/100); i <= Math.floor((f.x+R)/100); i++) for (let j = Math.floor((f.z-R)/100); j <= Math.floor((f.z+R)/100); j++) { const l = graph.parked.get(i*8192+j); if (l) for (let k = 0; k < l.length; k++) { const p = l[k]; if (p.gone || (p.x-f.x)**2 + (p.z-f.z)**2 > R*R) continue; if (tracks.blocked(p.x, p.z, .5)) { p.gone = true; continue; }
+      const m = slotMeta(p); if (!m.good && p.cat !== 2) continue; slotCand.push(p); } }
+    // First the kerbside and bays near lively places, then the others; how many depends on the density choice, with
+    // lively spots keeping some parked vehicles even at the lowest level.
+    slotCand.sort((a, b) => b._m.prio - a._m.prio || a._m.ord - b._m.ord);
+    const cap = Math.max(6, Math.round((ctx.quality < 1 ? 60 : ctx.quality < 2 ? 100 : 140) * (.25 + .78 * trafficMult(ctx))));
+    const n = Math.min(cap, slotCand.length);
+    for (let k = 0; k < n; k++) { const p = slotCand[k]; if (!p.t) setup(p); if (!p.checked && ctx.tiles.ready(p.x, p.z) && !stand(p)) continue; p.active = true; parked.push(p); }
   };
   // the closest ones take part in collisions: walkers, traffic and the player go round them
-  const listSolid = () => { const f = ctx.focus, was = solid; solid = solidNext; solidNext = was; solid.length = 0; const r = ctx.mode === 'walk' ? 75 : 0; for (let i = 0; i < parked.length; i++) { const p = parked[i], on = !p.gone && Math.abs(p.x-f.x) < r && Math.abs(p.z-f.z) < r; if (on) { solid.push(p); if (!p.on) { p.on = true; ctx.movers.add(p.m); } } } for (let i = 0; i < was.length; i++) { const p = was[i]; if (p.on && (p.gone || Math.abs(p.x-f.x) >= r || Math.abs(p.z-f.z) >= r)) { p.on = false; ctx.movers.remove(p.m); } } };
+  const listSolid = () => { const f = ctx.focus, was = solid; solid = solidNext; solidNext = was; solid.length = 0; const r = ctx.mode === 'walk' ? 75 : 0; for (let i = 0; i < parked.length; i++) { const p = parked[i], on = p.active && !p.gone && Math.abs(p.x-f.x) < r && Math.abs(p.z-f.z) < r; if (on) { solid.push(p); if (!p.on) { p.on = true; ctx.movers.add(p.m); } } } for (let i = 0; i < was.length; i++) { const p = was[i]; if (p.on && (p.gone || !p.active || Math.abs(p.x-f.x) >= r || Math.abs(p.z-f.z) >= r)) { p.on = false; ctx.movers.remove(p.m); } } };
   // a parked vehicle that is touched or taken becomes a real one
   traffic.dropped = [];
   traffic.wake = p => { p.gone = true; if (p.on) { p.on = false; ctx.movers.remove(p.m); } const v = traffic.make(p.type, p.x, p.z, p.yaw, 0); v.col = p.col; v.look = p.look; v.mode = 3; v.driver = false; v.flags = 0; v.steer = p.steer; v.roll = p.roll; if (p.model) { v.model = p.model; v.paint = p.paint; v.hw = v.m.hw = p.hw; v.hl = v.m.hl = p.hl; } traffic.reg(v, true); traffic.drop(v, true); if (p.punch) ctx.vehiclePunch?.rekey(p, v); return v; };
@@ -159,6 +203,64 @@ export async function add(ctx) {
   const body = { x: 0, z: 0, yaw: 0, hw: .3, hl: .3 }, near = [], hitO = { d: 0, nx: 0, nz: 0, x: 0, z: 0 };
   const pushWalker = () => { if (ctx.mode !== 'walk' || ctx.driver || !ctx.walker) return; const P = ctx.player; if (P.lift > 1.3 || P.perched) return; body.x = P.x; body.z = P.z; let moved = false; const list = ctx.movers.near(P.x, P.z, 7, near); for (let i = 0; i < list.length; i++) { const m = list[i]; if (m.kind === 'ped' || m.kind === 'bus' || m.kind === 'tram' || m.ref?.deep || ctx.geo.apart?.(null, m)) continue; body.yaw = m.yaw; if (!boxes(body, m, hitO)) continue; ctx.geo.move(body.x, body.z, hitO.nx * Math.min(hitO.d, .4), hitO.nz * Math.min(hitO.d, .4), .4, undefined, moveOut); body.x = moveOut[0]; body.z = moveOut[1]; moved = true; } if (moved) { const w = ctx.walker.get(); ctx.walker.set(body.x, body.z, w.yaw, w.pitch); P.x = body.x; P.z = body.z; } };
 
+  // On-demand placement audit for tests and telemetry (no work per frame: it only runs when called). Returns:
+  //   count, motor, bikes, riders, dropped  active traffic vehicles (traffic.cars, plus woken vehicles in dropped)
+  //   moving        active traffic vehicles actually rolling
+  //   parked        parked slot vehicles currently around the player (cars and two-wheelers, not gone/taken)
+  //   onRoad        active vehicles within a carriageway corridor (CAR edge half-width + 2.5 m)
+  //   inBuilding    active vehicles whose centre is inside a building footprint
+  //   offRoad       active vehicles outside every carriageway (count - onRoad)
+  //   minSpacing    minimum centre-to-centre distance between two active vehicles (999 if fewer than two)
+  //   closePairs    active pairs closer than 2.2 m centre-to-centre
+  //   overlaps      active pairs whose oriented boxes intersect by more than 0.15 m
+  //   parkedOnEdge  parked vehicles at a kerb/bay of a carriageway (clear of building footprints)
+  //   parkedBad     parked vehicles in buildings/walls, with no kerb/bay (unless a bay cat 2), or overlapping (< 0.45 m)
+  //   mainCount, mainRoadShare  active vehicles on main roads (class >= tertiary, k >= 7) and their share of count
+  //   inView, parkedInView  vehicles inside the camera frustum right now
+  //   spawnedInView, despawnedInView  cumulative counters of spawns/despawns that were in sight (0 or near 0)
+  const auditHit = { d: 0, nx: 0, nz: 0, x: 0, z: 0 }, auditP = new THREE.Vector3();
+  const auditInFrustum = (x, z) => {
+    auditP.set(x, .8, z).project(cam);
+    return auditP.z > -1 && auditP.z < 1 && auditP.x >= -1 && auditP.x <= 1 && auditP.y >= -1 && auditP.y <= 1;
+  };
+  traffic.audit = () => {
+    cam.updateMatrixWorld();
+    const cars = traffic.cars, n = cars.length, out = { density: ctx.density ?? null, quality: ctx.quality ?? null, target: traffic.target, radius: traffic.radius };
+    out.count = n; out.dropped = traffic.dropped ? traffic.dropped.length : 0;
+    let motor = 0, bikes = 0, riders = 0, moving = 0, onRoad = 0, inBuilding = 0, main = 0, inView = 0;
+    for (let i = 0; i < n; i++) {
+      const v = cars[i];
+      if (v.onRing) riders++; if (v.t.kind === 'bike') bikes++; if (!v.t.two) motor++;
+      if (v.mode === 0 && (v.v > .5 || Math.hypot(v.vx, v.vz) > .25)) moving++;
+      const r = roadNear(v.x, v.z, 16), on = !!r && r.d <= r.w / 2 + 2.5;
+      if (on) { onRoad++; if (r.k >= 7) main++; }
+      if (ctx.geo.inBuilding(v.x, v.z)) inBuilding++;
+      if (auditInFrustum(v.x, v.z)) inView++;
+    }
+    out.motor = motor; out.bikes = bikes; out.riders = riders;
+    out.moving = moving; out.onRoad = onRoad; out.inBuilding = inBuilding; out.offRoad = n - onRoad;
+    out.mainCount = main; out.mainRoadShare = n ? main / n : 0; out.inView = inView;
+    out.minSpacing = 999; out.closePairs = 0; out.overlaps = 0;
+    for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+      const a = cars[i], b = cars[j], dx = a.x - b.x, dz = a.z - b.z, d = Math.hypot(dx, dz);
+      if (d < out.minSpacing) out.minSpacing = d;
+      if (d < 2.2) out.closePairs++;
+      if (d < a.hl + b.hl + a.hw + b.hw && boxes(a, b, auditHit) && auditHit.d > .15) out.overlaps++;
+    }
+    const plist = parked; let pc = 0, onEdge = 0, bad = 0, pInView = 0; const live = [];
+    for (let i = 0; i < plist.length; i++) {
+      const p = plist[i]; if (p.gone) continue; pc++; live.push(p);
+      const r = roadNear(p.x, p.z, 14), edge = !!r && r.d <= r.w / 2 + 2.4 && r.end >= 2;
+      const inB = !!ctx.geo.inBuilding(p.x, p.z), wall = ctx.geo.wallDistance(p.x, p.z, 1) < .25;
+      if (edge && !inB) onEdge++;
+      if (inB || wall || (!edge && p.cat !== 2)) bad++;
+      if (auditInFrustum(p.x, p.z)) pInView++;
+    }
+    for (let i = 0; i < live.length; i++) for (let j = i + 1; j < live.length; j++) { const a = live[i], b = live[j]; if ((a.x - b.x)**2 + (a.z - b.z)**2 < .45 * .45) bad++; }
+    out.parked = pc; out.parkedOnEdge = onEdge; out.parkedBad = bad; out.parkedInView = pInView;
+    out.spawnedInView = traffic.stats.spawnedInView || 0; out.despawnedInView = traffic.stats.despawnedInView || 0;
+    return out;
+  };
   ctx.traffic = Object.assign(traffic, { graph, signals, fleet, driving, get parkedNear() { return parked; } });
   traffic.simulate = (dt, on = true) => { signals.update(dt); if (on) traffic.step(dt); const dropped = traffic.dropped, cars = traffic.cars; for (let i = 0; i < dropped.length; i++) { const v = dropped[i]; if (v.mode === 1) { traffic.slide(v, dt); if (v.rest > .5 && (!v.roll2 || v.down)) v.mode = 3; } } for (let i = 0; i < dropped.length; i++) settle(dropped[i]); for (let i = 0; i < cars.length; i++) if (cars[i].mode) settle(cars[i]); };
   traffic.paused = false;
@@ -169,7 +271,7 @@ export async function add(ctx) {
     frame = dt;
     if ((graphT -= dt) < 0) { graphT = .4; const v = driving.v; if (v) { graph.ensure(ctx.focus.x + v.vx * 5, ctx.focus.z + v.vz * 5, 520); ctx.tiles.ensure(v.x + v.vx * 7, v.z + v.vz * 7); } else graph.ensure(ctx.focus.x, ctx.focus.z); }
     const parkedReach = parkedRadius();
-    if (Math.hypot(ctx.focus.x - pxz[0], ctx.focus.z - pxz[1]) > 22 || pver !== graph.version || pR !== parkedReach) listParked(parkedReach);
+    if (Math.hypot(ctx.focus.x - pxz[0], ctx.focus.z - pxz[1]) > 22 || pver !== graph.version || pR !== parkedReach || pDens !== ctx.density) listParked(parkedReach);
     if ((solidT -= dt) < 0) { solidT = .3; listSolid(); }
     if (!traffic.paused) traffic.simulate(dt); pushWalker(); showFallen(dt); ownLight(); paint.update();
     cam.getWorldDirection(fwd); const l = Math.hypot(fwd.x, fwd.z) || 1; fwd.x /= l; fwd.z /= l; const hf = Math.atan(Math.tan(cam.fov * Math.PI / 360) * cam.aspect); tight = Math.cos(Math.min(1.5, hf + .12)); if (fwd.y < -.7) tight = -2; night = ctx.uniforms.uNight.value; shade = .52 - night * .15;
