@@ -3,11 +3,13 @@
 // round black tables with red stools, a red bench, a clock, a counter with the pizzas and the oven behind it. The
 // lettering, the pizza with a hat and the people are ours.
 // Local frame: origin on the shop wall under the portico, +x to the reader's right, +z out towards the street.
+import * as THREE from 'three';
 import { venue, sheet, frameAt } from '../lib/luoghi-kit.js';
 import { TEXTS } from '../lib/story/index.js';
 import { oldPhoto } from '../lib/story/foto.js';
 import { MODE } from '../lib/game-mode.js';
 import { furnish } from '../lib/ufficio-arredo.js';
+import { zoneCull } from '../lib/far-cull.js';
 
 const RUST = '#9c3a28', MINT = '#b9d8cc', TEAL = '#2f7a70', RED = '#c22a1e', BLACK = '#1c1a1a', STEEL = '#b9bec2', WOOD = '#8a5a30', BRICK = ['#a8583a', '#96482e', '#b2633f'];
 const QUARTER = Math.PI / 2, X0 = -3.6, X1 = 3.6, ZB = -6, H = 3.3;
@@ -183,7 +185,25 @@ export async function add(ctx) {
     for (const s of [-1, 1]) { n++; v.chair(x + s * .5, .55, -s * Math.PI / 2, { outside: true, colour: BLACK, legs: STEEL, seatVenue: bar, table: { x: x + s * .12, z: .55, top: .75 }, person: n % 3 === 0 ? 'guest' : null }); } }
 
   const api = v.done();
-  furnish(ctx, v, { x: -.95, z: -8.45, lamp: [-1.93, .788, -8.62] }).catch(e => console.warn('pizzamafia: office models', e?.message || e));
+  // The storeroom behind the shop is a closed room with its own doorway: its models are only seen once one is inside the
+  // shop (or if a piece has been moved or is being carried out). Standing in the street they stay off until one comes in.
+  const beforeOffice = new Set(v.room.children);
+  furnish(ctx, v, { x: -.95, z: -8.45, lamp: [-1.93, .788, -8.62] }).then(() => {
+    const office = new THREE.Group(); office.name = 'ufficio';
+    for (const c of [...v.room.children]) if (!beforeOffice.has(c)) office.add(c);
+    if (!office.children.length) return;
+    v.room.add(office); v.room.updateMatrixWorld(true);
+    const [ox, oz] = F.at(0, (ZB + OB) / 2);
+    const fc = Math.cos(F.yaw), fs = Math.sin(F.yaw), fx = F.x, fz = F.z;
+    const pieces = (ctx.indoorProps?.props || []).filter(p => { const dx = p.at.x - fx, dz = p.at.z - fz, lx = dx * fc - dz * fs, lz = dx * fs + dz * fc; return lx > X0 - .5 && lx < X1 + .5 && lz < ZB + .5 && lz > OB - .5; });
+    const keep = () => {
+      const c = ctx.camera.position, dx = c.x - fx, dz = c.z - fz, lx = dx * fc - dz * fs, lz = dx * fs + dz * fc;
+      if (lx > X0 - .3 && lx < X1 + .3 && lz > OB - .3 && lz < 1.2) return true;       // in the office, the shop or its doorway
+      for (let i = 0; i < pieces.length; i++) if (pieces[i].moved || pieces[i].carried) return true;
+      return false;
+    };
+    zoneCull(ctx, office, { x: ox, y: v.base + 1.5, z: oz, r: Math.hypot((X1 - X0) / 2, (ZB - OB) / 2, 2.2) + .5, near: 1, far: 2, keep });
+  }).catch(e => console.warn('pizzamafia: office models', e?.message || e));
   api.spot = k => F.at(...SPOT[k]); api.yaw = F.yaw;
   api.reloadTexts = () => {
     const [px, py, w, h] = atlas.regions.board, canvas = atlas.texture.image, g = canvas.getContext('2d');

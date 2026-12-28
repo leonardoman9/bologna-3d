@@ -29,7 +29,7 @@ export async function add(ctx) {
   // retaining wall of the southern ramp on the station side
   for (let u = 4; u < S; u += 4) { const v = Math.min(S, u+4); q([v,BED,W0-.02], [u,BED,W0-.02], [u,D(u,-.3),W0-.02], [v,D(v,-.3),W0-.02], STONE, '#b0a595'); }
   const g = K.geometry(); g.deleteAttribute('aAnchor'); g.setAttribute('aGround', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count).fill(4096), 1));      // heights are already real ones
-  const M = placeMaterial(ctx.uniforms); M.side = THREE.DoubleSide; const body = new THREE.Mesh(g, M); body.name = 'Ponte Matteotti'; body.renderOrder = -13.5; body.castShadow = body.receiveShadow = true; body.frustumCulled = false; scene.add(body);
+  const M = placeMaterial(ctx.uniforms, { side: THREE.DoubleSide }); const body = new THREE.Mesh(g, M); body.name = 'Ponte Matteotti'; body.renderOrder = -13.5; body.castShadow = body.receiveShadow = true; body.frustumCulled = false; scene.add(body);
   // no collision posts for the piers: they stand under the deck, and everything that moves at these x,z is on top of it
   // ---- paving, as on the ramps: porphyry roadway with the tram in the middle, cycle path on the station side, pavements
   ctx.after ||= []; const lay = () => { const line = (w, a = from, b = to) => { const p = []; for (let u = a; u <= b; u += 3) p.push(at(u, w)); return p; }, band = (F, w0, w1, k, o = 0) => F.ribbon(line((w0+w1)/2), (w1-w0)/2, (w1-w0)/2, k, 0, 1, 3);

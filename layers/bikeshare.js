@@ -7,6 +7,8 @@ import { atlas } from '../lib/props-art.js';
 import { getTracks } from '../lib/tracks.js';
 import { clear as clearBox } from '../lib/unstick.js';
 import { propData } from '../lib/props-data.js';
+import { merge } from '../lib/merge.js';
+import { deferBoot } from '../lib/prewarm.js';
 const BRAND = '#d81f3a';
 // Scattered e-bikes away from the docks: neighbourhood name, centre x/z, how many and the radius searched.
 const ZONES = [
@@ -65,6 +67,7 @@ export async function add(ctx) {
   let rented = null, ready = false;
   const matPost = new THREE.MeshLambertMaterial({ color: '#5b6066' }), matBase = new THREE.MeshLambertMaterial({ color: '#a8a196' }), matTotem = new THREE.MeshLambertMaterial({ color: BRAND });
   const bikeGeo = RIDEBIKE(), bikeMat = propMaterial(ctx.uniforms.uNight, atlas());
+  const totemPlane = merge([new THREE.PlaneGeometry(.5, .88).translate(0, 1.34, .075).toNonIndexed(), new THREE.PlaneGeometry(.5, .88).rotateY(Math.PI).translate(0, 1.34, -.075).toNonIndexed()]);
   const frame = new THREE.Color('#b9bec2'), colors = new Float32Array(Math.max(...ANCHORS.map(a => a[3])) * 4);
   for (let i=0;i<colors.length;i+=4) colors.set([1,1,1,0],i);
   bikeGeo.setAttribute('iV',new THREE.InstancedBufferAttribute(colors,4));
@@ -77,9 +80,8 @@ export async function add(ctx) {
     posts.instanceMatrix.needsUpdate = true; posts.frustumCulled = false; g.add(posts);
     // totem with the station name and the RideBolo sign
     const tx = -L / 2 - .62, tz = -.42, totem = new THREE.Mesh(new THREE.BoxGeometry(.56, 2.1, .14), matTotem); totem.position.set(tx, 1.05, tz); g.add(totem);
-    const tex = totemTexture(st.name), sm = new THREE.MeshBasicMaterial({ map: tex }), pl = new THREE.PlaneGeometry(.5, .88);
-    const s1 = new THREE.Mesh(pl, sm); s1.position.set(tx, 1.34, tz + .075); g.add(s1);
-    const s2 = new THREE.Mesh(pl, sm); s2.position.set(tx, 1.34, tz - .075); s2.rotation.y = Math.PI; g.add(s2);
+    const tex = totemTexture(st.name), sm = new THREE.MeshBasicMaterial({ map: tex });
+    const sign = new THREE.Mesh(totemPlane, sm); sign.position.set(tx, 0, tz); g.add(sign);
     const [px, pz] = loc(st, tx, tz); geo.addPost(px, pz, .32);
     // Docked fleet: the same RideMovi-style e-bike model used by the bikes out on the street.
     st.models = new THREE.InstancedMesh(bikeGeo, bikeMat, st.cap);
@@ -289,7 +291,7 @@ export async function add(ctx) {
     await initSparse().catch(e => console.warn('ridebolo sparse:', e.message));
     ready = true; ctx.poi?.refresh?.();
   }
-  setTimeout(() => init().catch(e => console.warn('ridebolo:', e.message)), 1500);
+  deferBoot(ctx, 1500, () => init().catch(e => console.warn('ridebolo:', e.message)));
 
 
   function nearest(x, z) { let best = null, bd = 1e9; for (const st of stations) { const d = Math.hypot(st.x - x, st.z - z); if (d < bd) { bd = d; best = st; } } return best ? { st: best, d: bd } : null; }

@@ -23,7 +23,7 @@ function profile(h) {
 export async function add(ctx) {
   let Q = null, warned = false, tick = 1e9, seed = 1;
   const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
-  const dist = (x, z, c) => Math.hypot(x - c.x, z - c.z);
+  const dist = (x, z, cx, cz) => Math.hypot(x - cx, z - cz);
 
   let faces = null, centre = { x: ENTRANCE[0], z: ENTRANCE[1] }, sellers = null, seats = null, spots = null, vanSpots = null;
   const walkers = [], groups = [], seated = [];       // walkers: handles; groups: {x,z,list}; seated: {seat, h}
@@ -59,7 +59,7 @@ export async function add(ctx) {
   // ---- vans: ordinary parked vehicles (as layers/moline.js), only while nobody is looking at them
   function park(s, want, cx, cz) {
     const t = ctx.traffic; if (!t?.make) return;
-    const far = dist(s.x, s.z, { x: cx, z: cz }) > 40 || !t.seen?.(s.x, s.z);
+    const far = dist(s.x, s.z, cx, cz) > 40 || !t.seen?.(s.x, s.z);
     if (s.v && s.v !== 'taken' && (!t.dropped?.includes(s.v) || Math.hypot(s.v.x - s.x, s.v.z - s.z) > 3)) s.v = 'taken';
     if (s.v === 'taken' && Math.hypot(s.x - cx, s.z - cz) > 120) s.v = null;
     if (want) { if (!s.v && far && Math.hypot(s.x - cx, s.z - cz) < NEAR) { const v = t.make(T.van, s.x, s.z, s.yaw); if (!v) return; v.mode = 3; v.driver = false; v.flags = 0; t.reg(v, true); t.drop(v, true); s.v = v; } }
@@ -74,7 +74,7 @@ export async function add(ctx) {
   function people(hour, cx, cz) {
     const pr = profile(hour), api = ctx.people; if (!api?.spawn) return;
     const m = MULT[Math.max(0, Math.min(3, Math.round(ctx.density ?? 1)))] * Math.min(1, ctx.weatherCrowd ?? 1);
-    const here = dist(centre.x, centre.z, { x: cx, z: cz }) < NEAR + 60;
+    const here = dist(centre.x, centre.z, cx, cz) < NEAR + 60;
     prune(walkers); for (const g of groups) prune(g.list);
     for (let i = groups.length - 1; i >= 0; i--) if (!groups[i].list.length) { groups[i].spot.g = null; groups.splice(i, 1); }
     let total = walkers.length + seated.length; for (const g of groups) total += g.list.length; for (const s of sellers) if (alive(s.h)) total++;
@@ -111,7 +111,7 @@ export async function add(ctx) {
         const list = api.spawnGroup({ x: sp.x, z: sp.z, size: 2 + Math.floor(rnd() * 3), student: sp.bar && eve && rnd() < .5, age: 1 });
         if (list?.length) { sp.g = list; groups.push({ spot: sp, list }); total += list.length; list.forEach(h => bagged(h, sp.bar ? 0 : pr.bag)); }
       }
-      for (const g of groups) if (!g.spot.bar && hour >= 14.5 && !g.spot.lunch && g.list.length && dist(g.spot.x, g.spot.z, { x: cx, z: cz }) > 30) { g.list.forEach(letGo); g.spot.g = null; g.list = []; }
+      for (const g of groups) if (!g.spot.bar && hour >= 14.5 && !g.spot.lunch && g.list.length && dist(g.spot.x, g.spot.z, cx, cz) > 30) { g.list.forEach(letGo); g.spot.g = null; g.list = []; }
     }
 
     // aperitivo and lunch: people sitting at the bars' tables
@@ -129,7 +129,7 @@ export async function add(ctx) {
   let murmur = null, murmurLoading = false;
   function sound(hour, cx, cz, dt) {
     const audio = ctx.audio, ac = audio?.context; if (!ac || !audio.output) return;
-    const d = dist(centre.x, centre.z, { x: cx, z: cz }), want = audio.enabled && !document.hidden && d < 120 ? Math.max(0, 1 - d / 120) * (hour >= 8 && hour < 20 ? (hour >= 9 && hour < 14 ? 1 : .6) : hour >= 20 ? .4 : 0) * .22 : 0;
+    const d = dist(centre.x, centre.z, cx, cz), want = audio.enabled && !document.hidden && d < 120 ? Math.max(0, 1 - d / 120) * (hour >= 8 && hour < 20 ? (hour >= 9 && hour < 14 ? 1 : .6) : hour >= 20 ? .4 : 0) * .22 : 0;
     if (!murmur) { if (want > 0 && !murmurLoading) { murmurLoading = true; load(ac, 'crowd-3').then(b => { if (!b) return; const src = ac.createBufferSource(), gain = ac.createGain(); src.buffer = b; src.loop = true; gain.gain.value = 0; src.connect(gain).connect(audio.bus?.('sfx') || audio.output); src.start(); murmur = { src, gain }; }).catch(() => {}); } return; }
     murmur.gain.gain.setTargetAtTime(want, ac.currentTime, .6);
   }

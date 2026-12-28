@@ -117,7 +117,8 @@ vT = aT;
   }
   return (dt, now) => {
     uTime.value = now % 3600; uMask.value = ctx.fine ? 1 : 0;
-    const q = ctx.quality ?? 2, r = ctx.mode !== 'walk' || ctx.viewHigh > 12 || ctx.indoor || q < 2 || (ctx.weather?.snowCover || 0) > .3 ? 0 : ctx.fine ? 24 : 15;
+    const q = ctx.quality ?? 2, g = ctx.gfx;
+    const r = ctx.mode !== 'walk' || ctx.viewHigh > 12 || ctx.indoor || (ctx.weather?.snowCover || 0) > .3 ? 0 : g ? g.grassRadius() : q < 2 ? 0 : ctx.fine ? 24 : 15;
     if (!r) { for (const m of meshes) { m.visible = false; m.count = 0; } R = 0; return; }
     const px = camera.position.x, pz = camera.position.z;
     if (ctx.tiles.subs.size !== tiles) { tiles = ctx.tiles.subs.size; chunks.clear(); extra.clear(); at.x = 1e9; }      // a path may have arrived

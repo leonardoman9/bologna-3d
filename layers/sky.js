@@ -4,6 +4,7 @@ import { envLight } from '../lib/env-light.js';
 import { patchWeather } from '../lib/weather-surface.js';
 import { nearShadow } from '../lib/near-shadow.js';
 import { updateRooms } from '../lib/rooms.js';
+import { installGfx } from '../lib/gfx-settings.js';
 // Sky, sun, moon and the clock. setTime is called on every frame, so it only does arithmetic on objects made once.
 const ramp = l => l.map(([x, c]) => [x, new THREE.Color(c)]);           // colour by height of the sun (sine of its elevation)
 const mix = (stops, x, out) => { let i = 0; while (i < stops.length - 2 && x > stops[i + 1][0]) i++; const a = stops[i], b = stops[i + 1]; return out.copy(a[1]).lerp(b[1], THREE.MathUtils.clamp((x - a[0]) / (b[0] - a[0]), 0, 1)); };
@@ -13,16 +14,21 @@ const OPP = ramp([[-.36, '#1a2136'], [-.2, '#252c4c'], [-.11, '#3f4470'], [-.05,
 const SUN = ramp([[0, '#ff7f45'], [.07, '#ffa266'], [.16, '#ffc48c'], [.35, '#ffe0b8'], [.8, '#fff4e2']]);
 const { clamp, smoothstep } = THREE.MathUtils;
 export async function add(ctx) {
+  installGfx(ctx);                             // presets, manual options and adaptive view distance before any layer reads ctx.quality
   patch(); patchWeather();                     // lamp light and wet ground go into the shared shaders before anything is drawn
   const { scene, camera, renderer, uniforms } = ctx, v3 = () => ({ value: new THREE.Vector3() }), col = () => ({ value: new THREE.Color() });
   const u = { haze: col(), zen: col(), hor: col(), opp: col(), sunC: col(), sun: v3(), moon: v3(), night: uniforms.uNight, low: { value: 0 }, time: { value: 0 },
     wxCover: { value: -.14 }, wxOver: { value: 0 }, wxFog: { value: 0 }, wxFlash: { value: 0 }, wxHor: col(), wxZen: col() };   // written by layers/weather.js
   ctx.skyU = u;
-  // Clouds are soft, so they are computed in a small map of the whole sky a few times per second instead of for every pixel
+  // Clouds are soft, so they are computed in a small map of the whole sky a few times per second instead of for every pixel.
+  // Two maps: the one on screen, and the next one, filled a strip at a time and swapped in when whole (all at once it was a hitch 8 times a second).
+  // The cloud map size and cadence come from the «Nuvole» setting: 512 or 1024 px, a strip every 2 to 4 frames.
+  // Clouds drift so slowly that the cadence is invisible, and the map shader is heavy.
   const NOISE = `float h(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
 float n(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }`;
-  // Two maps: the one on screen, and the next one, filled a strip per frame and swapped in when whole (all at once it was a hitch 8 times a second)
-  const SIZE = ctx.touch ? 512 : 1024, STRIPS = 8, cloudMaps = [0, 1].map(() => new THREE.WebGLRenderTarget(SIZE, SIZE, { depthBuffer: false })), cloudTime = { value: 0 };
+  const STRIPS = 8, cloudSize = () => ctx.gfx?.cloudSize() ?? (ctx.touch || (ctx.quality ?? 2) < 2 ? 512 : 1024), cloudEvery = () => ctx.gfx?.cloudEvery() ?? (ctx.touch || (ctx.quality ?? 2) < 2 ? 3 : 2), cloudTargets = s => [new THREE.WebGLRenderTarget(s, s, { depthBuffer: false }), new THREE.WebGLRenderTarget(s, s, { depthBuffer: false })];
+  let SIZE = cloudSize(), cloudMaps = cloudTargets(SIZE), strip = 0, next = 1, first = true, cloudSkip = 0;
+  const cloudTime = { value: 0 };
   u.clouds = { value: cloudMaps[0].texture };
   const cloudScene = new THREE.Scene(), cloudCam = new THREE.Camera(), cloudQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, toneMapped: false, uniforms: { sun: u.sun, time: cloudTime, wxCover: u.wxCover },
     vertexShader: 'varying vec2 v; void main(){ v = position.xy; gl_Position = vec4(position.xy,0.,1.); }',
@@ -53,7 +59,7 @@ void main(){ vec3 r=normalize(d); float y=max(r.y,0.); vec2 az=normalize(sun.xz+
   vec3 deck=mix(wxHor,wxZen,smoothstep(0.,.5,y))*(.8+.4*m)+sunC*pow(s,9.)*.1*day*(1.-.7*m); c=mix(c,deck,wxOver); }
  c=mix(haze,c,smoothstep(0.,.075,y));                          // meets the haze over the far city without a seam
  c=mix(c,haze,wxFog*(1.-.55*smoothstep(.05,.8,y)));
- c+=vec3(.55,.6,.8)*wxFlash*(.35+.65*textureLod(clouds, r.xz/(1.+r.y)*.5+.5, 0.).r);
+ if(wxFlash>0.) c+=vec3(.55,.6,.8)*wxFlash*(.35+.65*textureLod(clouds, r.xz/(1.+r.y)*.5+.5, 0.).r);
  gl_FragColor=vec4(c,1.);
  #include <colorspace_fragment>
  gl_FragColor.rgb+=(h(gl_FragCoord.xy*.013)-.5)/255.;            // hides the steps in slow gradients
@@ -61,7 +67,7 @@ void main(){ vec3 r=normalize(d); float y=max(r.y,0.); vec2 az=normalize(sun.xz+
   dome.material.userData.noTerrain = true; dome.renderOrder = -20; dome.frustumCulled = false; scene.add(dome);
   const env = envLight(ctx, dome);
   const sun = new THREE.DirectionalLight(), hemi = new THREE.HemisphereLight(); scene.add(sun, sun.target, hemi);
-  sun.castShadow = true; const size = ctx.touch ? 1024 : 2048; sun.shadow.mapSize.set(size, size); sun.shadow.radius = 2.2; sun.shadow.normalBias = .12; sun.shadow.bias = -.00012;
+  sun.castShadow = (ctx.gfx?.values.shadows ?? 2) > 0; const size = ctx.touch ? 1024 : 2048; sun.shadow.mapSize.set(size, size); sun.shadow.radius = 2.2; sun.shadow.normalBias = .12; sun.shadow.bias = -.00012;
   scene.fog = new THREE.Fog('#cccccc', 200, 5000);
   renderer.shadowMap.autoUpdate = false; sun.shadow.autoUpdate = false;
   const near = nearShadow(scene);      // (after the sun: the shader takes the first light's shadow from the second's map)
@@ -94,24 +100,32 @@ void main(){ vec3 r=normalize(d); float y=max(r.y,0.); vec2 az=normalize(sun.xz+
     sun.intensity = moonlit ? .62 * smoothstep(-e, .03, .2) * smoothstep(moon.y, .06, .3) : 3.7 * smoothstep(e, -.02, .2);
     ctx.lightDir.copy(moonlit ? moon : dir); ctx.lightDir.y = Math.max(ctx.lightDir.y, .05); ctx.lightDir.normalize();
     hemi.color.copy(NIGHT_UP).lerp(DUSK_UP, low * .8).lerp(DAY_UP, day); hemi.groundColor.copy(NIGHT_LO).lerp(DAY_LO, day); hemi.intensity = 1.3 + .95 * day + .95 * low * (1 - day);
-    if (ctx.fine) { sun.intensity *= 1.18; hemi.intensity *= 1 - .24 * day; }      // «Elevata»: less flat, the sun models the walls
+    if (ctx.fine) { sun.intensity *= 1.18; hemi.intensity *= 1 - .24 * day; }      // post pass (Alta/Elevata): less flat, the sun models the walls
     renderer.toneMappingExposure = (1.05 + .12 * night) * (ctx.fine && ctx.cinematic && ctx.gradeExposure || 1);
     ctx.weatherLight?.(sun, hemi);
   };
-  let strip = 0, next = 1, first = true;
   const paintClouds = (map, y, h) => { const t = renderer.getRenderTarget(); map.scissorTest = true; map.scissor.set(0, y, SIZE, h); renderer.setRenderTarget(map); renderer.render(cloudScene, cloudCam); renderer.setRenderTarget(t); };
   function drawClouds() {
-    if (first) { first = false; cloudTime.value = u.time.value; paintClouds(cloudMaps[0], 0, SIZE); return; }
+    const wanted = cloudSize();
+    if (wanted !== SIZE) {      // quality changed (or came from the saved settings): build the two maps at the size it asks for
+      for (let i = 0; i < cloudMaps.length; i++) cloudMaps[i].dispose();
+      SIZE = wanted; cloudMaps = cloudTargets(SIZE); strip = 0; next = 1; first = true; cloudSkip = 0;
+    }
+    if (first) { first = false; cloudTime.value = u.time.value; paintClouds(cloudMaps[0], 0, SIZE); u.clouds.value = cloudMaps[0].texture; return; }
+    if (cloudSkip++ % cloudEvery()) return;      // phone/low: every third frame; desktop: every other
     if (!strip) cloudTime.value = u.time.value;      // one instant for the whole map, or the strips would not meet
     paintClouds(cloudMaps[next], strip * SIZE / STRIPS, SIZE / STRIPS);
     if (++strip === STRIPS) { strip = 0; u.clouds.value = cloudMaps[next].texture; next = 1 - next; }
   }
   ctx.setTime(9.5);
-  const f = new THREE.Vector3(), c = new THREE.Vector3(), used = new THREE.Vector3(); let X = 1e9, Z = 0, HS = 0, area = 120; const LX = new THREE.Vector3(), LY = new THREE.Vector3();
+  const f = new THREE.Vector3(), c = new THREE.Vector3(), used = new THREE.Vector3(); let X = 1e9, Z = 0, HS = 0, area = 120, lastTime = ctx.time, lastNearOn = false; const LX = new THREE.Vector3(), LY = new THREE.Vector3();
   return (dt, now) => {
     updateRooms(ctx, dt, uniforms.uNight.value, Math.min(1, (ctx.weather?.rain || 0) + (ctx.weather?.snow || 0)));
     if (ctx.clock.playing && !ctx.clock.held) advanceClock(dt);
-    const high = ctx.mode === 'walk' ? ctx.viewHigh || 0 : camera.position.y, dusk = u.low.value; scene.fog.near = 200 + high * 1.5; scene.fog.far = (5000 - 1500 * dusk) + high * 5;
+    ctx.gfx?.update(dt, now);                    // adaptive view distance eases towards its context (street, tower, flight)
+    const high = ctx.mode === 'walk' ? ctx.viewHigh || 0 : camera.position.y, dusk = u.low.value;
+    const fog = ctx.gfx?.fogRange(dusk) ?? { near: 200 + high * 1.5, far: (5000 - 1500 * dusk) + high * 5 };
+    scene.fog.near = fog.near; scene.fog.far = fog.far;
     dome.position.copy(camera.position); u.time.value = now % 5000; env.update(dt);
     drawClouds();
     camera.getWorldDirection(f);
@@ -124,7 +138,15 @@ void main(){ vec3 r=normalize(d); float y=max(r.y,0.); vec2 az=normalize(sun.xz+
     if (walk) c.copy(camera.position).addScaledVector(f.setY(0).normalize(), 55); else { const k = f.y < -.05 ? Math.min(-hgt / f.y, half * 1.3) : half * .8; c.copy(camera.position).addScaledVector(f, k); }
     const hs = Math.round(half / 20) * 20; c.set(Math.round(c.x / grid) * grid, 0, Math.round(c.z / grid) * grid);
     const step = walk ? .0022 : .0045 + half * 3e-6, turned = used.distanceToSquared(ctx.lightDir) > step * step && sun.intensity > 0;
-    if (near(ctx.fine && !ctx.noNear && sun.intensity > 0 && !ctx.touch, ctx)) renderer.shadowMap.needsUpdate = true;
+    // while the menu or the map is open (dt = 0) nothing moves: redraw the near map only when the time slider, the quality or a dirty shadow asks for it
+    const timeChanged = ctx.time !== lastTime; lastTime = ctx.time;
+    const shadowLevel = ctx.gfx?.values.shadows ?? 2, wantShadow = shadowLevel > 0;
+    if (sun.castShadow !== wantShadow) { sun.castShadow = wantShadow; ctx.shadowsDirty = true; }
+    const nearOn = shadowLevel >= 2 && !ctx.noNear && sun.intensity > 0 && !ctx.touch;
+    if (dt > 0 || timeChanged || ctx.shadowsDirty || nearOn !== lastNearOn) {
+      lastNearOn = nearOn;
+      if (near(nearOn, ctx)) renderer.shadowMap.needsUpdate = true;
+    }
     if (c.x === X && c.z === Z && hs === HS && !turned && !ctx.shadowsDirty) return; X = c.x; Z = c.z; HS = hs; ctx.shadowsDirty = false; used.copy(ctx.lightDir);
     const s = sun.shadow.camera; s.left = s.bottom = -hs; s.right = s.top = hs; s.near = 10; s.far = 6000; sun.shadow.normalBias = Math.max(.12, hs * 2 / size * 1.3); s.updateProjectionMatrix();
     c.y = ctx.geo.height?.(c.x, c.z) ?? 0;

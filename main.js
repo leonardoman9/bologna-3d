@@ -10,6 +10,7 @@ import { farCull } from './lib/far-cull.js';
 import { breachSwitch } from './lib/breach-switch.js';
 import { onAirCard } from './lib/on-air.js';
 import { texRelease } from './lib/tex-release.js';
+import { createPerfRecorder } from './lib/perf-recorder.js';
 
 const $ = id => document.getElementById(id);
 const progress = (f, msg) => { $('bar').style.width = `${f * 100}%`; $('loadmsg').textContent = msg; };
@@ -64,6 +65,7 @@ async function start() {
     player: { x: 0, z: 0, yaw: 0, lift: 0, speed: 0 }, driver: null, actions: [],
     zone: MODE.tools ? ZONES[new URLSearchParams(location.search).get('zona')] || null : null,
   };
+  ctx.perf = createPerfRecorder(ctx);      // flight recorder: on by itself in debug or with ?trace
   ctx.geo.add(landmarks);
   // Must come before the layers: it teaches every shader the height of the ground. Without it the city is simply flat.
   await loadTerrain(ctx).catch(e => console.warn('terrain skipped:', e.message));
@@ -76,16 +78,43 @@ async function start() {
   };
   addEventListener('resize', resize); resize();
 
-  const updates = [], guard = (name, f) => { let bad = 0; return (dt, t) => { if (bad > 5) return; const t0 = ctx.prof ? performance.now() : 0; try { f(dt, t); bad = 0; if (t0) ctx.prof[name] = (ctx.prof[name] || 0) + performance.now() - t0; } catch (e) { if (++bad === 1 || bad > 5) console.error('layer', name, e); } }; };
+  const updates = [], guard = (name, f) => { let bad = 0; return (dt, t) => { if (bad > 5) return; const prof = ctx.perf?.prof || ctx.prof; const t0 = prof ? performance.now() : 0; try { f(dt, t); bad = 0; if (t0) prof[name] = (prof[name] || 0) + performance.now() - t0; } catch (e) { if (++bad === 1 || bad > 5) console.error('layer', name, e); } }; };
   // The big map is a paused city: what lives or can be moved stands still and is out of sight while it is open
   const LIVE = new Set(['streetlife', 'caffe', 'buskers', 'people', 'traffic', 'transit', 'loose', 'physics', 'effects', 'nightlife', 'studentlife', 'rave', 'fire', 'bikeshare', 'audio', 'carry', 'firstperson', 'pigeons', 'felling', 'colonne', 'breach', 'destruction']);
   const live = new Set(), hidden = new Set();
   let sky = null;      // the one thing that still answers while the game is paused: the menu's time slider
   const note = from => { for (let k = from; k < scene.children.length; k++) live.add(scene.children[k]); };      // what a live layer adds to the scene
   const wanted = ctx.zone ? LAYERS.filter(l => ctx.zone.layers.split(' ').includes(l[0])) : LAYERS;
-  for (let i = 0; i < wanted.length; i++) {
-    const [name, msg, optional] = wanted[i];
-    if (msg) progress(0.2 + 0.75 * i / wanted.length, msg + '…'); else $('bar').style.width = `${(0.2 + 0.75 * i / wanted.length) * 100}%`; await paint();
+  // Boot in two phases. Before the curtain: only what gives a valid first view at the start and what builds the detailed
+  // and far tiles (streets, buildings, trees, signs). The rest is added after the first frame, one layer at a time in
+  // the original order (later layers use what earlier ones registered on ctx), in small slices so the city keeps moving.
+  const FIRST = new Set(['sky', 'streets', 'buildings', 'landmarks', 'terrain', 'trees', 'signs', 'controls', 'stream']);
+  const BOOT_SLICE = 7;      // ms of late layers per frame
+  const done = new Set(), queue = [];
+  let resolveBoot, bootPhase = 'loading', bootBusy = false;
+  ctx.bootDone = false; ctx.bootPending = 0; ctx.boot = new Promise(r => { resolveBoot = r; });
+  // Deferred warm-ups (timers in layers and lib/prewarm.js) register here: boot is not done until the queue is empty
+  // and every tracked promise has settled, so their work does not leak into play and benchmarks.
+  const maybeFinishBoot = () => {
+    if (ctx.bootDone || bootPhase === 'loading' || bootBusy || queue.length || ctx.bootPending > 0 || (typeof ctx.shadersPending === 'function' && ctx.shadersPending() > 0)) return;
+    ctx.bootDone = true; resolveBoot?.(ctx);
+  };
+  ctx.trackBoot = promise => {
+    ctx.bootPending++;
+    const p = Promise.resolve(promise);
+    const end = () => { ctx.bootPending = Math.max(0, ctx.bootPending - 1); maybeFinishBoot(); };
+    p.then(end, end);
+    return p;
+  };
+  ctx.defer = (ms, fn) => ctx.trackBoot(new Promise(resolve => {
+    setTimeout(() => {
+      try { resolve(typeof fn === 'function' ? fn() : undefined); }
+      catch (e) { console.warn('deferred task skipped:', e?.message || e); resolve(); }
+    }, Math.max(0, ms || 0));
+  }));
+  const addLayer = async (name, optional, late = false) => {
+    if (done.has(name)) return;
+    done.add(name);
     const began = performance.now();
     try {
       const mod = await import(`./layers/${name}.js`), before = scene.children.length, update = await mod.add(ctx), alive = LIVE.has(name);
@@ -95,16 +124,58 @@ async function start() {
       if (update) updates.push(guard(name, alive ? (dt, t) => { if (ctx.mode === 'fly') return; const n = scene.children.length; update(dt, t); note(n); }
         : name === 'sky' ? (dt, t) => update(ctx.mode === 'fly' ? 0 : dt, t) : update));      // the clock stops too
     }
-    catch (e) { if (!optional) throw e; console.warn(`layer ${name} skipped:`, e.message); }
+    catch (e) {
+      if (optional) console.warn(`layer ${name} skipped:`, e.message);
+      else if (late) console.error('layer', name, e);
+      else throw e;
+    }
     (ctx.loadTimes ||= {})[name] = Math.round(performance.now() - began);
+  };
+  if (ctx.zone) {
+    // ?zona=: only what that place needs, all before the curtain (as before)
+    for (let i = 0; i < wanted.length; i++) {
+      const [name, msg, optional] = wanted[i];
+      if (msg) progress(0.2 + 0.75 * i / wanted.length, msg + '…'); else $('bar').style.width = `${(0.2 + 0.75 * i / wanted.length) * 100}%`; await paint();
+      await addLayer(name, optional);
+    }
+    bootPhase = 'ready';
+    maybeFinishBoot();
+  } else {
+    const first = wanted.filter(l => FIRST.has(l[0]));
+    for (let i = 0; i < first.length; i++) {
+      const [name, msg, optional] = first[i];
+      progress(0.15 + 0.4 * i / first.length, (msg || 'Loading the map') + '…'); await paint();
+      await addLayer(name, optional);
+    }
+    for (const l of wanted) if (!done.has(l[0])) queue.push(l);
+    bootPhase = 'ready';
   }
   progress(1, 'Ready');
+  const bootOne = async t0 => {
+    bootBusy = true;
+    try {
+      while (queue.length && performance.now() - t0 < BOOT_SLICE) {
+        const [name, , optional] = queue.shift();
+        await addLayer(name, optional, true);
+      }
+    } finally { bootBusy = false; maybeFinishBoot(); }
+  };
+  const pump = () => {
+    if (bootBusy) return;
+    if (!queue.length) { maybeFinishBoot(); return; }
+    bootOne(performance.now());
+  };
+  maybeFinishBoot();
   const cull = guard('far-cull', farCull(ctx)), release = guard('tex-release', texRelease(ctx));
   const holeTest = breachSwitch(ctx), breaches = guard('breach-switch', holeTest); ctx.shadersPending = holeTest.pending;
 
-  let last = performance.now();
+  const perf = ctx.perf;
+  let last = performance.now(), fpsAcc = 0, fpsFrames = 0; ctx.fps = 0;      // measured every half second (shown in debug)
   renderer.setAnimationLoop(now => {
-    const dt = Math.min((now - last) / 1000, 0.1); last = now;
+    const step = (now - last) / 1000, dt = Math.min(step, 0.1); last = now;
+    if (step > 0 && step < .25) { fpsAcc += step; fpsFrames++; if (fpsAcc >= .5) { ctx.fps = fpsFrames / fpsAcc; fpsAcc = 0; fpsFrames = 0; } }
+    else if (step >= .25) { fpsAcc = 0; fpsFrames = 0; }
+    perf.beginFrame();
     if (ctx.mode !== 'fly' && hidden.size) { for (const o of hidden) o.visible = true; hidden.clear(); }
     // stopped with the menu (paused) or with the wheel of radios (frozen): the picture stays as it is
     if (!ctx.frozen && !ctx.paused) {
@@ -116,16 +187,23 @@ async function start() {
     if (ctx.mode === 'fly') { for (const o of live) if (o.visible) { o.visible = false; hidden.add(o); } }
     // Layers think in flat coordinates; only while drawing are the camera and the sun raised to the real ground
     ctx.shot?.before();      // the close-up of a conversation replaces the player's view (lib/talk.js)
-    cull(); release(dt); breaches(dt);
-    const drawing = ctx.prof ? performance.now() : 0;
+    if (perf.active) {
+      let t0 = performance.now(); cull(); perf.prof._cull = performance.now() - t0;
+      t0 = performance.now(); release(dt); perf.prof._texRelease = performance.now() - t0;
+      t0 = performance.now(); breaches(dt); perf.prof._breach = performance.now() - t0;
+    } else { cull(); release(dt); breaches(dt); }
+    const dp = ctx.perf?.prof || ctx.prof;
+    const drawing = dp ? performance.now() : 0;
     ctx.terrain?.before(ctx);
     try { ctx.render ? ctx.render() : ctx.drawScene ? ctx.drawScene() : renderer.render(scene, camera); }
     finally { ctx.terrain?.after(ctx); ctx.shot?.after(); }
-    if (drawing) ctx.prof._render = (ctx.prof._render || 0) + performance.now() - drawing;      // CPU side of the draw calls
+    if (drawing) { const p = ctx.perf?.prof || ctx.prof; if (p) p._render = (p._render || 0) + performance.now() - drawing; }      // CPU side of the draw calls
+    perf.endFrame(step * 1000, { now });
+    pump();      // late layers, after the frame is drawn: never before the first view
   });
   $('loading').classList.add('done');
   ctx.loaded?.();
-  devTag();
+  devTag(ctx);
   setTimeout(() => $('loading').remove(), 700);
   onAirCard(ctx);
   window.bologna = ctx;                      // handy for testing in the console

@@ -19,7 +19,7 @@ const g = await open(`http://127.0.0.1:${port}/play/?modo=prova&debug`,      // 
   { size: '1440,900' });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 try {
-  await g.until('window.bologna && bologna.farReady');
+  await g.until('window.bologna && bologna.farReady && bologna.bootDone');
   for (const [name, [x, z, yaw]] of Object.entries(VIEWS).filter(([n]) => !process.env.ONLY || process.env.ONLY.split(",").includes(n))) for (const h of HOURS) {
     await g.evaluate(`(()=>{ const b = bologna; b.frozen = false; b.setFine?.(${mode === 'elevata'}); b.renderer.setPixelRatio(2); dispatchEvent(new Event('resize')); b.setTime(${h}); b.placePlayer(${x}, ${z}, ${yaw}); })()`);
     await sleep(9000);

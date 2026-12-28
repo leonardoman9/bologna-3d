@@ -87,17 +87,18 @@ export async function add(ctx) {
   for (const d of [-7.6, -30.2]) for (const u of [-29, 62]) G.strip([at(u, d), at(u + 6, d)], .3, 1, '#b7ab9c');
   // pale bands across the setts before the middle door
   for (let d = -29.6; d < -13.4; d += 1.35) G.strip([at(16.6, d), at(21.8, d)], .55, 1, '#cfc7b8');
-  const paving = new THREE.Mesh(G.geometry(), groundMaterial(uniforms)); paving.renderOrder = -9; paving.receiveShadow = true; scene.add(paving); ctx.terrain?.adopt(paving);
+  const paveMat = groundMaterial(uniforms);
+  const paving = new THREE.Mesh(G.geometry(), paveMat); paving.renderOrder = -9; paving.receiveShadow = true; scene.add(paving); ctx.terrain?.adopt(paving);
   // the middle island again above the city's own slabs (no lane crosses it)
   const I = new Ground(); I.poly([box(2, -59.3, 36.5, -32), ...beds.map(l => l.p[0])], 2, '#8d7470', 4);
   for (const d of [-33.2, -58]) I.strip([at(2.4, d), at(36.1, d)], .35, 1, '#cfc7b8');
   // the yellow word painted on the taxi rank, read by who drives up it
   { const y = '#e3b321', letters = [[[0, 1, 1, 1], [.5, 0, .5, 1]], [[0, 0, .5, 1], [.5, 1, 1, 0], [.2, .4, .8, .4]], [[0, 0, 1, 1], [0, 1, 1, 0]], [[.5, 0, .5, 1]]];
     letters.forEach((l, i) => { for (const [a, b, c, d] of l) I.strip([at(-25.2 + (i + a * .8) * .85, -43 + b * 2.6), at(-25.2 + (i + c * .8) * .85, -43 + d * 2.6)], .16, 1, y); }); }
-  const island = new THREE.Mesh(I.geometry(), groundMaterial(uniforms)); island.renderOrder = -6.6; island.receiveShadow = true; scene.add(island); ctx.terrain?.adopt(island);
+  const island = new THREE.Mesh(I.geometry(), paveMat); island.renderOrder = -6.6; island.receiveShadow = true; scene.add(island); ctx.terrain?.adopt(island);
   // ---- the raised bed and the memorial
   const group = new THREE.Group(); group.name = 'piazzale'; scene.add(group);
-  group.add(bed(placeMaterial(uniforms)), wheel());
+  group.add(bed(placeMaterial(uniforms, {})), wheel());
   { const [x, z] = at(WHEEL.u, WHEEL.d); for (const s of [-1, 0, 1]) geo.addPost?.(x + s * .78, z + s * .146, .55); }
   geo.addSurface?.((x, z) => { const [u, d] = local(x, z); if (!inBed(u, d)) return 0; return inBed(u, d, .9) ? BED.top : .17; });
   ctx.shadowsDirty = true;

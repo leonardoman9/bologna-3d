@@ -16,7 +16,7 @@ import { START } from '../lib/wallet.js';
 import { MODELS } from '../lib/model-cars.js';
 import { T } from '../lib/vehicles.js';
 import { notify } from '../lib/notify.js';
-import { prewarm } from '../lib/prewarm.js';
+import { prewarm, deferBoot } from '../lib/prewarm.js';
 import * as STORY from '../lib/story/index.js';
 import { MODE } from '../lib/game-mode.js';
 import { debugPanel } from '../lib/debug-panel.js';
@@ -136,7 +136,7 @@ export async function add(ctx) {
     ctx.nav?.follow?.(def && mine === def.id && s?.route === false ? null : markers.find(m => m.kind === 'goal') || null);
     const now = markers.map(m => m.kind + m.x + m.z).join();
     if (now !== listed) { listed = now; ctx.poi?.refresh?.(); }
-    if (!warm && markers.length) { warm = true; setTimeout(() => prewarm(ctx, world.parts()).catch(() => {}), 1500); }
+    if (!warm && markers.length) { warm = true; deferBoot(ctx, 1500, () => prewarm(ctx, world.parts()).catch(() => {})); }
     if (changed) menuDraw();
   }
 
