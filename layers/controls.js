@@ -562,7 +562,7 @@ export async function add(ctx) {
   // the pixel ratio for a choice; half a row more, or rounding can lose one
   const ratio = (r, q) => r > 0 ? (r + .5) / innerHeight : r < 0 && q !== 3 ? devicePixelRatio * -r / 100 : devicePixelRatio;
   let applied = 0, dyn = 1;      // applied: the base pixel ratio of the chosen resolution (not the dynamic factor)
-  let dynOn = false; try { dynOn = localStorage.getItem('bologna-dynres') === '1'; } catch {}
+  let dynOn = false; try { const q = new URLSearchParams(location.search).get('dynres'); dynOn = q !== null ? q === '1' : localStorage.getItem('bologna-dynres') === '1'; } catch {}
   const dynRes = createDynRes({ min: .55 });      // explicit choice, off unless the player turns it on
   const resQ = () => ctx.fine ? 3 : ctx.quality;      // 3 = post pass on (fine-pass target and FSR path); otherwise layers' 0..2
   // The chosen resolution and quality, times the dynamic factor when on: with the post pass on the city is drawn at the
