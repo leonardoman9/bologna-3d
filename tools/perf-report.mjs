@@ -80,7 +80,11 @@ const warnings = [];
 const meta = isObj(data.meta) ? data.meta : (warnings.push('meta assente: i dati della sessione sono mostrati come n/d'), {});
 const rawFrames = data.frames.filter(isObj);
 if (rawFrames.length !== data.frames.length) warnings.push(`${data.frames.length - rawFrames.length} frame non validi ignorati`);
-const frames = rawFrames;
+const legacyAlignment = meta.dtAlignment !== 'following-interval';
+const frames = legacyAlignment ? rawFrames.map((fr, i) => ({
+  ...fr, dt: rawFrames[i + 1]?.dt ?? null, fps: rawFrames[i + 1]?.fps ?? null,
+})) : rawFrames;
+if (legacyAlignment) warnings.push('export precedente: intervalli riallineati al frame precedente; la storia dei layer può essere incompleta');
 const topEventsRaw = (Array.isArray(data.events) ? data.events : []).filter(isObj);
 const rawSpikes = (Array.isArray(data.spikes) ? data.spikes : []).filter(isObj);
 
@@ -113,7 +117,7 @@ const seeT = v => { const n = num(v); if (n !== null) maxT = Math.max(maxT, Math
 for (const fr of frames) seeT(fr.t);
 for (const e of topEventsRaw) seeT(e.t);
 for (const s of rawSpikes) { seeT(s.t); if (Array.isArray(s.events)) for (const e of s.events) if (isObj(e)) seeT(e.t); }
-const tScale = maxT > 0 && durationMs > 0 && maxT < (durationMs / 1000) * 2 ? 1000 : 1;
+const tScale = meta.timestampUnit === 'ms' ? 1 : maxT > 0 && durationMs > 0 && maxT < (durationMs / 1000) * 2 ? 1000 : 1;
 const T = v => { const n = num(v); return n === null ? null : n * tScale; };
 const timeNote = tScale === 1000 ? 'tempi t convertiti da secondi a ms' : null;
 if (timeNote) warnings.push(timeNote);
@@ -279,12 +283,21 @@ let derived = false;
 let thresholdMs = null;
 let spikes;
 if (rawSpikes.length) {
-  spikes = rawSpikes.map(s => rawToSpike(s, false));
+  spikes = rawSpikes.map(s => {
+    if (!legacyAlignment) return rawToSpike(s, false);
+    const at = nearestFrame(T(s.t));
+    const i = at ? frames.indexOf(at) : -1;
+    if (i <= 0) return null;
+    const prev = frames[i - 1];
+    if (Math.abs(T(at.t) - T(s.t)) > 1 || !(prev.dt > 0)) return null;
+    return rawToSpike({ ...prev, events: s.events }, false);
+  }).filter(Boolean);
+  if (legacyAlignment && spikes.length < rawSpikes.length) warnings.push(`${rawSpikes.length - spikes.length} spike precedenti alla finestra conservata o senza un frame precedente verificabile esclusi`);
   if (rawSpikes.length !== data.spikes.length) warnings.push(`${data.spikes.length - rawSpikes.length} spike non validi ignorati`);
 } else {
   derived = true;
   thresholdMs = dtStats.median !== null ? Math.max(25, 1.8 * dtStats.median) : 25;
-  const slowFrames = frames.filter(fr => { const d = num(fr.dt); return d !== null && d > thresholdMs; });
+  const slowFrames = frames.filter(fr => { const d = num(fr.dt); return !fr.hidden && d !== null && d > thresholdMs; });
   spikes = slowFrames.map(fr => rawToSpike({
     t: fr.t, dt: fr.dt, fps: fr.fps, calls: fr.calls, tris: fr.tris, heap: fr.heap,
     x: fr.x, z: fr.z, street: fr.street, mode: fr.mode, driver: fr.driver, indoor: fr.indoor, hour: fr.hour,
@@ -297,7 +310,7 @@ if (rawSpikes.length) {
 const weatherOf = s => (s.ctx.rain ? 'pioggia' : s.ctx.snow ? 'neve' : s.ctx.wet ? 'bagnato' : null);
 const vehicleOf = s => {
   const d = s.ctx.driver;
-  if (d === null || d === undefined || d === false || d === '') return null;
+  if (d === null || d === undefined || d === false || d === '' || d === 0) return null;
   if (typeof d === 'string') return d;
   if (isObj(d)) return str(d.kind) ?? str(d.name) ?? str(d.type) ?? 'veicolo';
   return 'veicolo';
@@ -305,14 +318,14 @@ const vehicleOf = s => {
 const nonMarkEvent = s => s.events.find(e => e.type !== 'mark') ?? null;
 
 function causeOf(s) {
+  if (s.top.length) return { kind: 'layer', cause: s.top[0][0] };
   const ev = nonMarkEvent(s);
   if (ev) return { kind: 'evento', cause: ev.type };
-  if (s.top.length) return { kind: 'layer', cause: s.top[0][0] };
   const w = weatherOf(s);
   if (w) return { kind: 'meteo', cause: w };
   const v = vehicleOf(s);
   if (v) return { kind: 'veicolo', cause: v };
-  if (s.ctx.indoor === true) return { kind: 'contesto', cause: 'indoor' };
+  if (s.ctx.indoor === true || s.ctx.indoor === 1) return { kind: 'contesto', cause: 'indoor' };
   if (s.ctx.street) return { kind: 'strada', cause: s.ctx.street };
   return { kind: 'sconosciuta', cause: 'nessun dato' };
 }
@@ -352,7 +365,7 @@ const byLayer = groupSpikes(spikes, s => (s.top.length ? [{ kind: 'layer', value
   .map(b => ({ layer: b.value, count: b.count, avgDt: b.avgDt, maxDt: b.maxDt, avgTopMs: b.avgTopMs ?? null }));
 const byContext = groupSpikes(spikes, s => {
   const out = [];
-  if (s.ctx.indoor === true) out.push({ kind: 'luogo', value: 'indoor' });
+  if (s.ctx.indoor === true || s.ctx.indoor === 1) out.push({ kind: 'luogo', value: 'indoor' });
   else if (s.ctx.indoor === false) out.push({ kind: 'luogo', value: 'all\'aperto' });
   const v = vehicleOf(s); if (v) out.push({ kind: 'veicolo', value: v });
   const w = weatherOf(s); if (w) out.push({ kind: 'meteo', value: w });
@@ -394,7 +407,7 @@ const factorBuckets = groupSpikes(spikes, s => {
   if (s.top.length) out.push({ kind: 'layer', value: s.top[0][0] });
   const w = weatherOf(s); if (w) out.push({ kind: 'meteo', value: w });
   const v = vehicleOf(s); if (v) out.push({ kind: 'veicolo', value: v });
-  if (s.ctx.indoor === true) out.push({ kind: 'luogo', value: 'indoor' });
+  if (s.ctx.indoor === true || s.ctx.indoor === 1) out.push({ kind: 'luogo', value: 'indoor' });
   if (s.ctx.street) out.push({ kind: 'strada', value: s.ctx.street });
   return out;
 });
@@ -432,6 +445,21 @@ const metaSummary = {
 const summary = {
   ...metaSummary,
   durationMs,
+  retainedStartMs: num(meta.firstFrameMs) ?? T(frames[0]?.t),
+  retainedEndMs: num(meta.lastFrameMs) ?? T(frames.at(-1)?.t),
+  totalFrames: num(meta.totalFrames),
+  droppedFrames: num(meta.droppedFrames),
+  activeFps: legacyAlignment ? null : (() => {
+    const active = frames.filter(fr => !fr.paused && !fr.hidden && num(fr.dt) > 0);
+    return active.length ? 1000 / mean(active.map(fr => fr.dt)) : null;
+  })(),
+  seconds: Array.isArray(data.seconds) ? data.seconds.length : null,
+  sessionActiveFps: (() => {
+    if (!Array.isArray(data.seconds)) return null;
+    const valid = data.seconds.filter(s => isObj(s) && num(s.framesActive) >= 0 && num(s.activeDtMs) >= 0);
+    const total = valid.reduce((n, s) => n + s.activeDtMs, 0);
+    return total > 0 ? 1000 * valid.reduce((n, s) => n + s.framesActive, 0) / total : null;
+  })(),
   frames: frames.length,
   fps: fpsStats,
   dt: dtStats,
@@ -481,6 +509,9 @@ const vp = Array.isArray(metaSummary.viewport) ? `${metaSummary.viewport[0] ?? '
 line(`  modalità: ${summary.mode ?? 'n/d'} · qualità: ${summary.quality ?? 'n/d'} · fine: ${boolIt(summary.fine)} · densità: ${summary.density ?? 'n/d'}`);
 line(`  viewport: ${vp}${summary.dpr ? ` @ ${summary.dpr}x` : ''}`);
 line(`  durata: ${fmtSec(summary.durationMs)} (${Math.round(summary.durationMs)} ms) · frame: ${summary.frames}`);
+line(`  finestra conservata: ${fmtSec(summary.retainedStartMs)} – ${fmtSec(summary.retainedEndMs)} · frame scartati: ${fmt(summary.droppedFrames, 0)}`);
+if (summary.sessionActiveFps !== null) line(`  fps attivi intera sessione: ${fmt(summary.sessionActiveFps)}`);
+if (summary.activeFps !== null) line(`  fps durante gioco attivo: ${fmt(summary.activeFps)} · aggregati al secondo: ${summary.seconds ?? 'n/d'}`);
 line(`  fps: medio ${fmt(fpsStats.avg)} · mediana ${fmt(fpsStats.median)} · p95 ${fmt(fpsStats.p95)} · p99 ${fmt(fpsStats.p99)} · max ${fmt(fpsStats.max)} · 1% low ${fmt(fpsStats.low1)}`);
 line(`  dt: mediana ${fmtMs(dtStats.median)} · p95 ${fmtMs(dtStats.p95)} · p99 ${fmtMs(dtStats.p99)} · max ${fmtMs(dtStats.max)}`);
 line(`  frame lenti: >22 ms ${framesOver22} · >33 ms ${framesOver33}`);
@@ -508,7 +539,7 @@ if (!spikes.length) {
   line('  nessuno scatto oltre soglia: nessun frame lento da analizzare');
 } else {
   line();
-  line('  causa probabile');
+  line('  fattore associato (non causa accertata)');
   table(
     ['causa', 'tipo', 'casi', 'dt medio', 'dt max'],
     byCause.map(c => [c.cause, c.kind, c.count, fmtMs(c.avgDt), fmtMs(c.maxDt)]),
@@ -550,7 +581,7 @@ if (!spikes.length) {
       `meteo ${s.weather ?? 'asciutto'}`,
     ].filter(Boolean);
     line(`  t=${fmtSec(s.t).padStart(8)}  dt=${fmtMs(s.dt).padStart(9)}  fps=${fmt(s.fps).padStart(5)}  ${ctxBits.join(' · ')}`);
-    line(`      causa probabile: [${s.cause.kind}] ${s.cause.cause}${s.derived ? ' (ricavato)' : ''}`);
+    line(`      fattore associato (non causa accertata): [${s.cause.kind}] ${s.cause.cause}${s.derived ? ' (ricavato)' : ''}`);
     if (s.top.length) line(`      layer: ${s.top.map(([n, ms]) => `${n} ${fmtMs(ms)}`).join(', ')}`);
     if (s.events.length) {
       const shown = s.events.slice(0, 6).map(e => `${e.type}${e.label ?? e.name ? `:${e.label ?? e.name}` : ''} @ ${fmtSec(e.t)}${e.count !== undefined ? ` ×${e.count}` : ''}`);

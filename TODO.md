@@ -1003,6 +1003,7 @@ Piano approvato in `piani/stazione-centrale.md`: blocchi pubblicabili, ognuno co
 ### Prestazioni: 45–60 fps (richiesta del 26/12, MacBook Air 13" M4 16 GB)
 
 - [~] Eliminata la scansione continua per ritagliare le torri crollate: coda incrementale attivata da crollo, streaming o sostituzione di geometria (`lib/towers-fall.js`, `lib/tower-recut-queue.js`). Telemetria M4: 801/801 frame del finale ≥3 ms per le torri; verifica sintetica della coda `node test/tower-recut.mjs`, benchmark prima/dopo e prova di crollo/ricaricamento da completare.
+- [~] Corretta telemetria: conservare la storia dei layer, attribuire gli intervalli al frame che li produce, distinguere durata della sessione e finestra registrata, mantenere aggregati per secondo e compatibilità dei report. Verifiche Node in `test/perf-recorder.mjs`, export reale v1 verificato con `tools/perf-report.mjs`; da misurare overhead in finestra vera.
 
 - [ ] Profiling in finestra vera (fps, 1% low, CPU per layer, GPU per passaggio, draw call, memoria, GC), ottimizzazioni misurate una per commit a parità di qualità e popolazione, risoluzione dinamica graduale (senza cambiare le impostazioni del menu), tabella prima/dopo per scenario. Ramo `grafica-rendering`, PR #77. Non pubblicare su main.
 - [~] Texture: quelle non usate si liberano dalla scheda grafica (`lib/tex-release.js`; dopo un giro 575 → 273 MB). Disegno delle insegne al caricamento: 0,38 s su 12, non vale un lavoro layer per layer.

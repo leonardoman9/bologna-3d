@@ -7,7 +7,7 @@ Come registrare una sessione vera di gioco in debug, esportarla e leggerla con `
 - **Registratore:** `lib/perf-recorder.js`, esposto come `ctx.perf` (in console `window.bologna.perf`; con `tools/vivo.mjs` è `b.perf`).
 - **Dove è attivo:** solo in debug. Parte da solo in `/play/debug/` e con `?trace` nell'indirizzo. Nel gioco normale non registra nulla e non aggiunge lavoro al frame.
 - **Cosa misura, a ogni frame:** tempo del frame (`dt`), fps, `renderer.info` (draw call, triangoli, geometrie, texture, programmi), heap JS (se il browser lo espone), posizione e direzione, ora, qualità/fine/densità, modalità, veicolo, indoor, meteo, conteggi di persone/veicoli/incendi e il tempo CPU di ogni layer di `ctx.prof`.
-- **Buffer circolare:** circa 2 minuti di frame (capacità in `meta.capacity`); quando è pieno i frame più vecchi vengono sovrascritti.
+- **Buffer circolare:** 16.384 frame (almeno due minuti anche a 120 fps); quando è pieno i frame più vecchi vengono sovrascritti. Gli aggregati per secondo rimangono disponibili per tutta la sessione. Ogni layer ha una colonna permanente: un tempo assente indica una misura mancante, uno zero indica una misura nulla.
 
 ### API di `ctx.perf`
 
@@ -49,23 +49,27 @@ Il file scaricato è locale: nessun dato lascia il computer.
 
 ```jsonc
 {
-  "meta": { "version": 1, "recordedAt": "ISO", "url": "…", "userAgent": "…", "mode": "debug",
+  "meta": { "version": 2, "recordedAt": "ISO", "url": "…", "userAgent": "…", "mode": "debug",
             "viewport": [1440, 900], "dpr": 2, "quality": "alta", "fine": true, "density": "media",
-            "durationMs": 120000, "frames": 7200, "capacity": 7200 },
+            "durationMs": 120000, "frames": 7200, "capacity": 16384,
+            "timestampUnit": "ms", "dtAlignment": "following-interval",
+            "totalFrames": 7200, "droppedFrames": 0, "firstFrameMs": 10, "lastFrameMs": 119990 },
   "columns": ["t", "dt", "fps", "…"],        // nomi delle colonne dei frame
   "layers": ["people", "traffic", "…"],       // layer tracciati
   "frames": [ {                               // un oggetto per frame
       "t": 1234.5,                            // ms dall'inizio della registrazione
-      "dt": 16.7, "fps": 59.9,                // durata del frame in ms
+      "dt": 16.7, "fps": 59.9,                // intervallo fino al frame seguente; null finché sconosciuto
       "calls": 720, "tris": 1850000, "geoms": 900, "tex": 420, "progs": 210,
       "heap": 330,                            // MB (oppure byte: il report li converte)
       "x": 12.4, "z": -45.2, "yaw": 0.3, "camY": 1.7, "lift": 0, "speed": 1.2,
       "hour": 21.5, "quality": "alta", "fine": true, "density": "media", "mode": "debug",
       "driver": null, "indoor": false, "dyn": false,
       "rain": false, "snow": false, "wet": false,
-      "people": 180, "movers": 42, "cars": 18, "fires": 0,
+      "people": 180, "movers": 42, "cars": 18, "fires": 0, "paused": 0, "hidden": 0,
       "layers": { "people": 2.4, "traffic": 1.8, "…": 0.3 }   // ms CPU per layer in questo frame
   } ],
+  "seconds": [ { "second": 1, "frames": 60, "framesActive": 60, "dtMs": 1000, "activeDtMs": 1000,
+                 "maxDtMs": 20, "over50": 0, "layers": { "people": 145 } } ],
   "events": [ { "t": 2005, "type": "mark", "label": "inizio-guida" },
               { "t": 2005, "type": "spawn", "count": 14 } ],
   "spikes": [ {                               // scatti: dt oltre soglia, con il contesto del momento
@@ -74,10 +78,14 @@ Il file scaricato è locale: nessun dato lascia il computer.
       "x": 12.4, "z": -45.2, "street": "via Indipendenza",
       "mode": "debug", "driver": null, "indoor": false, "hour": 21.5,
       "top": [["people", 14.9], ["traffic", 1.8], ["streetlife", 1.2]],
-      "events": [ { "t": 2005, "type": "spawn", "count": 14 } ]   // entro ±1 s
+      "seconds": [ { "second": 1, "frames": 60, "framesActive": 60, "dtMs": 1000, "activeDtMs": 1000,
+                 "maxDtMs": 20, "over50": 0, "layers": { "people": 145 } } ],
+  "events": [ { "t": 2005, "type": "spawn", "count": 14 } ]   // entro ±1 s
   } ]
 }
 ```
+
+Il tempo `t` identifica l'inizio del lavoro del frame. L'intervallo osservato alla callback successiva viene attribuito a quel lavoro; l'ultimo frame e i frame prima di una sospensione della registrazione hanno `dt` e `fps` nulli. Gli export v1 sono riallineati dal report usando il frame precedente disponibile; se la vecchia colonna di un layer è stata eliminata il dato non si può recuperare. I tempi degli aggregati per secondo derivano dai frame completati in quel secondo di registrazione e distinguono gioco attivo da pausa/scheda nascosta.
 
 Campi mancanti (per esempio `street` o `spikes` in esportazioni vecchie) non bloccano il report: lo strumento li segnala negli avvisi.
 
@@ -97,7 +105,7 @@ Nessuna dipendenza (Node 22+). Exit code `1` con messaggio chiaro se manca il fi
 
 - **Riepilogo sessione:** data, modalità, viewport/DPR, qualità/fine/densità, durata, frame; fps medio (`1000 × frame / Σdt`), mediana, p95, p99, max e **1% low** (fps medio dei frame più lenti, dal 1% dei `dt` più alti); `dt` mediano/p95/p99/max; frame **> 22 ms** (sotto ~45 fps) e **> 33 ms** (sotto ~30 fps); heap min/medio/picco in MB; draw call e triangoli medi e massimi; numero di eventi e spike.
 - **Top layer:** per ogni layer costo CPU **totale** (somma sui frame con `layers`), **medio** (per frame in cui il layer compare), **massimo**, **% del totale** dei layer e numero di frame. La media per frame con layers è la somma dei costi in un frame tipico: il collo di bottiglia CPU.
-- **Spike:** classificati per **causa probabile** con conteggi, dt medio e massimo. Ordine di priorità: tipo dell'evento vicino non-`mark` entro ±1 s → layer più pesante del frame (`top[0]`) → meteo attivo (pioggia/neve/bagnato) → veicolo (`driver`) → `indoor` → strada → `nessun dato`. Tabelle separate per **layer più pesante**, **strada**, **contesto** (luogo/veicolo/meteo).
+- **Spike:** classificati per **fattore associato** con conteggi, dt medio e massimo. Ordine di priorità: layer più pesante del frame (`top[0]`) → tipo dell’evento vicino non-`mark` entro ±1 s → meteo attivo (pioggia/neve/bagnato) → veicolo (`driver`) → `indoor` → strada → `nessun dato`. Tabelle separate per **layer più pesante**, **strada**, **contesto** (luogo/veicolo/meteo).
 - **Frame più lenti:** i primi N per `dt` con `t`, `dt`, `fps`, strada, `x`/`z`, indoor/veicolo/meteo, i 2–3 layer più costosi e gli eventi entro ±1 s.
 - **Senza `spikes`:** gli scatti vengono ricavati dai frame con `dt > max(25 ms, 1.8 × mediana)` usando `frames[].layers`; l'avviso lo dice e la soglia è indicata. Se il file ha già `spikes`, quelli hanno la precedenza.
 - **Eventi:** per ogni tipo, quante occorrenze, **quanti spike** hanno un evento di quel tipo entro ±1 s, % degli spike, dt medio/max di quegli spike. In fondo i **3 fattori più associati agli spike** (tipo di evento non-`mark`, layer più pesante, meteo, veicolo, indoor, strada; ordinati per numero di spike, poi dt medio).
@@ -136,7 +144,7 @@ Registra una traccia Chrome (pannello **Performance**) nello stesso momento dell
 ## Limiti
 
 - **Solo debug:** in gioco normale il registratore non è attivo; il suo piccolo costo esiste solo in `/play/debug/` o `?trace` e va tenuto conto quando si confronta con `tools/perf.mjs`.
-- **Buffer ~2 minuti:** le sessioni più lunghe perdono i frame iniziali (o si esporta prima di superare la capacità).
+- **Buffer dettagliato:** le sessioni lunghe perdono i frame iniziali; la finestra effettiva compare nel report. Gli aggregati al secondo conservano i tempi e conteggi dell’intera sessione.
 - **Niente di automatico:** nessun invio in rete, nessun caricamento su server; il file esiste solo se lo scarichi tu.
 - **Indicativo, non prova:** la telemetria dice *dove* e *quando* pesa qualcosa; la prova finale resta `tools/perf.mjs` in finestra vera (Mac fermo) e `tools/perf-confronta.mjs`. Heap disponibile solo su Chromium (`performance.memory`); GPU, GC e shader non hanno un contatore dedicato nel JSON (si vedono in DevTools Performance).
 - **Scatti ricavati:** senza `spikes` nel file la soglia `max(25 ms, 1.8 × mediana)` è un'euristica e i contesti mancanti (strada, eventi) si recuperano da frame ed eventi di primo livello.
