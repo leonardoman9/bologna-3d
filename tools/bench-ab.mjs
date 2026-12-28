@@ -19,7 +19,7 @@ import { fileURLToPath } from 'node:url';
 import { talk } from '../test/chrome.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
-export const KNOWN_SCENARIOS = ['maggiore', 'verdinotte', 'guida', 'traffico', 'pioggia', 'disastro', 'interno', 'giardini', 'canale', 'nettuno'];
+export const KNOWN_SCENARIOS = ['maggiore', 'verdinotte', 'molinesera', 'mira', 'spari', 'guida', 'traffico', 'pioggia', 'disastro', 'interno', 'giardini', 'canale', 'nettuno'];
 const IGNORE_CONSOLE = [/tobacconists placed/];
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
@@ -226,6 +226,7 @@ async function launchBrowser(url, headless) {
   const sock = new WebSocket(ws);
   await new Promise((res, rej) => { sock.onopen = res; sock.onerror = rej; });
   const g = await talk(sock, { url: 'about:blank' });
+  await g.send('Page.addScriptToEvaluateOnNewDocument', {source:`requestAnimationFrame(function tick(){const b=window.bologna; if(b){window.__first ||= performance.now();if(b.bootDone){window.__boot=performance.now();return;}}requestAnimationFrame(tick);})`});
   await g.send('Page.navigate', { url });
   const close = async () => {
     try { sock.close(); } catch {}
@@ -293,6 +294,7 @@ async function runPass({ side, dir, extra, rep, cfg, collectPort, perfSource, ha
     try { doneOut = await done; } finally { clearInterval(poll); clearTimeout(doneTimer); handlers.progress = handlers.done = null; }
     await sleep(250);
     const errors = browser.errors.filter(e => !IGNORE_CONSOLE.some(r => r.test(e)));
+    doneOut.boot = await browser.evaluate(`({firstFrame:window.__first,bootDone:window.__boot})`);
     return { out: doneOut, errors };
   } finally {
     try { await browser?.close(); } catch {}
@@ -372,7 +374,7 @@ async function main() {
           side, dir, extra, rep, cfg, collectPort, perfSource, handlers,
           log: (name, m) => process.stderr.write(`[${rep}/${cfg.reps}] ${side} ${name.padEnd(11)} ${String(m.fps).padStart(5)} fps  med ${String(m.median).padStart(5)} ms  >50 ${m.over50}  >250 ${m.over250}\n`),
         });
-        const info = { agent: out.agent, size: out.size, dpr: out.dpr, ratio: out.ratio, fine: out.fine, quality: out.quality, density: out.density, gpuTimer: out.gpuTimer };
+        const info = { agent: out.agent, size: out.size, dpr: out.dpr, ratio: out.ratio, fine: out.fine, quality: out.quality, density: out.density, gpuTimer: out.gpuTimer, boot: out.boot };
         if (!meta[side]) meta[side] = info;
         ratios[side].push(out.ratio);
         allErrors[side].push(...errors);
