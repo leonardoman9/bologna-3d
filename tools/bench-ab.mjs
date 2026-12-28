@@ -226,7 +226,7 @@ async function launchBrowser(url, headless) {
   const sock = new WebSocket(ws);
   await new Promise((res, rej) => { sock.onopen = res; sock.onerror = rej; });
   const g = await talk(sock, { url: 'about:blank' });
-  await g.send('Page.addScriptToEvaluateOnNewDocument', {source:`requestAnimationFrame(function tick(){const b=window.bologna; if(b){window.__first ||= performance.now();if(b.bootDone){window.__boot=performance.now();return;}}requestAnimationFrame(tick);})`});
+  await g.send('Page.addScriptToEvaluateOnNewDocument', {source:`requestAnimationFrame(function tick(){const b=window.bologna; if(b){if(b.renderer?.info.render.frame>0)window.__first ||= performance.now();if(b.bootDone){window.__boot=performance.now();return;}}requestAnimationFrame(tick);})`});
   await g.send('Page.navigate', { url });
   const close = async () => {
     try { sock.close(); } catch {}
