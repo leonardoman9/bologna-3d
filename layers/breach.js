@@ -354,8 +354,8 @@ export async function add(ctx) {
           const widest = () => { for (const [a, b] of [[lu0, lu1], [c - 1.1, c + 1.1], [c - .7, c + .7]]) { const u0 = Math.max(lu0, a), u1 = Math.min(lu1, b), far = room(r, c, from, u0, u1); if (far - from >= 1.4) return { u0, u1, far }; } return null; };
           let fit = null, opened = false;
           if (hasNext) { const nx = segs[si], n0 = nx.u0 ?? lu0, n1 = nx.u1 ?? lu1; if (c < n0 - .2 || c > n1 + .2) continue; }
-          else { fit = widest(); if (!fit) { if (out(r, c, from, m.y0 - r.ground(c, height) + 1.2)) { const span = lu1 - lu0, half = Math.max(.45, Math.min(.55 + Math.random() * .6, span / 2 - .08, c - lu0 + .15, lu1 - c + .15)); last.doors = [...oldDoors, [c - half, c + half]]; last.door = last.doors[last.doors.length - 1]; opened = true; } else if (nextDoor(r, c, from)) fit = widest(); } if (!fit && !opened) { const pw = partyWall(r, c, from); if (pw) { partyHit(r, pw.wall, pw.x, pw.z, ly - r.ground(c, height) + 1.2); return true; } continue; } }
-          const span = fit ? fit.u1 - fit.u0 : lu1 - lu0, half = Math.max(.45, Math.min(.55 + Math.random() * .6, span / 2 - .08, c - lu0 + .15, lu1 - c + .15));
+          else { fit = widest(); if (!fit) { if (out(r, c, from, m.y0 - r.ground(c, height) + 1.2)) { const span = lu1 - lu0, half = Math.max(.5, Math.min(.75 + Math.random() * .85, span / 2 - .08, c - lu0 + .15, lu1 - c + .15)); last.doors = [...oldDoors, [c - half, c + half]]; last.door = last.doors[last.doors.length - 1]; opened = true; } else if (nextDoor(r, c, from)) fit = widest(); } if (!fit && !opened) { const pw = partyWall(r, c, from); if (pw) { partyHit(r, pw.wall, pw.x, pw.z, ly - r.ground(c, height) + 1.2); return true; } continue; } }
+          const span = fit ? fit.u1 - fit.u0 : lu1 - lu0, half = Math.max(.5, Math.min(.75 + Math.random() * .85, span / 2 - .08, c - lu0 + .15, lu1 - c + .15));
           if (fit) {
             last.doors = [...oldDoors, [c - half, c + half]]; last.door = last.doors[last.doors.length - 1];
             const type = roomKind(last.opt?.type), opt = { u0: fit.u0, u1: fit.u1, D: fit.far, H: m.H, shop: false, seed: Math.random() * 100, type, w0: from, y0: m.y0 }, s = { u0: fit.u0, u1: fit.u1, D: fit.far, H: m.H, y0: m.y0, type, opt };
@@ -385,8 +385,8 @@ export async function add(ctx) {
         const widest = () => { for (const [a, b] of [[lu0, lu1], [c - 1.1, c + 1.1], [c - .7, c + .7]]) { const u0 = Math.max(lu0, a), u1 = Math.min(lu1, b), far = room(r, c, from, u0, u1); if (far - from >= 1.4) return { u0, u1, far }; } return null; };
         let fit = null, opened = false;
         if (hasNext) { const nx = segs[si], n0 = nx.u0 ?? lu0, n1 = nx.u1 ?? lu1; if (c < n0 - .2 || c > n1 + .2) continue; }
-        else { fit = widest(); if (!fit) { if (out(r, c, from)) { const span = lu1 - lu0, half = door ? .6 : Math.max(.45, Math.min(.55 + Math.random() * .6, span / 2 - .08, c - lu0 + .15, lu1 - c + .15)); last.doors = [...oldDoors, [c - half, c + half]]; last.door = last.doors[last.doors.length - 1]; opened = true; } else if (nextDoor(r, c, from)) fit = widest(); } if (!fit && !opened && !door) { const pw = partyWall(r, c, from); if (pw) { partyHit(r, pw.wall, pw.x, pw.z, 1.2); return true; } continue; } }
-        const spanF = fit ? fit.u1 - fit.u0 : lu1 - lu0, half = door ? .6 : Math.max(.45, Math.min(.55 + Math.random() * .6, spanF / 2 - .08, c - lu0 + .15, lu1 - c + .15));
+        else { fit = widest(); if (!fit) { if (out(r, c, from)) { const span = lu1 - lu0, half = door ? .6 : Math.max(.5, Math.min(.75 + Math.random() * .85, span / 2 - .08, c - lu0 + .15, lu1 - c + .15)); last.doors = [...oldDoors, [c - half, c + half]]; last.door = last.doors[last.doors.length - 1]; opened = true; } else if (nextDoor(r, c, from)) fit = widest(); } if (!fit && !opened && !door) { const pw = partyWall(r, c, from); if (pw) { partyHit(r, pw.wall, pw.x, pw.z, 1.2); return true; } continue; } }
+        const spanF = fit ? fit.u1 - fit.u0 : lu1 - lu0, half = door ? .6 : Math.max(.5, Math.min(.75 + Math.random() * .85, spanF / 2 - .08, c - lu0 + .15, lu1 - c + .15));
         if (fit) {
           last.doors = [...oldDoors, [c - half, c + half]]; last.door = last.doors[last.doors.length - 1]; last.clean = !!door;
           const type = roomKind(last.type), s = { u0: fit.u0, u1: fit.u1, D: fit.far, H: m.H, type }; const opt = s.opt = { u0: fit.u0, u1: fit.u1, D: fit.far, H: m.H, shop: false, seed: Math.random() * 100, type, w0: from };
@@ -549,7 +549,7 @@ export async function add(ctx) {
   function widen(r, u) {
     const m = r.room; if (!m || m.thin) return false;
     if (u >= m.u0 - .25 && u <= m.u1 + .25) return true;
-    const nu0 = Math.max(r.lo + .05, Math.min(m.u0, u - 1.3)), nu1 = Math.min(r.hi - .05, Math.max(m.u1, u + 1.3));
+    const nu0 = Math.max(r.lo + .05, Math.min(m.u0, u - 1.9)), nu1 = Math.min(r.hi - .05, Math.max(m.u1, u + 1.9));
     if (nu1 - nu0 < .6) return false;
     const d = depthAt(r, clamp(u, r.lo + .08, r.hi - .05), inPoly, list); if (d < .8) return false;
     m.u0 = nu0; m.u1 = nu1; m.D = Math.min(m.D, Math.max(.8, d)); m.opt.u0 = nu0; m.opt.u1 = nu1; m.opt.D = m.D;
@@ -561,15 +561,16 @@ export async function add(ctx) {
     let add = p; if (clock - r.at < .45) { add = Math.max(0, p - r.last); r.last = Math.max(r.last, p); } else r.last = p; r.at = clock;
     if (add < 300) return; stats.hits++;
     const veh = e.vehicle, two = e.mass < 600, big = e.mass > 5000, hw = veh?.hw ?? (big ? 1.25 : two ? .35 : .85);
-    const size = .75 + Math.min(.75, Math.sqrt(add / 60000)) + Math.min(.35, r.total / 250000) + Math.random() * .3;
-    const rx = clamp(hw * size * (.85 + Math.random() * .35), .4, 2.8), ry = (two ? .7 : big ? 1.35 : 1) * clamp(.55 + size * .45, .7, 1.45);
+    const boost = e.blast ? 1.8 : 1, hitP = add * boost;
+    const size = .75 + Math.min(.85, Math.sqrt(hitP / 60000)) + Math.min(.4, r.total / 250000) + Math.random() * .35;
+    const rx = clamp(hw * size * (e.blast ? 1.25 : 1) * (.85 + Math.random() * .35), .4, e.blast ? 3.6 : 2.8), ry = (two ? .7 : big ? 1.35 : 1) * clamp(.55 + size * .45, .7, e.blast ? 1.85 : 1.45);
     const u = clamp(r.u(e.x, e.z), r.lo + .25, r.hi - .25), y = r.ground(u, height) + (e.up !== undefined ? clamp(e.up, .7, Math.max(.7, r.top - .6)) : big ? 1.25 : two ? .7 : .85) + (Math.random() - .5) * .25;
     if (r.room && !r.virtual) widen(r, u);
     if (!r.room && !r.virtual) { r.room = plan(r, u) || false; if (r.room) r.ceil = r.ground(u, height) + r.room.H; }
     const m = r.room, had = r.holes, gapsBefore = JSON.stringify(r.gaps);
     const range = m ? [m.u0 + .2, m.u1 - .2] : [0, -1], ceiling = m ? r.ground(u, height) + m.H + .8 : 0;
     const lossBefore = r.loss.reduce((a, b) => a + Math.min(1, b), 0);
-    const out = r.blow(u, y, rx, ry, add, range, ceiling, e.blast);
+    const out = r.blow(u, y, rx, ry, hitP, range, ceiling, e.blast);
     if (e.blast && y - r.ground(u, height) > 3.2) upperRoom(r, u, y);
     r.gaps = r.holes ? r.gapsOf(height) : [];
     if (r.holes && m && !m.mesh) open(r);
@@ -581,7 +582,7 @@ export async function add(ctx) {
     if (r.holes) ctx.graffiti?.strip((x, y, z) => { const a = r.u(x, z), w = r.w(x, z); return w > -.6 && w < .4 && a > r.lo && a < r.hi && r.broken(a, y + r.ground(a, height)); });
     const force = Math.min(4, e.speed * .22), peeled = r.loss.reduce((a, b) => a + Math.min(1, b), 0) - lossBefore;
     const colour = sampleColour(r);
-    if (out.bricks.length) fall(r, 'brick', out.bricks, big ? 46 : 30, force);
+    if (out.bricks.length) fall(r, 'brick', out.bricks, big ? 70 : 48, force);
     if (out.glass.length) { fall(r, 'glass', out.glass, 18, force + 1); ctx.audio?.play?.('glass', .7, { x: e.x, z: e.z }); }
     if (peeled > 4) fall(r, 'plaster', [[u - rx * .5, y], [u, y + ry * .5], [u + rx * .5, y], [u, y - ry * .3]], Math.min(14, Math.round(3 + peeled / 40)), force, { colour });
     for (const h of r.hang) { if (h.done || !h.mesh.parent) continue; const a = Math.max(h.u0, r.lo), b = Math.min(h.u1, r.hi); let n = 0, gone = 0;
