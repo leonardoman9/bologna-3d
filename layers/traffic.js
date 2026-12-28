@@ -228,23 +228,26 @@ export async function add(ctx) {
     const cars = traffic.cars, n = cars.length, out = { density: ctx.density ?? null, quality: ctx.quality ?? null, target: traffic.target, radius: traffic.radius };
     out.count = n; out.dropped = traffic.dropped ? traffic.dropped.length : 0;
     let motor = 0, bikes = 0, riders = 0, moving = 0, onRoad = 0, inBuilding = 0, main = 0, inView = 0;
+    let motorOnRoad = 0, motorMain = 0, motorInBuilding = 0;
     for (let i = 0; i < n; i++) {
       const v = cars[i];
-      if (v.onRing) riders++; if (v.t.kind === 'bike') bikes++; if (!v.t.two) motor++;
+      const isMotor = !v.t.two; if (v.onRing) riders++; if (v.t.kind === 'bike') bikes++; if (isMotor) motor++;
       if (v.mode === 0 && (v.v > .5 || Math.hypot(v.vx, v.vz) > .25)) moving++;
       const r = roadNear(v.x, v.z, 16), on = !!r && r.d <= r.w / 2 + 2.5;
-      if (on) { onRoad++; if (r.k >= 7) main++; }
-      if (ctx.geo.inBuilding(v.x, v.z)) inBuilding++;
+      if (on) { onRoad++; if (r.k >= 7) main++; if (isMotor) { motorOnRoad++; if (r.k >= 7) motorMain++; } }
+      if (ctx.geo.inBuilding(v.x, v.z)) { inBuilding++; if (isMotor) motorInBuilding++; }
       if (auditInFrustum(v.x, v.z)) inView++;
     }
     out.motor = motor; out.bikes = bikes; out.riders = riders;
     out.moving = moving; out.onRoad = onRoad; out.inBuilding = inBuilding; out.offRoad = n - onRoad;
+    out.motorOnRoad = motorOnRoad; out.motorOffRoad = motor - motorOnRoad; out.motorInBuilding = motorInBuilding; out.motorMainShare = motor ? motorMain / motor : 0;
     out.mainCount = main; out.mainRoadShare = n ? main / n : 0; out.inView = inView;
-    out.minSpacing = 999; out.closePairs = 0; out.overlaps = 0;
+    out.minSpacing = 999; out.closePairs = 0; out.overlaps = 0; out.motorMinSpacing = 999; out.motorClosePairs = 0;
     for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
       const a = cars[i], b = cars[j], dx = a.x - b.x, dz = a.z - b.z, d = Math.hypot(dx, dz);
       if (d < out.minSpacing) out.minSpacing = d;
       if (d < 2.2) out.closePairs++;
+      if (!a.t.two && !b.t.two) { if (d < out.motorMinSpacing) out.motorMinSpacing = d; if (d < 2.2) out.motorClosePairs++; }
       if (d < a.hl + b.hl + a.hw + b.hw && boxes(a, b, auditHit) && auditHit.d > .15) out.overlaps++;
     }
     const plist = parked; let pc = 0, onEdge = 0, bad = 0, pInView = 0; const live = [];

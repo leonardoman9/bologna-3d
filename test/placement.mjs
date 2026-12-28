@@ -103,9 +103,9 @@ try {
           if (stable >= 5 && performance.now() - t0 >= 4500) break;
         }
         await pt.sleep(1500);
-        const a = pt.snap(sc), auditA = b.people.audit();
+        const a = pt.snap(sc), auditA = b.people.audit({ crowdOnly: true });
         await pt.sleep(5000);
-        const c = pt.snap(sc), auditC = b.people.audit();
+        const c = pt.snap(sc), auditC = b.people.audit({ crowdOnly: true });
         return {
           id: sc.id, density: b.density, time: b.time, quality: b.quality, wantP: b.people.want,
           a, c, auditA, auditC,

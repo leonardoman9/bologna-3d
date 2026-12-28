@@ -69,18 +69,18 @@ try {
     const a = r.a, tag = `${r.place} d${r.d}`;
     (byPlace[r.place] ||= [])[r.d] = a;
     if (!a) { check(`${tag}: audit disponibile`, false); continue; }
-    const fields = ['count', 'moving', 'parked', 'onRoad', 'inBuilding', 'offRoad', 'minSpacing', 'parkedOnEdge', 'parkedBad', 'mainRoadShare', 'inView', 'spawnedInView', 'despawnedInView'];
+    const fields = ['count', 'moving', 'parked', 'onRoad', 'inBuilding', 'offRoad', 'motorOffRoad', 'motorMinSpacing', 'minSpacing', 'parkedOnEdge', 'parkedBad', 'mainRoadShare', 'motorMainShare', 'inView', 'spawnedInView', 'despawnedInView'];
     console.log(`--  ${tag}: auto ${a.count} (motore ${a.motor}, bici ${a.bikes}, anello ${a.riders}) in moto ${a.moving}; parcheggiate ${a.parked} (bordo ${a.parkedOnEdge}, cattive ${a.parkedBad}); fuori strada ${a.offRoad}, in edificio ${a.inBuilding}; principale ${fmt(a.mainRoadShare * 100)}%; min distanza ${fmt(a.minSpacing)} m, vicine ${a.closePairs}, sovrapposte ${a.overlaps}; in vista ${a.inView}/${a.parkedInView}; comparse in vista ${a.spawnedInView}, sparite in vista ${a.despawnedInView}`);
     check(`${tag}: menu e localStorage impostano la densità`, r.menuOk && r.saved === String(r.d), `densità ${r.saved}`);
     check(`${tag}: campi audit presenti`, fields.every(k => k in a), fields.filter(k => !(k in a)).join(','));
     check(`${tag}: auto attive coerenti con la scala leggera`, r.d === 3 ? a.count >= ELEVATA_MIN && a.count <= ELEVATA_MAX : a.count <= 60, r.d === 3 ? `${a.count} tra ${ELEVATA_MIN} e ${ELEVATA_MAX}` : `${a.count}, limite 60`);
     check(`${tag}: nessuna auto dentro edifici`, a.inBuilding === 0, `${a.inBuilding}`);
-    check(`${tag}: auto fuori strada quasi zero`, a.offRoad <= Math.max(1, Math.ceil(a.count * OFF_ROAD_SHARE)), `${a.offRoad}/${a.count}`);
+    check(`${tag}: auto a motore fuori strada quasi zero`, a.motorOffRoad <= Math.max(1, Math.ceil(a.motor * OFF_ROAD_SHARE)), `${a.motorOffRoad}/${a.motor}`);
     check(`${tag}: parcheggiate plausibili`, a.parked > 0 && a.parkedBad <= Math.max(2, Math.ceil(a.parked * PARKED_BAD_SHARE)), `cattive ${a.parkedBad}/${a.parked}`);
     check(`${tag}: parcheggiate lungo i bordi`, a.parked > 0 && a.parkedOnEdge >= Math.max(1, Math.floor(a.parked * .2)), `bordo ${a.parkedOnEdge}/${a.parked}`);
-    check(`${tag}: coppie vicine e sovrapposizioni limitate`, a.closePairs <= Math.max(2, Math.ceil(a.count * CLOSE_SHARE)) && a.overlaps <= 1, `vicine ${a.closePairs}, sovrapposte ${a.overlaps}`);
-    check(`${tag}: distanza minima tra veicoli`, a.count < 2 || a.minSpacing > 1.2, `${fmt(a.minSpacing)} m`);
-    check(`${tag}: traffico su strade principali`, a.count === 0 || a.mainRoadShare >= MAIN_ROAD_MIN, `${fmt(a.mainRoadShare * 100)}% >= ${MAIN_ROAD_MIN * 100}%`);
+    check(`${tag}: coppie vicine e sovrapposizioni limitate`, a.motorClosePairs <= Math.max(2, Math.ceil(a.motor * CLOSE_SHARE)) && a.overlaps <= 1, `motore vicine ${a.motorClosePairs}, sovrapposte ${a.overlaps}`);
+    check(`${tag}: distanza minima tra auto a motore`, a.motor < 2 || a.motorMinSpacing > 1.2, `${fmt(a.motorMinSpacing)} m`);
+    check(`${tag}: auto a motore su strade principali`, a.motor < 2 || a.motorMainShare >= MAIN_ROAD_MIN, `${fmt(a.motorMainShare * 100)}% >= ${MAIN_ROAD_MIN * 100}%`);
     check(`${tag}: niente comparse a schermo`, a.spawnedInView <= 1, `${a.spawnedInView}`);
     check(`${tag}: niente auto in Piazza Maggiore`, r.piazza === 0, `${r.piazza}`);
   }
