@@ -156,8 +156,12 @@ export async function add(ctx) {
     cut(P.EXIT, P.NYAW, H1, [[-7, 12, -1, 9]], -14, -.56, 45);
     // what one sees from indoors: the doors and the windows of the front rooms
     for (const q of [{ x: 0, y: 1.75, z: P.DEPTH - .03, w: 1.96, h: 3.5 }, { x: P.EXIT_X - .03, y: drop + 1.7, z: P.EXIT_Z, w: 1.96, h: 3.4, side: true }, ...made.windows]) opening(q);
-    // Local extents of the whole hall (rooms all round the square, front wall, exit passage, excavation), one metre slack
-    peekPortal = [portalBoxAt(world, -20.4 - 1, Math.max(19.6, P.EXIT_X) + 1, LEVEL + P.DIG - 1, LEVEL + P.TOP + 1, Math.min(-27.6, P.EXIT_Z) - 1, P.DEPTH + 1, 1)];
+    // Local extents of the whole hall (rooms all round the square, front wall, exit passage, excavation), one metre slack,
+    // cut into a small grid: four world boxes hug the rotated palace far more tightly than one huge box (lib/occlusion.js)
+    peekPortal = [];
+    const PA = -20.4 - 1, PB = Math.max(19.6, P.EXIT_X) + 1, PC = Math.min(-27.6, P.EXIT_Z) - 1, PD = P.DEPTH + 1, PY0 = LEVEL + P.DIG - 1, PY1 = LEVEL + P.TOP + 1;
+    for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++)
+      peekPortal.push(portalBoxAt(world, PA + (PB - PA) * i / 2, PA + (PB - PA) * (i + 1) / 2, PY0, PY1, PC + (PD - PC) * j / 2, PC + (PD - PC) * (j + 1) / 2, 1));
     ready = true; fill();
   }
   let doorLamps = [];
