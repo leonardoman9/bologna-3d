@@ -29,7 +29,7 @@ La 0.4.2 è pubblicata su `main` (menu Impostazioni, Missioni e Comandi; changel
 
 ### Prossimo task: folla leggera / LOD pedoni (richiesta del 28/12, **da fare per primo dopo la chiusura di PR #143, nella prossima release**)
 
-- [ ] **Avere più folla visibile a costo basso senza manichini intoccabili**: come i tripla A, tenere pedoni completi vicino al giocatore e attori leggeri/LOD oltre il raggio o fuori vista. Il leggero è solo visivo (dati minimi, animazione semplice, aggiornamento 2–5 Hz), ma **si attiva** diventando un pedone completo appena il giocatore si avvicina, mira, spara, arriva un veicolo o un’esplosione; gli NPC scriptati restano come ora. Obiettivo: poter abbassare ancora i pedoni completi e riempire il resto della città con folla visibile, senza perdere “tutto come la strada”.
+- [~] **Avere più folla visibile a costo basso senza manichini intoccabili**: come i tripla A, tenere pedoni completi vicino al giocatore e attori leggeri/LOD oltre il raggio o fuori vista. Il leggero è solo visivo (dati minimi, animazione semplice, aggiornamento 2–5 Hz), ma **si attiva** diventando un pedone completo appena il giocatore si avvicina, mira, spara, arriva un veicolo o un’esplosione; gli NPC scriptati restano come ora. Obiettivo: poter abbassare ancora i pedoni completi e riempire il resto della città con folla visibile, senza perdere “tutto come la strada”.
 
   - **Obiettivi:**
     - Pedone completo entro ~50–60 m (AI, navigazione, collisioni, fisica, interazioni, missioni) e attore leggero oltre/fuori vista, con promozione istantanea a completo nello stesso punto e demozione con fade.
@@ -47,6 +47,8 @@ La 0.4.2 è pubblicata su `main` (menu Impostazioni, Missioni e Comandi; changel
     - Tenere solo se i numeri confermano il beneficio; altrimenti scartare e lasciare la scala attuale.
   - **Prove:** `node test/crowd-lod.mjs`, `node test/placement.mjs`, `node test/run.mjs`, `tools/vivo.mjs`, `tools/perf.mjs`, `tools/bench-ab.mjs` su `archleo` (subagent `crowd-lod` + `bench-crowd-lod`), prova a mano a Via delle Moline/Piazza Verdi/Maggiore.
   - **Dipendenze / decisioni aperte:** parte **dopo** la chiusura di PR #143; i numeri finali di pedoni completi vs leggeri vanno decisi dopo la prima misura; dettagli in `/Users/leonardomannini/.opencode/plan` §14.
+
+  - **Stage `opt/crowd-lod` (28/12):** pool leggero da 300 (parametro di prova `crowdlod=0..400`), indice spaziale dedicato, integrazione con `PeopleView`, trasferimenti, mira e collisioni; `test/density.mjs`, `test/hotspots.mjs`, `test/placement.mjs`, `test/piani.mjs` e `test/prestazioni.mjs` superati. Guardrail headless: 56,3 fps, p95 33,3 ms, 654 draw call, 4,83 M triangoli, 2004 MB heap, 83935 KB/s allocazioni, 20 GC stimati, console pulita. Baseline Media in `piani/perf/crowd-before.json`; confronto A/B locale e verifiche finali in corso.
 
 ### Prossimo task: auto leggere / LOD traffico (richiesta del 28/12, **nella prossima release**)
 
