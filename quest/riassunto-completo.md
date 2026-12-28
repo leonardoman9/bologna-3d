@@ -190,7 +190,7 @@ Gianluca, l’agente che in Pizza Mafia era d’accordo con Marco sa chi sei, è
 
 ## Barabba e il collettivo
 
-Barabba ti introduce a un collettivo di sinistra radicale, pro Palestina e rivoluzionario. Potrebbe essere lui a vederti mentre consegni le pizze per la propaganda di Tepore: ci parla con te, prova a farti capire cosa stai facendo davvero e poi a portarti dalla sua parte. La linea serve a mostrare le ipocrisie e la disorganizzazione interna dei collettivi di quel genere.
+Barabba ti introduce a un collettivo di sinistra radicale, pro Palestina e rivoluzionario. Potrebbe essere lui a vederti mentre consegni le pizze per la propaganda di Tepore: ci parla con te, prova a farti capire cosa stai facendo davvero e poi a portarti dalla sua parte. La linea serve a mostrare le ipocrisie e la disorganizzazione interna dei collettivi di quel genere. Barabba fa parte del collettivo radicale, non di quello moderato: il collettivo moderato è un altro, è collegato a Làbas e sostiene leggermente Tepore.
 
 ## Elezioni comunali
 
@@ -204,7 +204,7 @@ Il sindaco in carica, di centro, è **Tepore**, che si ricandida, che si incontr
 
 **Poi la piazza:** il collettivo e il popolo si scontrano con la polizia. Il lato da cui vivi la giornata non si sceglie lì: lo hanno deciso le tue scelte precedenti, che ti hanno spostato verso il collettivo o verso la polizia. Davanti puoi trovare le persone che hai lasciato. Il giocatore deve intuire prima dove sta andando.
 
-**Il bazooka (idea del 28/12):** è un’arma militare, quindi non può nascere dai collettivi. Nella frangia più violenta del collettivo ci sono poliziotti infiltrati da tempo, che lo mettono a disposizione «per affrontare la polizia». Non tutti nel collettivo lo sanno: può essere un segreto di una cella ristretta, o spuntare solo in manifestazione, o essere affidato al protagonista sul percorso più estremo; sul percorso della polizia il protagonista aiuta a organizzare la cosa senza sapere il bersaglio finale. Durante la manifestazione qualcuno lo usa per abbattere le Due Torri: l’attentato è pilotato da dietro e serve a far incolpare le frange violente. Chi lo procura, chi lo accetta e chi spara si decideranno scrivendo la quest. Ogni percorso mostra solo il pezzo di verità che il personaggio può conoscere. Per la missione della polizia o per l’indagine sul crollo è riservato il titolo **«Indagine su un cittadino al di sopra di ogni sospetto»**.
+**Il bazooka (idea del 28/12):** è un’arma militare, quindi non può nascere dai collettivi. Nella frangia più violenta del collettivo ci sono poliziotti infiltrati da tempo, che lo mettono a disposizione «per affrontare la polizia». Non tutti nel collettivo lo sanno: può essere un segreto di una cella ristretta del collettivo radicale, o spuntare solo in manifestazione, o essere affidato al protagonista sul percorso più estremo; sul percorso della polizia il protagonista aiuta a organizzare la cosa senza sapere il bersaglio finale. Il collettivo moderato è un altro, collegato a Làbas e vicino a Tepore. Durante la manifestazione qualcuno lo usa per abbattere le Due Torri: l’attentato è pilotato da dietro e serve a far incolpare le frange violente. Chi lo procura, chi lo accetta e chi spara si decideranno scrivendo la quest. Ogni percorso mostra solo il pezzo di verità che il personaggio può conoscere. Per la missione della polizia o per l’indagine sul crollo è riservato il titolo **«Indagine su un cittadino al di sopra di ogni sospetto»**.
 
 ## Il finale: la caduta delle Due Torri
 
