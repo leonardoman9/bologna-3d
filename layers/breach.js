@@ -16,6 +16,7 @@ import { nearRoom } from '../lib/openings.js';
 import { damageVehicle } from '../lib/vehicle-damage.js';
 import { WALLS as PAINTED } from './graffiti.js';
 import { local as station } from '../lib/station-plan.js';
+import { prewarmShatter } from '../lib/shatter.js';
 
 const MAX = 24, SERIOUS = 4000;      // momentum (kg m/s): a car at 11 km/h
 // Places that stay intact although their walls are ordinary map buildings: centre x, z and radius
@@ -359,6 +360,7 @@ export async function add(ctx) {
     const facade = [['position', 3], ['normal', 3], ['color', 3], ['aUv', 2], ['aInfo', 4], ['aGround', 1]];
     for (const [material, attrs] of [[materials.facade, facade], [materials.damaged, [...facade, ['aDm', 4], ['aQ', 2]]], [materials.inside, [['position', 3], ['normal', 3], ['color', 3], ['aQ', 3], ['aGround', 1]]]]) { const m = new THREE.Mesh(tri(attrs), material); m.receiveShadow = true; g.add(m); }
     furniture(); prewarm(ctx, rubble.mesh); prewarm(ctx, g).finally(() => g.traverse(o => o.geometry?.dispose()));
+    prewarmShatter(ctx);
   }
 
   // … and so is the code that reshapes a wall, run once on a wall that nobody sees

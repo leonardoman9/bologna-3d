@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { VehicleFX } from '../lib/vehicle-fx.js';
 import { Pieces } from '../lib/debris-pieces.js';
+import { prewarmLater } from '../lib/prewarm.js';
 
 // Local damage on solid, streamed facades. The wall collision remains solid;
 // masonry sheds solid fragments (rigid bodies; only the finest splinters are particles) rather than deleting the real building footprint.
@@ -36,6 +37,8 @@ export async function add(ctx){
   let stamp=0,fragmentIndex=0,dirty=false,px=Infinity,pz=Infinity,frame=0,clock=0;
   const lumps=new Pieces(ctx,[20,40,64]);
   const stats={crashes:0,marks:0,fragments:0,pieces:0,smoke:0,ms:0};ctx.destruction={stats,pieces:lumps};
+  // first crash marks, glass, dust and skid trails: programs and pipelines made ready in the background
+  prewarmLater(ctx, () => [marks, glass, masonry, lumps.mesh, fx.p.m, fx.s.m, fx.sd.m, fx.loose[0].m], 3200);
   // Broken plaster and brick as solid lumps. They start clear of the wall, and over the roof of the car that is pressed against it.
   function lump(e,nx,nz,quality){const v=e.vehicle,size=.08+rand()*.13,sy=size*(.45+rand()*.3),off=.1+size*.6+rand()*.15,along=(rand()-.5)*1.2;
     const x=e.x+nx*off-nz*along,z=e.z+nz*off+nx*along;let y=.35+rand()*.8;
