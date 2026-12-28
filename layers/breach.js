@@ -320,11 +320,12 @@ export async function add(ctx) {
   }
   // the far side of the house: the facade there is struck from outside, straight across from the tunnel
   function out(r, c, from, up = 1.1) {
-    for (let d = from; d < from + 2.2; d += .1) {
+    // the last wall can be slanted or farther along the centre line than the widest room strip: scan further and accept angles
+    for (let d = from; d < Math.min(from + 6, r.building ? (r.building.h ? 16 : 16) : 16); d += .12) {
       const x = r.px(c, d), z = r.pz(c, d);
-      for (const w of geo.walls.near(x, z, .3)) {
+      for (const w of geo.walls.near(x, z, .35)) {
         if (!houses(r).includes(w.building) || w.off || !covers(w, true, true) || [...geo.solid.near(x, z)].some(b => b !== w.building && b.p && within(b, r.px(c, d + .35), r.pz(c, d + .35)))) continue;
-        const ex = w.b[0] - w.a[0], ez = w.b[1] - w.a[1], L = Math.hypot(ex, ez); if (L < 1.1 || Math.abs((ex * r.nx + ez * r.nz) / L) > .6) continue;      // not facing the other way
+        const ex = w.b[0] - w.a[0], ez = w.b[1] - w.a[1], L = Math.hypot(ex, ez); if (L < .8 || Math.abs((ex * r.nx + ez * r.nz) / L) > .86) continue;      // not parallel to the facade
         const k = clamp(((x - w.a[0]) * ex + (z - w.a[1]) * ez) / (L * L), 0, 1), X = w.a[0] + ex * k, Z = w.a[1] + ez * k; if (Math.hypot(X - x, Z - z) > .2) continue;
         for (let n = 0; n < 3; n++) pending.push(() => hit({ wall: w, x: X, z: Z, nx: -r.nx, nz: -r.nz, speed: 40, mass: 6000, vehicle: null, up, blast: true, through: true }));
         if (r.room) r.room.deep = d + .3; return true;      // up to the inside of the facade, with no sliver of house left between
