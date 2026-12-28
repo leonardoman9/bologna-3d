@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { getTracks } from '../lib/tracks.js';
 import { saveKey } from '../lib/game-mode.js';
 import { lambert } from '../lib/mat-cache.js';
+import { deferBoot } from '../lib/prewarm.js';
 // Sixteen in all: three in the university quarter, the others spread over the old town. People stand there only while the player is near.
 const DEALERS = [
   ['Il Moro', 621, -221, 'Via Petroni'], ['Zaza', 592, -257, 'Piazza Verdi'], ['Toni', 505, -612, 'Via Mascarella'],
@@ -141,7 +142,7 @@ export async function add(ctx) {
     for (const [fn, ax, az] of [[busker, 599, -258], [easel, 588, -253], [bongos, 608, -259], [busker, 620, -266]]) { const f = freeNear(ax, az, .4, 6); if (!f) continue; fn(f[0], f[1], .6 + ax * .03); artists.push([f[0], f[1]]); }
     ctx.studentlife = { dealers, artists, get spawned() { return spawned.length; }, get local() { return local.filter(h => h.alive && !h.person?.dead).length; }, openDealer };
   }
-  setTimeout(() => init().catch(e => console.warn('studentlife:', e.message)), 1600);
+  deferBoot(ctx, 1600, () => init().catch(e => console.warn('studentlife:', e.message)));
   // dealers come out when the player gets near and stand by the nearest wall, clear of the traffic
   const wall = (x, z) => { let best = null, bs = 1e9; for (let r = 0; r <= 26; r += 1.6) for (let k = 0; k < (r ? 14 : 1); k++) { const a = k*Math.PI/7 + r, px = x+Math.cos(a)*r, pz = z+Math.sin(a)*r; if (!geo.free(px, pz, .42) || geo.inBuilding?.(px, pz) || tracks.blocked(px, pz, .6) || (ctx.people?.nav?.road(px, pz) ?? 9) < .5) continue; let w = 9; for (let j = 0; j < 8 && w > 8; j++) { const b = j*Math.PI/4; if (!geo.free(px+Math.cos(b)*1.1, pz+Math.sin(b)*1.1, .2)) w = 0; } const s = r + w*2.5; if (s < bs) { bs = s; best = [px, pz]; } } return best; };
   let tick = 0, busy = false;

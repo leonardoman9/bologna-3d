@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { getTracks } from '../lib/tracks.js';
 import { lambert } from '../lib/mat-cache.js';
+import { deferBoot } from '../lib/prewarm.js';
 const STALL_ANCHORS = [[-26, 8], [26, 6], [-6, 40], [32, 28], [575, -265], [420, 180], [130, -1100], [0, -470], [560, -380], [280, -400], [690, 110], [-600, 320]];
 const CAFE_ANCHORS = [[572, -280], [610, -250], [410, 190], [445, 168], [-10, -420], [10, -560], [548, -420], [-160, -10], [-140, 30], [-420, -80], [-380, 60], [520, 390], [450, 420], [-240, 120], [-700, 335], [120, -1080], [590, -300]];
 const AWN = [['#b5382a', '#efe5d2'], ['#2f6b4a', '#f2ead9'], ['#d99a2b', '#fff4dd'], ['#2d5a86', '#e9f0f6'], ['#8a3d63', '#f5e9ee'], ['#b58a2b', '#f7eedb']];
@@ -54,5 +55,5 @@ export async function add(ctx) {
     make(boxes, new THREE.BoxGeometry(1, 1, 1)); make(cyls, new THREE.CylinderGeometry(1, 1, 1, 10)); make(cones, new THREE.ConeGeometry(1, 1, 12));
     ctx.shadowsDirty = true; ctx.centro = { stalls: STALL_ANCHORS.length, cafes: CAFE_ANCHORS.length, extraPeople, placed: placed.length };
   }
-  setTimeout(() => init().catch(e => console.warn('centro:', e.message)), 900);
+  deferBoot(ctx, 900, () => init().catch(e => console.warn('centro:', e.message)));
 }

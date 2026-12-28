@@ -8,6 +8,7 @@ import { getTracks } from '../lib/tracks.js';
 import { clear as clearBox } from '../lib/unstick.js';
 import { propData } from '../lib/props-data.js';
 import { merge } from '../lib/merge.js';
+import { deferBoot } from '../lib/prewarm.js';
 const BRAND = '#d81f3a';
 // Scattered e-bikes away from the docks: neighbourhood name, centre x/z, how many and the radius searched.
 const ZONES = [
@@ -290,7 +291,7 @@ export async function add(ctx) {
     await initSparse().catch(e => console.warn('ridebolo sparse:', e.message));
     ready = true; ctx.poi?.refresh?.();
   }
-  setTimeout(() => init().catch(e => console.warn('ridebolo:', e.message)), 1500);
+  deferBoot(ctx, 1500, () => init().catch(e => console.warn('ridebolo:', e.message)));
 
 
   function nearest(x, z) { let best = null, bd = 1e9; for (const st of stations) { const d = Math.hypot(st.x - x, st.z - z); if (d < bd) { bd = d; best = st; } } return best ? { st: best, d: bd } : null; }
