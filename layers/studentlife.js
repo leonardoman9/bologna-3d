@@ -4,6 +4,7 @@ import { registerProp } from '../lib/indoor.js';
 import * as THREE from 'three';
 import { getTracks } from '../lib/tracks.js';
 import { saveKey } from '../lib/game-mode.js';
+import { lambert } from '../lib/mat-cache.js';
 // Sixteen in all: three in the university quarter, the others spread over the old town. People stand there only while the player is near.
 const DEALERS = [
   ['Il Moro', 621, -221, 'Via Petroni'], ['Zaza', 592, -257, 'Piazza Verdi'], ['Toni', 505, -612, 'Via Mascarella'],
@@ -39,7 +40,7 @@ export async function add(ctx) {
   const freeNear = (x, z, r = .4, max = 7) => { for (let d = 0; d <= max; d += .8) for (let k = 0; k < (d ? 8 : 1); k++) { const a = k * Math.PI / 4 + x * .03 + z * .017, px = x + Math.cos(a) * d, pz = z + Math.sin(a) * d; if (!geo.free(px, pz, r) || tracks.blocked(px, pz, .6) || (ctx.people?.nav?.road(px, pz) ?? 9) < .35) continue; if (spawned.some(q => Math.hypot(q[0] - px, q[1] - pz) < .95)) continue; return [px, pz]; } return null; };
   const person = (x, z, yaw, seed, pose, extra = {}) => { if (!ctx.people?.spawn) return null; const f = freeNear(x, z, .32); if (!f) return null; const h = ctx.people.spawn({ x: f[0], z: f[1], yaw, seed, ...STUDENT, reactive: true, ...extra }); if (!h) return null; if (pose) h.setPose?.(pose); spawned.push(f); return h; };
   const prop = (m) => { m.receiveShadow = true; scene.add(m); return m; };
-  const lam = c => new THREE.MeshLambertMaterial({ color: c });
+  const lam = c => lambert(c);
   const box = (w, h, d, x, y, z, c, ry = 0) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), lam(c)); m.position.set(x, y, z); m.rotation.y = ry; return prop(m); };
   const cyl = (r0, r1, h, x, y, z, c, rx = 0, rz = 0) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r0, r1, h, 9), lam(c)); m.position.set(x, y, z); m.rotation.set(rx, 0, rz); return prop(m); };
   // the artists' things are loose like everything in a room: kicked, run over and thrown about (lib/indoor.js)
