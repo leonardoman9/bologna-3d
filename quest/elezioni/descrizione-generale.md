@@ -14,3 +14,7 @@ Stato: **idea** (27/12), da sviluppare con `/questline`.
 
 ## Proposte di Claude, da approvare
 - Tenere Tepore fuori dal complotto: il voto di scambio è il suo peccato piccolo accanto a quello enorme.
+
+## Bazooka e crollo delle Due Torri (idea dell’autore, 28/12)
+
+- Il bazooka che abbatte le Due Torri durante la manifestazione è messo a disposizione della frangia violenta del collettivo da poliziotti infiltrati, nella rete del candidato potente e della polizia. L’uso sulle torri è pilotato da dietro e serve a far ricadere la colpa sui collettivi. Dettagli e chi spara si decideranno nella quest (vedi `../manifestazione/descrizione-generale.md` e `../polizia/descrizione-generale.md`).

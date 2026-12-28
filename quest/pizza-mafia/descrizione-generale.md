@@ -58,6 +58,8 @@ Solo queste tre, in questa questline:
 - **Magnum:** prima della missione 6, per il regolamento di conti: «non da usare, ma per far capire chi comanda», o qualcosa del genere. Nella missione 7 il protagonista ha la pistola con sé.
 - **Mazza da baseball:** Marco la dà per la missione 7, per spaccare i furgoni. Da implementare.
 
+Il **bazooka** non fa parte di Pizza Mafia: arriva dalla storia principale, dalla rete di poliziotti infiltrati nel collettivo (vedi `../manifestazione/descrizione-generale.md` e `../polizia/descrizione-generale.md`).
+
 ## I messaggi di Marco (deciso dall’autore)
 
 Ogni tanto Marco manda messaggi su tasse, meritocrazia e simili. Scrive, non chiama. L’app Messaggi nel telefono non c’è ancora (`TODO.md`, «Telefono»).

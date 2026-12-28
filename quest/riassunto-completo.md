@@ -186,7 +186,7 @@ Dopo che lo hai battuto, il tassista nota che guidi bene e ti propone di entrare
 
 ## La polizia
 
-Gianluca, l’agente che in Pizza Mafia era d’accordo con Marco sa chi sei, è potente e ti minaccia. Torna come antagonista in una linea sui problemi della polizia, sul modello di un Tenpenny di *GTA: San Andreas*. È la linea che sblocca altre armi, fra cui un mitra.
+Gianluca, l’agente che in Pizza Mafia era d’accordo con Marco sa chi sei, è potente e ti minaccia. Torna come antagonista in una linea sui problemi della polizia, sul modello di un Tenpenny di *GTA: San Andreas*. È la linea che sblocca altre armi, fra cui un mitra. Dalla stessa rete può venire il bazooka della manifestazione: sono poliziotti infiltrati nella frangia violenta del collettivo a metterlo a disposizione, e sul percorso della polizia il protagonista può aiutare a organizzare la cosa senza sapere il bersaglio finale (`polizia/descrizione-generale.md`).
 
 ## Barabba e il collettivo
 
@@ -203,6 +203,8 @@ Il sindaco in carica, di centro, è **Tepore**, che si ricandida, che si incontr
 **Prima si deve decidere su cosa è la manifestazione:** se includere le questioni LGBT (e qui c’è Eva), quali collettivi la organizzano, quali sono accettati e quali no, quali cause sostenere, se prendersela con il sindaco o con quali candidati, se portare in piazza il problema dei taxi.
 
 **Poi la piazza:** il collettivo e il popolo si scontrano con la polizia. Il lato da cui vivi la giornata non si sceglie lì: lo hanno deciso le tue scelte precedenti, che ti hanno spostato verso il collettivo o verso la polizia. Davanti puoi trovare le persone che hai lasciato. Il giocatore deve intuire prima dove sta andando.
+
+**Il bazooka (idea del 28/12):** è un’arma militare, quindi non può nascere dai collettivi. Nella frangia più violenta del collettivo ci sono poliziotti infiltrati da tempo, che lo mettono a disposizione «per affrontare la polizia». Non tutti nel collettivo lo sanno: può essere un segreto di una cella ristretta, o spuntare solo in manifestazione, o essere affidato al protagonista sul percorso più estremo; sul percorso della polizia il protagonista aiuta a organizzare la cosa senza sapere il bersaglio finale. Durante la manifestazione qualcuno lo usa per abbattere le Due Torri: l’attentato è pilotato da dietro e serve a far incolpare le frange violente. Chi lo procura, chi lo accetta e chi spara si decideranno scrivendo la quest. Ogni percorso mostra solo il pezzo di verità che il personaggio può conoscere. Per la missione della polizia o per l’indagine sul crollo è riservato il titolo **«Indagine su un cittadino al di sopra di ogni sospetto»**.
 
 ## Il finale: la caduta delle Due Torri
 

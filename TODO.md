@@ -298,7 +298,7 @@ La 0.4.2 è pubblicata su `main` (menu Impostazioni, Missioni e Comandi; changel
 
 ### Rosa completa delle armi
 
-- [ ] **Definire la rosa completa delle armi**: nove posti nella ruota. Già pensati: Magnum, molotov, coltello, mazza da baseball, mitra e bazooka (quest’ultimo viene dato verso la fine della storia; chi lo dà è da decidere). Restano tre armi da scegliere, con funzione, provenienza narrativa e missione/questline in cui si ottengono.
+- [ ] **Definire la rosa completa delle armi**: nove posti nella ruota. Già pensati: Magnum, molotov, coltello, mazza da baseball, mitra e bazooka (il bazooka arriva dalla storia principale: arma militare fornita da poliziotti infiltrati nella frangia violenta del collettivo e poi usata per far cadere le Due Torri; vedi la voce «Storia principale: bazooka, complotto e titoli» e `quest/manifestazione/descrizione-generale.md`). Restano tre armi da scegliere, con funzione, provenienza narrativa e missione/questline in cui si ottengono.
 
 ### Armi e bazooka (branch bazooka)
 
@@ -489,6 +489,12 @@ Scaletta degli agenti: `piani/missioni-pizza-mafia.md`. Polizia e coltello hanno
 ### Percorsi delle missioni: a piedi e con i mezzi pubblici (richiesta del 27/12)
 
 - [ ] Le missioni, dal prologo e poi tutte le altre, devono mostrare accanto al percorso **a piedi** anche il **percorso con i mezzi pubblici** (bus e tram), così il giocatore decide come andare: a piedi, con i mezzi, in bici o prendendo/rubando un veicolo. Il percorso con i mezzi deve comparire dove compare quello a piedi (mappa grande, minimappa e navigatore della missione) e aggiornarsi man mano; il percorso a piedi resta sempre disponibile. File da guardare: `lib/missions.js`, `layers/missions.js`, `layers/navigation.js`, `layers/minimap.js`, `lib/navigation-data.js`.
+
+### Storia principale: bazooka, complotto e titoli (idea dell’autore, 28/12)
+
+- **Bazooka dalla polizia:** è un’arma militare e non può nascere dai collettivi. Nella frangia più violenta del collettivo ci sono poliziotti infiltrati da tempo, che lo mettono a disposizione «per affrontare la polizia» in manifestazione. Durante la manifestazione qualcuno lo usa per abbattere le Due Torri: l’attentato è pilotato da dietro (polizia/candidato potente) per far ricadere la colpa sulle frange violente.
+- **Chi lo sa (da chiarire):** non tutti nel collettivo lo sanno; può essere un segreto di una cella ristretta, può spuntare solo in manifestazione, oppure essere affidato al protagonista solo sul percorso più estremo del collettivo. Sul percorso della polizia il protagonista può aiutare a organizzare la cosa con piccoli compiti senza sapere il bersaglio finale. La verità è una sola, ma ogni percorso mostra solo il pezzo che il personaggio può conoscere. Chi spara materialmente, chi procura l’arma e come i collettivi la accettano si decideranno scrivendo la quest.
+- **Titolo riservato:** **«Indagine su un cittadino al di sopra di ogni sospetto»** per la missione della linea Polizia o per l’indagine sul crollo delle Due Torri; «Sbatti il mostro in prima pagina» può passare a una missione su stampa/opinione pubblica se servirà. Dettagli in `quest/manifestazione/descrizione-generale.md`, `quest/polizia/descrizione-generale.md`, `quest/barabba-collettivo/descrizione-generale.md`, `quest/elezioni/descrizione-generale.md`, `quest/indice.md`.
 
 ### Prime linee di missioni (dal proprietario, 27/12)
 
