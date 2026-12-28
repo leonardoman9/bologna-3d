@@ -53,10 +53,11 @@ export async function add(ctx) {
   const BIKES = ['porteur-front-rack-bike', 'city-bike', 'mountain-bike', 'road-bike', 'cruiser-bike', 'fixie-bike'], bikeModels = new Map();
   async function realBikes() {
     const cars = ctx.carModels; if (!cars) return;
+    const stillMat = new THREE.MeshLambertMaterial({ vertexColors: true });
     for (const name of BIKES) {
       for (const [i, colour] of BIKE.entries()) if (i % 4 === BIKES.indexOf(name) % 4) {      // two colours of each model: few draw calls
         const g = await cars.still(name, colour).catch(() => null); if (!g) continue;
-        const key = name + i; add1('bike', key, g, new THREE.MeshLambertMaterial({ vertexColors: true }));
+        const key = name + i; add1('bike', key, g, stillMat);
         const M = byType.bike[key]; M.model = name; M.paint = colour; (bikeModels.get(name) || bikeModels.set(name, []).get(name)).push(M);
       }
       for (const l of cells.values()) for (const o of l) if (o.type === 'bike') dress(o);

@@ -37,10 +37,10 @@ export async function add(ctx) {
   const g = new THREE.Group(), BASE = geo.height?.(...at(M, 0)) ?? 0; g.name = 'sanpetronio'; g.position.set(PL[0], FLOOR, PL[1]); g.rotation.y = YAW; scene.add(g);
   const tex = textures(), paint = paintAtlas(), glass = glassAtlas(), signs = zodiac();
   const sky = { uDay: { value: new THREE.Color(1, 1, 1) }, uGlass: { value: new THREE.Color(1, 1, 1) } };
-  const mat = (map, o) => makeMaterial(ctx.uniforms, sky, map, o);
+  const mat = (map, o) => makeMaterial(ctx.uniforms, sky, map, o), plain = mat(null);
   const materials = {
     plaster: mat(tex.plaster), brick: mat(tex.brick), stone: mat(tex.stone), marble: mat(tex.marble), wood: mat(tex.wood), floor: mat(tex.floor),
-    plain: mat(null), gold: mat(null), paint: mat(paint.map, { alphaTest: .5 }), zodiac: mat(signs), glass: mat(glass.map, { emissive: 1 }), flame: mat(null), spot: mat(null, { opacity: .8 }),
+    plain, gold: plain, paint: mat(paint.map, { alphaTest: .5 }), zodiac: mat(signs), glass: mat(glass.map, { emissive: 1 }), flame: plain, spot: mat(null, { opacity: .8 }),
     lattice: mat(ironwork('lattice'), { alphaTest: .4 }), bars: mat(ironwork('bars'), { alphaTest: .4 }),
   };
   const wall = (a, b) => geo.addWall(at(a[0], a[1]), at(b[0], b[1])), post = (u, d, r) => geo.addPost(...at(u, d), r);
@@ -67,7 +67,7 @@ export async function add(ctx) {
 
   // the same ground level under everything, so the floor of so large a building does not follow the terrain cells
   g.updateWorldMatrix(true, true); for (const m of meshes) addGround(m, BASE);
-  const sitters = {}, furniture = props(ctx, g, indoor, BASE, mat(null), sitters);
+  const sitters = {}, furniture = props(ctx, g, indoor, BASE, plain, sitters);
 
   // ---- floor heights and collisions
   geo.addFloor?.(PL, PR, 1, W - 1, -D + 1, 0, (w, u) => FLOOR + deck(u, -w));
