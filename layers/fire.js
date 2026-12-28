@@ -331,6 +331,8 @@ export async function add(ctx) {
   const cold = () => [marks, smudges, P.m, fx.p.m, ...boom.meshes(), ...fx.loose.map(k => k.m)];
   let todo = null;
   let tick = 0, panicT = 0, frames = 0, drawn = [];
+  const byDist = (a, b) => a.d - b.d;
+  const overlay = (el, o) => { const on = o > .015; if (on) el.style.opacity = o.toFixed(2); if (on !== (el.style.display !== 'none')) el.style.display = on ? 'block' : 'none'; };
   return dt => {
     const t0 = performance.now(); clock += dt; if (++frames === 150) todo = cold(); else if (todo?.length && frames % 8 === 0) prewarm(ctx, todo.pop());
     // the consequences of a blast, a few each frame
@@ -351,7 +353,7 @@ export async function add(ctx) {
     boom.update(dt); P.update(dt, ctx.focus, geo.roadFloor);
     // night: the nearest fires light the street
     if (ctx.lights) {
-      drawn.sort((a, b) => a.d - b.d); boom.fires(drawn); const n = Math.min(drawn.length, [2, 3, 4][q()]);
+      drawn.sort(byDist); boom.fires(drawn); const n = Math.min(drawn.length, [2, 3, 4][q()]);
       for (let i = 0; i < 4; i++) { if (i >= n) { if (glows[i]) glows[i].on = false; continue; } const f = drawn[i], l = glows[i] ||= ctx.lights.add({ x: f.x, y: 1.6, z: f.z, color: '#ff8a2e', intensity: 1, radius: 12, night: true }); l.on = true; l.x = f.x; l.z = f.z; l.radius = 7 + f.r * 4; l.intensity = f.I * (1 + .25 * Math.sin(clock * 17 + f.phase) + .15 * Math.sin(clock * 41 + f.phase * 3)); }
     }
     // people keep away; the player who stands in it gets burnt and pushed out
@@ -367,7 +369,7 @@ export async function add(ctx) {
     if (body.shake > .01 && walk && !ctx.driver?.kind) { const a = body.shake * .03; camera.rotation.z += Math.sin(clock * 47) * a; camera.rotation.x += Math.sin(clock * 39) * a * .7; }
     body.shake *= Math.exp(-4 * dt); body.flash *= Math.exp(-9 * dt);
     const hurt = walk ? clamp((1 - body.health) * 1.1 + body.shake * .25, 0, 1) : 0;
-    for (const [el, o] of [[veil, body.flash], [red, hurt]]) { const on = o > .015; if (on) el.style.opacity = o.toFixed(2); if (on !== (el.style.display !== 'none')) el.style.display = on ? 'block' : 'none'; }
+    overlay(veil, body.flash); overlay(red, hurt);
     stats.frame = Math.max((stats.frame || 0) * .99, performance.now() - t0);
   };
 }

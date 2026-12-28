@@ -68,8 +68,9 @@ export async function add(ctx) {
   }
   let slow = 1, range = WALK, tiles = [], shown = null;
   // Points of interest selected in the menu, with the same little signs as the big map (no names)
-  let poiLists = new Map(), poiAt = 0;
+  let poiLists = new Map(), poiAt = 0, poiOrder = null, poiCats = null, usedX = [], usedY = [], coneGrad = null, coneR = 0;
   function poisFor(c) { const now = performance.now(); if (now - poiAt > 1000) { poiLists = new Map(); poiAt = now; } let l = poiLists.get(c.id); if (!l) { try { l = (typeof c.list === 'function' ? c.list() : c.list) || []; } catch { l = []; } poiLists.set(c.id, l); } return l; }
+  const sortedCats = cats => { if (poiOrder && poiCats === cats && poiOrder.length === cats.length) return poiOrder; poiCats = cats; poiOrder = [...cats].sort((a, b) => (a.level ?? -1) - (b.level ?? -1)); return poiOrder; };
   return dt => {
     const walk = ctx.mode === 'walk'; if (walk !== shown) { shown = walk; box.style.display = walk ? '' : 'none'; info.hidden = true; slow = 1; if (walk) { resize(); if (S.ss < DPR * 1.5) S.reset(DPR); } } info.classList.toggle('on-map', !walk);
     slow += dt; const often = slow > .25; if (often) slow = 0;
@@ -119,18 +120,20 @@ export async function add(ctx) {
       const x = (l.x - px) * k, y = (l.z - pz) * k; g.globalAlpha = l.a; g.setTransform(ux * q * DPR, uy * q * DPR, -uy * q * DPR, ux * q * DPR, R + x * c - y * s, R + x * s + y * c); g.drawImage(spr.c, spr.x, spr.y, spr.w, spr.h);
     }
     // the signs of the places, upright and apart from one another: stops give way to everything else
-    if (ctx.poi?.active?.size) { const used = [], gap = 12 * DPR;
-      for (const cat of [...ctx.poi.cats].sort((a, b) => (a.level ?? -1) - (b.level ?? -1))) { if (cat.always || cat.own || !ctx.poi.active.has(cat.id)) continue;
-        const spr = S.get(cat.icon || 'sign:' + cat.glyph, '', cat.color || '#a8432a'); if (!spr) continue; const f = DPR * (cat.icon && !cat.icon.startsWith('sign:') ? .55 : .5);
-        for (const e of poisFor(cat)) for (const q of (cat.split && e.parts ? e.parts : [e])) { const x = (q.x - px) * k, y = (q.z - pz) * k, X = R + x * c - y * s, Y = R + x * s + y * c;
-          if (Math.hypot(X - R, Y - R) > R - 8 * DPR || used.some(u => Math.abs(u[0] - X) < gap && Math.abs(u[1] - Y) < gap)) continue; used.push([X, Y]);
-          g.globalAlpha = 1; g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(spr.c, X + spr.x * f, Y + spr.y * f, spr.w * f, spr.h * f); } } }
+    if (ctx.poi?.active?.size) { let used = 0; const gap = 12 * DPR, cats = sortedCats(ctx.poi.cats);
+      for (let ci = 0; ci < cats.length; ci++) { const cat = cats[ci]; if (cat.always || cat.own || !ctx.poi.active.has(cat.id)) continue;
+        const spr = S.get(cat.icon || 'sign:' + cat.glyph, '', cat.color || '#a8432a'); if (!spr) continue; const f = DPR * (cat.icon && !cat.icon.startsWith('sign:') ? .55 : .5), list = poisFor(cat);
+        for (let ei = 0; ei < list.length; ei++) { const e = list[ei], items = cat.split && e.parts ? e.parts : [e]; for (let qi = 0; qi < items.length; qi++) { const q = items[qi], x = (q.x - px) * k, y = (q.z - pz) * k, X = R + x * c - y * s, Y = R + x * s + y * c;
+          if (Math.hypot(X - R, Y - R) > R - 8 * DPR) continue;
+          let clash = false; for (let ui = 0; ui < used; ui++) if (Math.abs(usedX[ui] - X) < gap && Math.abs(usedY[ui] - Y) < gap) { clash = true; break; } if (clash) continue; usedX[used] = X; usedY[used] = Y; used++;
+          g.globalAlpha = 1; g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(spr.c, X + spr.x * f, Y + spr.y * f, spr.w * f, spr.h * f); } } } }
     // the missions: on the rim when farther than the circle shows
     const marks = ctx.missions?.markers; if (marks) for (let i = 0; i < marks.length; i++) { const m = marks[i]; if (m.kind !== 'goal' && ctx.poi?.active?.has('missioni') === false) continue; const x = (m.x - px) * k, y = (m.z - pz) * k; let X = x * c - y * s, Y = x * s + y * c; const d = Math.hypot(X, Y), edge = R - 9 * DPR; if (d > edge) { X *= edge / d; Y *= edge / d; }
       const q = m.kind === 'offer' ? .7 : 1; g.setTransform(q, 0, 0, q, R + X, R + Y); g.globalAlpha = m.kind === 'offer' ? .8 : 1; g.beginPath(); g.moveTo(0, -7 * DPR); g.lineTo(6 * DPR, 0); g.lineTo(0, 7 * DPR); g.lineTo(-6 * DPR, 0); g.closePath(); g.fillStyle = m.kind === 'goal' ? '#e8590c' : '#ffb020'; g.fill(); g.lineWidth = 2 * DPR; g.strokeStyle = '#fff8ee'; g.stroke(); }
     // the player: always in the centre, always pointing up
     g.globalAlpha = 1; g.setTransform(1, 0, 0, 1, R, R);
-    const cone = g.createRadialGradient(0, 0, 2, 0, 0, R * .55); cone.addColorStop(0, '#a8432a55'); cone.addColorStop(1, '#a8432a00'); g.fillStyle = cone; g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, R * .55, -Math.PI / 2 - .48, -Math.PI / 2 + .48); g.closePath(); g.fill();
+    if (coneR !== R) { coneR = R; coneGrad = g.createRadialGradient(0, 0, 2, 0, 0, R * .55); coneGrad.addColorStop(0, '#a8432a55'); coneGrad.addColorStop(1, '#a8432a00'); }
+    g.fillStyle = coneGrad; g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, R * .55, -Math.PI / 2 - .48, -Math.PI / 2 + .48); g.closePath(); g.fill();
     const size = Math.max(6, R * .095); g.beginPath(); g.moveTo(0, -size * 1.25); g.lineTo(size * .82, size * .9); g.lineTo(0, size * .48); g.lineTo(-size * .82, size * .9); g.closePath(); g.fillStyle = '#a8432a'; g.strokeStyle = '#fff8ee'; g.lineWidth = Math.max(1.2, DPR * 1.1); g.lineJoin = 'miter'; g.fill(); g.stroke();
     // soft inner rim, and north where it really is
     g.strokeStyle = '#2b1d1630'; g.lineWidth = 2 * DPR; g.beginPath(); g.arc(0, 0, R - DPR, 0, Math.PI * 2); g.stroke();
