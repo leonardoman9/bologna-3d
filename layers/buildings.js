@@ -77,7 +77,7 @@ export async function add(ctx) {
     for (const q of hang) if (fallen.has(keyOf(q))) strip(q);
     ctx.onFine?.(c);      // columns broken earlier stay broken (layers/colonne.js)
   }
-  // «Elevata», the cells within a few steps: sills, shutters and rafters (lib/facade-detail.js), a mesh of their own
+  // With «Dettagli facciate», the cells within a few steps: sills, shutters and rafters (lib/facade-detail.js), a mesh of their own
   function* detail(c) {
     const B = new MeshBuilder(); let n = 0;
     for (const b of c.list) { detailBuilding(B, b, b.col ? own(b.col) : b.gf?.look ? BENTIVOGLIO : wallOf(b.pal ? 4 : b.st, b.r), free); if (++n % 2 === 0) yield; }
@@ -105,10 +105,11 @@ export async function add(ctx) {
   } };
   const drop = c => { dropDetail(c); c.g.remove(c.fine); c.fine.traverse(o => o.geometry?.dispose()); c.fine = null; c.parts = c.mesh = c.hang = null; c.state = 0; ctx.onFine?.(c); if (c.far) c.far.visible = true; c.lamps?.forEach(l => l.remove?.()); c.lamps = null; };
   const update = dt => {
-    if ((tick += dt) > .2) { tick = 0; const p = ctx.camera.position, R = ctx.quality < 2 ? Math.min(NEAR, 90) : NEAR;
+    if ((tick += dt) > .2) { tick = 0; const p = ctx.camera.position, g = ctx.gfx;
+      const R = g ? g.facadeRange() : ctx.quality < 2 ? Math.min(NEAR, 90) : NEAR, detailOn = g ? g.values.detail : !!ctx.fine, DR = g ? g.detailRange() : 45;
       for (const c of cells) { c.d = Math.hypot(Math.max(c.x0 - p.x, 0, p.x - c.x1), p.y > 60 ? p.y - 60 : 0, Math.max(c.z0 - p.z, 0, p.z - c.z1));
         if (c.state === 0 && c.d < R) { c.state = 1; jobs.push({ c, it: fine(c) }); } else if (c.state === 2 && c.d > R + 60) drop(c);
-        if (ctx.fine && c.state === 2 && c.d < 45 && !c.detail && !c.detailing) { c.detailing = true; jobs.push({ c, it: detail(c) }); } else if (c.detail && (!ctx.fine || c.d > 75)) dropDetail(c); }
+        if (detailOn && c.state === 2 && c.d < DR && !c.detail && !c.detailing) { c.detailing = true; jobs.push({ c, it: detail(c) }); } else if (c.detail && (!detailOn || c.d > DR + 30)) dropDetail(c); }
       if (jobs.length > 1) { const first = jobs[0]; jobs.sort((a, b) => a.c.d - b.c.d); if (first.on && jobs[0] !== first) { jobs.splice(jobs.indexOf(first), 1); jobs.unshift(first); } } }
     const t = performance.now(); while (jobs.length && performance.now() - t < 2.5) { const j = jobs[0]; j.on = true; if (j.c.state < 0 || j.it.next().done) jobs.shift(); }
   };

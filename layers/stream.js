@@ -43,7 +43,7 @@ function farWalls(scene) {
 // Full detail near the focus, simplified city everywhere else. Work is spread over frames to keep movement smooth.
 export async function add(ctx) {
   const { scene, tiles, camera } = ctx;
-  const near = new Map(), far = new Map(), jobs = [], walls = farWalls(scene);
+  const near = new Map(), far = new Map(), jobs = [], walls = farWalls(scene); let lastView = -1;
   const dist = (k, p) => { const [i, j] = k.split(',').map(Number), dx = Math.max(i*SUB - p.x, 0, p.x - (i+1)*SUB), dz = Math.max(j*SUB - p.z, 0, p.z - (j+1)*SUB); return Math.hypot(dx, dz); };
   const drop = g => { scene.remove(g); g.traverse(o => { if (o.isInstancedMesh) o.dispose(); else if (o.geometry) o.geometry.dispose(); }); };
   function* build(k, e) {                    // detailed tile
@@ -67,6 +67,7 @@ export async function add(ctx) {
     scene.add(g); e.ready = true; showFar(k, false); ctx.shadowsDirty = true;
   }
   const showFar = (k, on) => { const F = far.get(k); if (F) F.visible = on; walls.show(k, on); };
+  const dropNear = (k, e) => { near.delete(k); if (e.ready) { e.off?.(); e.off = null; drop(e.g); showFar(k, true); ctx.shadowsDirty = true; } };
   function* buildFar(d) {
     const order = Object.keys(d).sort((a, b) => dist(a, ctx.focus) - dist(b, ctx.focus));
     for (const k of order) { const [i, j] = k.split(',').map(Number), g = new THREE.Group(); g.position.set(i*SUB, 0, j*SUB); g.userData.k = k;
@@ -76,8 +77,12 @@ export async function add(ctx) {
   }
   const run = ms => { const t = performance.now(); while (jobs.length && performance.now() - t < ms) if (jobs[0].next().done) jobs.shift(); ctx.busy = jobs.length > 0; };
   function plan() {
-    const p = ctx.focus, h = camera.position.y, r = ctx.mode === 'walk' ? (ctx.zone?.reach ?? (ctx.viewHigh ? 520 : 330)) : h > 900 ? -1 : 450;
-    for (const [k, e] of near) if (dist(k, p) > Math.max(r, 330) + 420) { near.delete(k); if (e.ready) { e.off?.(); e.off = null; drop(e.g); showFar(k, true); ctx.shadowsDirty = true; } }
+    const p = ctx.focus, h = camera.position.y, g = ctx.gfx, maxV = g ? g.maxViewDistance() : 600;
+    const r = ctx.mode === 'walk' ? (ctx.zone?.reach ?? (g ? g.viewDistance() : ctx.viewHigh ? 520 : 330)) : h > 900 ? -1 : g ? Math.max(350, g.viewDistance()) : 450;
+    const open = g ? g.isOpen() : ctx.mode !== 'walk' || (ctx.viewHigh || 0) > 12;
+    const keep = r < 0 ? 750 : r + (open ? 420 : 260);        // ground: the fog ends right here; high/fly: more hysteresis
+    if (maxV !== lastView) { const was = lastView; lastView = maxV; if (was >= 0 && r >= 0) for (const [k, e] of near) if (dist(k, p) > r) dropNear(k, e); }      // a shorter view distance drops far tiles at once
+    for (const [k, e] of near) if (dist(k, p) > keep) dropNear(k, e);
     if (r < 0) return; const want = [];
     for (let i = Math.floor((p.x-r)/SUB); i <= Math.floor((p.x+r)/SUB); i++) for (let j = Math.floor((p.z-r)/SUB); j <= Math.floor((p.z+r)/SUB); j++) { const k = i+','+j; if (dist(k, p) <= r && !near.has(k)) want.push(k); }
     want.sort((a, b) => dist(a, p) - dist(b, p));
@@ -85,7 +90,8 @@ export async function add(ctx) {
   }
   ctx.nearTiles = near; ctx.farTiles = far;
   // First view: build the tiles around the start before the curtain opens
-  await tiles.ensure(ctx.focus.x, ctx.focus.z, 330); plan(); while (jobs.length) { run(40); await new Promise(r => setTimeout(r, 0)); }
+  await tiles.ensure(ctx.focus.x, ctx.focus.z, ctx.zone?.reach ?? Math.max(200, Math.min(330, ctx.gfx ? ctx.gfx.viewDistance() : 330)));
+  plan(); while (jobs.length) { run(40); await new Promise(r => setTimeout(r, 0)); }
   if (ctx.zone) ctx.farReady = true; else ctx.json('far').then(d => jobs.push(buildFar(d))).catch(e => console.warn('far view', e.message));
   let t = 0; return dt => { if ((t += dt) > .25) { t = 0; plan(); } run(ctx.farReady ? 5 : 8); };
 }
