@@ -118,6 +118,7 @@ const SCENARIOS = {
   guida: { at: [-300, -250, -1.57], hour: 17, each: () => route(-300, -250, 420, -300, 17) },
   traffico: { at: [-300, -250, 0], hour: 17.5, before: async () => { const P = b.player, v = [...b.traffic.cars].sort((a, c) => Math.hypot(a.x - P.x, a.z - P.z) - Math.hypot(c.x - P.x, c.z - P.z))[0]; if (v) b.placePlayer(v.x + Math.sin(v.yaw + .5) * 5.5, v.z + Math.cos(v.yaw + .5) * 5.5, v.yaw + .5); await sleep(2500); } },
   pioggia: { at: [314, -510.5, -2.186], hour: 21.5, weather: 'rain' },
+  follascoppio: {at:[10,40,0],hour:11,each:()=>{let t=0,k=0;return dt=>{if((t+=dt)>1.3){t=0;const z=-40-(k++%3)*8;b.fire?.blast(10,z,{power:1.3});}};}},
   disastro: { at: [590, -262, -1.072], hour: 19.5, before: async () => { const [x, z, yaw] = [590, -262, -1.072], at = (D, S) => [x - Math.sin(yaw) * D + Math.cos(yaw) * S, z - Math.cos(yaw) * D - Math.sin(yaw) * S];
     for (const [D, S] of [[10, -2], [16, 4]]) { const [X, Z] = at(D, S); b.fire?.light({ kind: 'fuel', x: X, z: Z, y: .25, r: 1.2, fuel: 60 }); } await sleep(3000); },
     each: () => { let t = 0, k = 0; return dt => { if ((t += dt) > 1.6) { t = 0; k++; const D = 12 + k % 3 * 3, S = k % 2 ? -4 : 3; b.fire?.blast(590 - Math.sin(-1.072) * D + Math.cos(-1.072) * S, -262 - Math.cos(-1.072) * D - Math.sin(-1.072) * S, { power: 1.3 }); } }; } },

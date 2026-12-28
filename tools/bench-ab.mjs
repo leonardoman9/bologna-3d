@@ -19,7 +19,7 @@ import { fileURLToPath } from 'node:url';
 import { talk } from '../test/chrome.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
-export const KNOWN_SCENARIOS = ['maggiore', 'verdinotte', 'molinesera', 'mira', 'spari', 'razzi', 'guida', 'traffico', 'pioggia', 'disastro', 'interno', 'giardini', 'canale', 'nettuno'];
+export const KNOWN_SCENARIOS = ['maggiore', 'verdinotte', 'molinesera', 'mira', 'spari', 'razzi', 'guida', 'traffico', 'pioggia', 'follascoppio', 'disastro', 'interno', 'giardini', 'canale', 'nettuno'];
 const IGNORE_CONSOLE = [/tobacconists placed/];
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
