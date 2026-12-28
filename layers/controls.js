@@ -825,7 +825,7 @@ export async function add(ctx) {
       if (ctx.carry?.key(e.code)) { e.preventDefault(); return; }      // something in one's hands, or looked at to be picked up
       if (!ctx.driver) { const hit = acts.find(a => String(a.key || 'e').toLowerCase() === e.code.replace(/^Key/, '').toLowerCase()); if (hit) { hit.run(); e.preventDefault(); return; } }
       if (e.code === 'KeyQ' && afoot()) { if (!e.repeat) begin('punch'); return; }
-      if (ctx.driver) { if (/^(Shift|Space|KeyE|KeyC)/.test(e.code)) ctx.driver.key?.(e.code); return; }
+      if (ctx.driver) { if (/^(Shift|Space|KeyE|KeyC)/.test(e.code)) { ctx.driver.key?.(e.code); e.preventDefault?.(); e.stopImmediatePropagation?.(); } return; }
       if (e.code === 'KeyF') { toggleMap(); return; } if (e.code === 'Enter' && pin && e.target.tagName !== 'BUTTON') startAt(pin.x, pin.z); }
     if (e.code.startsWith('Arrow')) e.preventDefault(); });
   addEventListener('keyup', e => keys.delete(e.code)); addEventListener('blur', () => keys.clear());
