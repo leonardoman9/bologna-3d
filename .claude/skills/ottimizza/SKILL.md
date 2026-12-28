@@ -44,7 +44,7 @@ Le regole vengono da `AGENTS.md`/`CONTRACT.md`, dalle skill globali (`~/.claude/
 
 Comandi e formati in `references/benchmark.md`. In breve:
 
-1. **Telemetria (flight recorder) in debug**, quando c'è: `lib/perf-recorder.js`, `ctx.perf` (`active`, `mark()`, `export()`, `download()`, `summary()`, `spikes`, `live`), `tools/perf-report.mjs`, `piani/telemetria.md`. In arrivo dai rami `opt/telemetry-*`: se i file non ci sono ancora in questo branch, salta questo passo e usa i punti 2–3. Registra una sessione vera sul problema segnalato e guarda `summary()`/`spikes`.
+1. **Telemetria (flight recorder) in debug**: `lib/perf-recorder.js`, `ctx.perf` (`active`, `mark()`, `export()`, `download()`, `summary()`, `spikes`, `live`), `lib/perf-panel.js`, `tools/perf-report.mjs`, `piani/telemetria.md`. Attiva da sola in `/play/debug/` o con `?trace`; se i file mancano in una build vecchia, salta questo passo e usa i punti 2–3. Registra una sessione vera sul problema segnalato e guarda `summary()`/`spikes`.
 2. **Benchmark reale in finestra vera:** `node tools/perf.mjs <etichetta>` (Mac fermo, nessun altro carico). Scenari: `maggiore`, `verdinotte`, `guida`, `traffico`, `pioggia`, `disastro`, `interno`, `giardini`, `canale`, `nettuno`. Filtra con il terzo argomento o `EXTRA='&only=maggiore,verdinotte'`; `EXTRA='&secs=12'`, `UNCAPPED=1`, `EXTRA='&fine=0'`, `EXTRA='&res=50'` servono a capire se è CPU o GPU. Se serve la misura sul PC fisso dell'autore (`archleo`, voce in `~/.ssh/config`), usala solo con il gioco fermo e senza altri agenti al lavoro.
 3. **Guardrail headless:** `node test/prestazioni.mjs` (draw call, triangoli, heap, allocazioni KB/s, GC, console; accetta `SECS=`, `WARM=`, `URL=`). Non è un obiettivo ma una rete anti-regressione.
 4. **Se la modifica deve essere invisibile:** uno screenshot prima e uno dopo nella stessa inquadratura congelata (`bologna.frozen = true`), poi confronto pixel per pixel.
@@ -102,7 +102,7 @@ Annota i numeri PRIMA in una tabella per scenario: fps, 1% low, p95, CPU totale 
 
 - Budget e regole: `CONTRACT.md`, `AGENTS.md`, `TODO.md`.
 - Misure: `tools/perf.mjs`, `tools/bench-ab.mjs`, `tools/perf-confronta.mjs`, `test/prestazioni.mjs`, `tools/bench-graphics.mjs`, `test/gfx.mjs`, `test/dynres.mjs`, `tools/vivo.mjs`.
-- Telemetria (in arrivo): `lib/perf-recorder.js`, `tools/perf-report.mjs`, `piani/telemetria.md`.
+- Telemetria: `lib/perf-recorder.js`, `lib/perf-panel.js`, `tools/perf-report.mjs`, `piani/telemetria.md`.
 - Impostazioni/risoluzione: `lib/gfx-settings.js`, `lib/dynamic-res.js`.
 - Rendering e memoria: `lib/mat-cache.js`, `lib/far-cull.js`, `layers/stream.js`, `lib/prewarm.js`, `lib/tex-release.js`, `lib/sound-bank.js`, `lib/breach-switch.js`.
 - Dettaglio: `references/checklist.md`, `references/benchmark.md`.

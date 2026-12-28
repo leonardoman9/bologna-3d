@@ -2,9 +2,9 @@
 
 Tutti i comandi si lanciano dalla radice del worktree. Prima di misurare: Mac fermo, alimentatore attaccato, nessun altro agente/test pesante, `node tools/vivo.mjs stop`. Usa etichette nuove (es. `prima-maggiore`, `dopo-maggiore`) per non sovrascrivere `piani/perf/prima.json`, che è un esempio versionato.
 
-## 1. Telemetria (flight recorder) — in arrivo
+## 1. Telemetria (flight recorder)
 
-Prevista dai rami `opt/telemetry-*` (`lib/perf-recorder.js`, `ctx.perf`, `tools/perf-report.mjs`, `piani/telemetria.md`). **In questo branch i file non ci sono ancora**: controlla con `ls lib/perf-recorder.js tools/perf-report.mjs piani/telemetria.md`; se mancano, salta al punto 2 e usa `tools/perf.mjs`. Quando ci saranno, nomi e formato esatti sono nell'intestazione di `lib/perf-recorder.js`, in `piani/telemetria.md` e in `tools/perf-report.mjs`.
+`lib/perf-recorder.js` (`ctx.perf`), pannello nel menu debug (`lib/perf-panel.js`), `tools/perf-report.mjs`, `piani/telemetria.md`. Nomi e formato esatti sono nell'intestazione di `lib/perf-recorder.js`, in `piani/telemetria.md` e in `tools/perf-report.mjs`. Si attiva da solo in `/play/debug/` (o con `?trace`). Se in una build vecchia i file mancano, salta al punto 2 e usa `tools/perf.mjs`.
 
 API prevista di `ctx.perf`, disponibile in debug (`window.bologna === ctx`, quindi usando `tools/vivo.mjs` è `b.perf`):
 
