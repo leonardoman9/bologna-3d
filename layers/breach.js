@@ -15,13 +15,10 @@ import { insideMaterial, buildRoom, furnish, furniture, depthAt, roomKind, doorS
 import { nearRoom } from '../lib/openings.js';
 import { damageVehicle } from '../lib/vehicle-damage.js';
 import { WALLS as PAINTED } from './graffiti.js';
-import { local as station } from '../lib/station-plan.js';
 import { prewarmShatter } from '../lib/shatter.js';
 import { workQueue } from '../lib/tower-recut-queue.js';
 
 const MAX = 24, SERIOUS = 4000;      // momentum (kg m/s): a car at 11 km/h
-// Places that stay intact although their walls are ordinary map buildings: centre x, z and radius
-const KEEP = [[622, -255, 30]];      // La Scuderia
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, rand = Math.random;
 
 export async function add(ctx) {
@@ -41,13 +38,12 @@ export async function add(ctx) {
     // bites those) are left to others
     if (!blast && ((b.k !== 'house' && b.k !== 'plain') || b.st > 3 || b.por || b.pal || b.mer || b.sl || b.lm || b.gf?.look || landmarks.has(b))) return false;
     if (b.h < 2.6) return false;
-    const x = (w.a[0] + w.b[0]) / 2, z = (w.a[1] + w.b[1]) / 2;
-    for (const [cx, cz, r] of KEEP) if (Math.hypot(x - cx, z - cz) < r) return false;
-    const [u, d] = station(x, z); return !(u > -60 && u < 98 && d > -24 && d < 24);
+    // Fully procedural: every map wall is eligible (no hand-picked zones or landmark exceptions); blast opens them all.
+    return true;
   }
-  // shop rooms of other layers, and the writings of the university quarter
+  // shop rooms of other layers, and the writings of the university quarter (only non-blast hits respect them)
   function taken(x, z, nx, nz, blast) {
-    if (nearRoom(x, z, 1.5) || geo.walkIn.some(f => f(x - nx * 1.2, z - nz * 1.2))) return true;
+    if (!blast && (nearRoom(x, z, 1.5) || geo.walkIn.some(f => f(x - nx * 1.2, z - nz * 1.2)))) return true;
     if (!blast) for (const { a, b, depth = 0 } of Object.values(PAINTED))      // a rocket takes the writings with the wall { const dx = b[0] - a[0], dz = b[1] - a[1], k = clamp(((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz), 0, 1); if (Math.hypot(x - a[0] - k * dx, z - a[1] - k * dz) < depth + .8) return true; }
     return false;
   }
@@ -147,7 +143,7 @@ export async function add(ctx) {
     for (let d = .2; d <= 2; d += .2) {
       const x = r.px(c, from + d), z = r.pz(c, from + d);
       for (const b of geo.solid.near(x, z)) {
-        if (houses(r).includes(b) || !b.p || (b.k !== 'house' && b.k !== 'plain') || b.pal || b.mer || b.sl || b.lm || b.gf?.look || landmarks.has(b) || b.h < 2.6 || !within(b, x, z)) continue;
+        if (houses(r).includes(b) || !b.p || b.h < 2.6 || !within(b, x, z)) continue;
         (r.also ||= []).push(b); return true;
       }
     }
@@ -211,7 +207,7 @@ export async function add(ctx) {
     for (let d = from; d < from + 2.2; d += .1) {
       const x = r.px(c, d), z = r.pz(c, d);
       for (const w of geo.walls.near(x, z, .3)) {
-        if (!houses(r).includes(w.building) || w.off || !covers(w, true) || [...geo.solid.near(x, z)].some(b => b !== w.building && b.p && within(b, r.px(c, d + .35), r.pz(c, d + .35)))) continue;
+        if (!houses(r).includes(w.building) || w.off || !covers(w, true, true) || [...geo.solid.near(x, z)].some(b => b !== w.building && b.p && within(b, r.px(c, d + .35), r.pz(c, d + .35)))) continue;
         const ex = w.b[0] - w.a[0], ez = w.b[1] - w.a[1], L = Math.hypot(ex, ez); if (L < 1.1 || Math.abs((ex * r.nx + ez * r.nz) / L) > .6) continue;      // not facing the other way
         const k = clamp(((x - w.a[0]) * ex + (z - w.a[1]) * ez) / (L * L), 0, 1), X = w.a[0] + ex * k, Z = w.a[1] + ez * k; if (Math.hypot(X - x, Z - z) > .2) continue;
         for (let n = 0; n < 3; n++) pending.push(() => hit({ wall: w, x: X, z: Z, nx: -r.nx, nz: -r.nz, speed: 40, mass: 6000, vehicle: null, up: 1.1, blast: true, through: true }));
@@ -295,7 +291,19 @@ export async function add(ctx) {
     if (nx * e.nx + nz * e.nz < .5) return;                                          // a corner or an end of a wall, not its face
     let r = list.find(o => o.building === w.building && o.nx * nx + o.nz * nz > .97 && Math.abs(o.w(e.x, e.z)) < .6 && o.u(e.x, e.z) > o.lo - .25 && o.u(e.x, e.z) < o.hi + .25);
     if (!r) {
-      if (p < SERIOUS || list.length >= (e.through ? MAX * 3 : e.blast ? MAX * 2 : MAX) || !covers(w, e.blast, e.through)) return;
+      const cap = e.through ? MAX * 3 : e.blast ? MAX * 2 : MAX;
+      if (p >= SERIOUS && list.length >= cap) {
+        // Reclaim the farthest breach (first letting the normal far/out-of-sight repair run) so the bazooka never stops
+        // working after a long session; the far ones go first, the ones at hand stay.
+        ctx.mendFar?.();
+        for (let guard = 0; list.length >= cap && guard < 64; guard++) {
+          let far = null, farD = -1;
+          for (const o of list) { const d = Math.hypot(o.x - f.x, o.z - f.z); if (d > farD) { farD = d; far = o; } }
+          if (!far || far.fresh) break;
+          removeBreach(far);
+        }
+      }
+      if (p < SERIOUS || list.length >= cap || !covers(w, e.blast, e.through)) return;
       const k = (e.x - w.a[0]) * ux + (e.z - w.a[1]) * uz, q = [w.a[0] + ux * k, w.a[1] + uz * k];
       let [lo, hi] = w.virtual ? [(w.a[0] - q[0]) * ux + (w.a[1] - q[1]) * uz, (w.b[0] - q[0]) * ux + (w.b[1] - q[1]) * uz].sort((a, b) => a - b) : stretch(w, ux, uz, q); if (hi - lo < 1.1 || taken(q[0], q[1], nx, nz, e.blast)) return;                 // a pier or a sliver
       // along the facade as seen from the street: u grows with (nz, -nx)
@@ -406,21 +414,25 @@ export async function add(ctx) {
       } }
   }
 
+  // remove one breach completely (used by far repair and by reuse when the cap is reached)
+  function removeBreach(r) {
+    if (!list.includes(r)) return false;
+    builds.cancel(r); r.queued = false;
+    r.restore(); r.walls.forEach(remove); r.walls = [];
+    for (const w of r.covered) { originals.get(w).gaps.delete(r); split(w); }
+    for (const w of r.shut || []) w.off = false;
+    for (const c of r.hulls || []) ctx.physics?.world.removeCollider(c, false);
+    for (const t of r.things || []) if (t.prop) ctx.indoorProps?.drop(t.prop);
+    const k = solids.indexOf(r.solid); if (k >= 0) solids.splice(k, 1);
+    scene.remove(r.group); r.dispose(); list.splice(list.indexOf(r), 1);
+    for (const q of [queue, puffs]) for (let i = q.length - 1; i >= 0; i--) if (q[i].r === r) q.splice(i, 1);
+    return true;
+  }
   // far behind one's back a house is made whole again (layers/mend.js): all its breaches together, since they overlap
   function mend(far) {
     const gone = new Set(list.filter(r => list.every(o => o.building !== r.building || far(o.x, o.z))));
     if (!gone.size) return;
-    for (const r of gone) {
-      builds.cancel(r); r.queued = false;
-      r.restore(); r.walls.forEach(remove); r.walls = [];
-      for (const w of r.covered) { originals.get(w).gaps.delete(r); split(w); }
-      for (const w of r.shut || []) w.off = false;
-      for (const c of r.hulls || []) ctx.physics?.world.removeCollider(c, false);
-      for (const t of r.things || []) if (t.prop) ctx.indoorProps?.drop(t.prop);
-      const k = solids.indexOf(r.solid); if (k >= 0) solids.splice(k, 1);
-      scene.remove(r.group); r.dispose(); list.splice(list.indexOf(r), 1);
-    }
-    for (const q of [queue, puffs]) for (let i = q.length - 1; i >= 0; i--) if (gone.has(q[i].r)) q.splice(i, 1);
+    for (const r of gone) removeBreach(r);
     stats.breaches = list.length; stats.holes = list.filter(o => o.holes).length; ctx.shadowsDirty = true;
   }
   (ctx.menders ||= []).push(mend);
