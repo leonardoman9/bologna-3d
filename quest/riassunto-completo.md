@@ -178,11 +178,11 @@ Si gioca con appuntamenti, giri per la città, cose semplici e tanto dialogo. Og
 
 ## Gare clandestine
 
-Da un’uscita con i coinquilini si sblocca il giro delle gare, con la sua meccanica di gioco. In una missione corri contro qualcuno che di notte gareggia e di giorno fa il tassista.
+Da un’uscita con i coinquilini si sblocca il giro delle gare, con la sua meccanica di gioco. In una missione corri contro un tassista bulgaro che di notte gareggia.
 
 ## Taxi
 
-Dopo che lo hai battuto, il tassista nota che guidi bene e ti propone di entrare nel suo mondo: un lavoro pulito, a differenza delle consegne di pizze e simili. Accetti perché, come sempre, ti servono soldi. Poi scopri che entrare è molto più difficile di quanto sembrava, e ti scontri con la lobby dei tassisti.
+Dopo che lo hai battuto, il tassista bulgaro nota che guidi bene e ti propone di entrare nel suo mondo: un lavoro pulito, a differenza delle consegne di pizze e simili. Accetti perché, come sempre, ti servono soldi. Poi scopri che entrare è molto più difficile di quanto sembrava, e ti scontri con la lobby dei tassisti.
 
 ## La polizia
 
