@@ -57,7 +57,7 @@ export async function add(ctx) {
   }
   let lightClock = 0;
   function transferable(p) {
-    return removable(p) && p.lodUntil <= clock && p.state === 'walk' && p.hp >= 100 && !p.dead && !p.fleeT && !p.group && !p.prop && !p.home && !p.layer && !p.talkName && !p.rag && !p.lost?.length && p.link && !p.link.x && !p.link.a.dead && !p.link.b.dead;
+    return removable(p) && p.lodUntil <= clock && p.state === 'walk' && p.hp >= 100 && !p.dead && !p.fleeT && !p.group && !p.prop && !p.brolly && !p.home && !p.layer && !p.talkName && !p.rag && !p.lost?.length && p.link && !p.link.x && !p.link.a.dead && !p.link.b.dead;
   }
   function demoteLight(p) {
     if (!lightTarget || light.count >= lightTarget || !transferable(p) || Math.hypot(p.x-ctx.focus.x,p.z-ctx.focus.z) <= 75 || !hiddenAt(p.x,p.z)) return false;
@@ -428,6 +428,7 @@ export async function add(ctx) {
   function punch(yaw, pitch, move = 'jab') {
     if (ctx.mode !== 'walk' || ctx.driver && (ctx.driver.kind !== 'walk' || ctx.driver.seated)) return false;
     wake(ctx.player.x, ctx.player.z, 2.6, ctx.camera.position.y - .8);
+    wakeLight(ctx.player.x,ctx.player.z,2.6,ctx.camera.position.y-.8);
     const mv = MOVES[move] || MOVES.jab, a = aimPunch(yaw, !mv.leg || move === 'highkick' ? pitch : Math.min(pitch, move === 'lowkick' ? -.65 : -.32));
     // nobody there: a dog is low, so a fist has to be aimed down at it
     if (!a) return (mv.leg ? move !== 'highkick' : pitch < -.3) && props.strikeAhead(ctx.player.x, ctx.player.z, yaw, mv.leg ? 1.9 : 1.6, (2.6 + mv.push) * (ctx.blowPower || 1), 2 * (ctx.blowPower || 1));
@@ -614,7 +615,8 @@ export async function add(ctx) {
   const watch = (p, x, z, t) => { p.look = p.lookBuf || (p.lookBuf = [0, 0]); p.look[0] = x; p.look[1] = z; p.lookT = t; };
   bus.on('impact', e => {
       const r = e.r || 1.5, s = Math.hypot(e.vx || 0, e.vz || 0), mine = e.by === 'player', train = e.by === 'train'; if (s < 1.5) return;
-      wake(e.x, e.z, r + (train ? .6 : 2.5), e.y === undefined ? undefined : e.y + 1, train);      // (a train does not run over its own passengers)
+      wake(e.x, e.z, r + (train ? .6 : 2.5), e.y === undefined ? undefined : e.y + 1, train);
+      if (!e.deep) wakeLight(e.x,e.z,r+1.1,e.y === undefined ? undefined : e.y+1);      // (a train does not run over its own passengers)
     for (let i = act.length - 1; i >= 0; i--) { const p = act[i], d = Math.hypot(p.x - e.x, p.z - e.z); if (d > r + 2.5 || p === e.by || p.y > .5 || !!p.deep !== !!e.deep || train && p.own?.frame || e.y !== undefined && p.own && Math.abs((p.fl || 0) + 1 - e.y) > 3) continue;
       if (d < r * .6 + .35 && s > 2.2) { knock(p, e.vx * .6, e.vz * .6, 0, { h: .7, spread: .55, base: .25, up: Math.min(1.5, s * .1) }); if (!p.rag) lift(p, s); if (mine) scare(9); if (e.by !== 'explosion') health.hurt(p, (s - 3) * 7, e.vx / s, e.vz / s, .7); continue; }
       if (d < r + 1.1 && R() < .75) dodge(p, e.vx || 0, e.vz || 0, e.x, e.z); } });
