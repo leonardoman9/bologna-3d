@@ -82,13 +82,18 @@ export async function add(ctx) {
     a.radius=.32*a.scale; a.height=1.8*a.scale; a.yaw=p.yaw; a.speed=p.v0; a.phase=p.phase; a.fade=p.fade; a.pose.set(p.pose); a.C=p.C||.9; a.walkA=p.walkA;
     light.update(a); drop(p); lightStats.demoted++; return true;
   }
-  function wakeVehicle(v,hx,hz,r,mine) {
+  function wakeVehicle(v,s,hx,hz,r,mine) {
     if (!light.count) return;
     for (const a of light.nearby(v.x,v.z,r,lightNear)) {
       const dx=a.x-v.x,dz=a.z-v.z,along=dx*hx+dz*hz,side=Math.abs(dx*hz-dz*hx);
       if (along < -v.hl || along > r || side >= v.hw+(mine?.75:.45) || geo.apart?.(a,v)) continue;
       if (Math.abs(a.floor-(geo.vfloor?.(v.ref?.t?v.ref:v,v.x,v.z)||0))>1.8 || nav.blocked(v.x,v.z,a.x,a.z)) continue;
-      promoteLight(a);
+      const p=promoteLight(a);
+      if (!p) continue;
+      if (s*s >= 5 && side < v.hw+.22 && along < v.hl+.25) {
+        if (mine) scare(9);
+        hitByVehicle(p,v.vx,v.vz);
+      } else if (along < v.hl+Math.max(s*.8,2)) dodge(p,v.vx,v.vz,v.x,v.z,s*s<5);
     }
   }
   function wakeLight(x,z,r,y) {
@@ -1009,7 +1014,7 @@ export async function add(ctx) {
     head.fill(-1); stamp++; for (let i = 0; i < act.length; i++) link(act[i]);
     // fast vehicles: jump out of the way, or be bowled over
     for (let i = 0; i < veh.length; i++) { const v = veh[i], s2 = v.vx*v.vx + v.vz*v.vz, mine = playerVehicle(v); if (s2 < (mine ? .25 : 5)) continue; const s = Math.sqrt(s2), hx = v.vx/s, hz = v.vz/s, R0 = v.hl + Math.max(s*.85, mine ? 2 : 0), ci = Math.floor((v.x - R0)/HC), ce = Math.floor((v.x + R0)/HC), cj = Math.floor((v.z - R0)/HC), cf = Math.floor((v.z + R0)/HC);
-      wakeVehicle(v,hx,hz,R0,mine);
+      wakeVehicle(v,s,hx,hz,R0,mine);
       for (let a = ci; a <= ce; a++) for (let b = cj; b <= cf; b++) for (let q = head[((a * 73856093) ^ (b * 19349663)) & (HG - 1)]; q >= 0; q = nextP[q]) { const p = pool[q]; if (!p.on || p.state === 'fall' || p.y > .6 || v === p.ghost) continue; const dx = p.x - v.x, dz = p.z - v.z, al = dx*hx + dz*hz, ac = Math.abs(dx*hz - dz*hx); if (al < -v.hl || al > R0 || ac >= v.hw + (mine ? .75 : .45) || geo.apart?.(p, v)) continue; if (s2 >= 5 && ac < v.hw + .22 && al < v.hl + .25) { if (mine) scare(9); hitByVehicle(p, v.vx, v.vz); } else if (ac < v.hw + (mine ? .75 : .45) && p.state !== 'dodge' && al < v.hl + Math.max(s*.8, 2)) dodge(p, v.vx, v.vz, v.x, v.z, s2 < 5); } }
     ctx.physics?.moving?.(flying, 2.5);
     // A player who has just hurt someone, crashed or smashed things is feared for a few seconds; ordinary driving is not.
