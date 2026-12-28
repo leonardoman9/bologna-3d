@@ -384,7 +384,7 @@ export async function add(ctx) {
   function playClip(k, gain, rate) {
     const buf = buffers[k]; if (!buf) return;
     const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = buf; s.playbackRate.value = rate; g.gain.value = gain;
-    s.connect(g).connect(ctx.audio.output); s.start();
+    s.connect(g).connect(ctx.audio.bus?.('sfx') || ctx.audio.output); s.start();
   }
   function flapSfx(x, z, vol) {
     if (!ac || vol <= .02) return;

@@ -3,6 +3,7 @@
 // with Vignola's canopy, choir and organs, Cassini's meridian, chairs and benches that can be shoved about — and a
 // soft chant heard only inside.
 import { load, chooser, series } from '../lib/sound-bank.js';
+import { volume as busVolume } from '../lib/audio-settings.js';
 import * as THREE from 'three';
 import * as indoor from '../lib/indoor.js';
 import { addGround } from '../lib/interior.js';
@@ -89,7 +90,7 @@ export async function add(ctx) {
 
   // ---- ambient choir: real recordings of sacred singing (sounds/CREDITS.txt) heard inside the church, one after another,
   // with the echo of a real church (a recorded impulse response)
-  let ac = null, master = null, choirOn = false, vol = 0, choirBuf = null, choirSrc = null, choirIn = null, fetching = false;
+  let ac = null, master = null, choirOn = false, vol = 0, choirGain = -1, choirBuf = null, choirSrc = null, choirIn = null, fetching = false;
   const CHOIRS = chooser(['choir', ...series('choir', 4, 2)]);
   function playChoir() {
     if (!ac || choirSrc || fetching || !choirOn) return;
@@ -129,7 +130,9 @@ export async function add(ctx) {
     // choir level follows how far inside the church the listener is
     const [u, d] = local(ctx.player.x, ctx.player.z), inNow = ctx.mode === 'walk' && !ctx.driver && u > 2 && u < W - 2 && d > 2 && d < D - 2 && ctx.audio?.enabled !== false;
     choirOn = inNow; if (inNow) ctx.audioMix?.venue('choir', 1); if (inNow && ac?.state === 'running') playChoir(); const target = inNow ? .34 : 0;
-    if (Math.abs(target - vol) > .002) { vol += (target - vol) * Math.min(1, dt * 1.2); if (ac && ac.state === 'running') { master.gain.setTargetAtTime(vol, ac.currentTime, .3); } }
+    if (Math.abs(target - vol) > .002) { vol += (target - vol) * Math.min(1, dt * 1.2); }
     else if (!ac) vol = target;
+    const gainNow = vol * busVolume('music');
+    if (Math.abs(gainNow - (choirGain ?? -1)) > .002) { choirGain = gainNow; if (ac && ac.state === 'running') master.gain.setTargetAtTime(gainNow, ac.currentTime, .3); }
   };
 }

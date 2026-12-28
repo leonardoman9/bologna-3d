@@ -130,7 +130,7 @@ export async function add(ctx) {
   function sound(hour, cx, cz, dt) {
     const audio = ctx.audio, ac = audio?.context; if (!ac || !audio.output) return;
     const d = dist(centre.x, centre.z, { x: cx, z: cz }), want = audio.enabled && !document.hidden && d < 120 ? Math.max(0, 1 - d / 120) * (hour >= 8 && hour < 20 ? (hour >= 9 && hour < 14 ? 1 : .6) : hour >= 20 ? .4 : 0) * .22 : 0;
-    if (!murmur) { if (want > 0 && !murmurLoading) { murmurLoading = true; load(ac, 'crowd-3').then(b => { if (!b) return; const src = ac.createBufferSource(), gain = ac.createGain(); src.buffer = b; src.loop = true; gain.gain.value = 0; src.connect(gain).connect(audio.output); src.start(); murmur = { src, gain }; }).catch(() => {}); } return; }
+    if (!murmur) { if (want > 0 && !murmurLoading) { murmurLoading = true; load(ac, 'crowd-3').then(b => { if (!b) return; const src = ac.createBufferSource(), gain = ac.createGain(); src.buffer = b; src.loop = true; gain.gain.value = 0; src.connect(gain).connect(audio.bus?.('sfx') || audio.output); src.start(); murmur = { src, gain }; }).catch(() => {}); } return; }
     murmur.gain.gain.setTargetAtTime(want, ac.currentTime, .6);
   }
 
