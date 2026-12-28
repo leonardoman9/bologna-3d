@@ -100,7 +100,8 @@ export async function add(ctx) {
           <h4 id="set-gfx">Grafica</h4>
           <div class="menu-field"><span title="Preset da Bassa a Elevata; modificando una singola voce la qualità diventa Personalizzato">Qualità grafica <em id="menu-gfx-custom" style="font-style:normal;font-size:11.5px;font-weight:700;color:var(--brick);margin-left:6px" hidden>Personalizzato</em></span><div id="menu-quality" class="seg" role="group" aria-label="Qualità grafica"><button type="button" data-q="0">Bassa</button><button type="button" data-q="1">Media</button><button type="button" data-q="2">Alta</button><button type="button" data-q="3">Elevata</button></div></div>
           ${gfxRows}
-          <div class="menu-field"><span title="Quanta gente e quanti veicoli in giro: livelli più leggeri, il massimo «Elevata» corrisponde alla vecchia «Bassa»">Densità di veicoli e persone</span><div id="menu-density" class="seg" role="group" aria-label="Densità di veicoli e persone"><button type="button" data-d="0">Bassa</button><button type="button" data-d="1">Media</button><button type="button" data-d="2">Alta</button><button type="button" data-d="3">Elevata</button></div></div>
+          <div class="menu-field"><span title="Quanta gente in giro: livelli più leggeri, il massimo «Elevata» corrisponde alla vecchia «Bassa»">Densità pedoni</span><div id="menu-density" class="seg" role="group" aria-label="Densità pedoni"><button type="button" data-d="0">Bassa</button><button type="button" data-d="1">Media</button><button type="button" data-d="2">Alta</button><button type="button" data-d="3">Elevata</button></div></div>
+          <div class="menu-field"><span title="Quante auto e moto in giro, separata dai pedoni: «Elevata» corrisponde alla vecchia densità «Media» del traffico">Densità veicoli</span><div id="menu-traffic" class="seg" role="group" aria-label="Densità veicoli"><button type="button" data-td="0">Bassa</button><button type="button" data-td="1">Media</button><button type="button" data-td="2">Alta</button><button type="button" data-td="3">Elevata</button></div></div>
           <div class="menu-field"><span title="Righe disegnate (la larghezza segue la forma della finestra): meno è più veloce, più sfocato">Risoluzione</span><div id="menu-res" class="seg" role="group" aria-label="Risoluzione"><button type="button" data-r="0"></button><button type="button" data-r="2160"></button><button type="button" data-r="1440"></button><button type="button" data-r="1080"></button><button type="button" data-r="720"></button></div></div>
           <div class="menu-field"><span title="Più veloce: disegna al 70% e ingrandisce tenendo i bordi nitidi">Nitida veloce</span><div id="menu-sharp" class="seg" role="group" aria-label="Nitida veloce"><button type="button" data-r="-70" title="Più veloce: disegna al 70% e ingrandisce tenendo i bordi nitidi"></button></div></div>
           <div class="menu-field"><span title="Scelta esplicita: quando il gioco non tiene i 60 fps abbassa da solo la risoluzione di disegno (fino al 55%) e la rialza appena c’è margine; con l’occlusione ambientale attiva ingrandisce con Nitida veloce">Risoluzione dinamica</span><div id="menu-dynres" class="seg" role="group" aria-label="Risoluzione dinamica"><button type="button" data-dyn="1">On</button><button type="button" data-dyn="0">Off</button></div></div>
@@ -618,8 +619,14 @@ export async function add(ctx) {
     ctx.density = Math.max(0, Math.min(3, Math.round(+d || 0)));
     if (!quiet) { try { localStorage.setItem('bologna-density', String(ctx.density)); } catch {} }
   }
+  function setTrafficDensity(d, quiet) {
+    ctx.trafficDensity = Math.max(0, Math.min(3, Math.round(+d || 0)));
+    if (!quiet) { try { localStorage.setItem('bologna-traffic', String(ctx.trafficDensity)); } catch {} }
+  }
   { let d = null; try { const v = localStorage.getItem('bologna-density'); if (v !== null && v !== '') d = +v; } catch {}
     if (d !== null && Number.isFinite(d)) setDensity(d, true); }
+  { let d = null; try { const v = localStorage.getItem('bologna-traffic'); if (v !== null && v !== '') d = +v; } catch {}
+    if (d !== null && Number.isFinite(d)) setTrafficDensity(d, true); }
   // Navigator mode: «sicura» (one-way streets, restrictions and traffic rules: what there always was) or «fretta»
   // (the quickest way along the streets from A to B, both directions and ignoring the other rules)
   ctx.navMode = 'safe';
@@ -657,6 +664,8 @@ export async function add(ctx) {
     menu.querySelectorAll('#menu-dynres [data-dyn]').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.dyn === '1') === dynOn)));
     labelRes();
     menu.querySelectorAll('#menu-density [data-d]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.d === ctx.density)));
+    const td = Math.max(0, Math.min(3, Math.round(Number(ctx.trafficDensity ?? ctx.density ?? 3) || 0)));
+    menu.querySelectorAll('#menu-traffic [data-td]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.td === td)));
     menu.querySelectorAll('#menu-navmode [data-n]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.n === ctx.navMode)));
   }
   let resetT = 0;
@@ -669,6 +678,7 @@ export async function add(ctx) {
     setDynRes(false);
     setUiScale(100); pressUi();
     setDensity(3);
+    setTrafficDensity(3);
     setNavMode('safe');
     if (MODE.tools) ctx.weather?.set?.('auto');
     syncMenu();
@@ -770,6 +780,7 @@ export async function add(ctx) {
     else if (b.dataset.q !== undefined) { ctx.gfx.setPreset(Q_PRESET[+b.dataset.q] || 'elevata'); syncMenu(); }
     else if (b.dataset.g !== undefined) { ctx.gfx.set(b.dataset.g, parseGfxValue(b.dataset.g, b.dataset.gv)); syncMenu(); }
     else if (b.dataset.d !== undefined) { setDensity(+b.dataset.d); syncMenu(); }
+    else if (b.dataset.td !== undefined) { setTrafficDensity(+b.dataset.td); syncMenu(); }
     else if (b.dataset.n !== undefined) { setNavMode(b.dataset.n); syncMenu(); }
     else if (b.dataset.m) { closeMenu(); toggleMap(); }
     else if (b.dataset.p !== undefined) { const i = +b.dataset.p; closeMenu(); ctx.goTo(i, 'walk'); if (i === 0) save(null); }
@@ -791,7 +802,7 @@ export async function add(ctx) {
     const i = buttons.indexOf(t); if (i < 0) return;
     const step = e.code === 'ArrowLeft' || e.code === 'ArrowUp' ? -1 : 1;
     const next = buttons[(i + step + buttons.length) % buttons.length];
-    e.preventDefault(); next.focus({ preventScroll: true }); if (next.getAttribute('aria-pressed') !== null || next.dataset.r !== undefined || next.dataset.q !== undefined || next.dataset.g !== undefined || next.dataset.d !== undefined || next.dataset.n !== undefined || next.dataset.u !== undefined || next.dataset.m !== undefined) next.click();
+    e.preventDefault(); next.focus({ preventScroll: true }); if (next.getAttribute('aria-pressed') !== null || next.dataset.r !== undefined || next.dataset.q !== undefined || next.dataset.g !== undefined || next.dataset.d !== undefined || next.dataset.td !== undefined || next.dataset.n !== undefined || next.dataset.u !== undefined || next.dataset.m !== undefined) next.click();
   });
 
   // Caps Lock is a switch: running stays on until it is pressed again

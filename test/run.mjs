@@ -204,8 +204,8 @@ try {
     const secs = [...document.querySelectorAll('#menu-settings .settings-sec h4')].map(e => e.textContent);
     b.audio.start?.(); await sleep(200); const sfx = document.querySelector('#vol-sfx'); sfx.value = 40; sfx.dispatchEvent(new Event('input', { bubbles: true })); await sleep(300);
     const volOk = localStorage.getItem('bologna-vol-sfx') === '40' && document.querySelector('#vol-sfx-out').textContent === '40%' && Math.abs((b.audio.bus?.('sfx')?.gain.value ?? 1) - .4) < .06;
-    document.querySelector('#menu-density [data-d="1"]').click(); document.querySelector('#menu-navmode [data-n="fast"]').click(); await sleep(100);
-    const changed = b.density === 1 && b.navMode === 'fast';
+    document.querySelector('#menu-density [data-d="1"]').click(); document.querySelector('#menu-traffic [data-td="1"]').click(); document.querySelector('#menu-navmode [data-n="fast"]').click(); await sleep(100);
+    const changed = b.density === 1 && b.trafficDensity === 1 && b.navMode === 'fast' && localStorage.getItem('bologna-density') === '1' && localStorage.getItem('bologna-traffic') === '1';
     document.querySelector('#menu-settings-cmds').click(); await sleep(200);
     const titles = [...document.querySelectorAll('.cmd-sec h3')].map(e => e.textContent.trim());
     const cmdOk = titles.join('|') === 'Camminare|Lotta|Armi|Veicoli|Mezzi pubblici|Mappa|Telefono|Zaino e oggetti|Altro';
@@ -215,7 +215,7 @@ try {
     document.querySelector('#menu-cmds-back').click(); await sleep(120); document.querySelector('#menu-settings-btn').click(); await sleep(150);
     document.querySelector('#menu-panel').scrollTop = 99999; document.querySelector('#menu-reset-settings').click(); await sleep(120);
     const confirm = !document.querySelector('#menu-reset-confirm').hidden; document.querySelector('#menu-reset-yes').click(); await sleep(350);
-    const reset = b.density === 3 && b.navMode === 'safe' && localStorage.getItem('bologna-vol-sfx') === null && document.querySelector('#vol-sfx').value === '100' && localStorage.getItem('bologna-ui') === '100';
+    const reset = b.density === 3 && b.trafficDensity === 3 && b.navMode === 'safe' && localStorage.getItem('bologna-density') === null && localStorage.getItem('bologna-traffic') === null && localStorage.getItem('bologna-vol-sfx') === null && document.querySelector('#vol-sfx').value === '100' && localStorage.getItem('bologna-ui') === '100';
     document.querySelector('#menu-settings-back').click(); await sleep(100); document.querySelector('#menu-log-btn').click(); await sleep(600);
     const log = document.querySelector('#menu-log-list'), versions = [...log.querySelectorAll('b')].filter(b => /^Versione /.test(b.textContent)).length, link = log.querySelector('.menu-log-more a');
     const logOk = versions <= 5 && versions > 0 && !!link && /github\\.com\\/leonardoman9\\/bologna-3d\\/releases/.test(link.href);

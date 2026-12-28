@@ -123,18 +123,19 @@ const SCENARIOS = {
   nettuno: { at: [-22, -46, .71], hour: 11 },
 };
 
-const out = { label, agent: navigator.userAgent, size: [innerWidth, innerHeight], dpr: devicePixelRatio, ratio: R.getPixelRatio(), fine: b.fine, quality: b.quality, density: b.density, gpuTimer: !!EXT, scenarios: {} };
+const out = { label, agent: navigator.userAgent, size: [innerWidth, innerHeight], dpr: devicePixelRatio, ratio: R.getPixelRatio(), fine: b.fine, quality: b.quality, density: b.density, trafficDensity: b.trafficDensity, gpuTimer: !!EXT, scenarios: {} };
 while (!b.farReady || b.bootDone === false) await sleep(300);      // (old builds have no bootDone)
 await sleep(4000);
 // experiments, to find what the frame rate hangs on: &fine=0 (without «Elevata»), &res=50 (percent of the screen's pixels)
 if (q.get('fine') === '0') b.setFine?.(false);
 if (q.get('res')) { R.setPixelRatio(devicePixelRatio * q.get('res') / 100); dispatchEvent(new Event('resize')); }
 if (q.get('density') !== null) { const d = Math.max(0, Math.min(3, Math.round(+q.get('density')))); if (Number.isFinite(d)) { b.density = d; try { localStorage.setItem('bologna-density', String(d)); } catch {} } }
+if (q.get('traffic') !== null) { const d = Math.max(0, Math.min(3, Math.round(+q.get('traffic')))); if (Number.isFinite(d)) { b.trafficDensity = d; try { localStorage.setItem('bologna-traffic', String(d)); } catch {} } }
 for (const [name, s] of Object.entries(SCENARIOS)) {
   if (only && !only.includes(name)) continue;
   b.weather?.set?.(s.weather || 'clear'); b.setTime(s.hour); b.placePlayer(...s.at); await sleep(WARM * 1000);
   await s.before?.(); b.setTime(s.hour);
-  out.ratio = R.getPixelRatio(); out.fine = b.fine; out.density = b.density; out.quality = b.quality;
+  out.ratio = R.getPixelRatio(); out.fine = b.fine; out.density = b.density; out.trafficDensity = b.trafficDensity; out.quality = b.quality;
   const m = await measure(s.each?.()); m.indoor = !!b.indoor; m.dyn = b.dynRes ? +b.dynRes.scale.toFixed(3) : null; out.scenarios[name] = m;
   await post({ progress: name, m });
 }
