@@ -102,9 +102,11 @@ async function start() {
   const cull = guard('far-cull', farCull(ctx)), release = guard('tex-release', texRelease(ctx));
   const holeTest = breachSwitch(ctx), breaches = guard('breach-switch', holeTest); ctx.shadersPending = holeTest.pending;
 
-  let last = performance.now();
+  let last = performance.now(), fpsAcc = 0, fpsFrames = 0; ctx.fps = 0;      // measured every half second (shown in debug)
   renderer.setAnimationLoop(now => {
-    const dt = Math.min((now - last) / 1000, 0.1); last = now;
+    const step = (now - last) / 1000, dt = Math.min(step, 0.1); last = now;
+    if (step > 0 && step < .25) { fpsAcc += step; fpsFrames++; if (fpsAcc >= .5) { ctx.fps = fpsFrames / fpsAcc; fpsAcc = 0; fpsFrames = 0; } }
+    else if (step >= .25) { fpsAcc = 0; fpsFrames = 0; }
     if (ctx.mode !== 'fly' && hidden.size) { for (const o of hidden) o.visible = true; hidden.clear(); }
     // stopped with the menu (paused) or with the wheel of radios (frozen): the picture stays as it is
     if (!ctx.frozen && !ctx.paused) {
@@ -125,7 +127,7 @@ async function start() {
   });
   $('loading').classList.add('done');
   ctx.loaded?.();
-  devTag();
+  devTag(ctx);
   setTimeout(() => $('loading').remove(), 700);
   onAirCard(ctx);
   window.bologna = ctx;                      // handy for testing in the console
