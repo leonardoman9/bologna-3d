@@ -60,8 +60,18 @@ export async function add(ctx) {
     return removable(p) && p.lodUntil <= clock && p.state === 'walk' && p.hp >= 100 && !p.dead && !p.fleeT && !p.group && !p.prop && !p.brolly && !p.home && !p.layer && !p.talkName && !p.rag && !p.lost?.length && p.link && !p.link.x && !p.link.a.dead && !p.link.b.dead;
   }
   function demoteLight(p) {
-    if (!lightTarget || light.count >= lightTarget || !transferable(p) || Math.hypot(p.x-ctx.focus.x,p.z-ctx.focus.z) <= 75 || !hiddenAt(p.x,p.z)) return false;
+    if (!lightTarget || !transferable(p) || Math.hypot(p.x-ctx.focus.x,p.z-ctx.focus.z) <= 75 || !hiddenAt(p.x,p.z)) return false;
     for (const q of act) if (q.lead === p) return false;
+    if (light.count >= lightTarget) {
+      let far = null, distance = 155;
+      for (const q of light.actors) {
+        if (!q.active || inView(q.x,q.z)) continue;
+        const d = Math.hypot(q.x-ctx.focus.x,q.z-ctx.focus.z);
+        if (d > distance) { far=q; distance=d; }
+      }
+      if (!far) return false;
+      light.release(far);
+    }
     const a = light.acquire(); if (!a) return false;
     dressAs(a,p); a.job = p.job; a.carry = p.carry; a.why = p.why;
     a.link = p.link; a.edgeNext=null; a.u = Math.max(0,Math.min(a.link.len,(p.x-a.link.a.x)*a.link.dx+(p.z-a.link.a.z)*a.link.dz));
@@ -118,7 +128,7 @@ export async function add(ctx) {
     p.v0 = a.speed; p.job=a.job; p.carry=a.carry; p.prop=null; p.lat=a.lat/(a.link.c||1);
     start(p, a.link.a, a.link);
     place(p, a.x, a.z, a.yaw);
-    p.phase = a.phase; p.lodUntil=clock+5;
+    p.phase = a.phase; p.lodUntil=clock+5; p.lodOrigin=true;
     p.pose.set(a.pose);
     p.fade = a.fade;
     p.walkA = a.walkA; p.C=a.C; p.fl=a.floor; p.sp=a.speed;
@@ -173,6 +183,11 @@ export async function add(ctx) {
         a.floorTo = geo.floor?.(a.x,a.z)||0; a.yTo = geo.height(a.x,a.z)+a.floorTo;
       }
     } else return;
+    let transfers=4;
+    for (let i=act.length-1;i>=0 && transfers;i--) {
+      const p=act[i];
+      if (p.lodOrigin && demoteLight(p)) transfers--;
+    }
     for (let k = 0; k < 80 && light.count < target; k++) {
       const n = choose(total);
       if (!n || !n.L.length || !nav.connected(n)) continue;
@@ -221,7 +236,7 @@ export async function add(ctx) {
 
   function take(why, opt) {
     if (!free.length && !(opt === lightOptions && reserve.length)) return null; const p = pool[free.length ? free.pop() : reserve.pop()]; p.gen = (p.gen || 0) + 1; p.freeze = p.hideIn = p.paceT = 0; p.dog = null; p.on = true; health.reset(p); p.immortal = false; p.brolly = false; p.opt = opt; p.reactive = false; p.student = false; p.school = null; p.schoolFlow = 0; p.lead = p.group = p.link = p.next = p.prev = p.face = p.seat = p.resolve = p.path = null; p.seed = R(); p.why = why; p.dog = null; p.way = 0; p.roll = 0; p.jolt = 0; p.flinch = 0; p.react = null; p.row[58] = 0; p.daze = 0; p.struck = false; p.blows = 0; p.blowAt = -99; p.poseMix = null; p.fleeT = 0; p.angry = null; p.ejected = false; p.double = p.quick = false; p.fallYaw = undefined; p.wantYaw = null; p.lockPose = false; p.partner = false; p.play = false; p.turning = false; p.fy = undefined; p.sipT = undefined; p.up = null; p.over = null; p.state = 'walk'; p.mode = null; p.home = p.ghost = p.back = null; p.t = 0; p.hold = 0; p.go = false; p.lat = clamp(.45 + (R() - .5) * 1.2, -.9, .95);
-    p.own = null; p.deep = false; p.place = p.gone = null; p.held = false; p.alight = null; p.posed = false; p.phase = R(); p.walkA = 0; p.vx = p.vz = p.avx = p.avz = 0; p.y = 0; p.fade = 0; p.fadeTo = 1; p.fadeV = 1.2; p.owed = 0; p.lookT = 0; p.look = null; p.hurry = 0; p.gest = 0; p.stuckT = 0; p.sx = p.sz = 1e9; p.stuckN = 0; p.goalX = p.goalZ = 0; p.brake = 1; p.tick = p.id & 3; p.script = false; p.hidden = false; p.spin = 0; p.base = POSE.stand; p.actor = null; p.mission = false; p.idleN = 0; p.phoneT = 0; p.sp = 0; p.blend = 7; p.placed = false; p.chunk = 0; p.layer = false; p.fromVehicle = false; p.talkName = null; p.lodUntil=0;
+    p.own = null; p.deep = false; p.place = p.gone = null; p.held = false; p.alight = null; p.posed = false; p.phase = R(); p.walkA = 0; p.vx = p.vz = p.avx = p.avz = 0; p.y = 0; p.fade = 0; p.fadeTo = 1; p.fadeV = 1.2; p.owed = 0; p.lookT = 0; p.look = null; p.hurry = 0; p.gest = 0; p.stuckT = 0; p.sx = p.sz = 1e9; p.stuckN = 0; p.goalX = p.goalZ = 0; p.brake = 1; p.tick = p.id & 3; p.script = false; p.hidden = false; p.spin = 0; p.base = POSE.stand; p.actor = null; p.mission = false; p.idleN = 0; p.phoneT = 0; p.sp = 0; p.blend = 7; p.placed = false; p.chunk = 0; p.layer = false; p.fromVehicle = false; p.talkName = null; p.lodUntil=0; p.lodOrigin=false;
     dress(p, data, R, why, hour, opt); p.pose.set(POSE.stand); p.crowd = !opt?.script; if (p.crowd) crowd++; act.push(p); p.ai = act.length - 1; stats.spawned++; return p;
   }
   function moveChunk(p, x, z, keep) {
@@ -1183,7 +1198,7 @@ export async function add(ctx) {
   // For tests: 0 not on a roadway, 1 crossing it, 2 along the edge of a street without pavement, 3 where nobody should be
   const whereRoad = p => { if (nav.road(p.x, p.z) > -.05) return 0; const q = p.lead || p, l = q.link, m = q.prev, n = q.next; if (!l || p.state === 'dodge' || p.state === 'fall' || p.state === 'rejoin') return 1; if (l.x || m?.x || n?.x && q.go) return 1; const e = k => k && (k.a.t === 3 || k.b.t === 3); return e(l) || e(m) || e(n) ? 2 : 3; };
   const health = new Health({ ctx, blood, act, dolls, stats, K, POSE, R, hiddenAt, knock, resume, drop, rejoin, movers, scare, panic, flee, flag, PART, nocrowd: p => { if (p.crowd) { p.crowd = false; crowd--; } } });
-  ctx.people = { lightStats, wakeLight, lightActors: light.actors, lightRaycast: (x,y,z,dx,dy,dz,r) => light.count ? light.raycast(x,y,z,dx,dy,dz,r) : null, promoteLight, around, wake, adopt: promote, boot, blow, spawn, spawnGroup, drop, aimPunch, aimZone, dropkick, hurt: (p, amount, dx, dz, h, how) => health.hurt(p, amount, dx, dz, h, how), blood, whereRoad, punch, hitByVehicle, panic, hold: takeUp, carriedTo, stay, joints: placeJoints, posed, figure, letGo, motion: (p, out) => dolls.motion(p, out), slow: (p, k) => { if (p.rag) dolls.slow(p, k); }, metrics, get count() { return act.length; }, get drawn() { return drawn; }, get want() { return want; }, list: act, nav, view, stats, POSE, flag, PART, knock, update, take, place, pool,
+  ctx.people = { lightStats, wakeLight, demoteLight, lightActors: light.actors, lightRaycast: (x,y,z,dx,dy,dz,r) => light.count ? light.raycast(x,y,z,dx,dy,dz,r) : null, promoteLight, around, wake, adopt: promote, boot, blow, spawn, spawnGroup, drop, aimPunch, aimZone, dropkick, hurt: (p, amount, dx, dz, h, how) => health.hurt(p, amount, dx, dz, h, how), blood, whereRoad, punch, hitByVehicle, panic, hold: takeUp, carriedTo, stay, joints: placeJoints, posed, figure, letGo, motion: (p, out) => dolls.motion(p, out), slow: (p, k) => { if (p.rag) dolls.slow(p, k); }, metrics, get count() { return act.length; }, get drawn() { return drawn; }, get want() { return want; }, list: act, nav, view, stats, POSE, flag, PART, knock, update, take, place, pool,
     dogsNear: () => props.near(), shotDog: (q, dx, dz) => { if (props.strike(q.g, q.p, dx * 2, dz * 2, 1.6)) { q.g.hits = 3; return true; } return false; },
     audit(opts) { const only = !!opts?.crowdOnly; let walls = 0, posts = 0, road = 0, edge = 0, crossing = 0, stuck = 0, n = 0; for (const p of act) { if (only && !p.crowd) continue; n++; if (geo.inBuilding(p.x, p.z)) walls++; if (!p.seat && nav.post(p.x, p.z, 1) < .05) posts++; const w = whereRoad(p); if (w === 1) crossing++; else if (w === 2) edge++; else if (w === 3) road++; if (p.stuckN > 2) stuck++; } return { n, walls, posts, road, edge, crossing, stuck, want: Math.round(want), tris: Math.round(view.tris), calls: view.calls + props.calls, nodes: nav.nodes }; } };
   // Wake people up behind the loading screen
