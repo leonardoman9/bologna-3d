@@ -563,7 +563,7 @@ export async function add(ctx) {
   const ratio = (r, q) => r > 0 ? (r + .5) / innerHeight : r < 0 && q !== 3 ? devicePixelRatio * -r / 100 : devicePixelRatio;
   let applied = 0, dyn = 1, dynApplied = 1;      // applied: the base pixel ratio of the chosen resolution (not the dynamic factor); dynApplied: the dynamic factor in use
   let dynOn = false; try { const q = new URLSearchParams(location.search).get('dynres'); dynOn = q !== null ? q === '1' : localStorage.getItem('bologna-dynres') === '1'; } catch {}
-  const dynRes = createDynRes({ min: .55 });      // explicit choice, off unless the player turns it on
+  const dynRes = createDynRes({ target: 60, min: .55 });      // explicit choice, off unless the player turns it on
   const resQ = () => ctx.fine ? 3 : ctx.quality;      // 3 = post pass on (fine-pass target and FSR path); otherwise layers' 0..2
   // The chosen resolution and quality, times the dynamic factor when on: with the post pass on the city is drawn at the
   // smaller size and lib/fine-pass.js enlarges it with FSR1 (lib/upscale.js); without it the canvas ratio is lowered.
@@ -588,7 +588,7 @@ export async function add(ctx) {
     if (!dynOn) { dyn = 1; dynRes.set(1); } else dyn = dynRes.scale;
     dynRes.reset(); applyResolution(resQ()); labelRes();
   }
-  ctx.dynRes = { get on() { return dynOn; }, get scale() { return dynOn ? dyn : 1; }, get min() { return dynRes.min; }, get ratio() { return renderer.getPixelRatio(); }, get upscale() { return ctx.upscale; } };
+  ctx.dynRes = { get on() { return dynOn; }, get scale() { return dynOn ? dyn : 1; }, get min() { return dynRes.min; }, get target() { return dynRes.target; }, get suspended() { return dynOn && dynRes.suspended; }, get ratio() { return renderer.getPixelRatio(); }, get upscale() { return ctx.upscale; } };
   // each button says the pixels it draws in this window (rounded as three.js and lib/fine-pass.js do)
   function labelRes() {
     const q = resQ();
