@@ -102,6 +102,17 @@ check('D3 cancel on unload/repair stops pending work; no stale rebuild after can
   return `stopped at ${s1} slices`;
 });
 
+check('D6 Wall.cut removes both faces of a shared wall (either orientation)', () => {
+  const g = facade(6); const m1 = new THREE.Mesh(g, new THREE.MeshLambertMaterial()); m1.updateMatrixWorld(true);
+  const g2 = facade(6), N2 = g2.attributes.normal; for (let i = 0; i < N2.count; i++) N2.setXYZ(i, -N2.getX(i), -N2.getY(i), -N2.getZ(i));
+  const m2 = new THREE.Mesh(g2, new THREE.MeshLambertMaterial()); m2.updateMatrixWorld(true); m2.position.z = 0; // opposite face on the same plane
+  const mats = { facade: new THREE.MeshLambertMaterial(), damaged: new THREE.MeshLambertMaterial(), inside: new THREE.MeshLambertMaterial() };
+  const w = new Wall({ x: 0, z: 0, nx: 0, nz: 1, lo: -3.6, hi: 3.6, top: 12, building: { h: 13, k: 'house', st: 0, p: [] } }, mats); w.level = null;
+  const c1 = w.cut(m1, false), c2 = w.cut(m2, false);
+  assert.ok(c1 > 0, 'front face cut'); assert.ok(c2 > 0, 'opposite face cut too');
+  return `front=${c1} back=${c2}`;
+});
+
 const bad = results.filter(x => !x).length;
 console.log(`\n${results.length - bad}/${results.length} checks passed`);
 process.exit(bad ? 1 : 0);
