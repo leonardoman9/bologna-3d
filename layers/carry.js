@@ -296,6 +296,7 @@ export async function add(ctx) {
     if (sp < 2) return true;
     const mass = h.mass, P = mass * sp, size = Math.min(.8, h.size), base = H(ctx.player.x, ctx.player.z);
     // people
+    ctx.people?.wakeLight?.(pos.x,pos.z,size+.3,pos.y);
     for (const p of ctx.people?.list || []) {
       const dx = p.x - pos.x, dz = p.z - pos.z, R = size + .3; if (dx*dx + dz*dz > R*R || p === h.p || f.hit.has(p) || p.hidden || p.state === 'fall' || p.fade < .3) continue;
       const y = pos.y - (H(p.x, p.z) - base) - (p.fl || 0) - p.y; if (y < -size || y > 1.85 * p.scale + size) continue;

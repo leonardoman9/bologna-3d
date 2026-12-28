@@ -111,9 +111,14 @@ const route = (x0, z0, x1, z1, speed) => { let d = 0; const L = Math.hypot(x1 - 
 const SCENARIOS = {
   maggiore: { at: [10, 40, 0], hour: 11 },
   verdinotte: { at: [590, -262, -1.072], hour: 22 },
+  molinesera: { at: [345,-487,-2.11], hour:22 },
+  mira: {at:[10,40,0],hour:11,before:async()=>{b.weapons.select('magnum'); await sleep(900); R.domElement.dispatchEvent(new MouseEvent('mousedown',{button:2,buttons:2,bubbles:true}));}},
+  spari: {at:[10,40,0],hour:11,before:async()=>{b.weapons.select('magnum'); await sleep(900);},each:()=>{let t=0;return dt=>{if((t+=dt)>.65){t=0;if(!b.weapons.fire())b.weapons.reload();}};}},
+  razzi: {at:[10,40,0],hour:11,before:async()=>{b.weapons.select('bazooka'); await sleep(900);},each:()=>{let t=0;return dt=>{if((t+=dt)>1.5){t=0;b.weapons.fire();}};}},
   guida: { at: [-300, -250, -1.57], hour: 17, each: () => route(-300, -250, 420, -300, 17) },
   traffico: { at: [-300, -250, 0], hour: 17.5, before: async () => { const P = b.player, v = [...b.traffic.cars].sort((a, c) => Math.hypot(a.x - P.x, a.z - P.z) - Math.hypot(c.x - P.x, c.z - P.z))[0]; if (v) b.placePlayer(v.x + Math.sin(v.yaw + .5) * 5.5, v.z + Math.cos(v.yaw + .5) * 5.5, v.yaw + .5); await sleep(2500); } },
   pioggia: { at: [314, -510.5, -2.186], hour: 21.5, weather: 'rain' },
+  follascoppio: {at:[10,40,0],hour:11,each:()=>{let t=0,k=0;return dt=>{if((t+=dt)>1.3){t=0;const z=-40-(k++%3)*8;b.fire?.blast(10,z,{power:1.3});}};}},
   disastro: { at: [590, -262, -1.072], hour: 19.5, before: async () => { const [x, z, yaw] = [590, -262, -1.072], at = (D, S) => [x - Math.sin(yaw) * D + Math.cos(yaw) * S, z - Math.cos(yaw) * D - Math.sin(yaw) * S];
     for (const [D, S] of [[10, -2], [16, 4]]) { const [X, Z] = at(D, S); b.fire?.light({ kind: 'fuel', x: X, z: Z, y: .25, r: 1.2, fuel: 60 }); } await sleep(3000); },
     each: () => { let t = 0, k = 0; return dt => { if ((t += dt) > 1.6) { t = 0; k++; const D = 12 + k % 3 * 3, S = k % 2 ? -4 : 3; b.fire?.blast(590 - Math.sin(-1.072) * D + Math.cos(-1.072) * S, -262 - Math.cos(-1.072) * D - Math.sin(-1.072) * S, { power: 1.3 }); } }; } },
@@ -136,7 +141,8 @@ for (const [name, s] of Object.entries(SCENARIOS)) {
   b.weather?.set?.(s.weather || 'clear'); b.setTime(s.hour); b.placePlayer(...s.at); await sleep(WARM * 1000);
   await s.before?.(); b.setTime(s.hour);
   out.ratio = R.getPixelRatio(); out.fine = b.fine; out.density = b.density; out.trafficDensity = b.trafficDensity; out.quality = b.quality;
-  const m = await measure(s.each?.()); m.indoor = !!b.indoor; m.dyn = b.dynRes ? +b.dynRes.scale.toFixed(3) : null; out.scenarios[name] = m;
+  const m = await measure(s.each?.()); m.light = b.people?.lightStats ? {...b.people.lightStats} : null; m.indoor = !!b.indoor; m.dyn = b.dynRes ? +b.dynRes.scale.toFixed(3) : null; out.scenarios[name] = m;
   await post({ progress: name, m });
+  if (name === "mira" || name === "spari" || name === "razzi") { dispatchEvent(new MouseEvent("mouseup",{button:2})); b.weapons.select("hands"); }
 }
 await post({ done: out });
