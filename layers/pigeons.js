@@ -382,7 +382,7 @@ export async function add(ctx) {
     for (const k of [...WINGS, ...COOS]) load(ac, k);
   }
   function playClip(k, gain, rate) {
-    const buf = buffers[k]; if (!buf) return;
+    const buf = buffers[k]; if (!buf) { load(ac, k); return; }      // dropped by the sound bank's cache: fetch it again
     const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = buf; s.playbackRate.value = rate; g.gain.value = gain;
     s.connect(g).connect(ctx.audio.bus?.('sfx') || ctx.audio.output); s.start();
   }
