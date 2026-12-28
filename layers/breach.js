@@ -216,15 +216,15 @@ export async function add(ctx) {
       if (m && !m.thin && m.mesh) {
         const segG = (r.segs || []).find(s => u >= s.u0 && u <= s.u1 && w >= (s.opt?.w0 ?? m.D) && w <= s.D);
         const inG = (m.has && m.has(x, z)) || !!segG;
-        if (inG) { const roomG = segG || m, ceil = r.ground(u, height) + m.H; if (py < ceil - .06 && y >= ceil - .06) return { kind: 'ceiling', r, room: roomG, x, z, y: ceil, u, w }; }
+        if (inG) { const roomG = segG || m, ceil = r.ground(u, height) + m.H; if (py < ceil - .06 && y >= ceil - .06 && !holeAt(roomG.opt?.ceilHoles || m.opt?.ceilHoles, u, w)) return { kind: 'ceiling', r, room: roomG, x, z, y: ceil, u, w }; }
       }
       for (const up of r.ups || []) {
         const segU = (up.segs || []).find(s => u >= s.u0 && u <= s.u1 && w >= up.D && w <= s.D);
         const inU = (u >= up.u0 - .05 && u <= up.u1 + .05 && w >= THICK - .05 && w <= up.D + .05) || !!segU;
         if (!inU) continue;
         const roomU = segU || up;
-        if (py > up.y0 + .06 && y <= up.y0 + .06) return { kind: 'floor', r, upRoom: up, room: roomU, x, z, y: up.y0, u, w };
-        const c = up.y0 + up.H; if (py < c - .06 && y >= c - .06) return { kind: 'ceiling', r, upRoom: up, room: roomU, x, z, y: c, u, w };
+        if (py > up.y0 + .06 && y <= up.y0 + .06 && !holeAt(roomU.opt?.floorHoles || up.opt?.floorHoles, u, w)) return { kind: 'floor', r, upRoom: up, room: roomU, x, z, y: up.y0, u, w };
+        const c = up.y0 + up.H; if (py < c - .06 && y >= c - .06 && !holeAt(roomU.opt?.ceilHoles || up.opt?.ceilHoles, u, w)) return { kind: 'ceiling', r, upRoom: up, room: roomU, x, z, y: c, u, w };
       }
     }
     return null;
@@ -233,10 +233,18 @@ export async function add(ctx) {
     const { r, u, w, kind } = hit;
     if (kind === 'ceiling') {
       const lower = hit.room || hit.upRoom || r.room, fy = (lower.y0 !== undefined ? lower.y0 : r.ground(u, height)) + lower.H + .02;
-      (lower.opt ||= {}); (lower.opt.ceilHoles ||= []).push({ u, w, r: 1.0 + Math.random() * .55, s: Math.random() * 6.28 });
+      const hole = { u, w, r: 1.0 + Math.random() * .55, s: Math.random() * 6.28 };
+      (lower.opt ||= {}); (lower.opt.ceilHoles ||= []).push(hole);
       redraw(r, lower); if (hit.upRoom) collideUpper(r, lower); else collide(r);
-      const up = makeUpper(r, u, fy, w);
-      if (up) { up.opt.floorHoles.push({ u, w, r: 1.0 + Math.random() * .55, s: Math.random() * 6.28 }); redraw(r, up); collideUpper(r, up); }
+      // if a room already exists at this storey, cut its floor instead of stacking a duplicate room on top of it
+      let up = null;
+      for (const b of r.ups || []) {
+        if (b === lower) continue;
+        if (Math.abs(b.y0 - fy) < .8 && u >= (b.u0 - .15) && u <= (b.u1 + .15) && w >= THICK - .15 && w <= b.D + .15) {
+          (b.opt ||= {}); (b.opt.floorHoles ||= []).push({ ...hole }); redraw(r, b); collideUpper(r, b); up = b; break;
+        }
+      }
+      if (!up) { up = makeUpper(r, u, fy, w); if (up) { up.opt.floorHoles.push({ ...hole }); redraw(r, up); collideUpper(r, up); } }
       return up;
     }
     if (kind === 'floor') {
@@ -570,7 +578,7 @@ export async function add(ctx) {
     if (r.room && !r.virtual) widen(r, u);
     if (!r.room && !r.virtual) { r.room = plan(r, u) || false; if (r.room) r.ceil = r.ground(u, height) + r.room.H; }
     const m = r.room, had = r.holes, gapsBefore = JSON.stringify(r.gaps);
-    const range = m ? [m.u0 + .2, m.u1 - .2] : [0, -1], ceiling = m ? r.ground(u, height) + m.H + .8 : 0;
+    const range = m ? [m.u0 + .2, m.u1 - .2] : [0, -1], ceiling = m ? r.ground(u, height) + m.H : 0;
     const lossBefore = r.loss.reduce((a, b) => a + Math.min(1, b), 0);
     const out = r.blow(u, y, rx, ry, hitP, range, ceiling, e.blast);
     if (e.blast && y - r.ground(u, height) > 3.2) upperRoom(r, u, y);
