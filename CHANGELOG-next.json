@@ -1,4 +1,6 @@
 {
   "features": [],
-  "fixes": []
+  "fixes": [
+    "I volumi impostati nel menu si aggiornano anche quando il gioco è in pausa."
+  ]
 }
