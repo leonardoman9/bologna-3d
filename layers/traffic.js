@@ -23,7 +23,7 @@ export async function add(ctx) {
   const signals = new Signals(ctx, graph), traffic = new Traffic(ctx, graph, signals), fleet = new Fleet(ctx), paint = new RoadPaint(ctx, graph), driving = new Driving(ctx, traffic, graph), cam = ctx.camera; await traffic.loadRing(); const riders = ctx.riders = new Riders(ctx); riders.thing = heldConsumable(ctx);
 
   // ---- parked vehicles: a list of the ones around the viewer, refreshed when the viewer has moved on
-  let parked = [], solid = [], pxz = [1e9, 0], pver = -1, pR = 0;
+  let parked = [], solid = [], solidNext = [], pxz = [1e9, 0], pver = -1, pR = 0;
   const setup = p => {                       // looks of a parked vehicle depend only on its place
     const h = hash(p.x, p.z, 1), g = hash(p.x, p.z, 2); p.type = p.cat === 1 ? (g < .72 ? T.scooter : g < .9 ? T.moto : T.bike) : h < .19 ? T.mini : h < .55 ? T.hatch : h < .66 ? T.saloon : h < .79 ? T.estate : h < .93 ? T.suv : h < .985 || p.cat === 2 ? T.van : T.hatch;
     if (p.type === T.van && p.cat === 2) p.type = T.suv; p.t = TYPES[p.type]; p.col = paintFor(p.type, g); p.look = Math.floor(h * 90); p.slot = true; p.steer = g > .8 ? (h - .5) * .7 : 0; const s = hash(p.x, p.z, 3) - .5; if (p.cat !== 1) { p.x += -Math.sin(p.yaw) * s * .5; p.z += -Math.cos(p.yaw) * s * .5; p.yaw += s * .06; } p.roll = p.cat === 1 ? .12 : 0;
@@ -42,15 +42,15 @@ export async function add(ctx) {
     if (v.mode === 1 ? !(v.rest > .6) || (v.roll2 && !v.down) : v.mode !== 3) return;
     const c = v.stood; if (c && Math.abs(c[0] - v.x) + Math.abs(c[1] - v.z) + Math.abs(c[2] - v.yaw) + Math.abs(c[3] - v.roll) < .03) return;
     if (!ctx.tiles.ready(v.x, v.z)) return;
-    const x = v.x, z = v.z, yaw = v.yaw; unstick(ctx, v, 8, occupied(ctx, v)) || unstick(ctx, v, 8); v.stood = [v.x, v.z, v.yaw, v.roll];
+    const x = v.x, z = v.z, yaw = v.yaw; unstick(ctx, v, 8, occupied(ctx, v)) || unstick(ctx, v, 8); const s = v.stood || (v.stood = [0, 0, 0, 0]); s[0] = v.x; s[1] = v.z; s[2] = v.yaw; s[3] = v.roll;
     if (v.x !== x || v.z !== z || v.yaw !== yaw) traffic.sync(v);
   };
   const listParked = () => {
     const f = ctx.focus, fly = ctx.mode === 'fly', R = pR = ctx.quality < 1 ? 110 : fly ? (cam.position.y > 700 ? 0 : 420) : ctx.quality < 2 ? 170 : 240; pxz[0] = f.x; pxz[1] = f.z; pver = graph.version; parked.length = 0; if (!R) return;
-    for (let i = Math.floor((f.x-R)/100); i <= Math.floor((f.x+R)/100); i++) for (let j = Math.floor((f.z-R)/100); j <= Math.floor((f.z+R)/100); j++) { const l = graph.parked.get(i*8192+j); if (l) for (const p of l) { if (p.gone || (p.x-f.x)**2 + (p.z-f.z)**2 > R*R) continue; if (tracks.blocked(p.x, p.z, .5)) { p.gone = true; continue; } if (!p.t) setup(p); if (!p.checked && ctx.tiles.ready(p.x, p.z) && !stand(p)) continue; parked.push(p); } }
+    for (let i = Math.floor((f.x-R)/100); i <= Math.floor((f.x+R)/100); i++) for (let j = Math.floor((f.z-R)/100); j <= Math.floor((f.z+R)/100); j++) { const l = graph.parked.get(i*8192+j); if (l) for (let k = 0; k < l.length; k++) { const p = l[k]; if (p.gone || (p.x-f.x)**2 + (p.z-f.z)**2 > R*R) continue; if (tracks.blocked(p.x, p.z, .5)) { p.gone = true; continue; } if (!p.t) setup(p); if (!p.checked && ctx.tiles.ready(p.x, p.z) && !stand(p)) continue; parked.push(p); } }
   };
   // the closest ones take part in collisions: walkers, traffic and the player go round them
-  const listSolid = () => { const f = ctx.focus, was = solid; solid = []; const r = ctx.mode === 'walk' ? 75 : 0; for (const p of parked) { const on = !p.gone && Math.abs(p.x-f.x) < r && Math.abs(p.z-f.z) < r; if (on) { solid.push(p); if (!p.on) { p.on = true; ctx.movers.add(p.m); } } } for (const p of was) if (p.on && (p.gone || Math.abs(p.x-f.x) >= r || Math.abs(p.z-f.z) >= r)) { p.on = false; ctx.movers.remove(p.m); } };
+  const listSolid = () => { const f = ctx.focus, was = solid; solid = solidNext; solidNext = was; solid.length = 0; const r = ctx.mode === 'walk' ? 75 : 0; for (let i = 0; i < parked.length; i++) { const p = parked[i], on = !p.gone && Math.abs(p.x-f.x) < r && Math.abs(p.z-f.z) < r; if (on) { solid.push(p); if (!p.on) { p.on = true; ctx.movers.add(p.m); } } } for (let i = 0; i < was.length; i++) { const p = was[i]; if (p.on && (p.gone || Math.abs(p.x-f.x) >= r || Math.abs(p.z-f.z) >= r)) { p.on = false; ctx.movers.remove(p.m); } } };
   // a parked vehicle that is touched or taken becomes a real one
   traffic.dropped = [];
   traffic.wake = p => { p.gone = true; if (p.on) { p.on = false; ctx.movers.remove(p.m); } const v = traffic.make(p.type, p.x, p.z, p.yaw, 0); v.col = p.col; v.look = p.look; v.mode = 3; v.driver = false; v.flags = 0; v.steer = p.steer; v.roll = p.roll; if (p.model) { v.model = p.model; v.paint = p.paint; v.hw = v.m.hw = p.hw; v.hl = v.m.hl = p.hl; } traffic.reg(v, true); traffic.drop(v, true); if (p.punch) ctx.vehiclePunch?.rekey(p, v); return v; };
@@ -78,15 +78,23 @@ export async function add(ctx) {
       const bike = traffic.make(T.bike, x, z, v.yaw, 0); bike.col = v.tint || bike.col; if (v.M.model) { bike.model = v.M.model; bike.paint = v.M.paint.clone(); } bike.mode = 3;      // the very bicycle one saw
       bike.driver = false; bike.flags = 0; driving.enter(bike); return;
     } driving.enter(v.slot ? traffic.wake(v) : v); };
+  // Scratch for the nearest-vehicle lookup (avoid a closure and temporary arrays every time the action is asked for)
+  const act = { best: null, bd: 2.4, px: 0, pz: 0 };
+  const considerAction = (o, q) => {
+    const dx = act.px - q.x, dz = act.pz - q.z; if (dx*dx + dz*dz > Math.max(60, (q.hl + 3) ** 2)) return;
+    const f = Math.abs(dx*Math.sin(q.yaw) + dz*Math.cos(q.yaw)) - q.hl, r = Math.abs(dx*Math.cos(q.yaw) - dz*Math.sin(q.yaw)) - q.hw, d = Math.hypot(Math.max(f, 0), Math.max(r, 0));
+    if (d < act.bd) { act.bd = d; act.best = o; }
+  };
   const vehicleAction = () => {
     if (ctx.driver && ctx.driver.kind !== 'walk') return null; const P = ctx.player, down = !!ctx.driver; if (down && !(ctx.binari?.state.y > -9)) return null;      // on foot below the street, only what is down there (the Alta Velocità is far below the lane)
-    let best = null, bd = 2.4; const at = (o, q) => { const dx = P.x - q.x, dz = P.z - q.z; if (dx*dx + dz*dz > Math.max(60, (q.hl + 3) ** 2)) return; const f = Math.abs(dx*Math.sin(q.yaw) + dz*Math.cos(q.yaw)) - q.hl, r = Math.abs(dx*Math.cos(q.yaw) - dz*Math.sin(q.yaw)) - q.hw, d = Math.hypot(Math.max(f, 0), Math.max(r, 0)); if (d < bd) { bd = d; best = o; } };
+    let best = null, bd = 2.4; act.best = null; act.bd = 2.4; act.px = P.x; act.pz = P.z;
     // a rider can be pulled off on the move
-    for (const v of traffic.cars) if (!v.hid && !v.burnt && Math.hypot(v.vx, v.vz) < (v.t.two ? 9 : 4.5)) at(v, v.m);
-    for (const v of traffic.dropped) if (!v.burnt && !!v.deep === down && Math.hypot(v.vx, v.vz) < 4.5) at(v, v.m); for (const p of solid) if (!p.gone && !down) at(p, p.m);
-    for (const p of !down && ctx.props?.bikesNear?.(P.x, P.z, 3, propBikes) || []) { const d = Math.max(0, Math.hypot(p.x-P.x,p.z-P.z)-.45); if (d < bd) { bd = d; best = p; } }
+    const cars = traffic.cars; for (let i = 0; i < cars.length; i++) { const v = cars[i]; if (!v.hid && !v.burnt && Math.hypot(v.vx, v.vz) < (v.t.two ? 9 : 4.5)) considerAction(v, v.m); }
+    const dropped = traffic.dropped; for (let i = 0; i < dropped.length; i++) { const v = dropped[i]; if (!v.burnt && !!v.deep === down && Math.hypot(v.vx, v.vz) < 4.5) considerAction(v, v.m); } for (let i = 0; i < solid.length; i++) { const p = solid[i]; if (!p.gone && !down) considerAction(p, p.m); }
+    const beside = !down && ctx.props?.bikesNear?.(P.x, P.z, 3, propBikes); if (beside) for (let i = 0; i < beside.length; i++) { const p = beside[i], d = Math.max(0, Math.hypot(p.x-P.x,p.z-P.z)-.45); if (d < act.bd) { act.bd = d; act.best = p; } }
     // somebody pushing a bicycle: it can be taken from their hands, or from beside them once they are down
-    for (const p of !down && ctx.people?.list || []) { if (p.prop !== 'bike' || !p.on || p.hidden) continue; const d = Math.max(0, Math.hypot(p.x-P.x,p.z-P.z)-.6); if (d < bd) { bd = d; best = p; } }
+    const people = !down && ctx.people?.list; if (people) for (let i = 0; i < people.length; i++) { const p = people[i]; if (p.prop !== 'bike' || !p.on || p.hidden) continue; const d = Math.max(0, Math.hypot(p.x-P.x,p.z-P.z)-.6); if (d < act.bd) { act.bd = d; act.best = p; } }
+    best = act.best; bd = act.bd;
     if (!best) return null; pick.v = best; pick.dist = bd; if (best.prop === 'bike') { pick.label = 'Prendi la bici'; return pick; } if (best.M) { pick.label = 'Prendi la bici'; return pick; } const t = best.t; pick.label = best.taxi ? 'Guida il taxi' : best.fire !== undefined ? 'Sali: attento, brucia!' : t.n === 'ebike' && best.battery != null ? `${NAMES[t.n]} · ⚡ ${Math.round(best.battery)}%` : NAMES[t.n] || 'Guida'; return pick;
   };
   vehicleAction.vehicle = true; ctx.actions.push(vehicleAction);
@@ -112,7 +120,8 @@ export async function add(ctx) {
     fleet.put(v, lod, x, (v.y || 0) + fl, z, yaw); if (v.act) v.act(d); else if ((v.flags & ON.DRIVER || !v.t.two && v.shotHealth?.driver <= 0) && !v.slot) { riders.put(v, d, clock); if (!v.t.two && d < 34 && v.look % 4 === 1 && v !== driving.v) riders.passenger(v, d, clock); }
     if (d < 40 && !v.t.two && v.shotHealth && clock - (v.lastShotBleed || 0) > .8) {
       v.lastShotBleed = clock;
-      for (const [health, key] of [[v.shotHealth.driver, v.dr || v], [v.shotHealth.passenger, v.m]]) {
+      for (let h = 0; h < 2; h++) {
+        const health = h ? v.shotHealth.passenger : v.shotHealth.driver, key = h ? v.m : v.dr || v;
         if (health == null || health >= 60) continue; const q = riders.look(key); if (!q) continue;
         ctx.people?.blood?.drop?.(q.x, q.row[1] + 1.15 * q.scale - (ctx.geo.height?.(q.x,q.z) || 0), q.z, 0, -.2, 0, ctx.geo.floor?.(q.x,q.z,q.row[1] - (ctx.geo.height?.(q.x,q.z) || 0)) || 0, .012);
       }
@@ -130,8 +139,8 @@ export async function add(ctx) {
         fleet.quad(fleet.beam, x - s * ahead + c * side, .04 + ctx.geo.vfloor(v,x,z), z - c * ahead - s * side, yaw, t.two ? 1.5 : half ? 2 : 3, len, night * (t.two ? .26 : .3)); }
     }
     const p = cam.position, toward = ((p.x - x) * -s + (p.z - z) * -c) / (d || 1), size = Math.min(1, .3 + d * .008); if (d > 260) return;
-    if (f & ON.LIGHTS && toward > -.1) for (const q of t.head) if (frontLights(v, Math.sign(q[0]))) { fleet.lamp(q, -.03, at); fleet.halo(at[0], at[1], at[2], size * (t.two ? .5 : .85), 1, .9, .7, night * Math.min(1, toward * 1.4 + .15) * .8); }
-    if (toward < .1) for (const q of t.tail) if (rearLights(v, Math.sign(q[0]))) { fleet.lamp(q, .03, at); fleet.halo(at[0], at[1], at[2], size * (t.two ? .4 : .6), 1, .07, .04, night * (f & ON.BRAKE ? .95 : .4)); }
+    if (f & ON.LIGHTS && toward > -.1) for (let i = 0; i < t.head.length; i++) { const q = t.head[i]; if (frontLights(v, Math.sign(q[0]))) { fleet.lamp(q, -.03, at); fleet.halo(at[0], at[1], at[2], size * (t.two ? .5 : .85), 1, .9, .7, night * Math.min(1, toward * 1.4 + .15) * .8); } }
+    if (toward < .1) for (let i = 0; i < t.tail.length; i++) { const q = t.tail[i]; if (rearLights(v, Math.sign(q[0]))) { fleet.lamp(q, .03, at); fleet.halo(at[0], at[1], at[2], size * (t.two ? .4 : .6), 1, .07, .04, night * (f & ON.BRAKE ? .95 : .4)); } }
   };
   let clock = 0, shown = 0, frames = 0, asked = 0, shade = .5, night = 0, tight = 0;
   // The player's own headlamps also light walls and people: a beam (no halo, the lenses have theirs) from the nose
@@ -146,10 +155,10 @@ export async function add(ctx) {
 
   // a walker cannot pass through cars: step aside, along walls if need be
   const body = { x: 0, z: 0, yaw: 0, hw: .3, hl: .3 }, near = [], hitO = { d: 0, nx: 0, nz: 0, x: 0, z: 0 };
-  const pushWalker = () => { if (ctx.mode !== 'walk' || ctx.driver || !ctx.walker) return; const P = ctx.player; if (P.lift > 1.3 || P.perched) return; body.x = P.x; body.z = P.z; let moved = false; for (const m of ctx.movers.near(P.x, P.z, 7, near)) { if (m.kind === 'ped' || m.kind === 'bus' || m.kind === 'tram' || m.ref?.deep || ctx.geo.apart?.(null, m)) continue; body.yaw = m.yaw; if (!boxes(body, m, hitO)) continue; const [x, z] = ctx.geo.move(body.x, body.z, hitO.nx * Math.min(hitO.d, .4), hitO.nz * Math.min(hitO.d, .4), .4); body.x = x; body.z = z; moved = true; } if (moved) { const w = ctx.walker.get(); ctx.walker.set(body.x, body.z, w.yaw, w.pitch); P.x = body.x; P.z = body.z; } };
+  const pushWalker = () => { if (ctx.mode !== 'walk' || ctx.driver || !ctx.walker) return; const P = ctx.player; if (P.lift > 1.3 || P.perched) return; body.x = P.x; body.z = P.z; let moved = false; const list = ctx.movers.near(P.x, P.z, 7, near); for (let i = 0; i < list.length; i++) { const m = list[i]; if (m.kind === 'ped' || m.kind === 'bus' || m.kind === 'tram' || m.ref?.deep || ctx.geo.apart?.(null, m)) continue; body.yaw = m.yaw; if (!boxes(body, m, hitO)) continue; const [x, z] = ctx.geo.move(body.x, body.z, hitO.nx * Math.min(hitO.d, .4), hitO.nz * Math.min(hitO.d, .4), .4); body.x = x; body.z = z; moved = true; } if (moved) { const w = ctx.walker.get(); ctx.walker.set(body.x, body.z, w.yaw, w.pitch); P.x = body.x; P.z = body.z; } };
 
   ctx.traffic = Object.assign(traffic, { graph, signals, fleet, driving, get parkedNear() { return parked; } });
-  traffic.simulate = (dt, on = true) => { signals.update(dt); if (on) traffic.step(dt); for (const v of traffic.dropped) if (v.mode === 1) { traffic.slide(v, dt); if (v.rest > .5 && (!v.roll2 || v.down)) v.mode = 3; } for (const v of traffic.dropped) settle(v); for (const v of traffic.cars) if (v.mode) settle(v); };
+  traffic.simulate = (dt, on = true) => { signals.update(dt); if (on) traffic.step(dt); const dropped = traffic.dropped, cars = traffic.cars; for (let i = 0; i < dropped.length; i++) { const v = dropped[i]; if (v.mode === 1) { traffic.slide(v, dt); if (v.rest > .5 && (!v.roll2 || v.down)) v.mode = 3; } } for (let i = 0; i < dropped.length; i++) settle(dropped[i]); for (let i = 0; i < cars.length; i++) if (cars[i].mode) settle(cars[i]); };
   traffic.paused = false;
   let frame = .016;
   const radios = carRadio(ctx); ctx.carRadio = radios; const beeper = ctx.reverseBeep = reverseBeep(ctx);
@@ -160,7 +169,12 @@ export async function add(ctx) {
     if (Math.hypot(ctx.focus.x - pxz[0], ctx.focus.z - pxz[1]) > 22 || pver !== graph.version || (ctx.mode === 'fly') !== (pR > 240 || pR === 0)) listParked(); if ((solidT -= dt) < 0) { solidT = .3; listSolid(); }
     if (!traffic.paused) traffic.simulate(dt); pushWalker(); showFallen(dt); ownLight(); paint.update();
     cam.getWorldDirection(fwd); const l = Math.hypot(fwd.x, fwd.z) || 1; fwd.x /= l; fwd.z /= l; const hf = Math.atan(Math.tan(cam.fov * Math.PI / 360) * cam.aspect); tight = Math.cos(Math.min(1.5, hf + .12)); if (fwd.y < -.7) tight = -2; night = ctx.uniforms.uNight.value; shade = .52 - night * .15;
-    shown = 0; asked = 0; frames++; clock = now; riders.begin(); driving.board.update(dt); fleet.begin(); for (const v of traffic.cars) if (!v.hid) draw(v, v.x, v.z, v.yaw); for (const v of traffic.dropped) draw(v, v.x, v.z, v.yaw); if (driving.v) draw(driving.v, driving.v.x, driving.v.z, driving.v.yaw); if (cam.position.y < 750) for (const p of parked) if (!p.gone) draw(p, p.x, p.z, p.yaw); fleet.end(); riders.end();
+    shown = 0; asked = 0; frames++; clock = now; riders.begin(); driving.board.update(dt); fleet.begin();
+    const cars = traffic.cars; for (let i = 0; i < cars.length; i++) { const v = cars[i]; if (!v.hid) draw(v, v.x, v.z, v.yaw); }
+    const dropped = traffic.dropped; for (let i = 0; i < dropped.length; i++) { const v = dropped[i]; draw(v, v.x, v.z, v.yaw); }
+    if (driving.v) draw(driving.v, driving.v.x, driving.v.z, driving.v.yaw);
+    if (cam.position.y < 750) for (let i = 0; i < parked.length; i++) { const p = parked[i]; if (!p.gone) draw(p, p.x, p.z, p.yaw); }
+    fleet.end(); riders.end();
     ctx.vehiclePunch?.update();      // alarms and the marks of fists, on the vehicles just moved
     const cap = ctx.quality > 1 ? 62 : ctx.quality ? 30 : 14; near0 += (shown > cap ? -1 : shown < cap * .8 && near0 < 46 ? .4 : 0); near0 = Math.max(9, near0);   // keep the number of detailed vehicles in check
   };
