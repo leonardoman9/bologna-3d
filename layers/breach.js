@@ -69,6 +69,17 @@ export async function add(ctx) {
     for (const [k, e] of ctx.nearTiles || []) { if (!e.ready) continue; const [i, j] = k.split(',').map(Number); if (x < i * 500 - 120 || x > i * 500 + 620 || z < j * 500 - 120 || z > j * 500 + 620) continue;
       shown = true;
       e.g.traverse(m => { if (!m.isMesh || painted.has(m) || r.seen.has(m)) return; const board = m.material === ctx.boardMaterial; if (m.material !== ctx.facade && !board) return; if (m.geometry.attributes.aAnchor) return; r.seen.add(m); n += r.cut(m, board); }); }
+    // hand-made buildings (custom geometry drawn by their own layers, e.g. Via Brenta) use the same breach panel/room logic
+    if (!r.customChecked) {
+      r.customChecked = true; const skip = new Set([ctx.facade, ctx.boardMaterial, materials.inside, materials.damaged]);
+      scene.traverse(o => {
+        if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || o.isBatchedMesh || r.seen.has(o) || o.userData.breachRoom) return;
+        const m = o.material; if (!m || Array.isArray(m) || skip.has(m) || m.transparent || m.map || !m.vertexColors || m.userData.noTerrain || o.renderOrder < 0) return;
+        const g = o.geometry, a = g?.attributes; if (!a?.position || !a?.normal || !a?.color || a.position.count < 1200) return;
+        if (!g.boundingSphere) g.computeBoundingSphere(); const bs = g.boundingSphere, dx = bs.center.x - x, dz = bs.center.z - z; if (Math.hypot(dx, dz) > bs.radius + (r.hi - r.lo) + 40) return;
+        r.seen.add(o); n += r.cut(o, false);
+      });
+    }
     for (const o of list) if (o !== r && o.building === r.building && o.nx * r.nx + o.nz * r.nz > .97 && Math.abs(r.w(o.x, o.z)) < .1) r.take(o);
     r.shown = shown; return n;
   }
