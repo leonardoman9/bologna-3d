@@ -100,9 +100,9 @@ export async function add(ctx) {
     if (!m) return; const gy1 = r.ground((m.u0 + m.u1) / 2, height) + m.H + .25; const add = (u0, w0, u1, w1) => r.walls.push(segment([r.px(u0, w0), r.pz(u0, w0)], [r.px(u1, w1), r.pz(u1, w1)], 0, null, -2, gy1));
     add(m.u0, THICK, m.u0, m.D); add(m.u1, THICK, m.u1, m.D);
     // the rooms beyond (deeper): each far wall is whole until a rocket opens it
-    const back = (D, door, u0 = m.u0, u1 = m.u1) => { if (!door) return add(u0, D, u1, D); add(u0, D, door[0], D); add(door[1], D, u1, D); };
-    if (!m.thin) back(m.D, m.door);      // a thin tunnel (through a far wall or party wall) is open at its far end
-    let near_ = m.D; for (const s of r.segs || []) { add(s.u0, near_, s.u0, s.D); add(s.u1, near_, s.u1, s.D); back(s.D, s.door, s.u0, s.u1); near_ = s.D; }
+    const back = (D, door, u0 = m.u0, u1 = m.u1, doors = null) => { const spans = (doors && doors.length ? doors : door ? [door] : []).slice().sort((a, b) => a[0] - b[0]); if (!spans.length) return add(u0, D, u1, D); let at = u0; for (const [a, b] of spans) { if (a - at > .02) add(at, D, Math.min(a, u1), D); at = Math.max(at, b); } if (u1 - at > .02) add(at, D, u1, D); };
+    if (!m.thin) back(m.D, m.door, m.u0, m.u1, m.doors);      // a thin tunnel (through a far wall or party wall) is open at its far end
+    let near_ = m.D; for (const s of r.segs || []) { const su0 = s.u0 ?? m.u0, su1 = s.u1 ?? m.u1; add(su0, near_, su0, s.D); add(su1, near_, su1, s.D); back(s.D, s.door, su0, su1, s.doors); near_ = s.D; }
     let at = m.u0; for (const [a, b] of gaps) { if (a - at > .05) add(at, THICK, a, THICK); at = b; add(a, 0, a, THICK); add(b, 0, b, THICK); } if (m.u1 - at > .05) add(at, THICK, m.u1, THICK);
   }
 
@@ -124,11 +124,22 @@ export async function add(ctx) {
     const u0 = Math.max(r.lo + .05, u - 1.1), u1 = Math.min(r.hi - .05, u + 1.1), D = THICK + .1;
     return { u0, u1, D, H: Math.min(3.15, r.top - r.ground(u, height) - .02), thin: true, mesh: true, has: (x, z) => { const a = r.u(x, z), w = r.w(x, z); return a > u0 && a < u1 && w > -.05 && w < D; } };
   }
+  // About one opened room in ten has a frightened tenant inside who runs out through the fresh opening.
+  function maybeHidden(r, opt) {
+    if (!ctx.people?.spawn || Math.random() >= .10) return null;
+    const from = opt.w0 ?? THICK, u = opt.u0 + .5 + Math.random() * Math.max(.1, opt.u1 - opt.u0 - 1.0);
+    const w = Math.min(opt.D - .4, from + .7 + Math.random() * Math.max(.1, opt.D - from - 1.2));
+    const x = r.px(u, w), z = r.pz(u, w), yaw = Math.atan2(-r.nx, -r.nz) + (Math.random() - .5) * .9;
+    const h = ctx.people.spawn({ x, z, yaw, crowd: true });
+    if (h) { try { ctx.people.panic(x, z, 3, 9); } catch {} }
+    return h;
+  }
   function open(r) {
     const m = r.room, shop = r.glass.some((g, k) => g && r.cy(Math.floor(k / r.nc)) < 3), opt = m.opt = { u0: m.u0, u1: m.u1, D: m.D, H: m.H, shop, seed: r.seed * 7 + .31, type: shop ? null : m.type = roomKind() };
     r.group.add(m.mesh = buildRoom(ctx, r, materials.inside, opt));
     r.stuff = new THREE.Group(); r.group.add(r.stuff); r.things = furnish(ctx, r, materials.inside, r.stuff, opt);
     solids.push(r.solid = (x, z) => r.gaps.length > 0 && m.has(x, z));
+    maybeHidden(r, opt);
   }
 
   // ---- upper storeys: same breach logic, with each room placed at its own floor height
@@ -136,9 +147,9 @@ export async function add(ctx) {
     m.walls?.forEach(remove); m.walls = [];
     const add = (u0, w0, u1, w1) => m.walls.push(segment([r.px(u0, w0), r.pz(u0, w0)], [r.px(u1, w1), r.pz(u1, w1)], 0, null, m.y0, m.y0 + m.H));
     add(m.u0, THICK, m.u0, m.D); add(m.u1, THICK, m.u1, m.D);
-    const back = (D, door, u0 = m.u0, u1 = m.u1) => { if (!door) return add(u0, D, u1, D); add(u0, D, door[0], D); add(door[1], D, u1, D); };
-    back(m.D, m.door);
-    let near_ = m.D; for (const s of m.segs || []) { add(s.u0, near_, s.u0, s.D); add(s.u1, near_, s.u1, s.D); back(s.D, s.door, s.u0, s.u1); near_ = s.D; }
+    const back = (D, door, u0 = m.u0, u1 = m.u1, doors = null) => { const spans = (doors && doors.length ? doors : door ? [door] : []).slice().sort((a, b) => a[0] - b[0]); if (!spans.length) return add(u0, D, u1, D); let at = u0; for (const [a, b] of spans) { if (a - at > .02) add(at, D, Math.min(a, u1), D); at = Math.max(at, b); } if (u1 - at > .02) add(at, D, u1, D); };
+    back(m.D, m.door, m.u0, m.u1, m.doors);
+    let near_ = m.D; for (const s of m.segs || []) { const su0 = s.u0 ?? m.u0, su1 = s.u1 ?? m.u1; add(su0, near_, su0, s.D); add(su1, near_, su1, s.D); back(s.D, s.door, su0, su1, s.doors); near_ = s.D; }
   }
   function upperRoom(r, u, y) {
     const ups = r.ups ||= [], g = r.ground(u, height);
@@ -167,7 +178,7 @@ export async function add(ctx) {
   // into the open. Ground floor only.
   function redraw(r, s) {      // the room `s` again, now with its opening
     const m = r.room, holder = s === m ? m : s; r.group.remove(holder.mesh); holder.mesh.geometry.dispose();
-    r.group.add(holder.mesh = buildRoom(ctx, r, materials.inside, { ...holder.opt, door: holder.door, clean: holder.clean }));
+    r.group.add(holder.mesh = buildRoom(ctx, r, materials.inside, { ...holder.opt, door: holder.door, doors: holder.doors || (holder.door ? [holder.door] : null), clean: holder.clean }));
   }
   // how far the next room could go behind the far wall at `from`
   const within = (b, x, z) => b.gf ? b.gf.g.some(p => inPoly(x, z, p)) : inPoly(x, z, b.p);
@@ -221,14 +232,16 @@ export async function add(ctx) {
         const u = r.u(x, z), w = r.w(x, z), ly = y + r.ground(u, height);
         if (ly < m.y0 - 1 || ly > m.y0 + m.H + .6) continue;
         const last = m.segs?.length ? m.segs[m.segs.length - 1] : m, lu0 = last.u0 ?? m.u0, lu1 = last.u1 ?? m.u1;
-        if (u < lu0 - .5 || u > lu1 + .5 || Math.abs(w - last.D) > 1.1 || last.door) continue;
+        if (u < lu0 - .5 || u > lu1 + .5 || Math.abs(w - last.D) > 1.1) continue;
         const c = clamp(u, lu0 + .6, Math.max(lu0 + .6, lu1 - .6)), from = last.D;
+        const oldDoors = last.doors || (last.door ? [last.door] : []);
+        if (oldDoors.some(([a, b]) => c > a - .25 && c < b + .25)) continue;
         const widest = () => { for (const [a, b] of [[lu0, lu1], [c - 1.1, c + 1.1], [c - .7, c + .7]]) { const u0 = Math.max(lu0, a), u1 = Math.min(lu1, b), far = room(r, c, from, u0, u1); if (far - from >= 1.4) return { u0, u1, far }; } return null; };
-        let fit = widest();
-        if (!fit) { if (out(r, c, from, m.y0 - r.ground(c, height) + 1.2)) { const half = Math.max(.6, Math.min(.85, (lu1 - lu0) / 2 - .1)); last.door = [c - half, c + half]; } else if (nextDoor(r, c, from)) fit = widest(); if (!fit && !last.door) continue; }
+        let fit = widest(), opened = false;
+        if (!fit) { if (out(r, c, from, m.y0 - r.ground(c, height) + 1.2)) { const half = Math.max(.6, Math.min(.85, (lu1 - lu0) / 2 - .1)); last.doors = [...oldDoors, [c - half, c + half]]; last.door = last.doors[last.doors.length - 1]; opened = true; } else if (nextDoor(r, c, from)) fit = widest(); if (!fit && !opened) continue; }
         const half = Math.max(.6, Math.min(.85, (fit ? fit.u1 - fit.u0 : lu1 - lu0) / 2 - .1));
         if (fit) {
-          last.door = [c - half, c + half];
+          last.doors = [...oldDoors, [c - half, c + half]]; last.door = last.doors[last.doors.length - 1];
           const type = roomKind(last.opt?.type), s = { u0: fit.u0, u1: fit.u1, D: fit.far, type, opt: { u0: fit.u0, u1: fit.u1, D: fit.far, H: m.H, shop: false, seed: Math.random() * 100, type, w0: from, y0: m.y0 } };
           r.group.add(s.mesh = buildRoom(ctx, r, materials.inside, s.opt)); (m.segs ||= []).push(s);
           for (const t of furnish(ctx, r, materials.inside, m.stuff, s.opt)) m.things.push(t);
@@ -256,19 +269,22 @@ export async function add(ctx) {
         }
         return false;
       }
-      if (u < lu0 - .5 || u > lu1 + .5 || Math.abs(w - last.D) > 1.1 || last.door) continue;
+      if (u < lu0 - .5 || u > lu1 + .5 || Math.abs(w - last.D) > 1.1) continue;
       const c = door ? (door.span[0] + door.span[1]) / 2 : clamp(u, lu0 + .6, Math.max(lu0 + .6, lu1 - .6)), from = last.D;
+      const oldDoors = last.doors || (last.door ? [last.door] : []);
+      if (!door && oldDoors.some(([a, b]) => c > a - .25 && c < b + .25)) continue;
       // as wide as the room before, or narrower where the house closes in
       const widest = () => { for (const [a, b] of [[lu0, lu1], [c - 1.1, c + 1.1], [c - .7, c + .7]]) { const u0 = Math.max(m.u0, a), u1 = Math.min(m.u1, b), far = room(r, c, from, u0, u1); if (far - from >= 1.4) return { u0, u1, far }; } return null; };
-      let fit = widest();
-      if (!fit) { if (out(r, c, from)) { const half = Math.max(.6, Math.min(.85, (lu1 - lu0) / 2 - .1)); last.door = [c - half, c + half]; } else if (nextDoor(r, c, from)) fit = widest(); if (!fit && !last.door) continue; }
+      let fit = widest(), opened = false;
+      if (!fit) { if (out(r, c, from)) { const half = Math.max(.6, Math.min(.85, (lu1 - lu0) / 2 - .1)); last.doors = [...oldDoors, [c - half, c + half]]; last.door = last.doors[last.doors.length - 1]; opened = true; } else if (nextDoor(r, c, from)) fit = widest(); if (!fit && !opened) continue; }
       const half = door ? .6 : Math.max(.6, Math.min(.85, (fit ? fit.u1 - fit.u0 : lu1 - lu0) / 2 - .1));
       if (fit) {
-        last.door = [c - half, c + half]; last.clean = !!door;
+        last.doors = [...oldDoors, [c - half, c + half]]; last.door = last.doors[last.doors.length - 1]; last.clean = !!door;
         const type = roomKind(last.type), s = { u0: fit.u0, u1: fit.u1, D: fit.far, type }, opt = s.opt = { u0: fit.u0, u1: fit.u1, D: fit.far, H: m.H, shop: false, seed: Math.random() * 100, type, w0: from };
         r.group.add(s.mesh = buildRoom(ctx, r, materials.inside, opt)); (r.segs ||= []).push(s); m.deep = fit.far;
         if (r.also) party(r, c, from, fit.far);
         for (const t of furnish(ctx, r, materials.inside, r.stuff, opt)) r.things.push(t);
+        maybeHidden(r, opt);
       }
       redraw(r, last); collide(r);
       if (door) { ctx.audio?.play?.('door', .8, { x, z }); return true; }
