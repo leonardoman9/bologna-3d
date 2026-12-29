@@ -52,6 +52,9 @@ Release in corso su develop: il piano traccia le voci bloccanti ancora aperte, c
 - [ ] **Priorità top: gradino nei fori dei muri rientrati** (`priorita-top-gradino-nei-fori-dei-muri-rientrati`) — città · fix · bloccante · todo
   - TODO: PRIORITÀ TOP della 0.4.3: cose rimaste dal collaudo della sera del 29/12
   - Changelog: I fori nei muri rientrati si attraversano senza saltare
+- [ ] **Interruttore della distruzione nelle impostazioni** (`interruttore-della-distruzione-nelle-impostazion`) — interfaccia · feature · bloccante · todo
+  - TODO: Interruttore della distruzione nelle impostazioni (richiesta del 29/12, per la 0.4.3)
+  - Changelog: Nel menu si può spegnere la distruzione
 
 ## 0.5.0 — Fondamenta visive `planned`
 
