@@ -421,6 +421,14 @@ await check('R3 explosion blast: localized soot ring around the hole, dark color
   return `blast rim ${rim.triangles} tris, scorch ${rim.stats.scorchTris}; partial blast ${part.triangles} tris (scorch ${part.stats.scorchTris})`;
 });
 
+await check('Z1 wall marks sit on separate layers, at least half a millimetre apart, with polygon offset', () => {
+  const L = R.LIFT, spans = [['soot', 3], ['ribbon', 1], ['scrape', 3], ['patch', 3], ['crack', 1], ['fieldCrack', 1]];
+  let top = 0;
+  for (const [name, n] of spans) { assert.ok(L[name] - top >= R.STEP - 1e-9, name + ' too close to the layer below'); top = L[name] + (n - 1) * R.STEP; }
+  assert.ok(R.STEP >= .0005);
+  const m = R.rimMaterial({});
+  assert.ok(m.polygonOffset && m.polygonOffsetFactor < 0 && m.polygonOffsetUnits < 0);
+});
 const failed = results.filter(r => !r).length;
 console.log(`${results.length - failed}/${results.length} checks passed`);
 process.exit(failed ? 1 : 0);
