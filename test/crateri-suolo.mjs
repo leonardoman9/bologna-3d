@@ -98,6 +98,22 @@ check('S7 outside the excavation only the transparent ring, which fades to nothi
   assert.ok(lo < .03 && hi > .2 && hi <= .8, `alpha ${lo.toFixed(2)}..${hi.toFixed(2)}`);
   assert.equal(g.attributes.aSub.count, g.attributes.position.count);
 });
+check('S8 chips lie on the finished floor, go down with a second hit, leave with their hole, cost nothing per frame', () => {
+  const h = harness(); const c = h.craters.make(500, 500, 3); h.craters.update(1);
+  const chips = h.ctx.chips, live = () => chips.slots.filter(s => s.on);
+  assert.ok(live().length >= 30 && live().length <= 44, 'chips ' + live().length);
+  const on = s => s.y - h.geo.floor(s.x, s.z);
+  for (const s of live()) assert.ok(Math.abs(on(s)) < .08, 'resting ' + on(s).toFixed(3));
+  assert.equal(chips.mesh.material.vertexColors, false, 'lit by the instance colours, not black');
+  assert.ok(chips.mesh.boundingSphere.center.distanceTo(new THREE.Vector3(500, 0, 500)) < 3);
+  const v = chips.mesh.instanceMatrix.version; h.craters.update(.016); assert.equal(chips.mesh.instanceMatrix.version, v, 'idle');
+  h.craters.make(500.3, 500, 3); h.craters.update(1);
+  for (const s of live()) assert.ok(Math.abs(on(s)) < .1, 'settled again ' + on(s).toFixed(3));
+  for (let i = 0; i < 24; i++) { h.craters.make(600 + i * 12, 500, 3); h.craters.update(1); }
+  assert.ok(!live().some(s => s.tag === c), 'gone with the crater');
+  const low = harness(); low.ctx.quality = 0; low.craters.make(500, 500, 3);
+  assert.ok(low.ctx.chips.slots.filter(s => s.on).length <= 12, 'fewer on a phone');
+});
 const bad = results.filter(x => !x).length;
 console.log(`\n${results.length - bad}/${results.length} checks passed`);
 process.exit(bad ? 1 : 0);
