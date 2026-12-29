@@ -70,6 +70,41 @@
       "todo": "Suono degli scooter / Voci della gente / Annunci dei treni in stazione / Audio ambientali (richieste del 27/12)",
       "changelog": "Suoni più vivi: scooter, voci della gente, annunci in stazione e ambiente",
       "movedFrom": null
+    },
+    {
+      "id": "gas-stations-fuel",
+      "title": "Benzinai e carburante: viali e via Riva Reno",
+      "area": "città",
+      "kind": "feature",
+      "blocking": true,
+      "status": "todo",
+      "todo": "Benzinai e carburante (richiesta del 27/12)",
+      "changelog": "Benzinai lungo i viali e in via Riva Reno con carburante, rifornimento e riparazioni",
+      "movedFrom": null,
+      "note": "Ambito scelto dall'autore il 29/12: distributori lungo i viali e quello in via Riva Reno."
+    },
+    {
+      "id": "street-musicians-events",
+      "title": "Musicisti di strada ed eventi casuali (selezione)",
+      "area": "città",
+      "kind": "feature",
+      "blocking": true,
+      "status": "todo",
+      "todo": "Musicisti di strada / Eventi casuali nelle piazze e nei luoghi principali (richieste del 27/12)",
+      "changelog": "Qualche musicista di strada e alcuni eventi casuali in città",
+      "movedFrom": null,
+      "note": "Solo alcuni musicisti e alcuni eventi, non tutti: scelta dell'autore del 29/12."
+    },
+    {
+      "id": "vegetation-polish",
+      "title": "Vegetazione, alberi e vento più curati",
+      "area": "grafica",
+      "kind": "feature",
+      "blocking": true,
+      "status": "todo",
+      "todo": "Alberi e vento (richiesta del 27/12): Vegetazione ed erba, miglioramenti grafici; Sistemare il render degli alberi; Vento",
+      "changelog": "Alberi, erba e vento più curati e naturali",
+      "movedFrom": null
     }
   ]
 }

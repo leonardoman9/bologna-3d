@@ -40,7 +40,7 @@
     },
     {
       "id": "post-police-questura",
-      "title": "Polizia, questura e missione 7 di Pizza Mafia",
+      "title": "Polizia, questura, missione 7 (La polizia ringrazia) e finale di Pizza Mafia",
       "area": "storia",
       "kind": "feature",
       "blocking": false,
@@ -48,7 +48,7 @@
       "todo": "Polizia (richiesta del 27/12)",
       "changelog": "Polizia, questura e missione 7 di Pizza Mafia",
       "movedFrom": null,
-      "note": "Esclusa dalla 1.0.0 per scelta dell'autore (la 1.0.0 è la prima beta senza missione 7)."
+      "note": "Missione 7 e finale esclusi dalla 1.0.0 per scelta dell'autore: restano in post-1.0."
     },
     {
       "id": "post-other-questlines",
@@ -71,6 +71,73 @@
       "todo": "Launcher Electron e compatibilità browser — prima release pubblica",
       "changelog": "Launcher desktop Electron",
       "movedFrom": null
+    },
+    {
+      "id": "post-ridebolo-side-mission",
+      "title": "Missione secondaria RideBolo",
+      "area": "storia",
+      "kind": "feature",
+      "blocking": false,
+      "status": "todo",
+      "todo": "Missione secondaria RideBolo (richiesta del 27/12)",
+      "changelog": "Missione secondaria RideBolo",
+      "movedFrom": null
+    },
+    {
+      "id": "post-newspapers-lore",
+      "title": "Giornali e racconto del mondo",
+      "area": "storia",
+      "kind": "feature",
+      "blocking": false,
+      "status": "todo",
+      "todo": "Giornali e racconto del mondo (richiesta del 27/12)",
+      "changelog": "Giornali che raccontano la città e la storia",
+      "movedFrom": null
+    },
+    {
+      "id": "post-weapons-wheel",
+      "title": "Rosa completa delle armi",
+      "area": "meccaniche",
+      "kind": "feature",
+      "blocking": false,
+      "status": "todo",
+      "todo": "Rosa completa delle armi",
+      "changelog": "Rosa completa delle armi nella ruota",
+      "movedFrom": null
+    },
+    {
+      "id": "post-fun-extras",
+      "title": "Extra e veicoli speciali (treno ghepardo, trivella, copisterie)",
+      "area": "gameplay",
+      "kind": "feature",
+      "blocking": false,
+      "status": "todo",
+      "todo": "Evento speciale: treno ghepardo / Copisterie-armeria / Veicolo trivella",
+      "changelog": "Extra e veicoli speciali",
+      "movedFrom": null
+    },
+    {
+      "id": "post-extra-places",
+      "title": "Altri luoghi e quartieri",
+      "area": "luoghi",
+      "kind": "feature",
+      "blocking": false,
+      "status": "todo",
+      "todo": "Supermercati e negozi / Piazza Verdi e largo Respighi / Facoltà di Ingegneria / Porte delle mura / San Luca / Sale studio e biblioteche / Navigli di Bologna / Cassero / Labas / Dumbo",
+      "changelog": "Altri luoghi e quartieri di Bologna",
+      "movedFrom": null
+    },
+    {
+      "id": "post-engine-refactor",
+      "title": "Refactoring del motore (solo su richiesta)",
+      "area": "motore",
+      "kind": "fix",
+      "blocking": false,
+      "status": "todo",
+      "todo": "Refactoring del motore (scritto il 24/12 — NON iniziare finché non lo chiede Leonardo)",
+      "changelog": "Refactoring interno del motore",
+      "movedFrom": null,
+      "note": "Nel TODO è segnato: non iniziare finché non lo chiede l'autore."
     }
   ]
 }

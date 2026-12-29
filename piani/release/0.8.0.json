@@ -59,6 +59,17 @@
       "todo": "Dialoghi della missione 1 / Prologo / Questline Pizza Mafia",
       "changelog": "Dialoghi e testi della storia scritti dall'autore",
       "movedFrom": null
+    },
+    {
+      "id": "story-home-sleep",
+      "title": "Dormire a casa in via Belmeloro",
+      "area": "storia",
+      "kind": "feature",
+      "blocking": true,
+      "status": "todo",
+      "todo": "Dormire a casa (richiesta del 27/12)",
+      "changelog": "Si può dormire a casa per far passare il tempo",
+      "movedFrom": null
     }
   ]
 }

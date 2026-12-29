@@ -70,6 +70,28 @@
       "todo": "Infrastruttura / Comando unico per avviare tutto / Server Docker automatico",
       "changelog": "Ambiente develop pubblicato, server Docker e avvio con un solo comando",
       "movedFrom": null
+    },
+    {
+      "id": "protagonist-firstperson-polish",
+      "title": "Mani, fumo e modello del protagonista in prima persona",
+      "area": "personaggi",
+      "kind": "feature",
+      "blocking": true,
+      "status": "todo",
+      "todo": "Mani quando fuma e modelli del personaggio principale (richiesta del 27/12)",
+      "changelog": "Mani e modello del protagonista più curati in prima e terza persona",
+      "movedFrom": null
+    },
+    {
+      "id": "onboarding",
+      "title": "Onboarding e primo avvio",
+      "area": "interfaccia",
+      "kind": "feature",
+      "blocking": true,
+      "status": "todo",
+      "todo": "Schermata di caricamento / Identità visiva dell'interfaccia / Tutorial di guida dello scooter in Storia / Avviso all'avvio del Gioco Libero",
+      "changelog": "Primo avvio e tutorial più chiari per chi gioca la prima volta",
+      "movedFrom": null
     }
   ]
 }

@@ -61,6 +61,17 @@ Release in corso su develop: il piano traccia le voci bloccanti ancora aperte, c
 - [ ] **Audio della città: scooter, voci, stazione e ambiente** (`city-audio`) — audio · feature · bloccante · todo
   - TODO: Suono degli scooter / Voci della gente / Annunci dei treni in stazione / Audio ambientali (richieste del 27/12)
   - Changelog: Suoni più vivi: scooter, voci della gente, annunci in stazione e ambiente
+- [ ] **Benzinai e carburante: viali e via Riva Reno** (`gas-stations-fuel`) — città · feature · bloccante · todo
+  - TODO: Benzinai e carburante (richiesta del 27/12)
+  - Changelog: Benzinai lungo i viali e in via Riva Reno con carburante, rifornimento e riparazioni
+  - Nota: Ambito scelto dall'autore il 29/12: distributori lungo i viali e quello in via Riva Reno.
+- [ ] **Musicisti di strada ed eventi casuali (selezione)** (`street-musicians-events`) — città · feature · bloccante · todo
+  - TODO: Musicisti di strada / Eventi casuali nelle piazze e nei luoghi principali (richieste del 27/12)
+  - Changelog: Qualche musicista di strada e alcuni eventi casuali in città
+  - Nota: Solo alcuni musicisti e alcuni eventi, non tutti: scelta dell'autore del 29/12.
+- [ ] **Vegetazione, alberi e vento più curati** (`vegetation-polish`) — grafica · feature · bloccante · todo
+  - TODO: Alberi e vento (richiesta del 27/12): Vegetazione ed erba, miglioramenti grafici; Sistemare il render degli alberi; Vento
+  - Changelog: Alberi, erba e vento più curati e naturali
 
 ## 0.7.0 — Esperienza condivisibile `planned`
 
@@ -82,6 +93,12 @@ Release in corso su develop: il piano traccia le voci bloccanti ancora aperte, c
 - [ ] **Ambiente develop pubblicato e strumenti di avvio** (`develop-preview-server`) — infrastruttura · feature · bloccante · todo
   - TODO: Infrastruttura / Comando unico per avviare tutto / Server Docker automatico
   - Changelog: Ambiente develop pubblicato, server Docker e avvio con un solo comando
+- [ ] **Mani, fumo e modello del protagonista in prima persona** (`protagonist-firstperson-polish`) — personaggi · feature · bloccante · todo
+  - TODO: Mani quando fuma e modelli del personaggio principale (richiesta del 27/12)
+  - Changelog: Mani e modello del protagonista più curati in prima e terza persona
+- [ ] **Onboarding e primo avvio** (`onboarding`) — interfaccia · feature · bloccante · todo
+  - TODO: Schermata di caricamento / Identità visiva dell'interfaccia / Tutorial di guida dello scooter in Storia / Avviso all'avvio del Gioco Libero
+  - Changelog: Primo avvio e tutorial più chiari per chi gioca la prima volta
 
 ## 0.8.0 — Preparazione storia `planned`
 
@@ -100,6 +117,9 @@ Release in corso su develop: il piano traccia le voci bloccanti ancora aperte, c
 - [ ] **Dialoghi e testi delle missioni (autore)** (`story-dialogues-author`) — storia · feature · bloccante · todo
   - TODO: Dialoghi della missione 1 / Prologo / Questline Pizza Mafia
   - Changelog: Dialoghi e testi della storia scritti dall'autore
+- [ ] **Dormire a casa in via Belmeloro** (`story-home-sleep`) — storia · feature · bloccante · todo
+  - TODO: Dormire a casa (richiesta del 27/12)
+  - Changelog: Si può dormire a casa per far passare il tempo
 
 ## 0.9.0 — Release candidate `planned`
 
@@ -118,10 +138,16 @@ Release in corso su develop: il piano traccia le voci bloccanti ancora aperte, c
 - [ ] **Licenza, crediti e sito HTTPS verificati** (`legal-credits-site-https`) — pubblicazione · fix · bloccante · todo
   - TODO: Licenza e donazioni / Crediti e documentazione / Pubblicazione online
   - Changelog: Licenza, crediti e sito HTTPS verificati per la pubblicazione
+- [ ] **Rifinitura e glitch da chiudere prima della 1.0** (`release-polish-glitches`) — rilascio · fix · bloccante · todo
+  - TODO: Autobus che partono a razzo / Bus che trapassano / Muri invisibili e colonne sospese in tutta la città / Kiss&Ride: uscita sbagliata / Radio del telefono / Stazione: passata finale
+  - Changelog: Chiusi i glitch visibili prima della 1.0: bus, muri, stazione e comandi
+- [ ] **Audit finale di prestazioni e memoria** (`perf-final-audit`) — prestazioni · fix · bloccante · todo
+  - TODO: Prestazioni: 45–60 fps / Circa 6.400 materiali in scena / Caricamento
+  - Changelog: Audit finale di fps, memoria, materiali condivisi e caricamento
 
 ## 1.0.0 — Traguardo 1.0 `planned`
 
-La questline Pizza Mafia in 1.0.0 esclude la missione 7 (polizia/questura): resta in post-1.0 per scelta dell'autore.
+La questline Pizza Mafia in 1.0.0 include le missioni 1–6 e la secondaria di Silvia; la missione 7 (La polizia ringrazia) e il finale restano in post-1.0 insieme a polizia e questura, per scelta dell'autore.
 
 - [ ] **Verifica e rifinitura finale per la 1.0.0** (`release-1-0-gate`) — rilascio · fix · bloccante · todo
   - TODO: Prossima versione 0.4.3 / verifica finale 1.0.0
@@ -129,14 +155,31 @@ La questline Pizza Mafia in 1.0.0 esclude la missione 7 (polizia/questura): rest
 - [ ] **Prologo: arrivo alla stazione, casa in via Belmeloro e coinquilini** (`story-prologue`) — storia · feature · bloccante · todo
   - TODO: Prologo: arrivo alla stazione, casa in via Belmeloro e coinquilini (richiesta del 27/12, prima missione)
   - Changelog: Aggiunta la missione Prologo
-- [ ] **Prima questline: Pizza Mafia** (`story-pizza-mafia`) — storia · feature · bloccante · todo
-  - TODO: Questline Pizza Mafia: cosa manca (richiesta del 27/12)
-  - Changelog: Aggiunta la questline Pizza Mafia
-  - Nota: Missione 7 (polizia/questura) esclusa dalla 1.0.0 per scelta dell'autore; resta in post-1.0.
+- [ ] **Pizza Mafia 1 — Il posto** (`story-pizza-mafia`) — storia · feature · bloccante · todo
+  - TODO: Questline Pizza Mafia: cosa manca (richiesta del 27/12) / quest/pizza-mafia/01-gli-studenti
+  - Changelog: Aggiunta missione Il posto
 - [ ] **Seconda missione: prima lezione in università** (`post-second-mission`) — storia · feature · bloccante · todo · spostata da post-1.0
   - TODO: Seconda missione: prima lezione in università (richiesta del 27/12, da scrivere)
   - Changelog: Seconda missione: prima lezione in università
   - Nota: Serve tra Prologo e Pizza Mafia per l'ordine della storia
+- [ ] **Pizza Mafia 2 — Il capitale umano** (`story-pizza-mafia-2`) — storia · feature · bloccante · todo
+  - TODO: Questline Pizza Mafia: cosa manca (richiesta del 27/12) / quest/pizza-mafia/02-la-famiglia-di-san-felice
+  - Changelog: Aggiunta missione Il capitale umano
+- [ ] **Pizza Mafia 3 — Per qualche euro in più** (`story-pizza-mafia-3`) — storia · feature · bloccante · todo
+  - TODO: Questline Pizza Mafia: cosa manca (richiesta del 27/12) / quest/pizza-mafia/03-il-resto
+  - Changelog: Aggiunta missione Per qualche euro in più
+- [ ] **Pizza Mafia 4 — I soliti ignoti** (`story-pizza-mafia-4`) — storia · feature · bloccante · todo
+  - TODO: Questline Pizza Mafia: cosa manca (richiesta del 27/12) / quest/pizza-mafia/04-attrezzature-del-fornitore
+  - Changelog: Aggiunta missione I soliti ignoti
+- [ ] **Pizza Mafia 5 — Il portaborse** (`story-pizza-mafia-5`) — storia · feature · bloccante · todo
+  - TODO: Questline Pizza Mafia: cosa manca (richiesta del 27/12) / quest/pizza-mafia/05-volantini-e-buoni
+  - Changelog: Aggiunta missione Il portaborse
+- [ ] **Pizza Mafia 6 — Concorrenza sleale** (`story-pizza-mafia-6`) — storia · feature · bloccante · todo
+  - TODO: Questline Pizza Mafia: cosa manca (richiesta del 27/12) / quest/pizza-mafia/06-di-notte
+  - Changelog: Aggiunta missione Concorrenza sleale
+- [ ] **Pizza Mafia — secondaria: Tutta la vita davanti** (`story-pizza-mafia-silvia`) — storia · feature · bloccante · todo
+  - TODO: Questline Pizza Mafia: cosa manca (richiesta del 27/12) / quest/pizza-mafia/secondaria-silvia-cerca-lavoro
+  - Changelog: Aggiunta missione Tutta la vita davanti
 
 ## post-1.0 — Dopo la 1.0: con la community `planned`
 
@@ -151,13 +194,32 @@ Da fare con calma, quando ci sarà la community: non bloccano le release precede
 - [ ] **Contributi della comunità open source** (`community-contributions`) — comunità · feature · non bloccante · todo
   - TODO: Contributi della comunità open source (richiesta del 29/12)
   - Changelog: Aperti i contributi della comunità per asset, animazioni e interni
-- [ ] **Polizia, questura e missione 7 di Pizza Mafia** (`post-police-questura`) — storia · feature · non bloccante · todo
+- [ ] **Polizia, questura, missione 7 (La polizia ringrazia) e finale di Pizza Mafia** (`post-police-questura`) — storia · feature · non bloccante · todo
   - TODO: Polizia (richiesta del 27/12)
   - Changelog: Polizia, questura e missione 7 di Pizza Mafia
-  - Nota: Esclusa dalla 1.0.0 per scelta dell'autore (la 1.0.0 è la prima beta senza missione 7).
+  - Nota: Missione 7 e finale esclusi dalla 1.0.0 per scelta dell'autore: restano in post-1.0.
 - [ ] **Altre questline secondarie** (`post-other-questlines`) — storia · feature · non bloccante · todo
   - TODO: La fidanzata / Elezioni comunali / Coinquilini: messaggi per la spesa / Subquest dei goliardi
   - Changelog: Altre questline secondarie
 - [ ] **Launcher desktop Electron** (`post-electron-launcher`) — pubblicazione · feature · non bloccante · todo
   - TODO: Launcher Electron e compatibilità browser — prima release pubblica
   - Changelog: Launcher desktop Electron
+- [ ] **Missione secondaria RideBolo** (`post-ridebolo-side-mission`) — storia · feature · non bloccante · todo
+  - TODO: Missione secondaria RideBolo (richiesta del 27/12)
+  - Changelog: Missione secondaria RideBolo
+- [ ] **Giornali e racconto del mondo** (`post-newspapers-lore`) — storia · feature · non bloccante · todo
+  - TODO: Giornali e racconto del mondo (richiesta del 27/12)
+  - Changelog: Giornali che raccontano la città e la storia
+- [ ] **Rosa completa delle armi** (`post-weapons-wheel`) — meccaniche · feature · non bloccante · todo
+  - TODO: Rosa completa delle armi
+  - Changelog: Rosa completa delle armi nella ruota
+- [ ] **Extra e veicoli speciali (treno ghepardo, trivella, copisterie)** (`post-fun-extras`) — gameplay · feature · non bloccante · todo
+  - TODO: Evento speciale: treno ghepardo / Copisterie-armeria / Veicolo trivella
+  - Changelog: Extra e veicoli speciali
+- [ ] **Altri luoghi e quartieri** (`post-extra-places`) — luoghi · feature · non bloccante · todo
+  - TODO: Supermercati e negozi / Piazza Verdi e largo Respighi / Facoltà di Ingegneria / Porte delle mura / San Luca / Sale studio e biblioteche / Navigli di Bologna / Cassero / Labas / Dumbo
+  - Changelog: Altri luoghi e quartieri di Bologna
+- [ ] **Refactoring del motore (solo su richiesta)** (`post-engine-refactor`) — motore · fix · non bloccante · todo
+  - TODO: Refactoring del motore (scritto il 24/12 — NON iniziare finché non lo chiede Leonardo)
+  - Changelog: Refactoring interno del motore
+  - Nota: Nel TODO è segnato: non iniziare finché non lo chiede l'autore.

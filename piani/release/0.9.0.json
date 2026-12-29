@@ -59,6 +59,28 @@
       "todo": "Licenza e donazioni / Crediti e documentazione / Pubblicazione online",
       "changelog": "Licenza, crediti e sito HTTPS verificati per la pubblicazione",
       "movedFrom": null
+    },
+    {
+      "id": "release-polish-glitches",
+      "title": "Rifinitura e glitch da chiudere prima della 1.0",
+      "area": "rilascio",
+      "kind": "fix",
+      "blocking": true,
+      "status": "todo",
+      "todo": "Autobus che partono a razzo / Bus che trapassano / Muri invisibili e colonne sospese in tutta la città / Kiss&Ride: uscita sbagliata / Radio del telefono / Stazione: passata finale",
+      "changelog": "Chiusi i glitch visibili prima della 1.0: bus, muri, stazione e comandi",
+      "movedFrom": null
+    },
+    {
+      "id": "perf-final-audit",
+      "title": "Audit finale di prestazioni e memoria",
+      "area": "prestazioni",
+      "kind": "fix",
+      "blocking": true,
+      "status": "todo",
+      "todo": "Prestazioni: 45–60 fps / Circa 6.400 materiali in scena / Caricamento",
+      "changelog": "Audit finale di fps, memoria, materiali condivisi e caricamento",
+      "movedFrom": null
     }
   ]
 }
