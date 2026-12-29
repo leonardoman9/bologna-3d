@@ -74,6 +74,8 @@ node tools/release-plan.mjs --check <base> <head> develop|main   # usato da hook
 node test/release-plan.mjs           # test del tool
 ```
 
+**Lavori fatti con Spec Kit:** la voce del piano tiene solo stato e riga di changelog; specifica e task stanno in `specs/<nome>/`. Si segna `done` dopo la verifica; i task rimandati si spostano in un'altra voce e si dichiarano in `tasks.md`.
+
 ## 3. Cosa NON deve fare il controllo automatico
 
 - Non modifica da solo i file: gli hook e la GitHub Action eseguono solo `--check`.

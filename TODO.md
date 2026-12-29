@@ -1388,6 +1388,8 @@ Piano approvato in `piani/stazione-centrale.md`: blocchi pubblicabili, ognuno co
 
 ### Passata di ottimizzazione prima di rilasciare la 0.4.3 (richiesta del 29/12)
 
+- [ ] **Misurare l'interruttore della distruzione** (rimandato da Spec Kit, 29/12): `tools/perf.mjs` prima (commit `26fad00`) e dopo, alternati a Mac libero; a voce spenta, dopo 30 razzi, nessuno scatto oltre 50 ms dovuto a fori o interni.
+
 - [ ] **Ottimizzare dopo la distruttibilità e prima di pubblicare**: ridurre scatti e memoria (skill `ottimizza`, misure prima e dopo a Mac libero).
   - **Da guardare:** scatti di 0,2–0,6 s mentre si caricano pezzi di città, memoria fino a 4,8 GB (registrazioni telemetria del 29/12), circa 26 fps medi.
   - **Scatto allo scoppio:** il calcolo di stanze, muri e solai parte tutto insieme (telemetria: fino a 0,7 s). Verificare con misure e, se confermato, spalmarlo su più fotogrammi.
@@ -1524,7 +1526,7 @@ Quando farlo: a nessun agente al lavoro sugli stessi file; un passo alla volta, 
   - **Prove:** dry-run su un task difficile reale con revisione dell'autore; una specifica fittizia verificata senza toccare codice; controlli release-plan esistenti.
   - **Dipendenze / decisioni aperte:** decidere se usare GitHub Spec Kit upstream o skill locali su misura; nomi/lingua dei comandi; percorso `specs/` o `piani/specs/`; quali task sono “difficili” e se il controllo debba essere di processo o anche bloccante in hook/CI.
 
-**Stato 29/12:** installato GitHub Spec Kit 1.2.2 (upstream) per Claude e OpenCode: `.specify/`, `.claude/skills/speckit-*`, `.opencode/commands/speckit.*`, credito in `CREDITS.md`. Scritte la costituzione (1.0.0, con i ruoli degli agenti) e le regole in `AGENTS.md`. Restano il collegamento con `/todo` e `/release-plan` e la prova pilota.
+**Chiuso il 29/12:** GitHub Spec Kit 1.2.2 per Claude e OpenCode, costituzione, ruoli degli agenti in `AGENTS.md`, collegamento con `/todo` e `/release-plan`; prova pilota sull'interruttore della distruzione (`specs/001-interruttore-distruzione/`).
 
 ### Titolo obbligatorio per ogni release (richiesta del 29/12)
 

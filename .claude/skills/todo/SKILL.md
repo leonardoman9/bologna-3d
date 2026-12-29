@@ -63,6 +63,10 @@ Se da «<testo>» non si riesce a capire nemmeno *cosa* deve cambiare (es. «sis
 - Se non è indicata una release, lascia la voce solo in `TODO.md`: sarà `/release-plan` a portarla in un piano quando l'autore lo decide. Le voci da fare con calma con la community (personaggi, animazioni, interni, contributi) vanno in `post-1.0`, non nelle release normali.
 - La release in corso (0.4.3) ha il suo piano in `piani/release/0.4.3.json` per le voci bloccanti ancora aperte o aggiunte in corsa; se l'autore chiede di mettere subito una cosa in questa release, aggiungila lì con `/release-plan` e aggiorna anche `TODO.md`. Le righe già in `CHANGELOG-next.json` restano lì fino a `prepare 0.4.3`.
 
+## Lavori difficili: Spec Kit
+
+Se la voce è un refactor, un sistema nuovo o tocca più moduli, scrivi sotto «Cosa fare» che si parte da `/speckit-specify`: specifica e piano in `specs/<nome>/`, approvati dall'autore prima del codice. I dettagli stanno nella specifica, che la voce richiama senza copiarli. Correzioni e ritocchi restano solo in `TODO.md`.
+
 ## 7. Alla fine
 
 Rispondi con poche righe: in quale sezione e sotto quale titolo hai aggiunto la voce, se l'hai collegata a una voce del piano release, quali file hai controllato e le decisioni aperte (se ci sono). La copia in stage (`/private/tmp/bologna-work/stage`) si riallinea quando si pubblica: non modificarla se non richiesto.

@@ -106,8 +106,8 @@ T018 modifica lo stesso file di T004.
 
 Prima US1 (T001–T016): è già usabile. Poi US2 e US3, che sono prove e ripristino.
 
-## Stato al 29/12
+## Stato al 29/12: chiuso
 
-Collaudo nel gioco fatto dal proprietario. Restano aperti: la prova automatica (T003, T016,
-T017, da rifare: non colpisce i bersagli in modo affidabile) e le misure di prestazioni (T001,
-T020).
+Collaudo nel gioco fatto dal proprietario. Le misure di prestazioni (T001, T020) sono spostate
+nel task «Passata di ottimizzazione prima di rilasciare la 0.4.3». La prova automatica (T003,
+T016, T017, T019) è abbandonata per scelta del proprietario.

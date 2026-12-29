@@ -10,7 +10,7 @@ Le voci `post-1.0` sono quelle da fare con calma quando ci sarà la community e 
 
 Release in corso su develop: il piano traccia le voci bloccanti ancora aperte, comprese quelle aggiunte in corsa. Le righe già presenti in CHANGELOG-next.json restano lì e `prepare 0.4.3` le unisce.
 
-- [ ] **Spec Kit: skill per i task più difficili** (`dev-speckit-skills`) — strumenti · feature · bloccante · todo
+- [x] **Spec Kit: skill per i task più difficili** (`dev-speckit-skills`) — strumenti · feature · bloccante · done
   - TODO: Spec Kit: skill per i task più difficili (richiesta del 29/12)
   - Changelog: Aggiunte le skill Spec Kit per pianificare e verificare i task più difficili
 - [ ] **Verifica dal vivo e chiusura dei fix di distruttibilità** (`verify-destruction-fixes`) — meccaniche · fix · bloccante · todo

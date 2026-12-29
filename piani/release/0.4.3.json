@@ -12,7 +12,7 @@
       "area": "strumenti",
       "kind": "feature",
       "blocking": true,
-      "status": "todo",
+      "status": "done",
       "todo": "Spec Kit: skill per i task più difficili (richiesta del 29/12)",
       "changelog": "Aggiunte le skill Spec Kit per pianificare e verificare i task più difficili",
       "movedFrom": null

@@ -104,7 +104,7 @@ Il menu del gioco mostra `CHANGELOG.json`.
 
 ## 4. Regole del progetto
 
-- **Skill del progetto:** stanno tutte in `.claude/skills/` (`decora-via`, `ricreare-interni`, `auto-veicoli`, `graffiti`, `crea-arma`, `questline`, `todo`, `release-plan`, `ottimizza`): valgono per ogni agente, si leggono prima del lavoro che coprono.
+- **Skill del progetto:** stanno tutte in `.claude/skills/` (`decora-via`, `ricreare-interni`, `auto-veicoli`, `graffiti`, `crea-arma`, `questline`, `todo`, `release-plan`, `ottimizza`, `speckit-*`): valgono per ogni agente, si leggono prima del lavoro che coprono.
 - **Dialoghi delle missioni:** si scrivono nel Markdown della missione (`lib/story/testi/`, blocchi `## Dialogo: <id>`) con la sintassi definita in **`DIALOGHI.md`** nella radice: battute `personaggio: testo` in ordine di file, scelte Markdown con i rami indentati (i rami si ricongiungono togliendo il rientro), `[fine]`/`[stop]`, `[se ...]`/`[set ...]`, `tu: testo` per il giocatore. L’inquadratura cambia da sola quando cambia il personaggio. Le battute le scrive sempre l’autore (skill `questline`); sul server locale il file viene riletto in tempo reale, senza ricaricare la pagina.
 - **Ricreare una via:** si segue la skill `.claude/skills/decora-via/SKILL.md`: prima il piano in `piani/`, approvato dall'utente, poi il codice.
 - **Tutto come la strada (principio dell'utente):** in ogni interno, esistente o futuro, si corre e si salta come fuori, e props e arredi sono fisici: se ci vai addosso veloce si muovono. Niente finti oggetti statici intoccabili né muri invisibili. Si usa `lib/indoor.js` (vedi `CONTRACT.md`, “Everything is like the street”).
