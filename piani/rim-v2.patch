@@ -8,7 +8,7 @@
  
  export const THICK = .42;
  const EPS = 1e-5, PLANE_TOL = .025;
-@@ -1064,21 +1065,27 @@
+@@ -1075,21 +1076,29 @@
        m.userData._parent = grp.mesh.parent || null;
        stagedMeshes.push(m); stagedGeoms.push(g);
      }
@@ -18,10 +18,12 @@
 +    // plaster/masonry lips, multiscale cracks, partial bricks and broken slabs; legacy buildCore
 +    // stays as fallback only when a surface yields no rim geometry (e.g. degenerate contours).
      let stagedCore = null, stagedCoreGeom = null, coreVolume = vol;
-     if (openingTris.length && clipped > 0 && openings.some(o => o.through)) {
+     if (openingTris.length && wallClipped > 0 && openings.some(o => o.through)) {
 -      const coreMat = surf.coreMaterial || geometry.coreMaterial;
 +      const rimGeom = rimGeometry(surf, openings, slab, vol);
-+      const coreMat = rimGeom ? (surf.coreMaterial && surf.coreMaterial.vertexColors ? surf.coreMaterial : rimMaterial(ctx)) : (surf.coreMaterial || geometry.coreMaterial);
++      // explicit core material is preserved (identity); default surfaces use the shared
++      // vertex-coloured rim material, legacy fallback keeps the default core material.
++      const coreMat = surf.coreMaterial || (rimGeom ? rimMaterial(ctx) : geometry.coreMaterial);
        geometry.coreMaterial ||= coreMat;
 -      const pos = buildCore(surf, openings, slab, vol);
 -      if (pos.length) {

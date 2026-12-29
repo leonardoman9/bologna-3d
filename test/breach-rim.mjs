@@ -232,6 +232,70 @@ await check('B1 multiple openings keep budgets bounded and restoreable (pure arr
   return `${rim.triangles} tris for two openings`;
 });
 
+await check('B2 24 openings: structural coverage reserved before details at every budget', () => {
+  const surf = { ...wallSurf('wall:multi24:1'), L: 7.5, y1: 7 };
+  const ops = [];
+  for (let i = 0; i < 24; i++) {
+    const poly = blob(1 + (i % 4) * 1.6, 1 + Math.floor(i / 4) * .85, .45, .32, 48);
+    ops.push({ id: 'm' + i, polygon: poly, frontPolygon: poly, backPolygon: poly, through: true });
+  }
+  const topTarget = Math.max(...ops.flatMap(o => o.polygon.map(p => p[1])));
+  const countNear = (rim, poly) => {
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const p of poly) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); }
+    let n = 0;
+    for (let t = 0; t < rim.triangles; t++) {
+      const o = t * 9;
+      let ok = true;
+      for (let c = 0; c < 3; c++) {
+        const x = rim.positions[o + c * 3], y = rim.positions[o + c * 3 + 1], z = rim.positions[o + c * 3 + 2];
+        if (x < x0 - .02 || x > x1 + .02 || y < y0 - .02 || y > y1 + .02 || z < -.426 || z > .004) { ok = false; break; }
+      }
+      if (ok) n++;
+    }
+    return n;
+  };
+  const reports = [];
+  for (const budget of [null, 5000, 3000, 1000]) {
+    const rim = R.buildRim(surf, ops, false, WALL_VOL, budget == null ? {} : { maxTriangles: budget });
+    assert.ok(rim && rim.openings === 24, `all openings kept (budget ${budget})`);
+    const per = rim.stats.perOpening;
+    assert.equal(per.length, 24, 'one coverage entry per opening');
+    for (let i = 0; i < 24; i++) {
+      assert.ok(per[i].edges >= 40, `opening ${i} contour edges counted`);
+      assert.ok(per[i].revealTris >= 2 * per[i].edges, `opening ${i} reveal truncated at budget ${budget}: ${per[i].revealTris} < ${2 * per[i].edges}`);
+      assert.ok(countNear(rim, ops[i].polygon) > 0, `no triangles near opening ${i} at budget ${budget}`);
+    }
+    let ymax = -Infinity;
+    for (let k = 1; k < rim.positions.length; k += 3) ymax = Math.max(ymax, rim.positions[k]);
+    assert.ok(ymax >= topTarget - .01, `last row reached at budget ${budget}: ymax ${ymax.toFixed(3)} vs ${topTarget.toFixed(3)}`);
+    if (budget == null) {
+      assert.equal(rim.stats.revealLevel, 2, 'full layered reveal when it fits');
+      assert.ok(rim.triangles <= 32000, 'default budget respected: ' + rim.triangles);
+      assert.ok(per.every(p => p.detailTris > 0), 'every opening also gets details');
+      assert.ok(per.every(p => p.triangles === p.revealTris + p.detailTris));
+    } else if (budget >= 2304) {
+      assert.ok(rim.triangles <= budget, `budget ${budget} respected: ${rim.triangles}`);
+      assert.ok(per.every(p => p.detailTris > 0), `details distributed to every opening at budget ${budget}`);
+    } else {
+      // even below the minimum structural cost, complete coverage wins: nothing is left uncovered
+      assert.ok(rim.stats.revealTris >= 2 * 24 * 48 && rim.triangles >= rim.stats.revealTris, 'structural coverage completes over budget');
+    }
+    reports.push(`${budget ?? 'def'}:${rim.triangles}/${rim.stats.revealLevel}`);
+  }
+  return reports.join(' ');
+});
+
+await check('B3 reduced budget on a slab keeps its reveal complete and bounded', () => {
+  const surf = slabSurf('slab:tight:1'), opening = slabOpening();
+  const rim = R.buildRim(surf, [opening], true, null, { maxTriangles: 120 });
+  assert.ok(rim && rim.triangles <= 120, 'slab cap honoured: ' + rim?.triangles);
+  const per = rim.stats.perOpening[0];
+  assert.ok(per && per.revealTris >= 2 * per.edges, 'slab reveal complete');
+  assert.ok(rim.stats.revealLevel <= 1, 'slab simplified for the tight budget');
+  return `${rim.triangles} tris, level ${rim.stats.revealLevel}`;
+});
+
 const failed = results.filter(r => !r).length;
 console.log(`${results.length - failed}/${results.length} checks passed`);
 process.exit(failed ? 1 : 0);
