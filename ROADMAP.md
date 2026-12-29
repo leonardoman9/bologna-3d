@@ -35,6 +35,12 @@ Le voci `post-1.0` sono quelle da fare con calma quando ci sarà la community e 
 - [ ] **Verifica e rifinitura finale per la 1.0.0** (`release-1-0-gate`) — rilascio · fix · bloccante · todo
   - TODO: Prossima versione 0.4.3 / verifica finale 1.0.0
   - Changelog: Versione 1.0.0: prestazioni, stabilità e rifiniture finali
+- [ ] **Prologo: arrivo alla stazione, casa in via Belmeloro e coinquilini** (`story-prologue`) — storia · feature · bloccante · todo
+  - TODO: Prologo: arrivo alla stazione, casa in via Belmeloro e coinquilini (richiesta del 27/12, prima missione)
+  - Changelog: Aggiunta la missione Prologo
+- [ ] **Prima questline: Pizza Mafia** (`story-pizza-mafia`) — storia · feature · bloccante · todo
+  - TODO: Questline Pizza Mafia: cosa manca (richiesta del 27/12)
+  - Changelog: Aggiunta la questline Pizza Mafia
 
 ## post-1.0 — Dopo la 1.0: con la community `planned`
 

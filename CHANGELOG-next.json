@@ -28,6 +28,7 @@
     "Meno scatti e più stabilità: LOD pedoni e auto con isteresi, streaming delle zone, batching delle celle lontane, minimappa e shader.",
     "Aggiornato il TODO e aggiunto il piano delle release future (ROADMAP.md e skill /release-plan).",
     "Chiarito che le skill /todo e /release-plan fanno fare i comandi all'agente, non all'autore.",
-    "Aggiornato AGENTS.md con stato delle release, ROADMAP e uso delle skill /todo e /release-plan."
+    "Aggiornato AGENTS.md con stato delle release, ROADMAP e uso delle skill /todo e /release-plan.",
+    "Aggiornato il piano della 1.0.0 con il Prologo e la questline Pizza Mafia."
   ]
 }

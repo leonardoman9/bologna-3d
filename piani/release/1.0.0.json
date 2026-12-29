@@ -15,6 +15,28 @@
       "todo": "Prossima versione 0.4.3 / verifica finale 1.0.0",
       "changelog": "Versione 1.0.0: prestazioni, stabilità e rifiniture finali",
       "movedFrom": null
+    },
+    {
+      "id": "story-prologue",
+      "title": "Prologo: arrivo alla stazione, casa in via Belmeloro e coinquilini",
+      "area": "storia",
+      "kind": "feature",
+      "blocking": true,
+      "status": "todo",
+      "todo": "Prologo: arrivo alla stazione, casa in via Belmeloro e coinquilini (richiesta del 27/12, prima missione)",
+      "changelog": "Aggiunta la missione Prologo",
+      "movedFrom": null
+    },
+    {
+      "id": "story-pizza-mafia",
+      "title": "Prima questline: Pizza Mafia",
+      "area": "storia",
+      "kind": "feature",
+      "blocking": true,
+      "status": "todo",
+      "todo": "Questline Pizza Mafia: cosa manca (richiesta del 27/12)",
+      "changelog": "Aggiunta la questline Pizza Mafia",
+      "movedFrom": null
     }
   ]
 }
