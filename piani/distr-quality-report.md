@@ -210,3 +210,41 @@ artigianali/vetri (nuovo `registerFront` o `surfacesFromRecords` con skin fino a
 facce transparent); registrare/tagliare `room.wallsMesh` sullo stesso record; allineare
 `edgeHoles` con tolleranza spessore e proiezione linea; popolare `grid.glass` dai dati
 `aInfo`; test su tile reale + raycast/pixel browser.
+
+### 8. Analisi dedicata porta E e interni che smettono di rompersi (completata)
+- Porta E: `spaces.doorAt` accetta porte di stanze non costruite/non visibili (controlla solo
+  distanza 2D e y generico); `openPlanDoor` ignora il booleano di `spaces.openDoor`; lo spazio
+  oltre una porta non viene mai costruito da `spaceRooms` (le stanze nascono solo dalle
+  aperture da danno), quindi `geo.inBuilding`/hole predicate fermano il passaggio sulla soglia;
+  la quota usa `P.floor+P.lift` mentre le porte sono in y locale. Inoltre `breach-hit.js`
+  ignora `doorPassable` (i razzi attraversano porte chiuse), `controls.js` chiama `carry.key`
+  prima di `acts` (E mangiato con oggetto in mano) e `restore` non ricrea le porte distrutte.
+- Interni che smettono: `splitCluster` cambia id delle superfici lasciando `spaces`/
+  `spaceRooms` su id vecchi; `spaces.ensure` salta `activatePlanCollision` quando il primo
+  colpo è su un solaio (`state.released`); `fire.js` auto-blocco del candidato (corretto con
+  `blockedBefore`, da verificare dal vivo); commit staged che falliscono silenziosamente in
+  `geometry.rebuild` (area/triangolazione su mesh reali) e vengono scartati senza pubblicare né
+  feedback; `MAX_ROOMS` non applicato (contatore mai incrementato) con crescita di piani/
+  stanze/predicate e coda `workQueue` FIFO che può affamare i rebuild; invalidazione colonne
+  senza reactivate può spegnere record dell'edificio nel raggio.
+
+### Sintesi finale per il passaggio a GPT/Claude
+Ordine consigliato di correzione (dopo aver mantenuto 8017 come versione buona):
+1. Registrazione facce: unificare `far/facade` (già fatto in `30e4ef2`), registrare `gf.i` e
+   fronti artigianali/vetri; guardia `clipped===0` in `breach-geometry.js`; allineare
+   `edgeHoles`/stanze; includere facce `transparent` tagliabili.
+2. Collisioni: `solidIntervals` senza sliver (bande, merge, scarto <0.08 m, fondo a `y0` se
+   tocca terra), `World.wall` con y reali, `geo.move/free` del giocatore con y reale, hole
+   predicate attraverso lo spessore.
+3. Danno/feedback: commit staged non silenziosi (fallback/rollback osservabile), `covers`
+   coerente, altezza locale (fatto in `30e4ef2`), effetti per danno parziale (auto a bassa
+   velocità), `fire.js` `blockedBefore` verificato dal vivo.
+4. Porte/stanze: costruire anche le stanze adiacenti alle porte, `doorAt` solo su stanze/mesh
+   visibili e occlusione, propagare openDoor, `doorPassable` nel trace, reset porte a restore.
+5. Detriti: spawn fuori dal volume muro, niente sleep in volo, `wakeAt` su danno, solai
+   C/store anche per `Pieces`, world walls con y reali.
+6. Limiti/code: applicare `MAX_ROOMS`, gestire cambio id `splitCluster`, ruotare code rebuild,
+   riattivazione collisioni dopo mend anche quando il primo colpo è su solaio.
+7. Test: tile reali `data/t`, multi-faccia, `gf`/Quadrilatero, crash con `geo.height!=0`,
+   `fire.blast` reale con `spaces`, porte con input/keydown e attraversamento, stream/mend
+   ciclico, fisica Rapier con muri, pixel/raycast browser nel foro.
