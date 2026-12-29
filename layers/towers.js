@@ -86,10 +86,10 @@ export async function add(ctx) {
   }
   function collapse(t) {
     if (t.state !== 'standing') return false;
-    const f = fall.start(t.def, t.hits.length ? t.hits : [{ y: t.def.min, nx: 0, nz: 1, w: 1 }]); if (!f) return false;
+    const f = fall.start(t.def, t.hits.length ? t.hits : [{ y: t.def.min, nx: 0, nz: 1, w: 1 }], t.bites); if (!f) return false;
     t.state = 'falling'; t.fall = f;
-    // the holes are places in the air, not pieces of the wall: they go before it moves, with the soot on it
-    clearBites(t); ctx.fire?.unscar?.((x, y, z) => y > 1.5 && inBox(t, x, z) && edge(t.def.ring(Math.min(y, t.def.H)), x, z).d < .4);
+    // the soot is a place in the air, not a piece of the wall: it goes before it moves (the holes go with the wall)
+    ctx.fire?.unscar?.((x, y, z) => y > 1.5 && inBox(t, x, z) && edge(t.def.ring(Math.min(y, t.def.H)), x, z).d < .4);
     // the unified store must stop colliding with the surfaces of a tower that is falling
     const nb = t.def.box, r = Math.hypot(nb[2] - nb[0], nb[3] - nb[1]) * .5 + 2;
     invalidateDamageArea(ctx, t.def.x, t.def.z, r, 'tower-collapse', { id: t.def.id, box: nb });
