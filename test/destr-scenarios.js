@@ -6,12 +6,12 @@
 
 const FIND_WALL = `
   function findWall() {
-    for (const w of b.geo.walls.near(20, 20, 160)) {
+    // Fixed ordinary facade near Via Clavature (same building in a4726df, 88094aa and the candidate):
+    // midpoint about (69.55, 39.22), plain house h=11.1 m; loaded tile close to Piazza Maggiore.
+    for (const w of b.geo.walls.near(69.55, 39.22, 3)) {
       if (!w || w.off || !w.building) continue;
-      const h = w.building.h ?? 8; if (h < 3.6) continue;
-      if (w.building.k !== 'house' && w.building.k !== 'plain') continue;
-      if ((w.building.st ?? 0) > 3 || w.building.pal || w.building.mer || w.building.sl) continue;
-      const L = Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]); if (L < 4) continue;
+      const mx = (w.a[0] + w.b[0]) / 2, mz = (w.a[1] + w.b[1]) / 2;
+      if (Math.hypot(mx - 69.55, mz - 39.22) > .6) continue;
       return w;
     }
     return null;
@@ -35,7 +35,7 @@ const FIND_WALL = `
   }
 `;
 
-const wallPrepare = (angleDeg = 0, dist = 6.5) => `
+const wallPrepare = (angleDeg = 0, dist = 7) => `
   ${FIND_WALL}
   b.setTime(11); b.weapons?.select?.('hands');
   const w = findWall(); if (!w) throw new Error('no ordinary facade wall found near (20,20)');
@@ -43,7 +43,7 @@ const wallPrepare = (angleDeg = 0, dist = 6.5) => `
   const ang = ${angleDeg} * Math.PI / 180;
   const px = F.mx + F.nx * Math.cos(ang) * ${dist} + F.tx * Math.sin(ang) * ${dist};
   const pz = F.mz + F.nz * Math.cos(ang) * ${dist} + F.tz * Math.sin(ang) * ${dist};
-  b.placePlayer(px, pz, 0); await sleep(1800);
+  b.placePlayer(px, pz, 0); await sleep(2500);
   const ty = 1.65;
   aimAt(px, pz, F.mx, ty, F.mz); await sleep(600);
   await readyBazooka(); b.weapons.select('bazooka'); await sleep(500);
