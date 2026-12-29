@@ -99,15 +99,52 @@ Il menu del gioco mostra `CHANGELOG.json`.
 
 ### Debug: scatola nera e telemetria (da usare prima di indovinare)
 
-**Scatola nera (`lib/blackbox.js`), per i bug visti giocando:** muri invisibili, muri che si attraversano, fori sbagliati, errori. Attiva solo sul server locale: l’autore è sul posto del bug e preme **U**. Il rapporto va in `reports/<data-ora>/` se il server è avviato con `-v`, altrimenti viene scaricato come `bug-bologna-<n>.json` (di solito in `~/Downloads`). In console: `bologna.blackbox.report()`, `.around()`, `.events`, `.errors`.
+Tre fonti diverse; si sceglie in base al bug:
 
-- **Contiene:** posizione, direzione, ramo, gli ultimi 200 eventi del gioco, fori riusciti e rifiutati col motivo, errori in console, foto e, entro 6 m, le **discordanze** tra solido (`geo.walls`, pali) e disegnato (triangoli), con la superficie o la casa che ha creato il muro.
-- **Come leggerlo:** `giocatore` per tornare sul posto, `attorno.discordanze` per cosa non coincide, `eventi` per cosa è successo prima. Una discordanza è un indizio, non una prova: vetri, ringhiere e pixel scartati dagli shader possono darne di false. Si riproduce nel gioco prima di correggere.
-- **La foto e il JSON restano sul computer:** non vanno nel repo né in servizi esterni.
+| Problema | Strumento |
+|---|---|
+| muri invisibili o attraversabili, fori, oggetti sbagliati, errori visti giocando | scatola nera (tasto **U**) |
+| scatti, fps bassi, memoria, draw call | telemetria (`ctx.perf`) |
+| file mancanti o non aggiornati, richieste fallite o lente, ricarica che non avviene | log del server (`-v`, `-vv`, `-vvv`) |
 
-**Telemetria delle prestazioni (`lib/perf-recorder.js`), per scatti e fps:** si attiva in `/play/debug/` o con `?trace`; `bologna.perf.mark(...)`, `.summary()`, `.download()`; il file si legge con `node tools/perf-report.mjs <file.json>`. Guida in `piani/telemetria.md`.
+#### 1. Scatola nera (`lib/blackbox.js`)
 
-**Log del server:** `python3 tools/serve.py -v` (`-vv`, `-vvv`): richieste, errori, tempi e riepilogo su stderr; vede solo le richieste, non ciò che succede nel gioco. Con `-v` o più il server riceve anche i rapporti della scatola nera in `reports/` (ignorata da git). Prova: `node test/serve-log.mjs`.
+Attiva da sola sul server locale (`127.0.0.1` o `localhost`). L’autore è sul posto del bug e preme **U**; compare un avviso con dove è finito il rapporto e il numero di discordanze. Con il server avviato con `-v` va in `reports/<data-ora>/` (`report.json` e `shot.jpg`, ignorati da git); altrimenti viene scaricato come `bug-bologna-<n>.json` (di solito in `~/Downloads`, foto dentro il JSON). Per leggere l’ultimo: `ls -t reports | head -1`.
+
+Campi di `report.json`:
+
+- `quando`, `indirizzo` (percorso e parametri, es. `?zona=`), `ramo`.
+- `giocatore`: `x`, `z`, `pavimento`, `salto`, `direzione` (gradi, 0 nord, 90 est), `inclinazione`.
+- `modo` (`walk`, `fly`…), `guida` (veicolo o stanza che muove il giocatore), `sotto` (sotto il piano strada), `interno`.
+- `attorno`: entro 6 m, 36 direzioni a 0,35, 1,1 e 1,7 m: numero di `muri`, `pali` e `triangoli` guardati e le `discordanze`. Ognuna ha `tipo` («solido ma non disegnato» o «disegnato ma attraversabile»), `direzione`, `altezza`, `solidoA` e `disegnatoA` (metri), `disegnato` (nome della mesh o del materiale) e `solido`: per un muro estremi `a`/`b`, altezze `da`/`a_`, `superficie` (se viene dai fori), `tipo` del muro e `casa`; per un palo posizione, `raggio`, `albero`.
+- `fori`: contatori dei fori (`ctx.breach.stats`); `registro`: contatori del registro dei danni (commit riusciti, doppi, scaduti, falliti, invalidati).
+- `eventi`: ultimi 200, con i secondi dall’avvio: tutti gli eventi del bus (urti, incidenti, vetri, oggetti spostati, rotti o caduti, appigli persi, persone colpite, clacson…; lo stesso nome al massimo ogni 0,1 s) più `foro-luogo`, `sfondamento-luogo` e `danno-muro` (posizione, superficie, fonte, `applicato`, `motivo` del rifiuto).
+- `errori`: ultimi 40 tra `console.error`, `console.warn`, eccezioni e promesse rifiutate (ci finiscono anche avvisi innocui).
+- `screenshot` / `shot.jpg`: ciò che vedeva il giocatore, largo al massimo 1280 px.
+
+In console o con `tools/vivo.mjs`: `bologna.blackbox.report()` (scrive il rapporto), `.around()` (solo il confronto solido/disegnato, senza scrivere), `.events`, `.errors`.
+
+**Limiti:** registra solo dal caricamento in poi (non gli errori di avvio); il confronto guarda entro 6 m, non vede pixel scartati dagli shader né veicoli e persone animate. Vetri e ringhiere possono dare falsi allarmi: una discordanza è un indizio, si riproduce nel gioco prima di correggere. Foto e JSON restano sul computer: non vanno nel repo né in servizi esterni.
+
+#### 2. Telemetria delle prestazioni (`lib/perf-recorder.js`)
+
+Si attiva in `/play/debug/` o aggiungendo `?trace`; nel gioco normale non registra nulla. Guida completa: `piani/telemetria.md`.
+
+- **A ogni frame:** tempo e fps, draw call, triangoli, geometrie, texture, programmi shader, heap JS; posizione, direzione, quota; ora, qualità, densità, modalità, veicolo, interno, pioggia/neve/bagnato; persone, veicoli, incendi; ms di CPU di ogni layer. Ultimi 16.384 frame, più gli aggregati per secondo di tutta la sessione.
+- **Scatti:** il momento, la via, i layer più costosi e gli eventi nel secondo prima e dopo. Gli errori dei layer con fase, posizione e superficie.
+- **Comandi:** `bologna.perf.mark('prima')`, `.live`, `.spikes`, `.summary()`, `.export()`, `.download()`; `start()`, `stop()`, `clear()`.
+- **Rapporto:** `node tools/perf-report.mjs <file.json> [--top N] [--slow N] [--json]`: fps medio, p95, p99 e 1% low, frame sopra 22 e 33 ms, classifica dei layer, scatti per causa, via e contesto, frame più lenti.
+- **Non misura** tempo GPU, pause del GC o compilazione shader: per quelli Chrome DevTools Performance (i `mark` compaiono come `game:*`). Il verdetto resta `tools/perf.mjs`.
+
+#### 3. Log del server (`tools/serve.py`)
+
+Su stderr, con ora e secondi dall’avvio; `2> server.log` per salvarli. Senza opzioni è muto.
+
+- `-v`: cartella, ramo, commit e porta; per richiesta metodo, percorso, stato, byte, durata, con `ERRORE` (≥ 400) e `LENTA` (oltre 500 ms); rapporti di bug salvati; errori del server; riepilogo con Ctrl+C (richieste, byte, errori, lente, stati). `/__dev` e `/__texts` solo quando cambiano.
+- `-vv`: anche file sul disco con peso e data, header principali di richiesta e risposta, tutte le `/__dev` e `/__texts`, cambiamenti della copia servita, statistiche ogni 30 secondi.
+- `-vvv`: anche tutti gli header, apertura e chiusura delle connessioni col thread, tracce complete degli errori.
+
+Vede solo le richieste, non ciò che succede nel gioco. Se dice «Port is busy» c’è già un server acceso e quello nuovo non parte. Prova: `node test/serve-log.mjs`.
 
 ### Provare in fretta (mentre si lavora)
 

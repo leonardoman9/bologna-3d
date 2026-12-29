@@ -64,6 +64,7 @@
     "Chiuso il lavoro su Spec Kit e rimandate le misure di prestazioni",
     "Corretto l’esito annotato delle prove sui muri attraversabili",
     "Dove un muro è in parte in comune col palazzo vicino, il foro ora lo apre tutto e non resta una parete attraversabile",
-    "Aggiunto uno strumento di sviluppo per segnalare i bug dal gioco in locale"
+    "Aggiunto uno strumento di sviluppo per segnalare i bug dal gioco in locale",
+    "Ampliata la documentazione degli strumenti di sviluppo"
   ]
 }
