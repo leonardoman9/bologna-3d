@@ -10,6 +10,7 @@ All'inizio di **ogni** sessione, prima di modificare qualsiasi cosa, leggi in qu
 2. **`README.md`** — come lanciare il progetto, comandi, struttura, come sviluppare, test e rigenerare i dati.
 3. **`NOTES.md`** — coordinate, formato dei dati, terrain, preferenze del proprietario.
 4. **`CONTRACT.md`** — interfacce condivise tra i layer, eventi, budget di prestazioni e stile.
+5. **`ROADMAP.md`** — piano delle release future (generato da `piani/release/*.json`): cosa deve entrare in 0.5.0, 0.6.0, 1.0.0 e cosa resta `post-1.0`.
 
 ## 2. Come agire con il TODO
 
@@ -79,11 +80,17 @@ Il menu del gioco mostra `CHANGELOG.json`.
 
 ### Piano delle release future (release-plan)
 
-- **`piani/release/*.json`** è il piano machine-readable delle release future (0.5.0, 0.6.0, 1.0.0, `post-1.0`); **`ROADMAP.md`** è generato da `node tools/release-plan.mjs render` e non si modifica a mano. La release in corso (0.4.3) resta in `TODO.md` + `CHANGELOG-next.json`.
-- La skill **`/release-plan`** (`.claude/skills/release-plan/SKILL.md`) spiega come aggiungere una voce (`add`), segnarla finita (`done` con la sua riga di changelog), spostarla alla release dopo (`move`, mai cancellarla), preparare una release (`prepare <versione>`) e controllare (`check`).
-- Una voce `done` deve essere già unita in `develop` e verificata; il suo campo `changelog` è la riga che finirà nella versione. Le voci `post-1.0` (personaggi/animazioni, interni, contributi della community) non bloccano le release normali.
-- Il hook `.githooks/pre-push` e la GitHub Action `release-plan` eseguono `node tools/release-plan.mjs --check <base> <head> develop|main`: su `develop` bloccano piani rilasciati modificati, voci sparite senza spostamento e `ROADMAP.md` non aggiornato; su `main` bloccano release (>= 0.5.0) con voci bloccanti aperte, changelog mancante o piani precedenti non rilasciati/annullati.
-- La skill `/todo` resta per i dettagli in `TODO.md`: quando una richiesta appartiene a una release pianificata, `/todo` la collega a `/release-plan`; i dettagli tecnici non si duplicano nel JSON. Se un push su `develop` tocca solo piano/TODO/documentazione, il hook del changelog richiede comunque una riga nuova in `CHANGELOG-next.json` (es. `--fix "Aggiornato il piano delle release"`).
+- **File:** `piani/release/*.json` è il piano machine-readable delle release future; **`ROADMAP.md`** è generato con `node tools/release-plan.mjs render` e non si modifica a mano. La release **in corso (0.4.3)** resta in `TODO.md` + `CHANGELOG-next.json` e non va messa in `piani/release/` senza richiesta esplicita.
+- **Stato al 29/12 (leggi sempre `ROADMAP.md` e `TODO.md` per l'aggiornato):**
+  - **0.4.3, in corso su `develop`**: PR #143/#144/#142 + merge `opt/crowd-lod`, `wip/split-density`, `fix/stability-candidate`; da pubblicare solo dopo verifica dal vivo (distruttibilità e 14 problemi aperti, salto dopo i razzi, crateri, crowd LOD A/B, split-density), test completi e changelog/versione. Dettagli in `TODO.md` in cima.
+  - **0.5.0 — Fondamenta visive** (pianificata, tutte bloccanti `todo`): `vehicles-models-lod` (più veicoli e LOD compressi dai modelli veri), `gfx-lighting` (illuminazione dinamica completa), `gfx-reflections-rain` (riflessi, superfici bagnate, pioggia), `gfx-postproduction` (post-produzione cinematografica completa). Ordine consigliato: veicoli/LOD → illuminazione → riflessi/pioggia → post-produzione.
+  - **0.6.0 — Città più ricca**: `gfx-assets-procedural` (asset autoriali e procedurali) e `urban-density-variety` (densità e varietà urbana).
+  - **1.0.0 — Traguardo 1.0**: `release-1-0-gate` (verifica e rifinitura finale); si arriva solo dopo le release precedenti.
+  - **post-1.0 — con la community** (`blocking: false`): `community-characters-animations`, `community-interiors`, `community-contributions`. Non sono dipendenze per la 1.0.0: si fanno con calma quando ci sarà la community.
+- **Skill `/release-plan`** (`.claude/skills/release-plan/SKILL.md` + comando `.opencode/commands/release-plan.md`): l'agente, su richiesta dell'autore, aggiunge voci (`add`), le segna finite (`done` con la riga changelog), le sposta alla release dopo (`move`, mai cancellarle), prepara una release (`prepare <versione>`, che scrive `CHANGELOG.json`/svuota `CHANGELOG-next.json` e marca il piano `released`) e controlla (`check`). `node tools/release-plan.mjs --help` elenca i comandi; `node test/release-plan.mjs` prova il tool.
+- **Skill `/todo`** (`.claude/skills/todo/SKILL.md`): scrive i dettagli tecnici in `TODO.md`; se la richiesta appartiene a una release pianificata, collega la voce al piano con `/release-plan` senza duplicare i dettagli nel JSON. **L'autore non usa il terminale:** parla in italiano con `/todo ...` e `/release-plan ...`; i comandi li esegue l'agente, che aggiorna file e `ROADMAP.md` e riferisce il risultato.
+- **Regole:** una voce `done` deve essere già unita in `develop` e verificata e deve avere il campo `changelog` (riga per chi gioca, in italiano, senza spoiler di missioni); i piani già `released` non si modificano; una voce non si cancella mai, si sposta con `move <id> <versione> --reason "..."` (resta visibile nel diff e nella release dopo); le voci `post-1.0` non bloccano le release normali.
+- **Controlli automatici:** `.githooks/pre-push` e la GitHub Action `.github/workflows/release-plan.yml` eseguono `node tools/release-plan.mjs --check <base> <head> develop|main`; su GitHub i branch `develop` e `main` hanno protezione con check obbligatori `release-plan` e `check` (strict). In un clone nuovo serve `git config core.hooksPath .githooks`. Su `develop` vengono rifiutati piani rilasciati modificati, voci sparite senza spostamento e `ROADMAP.md` non aggiornato; su `main` una release >= 0.5.0 senza piano `released`, con voci bloccanti aperte, righe changelog mancanti o piani precedenti non rilasciati/annullati. Se un push su `develop` tocca solo piano/TODO/documentazione, il hook del changelog richiede comunque una riga nuova in `CHANGELOG-next.json` (es. `--fix "Aggiornato il piano delle release"`).
 
 ### Provare in fretta (mentre si lavora)
 
