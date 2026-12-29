@@ -55,18 +55,27 @@ function wallGeometry({ W = 4, H = 3, offset = 0, indexed = true, inverted = fal
 }
 
 function fakeStore() {
-  const geometryRef = { g: null }, surfaces = new Map(), journal = new Map(), registered = [], unregistered = [], fragments = [], events = [];
+  const geometryRef = { g: null }, surfaces = new Map(), damages = new Map(), registered = [], unregistered = [], fragments = [], events = [];
   const store = {
     registered, unregistered, fragments, events, surfaces,
     register(s) { registered.push(s.id); surfaces.set(s.id, s); return s; },
     unregister(mesh) { unregistered.push(mesh); for (const s of surfaces.values()) s.faces = s.faces.filter(f => f.mesh !== mesh); },
     near(x, z, r) { return [...surfaces.values()].filter(s => Math.hypot((s.a[0] + s.b[0]) / 2 - x, (s.a[1] + s.b[1]) / 2 - z) < r); },
     get(id) { return surfaces.get(id); },
-    damage(id) { return [...(geometryRef.g.revisions.get(id)?.openings.values() || [])]; },
-    commit(ev) { events.push(ev); if (ev.type === 'damage') return geometryRef.g.rebuild(ev.surfaceId || geometryRef.g.surfaces.get(ev.surface), ev); return null; },
-    restore(ids) { for (const id of [].concat(ids)) geometryRef.g.restore(typeof id === 'string' ? id : id.id); },
-    rebuild(id) { return geometryRef.g.rebuild(id, { openings: store.damage(id).map(o => o) }); },
-    snapshot(mesh) { if (!journal.has(mesh)) journal.set(mesh, true); },
+    damage(id) { return damages.get(id) || { openings: [], lost: [], hits: 0, total: 0, revision: 0 }; },
+    commit(ev) {
+      events.push(ev);
+      if (ev.type !== 'damage') return null;
+      const S = surfaces.get(ev.surfaceId || ev.surface);
+      const res = geometryRef.g.rebuild(S, ev);
+      const prev = damages.get(S.id) || { revision: 0 };
+      damages.set(S.id, { openings: ev.openings || [], hits: 1, total: 1, revision: (prev.revision || 0) + 1 });
+      res.commit();
+      return res;
+    },
+    restore(ids) { for (const raw of [].concat(ids)) { const id = typeof raw === 'string' ? raw : raw.id; const prev = damages.get(id) || { revision: 0 }; damages.set(id, { openings: [], lost: [], hits: 0, total: 0, revision: (prev.revision || 0) + 1 }); geometryRef.g.restore(typeof raw === 'string' ? geometryRef.g.surfaces.get(raw)?.rec || raw : raw); } },
+    rebuild(id) { const S = surfaces.get(id) || geometryRef.g.surfaces.get(id)?.rec; const res = geometryRef.g.rebuild(S, store.damage(id)); res.commit(); return res; },
+    snapshot(mesh) { },
     onFragments(list) { fragments.push(...list); },
   };
   return { store, geometryRef };
@@ -202,13 +211,13 @@ await check('C4 two openings on the same triangle restore byte-identically (inde
     }
     const damaged = snapshotMesh(mesh);
     assert.notDeepEqual(damaged, before);
-    geo.restore(surface);
+    store.restore([surface.id]);
     assertSameBytes(before, snapshotMesh(mesh), 'restore is not byte-identical (indexed=' + indexed + ')');
     assert.equal(geo.derived.size, 0, 'derived mesh left after restore');
     // rebuild after restore gives the same result again
     store.commit({ type: 'damage', surfaceId: surface.id, openings: ops });
     assert.deepEqual(snapshotMesh(mesh), damaged, 'rebuild after restore differs');
-    geo.restore(surface);
+    store.restore([surface.id]);
     assertSameBytes(before, snapshotMesh(mesh), 'second restore differs');
   }
   return 'two openings / exact restore';

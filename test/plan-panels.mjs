@@ -28,17 +28,25 @@ function snap(mesh) {
   if (g.index) o.idx = bytes(g.index.array); return o;
 }
 function fakeStore() {
-  const geometryRef = { g: null }, surfaces = new Map(), fragments = [], registered = [], unregistered = [];
+  const geometryRef = { g: null }, surfaces = new Map(), damages = new Map(), fragments = [], registered = [], unregistered = [];
   const store = {
     surfaces, fragments, registered, unregistered,
     register(s) { registered.push(s); surfaces.set(s.id, s); return s; },
     unregister(mesh) { unregistered.push(mesh); for (const s of surfaces.values()) s.faces = s.faces.filter(f => f.mesh !== mesh); },
     near(x, z, r) { return [...surfaces.values()]; },
     get(id) { return surfaces.get(id); },
-    damage(id) { return [...(geometryRef.g.revisions.get(id)?.openings.values() || [])]; },
-    commit(ev) { if (ev.type === 'damage') return geometryRef.g.rebuild(ev.surfaceId || geometryRef.g.surfaces.get(ev.surface), ev); return null; },
-    restore(ids) { for (const id of [].concat(ids)) geometryRef.g.restore(typeof id === 'string' ? id : id.id); },
-    rebuild(id) { return geometryRef.g.rebuild(id, { openings: store.damage(id) }); },
+    damage(id) { return damages.get(id) || { openings: [], lost: [], hits: 0, total: 0, revision: 0 }; },
+    commit(ev) {
+      if (ev.type !== 'damage') return null;
+      const S = surfaces.get(ev.surfaceId || ev.surface);
+      const res = geometryRef.g.rebuild(S, ev);
+      const prev = damages.get(S.id) || { revision: 0 };
+      damages.set(S.id, { openings: ev.openings || [], lost: [], hits: 1, total: 1, revision: (prev.revision || 0) + 1 });
+      res.commit();
+      return res;
+    },
+    restore(ids) { for (const raw of [].concat(ids)) { const id = typeof raw === 'string' ? raw : raw.id; const prev = damages.get(id) || { revision: 0 }; damages.set(id, { openings: [], lost: [], hits: 0, total: 0, revision: (prev.revision || 0) + 1 }); geometryRef.g.restore(typeof raw === 'string' ? geometryRef.g.surfaces.get(raw)?.rec || raw : raw); } },
+    rebuild(id) { const S = surfaces.get(id) || geometryRef.g.surfaces.get(id)?.rec; const res = geometryRef.g.rebuild(S, store.damage(id)); res.commit(); return res; },
     onFragments(list) { fragments.push(...list); },
   };
   return { store, geometryRef };
@@ -124,7 +132,7 @@ await check('P2 restored surface brings panels back; independent parallel face s
   assert.deepEqual(snap(other), otherBefore, 'independent parallel surface was cut');
   // the face registered as far in the same surface is a separate representation and was allowed to be clipped
   // restore brings wall, panel and derived meshes back exactly
-  geo.restore(surface);
+  store.restore([surface.id]);
   assert.equal(snap(panel).pos, beforePanel.pos);
   assert.equal(snap(panel).idx, beforePanel.idx);
   // a parallel face in the same mesh but outside this surface's face range stays intact
@@ -163,7 +171,7 @@ await check('P3 a new cell loaded after the damage gets the current revision and
   // wall was cut on registration
   const g = newWall.geometry, I = g.index.array; let live = 0; for (let t = 0; t < I.length; t += 3) if (!(I[t] === I[t + 1] && I[t + 1] === I[t + 2])) live++;
   assert.ok(live < 2, 'reloaded cell was not cut');
-  assert.ok([...geo.derived.values()].some(m => m.userData.surfaceId === 'wall-cell-1'), 'reloaded cell has no derived removed area');
+  assert.ok([...(geo.derived.get('wall-cell-1') || [])].some(m => m.userData.surfaceId === 'wall-cell-1'), 'reloaded cell has no derived removed area');
   // attachment with the same id reloaded after destruction must not come back
   const fragCount = store.fragments.length;
   geo.registerAttachment({ id: 'win1', kind: 'window', surfaceId: s2.id, supports: [{ surfaceId: s2.id, u0: 1, u1: 2, y0: 1, y1: 2 }], faces: [{ mesh: newPanel, first: 0, count: 6 }] });

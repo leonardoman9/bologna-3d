@@ -233,6 +233,27 @@ await check('I5 sill removed after store.commit (A ids), openingAt coherent, res
   return 'commit removes sill, openingAt coherent, restore complete';
 });
 
+await check('I6 staged rebuild leaves the public mesh untouched until commit, discard keeps previous revision, default brick core exists', async () => {
+  const { ctx, store, geometry } = makeRuntime();
+  const mesh = meshFromQuads([{ x0: 0, x1: 4, y0: 0, y1: 4, z: 0, nx: 0, ny: 0, nz: 1 }], 4, 4);
+  const S = geometry.registerSurface({ a: [0, 0], b: [4, 0], y0: 0, y1: 4, role: 'wall', kind: 0, owners: [{ id: 'house-6', x: 2, z: -3 }], faces: [{ mesh, offset: 0, material: mesh.material, role: 'outer' }] });
+  const before = snapMesh(mesh);
+  const op = [{ id: 'o', surfaceId: S.id, polygon: [[1, 1], [3, 1], [3, 3], [1, 3]], through: true }];
+  const staged = geometry.rebuild(S, { openings: op });
+  assert.ok(sameSnap(before, snapMesh(mesh)), 'rebuild mutated the public mesh before commit');
+  staged.discard();
+  assert.ok(sameSnap(before, snapMesh(mesh)), 'discarded staging changed the mesh');
+  const ev = store.commit(damageEvent('evt-stage', S, 2, 2, 0));
+  assert.equal(ev.staged, true, 'A should stage the revision');
+  assert.ok(sameSnap(before, snapMesh(mesh)), 'A store.commit mutated the mesh before deferred publication');
+  flush(store);
+  assert.ok(!sameSnap(before, snapMesh(mesh)), 'publication did not commit the mesh');
+  let core = null; ctx.scene.traverse(o => { if (o.userData?.breachCore) core = o; });
+  assert.ok(core && core.material && core.material.isMaterial, 'default brick core was not generated');
+  assert.ok(geometry.coreMaterial && geometry.coreMaterial.isMaterial, 'geometry default core material missing');
+  return `core=${core.material.type}`;
+});
+
 const bad = results.filter(x => !x).length;
 console.log(`\n${results.length - bad}/${results.length} checks passed`);
 process.exit(bad ? 1 : 0);
