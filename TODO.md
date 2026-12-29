@@ -312,6 +312,7 @@ Parte di `verify-destruction-fixes`. Il terreno (crateri, Crescentone) è approv
 - [ ] **Muri che restano disegnati ma si attraversano** (via Altabella, 29/12): un muro distrutto deve sparire; ciò che si vede coincide sempre con ciò che è solido.
 - [ ] **Muro invisibile nei portici dopo gli spari** (29/12): attorno alle colonne rotte non si passa più, mentre prima sì. Stessa regola: si sbatte solo contro ciò che si vede.
 - [ ] **Edifici curati distruttibili per regola, non uno per uno** (richiesta del 29/12): oggi il rivestimento si rompe solo dove coincide (entro 65 cm) con il perimetro della mappa. Misurato senza browser: Re Enzo 51%, San Petronio 35%, San Francesco 25%, Sacro Cuore 0%, Santa Maria dei Servi esclusa; molti altri sotto il 50%.
+  - **Deciso il 29/12:** i muri si ricavano da ciò che è disegnato (piani verticali), così valgono anche per i luoghi futuri; dietro il foro di un guscio vuoto si vede muro spesso e buio, gli interni veri eventualmente più avanti.
   - **Fix alla radice:** il foro è un volume che taglia tutto ciò che è disegnato e solido lì, di qualunque luogo, senza registrazione a mano; chi vuole escludere qualcosa lo dichiara.
   - **Per i luoghi futuri:** un test che fallisce se un edificio curato ha parti non rompibili, e la regola scritta in `AGENTS.md` e `CONTRACT.md` con come si aggiunge un luogo.
   - **Criteri di accettazione:** ogni edificio curato si rompe sulle superfici esterne che si vedono; niente pezzi sospesi o attraversabili; il test lo dimostra per tutti, compresi i futuri.
