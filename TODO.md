@@ -294,6 +294,16 @@ Il problema non è un singolo bug: geometria visiva, collisioni (`geo.walls`), a
 - In ogni caso, prima di toccare codice: riprodurre dal vivo O una fixture Node con i moduli veri, aggiungere un test che fallisce, poi fix, poi test negativo; niente `scene.traverse` per breach, niente scan concorrenti, una sola sessione browser.
 - Non fidarsi dei fix non verificati in browser: i punti 1–9 sono stati corretti solo offline o solo in parte.
 
+### Distruttibilità — secondo collaudo del 29/12 (richiesta del 29/12)
+
+Parte di `verify-destruction-fixes`. Il terreno (crateri, Crescentone) è approvato. Screenshot sul Desktop delle 19.03–19.06.
+
+- [ ] **Muri ancora a chiazze che sfarfallano**: Piazza di Porta Ravegnana, piano terra e interni.
+- [ ] **Portici senza breccia**: il portico è aria; un razzo ci passa e rompe il muro di fondo, le colonne si rompono una per una.
+- [ ] **Monumenti ed edifici su misura**: rotta la facciata non deve restare lo strato dell'edificio generico, visibile e attraversabile.
+- [ ] **Torri**: tornare agli effetti di rottura a ogni colpo, come gli altri edifici, senza toccare il crollo che ora funziona.
+- [ ] **Colonne che non si rompono**: via Indipendenza, da controllare in tutte le vie.
+
 ### Distruttibilità — esito del collaudo V3 (richiesta del 29/12)
 
 Collaudo di Leonardo sulla 8151 (`fix/distr-v3-final`). Parte di `verify-destruction-fixes`. Vedi anche «Distruttibilità unificata — stato completo al 29/12».
