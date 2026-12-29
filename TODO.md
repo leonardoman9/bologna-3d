@@ -303,6 +303,8 @@ Parte di `verify-destruction-fixes`. Il terreno (crateri, Crescentone) è approv
 - [ ] **Monumenti ed edifici su misura**: rotta la facciata non deve restare lo strato dell'edificio generico, visibile e attraversabile.
 - [ ] **Torri**: tornare agli effetti di rottura a ogni colpo, come gli altri edifici, senza toccare il crollo che ora funziona.
 - [ ] **Colonne che non si rompono**: via Indipendenza, da controllare in tutte le vie.
+- [ ] **Sagome sospese**: rompendo un pavimento interno il bordo spezzato continua in aria. Un bordo (solai, muri, ovunque) esiste solo dove c'è materiale rotto, non fuori dall'edificio né dentro un altro foro.
+- [ ] **Blocco del gioco**: a volte si freeza e non riparte più durante la distruzione.
 - [ ] **Interni credibili**: i muri interni generati sembrano finti e troppo sottili. Devono avere spessore da muro; lo scoppio che apre la facciata entra e distrugge i tramezzi perpendicolari e gli arredi dal lato dell'esplosione, in proporzione a distanza e potenza, con collisioni coerenti (niente muri invisibili).
 
 ### Distruttibilità — esito del collaudo V3 (richiesta del 29/12)
