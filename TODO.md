@@ -1424,6 +1424,21 @@ Quando farlo: a nessun agente al lavoro sugli stessi file; un passo alla volta, 
   - **Prove:** dry-run su un task difficile reale con revisione dell'autore; una specifica fittizia verificata senza toccare codice; controlli release-plan esistenti.
   - **Dipendenze / decisioni aperte:** decidere se usare GitHub Spec Kit upstream o skill locali su misura; nomi/lingua dei comandi; percorso `specs/` o `piani/specs/`; quali task sono “difficili” e se il controllo debba essere di processo o anche bloccante in hook/CI.
 
+### Titolo obbligatorio per ogni release (richiesta del 29/12)
+
+- [ ] **Ogni release deve avere un titolo chiaro, che dica a cosa serve**: oggi `piani/release/*.json` e `ROADMAP.md` hanno già un `title` di piano, ma `CHANGELOG.json`, il menu del gioco e la release GitHub mostrano solo il numero di versione (es. «Versione 0.4.3»). Rendere il titolo obbligatorio e visibile in tutto il percorso di pubblicazione, così chi legge capisce subito il senso della release (es. «0.5.0 — Fondamenta visive»).
+
+  - **Obiettivi:**
+    - Ogni release ha un titolo breve e descrittivo (2–4 parole, in italiano, non generico come «Versione X.Y.Z»), deciso in `piani/release/<versione>.json` o al momento della `--release`.
+    - Il titolo compare in `CHANGELOG.json` (nuovo campo `title` per le versioni future, fallback per lo storico), nel menu Changelog del gioco, in `ROADMAP.md`, nel titolo/note della GitHub release e nella PR `develop → main`.
+    - `tools/release-plan.mjs` e `tools/changelog.mjs` rifiutano una release senza titolo o con titolo vuoto/uguale al numero; `prepare <versione>` passa il titolo del piano al changelog.
+  - **Cosa fare:** aggiungere `title` obbligatorio in `tools/changelog.mjs --release` (es. `--title "Fondamenta visive"`, lettura dal piano release se presente), aggiornare `.github/workflows/release.yml` per usare il titolo in `gh release create` e nelle note, aggiornare `layers/controls.js`/`style.css` se il changelog nel menu mostra solo la versione, aggiornare `tools/release-plan.mjs`/`test/release-plan.mjs`, documentare in `AGENTS.md`/`README.md`; decidere se aggiungere titoli anche alle versioni storiche di `CHANGELOG.json` o usare un fallback «Versione X.Y.Z».
+  - **Criticità e cose da non rompere:** `CHANGELOG.json` è letto da menu, test e workflow `release`; niente spoiler di missioni nel titolo; compatibilità con le versioni già pubblicate senza `title`; non duplicare il titolo tra `CHANGELOG.json` e `piani/release` senza una regola chiara (il piano prepara il changelog); test e changelog hook devono restare verdi.
+  - **File da guardare:** `tools/changelog.mjs`, `tools/release-plan.mjs`, `.github/workflows/release.yml`, `CHANGELOG.json`, `CHANGELOG-next.json`, `ROADMAP.md`, `piani/release/*.json`, `layers/controls.js`, `style.css`, `test/release-plan.mjs`, `AGENTS.md`, `README.md`.
+  - **Criteri di accettazione:** una release senza titolo viene rifiutata da `--release`/`prepare`; una con titolo lo mostra in `CHANGELOG.json`, nel menu del gioco, in `ROADMAP.md` e nella GitHub release; le versioni vecchie senza `title` continuano a funzionare; titolo senza spoiler; `node tools/release-plan.mjs check`, `node test/release-plan.mjs` e `node test/run.mjs` (se si tocca il menu) verdi.
+  - **Prove:** preparare una release di prova in una copia/temp, controllare `CHANGELOG.json`, il menu in Chrome headless e il workflow `release`; provare il rifiuto senza titolo; controllare il changelog con una versione vecchia.
+  - **Dipendenze / decisioni aperte:** decidere se il titolo vive solo nel piano release o anche in `CHANGELOG-next.json`; se backfillare i titoli storici; quali parole evitare (titoli generici, spoiler).
+
 ## Storico e voci miste
 
 ### In corso / richieste già fatte in precedenza

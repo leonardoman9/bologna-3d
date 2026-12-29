@@ -49,6 +49,17 @@
       "todo": "Densità separate pedoni/veicoli — WIP unito in develop il 29/12 (da verificare/decidere)",
       "changelog": "Densità di pedoni e veicoli regolabili separatamente nel menu e salvate nelle impostazioni.",
       "movedFrom": null
+    },
+    {
+      "id": "release-titles",
+      "title": "Titolo obbligatorio per ogni release",
+      "area": "rilascio",
+      "kind": "feature",
+      "blocking": true,
+      "status": "todo",
+      "todo": "Titolo obbligatorio per ogni release (richiesta del 29/12)",
+      "changelog": "Ogni release ha un titolo che spiega a cosa serve",
+      "movedFrom": null
     }
   ]
 }

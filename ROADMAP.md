@@ -22,6 +22,9 @@ Release in corso su develop: il piano traccia le voci bloccanti ancora aperte, c
 - [ ] **Verifica e decisione densità pedoni/veicoli separate** (`split-density-verify`) — prestazioni · feature · bloccante · todo
   - TODO: Densità separate pedoni/veicoli — WIP unito in develop il 29/12 (da verificare/decidere)
   - Changelog: Densità di pedoni e veicoli regolabili separatamente nel menu e salvate nelle impostazioni.
+- [ ] **Titolo obbligatorio per ogni release** (`release-titles`) — rilascio · feature · bloccante · todo
+  - TODO: Titolo obbligatorio per ogni release (richiesta del 29/12)
+  - Changelog: Ogni release ha un titolo che spiega a cosa serve
 
 ## 0.5.0 — Fondamenta visive `planned`
 
@@ -46,6 +49,63 @@ Release in corso su develop: il piano traccia le voci bloccanti ancora aperte, c
 - [ ] **Densità e varietà urbana** (`urban-density-variety`) — città · feature · bloccante · todo
   - TODO: Densità e varietà urbana (richiesta del 29/12)
   - Changelog: Città più viva e varia: arredi, dettagli di strada, negozi e quartieri meno ripetitivi
+- [ ] **Auto leggere / LOD traffico** (`traffic-lod-actors`) — prestazioni · feature · bloccante · todo
+  - TODO: Prossimo task: auto leggere / LOD traffico (richiesta del 28/12, nella prossima release)
+  - Changelog: Più traffico in strada con auto leggere che diventano veicoli veri quando servono
+- [ ] **Marciapiedi rialzati e auto parcheggiate** (`streets-sidewalks-parking`) — città · feature · bloccante · todo
+  - TODO: Strada e marciapiedi (richiesta del 27/12) / Auto parcheggiate
+  - Changelog: Marciapiedi rialzati e auto parcheggiate meglio, senza invadere strada o portici
+- [ ] **Fori dei proiettili, vetro e rotture** (`impact-glass-damage`) — grafica · feature · bloccante · todo
+  - TODO: Fori e danni dei proiettili (richiesta del 27/12) / Vetro e rotture (richiesta del 27/12)
+  - Changelog: Fori dei proiettili e vetri rotti più realistici su muri, auto, finestre e arredi
+- [ ] **Audio della città: scooter, voci, stazione e ambiente** (`city-audio`) — audio · feature · bloccante · todo
+  - TODO: Suono degli scooter / Voci della gente / Annunci dei treni in stazione / Audio ambientali (richieste del 27/12)
+  - Changelog: Suoni più vivi: scooter, voci della gente, annunci in stazione e ambiente
+
+## 0.7.0 — Esperienza condivisibile `planned`
+
+- [ ] **Salvataggi completi e test automatici dei salvataggi** (`saves-complete-tests`) — salvataggi · feature · bloccante · todo
+  - TODO: Salvataggi rimasti (richiesta del 27/12) / Test automatici dei salvataggi nelle pull request (richiesta del 27/12)
+  - Changelog: Salvataggi completi per posizione, ora, meteo e scelte, con test automatici
+- [ ] **Schermata di caricamento e identità visiva dell'interfaccia** (`ui-loading-identity`) — interfaccia · feature · bloccante · todo
+  - TODO: Schermata di caricamento (richiesta del 27/12) / Identità visiva dell'interfaccia (richiesta del 27/12)
+  - Changelog: Nuova schermata di caricamento e identità visiva dell'interfaccia
+- [ ] **Compatibilità browser e smartphone/tablet** (`browser-touch-compat`) — infrastruttura · feature · bloccante · todo
+  - TODO: Launcher Electron e compatibilità browser — prima release pubblica / Versione per smartphone, sempre da browser
+  - Changelog: Compatibilità con Firefox e altri browser e gioco completo da smartphone e tablet
+- [ ] **Supporto Steam Deck e controller** (`controller-steam-deck`) — comandi · feature · bloccante · todo
+  - TODO: Prossimo task: supporto Steam Deck e controller (richiesta del 28/12, nella prossima release)
+  - Changelog: Supporto a Steam Deck e controller
+- [ ] **Licenza, nome del gioco e presentazione** (`license-name-package`) — pubblicazione · feature · bloccante · todo
+  - TODO: Licenza e donazioni (richiesta del 27/12) / Nuovo nome del gioco e aggiornamento della presentazione
+  - Changelog: Licenza, nome definitivo e presentazione pronti per la pubblicazione
+- [ ] **Ambiente develop pubblicato e strumenti di avvio** (`develop-preview-server`) — infrastruttura · feature · bloccante · todo
+  - TODO: Infrastruttura / Comando unico per avviare tutto / Server Docker automatico
+  - Changelog: Ambiente develop pubblicato, server Docker e avvio con un solo comando
+
+## 0.8.0 — Preparazione storia `planned`
+
+- [ ] **Viale Angelo Masini prima del Prologo** (`story-viale-masini`) — storia · feature · bloccante · todo
+  - TODO: Viale Angelo Masini (richiesta del 27/12, prima del prologo)
+  - Changelog: Sistemato viale Angelo Masini per l'arrivo della storia
+- [ ] **Cartelli del sottopasso della stazione** (`story-station-signs`) — luoghi · fix · bloccante · todo
+  - TODO: Cartelli del sottopasso della stazione (richiesta del 27/12, importantissimo, prima del prologo)
+  - Changelog: Corretti i cartelli del sottopasso della stazione
+- [ ] **Percorsi delle missioni a piedi e con i mezzi pubblici** (`story-mission-transit-routes`) — missioni · feature · bloccante · todo
+  - TODO: Percorsi delle missioni: a piedi e con i mezzi pubblici (richiesta del 27/12)
+  - Changelog: Le missioni mostrano anche il percorso con i mezzi pubblici
+- [ ] **Personaggi, uffici e oggetti della storia** (`story-cast-props`) — storia · feature · bloccante · todo
+  - TODO: Questline Pizza Mafia: cosa manca (richiesta del 27/12)
+  - Changelog: Aggiunti personaggi, ambienti e oggetti per la prima storia
+
+## 0.9.0 — Release candidate `planned`
+
+- [ ] **Feature freeze e stabilizzazione per la 1.0** (`release-candidate-freeze`) — rilascio · fix · bloccante · todo
+  - TODO: Prossima versione 0.4.3 / verifica finale 1.0.0
+  - Changelog: Versione 0.9.0: stabilizzazione in vista della 1.0
+- [ ] **Beta pubblica per raccogliere segnalazioni** (`public-beta-playtest`) — rilascio · feature · bloccante · todo
+  - TODO: Prossima versione 0.4.3 / verifica finale 1.0.0
+  - Changelog: Aperta la beta pubblica per provare il gioco e raccogliere segnalazioni
 
 ## 1.0.0 — Traguardo 1.0 `planned`
 
@@ -72,3 +132,15 @@ Da fare con calma, quando ci sarà la community: non bloccano le release precede
 - [ ] **Contributi della comunità open source** (`community-contributions`) — comunità · feature · non bloccante · todo
   - TODO: Contributi della comunità open source (richiesta del 29/12)
   - Changelog: Aperti i contributi della comunità per asset, animazioni e interni
+- [ ] **Polizia, questura e missione 7 di Pizza Mafia** (`post-police-questura`) — storia · feature · non bloccante · todo
+  - TODO: Polizia (richiesta del 27/12)
+  - Changelog: Polizia, questura e missione 7 di Pizza Mafia
+- [ ] **Seconda missione: prima lezione in università** (`post-second-mission`) — storia · feature · non bloccante · todo
+  - TODO: Seconda missione: prima lezione in università (richiesta del 27/12, da scrivere)
+  - Changelog: Seconda missione: prima lezione in università
+- [ ] **Altre questline secondarie** (`post-other-questlines`) — storia · feature · non bloccante · todo
+  - TODO: La fidanzata / Elezioni comunali / Coinquilini: messaggi per la spesa / Subquest dei goliardi
+  - Changelog: Altre questline secondarie
+- [ ] **Launcher desktop Electron** (`post-electron-launcher`) — pubblicazione · feature · non bloccante · todo
+  - TODO: Launcher Electron e compatibilità browser — prima release pubblica
+  - Changelog: Launcher desktop Electron

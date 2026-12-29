@@ -37,6 +37,50 @@
       "todo": "Contributi della comunità open source (richiesta del 29/12)",
       "changelog": "Aperti i contributi della comunità per asset, animazioni e interni",
       "movedFrom": null
+    },
+    {
+      "id": "post-police-questura",
+      "title": "Polizia, questura e missione 7 di Pizza Mafia",
+      "area": "storia",
+      "kind": "feature",
+      "blocking": false,
+      "status": "todo",
+      "todo": "Polizia (richiesta del 27/12)",
+      "changelog": "Polizia, questura e missione 7 di Pizza Mafia",
+      "movedFrom": null
+    },
+    {
+      "id": "post-second-mission",
+      "title": "Seconda missione: prima lezione in università",
+      "area": "storia",
+      "kind": "feature",
+      "blocking": false,
+      "status": "todo",
+      "todo": "Seconda missione: prima lezione in università (richiesta del 27/12, da scrivere)",
+      "changelog": "Seconda missione: prima lezione in università",
+      "movedFrom": null
+    },
+    {
+      "id": "post-other-questlines",
+      "title": "Altre questline secondarie",
+      "area": "storia",
+      "kind": "feature",
+      "blocking": false,
+      "status": "todo",
+      "todo": "La fidanzata / Elezioni comunali / Coinquilini: messaggi per la spesa / Subquest dei goliardi",
+      "changelog": "Altre questline secondarie",
+      "movedFrom": null
+    },
+    {
+      "id": "post-electron-launcher",
+      "title": "Launcher desktop Electron",
+      "area": "pubblicazione",
+      "kind": "feature",
+      "blocking": false,
+      "status": "todo",
+      "todo": "Launcher Electron e compatibilità browser — prima release pubblica",
+      "changelog": "Launcher desktop Electron",
+      "movedFrom": null
     }
   ]
 }

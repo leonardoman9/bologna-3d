@@ -1,0 +1,31 @@
+{
+  "schema": 1,
+  "version": "0.9.0",
+  "title": "Release candidate",
+  "status": "planned",
+  "releasedAt": null,
+  "items": [
+    {
+      "id": "release-candidate-freeze",
+      "title": "Feature freeze e stabilizzazione per la 1.0",
+      "area": "rilascio",
+      "kind": "fix",
+      "blocking": true,
+      "status": "todo",
+      "todo": "Prossima versione 0.4.3 / verifica finale 1.0.0",
+      "changelog": "Versione 0.9.0: stabilizzazione in vista della 1.0",
+      "movedFrom": null
+    },
+    {
+      "id": "public-beta-playtest",
+      "title": "Beta pubblica per raccogliere segnalazioni",
+      "area": "rilascio",
+      "kind": "feature",
+      "blocking": true,
+      "status": "todo",
+      "todo": "Prossima versione 0.4.3 / verifica finale 1.0.0",
+      "changelog": "Aperta la beta pubblica per provare il gioco e raccogliere segnalazioni",
+      "movedFrom": null
+    }
+  ]
+}

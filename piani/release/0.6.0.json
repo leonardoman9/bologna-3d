@@ -26,6 +26,50 @@
       "todo": "Densità e varietà urbana (richiesta del 29/12)",
       "changelog": "Città più viva e varia: arredi, dettagli di strada, negozi e quartieri meno ripetitivi",
       "movedFrom": null
+    },
+    {
+      "id": "traffic-lod-actors",
+      "title": "Auto leggere / LOD traffico",
+      "area": "prestazioni",
+      "kind": "feature",
+      "blocking": true,
+      "status": "todo",
+      "todo": "Prossimo task: auto leggere / LOD traffico (richiesta del 28/12, nella prossima release)",
+      "changelog": "Più traffico in strada con auto leggere che diventano veicoli veri quando servono",
+      "movedFrom": null
+    },
+    {
+      "id": "streets-sidewalks-parking",
+      "title": "Marciapiedi rialzati e auto parcheggiate",
+      "area": "città",
+      "kind": "feature",
+      "blocking": true,
+      "status": "todo",
+      "todo": "Strada e marciapiedi (richiesta del 27/12) / Auto parcheggiate",
+      "changelog": "Marciapiedi rialzati e auto parcheggiate meglio, senza invadere strada o portici",
+      "movedFrom": null
+    },
+    {
+      "id": "impact-glass-damage",
+      "title": "Fori dei proiettili, vetro e rotture",
+      "area": "grafica",
+      "kind": "feature",
+      "blocking": true,
+      "status": "todo",
+      "todo": "Fori e danni dei proiettili (richiesta del 27/12) / Vetro e rotture (richiesta del 27/12)",
+      "changelog": "Fori dei proiettili e vetri rotti più realistici su muri, auto, finestre e arredi",
+      "movedFrom": null
+    },
+    {
+      "id": "city-audio",
+      "title": "Audio della città: scooter, voci, stazione e ambiente",
+      "area": "audio",
+      "kind": "feature",
+      "blocking": true,
+      "status": "todo",
+      "todo": "Suono degli scooter / Voci della gente / Annunci dei treni in stazione / Audio ambientali (richieste del 27/12)",
+      "changelog": "Suoni più vivi: scooter, voci della gente, annunci in stazione e ambiente",
+      "movedFrom": null
     }
   ]
 }
