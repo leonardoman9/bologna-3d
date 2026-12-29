@@ -959,7 +959,7 @@ export async function add(ctx) {
         if (dt) { vel.x = mx / dt; vel.z = mz / dt; }
         if (recoil.x || recoil.z) { mx += recoil.x * dt; mz += recoil.z * dt; const k = Math.exp(-9 * dt); recoil.x *= k; recoil.z *= k; if (Math.hypot(recoil.x, recoil.z) < .05) recoil.x = recoil.z = 0; }
       }
-      if (mx || mz) { const go = ctx.tiles.ready(x + mx * 20, z + mz * 20), open = (a, b) => supportUnder(a, b, lift) <= lift + .55, [mx1, mz1] = !go ? [x, z] : !perched ? geo.move(x, z, mx, mz, R) : open(x + mx, z + mz) ? [x + mx, z + mz] : open(x + mx, z) ? [x + mx, z] : open(x, z + mz) ? [x, z + mz] : [x, z], [nx, nz] = perched ? [mx1, mz1] : walkStep(geo, P, x, z, mx1, mz1, lift); if (!slide) bob += Math.hypot(nx - x, nz - z) * 2.1; x = clampX(nx); z = clampZ(nz); }
+      if (mx || mz) { const go = ctx.tiles.ready(x + mx * 20, z + mz * 20), open = (a, b) => supportUnder(a, b, lift) <= lift + .55, [mx1, mz1] = !go ? [x, z] : !perched ? geo.move(x, z, mx, mz, R, lift + .4) : open(x + mx, z + mz) ? [x + mx, z + mz] : open(x + mx, z) ? [x + mx, z] : open(x, z + mz) ? [x, z + mz] : [x, z], [nx, nz] = perched ? [mx1, mz1] : walkStep(geo, P, x, z, mx1, mz1, lift); if (!slide) bob += Math.hypot(nx - x, nz - z) * 2.1; x = clampX(nx); z = clampZ(nz); }
       if (Slide.moving(slide)) { Slide.blocked(slide, Math.hypot(x - x0, z - z0), Math.hypot(mx, mz), dt); Slide.slow(slide, dt, up(slide.ux, slide.uz)); }
       if (vault) { const at = stepClimb(vault, dt); x = clampX(at.x); z = clampZ(at.z); lift = at.lift; rise = 0;
         // the thing climbed may have been blown away mid-climb: cancel and fall

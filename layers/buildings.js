@@ -11,7 +11,7 @@ import { buildingsFar } from '../lib/far-geo.js';
 import { batchIndexed, showRange } from '../lib/cell-batch.js';
 import { surfacesFromRecords, surfaceFrame, createGeometry } from '../lib/breach-geometry.js';
 import { damageStore } from '../lib/breach-store.js';
-import { createSpaces } from '../lib/breach-spaces.js';
+import { createSpaces, buildingId } from '../lib/breach-spaces.js';
 const col = a => a.map(h => new THREE.Color(h));
 const OLD = col(['#cf8160', '#dca06c', '#c9735a', '#e0b77e', '#c27a5e', '#e3c090', '#d68f6c', '#dcab7a', '#cb8468', '#e6cda3', '#bf6a54', '#dfc4a0']);
 const NEW = col(['#dfc9a6', '#d9b48c', '#c98d6d', '#e6d9c2', '#cfa27c', '#d8cdb9', '#c47d62', '#e3c79a', '#bfb5a4', '#d39f7f', '#e9dfcd', '#b98a70']);
@@ -144,7 +144,15 @@ export async function add(ctx) {
     if (c.state < 0) return; const G = new THREE.Group(); yield;
     let maps = new Map();
     if (B.idx.length) { const m = mesh(B, ctx.facade); G.add(m);
-      for (const p of pending) { if (!p.count) { maps.set(p.b, new Map()); continue; } const map = new Map(); surfacesFromRecords(geo, [p.b], [m], { first: p.first, count: p.count, role: 'facade', onSurface: (rec, ri, i, S) => map.set(`${ri}:${i}`, S) }); maps.set(p.b, map); } } yield;
+      for (const p of pending) { if (!p.count) { maps.set(p.b, new Map()); continue; } const map = new Map(); surfacesFromRecords(geo, [p.b], [m], { first: p.first, count: p.count, role: 'facade', onSurface: (rec, ri, i, S) => map.set(`${ri}:${i}`, S) }); maps.set(p.b, map);
+        // portico inner walls (gf.i, collider kind 3) are drawn inside this fine mesh, not on the footprint edge:
+        // register each one as a facade surface of the real building so a hit cuts the real wall instead of an empty record.
+        if (p.b.gf?.i?.length) for (const seg of p.b.gf.i) {
+          if (!seg || seg[4] === 3) continue; const [x0, z0, x1, z1] = seg;
+          const fake = { ...p.b, p: [[[x0, z0], [x1, z1]]], w: [['0']], y0: -1.6 };
+          if (geo) surfacesFromRecords(geo, [fake], [m], { first: p.first, count: p.count, role: 'facade', kind: 3, ownerOf: () => buildingId(p.b), buildingRef: p.b, y0: -1.6, y1: p.b.h });
+        }
+      } } yield;
     if (floor.idx.length) { const m = mesh(floor, paving, false); m.renderOrder = -6; G.add(m); } const hang = (B.hang || []).map(q => Object.assign(q, { mesh: G.children[0] })); if (shops.length) { const m = new THREE.Mesh(boards(shops, anchors), boardMat); m.receiveShadow = true; G.add(m);
       for (const s of shops) if (s.to > s.from) hang.push({ kind: 'board', mesh: m, from: s.from, to: s.to, x: s.F.x(s.u, -.1), z: s.F.z(s.u, -.1), y: s.y, w: s.w, h: .42, d: .08, color: new THREE.Color(0x3a2a20), yaw: Math.atan2(-s.F.u[1], s.F.u[0]), nx: -s.F.v[0], nz: -s.F.v[1] }); }
     if (geo) for (const q of hang) {

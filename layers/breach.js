@@ -124,7 +124,8 @@ export async function add(ctx) {
         const [u, yy] = sample();
         const k = rand();
         const w = k < .14 ? .42 : k < .55 ? .25 : .1 + rand() * .07, h = k < .14 ? .16 : .065, d = .12;
-        const dv = (rand() - .38) * .7, along = (rand() - .5) * .8;
+        const th = Number.isFinite(surface.thickness) && surface.thickness > 0 ? surface.thickness : .42;
+        const dv = (rand() < .5 ? -1 : 1) * (th * .5 + .09 + rand() * .35), along = (rand() - .5) * .8;
         const qx = A[0] + tx * (u + along) + nx * dv, qz = A[1] + tz * (u + along) + nz * dv;
         col.copy(brickColour(rand())); if (rand() < .25) col.setHex(0xc4a98a); col.lerp(DUST, rand() * rand() * .6);
         // push away from the door/opening outward side, with a little plausible inward tumble
@@ -527,11 +528,20 @@ export async function add(ctx) {
     if (typeof spaces.doorAt !== 'function') return null;
     const P = ctx.player; if (!P) return null;
     const py = (Number.isFinite(P.floor) ? P.floor : 0) + (Number.isFinite(P.lift) ? P.lift : 0);
-    try { return spaces.doorAt(P.x, P.z, py, 2.4); } catch { return null; }
+    let portal = null;
+    try { portal = spaces.doorAt(P.x, P.z, py, 2.4); } catch { return null; }
+    // only a planned door of a room that is really built (visible leaf/frame) offers the prompt
+    if (!portal) return null;
+    if (spaceRooms?.doorMeshes && !spaceRooms.doorMeshes.has(portal.id)) return null;
+    return portal;
   }
   function openPlanDoor(portal) {
     if (!portal || typeof spaces.openDoor !== 'function') return false;
-    try { spaces.openDoor(portal.id || portal.door?.id || portal); return true; } catch { return false; }
+    try {
+      const d = portal.door || portal;
+      try { spaceRooms?.ensureDoorRooms?.(d); } catch { /* optional */ }
+      return !!spaces.openDoor(portal.id || portal.door?.id || portal);
+    } catch { return false; }
   }
   function openDoor() {
     const portal = planDoorAt();
@@ -539,7 +549,7 @@ export async function add(ctx) {
     const P = ctx.player, at = doorAt(P.x, P.z); return !!at && deeper(at.x, at.z, at);
   }
   ctx.actions?.push(() => {
-    if (ctx.mode !== 'walk' || ctx.driver) return null;
+    if (ctx.mode !== 'walk' || ctx.driver || ctx.carry?.holding) return null;
     const portal = planDoorAt();
     if (portal) return { key: 'e', label: portal.label || 'Apri la porta', dist: -1, run: () => openPlanDoor(portal) };
     return doorAt(ctx.player.x, ctx.player.z) ? { key: 'e', label: 'Apri la porta', dist: -1, run: openDoor } : null;

@@ -141,7 +141,7 @@ export async function add(ctx) {
     let x = ctx.player.x, z = ctx.player.z, vx = dx * speed, vz = dz * speed, t = 0, yaw = ctx.player.yaw;
     const end = () => { ctx.driver = null; ctx.placePlayer(x, z, yaw); };
     const down = ctx.driver = body.down = { key() {}, leave: end, update(dt, input) {
-      t += dt; yaw = input.yaw; [x, z] = geo.move(x, z, vx * dt, vz * dt, .32); const k = Math.exp(-3.2 * dt); vx *= k; vz *= k;
+      t += dt; yaw = input.yaw; [x, z] = geo.move(x, z, vx * dt, vz * dt, .32, .4); const k = Math.exp(-3.2 * dt); vx *= k; vz *= k;
       const low = t < .35 ? (t / .35) ** 2 : t > dur - .9 ? clamp((dur - t) / .9, 0, 1) : 1, y = (geo.floor?.(x, z) || 0) + lerp(1.7, .34, low);
       camera.position.set(x, y, z); camera.rotation.set(input.pitch + .3 * low, yaw, .55 * low, 'YXZ');
       const Q = ctx.player; Q.x = x; Q.z = z; Q.yaw = yaw; Q.speed = Q.lift = 0; ctx.focus.set(x, 0, z);
@@ -489,7 +489,7 @@ export async function add(ctx) {
       const p = ctx.player, burn = (x, z, r, I) => { const dx = p.x - x, dz = p.z - z, d = Math.hypot(dx, dz); if (d >= r || I < .25) return; body.hit(.28 * I * dt, 0, 0, 0); body.shake = Math.max(body.shake, .12); if (!ctx.driver && d > .01) { body.vx += dx / d * 14 * dt; body.vz += dz / d * 14 * dt; } };
       for (const f of fires) burn(f.x, f.z, (f.kind === 'tree' ? .5 : f.r) + .55, f.I);
       for (const v of fx.burning) burn(v.x, v.z, 2.3, clamp(v.fire / 3, 0, 1)); for (const v of fx.wrecks) if (v.smoulder > 28) burn(v.x, v.z, 2.3, 1);
-      if (!ctx.driver && Math.hypot(body.vx, body.vz) > .2) { const [x, z] = geo.move(p.x, p.z, body.vx * dt, body.vz * dt, .32), y = camera.position.y; camera.position.x += x - p.x; camera.position.z += z - p.z; const lift = p.lift; ctx.placePlayer(x, z, p.yaw); p.x = x; p.z = z; p.lift = lift; camera.position.y = y; }
+      if (!ctx.driver && Math.hypot(body.vx, body.vz) > .2) { const [x, z] = geo.move(p.x, p.z, body.vx * dt, body.vz * dt, .32, (p.lift || 0) + .4), y = camera.position.y; camera.position.x += x - p.x; camera.position.z += z - p.z; const lift = p.lift; ctx.placePlayer(x, z, p.yaw); p.x = x; p.z = z; p.lift = lift; camera.position.y = y; }
     }
     { const k = Math.exp(-5 * dt); body.vx *= k; body.vz *= k; }
     if (clock - body.last > 4 && body.health < 1) body.health = Math.min(1, body.health + dt * .07);
