@@ -1066,7 +1066,11 @@ export async function add(ctx) {
     // vehicles never open a second Wall/room beside the unified model. The original collider is disabled by spaces after
     // the first opening while its surface stays active, so callers still holding that wall resolve through the store.
     const cw = w.off ? { ...w, off: false } : w;
-    const allowed = covers(cw, !!e.blast, !!e.through);
+    // behind the drawn face of a hand-made place the house of the map stays shut: only the drawing is cut
+    // (lib/breach-curated.js), so nobody ever looks into a hollow
+    const gy = ctx.geo.height?.(e.x, e.z) || 0;
+    const shielded = !!ctx.curated?.stands(e.x, gy + (e.up !== undefined ? clamp(e.up, .5, 4) : 1.2), e.z, e.nx, e.nz);
+    const allowed = !shielded && covers(cw, !!e.blast, !!e.through);
     if (isRealBuilding(w.building) && store && (geometry || store.register)) {
       const mass = e.mass || 1000;
       const up = e.up !== undefined ? clamp(e.up, .2, 4) : (mass > 5000 ? 1.25 : mass < 600 ? .7 : .85);
