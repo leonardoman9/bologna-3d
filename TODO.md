@@ -305,7 +305,7 @@ Parte di `verify-destruction-fixes`. Il terreno (crateri, Crescentone) è approv
 - [ ] **Monumenti ed edifici su misura**: rotta la facciata non deve restare lo strato dell'edificio generico, visibile e attraversabile.
 - [ ] **Torri**: tornare agli effetti di rottura a ogni colpo, come gli altri edifici, senza toccare il crollo che ora funziona.
 - [ ] **Colonne che non si rompono**: via Indipendenza, da controllare in tutte le vie.
-- [~] **Sagome sospese** (verificato dal proprietario in stage il 29/12): rompendo un pavimento interno il bordo spezzato continua in aria. Un bordo (solai, muri, ovunque) esiste solo dove c'è materiale rotto, non fuori dall'edificio né dentro un altro foro.
+- [ ] **Sagome sospese** (molto migliorate, restano alcuni fili sottili: collaudo del 29/12): rompendo un pavimento interno il bordo spezzato continua in aria. Un bordo (solai, muri, ovunque) esiste solo dove c'è materiale rotto, non fuori dall'edificio né dentro un altro foro.
 - [ ] **Torri con le stesse brecce dei palazzi**: stesso aspetto (bordo, mattoni, spessore), stesse meccaniche di danno e crollo.
 - [ ] **Colonne rimaste fuori**: Fontana Vecchia, San Domenico, Re Enzo, Servi, Castello di Galliera, Il Popolano, Piazza dell'8 Agosto, Porta Galliera, pilastri di stazione, Brenta, Galleria, Sala Borsa e Làbas.
 - [ ] **Pavimenti e soffitti rotti dalle esplosioni vicine**: come i muri interni (approvati dal proprietario il 29/12), anche solai, pavimenti e soffitti si forano se lo scoppio è vicino.
