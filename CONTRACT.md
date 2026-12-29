@@ -287,6 +287,15 @@ first is found, then «Note n di m». What has been found is in the missions' sa
 it. The words are the author's, in the mission's Markdown file. Draw the thing where it can be seen and looked at; one not
 yet available stays in sight without the E action (nothing appears out of nowhere).
 
+## Hand-made places break by rule (`lib/breach-curated.js`, test/breach-curated.mjs)
+
+- Everything a layer adds to the scene, and every near mesh of `ctx.placeItems`, is broken as drawn: a blow takes a ragged volume out of the triangles where it lands and closes it with thick dark masonry. The collision of the place is not changed, so what is seen stays what stops. Work is done only when something is struck; a mesh is indexed the first time a blow comes near.
+- Adding a place needs nothing. Declare only: a real interior to be seen through the hole (`ctx.handMade`), a layer of people or vehicles (`EXEMPT`, with the reason), a layer that only dresses houses of the map (`DRESSING`: its drawing is cut, the house behind breaks as usual).
+- A house of the map with something hand-made inside, or reached by a real interior (`curated.sealed(building)`) is never opened into generated rooms: rockets, cars and shockwaves go through `store.shut` (`layers/breach.js`), which cuts its drawing instead. Where `ctx.handMade` says the true inside is behind the wall, it opens as before.
+- Towers are left to `lib/towers.js`.
+- A wall cut by holes loses what cannot stand: tongues narrower than .32 m and pieces holding to nothing (`lib/breach-crumble.js`, holes of kind `crumb`).
+- Standing above the street one is stopped by the walls of that height (`perchedStep`, `lib/treads.js`).
+
 ## Not covered by the engine yet
 Each of these needs its own work before a mission that uses it (most can be tried first as a `custom` objective):
 - a companion who walks or rides with the player;
