@@ -46,6 +46,14 @@ one written for a single place: `registerProp` / `carveProps` (`lib/indoor.js`),
 glass (`lib/panes.js`), walls (`lib/breach.js`). Only what holds something up stays whole: there are no protected
 zones, memorials break like everything else.
 
+## What is seen is what stops (breaches, `test/breach-ghost.mjs`)
+
+Drawing and collision of a broken wall come from the same openings of the same surface; anything that makes one must keep these:
+- Collision keeps every part the drawing keeps, however thin the outline cuts it (`solidIntervals` reads the wall in strips and drops none for being low).
+- A partition is drawn with the holes of the surfaces on its own line only, each clipped (never squashed) to that surface's ends. Only an outside wall takes holes from the facade standing further out.
+- Damage only takes collision away: never outside the heights of the wall of the map it replaces, and no new wall on a face of a house of the map where the map has none (arcades, passages).
+- A broken edge (brick section, rim) exists only where drawn material is left next to it, a few centimetres outside its hole.
+
 ## Levels (below the street, or cut into it)
 
 Heights here are metres over the local ground (0: the street), the layers' flat coordinates.
