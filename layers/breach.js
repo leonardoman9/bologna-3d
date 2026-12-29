@@ -71,22 +71,8 @@ export async function add(ctx) {
     for (const [k, e] of ctx.nearTiles || []) { if (!e.ready) continue; const [i, j] = k.split(',').map(Number); if (x < i * 500 - 120 || x > i * 500 + 620 || z < j * 500 - 120 || z > j * 500 + 620) continue;
       shown = true;
       e.g.traverse(m => { if (!m.isMesh || painted.has(m) || r.seen.has(m)) return; const board = m.material === ctx.boardMaterial; if (m.material !== ctx.facade && !board) return; r.seen.add(m); n += r.cut(m, board); }); }
-    // hand-made buildings (custom geometry drawn by their own layers, e.g. Via Brenta) use the same breach panel/room logic
-    if (!r.customChecked) {
-      r.customChecked = true; const skip = new Set([ctx.facade, ctx.boardMaterial, materials.inside, materials.damaged]);
-      scene.traverse(o => {
-        if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || o.isBatchedMesh || r.seen.has(o) || o.userData.breachRoom) return;
-        if (o.parent?.name === 'breach') return;
-        const m = o.material; if (!m || Array.isArray(m) || skip.has(m) || m.transparent || m.userData.noTerrain || o.renderOrder < 0) return;
-        const g = o.geometry, a = g?.attributes; if (!a?.position || !a?.normal || a.position.count < 120) return;
-        if (!m.vertexColors && !m.map) return;
-        if (!g.boundingSphere) g.computeBoundingSphere(); const bs = g.boundingSphere, dx = bs.center.x - x, dz = bs.center.z - z; if (Math.hypot(dx, dz) > bs.radius + (r.hi - r.lo) + 40) return;
-        r.seen.add(o);
-        // textured detail layers over a vertex-coloured wall are cut away only; the main wall supplies the damaged panel
-        const overlay = !!m.map && !a.color;
-        n += r.cut(o, false, overlay);
-      });
-    }
+    // Hand-made fronts are no longer found with a full scene traversal: those layers register their own
+    // surfaces/meshes in the store (targeted registration) or are broken by lib/shatter.js/breakthrough.
     for (const o of list) if (o !== r && o.building === r.building && o.nx * r.nx + o.nz * r.nz > .97 && Math.abs(r.w(o.x, o.z)) < .1) r.take(o);
     r.shown = shown; return n;
   }
@@ -101,15 +87,61 @@ export async function add(ctx) {
   // ---- registration of a legacy Wall in the unified damage store (fallback path until B/C are merged)
   function surfaceFor(r) {
     const a = [r.px(r.lo, 0), r.pz(r.lo, 0)], b = [r.px(r.hi, 0), r.pz(r.hi, 0)];
+    // The store shares the Wall's own damage grid: one grid, never a second independent copy. The legacy blow is
+    // invoked through applyDamage by store.commit (dedup, peak rule and x1.8 boost stay owned by the store).
     return {
       owners: [r.building, ...(r.also || [])].filter(Boolean), kind: r.kind ?? 0, a, b,
       nx: r.nx, nz: r.nz, y0: -1.52, y1: r.top, role: 'wall', attachments: [], faces: [], minPower: 300,
+      grid: { nc: r.nc, nr: r.nr, du: r.du, dy: r.dy, lo: r.lo, Y0: -1.52, top: r.top, dmg: r.dmg, gone: r.gone, glass: r.glass },
+      applyDamage: (S, info) => applyWallDamage(r, S, info),
     };
   }
   function registerWall(r) {
     const S = store.register(surfaceFor(r));
     if (S) r.storeId = S.id;
     return S;
+  }
+  // The legacy Wall computation, called once by store.commit with the structural momentum the store published.
+  function applyWallDamage(r, S, info) {
+    const legacyE = info.event?._strikeEvent;
+    const e = legacyE || {
+      x: info.hit.x, z: info.hit.z, speed: 26, mass: 6000, vehicle: null, blast: info.blast, kind: info.event?.source,
+      up: clamp(info.hit.y - r.ground(clamp(r.u(info.hit.x, info.hit.z), r.lo, r.hi), height), .2, Math.max(.2, r.top - .2)),
+    };
+    const prepared = prepareBlow(r, e, info.structural, info);
+    if (!legacyE) {
+      // direct store event (D): finish the visual/collision consequences that strike() normally handles
+      if (JSON.stringify(r.gaps) !== prepared.gapsBefore || (r.holes && !prepared.had)) collide(r);
+      const force = Math.min(4, (e.speed || 26) * .22);
+      if (prepared.out.bricks.length) fall(r, 'brick', prepared.out.bricks, prepared.big ? 70 : 48, force);
+      if (prepared.out.glass.length) fall(r, 'glass', prepared.out.glass, 18, force + 1);
+      dust(r, prepared.u, prepared.y, prepared.rx, 14);
+      ctx.audio?.play?.('rubble', .6, { x: e.x, z: e.z });
+      stats.breaches = list.length; stats.holes = list.filter(o => o.holes).length;
+    }
+    return prepared;
+  }
+  // One blow on the legacy Wall grid: rooms/widen, the Wall.blow grid update, gaps and opening.
+  function prepareBlow(r, e, hitP, info = {}) {
+    const direct = !info.event?._strikeEvent;
+    const veh = e.vehicle, two = e.mass < 600, big = e.mass > 5000, hw = veh?.hw ?? (big ? 1.25 : two ? .35 : .85);
+    const size = .75 + Math.min(.85, Math.sqrt(hitP / 60000)) + Math.min(.4, r.total / 250000) + Math.random() * .35;
+    const rx = direct ? Math.max(.4, info.radius ?? 1.2)
+      : clamp(hw * size * (e.blast ? 1.25 : 1) * (.85 + Math.random() * .35), .4, e.blast ? 3.6 : 2.8);
+    const ry = direct ? Math.max(.4, info.radius ?? 1.2)
+      : (two ? .7 : big ? 1.35 : 1) * clamp(.55 + size * .45, .7, e.blast ? 1.85 : 1.45);
+    const u = clamp(r.u(e.x, e.z), r.lo + .25, r.hi - .25);
+    const y = r.ground(u, height) + (e.up !== undefined ? clamp(e.up, .7, Math.max(.7, r.top - .6)) : big ? 1.25 : two ? .7 : .85) + (Math.random() - .5) * .25;
+    if (r.room && !r.virtual) widen(r, u);
+    if (!r.room && !r.virtual) { r.room = plan(r, u) || false; if (r.room) r.ceil = r.ground(u, height) + r.room.H; }
+    const m = r.room, had = r.holes, gapsBefore = JSON.stringify(r.gaps);
+    const range = m ? [m.u0 + .2, m.u1 - .2] : [0, -1], ceiling = m ? r.ground(u, height) + m.H : 0;
+    const lossBefore = r.loss.reduce((a, b) => a + Math.min(1, b), 0);
+    const out = r.blow(u, y, rx, ry, hitP, range, ceiling, e.blast);
+    if (e.blast && y - r.ground(u, height) > 3.2) upperRoom(r, u, y);
+    r.gaps = r.holes ? r.gapsOf(height) : [];
+    if (r.holes && m && !m.mesh) open(r);
+    return { e, add: info.deltaRaw ?? hitP, hitP, veh, two, big, hw, size, rx, ry, u, y, m, had, gapsBefore, range, ceiling, lossBefore, out };
   }
   function wallSpan(s) { const dx = s.b[0] - s.a[0], dz = s.b[1] - s.a[1]; return Math.hypot(dx, dz) || 1; }
   function liveIds(r) {
@@ -626,36 +658,29 @@ export async function add(ctx) {
   function strike(r, e, p) {
     const t0 = performance.now();
     // One blow is reported several times (each side of the bumper, several steps). The damage store owns the dedup by
-    // event id, the peak rule within .45 s and the x1.8 structural boost (applied once), so the legacy path simply uses
-    // the structural momentum the store publishes.
+    // event id, the contact peak rule and the x1.8 structural boost; the legacy Wall computation runs once inside
+    // store.commit through applyDamage on the shared grid, so there is only one damage grid.
     const S = surfaceAt(r, e.x, e.z);
-    let add = p, hitP = p;
+    let info = null;
     if (S) {
+      if (S.invalidated) return;
       const evId = e.id ?? e._damageId ?? (e._damageId = 'crash-' + (++strikeSeq));
       const u = clamp(r.u(e.x, e.z), r.lo + .25, r.hi - .25), hy = r.ground(u, height) + (e.up !== undefined ? e.up : 1.2);
       const res = store.commit({
         id: evId, source: e.kind ?? 'crash', power: p, radius: e.blast ? 1.6 : 1.0, blast: !!e.blast, time: clock,
+        contact: e.vehicle ?? null,
         hit: { id: evId + ':' + S.id, kind: 'wall', t: clamp((r.u(e.x, e.z) - r.lo) / Math.max(.01, r.hi - r.lo), 0, 1), x: e.x, y: hy, z: e.z, nx: e.nx, nz: e.nz, owner: S.id },
-        surfaceId: S.id,
+        surfaceId: S.id, _strikeEvent: e,
       });
-      if (res.duplicate || (res.applied === false && res.below !== undefined)) return;
-      if (res.deltaRaw !== undefined) add = res.deltaRaw;
-      if (res.structural !== undefined) hitP = res.structural;
+      if (res.duplicate || res.below || res.invalidated || res.applied === false) return;
+      info = res.legacy;
     }
-    if (add < 300) return; stats.hits++;
-    const veh = e.vehicle, two = e.mass < 600, big = e.mass > 5000, hw = veh?.hw ?? (big ? 1.25 : two ? .35 : .85);
-    const size = .75 + Math.min(.85, Math.sqrt(hitP / 60000)) + Math.min(.4, r.total / 250000) + Math.random() * .35;
-    const rx = clamp(hw * size * (e.blast ? 1.25 : 1) * (.85 + Math.random() * .35), .4, e.blast ? 3.6 : 2.8), ry = (two ? .7 : big ? 1.35 : 1) * clamp(.55 + size * .45, .7, e.blast ? 1.85 : 1.45);
-    const u = clamp(r.u(e.x, e.z), r.lo + .25, r.hi - .25), y = r.ground(u, height) + (e.up !== undefined ? clamp(e.up, .7, Math.max(.7, r.top - .6)) : big ? 1.25 : two ? .7 : .85) + (Math.random() - .5) * .25;
-    if (r.room && !r.virtual) widen(r, u);
-    if (!r.room && !r.virtual) { r.room = plan(r, u) || false; if (r.room) r.ceil = r.ground(u, height) + r.room.H; }
-    const m = r.room, had = r.holes, gapsBefore = JSON.stringify(r.gaps);
-    const range = m ? [m.u0 + .2, m.u1 - .2] : [0, -1], ceiling = m ? r.ground(u, height) + m.H : 0;
-    const lossBefore = r.loss.reduce((a, b) => a + Math.min(1, b), 0);
-    const out = r.blow(u, y, rx, ry, hitP, range, ceiling, e.blast);
-    if (e.blast && y - r.ground(u, height) > 3.2) upperRoom(r, u, y);
-    r.gaps = r.holes ? r.gapsOf(height) : [];
-    if (r.holes && m && !m.mesh) open(r);
+    if (!info) {
+      const add = p; if (add < 300) return;
+      info = prepareBlow(r, e, e.blast ? add * 1.8 : add, { deltaRaw: add });
+    }
+    const { add, big, rx, ry, u, y, m, had, gapsBefore, lossBefore, out } = info;
+    stats.hits++;
     const fallenWins = [...(out.torn || []), ...(out.felled || [])];
     for (const w of out.torn) if (w.severity > 1) {      // shards and stone come down from upstairs
       fall(r, 'glass', [[w.uc, w.y0 + .2], [w.uc - .3, w.y0], [w.uc + .3, w.y0]], 8, 1, { w: -.2 }); fall(r, 'plaster', [[w.uc - .4, w.y0 - .1], [w.uc + .4, w.y1 + .1]], 6, 1, { colour: w.trim });
@@ -700,6 +725,7 @@ export async function add(ctx) {
     ledge: ledgeAdapter, above: aboveAdapter, roofSpot: roofSpotAdapter,
     verticalHit: verticalHitAdapter, breakVertical: breakVerticalAdapter, materials, store,
   };
+  ctx.damageStore ||= store;      // D's hit-test/store discovery also finds it directly
 
   // Shaders are made ready while nothing happens yet, so that the first blow does not stall a frame
   function warm() {
@@ -797,7 +823,8 @@ export async function add(ctx) {
 
   let tidy = 0, frames = 0;
   return dt => {
-    clock += dt; if (list.length) rumble(dt);
+    clock += dt; store.update();      // deferred rebuilds run in the real layer update loop (budgeted)
+    if (list.length) rumble(dt);
     if (++frames === 90) warm(); else if (frames === 120) rehearse();
     if (pending.length) pending.shift()();
     let budget = 7;

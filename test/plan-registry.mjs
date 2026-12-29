@@ -1,5 +1,5 @@
 // Offline checks for the unified breach store registry: repeated registration, opposite faces of one wall,
-// independent adjacent sections, event dedup/peak within 0.45 s and the blast boost applied exactly once.
+// independent adjacent sections, dedup/peak rules, structural blast boost, native Slabs and bounded maps.
 import assert from 'node:assert/strict';
 import { damageStore } from '../lib/breach-store.js';
 
@@ -9,9 +9,7 @@ const check = (name, fn) => { try { const r = fn(); results.push(true); console.
 let meshSeq = 0;
 function makeMesh(x0, x1, y0, y1, cols = 8, rows = 8, z = 0) {
   const pos = [], idx = [];
-  for (let j = 0; j <= rows; j++) for (let i = 0; i <= cols; i++) {
-    pos.push(x0 + (x1 - x0) * i / cols, y0 + (y1 - y0) * j / rows, z);
-  }
+  for (let j = 0; j <= rows; j++) for (let i = 0; i <= cols; i++) pos.push(x0 + (x1 - x0) * i / cols, y0 + (y1 - y0) * j / rows, z);
   for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
     const a = j * (cols + 1) + i, b = a + 1, c = a + cols + 1, d = c + 1;
     idx.push(a, b, d, a, d, c);
@@ -47,13 +45,27 @@ function surf(over = {}) {
 }
 function ev(id, S, hit, power, extra = {}) {
   return {
-    id, source: 'test', power, radius: extra.radius ?? 1.2, blast: !!extra.blast, time: extra.time ?? 1,
-    hit: { id: 'h:' + id, kind: 'wall', t: .5, x: hit[0], y: hit[1], z: hit[2], nx: 0, ny: 0, nz: 1, owner: S.id },
+    id, source: extra.source ?? 'test', power, radius: extra.radius ?? 1.2, blast: !!extra.blast, time: extra.time ?? 1,
+    contact: extra.contact, vehicle: extra.vehicle,
+    hit: { id: 'h:' + id, kind: extra.kind ?? 'wall', t: .5, x: hit[0], y: hit[1], z: hit[2], nx: 0, ny: 0, nz: 1, owner: S.id },
   };
 }
 function quadMeshFor(S, cols = 8, rows = 8, z = 0, role = 'outer', offset = 0) {
   const m = makeMesh(S.a[0], S.b[0], S.y0, S.y1, cols, rows, z);
   return { m, face: { mesh: m.mesh, offset, material: null, role } };
+}
+function polyArea(poly) {
+  let a = 0;
+  for (let i = 0; i < poly.length; i++) { const p = poly[i], q = poly[(i + 1) % poly.length]; a += p[0] * q[1] - q[0] * p[1]; }
+  return Math.abs(a) / 2;
+}
+function pointInPoly(x, y, poly) {
+  let c = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const a = poly[i], b = poly[j];
+    if (((a[1] > y) !== (b[1] > y)) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) c = !c;
+  }
+  return c;
 }
 
 check('R1 repeated registration of the same surface coalesces without duplicating faces/owners/damage', () => {
@@ -67,15 +79,21 @@ check('R1 repeated registration of the same surface coalesces without duplicatin
   assert.equal(a.faces.length, 1, 'face not duplicated');
   assert.equal(a.thickness, .42, 'fallback THICK when only one plane is given');
   const orig = m.snap();
-  const r = store.commit(ev('e1', a, [2, 2, 0], 40000));
+  const r = store.commit(ev('e1', a, [2, 2, 0], 156000));
   assert.equal(r.applied, true);
-  assert.ok(store.damage(a.id).openings.length > 0, 'damage derives openings from gone cells');
+  assert.ok(store.damage(a.id).openings.length >= 1, 'real structural power 156000 opens at least one opening');
+  assert.equal(store.damage(a.id).total, 156000, 'direct impact 26 x 6000 = 156000');
   assert.ok(!sameSnap(orig, m.snap()), 'journal cut triangles in the loaded mesh');
   const before = JSON.stringify({ total: store.damage(a.id).total, rev: r.revision, open: store.damage(a.id).openings.length });
   store.register(S0);
   assert.equal(JSON.stringify({ total: store.damage(a.id).total, rev: r.revision, open: store.damage(a.id).openings.length }), before, 're-registration keeps damage');
   assert.equal(store.all()[0].faces.length, 1, 'still one face');
-  return `openings=${store.damage(a.id).openings.length}`;
+  // opening polygon is the exact destroyed-cell contour, not its bounding rectangle
+  const op = store.damage(a.id).openings[0].polygon;
+  const xs = op.map(p => p[0]), ys = op.map(p => p[1]);
+  const bboxArea = (Math.max(...xs) - Math.min(...xs)) * (Math.max(...ys) - Math.min(...ys));
+  assert.ok(polyArea(op) < bboxArea * .98, 'opening polygon follows the destroyed cells (not the container rectangle)');
+  return `openings=${store.damage(a.id).openings.length} area=${polyArea(op).toFixed(2)}/${bboxArea.toFixed(2)}`;
 });
 
 check('R2 two opposite faces of the same wall become one surface; thickness measured from faces', () => {
@@ -90,7 +108,7 @@ check('R2 two opposite faces of the same wall become one surface; thickness meas
   assert.equal(a.owners.length, 1, 'same owner once');
   assert.equal(a.thickness, .42, 'thickness measured between the two faces');
   const o1 = f.m.snap(), o2 = b.m.snap();
-  store.commit(ev('e1', a, [2, 2, 0], 40000));
+  store.commit(ev('e1', a, [2, 2, 0], 156000));
   assert.ok(!sameSnap(o1, f.m.snap()), 'outer face cut');
   assert.ok(!sameSnap(o2, b.m.snap()), 'inner face cut');
   store.restore([a.id]);
@@ -108,80 +126,148 @@ check('R3 two adjacent sections damaged independently', () => {
   assert.notEqual(a.id, b.id, 'sections have distinct stable ids');
   assert.equal(store.all().length, 2, 'sections kept separate');
   const o1 = m1.m.snap(), o2 = m2.m.snap();
-  store.commit(ev('e1', a, [1, 2, 0], 40000));
+  store.commit(ev('e1', a, [1, 2, 0], 156000));
   assert.ok(store.damage(a.id).total > 0 && store.damage(b.id).total === 0, 'only the struck section is damaged');
   assert.ok(!sameSnap(o1, m1.m.snap()) && sameSnap(o2, m2.m.snap()), 'only its mesh is cut');
   store.restore([a.id]);
   assert.ok(sameSnap(o1, m1.m.snap()) && sameSnap(o2, m2.m.snap()), 'restore touches only that section');
-  store.commit(ev('e2', b, [3, 2, 0], 40000));
+  store.commit(ev('e2', b, [3, 2, 0], 156000));
   assert.ok(store.damage(b.id).total > 0, 'neighbour section can be damaged after the first is restored');
   return 'two independent sections';
 });
 
-check('R4 same event repeated is ignored; two distinct events within 0.45 s count only the peak increase', () => {
+check('R4 dedup only by event id + surface; distinct events apply in full; peak only for same vehicle contact', () => {
   const store = damageStore({}), S0 = surf();
-  const { m, face } = quadMeshFor(S0); S0.faces.push(face);
+  const m = quadMeshFor(S0); S0.faces.push(m.face);
   const a = store.register(S0);
-  const e1 = ev('e1', a, [2, 2, 0], 30000, { time: 10.0 });
-  const r1 = store.commit(e1);
-  assert.equal(r1.applied, true);
-  assert.equal(r1.structural, 30000, 'plain hit keeps full power');
-  const r1b = store.commit(e1);
-  assert.equal(r1b.applied, false); assert.equal(r1b.duplicate, true);
-  assert.equal(store.damage(a.id).total, 30000, 'same event not applied twice');
-  assert.equal(store.damage(a.id).hits, 1, 'one counted hit');
-  // distinct event 0.2 s later with a higher peak: only the 20000 increase is structural damage
-  const r2 = store.commit(ev('e2', a, [2, 2, 0], 50000, { time: 10.2 }));
+  // same event repeated is ignored
+  const e1 = ev('e1', a, [2, 2, 0], 156000, { time: 10.0 });
+  assert.equal(store.commit(e1).applied, true);
+  const dup = store.commit(e1);
+  assert.equal(dup.applied, false); assert.equal(dup.duplicate, true);
+  assert.equal(store.damage(a.id).total, 156000, 'same event not applied twice');
+  assert.equal(store.damage(a.id).hits, 1);
+  // two distinct rockets 100 ms apart (different ids, no vehicle contact) BOTH apply full damage
+  const r2 = store.commit(ev('rocket-2', a, [1.6, 2, 0], 70000, { time: 10.1, source: 'bazooka' }));
   assert.equal(r2.applied, true);
-  assert.equal(r2.deltaRaw, 20000, 'peak delta within 0.45 s');
-  assert.equal(r2.structural, 20000);
-  assert.equal(store.damage(a.id).total, 50000, 'total follows the peak, not the sum');
+  assert.equal(r2.deltaRaw, 70000, 'distinct event keeps full power');
+  assert.equal(r2.structural, 70000);
+  assert.equal(store.damage(a.id).total, 226000, 'both events applied');
   assert.equal(store.damage(a.id).hits, 2);
-  // distinct event 0.1 s later with a lower peak: no extra damage
-  const r3 = store.commit(ev('e3', a, [2, 2, 0], 20000, { time: 10.3 }));
-  assert.equal(r3.structural, 0);
-  assert.equal(store.damage(a.id).total, 50000, 'lower peak within the window adds nothing');
-  // after the window a fresh blow counts in full
-  const r4 = store.commit(ev('e4', a, [2, 2, 0], 10000, { time: 11.0 }));
-  assert.equal(r4.structural, 10000);
-  assert.equal(store.damage(a.id).total, 60000);
-  return 'dedup + peak window ok';
+  // continuous contact of the same vehicle: repeated reports within .45 s count only the peak increase
+  const car = { id: 'car-1' };
+  const c1 = store.commit(ev('c1', a, [2.2, 2, 0], 60000, { time: 20.0, source: 'crash', contact: car }));
+  assert.equal(c1.structural, 60000);
+  const c2 = store.commit(ev('c2', a, [2.2, 2, 0], 90000, { time: 20.1, source: 'crash', contact: car }));
+  assert.equal(c2.deltaRaw, 30000, 'same vehicle contact within 0.45 s uses peak delta');
+  assert.equal(c2.structural, 30000);
+  const c3 = store.commit(ev('c3', a, [2.2, 2, 0], 80000, { time: 20.2, source: 'crash', contact: car }));
+  assert.equal(c3.structural, 0, 'lower peak adds nothing');
+  // a different vehicle contact at the same moment is independent and applies in full
+  const other = { id: 'car-2' };
+  const o1 = store.commit(ev('o1', a, [2.2, 2, 0], 50000, { time: 20.3, source: 'crash', contact: other }));
+  assert.equal(o1.structural, 50000, 'different vehicle contact full power');
+  // the first vehicle after the window counts in full again
+  const c4 = store.commit(ev('c4', a, [2.2, 2, 0], 40000, { time: 21.0, source: 'crash', contact: car }));
+  assert.equal(c4.structural, 40000, 'window expired');
+  assert.equal(store.damage(a.id).total, 156000 + 70000 + 60000 + 30000 + 50000 + 40000);
+  return 'dedup ids + contact peak ok';
 });
 
 check('R5 blast boost x1.8 is applied exactly once in structural damage', () => {
   const store = damageStore({}), S0 = surf();
-  const { m, face } = quadMeshFor(S0); S0.faces.push(face);
+  const m = quadMeshFor(S0); S0.faces.push(m.face);
   const a = store.register(S0);
-  const e = ev('blast-1', a, [2, 2, 0], 25000, { blast: true, time: 20 });
+  const e = ev('blast-1', a, [2, 2, 0], 156000, { blast: true, time: 20 });
   const r = store.commit(e);
   assert.equal(r.applied, true);
-  assert.equal(r.deltaRaw, 25000);
-  assert.equal(r.structural, 45000, 'x1.8 once');
-  assert.equal(store.damage(a.id).total, 45000);
-  assert.equal(store.damage(a.id).raw, 25000, 'raw momentum kept separately');
+  assert.equal(r.deltaRaw, 156000);
+  assert.equal(r.structural, 280800, '156000 x 1.8 once');
+  assert.equal(store.damage(a.id).total, 280800);
+  assert.equal(store.damage(a.id).raw, 156000, 'raw momentum kept separately');
+  assert.ok(store.damage(a.id).openings.length >= 1, 'blast opens the wall');
   // the same event again must not boost or add anything
   const dup = store.commit(e);
   assert.equal(dup.duplicate, true);
-  assert.equal(store.damage(a.id).total, 45000, 'no second boost');
-  // another blast event within the window with the same power: delta 0, no boost of an empty delta
-  const same = store.commit(ev('blast-2', a, [2, 2, 0], 25000, { blast: true, time: 20.2 }));
-  assert.equal(same.structural, 0);
-  assert.equal(store.damage(a.id).total, 45000);
+  assert.equal(store.damage(a.id).total, 280800, 'no second boost');
+  // a distinct blast rocket (different id, no contact) applies full x1.8 once more, never x1.8 twice on one event
+  const r2 = store.commit(ev('blast-2', a, [2.5, 2, 0], 70000, { blast: true, time: 20.1, source: 'bazooka' }));
+  assert.equal(r2.structural, 126000, 'radial 70000 x 1.8 exactly once');
+  assert.equal(store.damage(a.id).total, 406800);
   // an open-face shared wall (both buildings) still boosts once per event
   const W1 = surf({ a: [10, 0], b: [20, 0], owners: [ownerA] });
   const W2 = surf({ a: [14, 0], b: [24, 0], owners: [ownerB] });
   const n1 = quadMeshFor(W1, 10, 8), n2 = quadMeshFor(W2, 10, 8);
   W1.faces.push(n1.face); W2.faces.push(n2.face);
-  const s1 = store.register(W1), s2 = store.register(W2);
-  // partial coincidence splits into A-only, shared and B-only spans
-  const spans = store.near(15, 0, 3).filter(S => S.y0 === 0);
+  store.register(W1); store.register(W2);
+  const spans = store.near(15, 0, 3).filter(S => !S._isSlab && S.y0 === 0);
   const shared = spans.find(S => S.owners.length === 2);
   assert.ok(shared, 'shared span found: owners ' + store.all().map(S => S.owners.length).join(','));
-  assert.ok(store.all().some(S => S.id !== shared.id && S.owners.length === 1), 'partial coincidence logically split');
-  const rb = store.commit(ev('blast-shared', shared, [15, 2, 0], 20000, { blast: true, time: 30 }));
-  assert.equal(rb.structural, 36000, 'boost once on shared span');
-  assert.equal(store.damage(shared.id).total, 36000);
-  return 'structural=' + rb.structural + ', spans=' + store.all().length;
+  assert.ok(store.all().some(S => S.id !== shared.id && S.owners.length === 1 && !S._isSlab), 'partial coincidence logically split');
+  const rb = store.commit(ev('blast-shared', shared, [15, 2, 0], 70000, { blast: true, time: 30 }));
+  assert.equal(rb.structural, 126000, 'boost once on shared span');
+  assert.equal(store.damage(shared.id).total, 126000);
+  return 'structural=' + rb.structural + ', wallTotal=' + store.damage(a.id).total;
+});
+
+check('R6 dedup/emitted maps stay bounded', () => {
+  const store = damageStore({});
+  const S = { owners: [ownerA], kind: 0, a: [0, 0], b: [.2, 0], y0: 0, y1: .2, role: 'wall', minPower: 1000, faces: [] };
+  const a = store.register(S);
+  for (let i = 0; i < 2400; i++) {
+    store.commit({ id: 'below-' + i, source: 'test', power: 1, radius: .01, blast: false, time: 100 + i * .01, hit: { x: .1, y: .1, z: 0, owner: a.id } });
+  }
+  assert.ok(store.dedupSize() <= 2048, 'dedup bounded, got ' + store.dedupSize());
+  // emitted map bounded by applied events on a tiny surface
+  const S2 = { owners: [ownerA], kind: 0, a: [10, 0], b: [10.2, 0], y0: 0, y1: .2, role: 'wall', faces: [] };
+  const b = store.register(S2);
+  for (let i = 0; i < 2200; i++) {
+    store.commit({ id: 'applied-' + i, source: 'test', power: 100, radius: .01, blast: false, time: 500 + i * 2, hit: { x: 10.1, y: .1, z: 0, owner: b.id } });
+  }
+  assert.ok(store.emittedSize() <= 2048, 'emitted bounded, got ' + store.emittedSize());
+  return `dedup=${store.dedupSize()} emitted=${store.emittedSize()}`;
+});
+
+check('R7 native Slab: registration, spatial query, exact hole, shared holes list, commit and restore', () => {
+  const store = damageStore({});
+  const holes = [];      // single list shared by the two floors of the slab (contract)
+  const slabInput = { id: 'slab:test:1', owners: [ownerA], polygon: [[0, 0], [4, 0], [4, 4], [0, 4]], y0: 2.7, y1: 3.0, holes };
+  const slab = store.register(slabInput);
+  assert.equal(slab.id, 'slab:test:1', 'slab id stable/kept');
+  assert.equal(slab.polygon.length, 4, 'slab polygon kept');
+  assert.equal(store.get('slab:test:1'), slab, 'get by slab id');
+  assert.equal(store.slabs.get('slab:test:1'), slab, 'public slabs registry');
+  assert.equal(slab.holes, holes, 'hole list reference shared with the contract list');
+  assert.equal(slab.thickness, .3);
+  assert.ok(store.near(2, 2, 1).some(S => S._isSlab && S.id === slab.id), 'near finds slab by 2D footprint');
+  assert.ok(store.nearBBox(1, 1, 3, 3).some(S => S.id === slab.id), 'nearBBox finds slab');
+  assert.equal(store.nearSlabs(2, 2, .1).length, 1, 'nearSlabs finds slab');
+  // second slab sharing the same holes list (the floor above)
+  const upper = store.register({ id: 'slab:test:2', owners: [ownerA], polygon: [[0, 0], [4, 0], [4, 4], [0, 4]], y0: 6.0, y1: 6.3, holes });
+  const r = store.commit({
+    id: 'slab-e1', source: 'bazooka', power: 156000, radius: 1.2, blast: false, time: 1,
+    hit: { id: 'hs1', kind: 'slab', t: 0, x: 2, y: 2.85, z: 2, nx: 0, ny: 1, nz: 0, owner: slab.id },
+  });
+  assert.equal(r.applied, true, 'slab commit applied');
+  assert.equal(r.slab, true);
+  assert.equal(store.damage(slab.id).total, 156000, 'slab damage tracked on the same grid logic');
+  assert.ok(store.damage(slab.id).openings.length >= 1, 'slab hole derived');
+  assert.ok(holes.length >= 1, 'hole pushed into the shared holes list');
+  assert.ok(holes.some(poly => pointInPoly(2, 2, poly)), 'hit point inside a real hole');
+  assert.ok(!holes.some(poly => pointInPoly(.1, .1, poly)), 'far intact corner stays intact');
+  assert.ok(holes.some(poly => pointInPoly(2, 2, poly)), 'upper floor sees the same shared hole');
+  assert.equal(upper.holes, holes);
+  // opening polygon is the exact contour, not the bounding rectangle
+  const holePoly = store.damage(slab.id).openings[0].polygon;
+  const xs = holePoly.map(p => p[0]), ys = holePoly.map(p => p[1]);
+  const bboxArea = (Math.max(...xs) - Math.min(...xs)) * (Math.max(...ys) - Math.min(...ys));
+  assert.ok(polyArea(holePoly) < bboxArea * .98, 'slab hole follows the destroyed cells exactly');
+  // restore clears the hole from the shared list and clears damage
+  store.restore([slab.id]);
+  assert.equal(store.damage(slab.id).total, 0);
+  assert.equal(store.damage(slab.id).openings.length, 0);
+  assert.equal(holes.length, 0, 'generated holes removed from the shared list on restore');
+  return 'slab registered, exact hole, shared holes, restore ok';
 });
 
 const bad = results.filter(x => !x).length;

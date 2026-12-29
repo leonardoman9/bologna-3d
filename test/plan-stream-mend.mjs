@@ -207,6 +207,90 @@ check('S4 shared buildings A/B: mend repairs atomically only when every owner is
   return 'atomic shared mend ok';
 });
 
+function makeSlabMesh(x0, x1, z0, z1, y, n = 8) {
+  const pos = [], idx = [];
+  for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) pos.push(x0 + (x1 - x0) * i / n, y, z0 + (z1 - z0) * j / n);
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+    const a = j * (n + 1) + i, b = a + 1, c = a + n + 1, d = c + 1;
+    idx.push(a, b, d, a, d, c);
+  }
+  const P = Float32Array.from(pos), I = Uint32Array.from(idx);
+  const geometry = {
+    attributes: { position: { array: P, count: P.length / 3, getX: i => P[i * 3], getY: i => P[i * 3 + 1], getZ: i => P[i * 3 + 2], setXYZ(i, x, yy, z) { P[i * 3] = x; P[i * 3 + 1] = yy; P[i * 3 + 2] = z; }, needsUpdate: false } },
+    index: { array: I, count: I.length, addUpdateRange() {}, needsUpdate: false },
+  };
+  const mesh = { uuid: 'slabmesh' + (++meshSeq), geometry, isMesh: true, position: { x: 0, y: 0, z: 0 }, updateWorldMatrix() {} };
+  return { mesh, geometry, snap: () => ({ pos: Array.from(P), idx: Array.from(I) }) };
+}
+
+check('S5 Slab mesh journal and mend: holes cut horizontally, restore/mend byte-identical', () => {
+  const store = damageStore({});
+  const holes = [], sm = makeSlabMesh(0, 4, 0, 4, 2.85), orig = sm.snap();
+  const slab = store.register({ id: 'slab:stream', owners: [ownerA], polygon: [[0, 0], [4, 0], [4, 4], [0, 4]], y0: 2.7, y1: 3.0, holes, faces: [{ mesh: sm.mesh, offset: 0, material: null, role: 'slab' }] });
+  assert.equal(store.register({ id: 'slab:stream', owners: [ownerA], polygon: [[0, 0], [4, 0], [4, 4], [0, 4]], y0: 2.7, y1: 3.0, holes }), slab, 'repeated slab registration coalesces');
+  store.commit({ id: 'slab-e', source: 'bazooka', power: 156000, radius: 1.1, blast: false, time: 1, hit: { x: 2, y: 2.85, z: 2, owner: slab.id } });
+  assert.ok(holes.length > 0, 'hole created');
+  assert.ok(!sameSnap(orig, sm.snap()), 'slab mesh cut by journal');
+  assert.ok(store.journalSize() > 0);
+  store.mend(() => true);
+  assert.ok(sameSnap(orig, sm.snap()), 'slab mesh restored byte-identical by mend');
+  assert.equal(holes.length, 0, 'hole removed from shared list');
+  assert.equal(store.journalSize(), 0);
+  assert.equal(store.damage(slab.id).total, 0);
+  return 'slab journal + mend ok';
+});
+
+check('S6 invalidation stops damage/rebuilds in a collapsed area; sync waits for the rebuilt mesh', () => {
+  const store = damageStore({});
+  const log = [];
+  let rebuildCalls = 0, committed = 0, closed = 0;
+  store.geometry = {
+    rebuild(surface) {
+      rebuildCalls++;
+      return (function* () {
+        try {
+          log.push('rebuild-start');
+          for (let i = 0; i < 5; i++) { const end = performance.now() + 0.4; while (performance.now() < end) {} yield i; }
+          return { commit() { committed++; log.push('mesh-commit:' + store.damage(surface.id).revision); }, dispose() { closed++; } };
+        } finally { closed++; }
+      })();
+    },
+    restore() { log.push('geometry-restore'); }, dispose() {},
+  };
+  store.spaces = {
+    ensure() { log.push('spaces-ensure'); },
+    sync(ids) { log.push('spaces-sync:' + ids.map(id => store.damage(id).revision).join(',')); },
+  };
+  const S0 = surf(), m = makeMesh(0, 4, 0, 4);
+  S0.faces.push({ mesh: m.mesh, offset: 0, material: null, role: 'outer' });
+  const s = store.register(S0);
+  // publication: spaces.sync must NOT run before the deferred geometry rebuild is committed
+  store.commit(ev('e1', s, [2, 2, 0], 156000, { time: 1 }));
+  assert.ok(log.includes('spaces-ensure'), 'spaces.ensure before publication');
+  assert.ok(!log.some(x => x.startsWith('spaces-sync')), 'sync not called before the deferred mesh rebuild');
+  store.flush();
+  assert.equal(committed, 1, 'rebuild committed');
+  const si = log.indexOf('mesh-commit:' + store.damage(s.id).revision);
+  const yi = log.findIndex(x => x.startsWith('spaces-sync'));
+  assert.ok(si >= 0 && yi > si, 'spaces.sync after mesh publication on the same revision: ' + log.join(' > '));
+  // invalidation of the collapsed area blocks further damage and rebuilds
+  const inv = store.invalidate({ x: 2, z: 0, r: 1.5, reason: 'tower-collapse' });
+  assert.ok(inv.includes(s.id), 'invalidate covers the surface');
+  const before = store.damage(s.id).total;
+  const rBlocked = store.commit(ev('e2', s, [2, 2, 0], 156000, { time: 2 }));
+  assert.equal(rBlocked.applied, false); assert.equal(rBlocked.invalidated, true);
+  assert.equal(store.damage(s.id).total, before, 'no damage applied to invalidated surface');
+  assert.equal(store.rebuild(s.id), false, 'no rebuild on invalidated surface');
+  store.update();
+  assert.equal(rebuildCalls, 1, 'no extra rebuild executed');
+  // restoring the area clears invalidation and damage
+  store.restore([s.id]);
+  assert.equal(store.damage(s.id).total, 0);
+  assert.equal(store.rebuild(s.id), true, 'rebuild valid again after restore');
+  store.flush();
+  return 'invalidation + sync ordering ok';
+});
+
 const bad = results.filter(x => !x).length;
 console.log(`\n${results.length - bad}/${results.length} checks passed`);
 process.exit(bad ? 1 : 0);
