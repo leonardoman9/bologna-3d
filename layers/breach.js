@@ -156,18 +156,21 @@ export async function add(ctx) {
   const builds = workQueue(2);      // non-critical wall rebuilds: coalesced per breach, at most 2 ms per frame, eventual completion
   const landmarks = new Set(ctx.data?.buildings || []), height = (x, z) => geo.height?.(x, z) ?? 0;
 
-  // Ordinary walls, palaces and sheds for vehicles; porticoes, churches, towers, gates, city walls, hand-made places and
-  // painted walls are left to their own systems. A warhead (blast) opens taller houses and the fronts above porticoes too,
-  // which no vehicle can reach; `through`: a tunnel is coming out of this wall, possibly the one shared with the next house.
+  // Real masonry walls of ordinary buildings, palaces, sheds and ground-floor porticoes/inner walls for vehicles;
+  // churches, towers, gates, city walls, hand-made places and painted walls are left to their own systems. Portico
+  // columns and arches are collision posts owned by breakables (layers/colonne.js), never wall colliders: a wall of a
+  // gf/por/lm building or a kind 3 inner wall is still a real facade and can be breached, while truly load-bearing
+  // shared/party walls (kind 2) stay solid unless a blast or a through tunnel opens them. A warhead (blast) opens taller
+  // houses and the fronts above porticoes too, which no vehicle can reach.
   function covers(w, blast = false, through = false) {
-    const b = w?.building; if (!b || w.off || (w.kind === 2 && !through && !blast)) return false;
+    const b = w?.building; if (!b || w.off) return false;
+    if (w.kind === 2 && !through && !blast) return false;
+    if (b.h < 2.6) return false;
     if (!blast) {
       if (!(b.k === 'house' || b.k === 'plain' || b.k === 'palace' || b.pal)) return false;
-      if (b.st > 3 || b.por || b.sl || b.lm || b.gf || w.kind === 3 || landmarks.has(b)) return false;
-      if (!b.pal && (b.mer || b.gf?.look)) return false;
+      if (b.st > 3 || b.sl || b.gf?.look || landmarks.has(b)) return false;
+      if (!b.pal && b.mer) return false;
     }
-    if (b.h < 2.6) return false;
-    // Fully procedural: every map wall is eligible (no hand-picked zones or landmark exceptions); blast opens them all.
     return true;
   }
   // shop rooms of other layers, and the writings of the university quarter (only non-blast hits respect them)
@@ -1004,13 +1007,15 @@ export async function add(ctx) {
     const cw = w.off ? { ...w, off: false } : w;
     const allowed = covers(cw, !!e.blast, !!e.through);
     if (isRealBuilding(w.building) && store && (geometry || store.register)) {
-      if (!allowed) { impactFeedback(w, null, e, p, false); return; }
       const mass = e.mass || 1000;
       const up = e.up !== undefined ? clamp(e.up, .2, 4) : (mass > 5000 ? 1.25 : mass < 600 ? .7 : .85);
       // Surface records and the damage grid live in flat local metres above the ground: never add the terrain height here.
       const hy = up;
+      // Resolve the registered collider before any guard that only talks about the generic wall: a registered real
+      // wall (portico facade or gf.i kind 3 inner wall included) is masonry, never a column or arch of breakables.
       let S = surfaceFromCollider(w, e.x, e.z, hy, e.nx, e.nz);
-      if (!S) S = ensureWallSurface(w, e.x, e.z, hy, e.nx, e.nz, !!e.blast, !!e.through);
+      if (!S && allowed) S = ensureWallSurface(w, e.x, e.z, hy, e.nx, e.nz, !!e.blast, !!e.through);
+      if (!allowed) { impactFeedback(w, S, e, p, false); return; }
       if (S && !S.legacyBreach) {
         if (S.invalidated) { impactFeedback(w, S, e, p, false); return; }
         const evId = e.id ?? e._damageId ?? (e._damageId = 'crash-' + (++strikeSeq));
