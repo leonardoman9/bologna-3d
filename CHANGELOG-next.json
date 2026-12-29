@@ -12,7 +12,8 @@
     "Telemetria nel menu debug: pannello Prestazioni con registratore di frame, scatti, export e report leggibile.",
     "Folla leggera/LOD dei pedoni: pedoni completi vicino al giocatore e attori leggeri oltre il raggio o fuori vista, colpibili e promossi a pedone completo quando servono.",
     "Densità di pedoni e veicoli regolabili separatamente nel menu e salvate nelle impostazioni.",
-    "Ogni release ha un titolo che spiega a cosa serve"
+    "Ogni release ha un titolo che spiega a cosa serve",
+    "Log estesi del server locale attivabili con -v, -vv e -vvv"
   ],
   "fixes": [
     "Corretto il nome di chi assegna la missione nel diario quando il dialogo comincia con un avviso",

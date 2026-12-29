@@ -99,7 +99,7 @@ Il menu del gioco mostra `CHANGELOG.json`.
 
 ### Debug: scatola nera e telemetria (da usare prima di indovinare)
 
-**Scatola nera (`lib/blackbox.js`), per i bug visti giocando:** muri invisibili, muri che si attraversano, fori sbagliati, errori. Attiva solo sul server locale: l’autore è sul posto del bug e preme **U**. Il rapporto va in `reports/<data-ora>/` se il server accetta `POST /__report`, altrimenti viene scaricato come `bug-bologna-<n>.json` (di solito in `~/Downloads`). In console: `bologna.blackbox.report()`, `.around()`, `.events`, `.errors`.
+**Scatola nera (`lib/blackbox.js`), per i bug visti giocando:** muri invisibili, muri che si attraversano, fori sbagliati, errori. Attiva solo sul server locale: l’autore è sul posto del bug e preme **U**. Il rapporto va in `reports/<data-ora>/` se il server è avviato con `-v`, altrimenti viene scaricato come `bug-bologna-<n>.json` (di solito in `~/Downloads`). In console: `bologna.blackbox.report()`, `.around()`, `.events`, `.errors`.
 
 - **Contiene:** posizione, direzione, ramo, gli ultimi 200 eventi del gioco, fori riusciti e rifiutati col motivo, errori in console, foto e, entro 6 m, le **discordanze** tra solido (`geo.walls`, pali) e disegnato (triangoli), con la superficie o la casa che ha creato il muro.
 - **Come leggerlo:** `giocatore` per tornare sul posto, `attorno.discordanze` per cosa non coincide, `eventi` per cosa è successo prima. Una discordanza è un indizio, non una prova: vetri, ringhiere e pixel scartati dagli shader possono darne di false. Si riproduce nel gioco prima di correggere.
@@ -107,7 +107,7 @@ Il menu del gioco mostra `CHANGELOG.json`.
 
 **Telemetria delle prestazioni (`lib/perf-recorder.js`), per scatti e fps:** si attiva in `/play/debug/` o con `?trace`; `bologna.perf.mark(...)`, `.summary()`, `.download()`; il file si legge con `node tools/perf-report.mjs <file.json>`. Guida in `piani/telemetria.md`.
 
-**Log del server:** `python3 tools/serve.py -v` (`-vv`, `-vvv`) quando la voce «Logging esteso» in `TODO.md` è finita; vede solo le richieste, non ciò che succede nel gioco.
+**Log del server:** `python3 tools/serve.py -v` (`-vv`, `-vvv`): richieste, errori, tempi e riepilogo su stderr; vede solo le richieste, non ciò che succede nel gioco. Con `-v` o più il server riceve anche i rapporti della scatola nera in `reports/` (ignorata da git). Prova: `node test/serve-log.mjs`.
 
 ### Provare in fretta (mentre si lavora)
 

@@ -26,6 +26,8 @@ Si apre su `http://127.0.0.1:8017/`. Per usare un'altra porta:
 PORT=8150 python3 tools/serve.py
 ```
 
+**Log e rapporti di bug:** `python3 tools/serve.py -v` scrive una riga per richiesta (stato, byte, durata), errori, richieste lente (oltre 500 ms) e un riepilogo con Ctrl+C; `-vv` aggiunge file, header principali, cambiamenti della copia e statistiche ogni 30 secondi; `-vvv` tutti gli header, le connessioni e le tracce degli errori. I log vanno su stderr (`2> server.log` per salvarli). Con `-v` o più, il tasto **U** nel gioco salva il rapporto in `reports/<data-ora>/` (`report.json` e `shot.jpg`), tramite `POST /__report`. Senza opzioni il server resta muto. Prova: `node test/serve-log.mjs`.
+
 Su macOS si può anche fare doppio clic su `start.command`.
 
 > **Nota:** aprire `index.html` direttamente con `file://` non funziona (i moduli ES e i `fetch` dei dati richiedono un server HTTP).

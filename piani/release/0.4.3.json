@@ -111,7 +111,7 @@
       "area": "strumenti",
       "kind": "feature",
       "blocking": true,
-      "status": "todo",
+      "status": "done",
       "todo": "Logging esteso del server locale (richiesta del 29/12)",
       "changelog": "Log estesi del server locale attivabili con -v, -vv e -vvv",
       "movedFrom": null

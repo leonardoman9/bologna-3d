@@ -37,7 +37,7 @@ Release in corso su develop: il piano traccia le voci bloccanti ancora aperte, c
 - [ ] **Passata di ottimizzazione prima del rilascio** (`passata-di-ottimizzazione-prima-del-rilascio`) — prestazioni · fix · bloccante · todo
   - TODO: Passata di ottimizzazione prima di rilasciare la 0.4.3
   - Changelog: Meno scatti e meno memoria, soprattutto durante la distruzione
-- [ ] **Logging esteso del server locale** (`logging-esteso-del-server-locale`) — strumenti · feature · bloccante · todo
+- [x] **Logging esteso del server locale** (`logging-esteso-del-server-locale`) — strumenti · feature · bloccante · done
   - TODO: Logging esteso del server locale (richiesta del 29/12)
   - Changelog: Log estesi del server locale attivabili con -v, -vv e -vvv
 - [x] **PROSSIMA, subito: interruttore della distruzione nelle impostazioni** (`interruttore-della-distruzione-nelle-impostazion`) — interfaccia · feature · bloccante · done
