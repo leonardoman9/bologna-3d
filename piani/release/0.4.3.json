@@ -115,6 +115,50 @@
       "todo": "Logging esteso del server locale (richiesta del 29/12)",
       "changelog": "Log estesi del server locale attivabili con -v, -vv e -vvv",
       "movedFrom": null
+    },
+    {
+      "id": "priorita-top-scoppio-a-mezz-aria-nel-portico-dei",
+      "title": "Priorità top: scoppio a mezz'aria nel portico dei Servi",
+      "area": "grafica",
+      "kind": "fix",
+      "blocking": true,
+      "status": "todo",
+      "todo": "PRIORITÀ TOP della 0.4.3: cose rimaste dal collaudo della sera del 29/12",
+      "changelog": "Nel portico dei Servi i razzi non esplodono più a mezz'aria",
+      "movedFrom": null
+    },
+    {
+      "id": "priorita-top-fori-nei-pavimenti-interni",
+      "title": "Priorità top: fori nei pavimenti interni",
+      "area": "interni",
+      "kind": "fix",
+      "blocking": true,
+      "status": "todo",
+      "todo": "PRIORITÀ TOP della 0.4.3: cose rimaste dal collaudo della sera del 29/12",
+      "changelog": "Anche i pavimenti dentro i palazzi si bucano",
+      "movedFrom": null
+    },
+    {
+      "id": "priorita-top-oggetti-sospesi-dopo-lo-sfondamento",
+      "title": "Priorità top: oggetti sospesi dopo lo sfondamento di un muro",
+      "area": "interni",
+      "kind": "fix",
+      "blocking": true,
+      "status": "todo",
+      "todo": "PRIORITÀ TOP della 0.4.3: cose rimaste dal collaudo della sera del 29/12",
+      "changelog": "Niente più oggetti sospesi in aria dopo aver sfondato un muro",
+      "movedFrom": null
+    },
+    {
+      "id": "priorita-top-gradino-nei-fori-dei-muri-rientrati",
+      "title": "Priorità top: gradino nei fori dei muri rientrati",
+      "area": "città",
+      "kind": "fix",
+      "blocking": true,
+      "status": "todo",
+      "todo": "PRIORITÀ TOP della 0.4.3: cose rimaste dal collaudo della sera del 29/12",
+      "changelog": "I fori nei muri rientrati si attraversano senza saltare",
+      "movedFrom": null
     }
   ]
 }
