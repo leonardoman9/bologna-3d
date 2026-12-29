@@ -1,6 +1,7 @@
-// Offline checks for the unified shockwave (lib/shockwave.js + layers/fire.js) and street-only craters
-// (lib/craters.js): portico/passage/storey refusal, edge shrink, fusion footprint validation without
-// mutations on refusal, closed/open doors, levels, direct/radial dedupe, material force, columns, panes.
+// Offline checks for the unified shockwave (lib/shockwave.js + layers/fire.js) and external-ground craters
+// (lib/craters.js): continuous outdoor terrain including off-road grass/pavement, structural obstacle refusal,
+// edge shrink/clipped soot, fusion footprint validation without mutations on refusal, closed/open doors,
+// levels, direct/radial dedupe, material force, columns, panes.
 import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
 const root = new URL('..', import.meta.url);
@@ -20,7 +21,7 @@ const near = (a, b, eps = 1e-3) => Math.abs(a - b) <= eps * Math.max(1, Math.abs
 // ---------------- craters on real street only
 const rect = (x0, x1, z0, z1) => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
 function craterHarness(feature = null, opts = {}) {
-  const scene = new THREE.Scene(), list = [], counts = { roadFloor: 0 };
+  const scene = new THREE.Scene(), list = [], counts = { roadFloor: 0, floor: 0 };
   const geo = {
     roadFloor: () => { counts.roadFloor++; return 0; }, streetFloor: null, storeys: [],
     inBuilding(x, z) { return list.find(b => b.kind === 'solid' && inRect(b, x, z)) || null; },
@@ -32,7 +33,7 @@ function craterHarness(feature = null, opts = {}) {
     const x0 = Math.min(q.a[0], q.b[0]), x1 = Math.max(q.a[0], q.b[0]), z0 = Math.min(q.a[1], q.b[1]), z1 = Math.max(q.a[1], q.b[1]);
     return x + r >= x0 && x - r <= x1 && z + r >= z0 && z - r <= z1;
   }); } };
-  geo.floor = (x, z) => geo.streetFloor ? geo.streetFloor(x, z) : 0;
+  geo.floor = (x, z) => { counts.floor++; return geo.streetFloor ? geo.streetFloor(x, z) : 0; };
   geo.vfloor = () => 0;
   if (feature) {
     const { kind, x0, x1 = 20, z0 = -20, z1 = 20 } = feature;
@@ -305,24 +306,37 @@ check('W7 one commit per surface even if the store returns duplicate candidate r
   return 'duplicate records -> one commit';
 });
 
-check('C4 road confirmation refuses grass at the same height and cuts height scans', () => {
+check('C4 external ground accepts off-road grass, shoulders, parking, sidewalk and empty grids with local support checks', () => {
   const road = [{ a: [-60, 0], b: [60, 0], s: { k: 'residential' } }];
   const h = craterHarness(null, { roads: road });
   assert.equal(h.craters.canMake(0, 0, 3.4), true, 'roadway centre accepted');
-  assert.equal(h.craters.canMake(0, 20, 3.4), false, 'grass far from any road refused even at height 0');
-  assert.equal(h.craters.canMake(0, 5, 3.4), false, 'grass shoulder just outside carriageway refused');
-  const grass = craterHarness({ kind: 'own', x0: -50, x1: 50, z0: -50, z1: 50 }); // own floor raised anyway
-  assert.equal(grass.craters.canMake(0, 0, 3.4), false);
-  // counts: no per-cell building/floor rescan (old: 6318 flat, 15357 with portico x0=4)
-  const flat = craterHarness(); flat.counts.roadFloor = 0;
+  assert.equal(h.craters.canMake(0, 20, 3.4), true, 'isolated grass far from any road accepted');
+  assert.equal(h.craters.canMake(0, 5, 3.4), true, 'grass shoulder outside carriageway accepted');
+  for (const [name, roads] of [
+    ['empty grid', []],
+    ['intersection', [road, { a: [0, -60], b: [0, 60], s: { k: 'residential' } }]],
+    ['parking', [{ a: [-30, 10], b: [30, 10], s: { k: 'service', w: 10 } }]],
+    ['sidewalk', [{ a: [-30, -10], b: [30, -10], s: { k: 'footway', w: 2 } }]],
+    ['grass', [{ a: [-60, 80], b: [60, 80], s: { k: 'residential' } }]],
+  ]) {
+    const hc = craterHarness(null, { roads });
+    hc.geo.roads = { _near: () => roads };
+    assert.equal(hc.craters.canMake(0, 0, 3.4), true, `${name}: accepted`);
+    const c = hc.craters.make(0, 0, 3.4); assert.ok(c, `${name}: crater created`);
+    assert.ok(Math.abs(c.r - 3.4) < 1e-6, `${name}: road index does not size the crater (${c.r})`);
+  }
+  const grass = craterHarness({ kind: 'own', x0: -50, x1: 50, z0: -50, z1: 50 });
+  assert.equal(grass.craters.canMake(0, 0, 3.4), false, 'raised own floor still refused');
+  // counts: local obstacle limit once + local support samples, no road/height scan per cell
+  const flat = craterHarness(); flat.counts.roadFloor = 0; flat.counts.floor = 0;
   assert.equal(flat.craters.canMake(0, 0, 3.4), true);
-  const cFlat = flat.counts.roadFloor;
-  assert.ok(cFlat < 1200, `flat plan roadFloor calls ${cFlat} (was 6318)`);
-  const port = craterHarness({ kind: 'portico', x0: 4 }); port.counts.roadFloor = 0;
+  const cFlat = flat.counts.roadFloor, fFlat = flat.counts.floor;
+  assert.ok(cFlat < 1200, `flat plan roadFloor calls ${cFlat}`);
+  const port = craterHarness({ kind: 'portico', x0: 4 }); port.counts.roadFloor = 0; port.counts.floor = 0;
   assert.equal(port.craters.canMake(0, 0, 3.4), true);
-  const cPort = port.counts.roadFloor;
-  assert.ok(cPort < 1200, `portico plan roadFloor calls ${cPort} (was 15357)`);
-  return `road/grass ok; roadFloor calls flat ${cFlat}, portico ${cPort}`;
+  const cPort = port.counts.roadFloor, fPort = port.counts.floor;
+  assert.ok(cPort < 1200 && cPort <= cFlat, `portico plan roadFloor calls ${cPort} (flat ${cFlat})`);
+  return `road/off-road ok; roadFloor checks flat ${cFlat}, portico ${cPort}; floor checks flat ${fFlat}, portico ${fPort}`;
 });
 
 check('W8 blast power is applied once per category at fixed distance', async () => {
@@ -469,75 +483,112 @@ check('W12 an intact wall is not ignored after a failed direct hit; an opened wa
   return 'intact wall -> radial once; opened wall -> one commit';
 });
 
-check('C5 road edge: exact reported off-road case digs nothing outside carriageway; edge crater shrinks', () => {
+// nodes, mask, soot and expelled pieces of a field must stay outside a forbidden region (inside(x,z) true there)
+function noFieldInside(c, inside) {
+  if (!c) return;
+  for (let j = 0; j < c.rows; j++) for (let i = 0; i < c.cols; i++) {
+    const x = c.x0 + i * .125, z = c.z0 + j * .125; if (!inside(x, z)) continue;
+    const k = j * c.cols + i;
+    assert.equal(c.mask[k], 0, `hole mask inside forbidden region at (${x.toFixed(2)},${z.toFixed(2)})`);
+    assert.ok(!(c.rim[k] > 0) && !(c.exc[k] > 0), `deformation inside forbidden region at (${x.toFixed(2)},${z.toFixed(2)})`);
+    assert.ok(c.soot[k] <= 8, `soot inside forbidden region at (${x.toFixed(2)},${z.toFixed(2)})`);
+  }
+  if (c.fp) for (let i = 0; i < 34; i++) if (c.fs[i * 3] > 0) assert.ok(!inside(c.fp[i * 3], c.fp[i * 3 + 2]), `debris inside forbidden region #${i}`);
+}
+
+check('C5 4 m road hit at (0,1.9) digs grass at z=3; a real portico floor at z=3 stays untouched', () => {
   const seg = { a: [-50, 0], b: [50, 0], s: { k: 'residential', w: 4 } };
-  // exact reported case: road width 4, make near the edge must refuse or shrink; never dig at (0,3)
   const h = craterHarness(null, { roads: [seg] });
   h.geo.roads = { _near: () => [seg] };        // only _near, as in the review case
-  assert.equal(h.craters.canMake(0, 3, 3.4), false, 'off-road centre refused');
-  const c = h.craters.make(0, 1.9, 3.4);
-  if (c) h.craters.update(1);
-  assert.ok(h.craters.depth(0, 3) >= -1e-6, `reported point (0,3) depth ${h.craters.depth(0, 3)}`);
-  assert.ok(h.craters.depth(0, 1.9) >= -1e-6, `reported centre (0,1.9) depth ${h.craters.depth(0, 1.9)}`);
-  // edge crater on the same 4 m road: must exist but shrink, with the whole footprint on the carriageway
-  const hb = craterHarness(null, { roads: [seg] });
-  hb.geo.roads = { _near: () => [seg] };
-  const cb = hb.craters.make(0, 0, 3.4); assert.ok(cb, 'edge crater reduced, not refused');
-  hb.craters.update(1);
-  assert.ok(cb.r >= 1.1 && cb.r < 3.4, `edge radius reduced to ${cb.r.toFixed(3)}`);
-  assert.ok(hb.craters.depth(0, 0) < -.2, 'edge crater still digs at its centre');
-  for (let x = -8; x <= 8; x += .5) for (const z of [-3, -2.5, 2.5, 3]) {
-    assert.ok(Math.abs(hb.craters.depth(x, z)) < 1e-6, `nothing outside carriageway at (${x},${z}): ${hb.craters.depth(x, z)}`);
-  }
-  return `reported case ${c ? 'reduced r=' + c.r.toFixed(2) : 'refused'}; edge r=${cb.r.toFixed(3)}`;
+  assert.equal(h.craters.canMake(0, 3, 3.4), true, 'off-road grass centre accepted');
+  const c = h.craters.make(0, 1.9, 3.4); assert.ok(c, 'reported hit accepted across road and grass');
+  h.craters.update(.3);
+  assert.ok(h.craters.depth(0, 3) < -.02, `grass at (0,3) not dug after .3 s: ${h.craters.depth(0, 3)}`);
+  assert.ok(h.craters.depth(0, 1.9) < -.2, `road centre (0,1.9) not dug: ${h.craters.depth(0, 1.9)}`);
+  // two impacts across different materials (asphalt then grass) fuse into one continuous field
+  const hm = craterHarness(null, { roads: [seg] }); hm.geo.roads = { _near: () => [seg] };
+  const a = hm.craters.make(0, 1.5, 2.4), b = hm.craters.make(0, 4.2, 2.4);
+  assert.equal(b, a, 'road/grass impacts fuse into one field'); hm.craters.update(1);
+  assert.ok(hm.craters.depth(0, 1.5) < -.2 && hm.craters.depth(0, 4.2) < -.2, 'both materials dug');
+  // real portico floor starting at z=3: refuse (minimum bowl does not fit 1.1 m away) or clip, never dig there
+  const hp = craterHarness({ kind: 'portico', x0: -20, x1: 20, z0: 3, z1: 20 });
+  hp.geo.roads = { _near: () => [seg] };
+  const cp = hp.craters.make(0, 1.9, 3.4);
+  if (cp) hp.craters.update(1);
+  if (cp) noFieldInside(cp, (x, z) => z >= 3);
+  for (let x = -8; x <= 8; x += .5) for (const z of [3, 3.25, 3.5, 4]) assert.ok(hp.craters.depth(x, z) >= -1e-6, `portico depth at (${x},${z})`);
+  // farther from the edge the bowl is created shrunk on the open side, still with no field on the portico
+  const hs = craterHarness({ kind: 'portico', x0: -20, x1: 20, z0: 4, z1: 20 });
+  const cs = hs.craters.make(0, 1.5, 2.4); assert.ok(cs, 'shrunk crater created on the open side');
+  assert.ok(cs.r < 2.4 && cs.r >= 1.1, `shrunk radius ${cs.r.toFixed(3)}`);
+  hs.craters.update(1); noFieldInside(cs, (x, z) => z >= 4);
+  assert.ok(hs.craters.depth(0, 1.5) < -.2, 'open side dug');
+  return `(0,3) depth ${h.craters.depth(0, 3).toFixed(3)}; portico hit ${cp ? 'r=' + cp.r.toFixed(2) : 'refused'}; portal-edge r=${cs.r.toFixed(2)}`;
 });
 
-check('C6 intersection: union of both local roads allows a larger crater, still no excavation in corners', () => {
+check('C6 road network does not control excavation: empty grid, intersection, parking, sidewalk, grass and mixed impacts', () => {
   const segX = { a: [-50, 0], b: [50, 0], s: { k: 'residential', w: 4 } };
   const segZ = { a: [0, -50], b: [0, 50], s: { k: 'residential', w: 4 } };
-  const single = craterHarness(null, { roads: [segX] });
-  const cs = single.craters.make(0, 0, 3.4); assert.ok(cs);
-  const cross = craterHarness(null, { roads: [segX, segZ] });
-  cross.geo.roads = { _near: (x, z, r) => [segX, segZ] };
-  const ci = cross.craters.make(0, 0, 3.4); assert.ok(ci);
-  cross.craters.update(1);
-  assert.ok(ci.r > cs.r + .05, `crossing allows larger radius ${ci.r.toFixed(3)} vs single ${cs.r.toFixed(3)}`);
-  // all negative depth must stay inside either arm of the crossing (|z| <= 2.36 or |x| <= 2.36)
-  for (let x = -6; x <= 6; x += .25) for (let z = -6; z <= 6; z += .25) {
-    const d = cross.craters.depth(x, z);
-    if (d < -0.005) assert.ok(Math.abs(x) <= 2.36 || Math.abs(z) <= 2.36, `excavation outside cross at (${x},${z}) depth ${d.toFixed(3)}`);
+  const cases = [
+    ['empty grid', []],
+    ['intersection', [segX, segZ]],
+    ['parking', [{ a: [-30, 10], b: [30, 10], s: { k: 'service', w: 10 } }]],
+    ['sidewalk', [{ a: [-30, -10], b: [30, -10], s: { k: 'footway', w: 2 } }]],
+    ['isolated grass', [{ a: [-50, 80], b: [50, 80], s: { k: 'residential' } }]],
+  ];
+  for (const [name, roads] of cases) {
+    const h = craterHarness(null, { roads }); h.geo.roads = { _near: () => roads };
+    assert.equal(h.craters.canMake(0, 0, 3.4), true, `${name}: accepted`);
+    const c = h.craters.make(0, 0, 3.4); assert.ok(c, `${name}: crater created`);
+    assert.ok(Math.abs(c.r - 3.4) < 1e-6, `${name}: radius independent of road index (${c.r.toFixed(3)})`);
+    h.craters.update(1); assert.ok(h.craters.depth(0, 0) < -.2, `${name}: dug`);
   }
-  for (const [x, z] of [[2.6, 2.6], [-2.6, 2.6], [2.6, -2.6], [-2.6, -2.6]]) assert.ok(Math.abs(cross.craters.depth(x, z)) < 1e-6, `corner (${x},${z}) untouched`);
-  return `single ${cs.r.toFixed(3)}, crossing ${ci.r.toFixed(3)}`;
+  // one hit straddling the 4 m road edge digs both the asphalt and the grass side
+  const mixed = craterHarness(null, { roads: [segX] }); mixed.geo.roads = { _near: () => [segX] };
+  const cm = mixed.craters.make(0, 3, 3.4); assert.ok(cm, 'mixed road/grass hit accepted');
+  mixed.craters.update(1);
+  assert.ok(mixed.craters.depth(0, 0) < -.2, 'road side dug');
+  assert.ok(mixed.craters.depth(0, 3) < -.2, 'grass side dug');
+  return `5 terrain cases r=3.4; straddling hit depth ${mixed.craters.depth(0, 0).toFixed(2)} / ${mixed.craters.depth(0, 3).toFixed(2)}`;
 });
 
-check('C7 fusion validates the whole fused footprint on local roads; shrinks or refuses without mutating', () => {
-  // wide road: old crater at 0, new impact at 3 fuses and shrinks to keep the footprint on the road
-  const wide = { a: [-50, 0], b: [50, 0], s: { k: 'residential', w: 12 } };
-  const hw = craterHarness(null, { roads: [wide] });
-  hw.geo.roads = { _near: () => [wide] };
-  const a = hw.craters.make(0, 0, 2.4); assert.ok(a); hw.craters.update(1);
-  const dOld = hw.craters.depth(0, 0);
-  const merged = hw.craters.make(0, 3, 3.4); assert.ok(merged, 'fused impact accepted with reduced radius');
+check('C7 fusion validates the whole fused footprint against real obstacles; shrinks/refuses without mutating; soot is clipped', () => {
+  // free ground: fusion keeps the requested radius and preserves the old bowl (new hit at 4.5 does not cover its centre)
+  const h = craterHarness();
+  const a = h.craters.make(0, 0, 2.4); assert.ok(a); h.craters.update(1);
+  const dOld = h.craters.depth(0, 0);
+  const merged = h.craters.make(4.5, 0, 2.4); assert.ok(merged, 'fused impact accepted on free ground');
   assert.equal(merged, a, 'fused into the existing field');
-  assert.ok(merged.r < 3.4 && merged.r >= 1.1, `fused radius reduced to ${merged.r.toFixed(3)}`);
-  hw.craters.update(1);
-  assert.ok(Math.abs(hw.craters.depth(0, 0) - dOld) < .03, 'old bowl preserved during fusion');
-  assert.ok(hw.craters.depth(0, 3) < -.2, 'new valid part dug');
-  for (let x = -10; x <= 10; x += .5) for (const z of [-7, -6.5, 6.5, 7]) {
-    assert.ok(Math.abs(hw.craters.depth(x, z)) < 1e-6, `fused field stays off-road free at (${x},${z})`);
-  }
-  // narrow road: old crater at 0 valid, new impact at 3 cannot fit even at minimum => refused, old untouched
-  const narrow = { a: [-50, 0], b: [50, 0], s: { k: 'residential', w: 8 } };
-  const hn = craterHarness(null, { roads: [narrow] });
-  hn.geo.roads = { _near: () => [narrow] };
-  const old = hn.craters.make(0, 0, 2.4); assert.ok(old); hn.craters.update(1);
-  const depth = hn.craters.depth(0, 0), cols = old.cols, rows = old.rows, impacts = old.impacts, mesh = old.mesh, rOld = old.r, seed = old.seed;
-  const res = hn.craters.make(0, 3, 3.4); assert.equal(res, null, 'fused off-road impact refused');
-  assert.equal(hn.craters.list.length, 1); assert.equal(old.impacts, impacts); assert.equal(old.cols, cols); assert.equal(old.rows, rows);
-  assert.equal(old.seed, seed); assert.equal(old.r, rOld); assert.equal(old.mesh, mesh); assert.equal(hn.craters.depth(0, 0), depth);
-  assert.equal(hn.craters.forming.length, 0, 'refusal did not enqueue formation');
-  return `fused r=${merged.r.toFixed(3)}; refusal untouched`;
+  assert.ok(Math.abs(merged.r - 2.4) < 1e-6, `free fused radius ${merged.r.toFixed(3)}`);
+  h.craters.update(1);
+  assert.ok(Math.abs(h.craters.depth(0, 0) - dOld) < .03, 'old bowl preserved during fusion');
+  assert.ok(h.craters.depth(4.5, 0) < -.2, 'new part dug');
+  // portico at x=6: old crater at 0 valid, new impact at 3 shrinks so its footprint stays clear of the portico
+  const hp = craterHarness({ kind: 'portico', x0: 6, z0: -20, x1: 20, z1: 20 });
+  const ap = hp.craters.make(0, 0, 2.4); assert.ok(ap); hp.craters.update(1);
+  const dp = hp.craters.depth(0, 0);
+  const mp = hp.craters.make(3, 0, 3.4); assert.ok(mp, 'fused impact accepted with reduced radius');
+  assert.equal(mp, ap, 'fused into the existing field');
+  assert.ok(mp.r < 3.4 && mp.r >= 1.1, `fused radius reduced to ${mp.r.toFixed(3)}`);
+  hp.craters.update(1);
+  assert.ok(Math.abs(hp.craters.depth(0, 0) - dp) < .03, 'old bowl preserved during fusion');
+  assert.ok(hp.craters.depth(3, 0) < -.2, 'new valid part dug');
+  noFieldInside(mp, (x, z) => x >= 6);
+  // too close to the portico: no valid minimum radius => refusal leaves the old field untouched
+  const hr = craterHarness({ kind: 'portico', x0: 4.2, z0: -20, x1: 20, z1: 20 });
+  const old = hr.craters.make(0, 0, 2.4); assert.ok(old); hr.craters.update(1);
+  const depth = hr.craters.depth(0, 0), cols = old.cols, rows = old.rows, impacts = old.impacts, mesh = old.mesh, rOld = old.r, seed = old.seed;
+  const res = hr.craters.make(3, 0, 3.4); assert.equal(res, null, 'too-close fused impact refused');
+  assert.equal(hr.craters.list.length, 1); assert.equal(old.impacts, impacts); assert.equal(old.cols, cols); assert.equal(old.rows, rows);
+  assert.equal(old.seed, seed); assert.equal(old.r, rOld); assert.equal(old.mesh, mesh); assert.equal(hr.craters.depth(0, 0), depth);
+  assert.equal(hr.craters.forming.length, 0, 'refusal did not enqueue formation');
+  // soot halo overlapping the portico is trimmed instead of blocking a valid bowl (edge at 3.92, bowl def radius ~3.88)
+  const hc = craterHarness({ kind: 'portico', x0: 3.92, z0: -20, x1: 20, z1: 20 });
+  assert.equal(hc.craters.canMake(0, 0, 2.4), true, 'trimmed-soot case accepted');
+  const cc = hc.craters.make(0, 0, 2.4); assert.ok(cc, 'full-radius crater near portico created');
+  assert.ok(Math.abs(cc.r - 2.4) < 1e-6, `bowl keeps full radius ${cc.r.toFixed(3)}`);
+  hc.craters.update(1); noFieldInside(cc, (x, z) => x >= 3.92);
+  return `free r=2.4; portico fused r=${mp.r.toFixed(3)}; too-close refused; soot trimmed r=${cc.r.toFixed(2)}`;
 });
 
 for (const [name, fn] of checks) {

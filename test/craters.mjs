@@ -111,7 +111,7 @@ check('C4 formation slots are removed and reused cleanly while still forming', (
   return 'forming list bounded by MAX';
 });
 
-check('C5 indoor, raised paving and protected ground refuse craters', () => {
+check('C5 indoor, raised paving refuse; a low deck is refused while a sidewalk on terrain is dug', () => {
   const { craters, geo } = harness();
   geo.building = true; assert.equal(craters.make(0, 0, 2.4), null, 'indoor building'); geo.building = false;
   geo.inside = true; assert.equal(craters.make(0, 0, 2.4), null, 'walk-in interior'); geo.inside = false;
@@ -120,7 +120,19 @@ check('C5 indoor, raised paving and protected ground refuse craters', () => {
   const h2 = harness(); h2.geo.floor = () => .3;
   const c2 = createCraters({ ...h2.ctx, geo: { ...h2.geo, floor: () => .3 } });
   assert.equal(c2.make(0, 0, 2.4), null, 'floor not at street level');
-  return 'refusals ok';
+  // true low structural deck (roadFloor .35) refuses, even when it covers only part of the footprint
+  const deck = harness(); deck.geo.road = .35;
+  assert.equal(deck.craters.canMake(0, 0, 2.4), false, 'low deck refused');
+  assert.equal(deck.craters.make(0, 0, 2.4), null);
+  const partial = harness(); let checks = 0;
+  partial.geo.roadFloor = (x, z) => { checks++; return z >= 1.5 ? .2 : 0; };
+  assert.equal(partial.craters.canMake(0, 0, 2.4), false, 'low deck edge blocks the footprint');
+  assert.ok(checks > 0, 'support checks sampled');
+  // ordinary sidewalk/kerb lies on the external terrain at local 0: accepted even with an empty road grid
+  const walk = harness(); walk.geo.road = 0; walk.geo.roads = { _near: () => [] };
+  const w = walk.craters.make(0, 0, 2.4); assert.ok(w, 'sidewalk on terrain accepted without road grid');
+  walk.craters.update(1); assert.ok(walk.craters.depth(0, 0) < -.2, 'sidewalk crater digs');
+  return 'deck .35 refused; sidewalk accepted';
 });
 
 check('C6 no residual update work after formation', () => {
