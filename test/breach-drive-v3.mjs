@@ -220,7 +220,8 @@ await check('D4 75 km/h: strong frontal hit opens a passable breach on the first
   assert.ok(st.w > 1.0 && st.h > .9, `large breach (${st.w.toFixed(2)} x ${st.h.toFixed(2)} m)`);
   assert.ok(st.area > speedData[55].secondArea * .9, 'stronger than a single 55 km/h hit');
   assert.equal(passNow(w, S, .4).moved, true, 'player body passes at standing body height');
-  assert.equal(passNow(w, S, 1.0).moved, true, 'opening also clears the 1 m conservative body height');
+  // what is drawn is what stops (test/breach-ghost.mjs): the ragged arch narrows to half a metre at 1 m, so the body is tried just under it; the walker is tried at .4 above
+  assert.equal(passNow(w, S, .9).moved, true, 'opening is also clear at .9 m');
   const op = st.ops[0];
   assert.equal(passNow(w, S, st.cy).traceOpen, true, 'ray through the hole centre is clear');
   const surf = { id: S.id, ox: 0, oz: 0, tx: 1, tz: 0, L: 5, nx: 0, nz: -1, y0: 0, y1: 9.9, thickness: .42 };
