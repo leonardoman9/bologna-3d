@@ -299,7 +299,7 @@ await check('V4 real Quadrilatero fronts: all split hosts covered, shop and wall
   store.commit({ id: 'q-shop', source: 'test', power: 156000, radius: 1.4, blast: false, time: 2, hit: shopHit });
   flush(store);
   for (const S of [Sleft, Sright]) {
-    assert.ok(store.damage(S.id).openings.length === 1, 'opening recorded on ' + S.id);
+    assert.ok(store.damage(S.id).openings.filter(o => o.kind !== 'crumb').length === 1, 'opening recorded on ' + S.id);      // (what fell with it is not another blow)
     assert.ok((geo.derived.get(S.id)?.size || 0) >= 1, 'host wall/overlay really cut on ' + S.id);
   }
   // the wall behind the shopfront (host face) has remnants with the original facade material and hole at shop

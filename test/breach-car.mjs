@@ -101,8 +101,11 @@ function assertPassable(w, S, op, label) {
   const c = openingCentre(S, op), dx = S.b[0] - S.a[0], dz = S.b[1] - S.a[1], L = Math.hypot(dx, dz) || 1;
   const nx = Number.isFinite(S.nx) ? S.nx : -dz / L, nz = Number.isFinite(S.nz) ? S.nz : dx / L, out = {};
   assert.equal(traceDamage(w.ctx, c.x - nx * 1.2, c.y, c.z - nz * 1.2, c.x + nx * 1.2, c.y, c.z + nz * 1.2, out), false, label + ': hit-test crosses the opening');
-  const moved = w.geo.move(c.x - nx * 1.4, c.z - nz * 1.4, nx * 2.8, nz * 2.8, .32, Math.max(1, c.y));
-  assert.ok(Math.hypot(moved[0] - (c.x + nx * 1.4), moved[1] - (c.z + nz * 1.4)) < .45, label + ': player crosses the opening');
+  // the walker of layers/controls.js on the ground: radius .4, walls asked at lift + .4, never jumping. Both ways.
+  for (const way of [1, -1]) {
+    const moved = w.geo.move(c.x - way * nx * 1.4, c.z - way * nz * 1.4, way * nx * 2.8, way * nz * 2.8, .4, .4);
+    assert.ok(Math.hypot(moved[0] - (c.x + way * nx * 1.4), moved[1] - (c.z + way * nz * 1.4)) < .45, label + ': player crosses the opening');
+  }
 }
 function roomsInFreePassage(w, B) {
   const free = [...(B.gf?.f || []), ...(B.gf?.q || [])], bad = [];
