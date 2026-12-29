@@ -48,6 +48,9 @@ export async function add(ctx) {
   const surfaceFromCollider = (w, x, z, y, nx, nz) => resolveColliderSurface(w, x, z, y, nx, nz);
   // C's plan/spaces/slabs -> visible rooms and physical furniture (store-native breaches); legacy Wall rooms keep their path.
   const spaceRooms = createSpaceRooms(ctx, store, spaces, geometry, materials, { onOpening: (surface, openings) => scatterOpening(surface, openings),
+    onSlabBroken: (x, y, z, r, tag) => {      // pieces of a floor or ceiling the blast holed
+      for (let i = 0; i < 10; i++) { const a = rand() * 6.28, d = Math.sqrt(rand()) * r; const s = rubble.add(x + Math.cos(a) * d, y - .1, z + Math.sin(a) * d, rand() * 6.28, .18 + rand() * .35, .06 + rand() * .06, .12 + rand() * .2, 2, color.set(i & 1 ? 0xb3a58e : 0x8a5c48), (rand() - .5) * 1.5, -rand(), (rand() - .5) * 1.5, 'stone', tag); if (s) s.life = 90 + rand() * 60; }
+    },
     onWreck: (x, y, z, nx, nz, tag) => {      // a piece of furniture the blast took apart
       for (let i = 0; i < 4; i++) { const s = rubble.add(x + (rand() - .5) * .5, y + (rand() - .5) * .5, z + (rand() - .5) * .5, rand() * 6.28, .5 + rand() * .4, .05, .09 + rand() * .1, 2, color.set(i & 1 ? 0x6b4a2e : 0x8a5c38), nx * (1 + rand() * 2), 1 + rand() * 2, nz * (1 + rand() * 2), 'stone', tag); if (s) s.life = 90 + rand() * 60; }
     } });

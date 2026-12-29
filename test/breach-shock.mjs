@@ -51,4 +51,37 @@ check('no generated rooms inside a hand-made place', () => {
   const w = world([() => true]); blast(w, 1.7);
   assert.equal(w.spaces.ensureFloor(building, 0).spaces.length, 0);
 });
-console.log(`${done}/4`);
+const slabs = w => w.spaces.slabsFor(building);
+const holed = w => slabs(w).filter(s => s.holes.length);
+check('the blast also holes the floor above, not the ground nor the roof', () => {
+  const w = world(); blast(w, 1.7);
+  assert.ok(holed(w).length > 0, 'a slab is holed');
+  assert.ok(holed(w).every(s => s.kind === 'slab'), 'only floors between storeys');
+  const s = holed(w)[0];
+  assert.ok(w.spaces.floor(7, 1, s.y1) < s.y1 - .5, 'one falls through');
+  assert.equal(w.spaces.floor(7, 11, s.y1), s.y1, 'far from the blast the floor holds');
+});
+check('a small hole leaves floors alone', () => {
+  const w = world(); blast(w, .3);
+  assert.equal(holed(w).length, 0);
+});
+check('floors of a hand-made place stay', () => {
+  const w = world([() => true]); blast(w, 1.7);
+  assert.equal(holed(w).length, 0);
+});
+check('a later hit on the same slab keeps the hole, a restore mends it', () => {
+  const w = world(); blast(w, 1.7);
+  const s = holed(w)[0], ring = s.holes[0];
+  const res = w.store.commit({ id: 'again', source: 'test', power: 156000, radius: .8, blast: false, time: 1, hit: { id: s.id, kind: 'slab', x: 12, y: s.y1, z: 10, nx: 0, ny: 1, nz: 0, owner: s.id } });
+  assert.ok(w.store.damage(s.id).hits > 0, 'the direct hit landed');
+  assert.ok(s.holes.includes(ring), 'the blast hole is still there');
+  w.store.restore([s.id]);
+  assert.equal(s.holes.length, 0);
+});
+check('the same blast seen again opens nothing new', () => {
+  const w = world(), rec = blast(w, 1.7), n = holed(w).map(s => s.holes.length);
+  w.spaces.addOpening({ id: 'o2', surfaceId: rec.id, polygon: hole(7, 1.6, 1.7), through: true });
+  w.spaces.sync([rec.id]);
+  assert.deepEqual(holed(w).map(s => s.holes.length), n);
+});
+console.log(`${done}/9`);
