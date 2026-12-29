@@ -237,6 +237,7 @@ La 0.4.2 è pubblicata su `main` (menu Impostazioni, Missioni e Comandi; changel
 
 ### Distruttibilità unificata — stato completo al 29/12 (prossimo task per Claude/Astra)
 - [ ] **Seconda revisione della candidata** (29/12, base `ae10986`, `verify-destruction-fixes`). Sei contributi separati per geometria e collisioni, auto, onda e crateri, bordi delle brecce, interni, detriti e stabilità. Vedi `piani/report-problemi-distruttibilita-astra.md` e `piani/distr-v2.md`. Prove offline e revisione dei diff prima di decidere l’integrazione. Restano da verificare in gioco gli scenari del report con Leonardo.
+  - **Via Portanova, 29/12 ore 14.36.30**. A volte dopo spari negli interni si vedono cielo e facciate attraverso più piani. Incarico 5 prioritario, verificare continuità delle stanze sopra e sotto le aperture e pareti perimetrali integre (vedi piano V2).
 
 
 - [ ] **Rifare la distruttibilità con un modello unico** (non altri patch locali). **Stato**: branch `fix/stability-candidate` (tip `d550af6`) **unito in `develop` il 29/12** (merge `89441de`, 43 commit); i fix sono in develop ma **non verificati dal vivo** e restano i 14 problemi sotto. `origin/quest/taxi-bulgaro` è stato unito in develop con PR #142 (`c7a70d4`). Patch: `/home/leonardo/bologna-candidate.nk3xC3Gs/candidate.patch`. **Tutti i report, screenshot e script**: `/home/leonardo/bologna-candidate.nk3xC3Gs/reports/` e `/home/leonardo/bologna-candidate.nk3xC3Gs/tmp/` (solo sul host `archleo`, non versionati).
