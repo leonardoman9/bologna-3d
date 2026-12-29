@@ -63,7 +63,8 @@ async function makeWorld(b, opts = {}) {
   const geo = new Geo(); floors(geo); geo.height = () => 0;
   geo.add([b], [], []);
   const uniforms = { uNight: { value: 0 }, uHour: { value: 12 } };
-  const ctx = {
+  const ctx = { noShock: true,      // these checks look at rooms and partitions as planned; what a blast does to them is test/breach-shock.mjs
+   
     scene, camera, geo, uniforms, quality: 2, mode: 'walk', touch: false,
     detail: { pushed: [], push(fn) { this.pushed.push(fn); } },
     far: [], bus: busStub(), actions: [], data: { buildings: [] },
@@ -984,6 +985,7 @@ await check('E13 streaming/mend: complete restore, no duplicate rooms/props/debr
     assert.equal(w.geometry.derived.size, 0, tag + ': no derived mesh left after mend');
     assert.equal(w.geometry.core.size, 0, tag + ': no core mesh left after mend');
     assert.equal(w.ctx.breach.rubble.live, 0, tag + ': debris of the restored building removed (no ghost rubble)');
+    assert.equal(w.ctx.chips?.live ?? 0, 0, tag + ': loose chips of the restored building removed');
     assert.ok([...w.store.slabs.values()].every(sl => (sl.faces || []).every(f => !f.mesh || (() => { let p = f.mesh; while (p.parent) p = p.parent; return p === w.scene; })())), tag + ': stale slab faces detached');
     // two consecutive mend passes must not change anything
     w.ctx.mendFar(); flush(w);

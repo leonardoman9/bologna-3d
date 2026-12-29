@@ -8,6 +8,7 @@ import { courtProps, signs, farmacia, urp, shopFrames } from '../lib/galleria-sh
 import { counterPanel } from '../lib/verdi-kit.js';
 import { addLightRoom } from '../lib/rooms.js';
 import { registerVisitable } from '../lib/visitabili.js';
+import { frontQueue, footprintWalls } from '../lib/breach-fronts.js';
 
 const PALACE = 149040859, FRONT = 149040845;
 const DRUGS = [['Tachipirona 1000', 5.9, 'tachi'], ['Momente 200', 7.5, 'momente'], ['Vivin Z', 8.9, 'vivin'], ['Cerotti assortiti', 3.5, 'cerotti'], ['Caramelle alla propoli', 4.2, 'propoli']];
@@ -25,6 +26,7 @@ export async function add(ctx) {
     palace.gf = { d: palace.gf.d, g: palace.gf.g, f: [], q: [], i: [], o };
   }
   clearGeneric(geo, new Set([PALACE, FRONT, 149041070]));
+  (ctx.handMade ||= []).push((x, z, y) => y < P.CEIL && P.inArea(x, z));
   solidGalleria(geo);
   // inside the galleries and rooms nobody is "in a building"; under their roofs there is a ceiling (rain is not heard there)
   const inBuilding = geo.inBuilding.bind(geo), ceiling = geo.ceiling.bind(geo);
@@ -109,9 +111,16 @@ export async function add(ctx) {
   registerVisitable(ctx, { name: 'URP · Comune di Bologna', x: ux, z: uz, sub: 'Galleria Accursio', poly: box(info.F, P.URP), h: 0 });
   ctx.galleria = { at: P.at, local: P.local, npcs: people, counters };
 
+  // the stone breaks with the walls it stands on: the three blocks of the map and the four sides of the court
+  const stonework = frontQueue(ctx), owned = [PALACE, FRONT, 149041070].map(id => byId.get(id)).filter(Boolean);
+  let fronted = false;
   const [cx, cz] = P.CENTRE; let tick = 1;
   return dt => {
     const c = ctx.camera.position, d = Math.hypot(c.x - cx, c.z - cz);
+    if (!fronted && d < 200 && palace) { fronted = true;
+      const court = Object.values(SIDES).map(S => ({ a: S.p, b: S.q, y0: -.3, y1: S.h, kind: 'wall', owner: 'galleria', building: palace }));
+      stonework.add([stone], [...footprintWalls(owned, cx, cz, 120), ...court]); }
+    stonework.step();
     // the shell stays drawn as far as the city's own walls round it are left out (lib/places.js builds them within 210 m)
     root.visible = d < 330; loose.visible = d < 120;
     if (!root.visible && !people.size) return;

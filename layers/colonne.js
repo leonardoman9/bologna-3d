@@ -13,6 +13,7 @@ import { theatreArcade } from '../lib/places-verdi.js';
 import { giacomoArcades } from '../lib/places-chiese.js';
 import { scaravilliArcades } from '../lib/places-scaravilli.js';
 import { invalidateDamageArea } from '../lib/breach-hit.js';
+import { handArcades, carveBoxes } from '../lib/portico-hand.js';
 
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, rand = Math.random;
 const CHIP = 2800, CRACK = 7000, BREAK = 11000;       // momentum (kg m/s) for a turned column 26 cm in radius; the stoutest pier asks 1.3 times that (a car at 45 km/h)
@@ -51,6 +52,7 @@ export async function add(ctx) {
   ctx.colonne = { stats, state, chunks };
   let clock = 0, bits = null;
   const near = (p, q) => Math.abs(p[0]-q[0]) < .08 && Math.abs(p[1]-q[1]) < .08, TOUCH = .75, among = (p, st) => st.ats.some(q => near(p, q));
+  const where = post => post.hand || post;      // a post of a hand-made place stands for the support it was drawn with
   const stateAt = (x, z) => { for (const st of state.values()) if (st.ats.some(q => Math.hypot(q[0] - x, q[1] - z) < .1)) return st; return null; };
 
   // ---- arcades of the hand-made places (lib/places-*.js): described like a portico cell; what falls is carved out of the
@@ -58,24 +60,27 @@ export async function add(ctx) {
   const extra = [], cells = () => extra.length ? [...ctx.porticoCells, ...extra] : ctx.porticoCells;
   function arcadeCell(name, A) {
     const du = [(A.r[0] - A.l[0])/A.L, (A.r[1] - A.l[1])/A.L], dv = [du[1], -du[0]], F = { u: du, v: dv, x: (u, v) => A.l[0] + du[0]*u + dv[0]*v, z: (u, v) => A.l[1] + du[1]*u + dv[1]*v };
-    const W = A.L/A.n, U = i => A.us?.[i] ?? i*W, at = i => Math.min(A.L - A.rad*1.2, Math.max(A.rad*1.2, U(i))), v = A.thick/2, hw = A.hw ?? .28, rise = A.rise ?? (W - 2*hw)/2, b = { k: 'arcade', st: 0 }, parts = [], regions = [], mark = 'cut' + extra.length;
-    for (let i = 0; i <= A.n; i++) { const u = at(i), x = F.x(u, v), z = F.z(u, v); parts.push({ type: 'col', x, z, u, v, F, rad: A.rad, hu: A.rad, hv: A.rad, square: !!A.square, round: !A.square, spring: A.spring, column: A.stone && !A.square ? 0 : 1, look: 0, out: col(A.colour), b });
-      for (const s of ctx.geo.posts.near(x, z, .6)) if (Math.hypot(s.x - x, s.z - z) < .25) s.col = true; }
-    for (let i = 0; i < A.n; i++) { const a = at(i), c = at(i + 1), ends = [a, c].map(u => [F.x(u, v), F.z(u, v)]);
+    const W = A.L/A.n, U = i => A.us?.[i] ?? i*W, at = i => A.single ? A.L/2 : Math.min(A.L - A.rad*1.2, Math.max(A.rad*1.2, U(i))), v = A.thick/2, hw = A.hw ?? .28, rise = A.rise ?? (W - 2*hw)/2, base = A.base || 0, half = A.auto ? Math.max(.4, A.rad + .2) : .55, b = { k: 'arcade', st: 0 }, parts = [], regions = [], mark = 'cut' + extra.length;
+    for (let i = 0; i <= (A.single ? 0 : A.n); i++) { const u = at(i), x = F.x(u, v), z = F.z(u, v); parts.push({ single: A.single, type: 'col', x, z, u, v, F, rad: A.rad, hu: A.rad, hv: A.rad, square: !!A.square, round: !A.square, spring: A.spring, column: A.stone && !A.square ? 0 : 1, look: 0, out: col(A.colour), b });
+      if (!A.auto) for (const s of ctx.geo.posts.near(x, z, .6)) if (Math.hypot(s.x - x, s.z - z) < .25) s.col = true; }
+    for (const [s, i] of A.at || []) { s.col = true; s.hand = parts[i]; }
+    for (let i = 0; i < (A.single ? 0 : A.n); i++) { const a = at(i), c = at(i + 1), ends = [a, c].map(u => [F.x(u, v), F.z(u, v)]);
       parts.push({ type: 'bay', ends, F, a, c, h0: U(i) + hw, h1: U(i + 1) - hw, T: A.top - .01, spring: A.spring, rise, crown: A.spring + rise, arch: true, D: 0, C: A.top - .01, vault: [], ribs: [[], []], arches: [], lamp: -1, out: col(A.colour), inn: col(A.colour), trim: col('#e1cdb7'), b, i }); }
     // a place without a level of its own stands at the height of its centre (lib/places.js), or follows the ground (warp)
-    const cell = { parts, mesh: { geometry: { attributes: {} } }, get level() { const it = !A.warp && ctx.placeItems?.find(q => q.p.name === name); return it ? 4096 + H(it.x, it.z) : 0; }, carve(st) {
+    const cell = { parts, mesh: { geometry: { attributes: {} } }, get level() { const it = !A.warp && ctx.placeItems?.find(q => q.p.name === name); return it ? 4096 + (A.auto && (it.p.abs || it.p.level !== undefined) ? it.p.level ?? 0 : H(it.x, it.z)) + base : 0; }, carve(st) {
       let found = false;
       for (const p of parts) {
-        if (p.type === 'col') { if (among([p.x, p.z], st)) { found = true; regions[p.u] ||= { u0: p.u - .55, u1: p.u + .55, v0: -.3, v1: .9, y0: -.5, y1: A.spring + .02 }; } }
-        else if (near(p.ends[0], st.bay[0]) && near(p.ends[1], st.bay[1])) { found = true; regions[1000 + p.i] ||= { u0: U(p.i) - .03, u1: U(p.i + 1) + .03, v0: -.25, v1: A.depth || A.thick + .05, y0: A.y0 ?? A.spring - .02, y1: A.top + .005 }; }
+        if (p.type === 'col') { if (among([p.x, p.z], st)) { found = true; regions[p.u] ||= { u0: p.u - half, u1: p.u + half, v0: -.3, v1: A.auto ? Math.max(A.thick + .15, v + half) : .9, y0: A.auto ? .02 : -.5, y1: A.spring + .02 }; } }
+        else if (st.bay && near(p.ends[0], st.bay[0]) && near(p.ends[1], st.bay[1])) { found = true; regions[1000 + p.i] ||= { u0: U(p.i) - .03, u1: U(p.i + 1) + .03, v0: -.25, v1: A.depth || A.thick + .05, y0: A.y0 ?? A.spring - .02, y1: A.top + .005 }; }
       }
       cut(); return found;
     } };
     const cut = () => {
       const it = ctx.placeItems?.find(q => q.p.name === name), R = Object.values(regions); if (!it || !R.length) return;
       for (const root of [it.far, it.near]) root?.traverse(m => {
-        if (!m.isMesh || m.userData[mark] === R.length) return; m.userData[mark] = R.length; const g = m.geometry, P = g.attributes.position, I = g.index;
+        if (!m.isMesh || m.userData[mark] === R.length + ':' + m.geometry.uuid) return;
+        if (A.auto) { carveFine(m, R); m.userData[mark] = R.length + ':' + m.geometry.uuid; return; }
+        m.userData[mark] = R.length + ':' + m.geometry.uuid; const g = m.geometry, P = g.attributes.position, I = g.index;
         const inside = k => { const x = P.getX(k) - A.l[0], z = P.getZ(k) - A.l[1], u = x*du[0] + z*du[1], w = x*dv[0] + z*dv[1], y = P.getY(k) - (A.warp?.(P.getX(k), P.getZ(k)) || 0); return r => u >= r.u0 && u <= r.u1 && w >= r.v0 && w <= r.v1 && y >= r.y0 && y <= r.y1; };
         const n = I ? I.count : P.count; let changed = false;
         for (let t = 0; t + 2 < n; t += 3) { const a = I ? I.getX(t) : t, b = I ? I.getX(t+1) : t+1, c = I ? I.getX(t+2) : t+2, A0 = inside(a), B0 = inside(b), C0 = inside(c); if (!R.some(r => A0(r) && B0(r) && C0(r))) continue;
@@ -83,13 +88,22 @@ export async function add(ctx) {
         if (changed) { (I || P).needsUpdate = true; ctx.shadowsDirty = true; }
       });
     };
+    // piers are part of the wall's own polygons: those are split small along the edge of what goes (lib/portico-hand.js)
+    const carveFine = (m, R) => {
+      const g = carveBoxes(m.geometry, A.l, du, dv, R.map(r => ({ ...r, y0: r.y0 + base, y1: r.y1 + base })));
+      if (g) { m.geometry.dispose(); m.geometry = g; ctx.shadowsDirty = true; }
+    };
     cell.cut = cut; extra.push(cell);
   }
   ctx.colonne.cells = cells;
   { const B0 = new Map(); for (const q of ctx.data?.buildings || []) B0.set(q.id, q); const A = theatreArcade(B0); if (A) arcadeCell('Teatro Comunale', A); for (const G of giacomoArcades(B0)) arcadeCell('San Giacomo Maggiore', G); for (const S of scaravilliArcades(B0)) arcadeCell('Piazza Scaravilli', S); }
+  { // every other arcade and column of the hand-made places that stops one (lib/portico-hand.js)
+    const items = (ctx.placeItems || []).filter(it => !['Teatro Comunale', 'San Giacomo Maggiore', 'Piazza Scaravilli'].includes(it.p.name)).map(it => ({ name: it.p.name, rec: it.rec, x: it.x, z: it.z, abs: !!it.p.abs }));
+    for (const A of handArcades(items, ctx.geo, H)) arcadeCell(A.item.name, { ...A, auto: true }); }
 
   function find(post) {
-    for (const c of cells()) { if (!c.parts) continue; for (const p of c.parts) if (p.type === 'col' && Math.abs(p.x - post.x) < .08 && Math.abs(p.z - post.z) < .08) return { c, p }; }
+    const at = where(post);
+    for (const c of cells()) { if (!c.parts) continue; for (const p of c.parts) if (p.type === 'col' && Math.abs(p.x - at.x) < .08 && Math.abs(p.z - at.z) < .08) return { c, p }; }
     return null;
   }
   // the level of the building the run of vertices belongs to (attribute aGround, lib/terrain.js)
@@ -180,26 +194,33 @@ export async function add(ctx) {
   }
 
   function collapseColumn(st, p, bay, car, dx, dz, mass, speed, flush) {
-    const t0 = performance.now(), F = bay.F, { a, c, T, spring, rise } = bay, level = st.level0;
-    st.broken = true; st.bay = bay.ends; st.group.clear();
-    invalidateDamageArea(ctx, p.x, p.z, 2.6, 'column-collapse', { id: p.b?.id, owner: p.b ?? null, point: [p.x, p.z], bay: bay.ends });
+    const t0 = performance.now(), F = bay?.F || p.F, spring = bay?.spring ?? p.spring, level = st.level0;
+    st.broken = true; st.bay = bay?.ends || [[1e9, 1e9], [1e9, 1e9]]; st.group.clear();
+    invalidateDamageArea(ctx, p.x, p.z, 2.6, 'column-collapse', { id: p.b?.id, owner: p.b ?? null, point: [p.x, p.z], bay: bay?.ends });
     for (const cell of cells()) if (apply(st, cell)) st.cell = cell;
-    wreck(st, p, bay);
+    if (bay) wreck(st, p, bay);
     // heights of the loose pieces above the local ground
     const lift = level ? level - 4096 - H(p.x, p.z) : 0, square = p.square, n = square ? 4 : 12, turn = square ? Math.atan2(F.u[1], F.u[0]) + Math.PI/4 : 0, R = square ? (p.hu + p.hv)*.707 : p.rad*.95;
     const skin = [p.column === 0 && !p.look ? STONE : p.look ? col('#c2735c') : p.out, p.column === 0 && !p.look ? 11 : 7];
     // the stump
     const h0 = flush ? .1 : .3 + rand()*.15, M = new MeshBuilder(); drum(M, R, h0*2, n, turn, skin, p.x);
     const stump = mesh(M, level); stump.geometry.translate(p.x, 0, p.z); st.group.add(stump);
-    for (const s of ctx.geo.posts.near(p.x, p.z, TOUCH)) if (s.col && Math.hypot(s.x - p.x, s.z - p.z) < TOUCH) shorten(ctx, s, flush ? 0 : h0);
+    for (const s of ctx.geo.posts.near(p.x, p.z, 1.6)) if (s.col && Math.hypot(where(s).x - p.x, where(s).z - p.z) < TOUCH) shorten(ctx, s, flush ? 0 : h0);
     // the shaft in two or three drums and the capital: the car gives them its momentum, the lower one first
     const L = spring - .16 - h0, parts = L > 2 ? 3 : 2, seg = L/parts, area = square ? 4*p.hu*p.hv : Math.PI*p.rad*p.rad, shaft = area*L*2200;
     const v = launch(car, dx, dz, p.x, p.z, { mass: shaft, hc: L/2, size: L, energy: Math.min(60000, .2*mass*speed*speed), speed, vmax: speed*.55 }); if (!car) { v.vx = dx*speed*.35; v.vz = dz*speed*.35; }
     for (let i = 0; i < parts; i++) { const G = new MeshBuilder(); drum(G, R, seg*.94, n, turn, skin, p.x + i); const k = car ? 1 - i*.38 : .4 + i*.7, spin = car ? 1 : 2.5;      // by fist it topples: the higher drums go furthest
       loose(mesh(G, 0).geometry, p.x + dx*.04*i, lift + h0 + seg*(i + .5) + .02, p.z + dz*.04*i, [1, 0, 0], [0, 1, 0], p.rad*.9, seg*.47, p.rad*.9, shaft/parts, { vx: v.vx*k + (rand()-.5), vy: 0, vz: v.vz*k + (rand()-.5), wx: dz*(.3 + i*.3)*spin + (rand()-.5), wy: (rand()-.5), wz: -dx*(.3 + i*.3)*spin + (rand()-.5) }); }
     { const G = new MeshBuilder(), r = p.rad + .1; cube(G, -r, r, -.08, .08, -r, r, [STONE, 11], [STONE, 11]); loose(mesh(G, 0).geometry, p.x, lift + spring - .08, p.z, [F.u[0], 0, F.u[1]], [0, 1, 0], r, .08, r, r*r*4*.16*2400, { vx: dx*speed*.15, vz: dz*speed*.15, wx: (rand()-.5)*2, wz: (rand()-.5)*2 }); }
+    const done = () => {
+      const e = { x: p.x, z: p.z }; ctx.audio?.play?.('rubble', 1, e); ctx.audio?.play?.('crash', .9, e); setTimeout(() => ctx.audio?.play?.('rubble', .8, e), 450);
+      ctx.bus.emit('impact', { x: p.x, z: p.z, r: 2.6, vx: dx*2, vz: dz*2, mass: 800, by: 'masonry' });
+      stats.broken++; stats.ms = performance.now() - t0; ctx.shadowsDirty = true;
+    };
+    // a column on its own carries no arch of ours: it comes down by itself
+    if (!bay) { spray(p.x, lift + 1.2, p.z, 24, dx*speed*.3, dz*speed*.3, skin[0]); dust(p.x, lift + 1, p.z, 24, 1.4); done(); return; }
     // the arch of the one bay, in voussoirs, and the masonry over the haunches
-    const cu = (bay.h0 + bay.h1)/2, hw = (bay.h1 - bay.h0)/2, NV = bay.arch ? 7 : 3, out = [-F.v[0], -F.v[1]];
+    const { a, c, T, rise } = bay, cu = (bay.h0 + bay.h1)/2, hw = (bay.h1 - bay.h0)/2, NV = bay.arch ? 7 : 3, out = [-F.v[0], -F.v[1]];
     for (let j = 0; j < NV; j++) { let u, y, tu, ty, len;
       if (bay.arch) { const t = Math.PI*(1 - (j + .5)/NV); u = cu + Math.cos(t)*(hw + .12); y = spring + Math.sin(t)*(rise + .14); tu = Math.sin(t)*hw; ty = -Math.cos(t)*rise; len = Math.PI*(hw + rise)/2/NV*.84; const l = Math.hypot(tu, ty) || 1; tu /= l; ty /= l; }
       else { u = a + (c - a)*(j + .5)/NV; y = bay.crown + .24; tu = 1; ty = 0; len = (c - a)/NV*.92; }
@@ -213,22 +234,20 @@ export async function add(ctx) {
     spray(p.x, lift + 1.2, p.z, 14, dx*speed*.3, dz*speed*.3, skin[0]); spray(mx, lift + bay.crown, mz, 26, out[0]*.5, out[1]*.5, BRICK, 1.2);
     if (bay.D) { const [vx, , vz] = world(F, (a + c)/2, Math.min(bay.D*.6, 2.2), 0); spray(vx, lift + bay.C - .5, vz, 18, 0, 0, col('#b98c62'), 1.3); dust(vx, lift + 1.6, vz, 16, 2.4); }
     dust(p.x, lift + 1, p.z, 18, 1.4); dust(mx, lift + 2.6, mz, 20, 2.6);
-    const e = { x: p.x, z: p.z }; ctx.audio?.play?.('rubble', 1, e); ctx.audio?.play?.('crash', .9, e); setTimeout(() => ctx.audio?.play?.('rubble', .8, e), 450);
-    ctx.bus.emit('impact', { x: p.x, z: p.z, r: 2.6, vx: dx*2, vz: dz*2, mass: 800, by: 'masonry' });
-    stats.broken++; stats.ms = performance.now() - t0; ctx.shadowsDirty = true;
+    done();
   }
 
   // gates, towers, walls and monuments only lose plaster
   const solidSupport = b => b.k !== 'gate' && b.k !== 'tower' && b.k !== 'wall' && !landmarks.has(b);
   function stateOf(post, c, p) {
-    let st = stateAt(post.x, post.z);
+    let st = stateAt(where(post).x, where(post).z);
     if (!st) state.set(post, st = { post, at: [p.x, p.z], ats: [...cells()].flatMap(k => k.parts || []).filter(q => q.type === 'col' && Math.hypot(q.x - p.x, q.z - p.z) < TOUCH).map(q => [q.x, q.z]), dmg: 0, broken: false, bay: null, t: 0, last: 0, cell: c, group: new THREE.Group(), level0: levelOf(c, p.run), deep: false });
     if (!st.group.parent) ctx.scene.add(st.group);
     return st;
   }
 
   B.col = (post, car, speed, nx, nz, x, z, mass) => {
-    let st = stateAt(post.x, post.z);
+    let st = stateAt(where(post).x, where(post).z);
     if (st?.broken) return false;
     const momentum = mass*speed; if (momentum < CHIP) return false;
     if (st && clock - st.t < .45 && momentum <= st.last*1.15) return false;
@@ -239,7 +258,7 @@ export async function add(ctx) {
     const square = p.column === 1 && !p.look, hard = clamp((p.rad/.26)**2, .85, 1.2)*(square && !p.round ? 1.1 : 1), need = BREAK*hard, eff = momentum*(1 + st.dmg*.9);
     st.dmg = Math.min(1, st.dmg + (momentum - CHIP)/(need*1.5));
     const bay = solidSupport(b) && eff >= need ? chooseBay(c, st, -nx, -nz) : null;
-    if (bay) { collapseColumn(st, p, bay, car, -nx, -nz, mass, speed, momentum > need*2); const D = ctx.traffic?.driving; if (D && car === D.v) D.shake = Math.max(D.shake || 0, .3); return true; }
+    if (bay || p.single && eff >= need) { collapseColumn(st, p, bay, car, -nx, -nz, mass, speed, momentum > need*2); const D = ctx.traffic?.driving; if (D && car === D.v) D.shake = Math.max(D.shake || 0, .3); return true; }
     const deep = eff >= CRACK*hard; chip(st, p, nx, nz, deep); st.deep ||= deep; stats.chipped++;
     spray(x, (st.level0 ? st.level0 - 4096 - H(x, z) : 0) + .75, z, deep ? 10 : 4, nx*speed*.25, nz*speed*.25, BRICK, deep ? .9 : .6); dust(x, .8, z, deep ? 7 : 3, .5);
     ctx.audio?.play?.('rubble', deep ? .6 : .3, { x, z });
@@ -250,13 +269,13 @@ export async function add(ctx) {
   ctx.colonne.punch = hit => {
     if (hit.what !== 'mesh' && hit.what !== 'wall') return false;
     let post = null, near = .3; for (const q of ctx.geo.posts.near(hit.x, hit.z, 1)) { if (!q.col || q.off) continue; const d = Math.hypot(q.x - hit.x, q.z - hit.z) - q.r; if (d < near) { near = d; post = q; } }
-    if (!post || stateAt(post.x, post.z)?.broken) return false;
+    if (!post || stateAt(where(post).x, where(post).z)?.broken) return false;
     const found = find(post); if (!found) return false;
     const { c, p } = found, st = stateOf(post, c, p); st.t = clock; st.fists = (st.fists || 0) + 1; stats.hits++;
     let nx = ctx.player.x - p.x, nz = ctx.player.z - p.z; const l = Math.hypot(nx, nz) || 1; nx /= l; nz /= l;
     st.dmg = Math.min(1, st.dmg + 1/FISTS);
     const bay = solidSupport(p.b) && st.fists >= FISTS ? chooseBay(c, st, -nx, -nz) : null;
-    if (bay) { collapseColumn(st, p, bay, null, -nx, -nz, 300, 4.5, false); return true; }
+    if (bay || p.single && st.fists >= FISTS) { collapseColumn(st, p, bay, null, -nx, -nz, 300, 4.5, false); return true; }
     const y = hit.y - H(hit.x, hit.z), deep = st.fists >= FISTS/2;
     if (st.fists % 3 === 2) { chip(st, p, nx, nz, deep); st.deep ||= deep; stats.chipped++; }
     spray(hit.x, (st.level0 ? st.level0 - 4096 - H(hit.x, hit.z) : 0) + y, hit.z, deep ? 4 : 2, nx*.8, nz*.8, BRICK, .5); dust(hit.x, y, hit.z, deep ? 3 : 1, .25);

@@ -73,5 +73,6 @@ export async function add(ctx) {
   for (const [o, x, z] of groups) o.traverse(m => { if (!m.isMesh) return; m.castShadow = m.receiveShadow = true; const n = m.geometry.attributes.position.count, a = new Float32Array(n * 2); for (let i = 0; i < n; i++) { a[i * 2] = x; a[i * 2 + 1] = z; } m.geometry.setAttribute('aAnchor', new THREE.BufferAttribute(a, 2)); });
 
   const updatePlaces = runPlaces(ctx, PLACES, byId);
-  return (dt) => { lit.emissiveIntensity = uniforms.uNight.value * .45; clock(); updatePlaces(dt); };
+  // The places break by rule where they are hit (lib/breach-curated.js, through ctx.placeItems): nothing to register here.
+  return (dt) => { lit.emissiveIntensity = uniforms.uNight.value * .45; clock(); updatePlaces(dt); ctx.curated?.step(); };
 }

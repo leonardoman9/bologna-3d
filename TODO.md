@@ -47,7 +47,9 @@ La 0.4.2 è pubblicata su `main` (menu Impostazioni, Missioni e Comandi; changel
 - [~] **Fix di prestazioni e densità del 28/12** (unito in `develop` con `5e95829`, ora nella 0.4.3 in preparazione): recupero della regressione di boot (`main.js`, `lib/prewarm.js`, timer differiti tracciati), stutter al cambio modello auto (`lib/model-cars.js` preload/pool/prewarm), nuovo `breach-switch` senza contesa durante il gioco, nuova scala di densità con «Elevata» = vecchio «Bassa» (`lib/density.js`, `lib/station-crowd.js`), hotspot proporzionali per i pedoni (`lib/hotspots.js`, `layers/people.js`), distribuzione e audit dei veicoli (`lib/vehicles-ai.js`, `layers/traffic.js`, `lib/roadgraph.js`), correzioni minori telemetria/dynres/shatter dai fix Codex. Vanno pubblicati nella 0.4.3; la folla LOD è ora unita in develop ma da verificare; le migliorie grafiche restano da definire. Dettagli e misure su PR #143; piano completo in `/Users/leonardomannini/.opencode/plan`.
   - **Esito verifiche 28/12 (`archleo`)**: a parità di popolazione (230 pedoni/52 auto) base 39,8 fps vs candidata 39,5 fps (−0,6%, in pari), CPU 23,8 vs 23,9 ms, `_render` −1,4%, GPU 15,2→14,4 ms, draw call 691→655, scatti >33 ms 114→80, allocazioni −36%, GC −39%: regressione chiusa. Confronto prodotto (700→230 pedoni) a Piazza Maggiore: 29,7→34,9 fps (+17,5%), CPU −12,4%, scatti >50 ms 21→2. Boot: primo frame 6,6 s (base 31 s), `farReady` 11,3 s (base 50 s), `bootDone` 52,9 s. Test verdi: `run.mjs`, `density`, `hotspots`, `gfx`, `dynres`, `perf-recorder`, `tower-recut`, `prestazioni`, `placement`, `placement-traffic`. Restano da verificare in gioco: guida (differenza in una singola ripetizione), stutter auto sul Mac di lavoro, e i task futuri sotto.
 
-### Folla leggera / LOD pedoni (unito in develop il 29/12, nella 0.4.3 — **da verificare**)
+### Folla leggera / LOD pedoni (unito in develop il 29/12, nella 0.4.3 — **verificato dal proprietario il 29/12**)
+
+- Collaudo del 29/12: densità di auto e persone e folla in lontananza vanno bene.
 
 - [~] **Avere più folla visibile a costo basso senza manichini intoccabili**: come i tripla A, tenere pedoni completi vicino al giocatore e attori leggeri/LOD oltre il raggio o fuori vista. Il leggero è solo visivo (dati minimi, animazione semplice, aggiornamento 2–5 Hz), ma **si attiva** diventando un pedone completo appena il giocatore si avvicina, mira, spara, arriva un veicolo o un’esplosione; gli NPC scriptati restano come ora. Obiettivo: poter abbassare ancora i pedoni completi e riempire il resto della città con folla visibile, senza perdere “tutto come la strada”.
 
@@ -294,6 +296,36 @@ Il problema non è un singolo bug: geometria visiva, collisioni (`geo.walls`), a
 - In ogni caso, prima di toccare codice: riprodurre dal vivo O una fixture Node con i moduli veri, aggiungere un test che fallisce, poi fix, poi test negativo; niente `scene.traverse` per breach, niente scan concorrenti, una sola sessione browser.
 - Non fidarsi dei fix non verificati in browser: i punti 1–9 sono stati corretti solo offline o solo in parte.
 
+### Distruttibilità — secondo collaudo del 29/12 (richiesta del 29/12)
+
+Parte di `verify-destruction-fixes`. Il terreno (crateri, Crescentone) è approvato. Screenshot sul Desktop delle 19.03–19.06.
+
+- [ ] **Muri ancora a chiazze che sfarfallano**: Piazza di Porta Ravegnana, piano terra e interni.
+- [ ] **Portici senza breccia**: il portico è aria; un razzo ci passa e rompe il muro di fondo, le colonne si rompono una per una.
+- [ ] **Monumenti ed edifici su misura**: rotta la facciata non deve restare lo strato dell'edificio generico, visibile e attraversabile.
+- [~] **Torri**: tornare agli effetti di rottura a ogni colpo, come gli altri edifici, senza toccare il crollo che ora funziona.
+- [ ] **Colonne che non si rompono**: via Indipendenza, da controllare in tutte le vie.
+- [ ] **Sagome sospese** (molto migliorate, restano alcuni fili sottili: collaudo del 29/12): rompendo un pavimento interno il bordo spezzato continua in aria. Un bordo (solai, muri, ovunque) esiste solo dove c'è materiale rotto, non fuori dall'edificio né dentro un altro foro.
+- [~] **Torri con le stesse brecce dei palazzi** (verificato dal proprietario): stesso aspetto (bordo, mattoni, spessore), stesse meccaniche di danno e crollo.
+- [ ] **Colonne rimaste fuori**: Fontana Vecchia, San Domenico, Re Enzo, Servi, Castello di Galliera, Il Popolano, Piazza dell'8 Agosto, Porta Galliera, pilastri di stazione, Brenta, Galleria, Sala Borsa e Làbas.
+- [ ] **Pavimenti e soffitti rotti dalle esplosioni vicine**: come i muri interni (approvati dal proprietario il 29/12), anche solai, pavimenti e soffitti si forano se lo scoppio è vicino.
+- [ ] **Muri che restano disegnati ma si attraversano** (via Altabella, 29/12; **ancora presenti dopo la prima correzione**, via Valle d'Aosta): un muro distrutto deve sparire; ciò che si vede coincide sempre con ciò che è solido.
+- [ ] **Muro invisibile nei portici dopo gli spari** (29/12): attorno alle colonne rotte non si passa più, mentre prima sì. Stessa regola: si sbatte solo contro ciò che si vede.
+- [ ] **Sala Borsa dal lato di via Ugo Bassi** (29/12): dal foro si vede il retro vuoto, compaiono stanze generiche e fasce di mattoni nel vano della porta, l'uscita da dentro è nera.
+- [~] **Fori delle torri durante il crollo** (verificato dal proprietario) (29/12): spariscono quando parte l'animazione; devono restare sui pezzi che cadono e sul moncone.
+- [ ] **Niente stanze inventate nei luoghi fatti a mano** (29/12, portico dei Servi in via Guerrazzi e Sala Borsa): dopo i razzi compaiono pareti finte e attraversabili dentro portico e sala. Dietro un foro si vede il luogo vero o muro spesso e buio, mai nell'aria di un portico.
+- [ ] **Rimasti aperti la sera del 29/12**: su un muro arretrato il foro lascia un bordo di 33 cm che a piedi non si scavalca senza saltare (`test/breach-car.mjs` A3); `test/breach-portanova.mjs` P1 e P3 rossi, da capire se è un difetto; Sala Borsa dopo l'ultima correzione non è stata guardata; `test/run.mjs` non eseguito.
+- [ ] **Portici di piazza dei Servi** (29/12, da chiarire): se sparati diventano colonne rotte.
+- [ ] **Teletrasporto sul tetto** (29/12, da confermare sulla stage): salendo su qualcosa di rotto a volte si finisce al piano più alto. Capire la causa.
+- [ ] **Edifici curati distruttibili per regola, non uno per uno** (richiesta del 29/12): oggi il rivestimento si rompe solo dove coincide (entro 65 cm) con il perimetro della mappa. Misurato senza browser: Re Enzo 51%, San Petronio 35%, San Francesco 25%, Sacro Cuore 0%, Santa Maria dei Servi esclusa; molti altri sotto il 50%.
+  - **Deciso il 29/12:** i muri si ricavano da ciò che è disegnato (piani verticali), così valgono anche per i luoghi futuri; dietro il foro di un guscio vuoto si vede muro spesso e buio, gli interni veri eventualmente più avanti.
+  - **Fix alla radice:** il foro è un volume che taglia tutto ciò che è disegnato e solido lì, di qualunque luogo, senza registrazione a mano; chi vuole escludere qualcosa lo dichiara.
+  - **Per i luoghi futuri:** un test che fallisce se un edificio curato ha parti non rompibili, e la regola scritta in `AGENTS.md` e `CONTRACT.md` con come si aggiunge un luogo.
+  - **Criteri di accettazione:** ogni edificio curato si rompe sulle superfici esterne che si vedono; niente pezzi sospesi o attraversabili; il test lo dimostra per tutti, compresi i futuri.
+- [ ] **Sala Borsa aperta, scena che cambia**: dal foro si vedono retri e bordi di finestre; avvicinandosi cambia tutto. Ciò che si vede da un foro deve essere l'interno vero, uguale da lontano e da vicino (vale per tutti i luoghi con interno).
+- [ ] **Blocco del gioco**: a volte si freeza e non riparte più durante la distruzione.
+- [ ] **Interni credibili**: i muri interni generati sembrano finti e troppo sottili. Devono avere spessore da muro; lo scoppio che apre la facciata entra e distrugge i tramezzi perpendicolari e gli arredi dal lato dell'esplosione, in proporzione a distanza e potenza, con collisioni coerenti (niente muri invisibili).
+
 ### Distruttibilità — esito del collaudo V3 (richiesta del 29/12)
 
 Collaudo di Leonardo sulla 8151 (`fix/distr-v3-final`). Parte di `verify-destruction-fixes`. Vedi anche «Distruttibilità unificata — stato completo al 29/12».
@@ -310,6 +342,13 @@ Collaudo di Leonardo sulla 8151 (`fix/distr-v3-final`). Parte di `verify-destruc
   - **Criteri di accettazione:** tiri a 0°, 45° e 70° sulla stessa facciata, camera in movimento: nessuna superficie che sfarfalla e texture, colore e scala invariati attorno al foro.
   - **Prove:** scenari `muro-0` e `muro-60` di `test/destr-scenarios.js`, poi a mano.
 - [ ] **Estetica dei danni**: migliorare l'aspetto di fori, bordi, segni e crateri. Da definire insieme a Leonardo con immagini di riferimento.
+- [ ] **Luoghi distrutti più sporchi e realistici** (richiesta del 29/12, con la grafica della 0.5.0): oggi intorno a un foro muri, strada e stanze restano quasi puliti, con un po' di fuliggine e mattoncini. Devono sembrare davvero colpiti.
+  - **Obiettivi:** fuliggine e annerimento intorno allo scoppio e sopra le aperture; intonaco scrostato con mattone a vista oltre il bordo del foro; polvere che resta su strada e pavimenti; cumuli di macerie alla base; interni in disordine (polvere, calcinacci, arredi rotti e bruciacchiati); polvere in aria per qualche secondo.
+  - **Criticità:** prestazioni (niente nuove luci né `discard` nei materiali estesi, pochi disegni in più, texture piccole condivise, tetto alla quantità secondo la qualità grafica); niente segni sospesi o sfarfallanti su muri e pavimenti; `mend` pulisce tutto.
+  - **File da guardare:** `lib/breach-rim.js`, `lib/breach-geometry.js`, `lib/breach-space-rooms.js`, `lib/debris-pieces.js`, `lib/craters.js`, `lib/crater-surface.js`, `layers/breach.js`.
+  - **Criteri di accettazione:** dopo qualche razzo il punto si riconosce da lontano come distrutto; nessun flickering; fps senza regressioni nella stessa scena; console pulita.
+  - **Decisioni aperte:** immagini di riferimento dell'autore per il livello di sporco.
+  - **Vedi anche:** «Estetica dei danni» qui sopra e «Ciò che rompi diventa le macerie».
 - [ ] **Blocco intermittente, da tenere d'occhio**: due prove automatiche si sono piantate (CPU oltre il 100%, pagina senza risposta). Secondo Leonardo forse perché stava provando il gioco nello stesso momento; causa non verificata. Da ripetere a macchina scarica; se si ripresenta, fermare il debugger e prendere lo stack.
 
 ### Presa e lancio caricato della Molotov
@@ -517,71 +556,54 @@ Collaudo di Leonardo sulla 8151 (`fix/distr-v3-final`). Parte di `verify-destruc
   - **Prove comuni** — Estendere `test/explosion-trace.mjs` e aggiungere test per appoggi, percorsi e cicli di ripristino. Verificare `node test/run.mjs` e provare dal vivo su due palazzi adiacenti e sotto i portici. Console pulita, budget di `CONTRACT.md` rispettati a qualità 2, nessun picco oltre 25 ms.
   - **Vedi anche** «Distruttibilità unificata — stato completo al 29/12» e «Munizioni perforanti per il bazooka».
 
-## Salvataggi (richiesta del 27/12: salvataggio automatico nella 0.4.0, il resto nella 0.4.1)
+### Ciò che rompi diventa le macerie (richiesta del 29/12)
 
-- [x] Salvataggio automatico nel browser dopo ogni missione completata: in alto al centro compare «Salvataggio automatico: in corso...» e poi «Salvataggio automatico: completato»; alla prima volta un riquadro bloccante (come quello della radio) spiega i salvataggi automatici e i file manuali. Nel menu Esc c’è anche il pulsante «Salvataggio veloce» per salvare subito nel browser. I salvataggi manuali su file restano «Esporta/Importa salvataggio» dal menu Esc. Regola scritta in `AGENTS.md`. File: `lib/autosave.js`, `layers/missions.js`, `lib/ui-scale.js`, `AGENTS.md`. Da provare a mano.
-- [ ] Capire cosa salvare di preciso e salvarlo, anche nel file esportato. Oggi: soldi delle missioni, stato delle missioni, scelte, armi date dalle missioni, messaggi. Da decidere: inventario e zaino, soldi veri del portafoglio (oggi infiniti), munizioni, posizione, ora e meteo, veicolo, impostazioni grafiche e audio, danni alla città.
-- [ ] Salvare **tutte le scelte** fatte nelle missioni, comprese quelle a scelta multipla nei dialoghi e nelle risposte ai messaggi (il motore tiene già quelle dichiarate dalla missione: controllare che non ne sfugga nessuna).
+- [ ] **I pezzi che cadono sono quelli tolti dal muro**, come in Red Faction: Guerrilla. Oggi il foro sparisce e a parte compaiono mattoncini generici.
 
-## Missione 1: tre consegne (deciso il 27/12)
-- [ ] Posizione nella storia (richiesta del 27/12): è la **missione della pizzeria del pomeriggio**, dopo il prologo e la seconda missione (prima lezione in università la mattina). Diventa il terzo passo in ordine di tempo, anche se nei file e nel salvataggio resta l’attuale «Missione 1».
+  - **Obiettivi:** pezzi con la forma del foro, lo spessore del muro e la facciata dipinta; insieme riempiono il buco (la «massa» si conserva); i più grossi si spezzano ancora toccando terra; resta un cumulo su cui si cammina.
+  - **Come (proposta):** spezzare la sagoma del foro, già nota, in 10–30 pezzi; fisica con Rapier; appena fermi, fonderli in un cumulo statico che quasi non pesa.
+  - **Fuori portata:** migliaia di pezzi sempre mobili e rompibili all'infinito; calcolo degli sforzi su tutta la città.
+  - **Criticità:** prestazioni (tetto ai corpi attivi, legato alla qualità grafica, niente allocazioni per frame); niente pezzi sospesi o che bloccano il passaggio; `mend` rimuove tutto; vale su ogni piano (`geo.floor(x,z,y)`).
+  - **File da guardare:** `lib/debris-pieces.js`, `lib/breach-store.js`, `lib/breach-rim.js`, `layers/breach.js`, `lib/physics.js`.
+  - **Criteri di accettazione:** dopo un razzo si riconoscono i pezzi del muro colpito; il cumulo resta; fps come prima quando tutto è fermo; console pulita.
+  - **Primo passo:** prototipo su un solo muro, dopo la 0.4.3 e l'ottimizzazione, da approvare per resa e peso.
+  - **Vedi anche:** «Crollo dei palazzi per mancanza di sostegno»: usa gli stessi pezzi, più grandi; questo viene prima.
 
-- [x] Tre pizze in tre vie (Zamboni, Strada Maggiore, Torleone), in ordine libero: salendo su un veicolo si accendono i tre segnalini (sul bordo della minimappa se fuori), senza percorso, con 5 minuti; il tempo si ferma mentre si parla; sforando non si fallisce.
+### Crollo dei palazzi per mancanza di sostegno (richiesta del 29/12)
 
-## Missione 1: dopo la prova (richiesta del 27/12)
+- [ ] **Un palazzo senza più appoggi viene giù**: oggi i palazzi normali si bucano (muri, tramezzi, solai) ma ciò che sta sopra resta in aria anche se sotto non c'è più niente; solo le torri crollano, contando i colpi. Il crollo deve nascere da **quello che regge**, come in Red Faction: Guerrilla: togli i sostegni di un pezzo e quel pezzo cade.
 
-- [ ] Salendo sullo scooter a missione avviata parte la radio, di default: sempre un sottofondo.
-- [ ] Chi riceve le pizze è immortale e non si spaventa (solo loro), così c’è sempre qualcuno a cui consegnare.
-- [ ] La cronologia di ogni chat dei messaggi si conserva.
-- [ ] Dialoghi meno freddi: riquadro più grande, testo che compare lettera per lettera, chi parla muove le labbra e gesticola (animazioni già pronte, con licenza adatta e crediti).
-- [ ] Durante i dialoghi la camera si muove dalla visuale a un primo piano sul volto di chi parla.
-- [ ] Cartoni delle pizze visibili sullo scooter, che calano a ogni consegna.
-- [ ] Rifare l’animazione di chi porta le pizze; con le pizze in mano non si può fare nulla con mani e armi.
-- [x] In tutte le missioni, a fine lavoro: un suono e la ricompensa che sale a schermo (senza il tempo). Suono distinto anche per gli obiettivi e per ogni pizza consegnata, con il campione scelto dall’autore (`lib/reward.js`, `lib/missions.js`, `layers/missions.js`, `sounds/objective-done.wav`). Da provare a mano.
-- [ ] Chi parla si gira verso il giocatore e lo segue con la testa.
-- [ ] Se non si consegna entro il tempo, Marco non paga e si apre un dialogo diverso (sostituisce «sforando non si fallisce, Marco brontola»).
-- [ ] In futuro: rifinitura generale dell’interfaccia.
-
-## Due modalità: gioco vero e debug (richiesta del 27/12)
-
-- [x] **Gioco vero:** usa i salvataggi, parte da zero, niente teletrasporto, niente armi o colpi infiniti, niente scorciatoie.
-- [x] **Debug** (sul sito solo andando a `/play/debug`, non collegato dal menu): teletrasporto; tutte le missioni segnate completate, con la possibilità di rimetterne una da fare e seguirla, scegliendo anche le variabili (scelte fatte, soldi, ora, esito) per provarle una alla volta.
-  - Proposta di ripartizione, da confermare. **Solo in debug:** «Ripara», «Vai a» e teletrasporto da mappa e punti di interesse, volo, crea veicolo (Z), cursore dell’ora e meteo, armi tutte e colpi infiniti, soldi a piacere, stato delle missioni e dei rapporti, affitto pagato o no, azzera ricercato e vita piena, sbloccare note, tempi fermi, contatori di prestazioni.
-  - **In entrambi:** menu, grafica, audio, comandi, densità di traffico e folla, foto (con l’ora solo nella foto), mappa e percorso, diario, telefono, inventario, salvataggio scarica/ricarica, crediti e changelog.
-  - **Solo nel gioco vero:** partenza con 300 € e senza armi, missioni da sbloccare in ordine, «si paga» quando si finisce male.
-  - Salvataggi **separati**: il debug non deve mai toccare la partita vera.
-- [x] In **Debug**, a ogni avvio arrivano conversazioni di prova (Anna, Capo, Coinquilino, più Sara che non ha ancora scritto): messaggi ricevuti con risposte pronte da scegliere e messaggi da mandare io con «Proponi» (risposte e rifiuto), così l’app Messaggi non è mai vuota; anche dopo «Azzera» tornano. `layers/missions.js`.
-
-## Dimensione dell’interfaccia (richiesta del 27/12)
-
-- [x] Nelle impostazioni, dimensione generale dell’HUD dal 75% al 150%, con limite automatico per gli schermi piccoli. File: `lib/ui-scale.js`, `layers/controls.js`, `style.css` e i pannelli HUD. Da provare a mano.
-
-## Guida e tempo (richiesta del 27/12)
-
-- [x] La prima volta sullo scooter, una finestra modale spiega come funziona la radio. La città, il tempo delle missioni, i suoni e i comandi restano fermi fino alla conferma con OK. Sistema riutilizzabile per tutti i suggerimenti automatici; una volta confermati si ricordano per modalità. File: `lib/tutorial-modal.js`, `layers/controls.js`, `lib/car-radio.js`, `main.js`. Da provare a mano.
-- [x] Con la mappa aperta il tempo delle missioni non scorre (`layers/missions.js`). Da provare a mano.
-
-## Ufficio di Marco da rifare (richiesta del 27/12)
-
-- [x] L’ufficio è anche il magazzino della pizzeria: stipato, con modelli 3D Poly Haven CC0 e arredi fisici (`layers/pizzamafia.js`, `lib/ufficio-arredo.js`, `models/ufficio.glb`). Da provare a mano.
-
-## Mezzi di Marco (richiesta del 27/12)
-
-- [x] La scritta «mafia» sullo scooter della prima missione; configurazione `ride.lettering` per i futuri mezzi di Marco (`lib/lettering.js`, `layers/missions.js`, `lib/story/studenti.js`). Da provare a mano.
-
-## Menu principale e modalità (richiesta del 27/12)
-
-- [x] Pagina d’ingresso su grandtheftbolo.archleo.net: presentazione del gioco, «Play», scelta fra **Modalità Storia** (il gioco vero) e **Gioco Libero**.
-- [x] **Gioco Libero:** nessuna missione né cose della storia; tutte le armi, invincibile, vita e munizioni infinite, teletrasporto, crea veicolo, ora e meteo.
-- [x] **Debug** a `/play/debug` (missioni completate e rimettibili, variabili di prova), non collegato dal menu.
-- Fatto in `menu-principale`: `index.html`, `play/`, `play/debug/`, `lib/game-mode.js`, `lib/debug-panel.js` (vedi `CONTRACT.md`, “Game modes”). In Gioco Libero il layer missioni non viene installato, i commessi della pizzeria sono generici e le note non compaiono; salvataggi e galleria separati anche in prova locale. **Da provare a mano dal proprietario** (su richiesta niente altre prove automatiche).
-- Indirizzi: GitHub Pages pubblica `main` dalla radice; bastano `play/index.html` e `play/debug/index.html`. Salvataggi separati per modalità. Chi conosce l’indirizzo del debug può aprirlo (il sito è statico e il codice pubblico).
-
-## Licenza e donazioni (richiesta del 27/12, rimandata)
-
-- [ ] Gioco «donationware»: gratuito, con un invito a donare. Aggiungere `LICENSE` e il collegamento per le donazioni.
-  - Proposta, da confermare: codice **AGPL-3.0**; storia, testi e personaggi **tutti i diritti riservati**; modelli, suoni e librerie di altri con le loro licenze.
-  - Nome del gioco: «Grand Theft Bolo» va cambiato, vedi «Nuovo nome del gioco e aggiornamento della presentazione».
+  - **Obiettivi (ciò che vede chi gioca):**
+    - Sfondo quasi tutto il piano terra di un lato: la parte sopra cede e crolla; il resto del palazzo resta in piedi.
+    - Sfondo tutti i sostegni: viene giù il palazzo intero, piano dopo piano.
+    - Un foro normale, una finestra o pochi colpi non fanno crollare niente.
+    - Prima del crollo ci sono segnali (crepe, polvere, scricchiolii) e un attimo per scappare.
+    - Restano macerie solide su cui si cammina e contro cui si sbatte; colonne, solai, arredi e persone sopra cadono insieme.
+  - **Come funziona (proposta):**
+    - Ogni palazzo si divide in pochi pezzi: per piano e per tratto di facciata o campata. Ogni pezzo sa su cosa poggia (muri sotto, colonne, pezzi accanto collegati a terra).
+    - Dopo un danno si ricontrollano solo i pezzi di quel palazzo: un pezzo che non arriva più a terra, o a cui resta troppo poco appoggio, cade. La caduta può sfondare il solaio sotto e innescarne altri.
+    - Stesso registro dei danni di oggi (`lib/breach-store.js`): disegno, collisioni e macerie nascono da lì, così non restano pezzi sospesi né muri invisibili.
+    - Il grafo degli appoggi di arredi e oggetti esiste già (`SupportGraph` in `lib/indoor.js`): valutare se estenderlo ai pezzi di palazzo invece di crearne un secondo.
+    - Le torri tengono il loro sistema (non si toccano le meccaniche), ma macerie e polvere si riusano (`lib/towers-fall.js`, `lib/towers-fx.js`).
+  - **Passi:**
+    1. Analisi breve in `piani/crollo-palazzi.md` con le domande per l'autore, da approvare prima del codice.
+    2. Prototipo su **un palazzo isolato generico**: appoggi, cedimento di un lato, macerie, `mend`.
+    3. Solai che cadono uno sull'altro e crollo totale.
+    4. Palazzi attaccati, portici, edifici curati e interni fatti a mano.
+  - **Criticità e cose da non rompere:**
+    - **Prestazioni:** è il rischio principale (già oggi 17–30 fps mentre si distrugge). Ricontrollo solo del palazzo colpito, lavoro spalmato su più fotogrammi, numero massimo di pezzi in caduta, macerie fuse e ferme dopo pochi secondi. Fare **prima** la passata di ottimizzazione.
+    - Il palazzo accanto, con appoggi suoi, non cade; niente cielo visibile dai muri in comune.
+    - Persone, veicoli e giocatore sotto o sopra non restano incastrati; `geo.floor(x,z,y)`, `otherLevel`, `geo.addStorey` per ciò che sta sotto terra.
+    - `mend` rimette tutto senza doppioni; streaming (uscire e rientrare dalla zona) conserva il crollo; missioni e luoghi di missione non devono diventare irraggiungibili.
+  - **File da guardare:** `layers/towers.js`, `lib/towers-list.js`, `lib/towers-fall.js`, `lib/towers-cut.js`, `lib/towers-crush.js`, `lib/towers-fx.js`, `lib/tower-recut-queue.js`, `layers/breach.js`, `lib/breach-store.js`, `lib/breach-spaces.js`, `lib/breach-space-rooms.js`, `lib/breach-geometry.js`, `lib/breach-hit.js`, `lib/weapon-bazooka.js`, `lib/driving.js`, `layers/fire.js`, `layers/mend.js`, `lib/geo.js`, `lib/physics.js`, `lib/debris-pieces.js`, `lib/debris-support.js`, `lib/indoor.js`, `CONTRACT.md`, `AGENTS.md`.
+  - **Criteri di accettazione:**
+    - Su un edificio di prova: tolti gli appoggi di un lato crolla solo quel lato; tolto l'ultimo appoggio crolla tutto; con appoggi sufficienti non cade nulla.
+    - Dopo il crollo niente resta sospeso, nessun muro invisibile, si cammina sulle macerie; `mend` ripristina il palazzo com'era.
+    - Nessun blocco: il calcolo del cedimento non aggiunge scatti oltre 50 ms e la scena torna agli fps di prima quando le macerie si fermano.
+    - Console pulita; `node test/run.mjs` e test di distruttibilità verdi, più un test offline sugli appoggi (edificio isolato, due palazzi attaccati, portico, più piani).
+  - **Prove:** test Node sul grafo degli appoggi; `tools/vivo.mjs` e `tools/perf.mjs` sul palazzo di prova; poi collaudo dell'autore.
+  - **Decisioni aperte:** quanto deve essere facile far crollare (quanti razzi per un palazzo medio); crollo solo per edifici comuni o anche monumenti e chiese; le macerie restano fino a `mend` o spariscono da sole; il crollo si salva tra una partita e l'altra; in quale versione (proposta: dopo la 0.4.3).
+  - **Vedi anche:** «Distruttibilità — cedimenti, materiali e reazioni degli NPC» (integrità strutturale e propagazione fisica: stessi meccanismi, non farli due volte), «Torri abbattibili col lanciarazzi».
 
 ### Contributi della comunità open source (richiesta del 29/12)
 
@@ -1340,6 +1362,13 @@ Piano approvato in `piani/stazione-centrale.md`: blocchi pubblicabili, ognuno co
 
 ## Prestazioni e motore
 
+### Passata di ottimizzazione prima di rilasciare la 0.4.3 (richiesta del 29/12)
+
+- [ ] **Ottimizzare dopo la distruttibilità e prima di pubblicare**: ridurre scatti e memoria (skill `ottimizza`, misure prima e dopo a Mac libero).
+  - **Da guardare:** scatti di 0,2–0,6 s mentre si caricano pezzi di città, memoria fino a 4,8 GB (registrazioni telemetria del 29/12), circa 26 fps medi.
+  - **Scatto allo scoppio:** il calcolo di stanze, muri e solai parte tutto insieme (telemetria: fino a 0,7 s). Verificare con misure e, se confermato, spalmarlo su più fotogrammi.
+  - **Criteri di accettazione:** meno scatti e memoria più bassa nella stessa scena, confronto nella stessa sessione, niente cambiamenti visibili.
+
 - [ ] Prova «chi è posato in un treno che parte va con il treno» (`test/run.mjs`): da sola passa (scarto 0,09 m), nel giro completo a volte fallisce (4,8 m). Capire cosa lasciano le prove precedenti, o se la persona scivola davvero. Da fare con i piani veri.
 ### Densità separate pedoni/veicoli — WIP unito in develop il 29/12 (da verificare/decidere)
 
@@ -1485,6 +1514,27 @@ Quando farlo: a nessun agente al lavoro sugli stessi file; un passo alla volta, 
   - **Criteri di accettazione:** una release senza titolo viene rifiutata da `--release`/`prepare`; una con titolo lo mostra in `CHANGELOG.json`, nel menu del gioco, in `ROADMAP.md` e nella GitHub release; le versioni vecchie senza `title` continuano a funzionare; titolo senza spoiler; `node tools/release-plan.mjs check`, `node test/release-plan.mjs` e `node test/run.mjs` (se si tocca il menu) verdi.
   - **Prove:** preparare una release di prova in una copia/temp, controllare `CHANGELOG.json`, il menu in Chrome headless e il workflow `release`; provare il rifiuto senza titolo; controllare il changelog con una versione vecchia.
   - **Dipendenze / decisioni aperte:** decidere se il titolo vive solo nel piano release o anche in `CHANGELOG-next.json`; se backfillare i titoli storici; quali parole evitare (titoli generici, spoiler).
+
+### Logging esteso del server locale (richiesta del 29/12)
+
+- [ ] **Logging esteso quando si lancia `python3 tools/serve.py -v`, `-vv` o `-vvv`**: oggi `tools/serve.py` accetta solo `--open`/`PORT` e spegne ogni log (`log_message` è vuoto); `/__texts` e `/__dev` sono gli unici endpoint speciali. Aggiungere livelli di dettaglio crescenti, ispirati alla telemetria del gioco (`lib/perf-recorder.js`, `piani/telemetria.md`) ma estesi a tutto ciò che il server locale può osservare: richieste, tempi, file, errori, ricarica a caldo, stato della copia servita e riepilogo di sessione. Senza flag il comportamento resta silenzioso come oggi. Vedi anche «Comando unico per avviare tutto (richiesta del 27/12)».
+
+  - **Obiettivi:**
+    - `-v`, `-vv`, `-vvv` (anche ripetuti `-v -v -v`) attivano livelli crescenti di log; `python3 tools/serve.py` senza flag, con `--open` o `PORT=...` resta come ora.
+    - `-v`: avvio (cartella servita, branch/commit se disponibile, porta, opzioni), una riga per richiesta con metodo, percorso, stato, byte inviati e durata, errori 4xx/5xx e richieste lente.
+    - `-vv`: tutto di `-v` più query string, header principali di richiesta/risposta, tipo MIME, file/percorso reale, dimensione/data, Range/cache/condizionali, risultato di `/__texts` e `/__dev`, cambiamenti della copia servita e statistiche periodiche (richieste, byte, errori, tempi, connessioni).
+    - `-vvv`: tutto di `-vv` più massimo dettaglio possibile (header completi, decisioni di servizio, ciclo di connessione/thread, stato e diff degli endpoint di sviluppo, stack trace completi), con riepilogo finale all'arresto e possibilità di leggere/moltiplicare l'output come una traccia di telemetria.
+  - **Cosa fare:** aggiungere una piccola infrastruttura di log in `tools/serve.py` (solo libreria standard Python), con timestamp monotonici e di orologio, livelli, scrittura thread-safe perché il server è `ThreadingHTTPServer`, aggregati limitati in memoria e riepilogo a `Ctrl+C`; preservare `--open`, `PORT`, `ROOT`, `/__texts`, `/__dev`, la risposta quando la porta è occupata e il silenzio senza flag; documentare i livelli e qualche esempio in `README.md`; aggiungere un test automatico offline (per esempio `test/serve-log.mjs`, nuovo, o test Python) che avvii il server su una porta libera e controlli i livelli.
+  - **Criticità e cose da non rompere:** nessun rallentamento né output quando i flag non ci sono (molti strumenti avviano `tools/serve.py` con `stdio: 'ignore'`); non rompere `/__texts` (`layers/missions.js`) e `/__dev` (`lib/dev-tag.js`, `tools/vivo.mjs`); niente log infiniti o memoria illimitata (buffer/aggregati limitati, nessun corpo delle risposte statiche grandi tenuto in memoria, niente dump di binari enormi); righe intere anche con richieste concorrenti; niente dipendenze esterne; nessun file di log scritto nella repo; compatibile macOS/Linux/Windows e con `python3 tools/serve.py` lanciato anche dagli script di test/benchmark.
+  - **File da guardare:** `tools/serve.py`, `README.md`, `lib/perf-recorder.js`, `piani/telemetria.md`, `tools/perf-report.mjs`, `tools/vivo.mjs`, `lib/dev-tag.js`, `layers/missions.js`, `test/perf-recorder.mjs`, `test/run.mjs`, `tools/smoke-quadrilatero.mjs`, `tools/perf.mjs`.
+  - **Criteri di accettazione:**
+    - Senza flag l'output resta quello attuale e gli script esistenti che avviano `tools/serve.py` continuano a funzionare; `--open`, `PORT` e porta occupata invariati.
+    - `-v`, `-vv`, `-vvv` sono accettati e ogni livello mostra almeno tutto il precedente più i dettagli richiesti; output leggibile e coerente con esempio documentato.
+    - Richieste normali, 404, errori, Range/304, `/__texts`, `/__dev` e richieste concorrenti vengono registrate senza crash, righe spezzate o perdita di risposte.
+    - Una sessione lunga con molte richieste resta con memoria/campi aggregati limitati; a `Ctrl+C` compare un riepilogo chiaro; senza opzione esplicita non viene creato alcun file persistente.
+    - Nuovo test automatico offline verde; `node test/run.mjs` verde (il gioco non cambia); `git diff --check` pulito; `README.md` aggiornato.
+  - **Prove:** avviare `python3 tools/serve.py -v`, `-vv` e `-vvv` su una porta libera e fare richieste con `curl`/`node`/fetch (file statico, file grande, 404, Range, `/__texts`, `/__dev`, richieste in parallelo); confrontare l'assenza di output senza flag; interrompere con `Ctrl+C` e leggere il riepilogo; verificare che `tools/smoke-quadrilatero.mjs`/`tools/perf.mjs`/`tools/vivo.mjs` continuino ad avviare il server; misurare che i tempi di risposta con log spento non cambiano e che a `-vvv` restano accettabili.
+  - **Dipendenze / decisioni aperte:** scegliere formato esatto (testo leggibile contro JSON lines, soprattutto a `-vvv`), destinazione (stdout o stderr), se aggiungere `--log-file`/rotazione/dimensione massima e soglia richieste lente; decidere se e come integrare l'invio della telemetria client (`ctx.perf`) al server o se tenere solo log server-side; stabilire se `-v` e `--open`/`PORT` si combinano liberamente e l'esatta mappatura dei tre livelli.
 
 ## Storico e voci miste
 

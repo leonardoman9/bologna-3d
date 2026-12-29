@@ -1,4 +1,5 @@
 import { devTag } from './lib/dev-tag.js';
+import { createCurated } from './lib/breach-curated.js';
 import { MODE } from './lib/game-mode.js';
 import * as THREE from 'three';
 import { Geo } from './lib/geo.js';
@@ -161,6 +162,7 @@ async function start() {
       catch (e) { console.warn('deferred task skipped:', e?.message || e); resolve(); }
     }, Math.max(0, ms || 0));
   }));
+  ctx.curated = createCurated(ctx);      // what hand-made layers draw breaks by rule (lib/breach-curated.js)
   const addLayer = async (name, optional, late = false) => {
     if (done.has(name)) return;
     done.add(name);
@@ -168,10 +170,13 @@ async function start() {
     try {
       const mod = await import(`./layers/${name}.js`), before = scene.children.length, update = await mod.add(ctx), alive = LIVE.has(name);
       if (alive) note(before);
+      ctx.curated.note(name, scene.children.slice(before));
       if (name === 'sky') sky = update;
       if (name === 'controls' && ctx.zone) ctx.placePlayer(...ctx.zone.at);
-      if (update) updates.push(guard(name, alive ? (dt, t) => { if (ctx.mode === 'fly') return; const n = scene.children.length; update(dt, t); note(n); }
-        : name === 'sky' ? (dt, t) => update(ctx.mode === 'fly' ? 0 : dt, t) : update));      // the clock stops too
+      // what a layer adds later (places built as one comes near) breaks by the same rule
+      const noted = (dt, t) => { const n = scene.children.length; update(dt, t); if (scene.children.length > n) ctx.curated.note(name, scene.children.slice(n)); };
+      if (update) updates.push(guard(name, alive ? (dt, t) => { if (ctx.mode === 'fly') return; const n = scene.children.length; noted(dt, t); note(n); }
+        : name === 'sky' ? (dt, t) => update(ctx.mode === 'fly' ? 0 : dt, t) : noted));      // the clock stops too
     }
     catch (e) {
       if (optional) console.warn(`layer ${name} skipped:`, e.message);

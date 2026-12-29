@@ -109,6 +109,7 @@ Il menu del gioco mostra `CHANGELOG.json`.
 - **Ricreare una via:** si segue la skill `.claude/skills/decora-via/SKILL.md`: prima il piano in `piani/`, approvato dall'utente, poi il codice.
 - **Tutto come la strada (principio dell'utente):** in ogni interno, esistente o futuro, si corre e si salta come fuori, e props e arredi sono fisici: se ci vai addosso veloce si muovono. Niente finti oggetti statici intoccabili né muri invisibili. Si usa `lib/indoor.js` (vedi `CONTRACT.md`, “Everything is like the street”).
 - **Tutto si rompe, ovunque, con la stessa fisica (principio dell'utente):** ogni oggetto di ogni luogo del mondo, esistente o futuro, fuori, dentro e sottoterra, è il più possibile distruttibile, senza bug (niente pezzi sospesi, muri invisibili o cadute nel vuoto). Si usano i sistemi comuni, mai una fisica scritta per un luogo solo: `registerProp` e `carveProps` (`lib/indoor.js`), arredi di strada (`layers/streetlife.js`), vetri (`lib/panes.js`), sfondamenti (`lib/breach.js`). Resta intatto solo ciò che regge altro: non esistono zone protette, anche i memoriali si rompono come il resto.
+- **Aggiungere un luogo: si rompe da sé.** Ciò che un layer o un file `lib/places-*.js` disegna si rompe dove è colpito (`lib/breach-curated.js`), senza registrare niente: dietro il foro c'è muro spesso e buio. Non si aggiungono stanze generate dentro un luogo fatto a mano. Da fare solo se: il luogo ha un interno vero che si deve vedere dal foro (`ctx.handMade.push((x, z, y) => ...)`); il layer contiene persone, veicoli o oggetti in mano (voce con il motivo in `EXEMPT`); il layer veste soltanto case della mappa, come insegne e vetrine (`DRESSING`). Geometrie con più materiali trasparenti o `ShaderMaterial` non vengono tagliate; una mesh sotto i 2 m di lato è un oggetto, non un muro. Un luogo nuovo passa `node test/breach-curated.mjs`.
 - **Crediti obbligatori:** ogni modello, suono, texture, animazione o libreria che entra nel repo va documentato nello stesso commit, con autore, fonte (URL), licenza e modifiche fatte: in `CREDITS.md` (suoni anche in `sounds/CREDITS.txt`, modelli in `models/CREDITS.txt`), nel pannello Crediti del gioco (`layers/controls.js`) se la licenza chiede l'attribuzione, e il file di licenza in `vendor/` per le librerie. Solo licenze che permettono la redistribuzione (CC0, CC BY, MIT, Apache, pubblico dominio); se la licenza non è chiara, non si usa.
 - **Nessuna dipendenza esterna**: solo Three.js in `vendor/`, librerie locali e campioni in `sounds/`; niente CDN o asset remoti a runtime. Unica eccezione, voluta dal proprietario: i meme dell'app «Scroll», che stanno nel suo repo `italypilled-memes` (GitHub Pages) e si caricano solo aprendo l'app; e le radio di `lib/radio-stations.js` (app «Radio» e autoradio: quelle di Bologna più Onda Rossa, Onda d’Urto e Sherwood), ascoltate dai loro server solo mentre suonano.
 - **Insegne e cartelli** (regola dell'utente, 26/12/2026): mai testo piatto su fondo piatto; ogni insegna ha carattere, colori, fondo, cornice e disegni propri, copiati dallo stile vero (poi nome storpiato). Vedi `.claude/skills/decora-via/SKILL.md` e `lib/quadrilatero-sign.js`.
@@ -140,6 +141,18 @@ Il menu del gioco mostra `CHANGELOG.json`.
   - i piedi stanno sul pavimento disegnato (né dentro né sospesi), veicoli compresi;
   - **in spalla:** su ogni scala e piano si prende una persona, si cammina nei due sensi, la si posa e la si lancia: nessuno stato deve lasciare il giocatore fermo o con le mani occupate. Una stanza che muove il giocatore con pavimenti suoi (`driver.kind: 'walk'`) li dichiara in `driver.floors()` (vedi `CONTRACT.md`); le persone non sono veicoli: ogni collisione con `ctx.movers` sotto terra esclude `kind === 'ped'`;
   - **da sotto si vede sopra:** dai piedi di ogni uscita all'aperto (in prima e terza persona) non ci devono essere buchi bianchi o neri né cose che compaiono salendo. Per la stazione la scala va in `P.STAIRS` con `surf` o `street` (`seesUp` in `lib/binari-plan.js` fa il resto); `node test/run.mjs` e `node test/piani.mjs` provano tutte le scale.
+
+### Per non introdurre bug nuovi (dalla distruttibilità, 29/12)
+
+- **Una sola fonte per ciò che si vede e ciò che è solido:** disegno e collisione derivano dagli stessi dati (dettagli in `CONTRACT.md`).
+- **Si corregge la regola, non il caso:** di ogni bug ci si chiede dove altro può succedere e si chiude nel punto comune.
+- **Le cose nuove funzionano da sole:** un luogo aggiunto domani eredita distruzione e collisioni senza registrazioni a mano; le eccezioni si dichiarano.
+- **Ciò che si genera in automatico sa cosa c'è già:** niente stanze o pareti inventate dentro i luoghi fatti a mano o nell'aria dei portici.
+- **Niente resta sospeso:** ciò che perde l'appoggio o è troppo sottile cade.
+- **Vale da ogni lato e a ogni distanza:** dentro e fuori, vicino e lontano, di sbieco, su ogni piano.
+- **Un test verde non basta:** si prova anche nel gioco vero, sui casi difficili (colpi ripetuti, portici, edifici curati).
+- **Le prestazioni si contano subito:** ciò che si aggiunge a ogni scoppio si accumula.
+- **I lavori grossi si consegnano a pezzi piccoli**, così si capisce quale ha rotto cosa.
 
 ## 5. Cosa non fare
 

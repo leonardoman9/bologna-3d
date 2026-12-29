@@ -34,9 +34,9 @@
       "area": "prestazioni",
       "kind": "feature",
       "blocking": true,
-      "status": "todo",
+      "status": "done",
       "todo": "Folla leggera / LOD pedoni (unito in develop il 29/12, nella 0.4.3 — da verificare)",
-      "changelog": "Folla leggera/LOD dei pedoni: pedoni completi vicino al giocatore e attori leggeri oltre il raggio o fuori vista, colpibili e promossi a pedone completo quando servono.",
+      "changelog": "Più folla visibile in lontananza senza rallentare il gioco",
       "movedFrom": null
     },
     {
@@ -45,9 +45,9 @@
       "area": "prestazioni",
       "kind": "feature",
       "blocking": true,
-      "status": "todo",
+      "status": "done",
       "todo": "Densità separate pedoni/veicoli — WIP unito in develop il 29/12 (da verificare/decidere)",
-      "changelog": "Densità di pedoni e veicoli regolabili separatamente nel menu e salvate nelle impostazioni.",
+      "changelog": "Densità di persone e auto regolabili separatamente",
       "movedFrom": null
     },
     {
@@ -92,6 +92,28 @@
       "status": "todo",
       "todo": "Distruttibilità — esito del collaudo V3 (richiesta del 29/12)",
       "changelog": "Crateri rivisti nella forma e nell’aspetto.",
+      "movedFrom": null
+    },
+    {
+      "id": "passata-di-ottimizzazione-prima-del-rilascio",
+      "title": "Passata di ottimizzazione prima del rilascio",
+      "area": "prestazioni",
+      "kind": "fix",
+      "blocking": true,
+      "status": "todo",
+      "todo": "Passata di ottimizzazione prima di rilasciare la 0.4.3",
+      "changelog": "Meno scatti e meno memoria, soprattutto durante la distruzione",
+      "movedFrom": null
+    },
+    {
+      "id": "logging-esteso-del-server-locale",
+      "title": "Logging esteso del server locale",
+      "area": "strumenti",
+      "kind": "feature",
+      "blocking": true,
+      "status": "todo",
+      "todo": "Logging esteso del server locale (richiesta del 29/12)",
+      "changelog": "Log estesi del server locale attivabili con -v, -vv e -vvv",
       "movedFrom": null
     }
   ]

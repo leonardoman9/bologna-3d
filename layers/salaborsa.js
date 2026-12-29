@@ -9,10 +9,11 @@ import { addLightRoom, roomInPass, bakedRoom } from '../lib/rooms.js';
 import * as P from '../lib/salaborsa-plan.js';
 import * as art from '../lib/salaborsa-art.js';
 import * as indoor from '../lib/indoor.js';
+import { frontQueue, footprintWalls } from '../lib/breach-fronts.js';
 import { addRoom, merge } from '../lib/openings.js';
 import { portalBoxAt, portalVisible } from '../lib/occlusion.js';
 import { Bake, litMaterial } from '../lib/salaborsa-kit.js';
-import { build, light } from '../lib/salaborsa-model.js';
+import { build, light, UB } from '../lib/salaborsa-model.js';
 import { KINDS, furniture } from '../lib/salaborsa-furniture.js';
 
 const C = Math.cos(P.YAW), S = Math.sin(P.YAW);
@@ -21,6 +22,11 @@ const local = (x, z) => { const dx = x - P.CENTRE[0], dz = z - P.CENTRE[1]; retu
 const front = (u, w) => [P.FA[0] + P.DU[0] * u + P.OUT[0] * w, P.FA[1] + P.DU[1] * u + P.OUT[1] * w];      // along the wall, out into the square
 const north = (u, w) => [P.NE[0] + P.NDU[0] * u + P.NOUT[0] * w, P.NE[1] + P.NDU[1] * u + P.NOUT[1] * w];
 const R = .24, EYE = 1.7;
+function inside2(x, y, poly) {
+  let c = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const a = poly[i], b = poly[j]; if ((a[1] > y) !== (b[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) c = !c; }
+  return c;
+}
 const BAR = [['Caffè', 1.2, 'caffe'], ['Acqua', 1, 'acqua'], ['Panino con mortadella', 5, 'panino'], ['Piadina', 5.5, 'piadina'], ['Spritz', 5, 'spritz']];
 
 // every surface of the inside, by the key the model uses; textures are painted when first needed, one per slice
@@ -99,6 +105,17 @@ export async function add(ctx) {
   for (const [u, y, w, h, title, lines] of plaques) { box(marbleW, w + .1, h + .1, .08, u, y, .04); plane(art.plaque(title, lines, 768, Math.round(768 * h / w)), w, h, u, y, .086); }
   geo.addFloor?.(P.FA, P.FB, 12.5, 33.5, 0, 1.94, w => w < 1.1 ? P.STEP : w < 1.52 ? .3 : .15);
   merge(out);      // eighty little pieces (wreaths, flowers, ribbons) drawn as one per material
+  // what hangs on the stone (plaques, photographs, lettering) breaks with the wall; the glazed leaves of the door move
+  const hung = out.children.filter(m => m.isMesh && (!m.material.transparent || m.material.alphaTest > 0));
+  const stonework = frontQueue(ctx); let fronted = false, lined = false;
+  const frontWalls = () => footprintWalls(ctx.data.buildings, (P.FA[0] + P.FB[0]) / 2, (P.FA[1] + P.FB[1]) / 2, 30).filter(w => {
+    const off = p => Math.abs((p[0] - P.FA[0]) * P.OUT[0] + (p[1] - P.FA[1]) * P.OUT[1]);
+    return off(w.a) < 1 && off(w.b) < 1; });
+  // the hall is a hand-made place: the city's generated rooms stay out of it
+  const extent = P.ROOMS.reduce((e, q) => [Math.min(e[0], q.x0), Math.max(e[1], q.x1), Math.min(e[2], q.z0)], [-P.GX, P.GX, -P.GZ]);
+  (ctx.handMade ||= []).push((x, z, y) => { const [a, b] = local(x, z); // and the ground floor of the way out to Via Ugo Bassi, with the bar beside it
+    return y < P.TOP && a > extent[0] && a < extent[1] && b > extent[2] && b < P.DEPTH
+      || y < 3.6 && a >= extent[1] && a < P.EXIT_X && b > P.EXIT_Z - 1.3 && b < UB.bar[3]; });
 
   // ================================================================ the way out on Via Ugo Bassi
   const drop = (geo.height?.(...north(P.EXIT_U, 1)) ?? 0) - LEVEL, H1 = LEVEL + drop;
@@ -122,7 +139,8 @@ export async function add(ctx) {
   function* prepare() {
     mats = materials(uniforms);
     const B = new Bake(light), made = yield* build(B, drop);
-    for (const key of [...B.parts.keys()]) { mats(key); yield; B.mesh(key, mats, LEVEL, hall); yield; }
+    // drawn a step higher and lifted a step less: the same picture, with heights that agree with the walls of the square
+    for (const key of [...B.parts.keys()]) { mats(key); yield; B.mesh(key, mats, H0, hall); const g = hall.children[hall.children.length - 1].geometry; g.translate(0, P.STEP, 0); g.computeBoundingSphere(); yield; }
     const shade = it => { const L = [0, 0, 0, 0, 0, 0]; light(it.x, it.y + 1, it.z, 0, 1, 0, L); return Math.max(.7, Math.min(1.12, L[0])); };
     const loose = yield* furniture(made.items, mats, LEVEL, shade); hall.add(loose);
     hall.updateMatrixWorld(true); hall.traverse(o => { if (o !== hall) { o.matrixAutoUpdate = false; o.updateMatrix(); } });
@@ -149,7 +167,7 @@ export async function add(ctx) {
     // and two pools of light on the pavement in front of the doors
     doorLamps = ctx.lights ? [front(P.DOOR_U, 1.4), north(P.EXIT_U, 1.4)].map(([a, b]) => ctx.lights.add({ x: a, y: 3.1, z: b, color: '#ffcf8a', intensity: 1.6, radius: 9, night: true })) : [];
     // real holes in the walls of the map: the doorway, and whatever of the city stands inside the volume of the hall
-    const cut = (at, yaw, base, holes, w0, w1, far) => { const r = addRoom({ x: at[0], z: at[1], yaw, base, out: 1, W: 2.8, D: 5, far, w0, w1, holes, set(o) { o ? cuts.add(r) : cuts.delete(r); } }); rooms.push(r); };
+    const cut = (at, yaw, base, holes, w0, w1, far) => { const r = addRoom({ x: at[0], z: at[1], yaw, base, out: 1, W: 2.8, D: 5, far, w0, w1, holes, reach: 30, set(o) { o ? cuts.add(r) : cuts.delete(r); } }); rooms.push(r); };
     cut(P.DOOR, P.YAW, LEVEL, [[-.99, .99, -.1, 3.5]], -.8, .62, 45);
     cut(P.DOOR, P.YAW, LEVEL, [[-13, 13, -.1, 12]], -26, -.66, 45);
     cut(P.EXIT, P.NYAW, H1, [[-1.29, 1.29, -.1, 3.45]], -.75, .55, 45);
@@ -187,7 +205,7 @@ export async function add(ctx) {
   let through = false;
   renderer.render = (s, c) => {
     if (s !== scene || c !== camera || !shown) return draw(s, c);
-    through = looksOut(); const sky = scene.children.filter(o => o.renderOrder === -20);
+    through = broken() || looksOut(); const sky = scene.children.filter(o => o.renderOrder === -20);
     // with nothing to look through, the hall alone (and the sky above its skylight)
     for (const o of sky) through ? o.layers.disable(1) : o.layers.enable(1);
     if (!through) return draw(s, c);
@@ -197,6 +215,7 @@ export async function add(ctx) {
     renderer.autoClear = false; renderer.clearDepth(); scene.background = null; camera.layers.set(1); draw(s, c);
     renderer.autoClear = auto; scene.background = back;
   };
+  const broken = () => rooms.some(r => r.broken);
   let hurry = false;
   function work(budget) { if (ready) return; job ||= prepare(); const t = performance.now(); do { const n = job.next(); if (n.done || n.value === 'wait') return; } while (performance.now() - t < budget); }
   // all of it at once (the places menu and the tests: walking up to a door never needs this)
@@ -221,6 +240,24 @@ export async function add(ctx) {
     for (const q of model.posts) if (q.y0 < f + 1.5 && q.y1 > f + .25 && (a - q.x) ** 2 + (b - q.z) ** 2 < (q.r + R) ** 2) return null;
     return f;
   }
+  // Is the wall broken through at body height at this point of its line? (the store's holes are what one sees; the city's
+  // own walls keep a ragged sill and the line of the palace behind, so they cannot say)
+  const BREACH_IN = P.GZ + 2.8, BREACH_OUT = P.GZ + 3, BAR_OUT = 29;
+  function openAt([px, pz]) {
+    const store = ctx.damageStore;
+    for (const S of store?.near?.(px, pz, .4) ?? []) {
+      if (!S.a) continue;
+      const q = (px - S._ox) * S._tx + (pz - S._oz) * S._tz;
+      for (const o of store.openings(S.id)) if (o.through && inside2(q, 1.1, o.polygon) && inside2(q, 1.6, o.polygon)) return true;
+    }
+    return false;
+  }
+  const along = (o, du, [px, pz]) => (px - o[0]) * du[0] + (pz - o[1]) * du[1];
+  // the two walls one can break into the building through: the front on the square, and Via Ugo Bassi beside the bar
+  const SIDES = [
+    { o: P.FA, du: P.DU, out: P.OUT, at: front, inside: (a, b) => Math.abs(a) < P.GX - .3 && b > 0 },
+    { o: P.NE, du: P.NDU, out: P.NOUT, at: north, inside: (a, b) => a > P.GX && b < -P.HZ },
+  ];
   const atBar = () => Math.abs(y) < .3 && x > 25.4 && x < 26.9 && z > -25.6 && z < -19.4;
   function money() { const m = ctx.tobacco?.state?.money ?? Infinity; return Number.isFinite(m) ? '€' + m.toFixed(2).replace('.', ',') : '∞'; }
   function order(msg = '') {
@@ -260,6 +297,11 @@ export async function add(ctx) {
         const mx = (input.x * c - input.y * s) * v, mz = (-input.y * c - input.x * s) * v, dx = mx * C - mz * S, dz = mx * S + mz * C;
         const n = Math.max(1, Math.ceil(Math.hypot(dx, dz) / .1));
         for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) { const a = k === 2 ? 0 : dx / n, b = k === 1 ? 0 : dz / n; if (!a && !b) continue; const f = canStand(x + a, z + b, y); if (f !== null) { x += a; z += b; y = f; bob += Math.hypot(a, b) * 2.1; break; } }
+        const through = dz > 0 && z > BREACH_OUT && x < P.GX ? SIDES[0] : dx > 0 && x > BAR_OUT ? SIDES[1] : null;
+        if (through && Math.abs(y) < .5) {
+          const u = along(through.o, through.du, world(x, z));
+          if (openAt(through.at(u, 0))) { const [ox, oz] = through.at(u, .6); [x, z] = local(ox, oz); Q.x = ox; Q.z = oz; return leave(); }
+        }
       }
       const [wx, wz] = world(x, z); Q.speed = Math.hypot(wx - Q.x, wz - Q.z) / (dt || 1); Q.x = wx; Q.z = wz; Q.yaw = input.yaw; Q.floor = P.STEP + y; Q.lift = 0;
       const eye = y + EYE + Math.sin(bob) * .022;
@@ -352,10 +394,14 @@ export async function add(ctx) {
     get state() { return { inside, x, z, y, seated: !!ctx.sit?.current, built: !!model, ready, peek }; }, set: (a, b, c) => { x = a; z = b; y = c; }, canStand: (a, b, c) => model && canStand(a, b, c), get model() { return model; }, group: hall };
 
   { const [bx, bz] = north(P.EXIT_U, 8); ctx.salaborsa.bar = { name: 'Bar di Salaborsa', x: bx, z: bz, yaw: Math.atan2(P.NOUT[0], P.NOUT[1]), sub: 'dentro Salaborsa, porta di via Ugo Bassi' }; }
-  let tick = 0, open = null, was = [null, null];
+  let tick = 0, open = null, was = [null, null, null, null];
   return dt => {
     const walking = ctx.mode === 'walk', cx = camera.position.x, cz = camera.position.z;
     const d = Math.hypot(cx - P.DOOR[0], cz - P.DOOR[1]), d2 = Math.hypot(cx - P.EXIT[0], cz - P.EXIT[1]);
+    // the walls of the city that the front stands on, so that one shot cuts stone, boards and the hall's wall behind
+    if (!fronted && d < 150) { fronted = true; stonework.add(hung, frontWalls()); }
+    if (fronted && ready && !lined) { lined = true; stonework.add(hall.children.filter(m => m.isMesh && m.material && !m.material.transparent), frontWalls(), { band: 1 }); }
+    stonework.step();
     if (!ready && Math.min(d, d2) < 170) work(d < 12 || d2 < 12 ? 7 : 2.5);
     if (inside && ctx.driver !== driver && ctx.driver?.kind !== 'seat') { inside = false; panel.hidden = true; document.body.classList.remove('in-salaborsa'); setLabel(''); }
     show(inside && walking && indoorsNow());
@@ -384,11 +430,22 @@ export async function add(ctx) {
       if (ctx.driver || before === null || Math.abs(u) >= door.half || w >= .75 || w < -.3 || !(w < before - .002 || (w < .5 && ctx.player.speed > .3))) return;
       const [a, b] = local(ctx.player.x, ctx.player.z), h = i ? drop : 0, f = floorAt(a, b, h); arrive(a, b, f ?? h);
     });
+    // through a breach the hall is the same place as through the doors: its floors, its walls, its furniture
+    SIDES.forEach((side, k) => {
+      if (!ready || !walking || inside || ctx.driver) { was[2 + k] = null; return; }
+      const [u, w] = rel(side.o, side.du, side.out), before = was[2 + k]; was[2 + k] = w;
+      if (before === null || w >= .5 || w < -2 || w >= before - .002 || !openAt(side.at(u, 0))) return;
+      // the first free spot of floor behind the hole
+      for (const deep of [1.2, 1.8, 2.4]) {
+        const [a, b] = local(...side.at(u, -deep)), f = side.inside(a, b) ? canStand(a, b, 0) : null;
+        if (f !== null) return arrive(a, b, f);
+      }
+    });
     out.visible = d < 320; out2.visible = d2 < 320;
     // the walls of the map stay open wherever one stands indoors, and rain and snow keep falling where they can be seen
     // from indoors the back of the front wall is never a thing to see: all of it opens, so that the windows look out.
     // Only well inside the passage: the cuts follow a few times a second, and nothing of the facade may blink at the door.
-    const deep = shown && z < P.GZ + 2;
+    const deep = shown && (z < P.GZ + 2 || broken());
     if (rooms.length) rooms[0].holes[0].splice(0, 4, ...(deep ? [-13.3, 13.3, -.1, 16.5] : [-.99, .99, -.1, 3.5]));
     if (rooms.length) rooms[0].w1 = deep ? 2.2 : .62;      // corbels and battlements stand out further than the wall
     if (rooms.length) rooms[1].holes[0][3] = deep ? 30 : 12;      // and what of the palace crosses the upper floors
