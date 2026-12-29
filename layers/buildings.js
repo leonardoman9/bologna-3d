@@ -104,6 +104,8 @@ export async function add(ctx) {
       for (const name in batch.attributes) { const a = batch.attributes[name]; G.setAttribute(name, new THREE.BufferAttribute(a.array, a.itemSize, a.normalized)); }
       G.setIndex(new THREE.BufferAttribute(batch.index, 1)); G.computeBoundingSphere();
       const far = new THREE.Mesh(G, ctx.facade); far.castShadow = true; far.receiveShadow = true; g.add(far);
+      // the ranges are declared before the surfaces, so that holes and derived copies follow the cell's level of detail
+      const gates = farCells.map((c, i) => geo?.gateRange?.(far, batch.ranges[i].at, batch.ranges[i].count));
       if (geo) for (let i = 0; i < farCells.length; i++) {
         const c = farCells[i], rg = batch.ranges[i];
         for (const b of c.list) {
@@ -113,7 +115,7 @@ export async function add(ctx) {
           surfacesFromRecords(geo, [b], [far], { first: rg.at + pr.first, count: pr.count, role: 'facade' });
         }
       }
-      for (let i = 0; i < farCells.length; i++) { const c = farCells[i]; c.far = far; c.farShown = true; c.showFar = on => { if (c.farShown === on) return; c.farShown = on; showRange(G.index, batch.ranges[i], on); }; }
+      for (let i = 0; i < farCells.length; i++) { const c = farCells[i]; c.far = far; c.farShown = true; c.showFar = on => { if (c.farShown === on) return; c.farShown = on; gates[i] ? geo.showGate(gates[i], on) : showRange(G.index, batch.ranges[i], on); }; }
       for (const q of farGeos) q.dispose();
     }
     const off = e.off; e.off = () => { off?.(); for (const c of e.cells.values()) { cells.delete(c); c.state = -1; dropDetail(c); c.lamps?.forEach(l => l.remove?.()); } };
@@ -172,7 +174,7 @@ export async function add(ctx) {
     }
     c.hang = hang;
     if (c.state < 0) return G.traverse(o => o.geometry?.dispose());
-    c.fine = G; c.g.add(G); c.state = 2; c.parts = B.parts; c.mesh = B.idx.length ? G.children[0] : null; if (c.far) { c.showFar(false); setDerivedVisible(c.far, false); } if (c.d < 160) ctx.shadowsDirty = true;
+    c.fine = G; c.g.add(G); c.state = 2; c.parts = B.parts; c.mesh = B.idx.length ? G.children[0] : null; c.far && c.showFar(false); if (c.d < 160) ctx.shadowsDirty = true;
     c.lamps = ctx.lights?.add ? lamps.map(([x, y, z]) => ctx.lights.add({ x, y, z, color: '#ffb765', intensity: 1.3, radius: 6, night: true, glow: 1 })).filter(Boolean) : null;
     for (const q of hang) if (fallen.has(keyOf(q))) strip(q);
     ctx.onFine?.(c);      // columns broken earlier stay broken (layers/colonne.js)
@@ -200,7 +202,6 @@ export async function add(ctx) {
     }
   }
   const dropDetail = c => { if (!c.detail) return; ctx.breachGeometry?.unregisterMesh?.(c.detail); c.g.remove(c.detail); c.detail.geometry.dispose(); c.detail = null; };
-  const setDerivedVisible = (src, on) => { const geo = ctx.breachGeometry; if (!geo || !src) return; for (const set of geo.derived.values()) for (const m of set) if (m.userData?.srcMesh === src) m.visible = on; };
   const NEAR = ctx.touch ? 70 : 150, jobs = []; let tick = 0;
   ctx.porticoCells = cells;
   // what has come off a wall stays off when its cell is drawn again (it is put back only far out of sight)
@@ -227,11 +228,7 @@ export async function add(ctx) {
       c.g.remove(c.fine); c.fine.traverse(o => o.geometry?.dispose());
     }
     c.fine = null; c.parts = c.mesh = c.hang = null; c.state = 0; ctx.onFine?.(c);
-    if (c.far) {
-      // restore the far paint range and rebuild published damage on it before showing it again
-      c.showFar(true); setDerivedVisible(c.far, true);
-      const geo = ctx.breachGeometry; if (geo?.applyRevision) geo.applyRevision(c.far);
-    }
+    c.far && c.showFar(true);      // holes made meanwhile are already in the far copy (lib/breach-geometry.js, gates)
     c.lamps?.forEach(l => l.remove?.()); c.lamps = null;
   };
   const update = dt => {
