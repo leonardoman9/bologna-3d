@@ -22,6 +22,8 @@ Piano delle release future e changelog target: `ROADMAP.md` e `piani/release/*.j
 
 ### PRIORITÀ TOP della 0.4.3: cose rimaste dal collaudo della sera del 29/12
 
+- [~] **Si vedeva la strada attraverso un muro intero** (via de' Buttieri): le facciate hanno ora anche la faccia interna, di intonaco scuro, mentre c'è un muro danneggiato (`lib/breach-switch.js`, `lib/facade.js`). Riprodotto e verificato nel browser di prova.
+- [ ] **Parete bucata da un lato e intera dall'altro** (via de' Buttieri, secondo caso del 29/12): da una stanza si vede il foro con un muro subito dietro; dall'altra parte la parete è intera. Da riprodurre e da chiarire se ci si passa.
 - [ ] **Scoppio a mezz'aria nel portico di Santa Maria dei Servi**: sparando fra le arcate il razzo esplode in aria, dove non c'è niente.
 - [ ] **Il pavimento dentro i palazzi non si buca**: sparando al pavimento di un interno non si apre il foro che si apre nel resto della mappa.
 - [ ] **Elettrodomestico sospeso in aria** (via Guerrazzi): dopo aver sparato a un muro, dal lato opposto compare un apparecchio bianco (tipo caldaia o lavatrice) a mezz'aria.
