@@ -201,7 +201,7 @@ try {
     const hit = punchSurface(b, yaw, -.55); b.binari.leave(); b.placePlayer(20, 20, 0); return { ok: !!hit && /vehicle/.test(hit.what), note: hit ? hit.what + ' ' + hit.surface : 'niente' };`);
   await run('crateri: formazione sincronizzata in 0,30 s, geometria e geo.floor coincidono', `b.placePlayer(20, 20, 0); await sleep(300);
     let spot = null; for (let d = 0; d < 40 && !spot; d++) for (let a = 0; a < 12 && !spot; a++) { const x = 20 + Math.cos(a * .52) * d, z = 20 + Math.sin(a * .52) * d;
-      if (!b.geo.inBuilding(x, z) && !b.geo.indoors(x, z) && !b.craters.at(x, z, 6) && Math.abs(b.geo.roadFloor?.(x, z) || 0) < .01) spot = [x, z]; }
+      if (!b.geo.inBuilding(x, z) && !b.geo.indoors(x, z) && !b.craters.at(x, z, 6) && Math.abs(b.geo.roadFloor?.(x, z) || 0) < .01 && Math.abs(b.geo.floor(x, z) || 0) < .04) spot = [x, z]; }
     if (!spot) return { ok: false, note: 'nessun posto libero' };
     const [x, z] = spot, c = b.craters.make(x, z, 2.4); if (!c) return { ok: false, note: 'crater refused' };
     const d0 = b.craters.depth(x, z), forming0 = b.craters.forming.length; await sleep(150); const d1 = b.craters.depth(x, z), forming1 = b.craters.forming.length;
@@ -237,7 +237,7 @@ try {
     const target = hit.hit.id || hit.surface?.id, mine = events.filter(e => e.hit?.id === target), seen = new Set(), dup = events.filter(e => { const k = (e.id || '') + '|' + (e.hit?.id || ''); if (seen.has(k)) return true; seen.add(k); return false; }).length;
     return { ok: mine.length === 1 && dup === 0, note: 'commit sul bersaglio ' + mine.length + ', duplicati ' + dup };`);
   await run('nessun effetto tra piani separati: scoppio in strada non tocca chi è sotto terra', `for (let i = 0; i < 100 && !b.binari; i++) await sleep(500); if (!b.binari) return { ok: false, note: 'PREREQUISITO MANCANTE: binari non caricati' }; b.binari.leave();
-    const P = await import('./lib/binari-plan.js'), U = P.LEVEL.under, [x, z] = P.at(-97, 50), [px, pz] = P.at(-97, 52); b.placePlayer(px, pz, 0); await sleep(1200);
+    const P = await import('./lib/binari-plan.js'), U = P.LEVEL.under, [x, z] = P.at(-97, 50), [px, pz] = P.at(-97, 52); b.placePlayer(px + 12, pz, 0); await sleep(1200);
     const up = b.people.spawn({ x, z, yaw: 0, age: 1 }), down = b.people.spawn({ x, z, yaw: 0, age: 1 }); if (!up || !down) return { ok: false, note: 'nessun posto libero' };
     const q = down.person; b.people.carriedTo(q, { floor: () => U + b.binari.base - b.geo.height(q.x, q.z), deep: true }); await sleep(600);
     b.hurt.health = 1; b.fire.blast(px, pz, { power: 1.7, height: 0, deep: false }); await sleep(700);

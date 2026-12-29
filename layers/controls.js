@@ -677,8 +677,8 @@ export async function add(ctx) {
     setRes(0);
     setDynRes(false);
     setUiScale(100); pressUi();
-    setDensity(3);
-    setTrafficDensity(3);
+    setDensity(3); setTrafficDensity(3);
+    try { localStorage.removeItem('bologna-density'); localStorage.removeItem('bologna-traffic'); } catch {}
     setNavMode('safe');
     if (MODE.tools) ctx.weather?.set?.('auto');
     syncMenu();
