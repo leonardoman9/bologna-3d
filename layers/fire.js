@@ -12,7 +12,8 @@ import { blastFX } from '../lib/blast-fx.js';
 import { damageVehicle } from '../lib/vehicle-damage.js';
 import { inPoly } from '../lib/geo.js';
 import { MODE } from '../lib/game-mode.js';
-import { traceDamage, queryDamage, getDamageStore, getDamageSpaces, spaceBlocked, commitDamage, damageApplied, makeDamageEvent } from '../lib/breach-hit.js';
+import { queryDamage, getDamageStore, getDamageSpaces, damageApplied } from '../lib/breach-hit.js';
+import { createShockwave, couplingFor, structuralPower } from '../lib/shockwave.js';
 
 const R = Math.random, clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b - a) * t;
 const RADIUS = 9, CHAIN = 3, BUDGET = 14, MORE = 3, GEN = 4;      // metres a blast is felt; explosions in a row; ignitions per accident; further vehicles one accident can set alight; steps of spreading
@@ -41,72 +42,10 @@ export async function add(ctx) {
   const rainAt = (x, z) => ctx.weather && !ctx.weather.covered?.(x, z) ? ctx.weather.rain || 0 : 0, damp = () => ctx.weather?.wet || 0;
   const indoors = () => !!ctx.indoor || ctx.driver?.kind === 'walk';
 
-  // ---- what is in the way of the blast or of the heat
-  function blocked(ax, az, bx, bz, skip) {
-    const dx = bx - ax, dz = bz - az, L = Math.hypot(dx, dz); if (L < 1) return false; const stop = 1 - .6 / L;
-    for (const w of geo.walls.near((ax + bx) / 2, (az + bz) / 2, L / 2 + .5)) {
-      if (w.off || w === skip) continue; const ex = w.b[0] - w.a[0], ez = w.b[1] - w.a[1], den = dx * ez - dz * ex; if (Math.abs(den) < 1e-6) continue;
-      const t = ((w.a[0] - ax) * ez - (w.a[1] - az) * ex) / den, u = ((w.a[0] - ax) * dz - (w.a[1] - az) * dx) / den; if (t > .02 && t < stop && u >= 0 && u <= 1) return true;
-    }
-    return false;
-  }
-  // radial damage never crosses an intact slab or a blocked space (unified store, when mounted).
-  // Direct target of a bazooka impact (targetId) is already breached by that same blow: it is skipped as a radial
-  // target and it must not act as an occluder for secondary targets; every other intact wall/slab still occludes.
+  // ---- one shockwave core for occlusion, falloff, material coupling and dedupe (lib/shockwave.js)
+  const shock = createShockwave(ctx, { radius: RADIUS });
+  const { blocked, separated, blockedBefore, sightBlocked } = shock;
   const sepOut = {};
-  const isIgnored = (ignore, out) => {
-    if (!ignore || !ignore.size) return false;
-    const id = out?.id, sid = out?.surfaceId, sl = out?.slabId;
-    return (id != null && ignore.has(id)) || (sid != null && ignore.has(sid)) || (sl != null && ignore.has(sl));
-  };
-  // trace from a to b ignoring the given record ids (walks past an ignored hit along the ray up to 4 hops)
-  function traceIgnoring(ax, ay, az, bx, by, bz, ignore) {
-    let ox = ax, oy = ay, oz = az;
-    for (let hop = 0; hop < 4; hop++) {
-      if (!traceDamage(ctx, ox, oy, oz, bx, by, bz, sepOut)) return false;
-      if (!isIgnored(ignore, sepOut)) return true;
-      const dx = bx - ox, dy = by - oy, dz = bz - oz, L = Math.hypot(dx, dy, dz);
-      if (L < 1e-4) return false;
-      const adv = Math.min(L * .92, Math.max(.08, (sepOut.thickness || .15) + .06));
-      const ux = dx / L, uy = dy / L, uz = dz / L;
-      const hx = Number.isFinite(sepOut.x) ? sepOut.x : ox, hy = Number.isFinite(sepOut.y) ? sepOut.y : oy, hz = Number.isFinite(sepOut.z) ? sepOut.z : oz;
-      const nx = hx + ux * adv, ny = hy + uy * adv, nz = hz + uz * adv;
-      if (Math.hypot(nx - ox, ny - oy, nz - oz) < .04) { ox += ux * adv; oy += uy * adv; oz += uz * adv; }
-      else { ox = nx; oy = ny; oz = nz; }
-      if (Math.hypot(bx - ox, by - oy, bz - oz) < .06) return false;
-    }
-    return true;
-  }
-  function separated(ax, ay, az, bx, by, bz, ignore = null) {
-    const store = getDamageStore(ctx); if (!store) return false;
-    const spaces = getDamageSpaces(ctx, store);
-    if (spaceBlocked(spaces, ax, ay, az, bx, by, bz)) {
-      if (!ignore || !ignore.size) return true;
-      if (traceIgnoring(ax, ay, az, bx, by, bz, ignore)) return true;
-      // if spaces blocked only because of the ignored direct target, let the secondary through; a closed plan door
-      // (blocked without any store record) still counts as blocked
-      if (!traceDamage(ctx, ax, ay, az, bx, by, bz, sepOut)) return true;
-      return !isIgnored(ignore, sepOut);
-    }
-    return traceIgnoring(ax, ay, az, bx, by, bz, ignore);
-  }
-  // Blocking test to a candidate face: stop just before the candidate wall/slab volume so the candidate
-  // itself is not treated as an occluder of its own radial damage (other walls/slabs still block).
-  function blockedBefore(spaces, ax, ay, az, bx, by, bz, margin = .28) {
-    if (!spaces || typeof spaces.blocked !== 'function') return false;
-    const dx = bx - ax, dy = by - ay, dz = bz - az, L = Math.hypot(dx, dy, dz);
-    if (L <= margin + .02) return false;
-    const k = 1 - margin / L;
-    try { return !!spaces.blocked(ax, ay, az, ax + dx * k, ay + dy * k, az + dz * k); }
-    catch { return true; }
-  }
-  function sightBlocked(targetId, ax, ay, az, bx, by, bz, ignore = null) {
-    const ig = new Set();
-    if (ignore) for (const id of ignore) if (id != null) ig.add(id);
-    if (targetId !== undefined && targetId !== null) ig.add(targetId);
-    return traceIgnoring(ax, ay, az, bx, by, bz, ig);
-  }
-
   // ---- marks left behind: soot on the ground and on walls, one draw call each, oldest overwritten
   const soot = blotch();
   function decals(n, segments, flat) {
@@ -197,11 +136,9 @@ export async function add(ctx) {
   const around = [], things = [], posts = [];
   const later = (delay, f, heavy = false) => tasks.push({ at: clock + delay, f, heavy });
   // power: a warhead brings down more than a car going up; height: a blast high on a wall reaches less far down the street
-  function blast(x, z, { source = null, own = false, power = 1, height = 0, quiet = false, deep = !!source?.deep, panicR = 16, panicT = 4, bang = true, id = null, targetId = null } = {}) {
+  function blast(x, z, { source = null, own = false, power = 1, height = 0, quiet = false, deep = !!source?.deep, panicR = 16, panicT = 4, bang = true, id = null, targetId = null, direct = null } = {}) {
     const t0 = performance.now(), inc = source?.incident || incident(), chain = (source?.chain || 0) + 1, f = ctx.focus, near = Math.hypot(x - f.x, z - f.z) < 260; stats.blasts++;
-    const ignoreDirect = new Set();
-    if (targetId !== null && targetId !== undefined) ignoreDirect.add(targetId);
-    const high = Math.max(0, height - 2), k = d => clamp(1 - ((high ? Math.hypot(d, high) : d) - 1.6) / (RADIUS - 1.6), 0, 1), wave = d => d / 55;
+    const high = Math.max(0, height - 2), wave = d => d / 55;
     if (!near) return true;
     // below the street (`deep`) the same blast meets the same things, but only those down there: the street, its
     // furniture and its walls stand on the same (x, z), one floor up
@@ -215,14 +152,20 @@ export async function add(ctx) {
     // the height of the floor it happens on: what stands on another level does not feel it
     const low = deep ? height || (source ? geo.vfloor(source, x, z) : 0) : 0, ground = geo.height?.(x, z) ?? 0;
     const by = deep ? low + 1 : Math.max(.5, height || 1);
+    // one wave for the whole blast: falloff, material coupling, occlusion and dedupe are shared by every target
+    const sw = shock.begin({ x, y: by, z, power, radius: RADIUS, height: height || 0, deep, low, id, targetId, direct });
+    const ignoreDirect = sw.ignore, k = d => sw.falloff(d);
     // vehicles: shoved, dented, and the close ones catch
     ctx.movers.near(x, z, RADIUS + 3, around);
     for (const m of around.slice()) {
       if (m.kind === 'tram' || m.kind === 'bus') { const d = Math.hypot(m.x - x, m.z - z) || 1, kt = k(d - m.hl); if (kt > .05) ctx.transit?.derail?.(m.ref, x, z, (m.x - x) / d, (m.z - z) / d, 7 * kt * power); }
       if ((m.kind === 'bus' || m.kind === 'tram') && k(Math.hypot(m.x - x, m.z - z) - m.hl) > .05) ctx.transit?.alarm?.(m.ref, x, z);
       if (!!vehicleOf(m)?.deep !== deep) continue;
-      if (m === source?.m || m.kind === 'ped' || m.kind === 'bus' || m.kind === 'tram') continue;
-      let o = vehicleOf(m); if (!o) continue; const dx = m.x - x, dz = m.z - z, d = Math.hypot(dx, dz) || 1, kk = k(d - (m.hl + m.hw) / 2);
+      if (m.kind === 'ped' || m.kind === 'bus' || m.kind === 'tram') continue;
+      let o = vehicleOf(m); if (!o) continue;
+      if (m === source?.m || sw.isDirect(o) || sw.isDirect(m) || !sw.claim('vehicle', o)) continue;
+      const dx = m.x - x, dz = m.z - z, d = Math.hypot(dx, dz) || 1;
+      const kk = Math.sqrt(Math.max(0, sw.force(d - (m.hl + m.hw) / 2, 'vehicle')));
       if (kk <= .05 || !deep && (blocked(x, z, m.x, m.z) || separated(x, by, z, m.x, .9, m.z, ignoreDirect))) continue;
       if (o.slot) o = ctx.traffic?.wake(o); if (!o?.t || o.burnt) continue;
       const player = o === ctx.traffic?.driving?.v, push = kk * Math.min(7, 9000 / o.t.mass); o.vx += dx / d * push; o.vz += dz / d * push;
@@ -241,13 +184,15 @@ export async function add(ctx) {
     const fling = (at, m) => { const dx = at[0] - x, dz = at[2] - z, d = Math.hypot(dx, dz) || 1, s = (6 + 9 * power) * clamp(1 - d / 7, .15, 1) / (1 + m / 60); return { x: dx / d * s + (R() - .5) * 2, y: s * (.45 + R() * .5), z: dz / d * s + (R() - .5) * 2 }; };
     const spin = () => ({ x: (R() - .5) * 14, y: (R() - .5) * 10, z: (R() - .5) * 14 });
     if (deep || height < 3) for (const t of [...(ctx.loose?.near(x, z, 6) || [])]) {
-      if (otherLevel(t.py, low, deep)) continue;
+      if (otherLevel(t.py, low, deep) || sw.isDirect(t) || !sw.claim('loose', t)) continue;
       if (!deep && separated(x, by, z, t.px, t.py, t.pz, ignoreDirect)) continue;
       const b = t.on === undefined ? ctx.loose.wake(t) : t; if (!b?.on || !b.rb || b.carried) continue; const v = fling([b.px, b.py, b.pz], b.mass || 1);
+      const cs = Math.sqrt(couplingFor('loose')); v.x *= cs; v.y *= cs; v.z *= cs;
       b.rb.setLinvel(v, true); b.rb.setAngvel(spin(), true); b.vx = v.x; b.vy = v.y; b.vz = v.z; b.cap = Math.hypot(v.x, v.y, v.z) + 4; b.calm = 0; b.young = 0; b.age = 0;
     }
     for (const q of ctx.indoorProps?.live || []) {
-      if (!q.rb || q.opt.fixed || q.carried || Math.hypot(q.at.x - x, q.at.z - z) > 5 || otherLevel(q.floor - ground, low, deep) || separated(x, by, z, q.at.x, q.at.y, q.at.z, ignoreDirect)) continue; const v = fling([q.at.x, q.at.y, q.at.z], q.mass || 10);
+      if (!q.rb || q.opt.fixed || q.carried || Math.hypot(q.at.x - x, q.at.z - z) > 5 || otherLevel(q.floor - ground, low, deep) || sw.isDirect(q) || !sw.claim('indoorProp', q) || separated(x, by, z, q.at.x, q.at.y, q.at.z, ignoreDirect)) continue; const v = fling([q.at.x, q.at.y, q.at.z], q.mass || 10);
+      const cs = Math.sqrt(couplingFor('prop')); v.x *= cs; v.y *= cs; v.z *= cs;
       q.rb.wakeUp?.(); q.rb.setLinvel(v, true); q.rb.setAngvel(spin(), true); ctx.indoorProps.displaced?.(q);
     }
     // people: thrown down near, running further off
@@ -255,7 +200,7 @@ export async function add(ctx) {
     ctx.people?.wake?.(x, z, RADIUS, deep ? low + 1 : undefined);
     if (!deep) ctx.people?.wakeLight?.(x,z,RADIUS,low+1);
     const folk = ctx.people?.list;
-    if (folk) for (const p of folk) { const dx = p.x - x, dz = p.z - z; if (Math.abs(dx) > RADIUS || Math.abs(dz) > RADIUS) continue; const d = Math.hypot(dx, dz) || 1, kk = clamp(1 - (Math.hypot(d, high) - 2) / (RADIUS - 2), 0, 1); if (kk < .12 || p.hidden || !!p.deep !== !!deep || otherLevel(p.fl || 0, low, deep) || !deep && ((!p.own?.room && blocked(x, z, p.x, p.z)) || separated(x, by, z, p.x, (p.fl || 0) + .9, p.z, ignoreDirect))) continue;
+    if (folk) for (const p of folk) { const dx = p.x - x, dz = p.z - z; if (Math.abs(dx) > RADIUS || Math.abs(dz) > RADIUS) continue; const d = Math.hypot(dx, dz) || 1, kk = Math.sqrt(Math.max(0, sw.force(d, 'person'))); if (kk < .12 || p.hidden || !!p.deep !== !!deep || otherLevel(p.fl || 0, low, deep) || sw.isDirect(p) || !sw.claim('person', p) || !deep && ((!p.own?.room && blocked(x, z, p.x, p.z)) || separated(x, by, z, p.x, (p.fl || 0) + .9, p.z, ignoreDirect))) continue;
       const s = 3 + 8 * kk; ctx.people.knock(p, dx / d * s, dz / d * s, kk > .6 ? 1 : 0, { h: 1.1, spread: 1.4, base: .7, up: .8 + 2.4 * kk, max: 12 }); ctx.people.hurt?.(p, 170 * kk - 10, dx / d, dz / d, 1, 'explosion'); stats.people++; }
     if (!deep) { ctx.people?.panic?.(x, z, panicR, panicT); if (bang) ctx.bus.emit('bang', { x, z, r: 70, kind: 'blast' }); }
     // the player on foot
@@ -267,9 +212,10 @@ export async function add(ctx) {
       ctx.props.near(x, z, RADIUS, things); things.sort((a, b) => (a.x - x) ** 2 + (a.z - z) ** 2 - ((b.x - x) ** 2 + (b.z - z) ** 2));
       let n = [10, 22, 40][q()];
       for (const o of things) {
-        if (n <= 0) break; if (o.state >= 3) continue; const d = Math.hypot(o.x - x, o.z - z) || 1, kk = k(d); if (kk < .08) continue; n--;
+        if (n <= 0) break; if (o.state >= 3) continue; const d = Math.hypot(o.x - x, o.z - z) || 1, kk = Math.sqrt(Math.max(0, sw.force(d, 'prop'))); if (kk < .08) continue;
+        if (sw.isDirect(o) || !sw.claim('prop', o) || blocked(x, z, o.x, o.z) || separated(x, by, z, o.x, .5, o.z, ignoreDirect)) continue; n--;
         later(wave(d), () => {
-          if (o.state >= 3 || blocked(x, z, o.x, o.z) || separated(x, by, z, o.x, .5, o.z, ignoreDirect)) return; const push = 11000 * power * kk * kk, mass = o.M.mass, dx = o.x - x, dz = o.z - z, l = Math.hypot(dx, dz) || 1;
+          if (o.state >= 3) return; const push = 11000 * power * kk * kk, mass = o.M.mass, dx = o.x - x, dz = o.z - z, l = Math.hypot(dx, dz) || 1;
           if (mass > 0 && (o.state === 2 || push >= o.hold)) { const s = kk * 11 * Math.min(1, Math.sqrt(25 / Math.max(4, mass))) + kk * 2; if (ctx.props.knock(o, dx / l * s, dz / l * s, push, kk * 5.5)) stats.props++; }
           if (kk > .45 && R() < kk * (FLAM[o.type] || 0) * .75) later(.3 + R(), () => lightProp(o, 0, inc));
         });
@@ -278,14 +224,20 @@ export async function add(ctx) {
     // what is rooted: lamps, signals, signs and stops snap; trees lose boughs or come down; portico supports chip or give way
     posts.length = 0; if (!deep) for (const p of geo.posts.near(x, z, RADIUS)) posts.push(p);
     for (const p of posts) {
-      if (p.off || !(p.r > 0) || p.owner) continue; const dx = x - p.x, dz = z - p.z, d = Math.hypot(dx, dz) || 1, kk = k(d); if (kk < .15) continue;
-      if (p.tree || p.col) { const col = !!p.col;
-        later(wave(d), () => { if (p.off || blocked(x, z, p.x, p.z) || separated(x, by, z, p.x, .7, p.z, ignoreDirect)) return; const speed = 3 + 8 * kk, momentum = (col ? 27000 : 19000) * power * kk * kk;
+      if (p.off || !(p.r > 0) || p.owner || sw.isDirect(p)) continue; const dx = x - p.x, dz = z - p.z, d = Math.hypot(dx, dz) || 1, kk = sw.falloff(d); if (kk < .15) continue;
+      if (blocked(x, z, p.x, p.z) || separated(x, by, z, p.x, .7, p.z, ignoreDirect)) continue;
+      if (p.tree || p.col) { const col = !!p.col, cls = col ? 'column' : 'tree';
+        if (!sw.claim(col ? 'column' : 'tree', p)) continue;
+        if (col && !p.tree) { /* portico supports: breakables/colonne own them, never a generic wall or crater */ }
+        const strength = couplingFor(cls);
+        later(wave(d), () => { if (p.off) return; const speed = 3 + 8 * kk * Math.sqrt(strength), momentum = (col ? 27000 : 19000) * power * kk * kk * strength;
           if (ctx.breakables?.hit(p, null, speed, dx / d, dz / d, p.x + dx / d * p.r, p.z + dz / d * p.r, momentum / speed)) stats[col ? 'columns' : 'trees']++;
           if (!col && kk > .5 && R() < kk * .9) later(.4 + R(), () => lightTree(p, 0, inc)); }, true);
         continue; }
-      const need = p.pole ? p.need : p.lamp !== undefined ? 4200 : p.stopHit?.need || p.wireHit?.need || p.signHit?.need || p.snap?.need || 0, momentum = (p.lamp !== undefined || p.pole || p.signHit ? 40000 : 16000) * power * kk * kk;
-      if (need && momentum > need) later(wave(d), () => { if (p.off || !(p.r > 0) || blocked(x, z, p.x, p.z)) return; const speed = 4 + 7 * kk;
+      if (!sw.claim('post', p)) continue;
+      const strength = couplingFor('post');
+      const need = p.pole ? p.need : p.lamp !== undefined ? 4200 : p.stopHit?.need || p.wireHit?.need || p.signHit?.need || p.snap?.need || 0, momentum = (p.lamp !== undefined || p.pole || p.signHit ? 40000 : 16000) * power * kk * kk * strength;
+      if (need && momentum > need) later(wave(d), () => { if (p.off || !(p.r > 0)) return; const speed = 4 + 7 * kk * Math.sqrt(strength);
         bus.emit('crash', { x: p.x, z: p.z, nx: dx / d, nz: dz / d, speed, kind: 'post', wall: null, post: p, vehicle: null, mass: momentum / speed, need, taken: false }); p.r = Math.min(p.r, -99); stats.posts++; }, true);
     }
     // walls: registry candidates when the unified store is mounted, legacy walls otherwise
@@ -296,7 +248,7 @@ export async function add(ctx) {
         const p2 = q => Array.isArray(q) ? q : q && q.x !== undefined ? [q.x, q.z] : null;
         for (let i = 0; i < list.length; i++) {
           const item = list[i], rec = item.record; if (!rec || rec.off) continue;
-          if (targetId !== null && rec.id === targetId) continue;      // already struck by this projectile
+          if (sw.ignoresId(rec.id) || sw.isDirect(rec)) continue;      // already struck by this projectile
           if (item.type === 'slab') {
             const sy0 = Number.isFinite(rec.y0) ? rec.y0 : 0, sy1 = Number.isFinite(rec.y1) ? rec.y1 : 0;
             if (!rec.polygon) continue;
@@ -314,7 +266,7 @@ export async function add(ctx) {
             if (otherLevel(floorAt, low, deep)) continue;
             if (blockedBefore(spaces, x, by, z, cx, faceY, cz, Math.max(.12, (sy1 - sy0) * .5) + .08)) continue;
             if (sightBlocked(rec.id, x, by, z, cx, faceY, cz, ignoreDirect)) continue;
-            walls.push({ s: rec, kind: 'slab', cx, cz, cy: faceY, nx: 0, ny, nz: 0, d: dist, kk: clamp(1 - (dist - 1.5) / 6, 0, 1), store: true });
+            walls.push({ s: rec, kind: 'slab', cx, cz, cy: faceY, nx: 0, ny, nz: 0, d: dist, kk: sw.falloff(dist), store: true });
             continue;
           }
           if (!rec.a || !rec.b) continue;
@@ -332,11 +284,11 @@ export async function add(ctx) {
           if (otherLevel(floorAt, low, deep)) continue;
           if (blockedBefore(spaces, x, by, z, cx, ty, cz, (Number.isFinite(rec.thickness) && rec.thickness > 0 ? rec.thickness : .42) * .5 + .08)) continue;
           if (sightBlocked(rec.id, x, by, z, cx, ty, cz, ignoreDirect)) continue;
-          walls.push({ s: rec, kind: 'surface', u, L, cx, cz, cy: ty, nx, ny: 0, nz, d, kk: clamp(1 - (d - 1.5) / 6, 0, 1), store: true });
+          walls.push({ s: rec, kind: 'surface', u, L, cx, cz, cy: ty, nx, ny: 0, nz, d, kk: sw.falloff(d), store: true });
         }
       } else {
         for (const w of geo.walls.near(x, z, 7)) {      // (falling masonry does its own damage to walls: lib/towers-crush.js)
-          if (w.off || !w.building || w.kind === 1 || w.kind === 2) continue; const ex = w.b[0] - w.a[0], ez = w.b[1] - w.a[1], L = Math.hypot(ex, ez); if (L < 1) continue;
+          if (w.off || !w.building || w.kind === 1 || w.kind === 2 || sw.isDirect(w) || sw.isDirect(w.building)) continue; const ex = w.b[0] - w.a[0], ez = w.b[1] - w.a[1], L = Math.hypot(ex, ez); if (L < 1) continue;
           const u = clamp(((x - w.a[0]) * ex + (z - w.a[1]) * ez) / (L * L), 0, 1), cx = w.a[0] + ex * u, cz = w.a[1] + ez * u, d = Math.hypot(x - cx, z - cz); if (d > 6.5 || d < .1) continue;
           let nx = -ez / L, nz = ex / L; if (nx * (x - cx) + nz * (z - cz) < 0) { nx = -nx; nz = -nz; }
           if ((nx * (x - cx) + nz * (z - cz)) / d < .55 || blocked(x, z, cx, cz, w)) continue;
@@ -345,18 +297,22 @@ export async function add(ctx) {
       }
     }
     walls.sort((a, b) => a.d - b.d); let breached = 0, black = 0; const hit = [];
+    const baseId = id || `blast-${++blastSeq}`;
     for (const s of walls) {
       if (hit.some(o => o.nx * s.nx + o.nz * s.nz > .9 && Math.hypot(o.cx - s.cx, o.cz - s.cz) < 4)) continue; hit.push(s);
-      const kk = s.store ? s.kk : clamp(1 - (s.d - 1.5) / 6, 0, 1);
+      const kk = s.store ? s.kk : sw.falloff(s.d);
       if (s.store) {
-        const momentum = 70000 * kk * kk;
-        if (breached < 2 && momentum > 4200) {
-          const baseId = id || `blast-${++blastSeq}`, rec = s.s, delay = .1 + breached * .25; breached++;
+        const rec = s.s, fallback = s.kind === 'slab' ? 'slab' : 'wall';
+        const probe = structuralPower(kk, rec, fallback);
+        if (breached < 2 && probe > 4200) {
+          // plan (no mutation) through the one shockwave core: claims this surface and builds the event
+          const plan = shock.structure(sw, rec, { kk, kind: typeof rec.kind === 'string' ? rec.kind : (s.kind === 'slab' ? 'slab' : 'wall'),
+            x: s.cx, y: s.cy, z: s.cz, nx: s.nx, ny: s.ny || 0, nz: s.nz }, baseId, fallback);
+          if (!plan) continue;
+          const delay = .1 + breached * .25; breached++;
           later(delay, () => {
-            const hitObj = { id: rec.id, kind: typeof rec.kind === 'string' ? rec.kind : (s.kind === 'slab' ? 'slab' : 'wall'), t: 0, x: s.cx, y: s.cy, z: s.cz, nx: s.nx, ny: s.ny || 0, nz: s.nz,
-              owner: Array.isArray(rec.owners) ? (rec.owners[0] ?? null) : (rec.owner ?? null) };
-            // structural radial power is legacy 70000 * kk^2; fire power stays separate for fire effects
-            const res = commitDamage(ctx, makeDamageEvent(`${baseId}:${rec.id}`, 'blast', hitObj, momentum, 2.4, false));
+            // structural radial power is legacy 70000 * kk^2, scaled by explicit material; one commit per surface
+            const res = shock.deliverStructure(plan.event);
             if (damageApplied(res)) stats.walls++;
           }, true);
         } else if (black < 3 && s.kind === 'surface' && s.s.kind !== 'roof' && typeof s.s.kind !== 'number') {
@@ -365,10 +321,12 @@ export async function add(ctx) {
           if (pa && pb) place(smudges, lerp(pa[0], pb[0], a) + s.nx * .05, (s.cy || tall * .4) + .0, lerp(pa[1], pb[1], a) + s.nz * .05, Math.atan2(s.nx, s.nz), wide, tall, false);
           black++;
         }
-      } else if (ctx.breach?.covers(s.w)) { const momentum = 70000 * kk * kk; if (breached < 2 && momentum > 4200) { later(.1 + breached * .25, () => { ctx.breach.hit({ wall: s.w, x: s.cx, z: s.cz, nx: s.nx, nz: s.nz, speed: momentum / 1500, mass: 1500, vehicle: null }); stats.walls++; }, true); breached++; } }
+      } else if (ctx.breach?.covers(s.w)) { const momentum = 70000 * kk * kk; if (breached < 2 && momentum > 4200 && sw.claim('legacy-wall', s.w)) { later(.1 + breached * .25, () => { ctx.breach.hit({ wall: s.w, x: s.cx, z: s.cz, nx: s.nx, nz: s.nz, speed: momentum / 1500, mass: 1500, vehicle: null }); stats.walls++; }, true); breached++; } }
       else if (black < 3 && s.w.building.k !== 'roof') { const wide = Math.min(s.L, 1.8 + 3.4 * kk), tall = 1.4 + 2.8 * kk, a = clamp(s.u * s.L, wide / 2, s.L - wide / 2) / s.L;
         place(smudges, lerp(s.w.a[0], s.w.b[0], a) + s.nx * .05, tall * .4, lerp(s.w.a[1], s.w.b[1], a) + s.nz * .05, Math.atan2(s.nx, s.nz), wide, tall, false); black++; }
     }
+    // glass panes: hand the same wave to the pane system (it dedupes per pane and level)
+    if (!quiet && !deep && ctx.panes?.blast) ctx.panes.blast({ x, y: by, z, radius: RADIUS, power, high, low, id: baseId, direct });
     if (quiet) { stats.ms = performance.now() - t0; return true; }      // a blow without an explosion (falling masonry): no fire, no flash
     // burning fuel thrown about, the mark on the road, the ring and the flash
     if (height < 3 && !deep) scorch(x, z, 6.5);
