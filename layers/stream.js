@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { SUB } from '../lib/tiles.js';
 import { drape } from '../lib/terrain.js';
 import { worldPool } from '../lib/worker-pool.js';
+import { ensureGeometry } from '../lib/breach-geometry.js';
 // The far walls of nine tiles are drawn as one mesh: one draw call instead of nine. The tile whose detailed version is on show
 // drops out of it by having its triangles collapsed, and comes back when the detail goes.
 const BLOCK = 3;
@@ -86,6 +87,9 @@ export async function add(ctx) {
   const backoff = new Map();
   const failed = k => { const n = (backoff.get(k)?.n || 0) + 1, ms = Math.min(30000, 1000 * 2 ** (n - 1)); backoff.set(k, { until: performance.now() + ms, n }); return ms; };
   const releaseEntry = (e, g) => {
+    // detach every registered wall face of this tile from the damage store before its geometry goes
+    const geo = ctx.breachGeometry || (ctx.breachStore ? ensureGeometry(ctx, ctx.breachStore) : null);
+    if (geo && g) { const meshes = []; g.traverse(o => { if (o.isMesh) meshes.push(o); }); for (const m of meshes) geo.unregisterMesh?.(m); }
     if (e.off) { const off = e.off; e.off = null; try { off(); } catch (err) { console.warn('tile off:', err?.message || err); } }
     if (g) { scene.remove(g); enqueueDispose(g); }
   };
@@ -116,6 +120,9 @@ export async function add(ctx) {
       }
     }
     if (!ok || !current()) return;
+    // a reloaded cell/mesh receives the current damage revision before it becomes visible
+    const geo = ctx.breachGeometry || (ctx.breachStore ? ensureGeometry(ctx, ctx.breachStore) : null);
+    if (geo) { try { geo.applyRevision?.(g); } catch (err) { console.warn('tile geometry revision:', err?.message || err); } }
     scene.add(g); e.ready = true; showFar(k, false); ctx.shadowsDirty = true;
     backoff.delete(k);
     if (!e.life) { e.life = true; readyCount++; notify(k, true, 'ready'); }

@@ -9,6 +9,7 @@ import { trimBuilding, closed, boardMaterial, boards } from '../lib/portico-trim
 import { detailBuilding } from '../lib/facade-detail.js';
 import { buildingsFar } from '../lib/far-geo.js';
 import { batchIndexed, showRange } from '../lib/cell-batch.js';
+import { surfacesFromRecords, canonicalId, edgeSpec, buildingOwner, ensureGeometry } from '../lib/breach-geometry.js';
 const col = a => a.map(h => new THREE.Color(h));
 const OLD = col(['#cf8160', '#dca06c', '#c9735a', '#e0b77e', '#c27a5e', '#e3c090', '#d68f6c', '#dcab7a', '#cb8468', '#e6cda3', '#bf6a54', '#dfc4a0']);
 const NEW = col(['#dfc9a6', '#d9b48c', '#c98d6d', '#e6d9c2', '#cfa27c', '#d8cdb9', '#c47d62', '#e3c79a', '#bfb5a4', '#d39f7f', '#e9dfcd', '#b98a70']);
@@ -44,8 +45,14 @@ export async function add(ctx) {
   }
   const mesh = (B, mat, shadow = true) => { const m = new THREE.Mesh(B.geometry(), mat); m.castShadow = shadow; m.receiveShadow = true; return m; };
   ctx.detail.push(function* (t, g, e) {
-    let B = new MeshBuilder(), n = 0; e.cells = new Map();
-    const flush = () => { if (!B.idx.length) return; g.add(mesh(B, ctx.facade)); B = new MeshBuilder(); };
+    const geo = ctx.breachGeometry || (ctx.breachStore ? ensureGeometry(ctx, ctx.breachStore) : null);
+    let B = new MeshBuilder(), n = 0; e.cells = new Map(); let pending = [];
+    const flush = () => {
+      if (!B.idx.length) { pending = []; return; }
+      const m = mesh(B, ctx.facade); g.add(m);
+      if (geo) for (const p of pending) if (p.count) surfacesFromRecords(geo, [p.b], [m], { first: p.first, count: p.count, role: 'facade' });
+      pending = []; B = new MeshBuilder();
+    };
     const quad = b => (b.p[0][0][0] % 500 + 500) % 500 < 250 ? ((b.p[0][0][1] % 500 + 500) % 500 < 250 ? 0 : 1) : ((b.p[0][0][1] % 500 + 500) % 500 < 250 ? 2 : 3);
     const sorted = [...t.b].sort((a, b) => quad(a) - quad(b)); let q = 0;
     for (const b of sorted) {
@@ -54,8 +61,10 @@ export async function add(ctx) {
       const kind = b.pal ? null : st === 4 ? 4 : b.k === 'gate' || b.k === 'tower' || b.k === 'wall' ? 5 : st === 3 ? 3 : null, tower = b.k === 'gate' || b.k === 'wall';
       const opt = { wall, roof, kind, flat, slope: flat || tower || b.mer ? 0 : b.k === 'tower' ? .25 : b.p[0].length > 40 ? .3 : .4, y0: b.k === 'roof' ? b.h - .4 : 0 };
       const c = b.gf || b.k === 'house' ? cellOf(e, b) : null;
+      const start = B.idx.length;
       if (b.gf) { shell(B, c.paint, b, wall, kind, b.r); flat ? B.flat(b.p, b.h, roof, b.r, -1) : B.roof(b.p, b.h, roof, b.r, opt.slope); } else B.building(b, opt);
       if (tower || b.mer) b.p.forEach(r => B.merlons(r, b.h, wall));
+      pending.push({ b, first: start, count: B.idx.length - start });
       if (++n % 12 === 0) yield;
     }
     flush(); yield;
@@ -68,6 +77,7 @@ export async function add(ctx) {
       for (const name in batch.attributes) { const a = batch.attributes[name]; G.setAttribute(name, new THREE.BufferAttribute(a.array, a.itemSize, a.normalized)); }
       G.setIndex(new THREE.BufferAttribute(batch.index, 1)); G.computeBoundingSphere();
       const far = new THREE.Mesh(G, ctx.facade); far.castShadow = true; far.receiveShadow = true; g.add(far);
+      if (geo) for (let i = 0; i < farCells.length; i++) { const c = farCells[i], rg = batch.ranges[i]; for (const b of c.list) surfacesFromRecords(geo, [b], [far], { first: rg.at, count: rg.count, role: 'far' }); }
       for (let i = 0; i < farCells.length; i++) { const c = farCells[i]; c.far = far; c.farShown = true; c.showFar = on => { if (c.farShown === on) return; c.farShown = on; showRange(G.index, batch.ranges[i], on); }; }
       for (const q of farGeos) q.dispose();
     }
@@ -75,14 +85,35 @@ export async function add(ctx) {
   });
   // Is this spot in front of a wall really open air, or covered by the house next door?
   const free = (x, z, b) => { for (const o of ctx.geo.solid.near(x, z)) if (o !== b && o.h > 2.5 && inPoly(x, z, o.p)) return false; return true; };
+  // Support interval of an attachment on the nearest facade edge of a set of buildings (for panels).
+  function supportAt(list, x, z, y, w, h) {
+    let best = null;
+    for (const b of list) for (let ri = 0; ri < b.p.length; ri++) for (let i = 0; i < b.p[ri].length; i++) {
+      const ed = edgeSpec(b, ri, i); if (!ed || ed.L < .4) continue;
+      const ux = (ed.b[0] - ed.a[0]) / ed.L, uz = (ed.b[1] - ed.a[1]) / ed.L;
+      const u = Math.max(0, Math.min(ed.L, (x - ed.a[0]) * ux + (z - ed.a[1]) * uz));
+      const px = ed.a[0] + ux * u, pz = ed.a[1] + uz * u, d = Math.hypot(x - px, z - pz);
+      if (best && d >= best.d) continue;
+      best = { d, sid: canonicalId({ a: ed.a, b: ed.b, owners: ed.owners, kind: ed.kind, floor: ed.floor, role: 'facade' }), owners: ed.owners, u };
+    }
+    if (!best || best.d > 2.5) return null;
+    const u0 = Math.max(0, best.u - Math.max(.2, w / 2)), u1 = best.u + Math.max(.2, w / 2);
+    return { surfaceId: best.sid, supports: [{ surfaceId: best.sid, u0, u1, y0: y - Math.max(.2, h / 2), y1: y + Math.max(.2, h / 2) }], owners: best.owners };
+  }
   function* fine(c) {                        // the nearby version of one cell
-    const B = new MeshBuilder(), floor = new MeshBuilder(), shops = [], anchors = [], lamps = []; let n = 0; B.parts = [];
-    for (const b of c.list) { const wall = b.col ? own(b.col) : b.gf?.look ? BENTIVOGLIO : wallOf(b.pal ? 4 : b.st, b.r); B.center(b.p[0]); const [, ax, az] = B.marks.at(-1);
-      if (b.gf) { buildPortico(B, floor, b, wall, lamps, shops); yield; } trimBuilding(B, b, wall, shops, free); while (anchors.length < shops.length) anchors.push([ax, az]); if (++n % 3 === 0) yield; }
+    const geo = ctx.breachGeometry || (ctx.breachStore ? ensureGeometry(ctx, ctx.breachStore) : null);
+    const B = new MeshBuilder(), floor = new MeshBuilder(), shops = [], anchors = [], lamps = []; let n = 0, pending = []; B.parts = [];
+    for (const b of c.list) { const wall = b.col ? own(b.col) : b.gf?.look ? BENTIVOGLIO : wallOf(b.pal ? 4 : b.st, b.r); B.center(b.p[0]); const [, ax, az] = B.marks.at(-1); const start = B.idx.length;
+      if (b.gf) { buildPortico(B, floor, b, wall, lamps, shops); yield; } trimBuilding(B, b, wall, shops, free); pending.push({ b, first: start, count: B.idx.length - start }); while (anchors.length < shops.length) anchors.push([ax, az]); if (++n % 3 === 0) yield; }
     if (c.state < 0) return; const G = new THREE.Group(); yield;
-    if (B.idx.length) G.add(mesh(B, ctx.facade)); yield;
+    if (B.idx.length) { const m = mesh(B, ctx.facade); G.add(m); if (geo) for (const p of pending) if (p.count) surfacesFromRecords(geo, [p.b], [m], { first: p.first, count: p.count, role: 'facade' }); } yield;
     if (floor.idx.length) { const m = mesh(floor, paving, false); m.renderOrder = -6; G.add(m); } const hang = (B.hang || []).map(q => Object.assign(q, { mesh: G.children[0] })); if (shops.length) { const m = new THREE.Mesh(boards(shops, anchors), boardMat); m.receiveShadow = true; G.add(m);
       for (const s of shops) if (s.to > s.from) hang.push({ kind: 'board', mesh: m, from: s.from, to: s.to, x: s.F.x(s.u, -.1), z: s.F.z(s.u, -.1), y: s.y, w: s.w, h: .42, d: .08, color: new THREE.Color(0x3a2a20), yaw: Math.atan2(-s.F.u[1], s.F.u[0]), nx: -s.F.v[0], nz: -s.F.v[1] }); }
+    if (geo) for (const q of hang) {
+      if (!q.mesh || q.from == null || q.to == null || q.to <= q.from) continue;
+      const sup = supportAt(c.list, q.x, q.z, q.y, q.w || 1, q.h || 1); if (!sup) continue;
+      geo.registerAttachment({ id: `${sup.surfaceId}:${q.kind}:${Math.round(q.x * 100)},${Math.round(q.y * 100)},${Math.round(q.z * 100)}`, kind: q.kind, surfaceId: sup.surfaceId, owners: sup.owners, supports: sup.supports, mesh: q.mesh, vertexRange: { from: q.from, to: q.to } });
+    }
     c.hang = hang;
     if (c.state < 0) return G.traverse(o => o.geometry?.dispose());
     c.fine = G; c.g.add(G); c.state = 2; c.parts = B.parts; c.mesh = B.idx.length ? G.children[0] : null; if (c.far) c.showFar(false); if (c.d < 160) ctx.shadowsDirty = true;
@@ -92,12 +123,21 @@ export async function add(ctx) {
   }
   // With «Dettagli facciate», the cells within a few steps: sills, shutters and rafters (lib/facade-detail.js), a mesh of their own
   function* detail(c) {
-    const B = new MeshBuilder(); let n = 0;
-    for (const b of c.list) { detailBuilding(B, b, b.col ? own(b.col) : b.gf?.look ? BENTIVOGLIO : wallOf(b.pal ? 4 : b.st, b.r), free); if (++n % 2 === 0) yield; }
+    const geo = ctx.breachGeometry || (ctx.breachStore ? ensureGeometry(ctx, ctx.breachStore) : null);
+    const B = new MeshBuilder(), collect = [], ranges = []; let n = 0;
+    for (const b of c.list) { const start = B.idx.length; detailBuilding(B, b, b.col ? own(b.col) : b.gf?.look ? BENTIVOGLIO : wallOf(b.pal ? 4 : b.st, b.r), free, collect); ranges.push({ b, first: start, count: B.idx.length - start }); if (++n % 2 === 0) yield; }
     if (c.state < 0 || !c.fine || !B.idx.length) { c.detailing = false; return; }
     c.detail = mesh(B, ctx.facade); c.g.add(c.detail); c.detailing = false; if (c.d < 24) ctx.shadowsDirty = true;
+    if (geo) {
+      for (const r of ranges) if (r.count) surfacesFromRecords(geo, [r.b], [c.detail], { first: r.first, count: r.count, role: 'facade' });
+      for (const q of collect) {
+        if (!q.surfaceId || !q.faces?.[0]?.count) continue;
+        const f = q.faces[0];
+        geo.registerAttachment({ id: `${q.surfaceId}:${q.kind}:${f.first}`, kind: q.kind, surfaceId: q.surfaceId, owners: q.owners, supports: q.supports, faces: [{ mesh: c.detail, first: f.first, count: f.count }] });
+      }
+    }
   }
-  const dropDetail = c => { if (!c.detail) return; c.g.remove(c.detail); c.detail.geometry.dispose(); c.detail = null; };
+  const dropDetail = c => { if (!c.detail) return; ctx.breachGeometry?.unregisterMesh?.(c.detail); c.g.remove(c.detail); c.detail.geometry.dispose(); c.detail = null; };
   const NEAR = ctx.touch ? 70 : 150, jobs = []; let tick = 0;
   ctx.porticoCells = cells;
   // what has come off a wall stays off when its cell is drawn again (it is put back only far out of sight)
@@ -116,7 +156,7 @@ export async function add(ctx) {
     }
     return n;
   } };
-  const drop = c => { dropDetail(c); c.g.remove(c.fine); c.fine.traverse(o => o.geometry?.dispose()); c.fine = null; c.parts = c.mesh = c.hang = null; c.state = 0; ctx.onFine?.(c); if (c.far) c.showFar(true); c.lamps?.forEach(l => l.remove?.()); c.lamps = null; };
+  const drop = c => { dropDetail(c); if (c.fine) { const geo = ctx.breachGeometry; if (geo) { const ms = []; c.fine.traverse(o => { if (o.isMesh) ms.push(o); }); for (const m of ms) geo.unregisterMesh?.(m); } c.g.remove(c.fine); c.fine.traverse(o => o.geometry?.dispose()); } c.fine = null; c.parts = c.mesh = c.hang = null; c.state = 0; ctx.onFine?.(c); if (c.far) c.showFar(true); c.lamps?.forEach(l => l.remove?.()); c.lamps = null; };
   const update = dt => {
     if ((tick += dt) > .2) { tick = 0; const p = ctx.camera.position, g = ctx.gfx;
       const R = g ? g.facadeRange() : ctx.quality < 2 ? Math.min(NEAR, 90) : NEAR, detailOn = g ? g.values.detail : !!ctx.fine, DR = g ? g.detailRange() : 45;
