@@ -9,6 +9,8 @@ Argomento: una richiesta dell'autore sul piano delle release future (es. «metti
 
 Questa skill gestisce **`piani/release/*.json`**, **`ROADMAP.md`** e i comandi di **`tools/release-plan.mjs`**. Non riscrive il codice del gioco, non aggiorna `TODO.md` al posto della skill `/todo`, non apre PR e non pubblica release da sola. Lavora in italiano, con lo stile del progetto.
 
+**L'autore non usa il terminale:** fa richieste in italiano naturale (es. «metti questa voce nella 0.5.0», «segna fatta quella voce», «questa slitta alla 0.6.0», «prepara la 0.5.0»). I comandi qui sotto li esegue **l'agente**, che poi aggiorna i file, lancia i controlli e riferisce in poche righe cosa ha fatto. L'autore non deve copiare né lanciare `node ...`.
+
 ## Regole d'oro
 
 - **`piani/release/*.json` è la fonte di verità del piano**, `ROADMAP.md` è generato: non modificare `ROADMAP.md` a mano, corri sempre `node tools/release-plan.mjs render`.
@@ -80,4 +82,4 @@ node test/release-plan.mjs           # test del tool
 
 ## 4. Alla fine
 
-Rispondi con poche righe: quale versione hai toccato, quali voci hai aggiunto/spostato/segnato `done`, se `render`/`check`/`node test/release-plan.mjs` sono passati e quali decisioni restano aperte. Non modificare `TODO.md` se non richiesto: se serve una voce nuova, ricorda di usare `/todo`.
+Esegui tu `render`, `check` e `node test/release-plan.mjs`; non chiedere all'autore di lanciare comandi. Rispondi con poche righe: quale versione hai toccato, quali voci hai aggiunto/spostato/segnato `done`, se i controlli sono passati e quali decisioni restano aperte. Non modificare `TODO.md` se non richiesto: se serve una voce nuova, ricorda di usare `/todo`.

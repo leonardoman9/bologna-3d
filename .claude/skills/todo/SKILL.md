@@ -59,7 +59,7 @@ Se da «<testo>» non si riesce a capire nemmeno *cosa* deve cambiare (es. «sis
 ## 6. Collegamento al piano release
 
 - `TODO.md` resta il posto dei dettagli (obiettivi, criteri, prove). Il **piano delle release** (`piani/release/*.json` + `ROADMAP.md`) è separato e si gestisce con la skill `/release-plan`.
-- Se l'autore dice che la richiesta appartiene a una release futura (es. «mettila nella 0.5.0», «questa è per la 1.0.0»), dopo aver scritto il blocco in `TODO.md` aggiungi o aggiorna la voce nel piano con `/release-plan add <versione> "<titolo>" --todo "<titolo del blocco>" --changelog "..."`; non duplicare i dettagli tecnici nel JSON e non modificare `ROADMAP.md` a mano.
+- Se l'autore dice che la richiesta appartiene a una release futura (es. «mettila nella 0.5.0», «questa è per la 1.0.0»), dopo aver scritto il blocco in `TODO.md` aggiungi o aggiorna **tu** la voce nel piano con `node tools/release-plan.mjs add <versione> "<titolo>" --todo "<titolo del blocco>" --changelog "..."` (o usa la skill `/release-plan`); non duplicare i dettagli tecnici nel JSON e non modificare `ROADMAP.md` a mano. L'autore non deve lanciare comandi da terminale.
 - Se non è indicata una release, lascia la voce solo in `TODO.md`: sarà `/release-plan` a portarla in un piano quando l'autore lo decide. Le voci da fare con calma con la community (personaggi, animazioni, interni, contributi) vanno in `post-1.0`, non nelle release normali.
 - La release in corso (0.4.3) resta gestita da `TODO.md` + `CHANGELOG-next.json`: non aggiungerla ai file `piani/release/` senza richiesta esplicita.
 
