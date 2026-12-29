@@ -336,6 +336,13 @@ Collaudo di Leonardo sulla 8151 (`fix/distr-v3-final`). Parte di `verify-destruc
   - **Criteri di accettazione:** tiri a 0°, 45° e 70° sulla stessa facciata, camera in movimento: nessuna superficie che sfarfalla e texture, colore e scala invariati attorno al foro.
   - **Prove:** scenari `muro-0` e `muro-60` di `test/destr-scenarios.js`, poi a mano.
 - [ ] **Estetica dei danni**: migliorare l'aspetto di fori, bordi, segni e crateri. Da definire insieme a Leonardo con immagini di riferimento.
+- [ ] **Luoghi distrutti più sporchi e realistici** (richiesta del 29/12, con la grafica della 0.5.0): oggi intorno a un foro muri, strada e stanze restano quasi puliti, con un po' di fuliggine e mattoncini. Devono sembrare davvero colpiti.
+  - **Obiettivi:** fuliggine e annerimento intorno allo scoppio e sopra le aperture; intonaco scrostato con mattone a vista oltre il bordo del foro; polvere che resta su strada e pavimenti; cumuli di macerie alla base; interni in disordine (polvere, calcinacci, arredi rotti e bruciacchiati); polvere in aria per qualche secondo.
+  - **Criticità:** prestazioni (niente nuove luci né `discard` nei materiali estesi, pochi disegni in più, texture piccole condivise, tetto alla quantità secondo la qualità grafica); niente segni sospesi o sfarfallanti su muri e pavimenti; `mend` pulisce tutto.
+  - **File da guardare:** `lib/breach-rim.js`, `lib/breach-geometry.js`, `lib/breach-space-rooms.js`, `lib/debris-pieces.js`, `lib/craters.js`, `lib/crater-surface.js`, `layers/breach.js`.
+  - **Criteri di accettazione:** dopo qualche razzo il punto si riconosce da lontano come distrutto; nessun flickering; fps senza regressioni nella stessa scena; console pulita.
+  - **Decisioni aperte:** immagini di riferimento dell'autore per il livello di sporco.
+  - **Vedi anche:** «Estetica dei danni» qui sopra e «Ciò che rompi diventa le macerie».
 - [ ] **Blocco intermittente, da tenere d'occhio**: due prove automatiche si sono piantate (CPU oltre il 100%, pagina senza risposta). Secondo Leonardo forse perché stava provando il gioco nello stesso momento; causa non verificata. Da ripetere a macchina scarica; se si ripresenta, fermare il debugger e prendere lo stack.
 
 ### Presa e lancio caricato della Molotov

@@ -59,6 +59,17 @@
       "todo": "Distruttibilità — esito del collaudo V3 (richiesta del 29/12)",
       "changelog": "Danni a muri e terreno più belli e credibili.",
       "movedFrom": null
+    },
+    {
+      "id": "luoghi-distrutti-piu-sporchi-e-realistici",
+      "title": "Luoghi distrutti più sporchi e realistici",
+      "area": "grafica",
+      "kind": "feature",
+      "blocking": true,
+      "status": "todo",
+      "todo": "Distruttibilità — esito del collaudo V3 (richiesta del 29/12)",
+      "changelog": "I luoghi distrutti sono più sporchi e realistici: fuliggine, polvere, macerie e interni danneggiati",
+      "movedFrom": null
     }
   ]
 }

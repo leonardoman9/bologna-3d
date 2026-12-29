@@ -55,6 +55,9 @@ Release in corso su develop: il piano traccia le voci bloccanti ancora aperte, c
 - [ ] **Estetica dei danni: fori, bordi, segni e crateri** (`estetica-dei-danni-fori-bordi-segni-e-crateri`) — grafica · feature · bloccante · todo
   - TODO: Distruttibilità — esito del collaudo V3 (richiesta del 29/12)
   - Changelog: Danni a muri e terreno più belli e credibili.
+- [ ] **Luoghi distrutti più sporchi e realistici** (`luoghi-distrutti-piu-sporchi-e-realistici`) — grafica · feature · bloccante · todo
+  - TODO: Distruttibilità — esito del collaudo V3 (richiesta del 29/12)
+  - Changelog: I luoghi distrutti sono più sporchi e realistici: fuliggine, polvere, macerie e interni danneggiati
 
 ## 0.6.0 — Città più ricca `planned`
 
