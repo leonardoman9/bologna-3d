@@ -75,4 +75,25 @@ await check('L5 restore while hidden stays hidden, then gives back the exact ori
   assert.deepEqual(drawn(w, 0), { base: 0, derived: 0 });
   w.geo.showGate(w.gates[0], true); assert.equal(idx(w), before);
 });
+// a sill: a thin element standing just proud of the wall, both a face of the surface and a supported attachment
+function sill(w) {
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([2.5, 1.9, .05, 5.5, 1.9, .05, 5.5, 2.3, .05, 2.5, 2.3, .05], 3)); g.setIndex(new THREE.BufferAttribute(new Uint32Array([0, 1, 2, 0, 2, 3]), 1));
+  const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial()); w.scene.add(m);
+  const S = w.surf[0], face = () => w.surf[0] = w.geo.registerSurface({ a: S.a, b: S.b, owners: S.owners, y0: 0, y1: 6, role: 'facade', faces: [{ mesh: w.far, first: 0, count: 6, offset: 0 }, { mesh: m, first: 0, count: 6, offset: -.05 }] });
+  const att = () => w.geo.registerAttachment({ id: 'sill', surfaceId: S.id, supports: [{ surfaceId: S.id, u0: 3.5, u1: 4.5, y0: 2, y1: 2.4 }], faces: [{ mesh: m, first: 0, count: 6 }] });
+  const left = () => { let n = 0; w.scene.traverse(o => { if (!o.isMesh || !o.visible || (o !== m && o.userData.srcMesh !== m)) return; const P = o.geometry.attributes.position, I = o.geometry.index?.array, k = I ? I.length : P.count; for (let t = 0; t + 2 < k; t += 3) { if (I && I[t] === I[t + 1] && I[t + 1] === I[t + 2]) continue; n++; } }); return n; };
+  return { m, face, att, left };
+}
+await check('L6 an element that falls with its wall leaves no floating remnant of itself', () => {
+  const w = world(), q = sill(w); q.face(); q.att();
+  cut(w, 0, hole(4));
+  assert.ok(w.geo.removed.has('sill'), 'sill falls'); assert.equal(q.left(), 0);
+});
+await check('L7 the same after its cell is rebuilt: surface first, then the already destroyed element', () => {
+  const w = world(), q = sill(w); q.face(); q.att(); cut(w, 0, hole(4));
+  w.geo.store._setDamage(w.surf[0].id, hole(4));
+  w.geo.unregisterMesh(q.m); q.m.geometry.setIndex(new THREE.BufferAttribute(new Uint32Array([0, 1, 2, 0, 2, 3]), 1));
+  q.face(); q.att();
+  assert.equal(q.left(), 0);
+});
 const bad = results.filter(r => !r).length; console.log(`${results.length - bad}/${results.length}`); process.exit(bad ? 1 : 0);
