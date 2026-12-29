@@ -1,5 +1,5 @@
 import { STEPS, setUiScale, uiChosen, uiScale } from '../lib/ui-scale.js';
-import { walkStep } from '../lib/treads.js';
+import { walkStep, perchedStep } from '../lib/treads.js';
 import { planClimb, stepClimb, surface, supportAt, climbValid, jumpReason, landOn } from '../lib/parkour.js';
 import * as Slide from '../lib/slide.js';
 import * as Dropkick from '../lib/dropkick.js';
@@ -881,7 +881,7 @@ export async function add(ctx) {
   }
   const input = { x: 0, y: 0, run: false, brake: false, yaw: 0, pitch: 0 };
   // Things you can do here with E: each entry of ctx.actions is a function returning { label, dist, run } or null
-  let acts = [], actT = 0; ctx.placePlayer = (a, b, y = yaw) => { x = a; z = b; yaw = y; lift = rise = 0; perched = false; vault = null; slide = momentum = null; ctx.player.slide = null; ctx.focus.set(x, 0, z); drop = null; }; ctx.look = (y, p) => { yaw = y; if (p !== undefined) pitch = p; };
+  let acts = [], actT = 0; ctx.placePlayer = (a, b, y = yaw, up = 0) => { x = a; z = b; yaw = y; lift = up; rise = 0; perched = up > 0;      // up: standing on a floor above the street vault = null; slide = momentum = null; ctx.player.slide = null; ctx.focus.set(x, 0, z); drop = null; }; ctx.look = (y, p) => { yaw = y; if (p !== undefined) pitch = p; };
   const findAction = dt => { if ((actT += dt) < .12) return; actT = 0; const by = {}, later = []; if (ctx.mode === 'walk') for (const f of ctx.actions) { const a = f(); if (!a) continue; if (a.alt) { later.push(a); continue; } const k = String(a.key || 'e').toLowerCase(); if (!by[k] || a.dist < by[k].dist) by[k] = a; }
     for (const a of later) { if (!by.e && !ctx.driver) by.e = a; else by[a.alt] = { ...a, key: a.alt }; }      // `alt`: gives way on E to anything else there, and takes another key
     acts = Object.values(by).sort((a, b) => a.dist - b.dist); const el = $('#act'); el.hidden = !acts.length; if (acts.length) el.innerHTML = acts.map((a, i) => `<button data-i="${i}"><b>${String(a.key || 'E').toUpperCase()}</b> ${a.label}</button>`).join(''); };
@@ -959,7 +959,7 @@ export async function add(ctx) {
         if (dt) { vel.x = mx / dt; vel.z = mz / dt; }
         if (recoil.x || recoil.z) { mx += recoil.x * dt; mz += recoil.z * dt; const k = Math.exp(-9 * dt); recoil.x *= k; recoil.z *= k; if (Math.hypot(recoil.x, recoil.z) < .05) recoil.x = recoil.z = 0; }
       }
-      if (mx || mz) { const go = ctx.tiles.ready(x + mx * 20, z + mz * 20), open = (a, b) => supportUnder(a, b, lift) <= lift + .55, [mx1, mz1] = !go ? [x, z] : !perched ? geo.move(x, z, mx, mz, R, lift + .4) : open(x + mx, z + mz) ? [x + mx, z + mz] : open(x + mx, z) ? [x + mx, z] : open(x, z + mz) ? [x, z + mz] : [x, z], [nx, nz] = perched ? [mx1, mz1] : walkStep(geo, P, x, z, mx1, mz1, lift); if (!slide) bob += Math.hypot(nx - x, nz - z) * 2.1; x = clampX(nx); z = clampZ(nz); }
+      if (mx || mz) { const go = ctx.tiles.ready(x + mx * 20, z + mz * 20), open = (a, b) => supportUnder(a, b, lift) <= lift + .55, [mx1, mz1] = !go ? [x, z] : !perched ? geo.move(x, z, mx, mz, R, lift + .4) : perchedStep(geo, x, z, mx, mz, R, lift + .4, open), [nx, nz] = perched ? [mx1, mz1] : walkStep(geo, P, x, z, mx1, mz1, lift); if (!slide) bob += Math.hypot(nx - x, nz - z) * 2.1; x = clampX(nx); z = clampZ(nz); }
       if (Slide.moving(slide)) { Slide.blocked(slide, Math.hypot(x - x0, z - z0), Math.hypot(mx, mz), dt); Slide.slow(slide, dt, up(slide.ux, slide.uz)); }
       if (vault) { const at = stepClimb(vault, dt); x = clampX(at.x); z = clampZ(at.z); lift = at.lift; rise = 0;
         // the thing climbed may have been blown away mid-climb: cancel and fall
