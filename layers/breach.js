@@ -17,7 +17,7 @@ import { damageVehicle } from '../lib/vehicle-damage.js';
 import { WALLS as PAINTED } from './graffiti.js';
 import { prewarmShatter } from '../lib/shatter.js';
 import { workQueue } from '../lib/tower-recut-queue.js';
-import { damageStore } from '../lib/breach-store.js';
+import { damageStore, crashEnergy } from '../lib/breach-store.js';
 import { createSpaces, buildingId, pointInRings } from '../lib/breach-spaces.js';
 import { createSpaceRooms } from '../lib/breach-space-rooms.js';
 
@@ -1032,7 +1032,11 @@ export async function add(ctx) {
       }
     }
     const f = ctx.focus; if (Math.hypot(e.x - f.x, e.z - f.z) > (e.blast ? 320 : 140)) return;
-    const p = (e.mass || 1000) * e.speed; if (!(p > 300)) return;
+    const mass = Number.isFinite(e.mass) && e.mass > 0 ? e.mass : 1000;
+    const source = e.source ?? e.kind ?? (e.blast ? 'blast' : 'crash');
+    const kinetic = e.kinetic === true && !e.blast && Number.isFinite(e.speed);
+    const p = Number.isFinite(e.power) ? e.power : kinetic ? crashEnergy(mass, e.speed) : mass * e.speed;
+    if (!(p > 300)) return;
     // Every wall of a real building goes through the same covers rule and the same store before any legacy fallback:
     // vehicles never open a second Wall/room beside the unified model. The original collider is disabled by spaces after
     // the first opening while its surface stays active, so callers still holding that wall resolve through the store.
@@ -1056,8 +1060,8 @@ export async function add(ctx) {
         const hw = Number.isFinite(e.hw) ? e.hw : e.vehicle?.hw, hl = Number.isFinite(e.hl) ? e.hl : e.vehicle?.hl;
         const before = store.openings?.(S.id) || [], beforeIds = before.length ? new Set(before.map(o => o.id)) : null;
         const res = store.commit({
-          id: evId, source: e.kind ?? (e.blast ? 'blast' : 'crash'), power: p, radius: e.blast ? 1.6 : 1.0, blast: !!e.blast, time: clock,
-          contact: e.vehicle ?? null, dir: dirOf(e), hw, hl,
+          id: evId, source, power: p, radius: e.blast ? 1.6 : 1.0, blast: !!e.blast, time: clock,
+          kinetic, speed: e.speed, mass, contact: e.contact ?? e.vehicle ?? null, dir: dirOf(e), hw, hl,
           hit: { id: S.id, surfaceId: S.id, kind: 'wall', t, x: e.x, y: hy, z: e.z, nx: e.nx, ny: 0, nz: e.nz, owner: S.id, hw, hl },
           surfaceId: S.id,
         });
@@ -1142,8 +1146,9 @@ export async function add(ctx) {
       const evId = e.id ?? e._damageId ?? (e._damageId = 'crash-' + (++strikeSeq));
       const u = clamp(r.u(e.x, e.z), r.lo + .25, r.hi - .25), hy = r.ground(u, height) + (e.up !== undefined ? e.up : 1.2);
       const res = store.commit({
-        id: evId, source: e.kind ?? 'crash', power: p, radius: e.blast ? 1.6 : 1.0, blast: !!e.blast, time: clock,
-        contact: e.vehicle ?? null,
+        id: evId, source: e.source ?? e.kind ?? 'crash', power: p, radius: e.blast ? 1.6 : 1.0, blast: !!e.blast, time: clock,
+        kinetic: e.kinetic === true && !e.blast && Number.isFinite(e.speed), speed: e.speed, mass: e.mass,
+        contact: e.contact ?? e.vehicle ?? null,
         hit: { id: S.id, kind: 'wall', t: clamp((r.u(e.x, e.z) - r.lo) / Math.max(.01, r.hi - r.lo), 0, 1), x: e.x, y: hy, z: e.z, nx: e.nx, nz: e.nz, owner: S.id },
         surfaceId: S.id, _strikeEvent: e,
       });

@@ -296,6 +296,131 @@ await check('B3 reduced budget on a slab keeps its reveal complete and bounded',
   return `${rim.triangles} tris, level ${rim.stats.revealLevel}`;
 });
 
+// ---- V3: surface damage driven by the real store grid (partial marks, car abrasion, explosion soot) ----
+const { damageStore } = await import('../lib/breach-store.js');
+function realDamaged(kmh, mass = 1400) {
+  const ctx = {}, store = damageStore(ctx);
+  const S = store.register({ a: [0, 0], b: [8, 0], y0: 0, y1: 4, thickness: .42, owners: ['rimfield'], kind: 0, faces: [] });
+  const v = kmh / 3.6;
+  store.commit({ id: 'rim-crash', source: 'crash', kinetic: true, speed: v, mass, blast: false, radius: 1.0, time: 0,
+    contact: { episode: kmh }, hw: .91, hl: 2.15, dir: { x: 0, y: 0, z: 1 },
+    hit: { id: S.id, surfaceId: S.id, kind: 'wall', t: .5, x: 4, y: .52, z: 0, nx: S.nx, ny: 0, nz: S.nz, owner: S.id, hw: .91, hl: 2.15 }, surfaceId: S.id });
+  return { store, S, d: store.damage(S.id) };
+}
+function realBlast(power = 60000, x = 4, y = 1.2) {
+  const ctx = {}, store = damageStore(ctx);
+  const S = store.register({ a: [0, 0], b: [8, 0], y0: 0, y1: 4, thickness: .42, owners: ['rimfield'], kind: 0, faces: [] });
+  store.commit({ id: 'rim-blast', source: 'blast', power, radius: 1.6, blast: true, time: 0,
+    dir: { x: 0, y: 0, z: 1 },
+    hit: { id: S.id, surfaceId: S.id, kind: 'wall', t: x / 8, x, y, z: 0, nx: S.nx, ny: 0, nz: S.nz, owner: S.id }, surfaceId: S.id });
+  return { store, S, d: store.damage(S.id) };
+}
+function storeSurf(S) { return { id: S.id, ox: 0, oz: 0, tx: 1, tz: 0, L: 8, nx: S.nx, nz: S.nz, y0: 0, y1: 4, thickness: .42 }; }
+const STORE_VOL = { lo: -.42, hi: 0, front: 0, back: -.42, thickness: .42 };
+function inPoly(p, ring) { let c = false; for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) { const a = ring[i], b = ring[j]; if ((a[1] > p[1]) !== (b[1] > p[1]) && p[0] < (b[0] - a[0]) * (p[1] - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; }
+function checkBounds(geom, label, wall = { x: [0, 8], y: [0, 4] }) {
+  for (let i = 0; i < geom.triangles * 3; i++) {
+    const x = geom.positions[i * 3], y = geom.positions[i * 3 + 1], z = geom.positions[i * 3 + 2];
+    assert.ok(Number.isFinite(x) && Number.isFinite(y) && Number.isFinite(z), label + ': finite vertex');
+    assert.ok(x >= wall.x[0] - .001 && x <= wall.x[1] + .001, `${label}: x inside wall (${x})`);
+    assert.ok(y >= wall.y[0] - .001 && y <= wall.y[1] + .001, `${label}: y inside wall (${y})`);
+    assert.ok(z >= -.034 && z <= .42 + .034, `${label}: z inside wall volume+proud (${z})`);
+  }
+}
+function checkOutsideOpenings(geom, openings, label) {
+  const collect = o => [o.frontPolygon || o.polygon, o.backPolygon || o.polygon];
+  for (let t = 0; t < geom.triangles; t++) {
+    const o = t * 9;
+    const zs = [geom.positions[o + 2], geom.positions[o + 5], geom.positions[o + 8]];
+    const maxZ = Math.max(...zs), minZ = Math.min(...zs);
+    const cx = (geom.positions[o] + geom.positions[o + 3] + geom.positions[o + 6]) / 3;
+    const cy = (geom.positions[o + 1] + geom.positions[o + 4] + geom.positions[o + 7]) / 3;
+    for (const op of openings) {
+      const [front, back] = collect(op);
+      if (minZ >= -.04 && maxZ <= .002 && inPoly([cx, cy], front)) assert.ok(distToRing([cx, cy], front) < .006, label + ': front detail triangle deep inside opening');
+      if (minZ >= .419 && maxZ <= .46 && inPoly([cx, cy], back)) assert.ok(distToRing([cx, cy], back) < .006, label + ': back detail triangle deep inside opening');
+    }
+  }
+}
+
+await check('R1 partial crash marks come from the real damage grid (15 light, 35 richer), deterministic and bounded', () => {
+  const a = realDamaged(15), b = realDamaged(35);
+  assert.equal(a.d.openings.length, 0); assert.equal(b.d.openings.length, 0, 'low/medium hits leave collisions intact');
+  assert.equal(a.d.grid.dmg.length > 0, true, 'real store grid present');
+  const sa = storeSurf(a.S), sb = storeSurf(b.S);
+  const ra = R.buildSurfaceDamage(sa, a.d, false, STORE_VOL), rb = R.buildSurfaceDamage(sb, b.d, false, STORE_VOL);
+  assert.ok(ra && ra.stats.partial && ra.stats.surfaceDamage, '15 km/h partial surface damage exists');
+  assert.ok(ra.stats.patchTris > 0 && ra.stats.crackTris > 0 && ra.stats.abrasionTris > 0, 'plaster, tapered cracks and car abrasion');
+  assert.equal(ra.stats.scorchTris, 0, 'no explosion soot for a car');
+  assert.ok(rb && rb.triangles > ra.triangles * 1.5, `35 km/h carries more damage (${ra.triangles} -> ${rb.triangles})`);
+  assert.ok(rb.stats.brickTris > 0, 'partially exposed bricks/mortar at 35 km/h');
+  checkBounds(ra, '15 partial'); checkBounds(rb, '35 partial');
+  // localized band, never a full-wall rectangle
+  const bbox = g => { let x0 = 1e9, x1 = -1e9; for (let i = 0; i < g.positions.length; i += 3) { x0 = Math.min(x0, g.positions[i]); x1 = Math.max(x1, g.positions[i]); } return [x0, x1]; };
+  const [x0, x1] = bbox(rb);
+  assert.ok(x1 - x0 < 3.2 && x0 > 1.5 && x1 < 6.5, `damage stays in the local band (${x0.toFixed(2)}..${x1.toFixed(2)})`);
+  const ra2 = R.buildSurfaceDamage(sa, a.d, false, STORE_VOL);
+  assert.deepEqual(ra2.positions, ra.positions, 'deterministic partial geometry');
+  const ga = R.surfaceDamageGeometry(sa, a.d, false, STORE_VOL);
+  assert.ok(ga && ga.userData.rim.partial === true && ga.userData.surfaceDamage.partial === true, 'geometry carries partial metadata');
+  assert.equal(R.buildSurfaceDamage(sa, { grid: { nc: 4, nr: 4, du: 1, dy: 1, lo: 0, Y0: 0, dmg: new Float32Array(16), gone: new Uint8Array(16), glass: new Uint8Array(16) }, events: [] }, false, STORE_VOL), null, 'zero damage produces nothing');
+  return `15:${ra.triangles} tris, 35:${rb.triangles} tris (bricks ${rb.stats.brickTris}), band ${(x1 - x0).toFixed(2)} m`;
+});
+
+await check('R2 through-hole rim: real crash field adds irregular damage around the hole, thickness first, no occlusion', () => {
+  const m = realDamaged(75), surf = storeSurf(m.S), opening = m.d.openings[0];
+  assert.ok(opening, 'real 75 km/h crash opens an opening');
+  const rim = R.buildRim(surf, m.d.openings, false, STORE_VOL, { damage: m.d });
+  assert.ok(rim.stats.revealTris > 0 && rim.stats.damageTris > 20, 'structural reveal plus field details');
+  assert.ok(rim.stats.patchTris > 0 && rim.stats.crackTris > 0 && rim.stats.abrasionTris > 0, 'plaster, cracks and car abrasion around the hole');
+  assert.equal(rim.stats.scorchTris, 0, 'no blast soot for a crash');
+  checkBounds(rim, '75 rim'); checkOutsideOpenings(rim, m.d.openings, '75 rim');
+  const geom = R.rimGeometry(surf, m.d.openings, false, STORE_VOL, { damage: m.d });
+  const cx = opening.polygon.reduce((s, p) => s + p[0], 0) / opening.polygon.length;
+  const cy = opening.polygon.reduce((s, p) => s + p[1], 0) / opening.polygon.length;
+  for (const [dx, dy] of [[0, 0], [-.25, 0], [.25, 0], [0, -.2], [0, .2]]) {
+    assert.equal(rayHitsOpening(geom, [cx + dx, cy + dy, 2], [0, 0, -1]), 0, 'front ray through hole blocked');
+    assert.equal(rayHitsOpening(geom, [cx + dx, cy + dy, -2], [0, 0, 1]), 0, 'back ray through hole blocked');
+  }
+  const again = R.buildRim(surf, m.d.openings, false, STORE_VOL, { damage: m.d });
+  assert.deepEqual(again.positions, rim.positions, 'deterministic rim');
+  assert.deepEqual(again.colors, rim.colors, 'deterministic colors');
+  // tight budget: all contour thickness is still reserved before damage details
+  const tight = R.buildRim(surf, m.d.openings, false, STORE_VOL, { damage: m.d, maxTriangles: 900 });
+  const per = tight.stats.perOpening[0];
+  assert.ok(per && per.revealTris >= 2 * per.edges, 'complete reveal thickness even with damage field and tight budget');
+  assert.ok(tight.triangles <= 900 || tight.stats.revealLevel === 0 && tight.stats.detailTris === 0, 'details never steal structural budget');
+  return `rim ${rim.triangles} tris (damage ${rim.stats.damageTris}, abrasion ${rim.stats.abrasionTris}), tight ${tight.triangles}/${tight.stats.revealLevel}`;
+});
+
+await check('R3 explosion blast: localized soot ring around the hole, dark colors, no coverage inside the hole', () => {
+  const m = realBlast(60000, 4, 1.2), surf = storeSurf(m.S), opening = m.d.openings[0];
+  assert.ok(opening, 'blast opens a hole');
+  assert.ok(m.d.events.some(e => e.blast), 'blast event recorded');
+  const rim = R.buildRim(surf, m.d.openings, false, STORE_VOL, { damage: m.d });
+  assert.ok(rim.stats.scorchTris > 100, 'local soot ribbon/patch triangles: ' + rim.stats.scorchTris);
+  assert.equal(rim.stats.abrasionTris, 0, 'no car abrasion on a pure explosion');
+  assert.ok(rim.stats.revealTris > 500 && rim.stats.damageTris > 100, 'thick reveal plus surface damage');
+  assert.ok(nearColor(rim.colors, 0x281f19) || nearColor(rim.colors, 0x1e1814) || nearColor(rim.colors, 0x34281f), 'soot dark tones present');
+  checkBounds(rim, 'blast rim'); checkOutsideOpenings(rim, m.d.openings, 'blast rim');
+  const geom = R.rimGeometry(surf, m.d.openings, false, STORE_VOL, { damage: m.d });
+  const cx = opening.polygon.reduce((s, p) => s + p[0], 0) / opening.polygon.length;
+  const cy = opening.polygon.reduce((s, p) => s + p[1], 0) / opening.polygon.length;
+  for (const [dx, dy] of [[0, 0], [-.3, 0], [.3, 0], [0, -.25], [0, .25]]) {
+    assert.equal(rayHitsOpening(geom, [cx + dx, cy + dy, 2], [0, 0, -1]), 0, 'soot never occludes the blast hole');
+  }
+  const again = R.buildRim(surf, m.d.openings, false, STORE_VOL, { damage: m.d });
+  assert.deepEqual(again.positions, rim.positions, 'deterministic blast rim');
+  // partial blast mark without a hole (weak blast): dark patches only, no car abrasion
+  const p = realBlast(4000, 4, 1.2);
+  assert.equal(p.d.openings.length, 0, 'weak blast leaves collision intact');
+  const part = R.buildSurfaceDamage(storeSurf(p.S), p.d, false, STORE_VOL);
+  assert.ok(part && part.stats.scorchTris > 0, 'partial explosion darkening');
+  assert.equal(part.stats.abrasionTris, 0, 'no abrasion for pure blast');
+  checkBounds(part, 'partial blast');
+  return `blast rim ${rim.triangles} tris, scorch ${rim.stats.scorchTris}; partial blast ${part.triangles} tris (scorch ${part.stats.scorchTris})`;
+});
+
 const failed = results.filter(r => !r).length;
 console.log(`${results.length - failed}/${results.length} checks passed`);
 process.exit(failed ? 1 : 0);
