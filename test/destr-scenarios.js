@@ -67,15 +67,15 @@ const wallAlternate = () => `
 export const SCENARIOS = [
   {
     id: 'muro-0', title: 'Muro ordinario — impatto frontale (0°)',
-    prepare: wallPrepare(0), trigger: wallTrigger, timeline: [100, 300, 1000, 5000], alternate: wallAlternate,
+    prepare: wallPrepare(0), trigger: wallTrigger(), timeline: [100, 300, 1000, 5000], alternate: wallAlternate,
   },
   {
     id: 'muro-60', title: 'Muro ordinario — impatto obliquo (60°)',
-    prepare: wallPrepare(60), trigger: wallTrigger, timeline: [100, 300, 1000, 5000], alternate: wallAlternate,
+    prepare: wallPrepare(60), trigger: wallTrigger(), timeline: [100, 300, 1000, 5000], alternate: wallAlternate,
   },
   {
     id: 'muro-cumulativo', title: 'Stessa facciata — due impatti ravvicinati (cumulativo)',
-    prepare: wallPrepare(0), trigger: wallTrigger, repeat: 2, gap: 1600, timeline: [100, 300, 1000, 5000], alternate: wallAlternate,
+    prepare: wallPrepare(0), trigger: wallTrigger(), repeat: 2, gap: 1600, timeline: [100, 300, 1000, 5000], alternate: wallAlternate,
   },
   {
     id: 'crateri', title: 'Crateri — esplosioni sovrapposte sulla strada',
@@ -94,7 +94,7 @@ export const SCENARIOS = [
       aimAt(px, pz, spot[0], ty, spot[1]); await sleep(300);
       window.__sc = { spot, player: [px, pz], target: [spot[0], ty, spot[1]] };
       return window.__sc;`,
-    trigger: () => `const sc = window.__sc; const x = sc.target[0] + (Math.random() - .5) * .7, z = sc.target[2] + (Math.random() - .5) * .7;
+    trigger: `const sc = window.__sc; const x = sc.target[0] + (Math.random() - .5) * .7, z = sc.target[2] + (Math.random() - .5) * .7;
       aimAt(sc.player[0], sc.player[1], x, sc.target[1], z); await sleep(120); const fired = b.weapons.fire(); return { fired: !!fired };`,
     repeat: 5, gap: 1600, timeline: [100, 300, 1000, 5000],
   },
