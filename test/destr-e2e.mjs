@@ -279,12 +279,21 @@ await check('E3 4 slabs from real C + real D + real B staged rebuild on the inte
   assert.equal(out.id, above.id, 'next rocket through the hole reaches the slab above');
   // atomic failure: a second commit whose rebuild throws leaves the previous revision intact
   const revBefore = store.damage(mid.id).revision, snapBefore = snapMesh(meshes[1]);
-  const origRebuild = geometry.rebuild.bind(geometry);
-  geometry.rebuild = () => { throw new Error('forced rebuild failure'); };
-  const bad = store.commit({ id: 'slab-r2', source: 'bazooka', power: 156000, radius: 2.0, blast: true, time: 2,
-    hit: { id: mid.id, kind: 'slab', t: .5, x: 4, y: yMid + .02, z: 4, nx: 0, ny: 1, nz: 0, owner: mid.id }, slabId: mid.id });
-  store.flush();
-  geometry.rebuild = origRebuild;
+  const originalSteps = geometry.rebuildSteps;
+  let injected = false;
+  geometry.rebuildSteps = function* (surface, damage) {
+    if ((surface.id ?? surface) !== mid.id) return yield* originalSteps.call(this, surface, damage);
+    yield;
+    injected = true;
+    throw new Error('forced rebuild failure');
+  };
+  try {
+    store.commit({ id: 'slab-r2', source: 'bazooka', power: 156000, radius: 2.0, blast: true, time: 2,
+      hit: { id: mid.id, kind: 'slab', t: .5, x: 4, y: yMid + .02, z: 4, nx: 0, ny: 1, nz: 0, owner: mid.id }, slabId: mid.id });
+    store.flush();
+  } finally { geometry.rebuildSteps = originalSteps; }
+  assert.ok(injected, 'forced failure reached the staged slab rebuild');
+  assert.equal(store.pending(), 0, 'failed slab job released its queue slot');
   assert.equal(store.damage(mid.id).revision, revBefore, 'failed transaction did not advance revision');
   assert.ok(sameSnap(snapBefore, snapMesh(meshes[1])), 'failed transaction left previous cut intact');
   // restore: all four slab meshes byte-identical
