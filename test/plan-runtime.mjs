@@ -181,7 +181,7 @@ check('R5 two close rockets: one commit per target per rocket, same id to blast,
   assert.equal(store.commits.length, 2, 'one commit per rocket and surface');
   assert.notEqual(store.commits[0].id, store.commits[1].id, 'unique rocket ids');
   assert.equal(r1.id, store.commits[0].id); assert.equal(r2.id, store.commits[1].id);
-  assert.deepEqual(Object.keys(store.commits[0]).sort(), ['blast', 'hit', 'id', 'power', 'radius', 'source'].sort());
+  assert.deepEqual(Object.keys(store.commits[0]).sort(), ['blast', 'dir', 'hit', 'id', 'power', 'radius', 'source'].sort());
   assert.equal(store.commits[0].power, 156000, 'legacy structural momentum 26 * 6000'); assert.equal(store.commits[0].blast, true); assert.equal(store.commits[0].hit.id, 's1');
   assert.equal(calls.fire.length, 2, 'one explosion per rocket');
   assert.equal(calls.fire[0].o.id, store.commits[0].id, 'same id passed to fire.blast');
