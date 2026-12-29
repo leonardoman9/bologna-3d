@@ -78,7 +78,7 @@ vetri si rompono.
 
 - [X] T018 [US3] In `layers/controls.js`, il ripristino dei predefiniti chiama
   `setDestruction(true)` e rimuove `bologna-distruzione` (agente: Claude)
-- [X] T019 [US3] Aggiungere a `test/damage-switch.mjs`: default acceso, scelta ricordata dopo il
+- [ ] T019 [US3] Aggiungere a `test/damage-switch.mjs`: default acceso, scelta ricordata dopo il
   ricaricamento, ripristino che riaccende (agente: Claude)
 
 ## Phase 6: Polish
