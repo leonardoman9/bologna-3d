@@ -34,6 +34,8 @@ Piano delle release future e changelog target: `ROADMAP.md` e `piani/release/*.j
 - [ ] **Gradino di 33 cm sui muri rientrati**: il foro lascia un bordo che a piedi si supera solo saltando (`test/breach-car.mjs` A3).
 - [ ] **Prove rosse e prova completa**: `test/breach-portanova.mjs` P1 e P3 (capire se è un difetto) e `node test/run.mjs`, mai eseguito dopo queste correzioni.
 - [ ] **Stanze generate dentro le porte delle mura** (30/12, Porta San Felice, ma vale per tutte le porte e i monumenti simili): sfondandole compaiono appartamenti con mobili. Devono restare muratura: si rompono, senza stanze dentro.
+  - Deciso il 30/12: niente stanze in porte, mura, chiese, torri e tettoie (regola per tipo, nella 0.4.3).
+- [ ] **Trovare gli altri monumenti che non devono avere stanze** (deciso il 30/12, subito dopo la regola per tipo): conservare nei dati le etichette OpenStreetMap (monumenti, luoghi di culto, castelli, oratori e simili, `tools/build-city.mjs`), produrre l'elenco degli edifici sospetti con nome, via e tipo e farlo approvare all'autore prima di escluderli. Ciò che sfugge si segnala con il tasto U.
 - [ ] **Stanze che escono dal palazzo** (30/12, visto a Porta San Felice): pavimenti, pareti e arredi generati sporgono fuori dai muri dell'edificio che dovrebbe contenerli. Niente di generato deve stare fuori dal volume disegnato.
 - [ ] **Corona a punte semitrasparente intorno ad alcuni fori** (30/12): sembra vetro rotto con il centro nero; c'era già prima.
 - [ ] **Teletrasporto sul tetto** (da confermare): salendo su qualcosa di rotto a volte si finisce al piano più alto.
