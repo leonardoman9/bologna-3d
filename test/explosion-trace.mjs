@@ -50,7 +50,7 @@ function fakeStore(records) {
       return true;
     }); },
     get(id) { return records.find(r => r.id === id) || null; },
-    commit(ev) { commits.push(ev); return ev; },
+    commit(ev) { commits.push(ev); return { applied: true, id: ev.id }; },
     spaces: { blocked: () => false },
     register() {}, unregister() {}, damage() {}, restore() {}, rebuild() {}, invalidate() {},
   };
@@ -119,8 +119,8 @@ check('E5 store surface: one boom, one panic, one commit; same id and base power
   const ev = store.commits[0];
   assert.equal(ev.id, rocket.id); assert.equal(calls.fire[0].o.id, rocket.id, 'same id to fire.blast');
   assert.equal(calls.fire[0].o.targetId, 's1');
-  assert.equal(ev.source, 'bazooka'); assert.equal(ev.power, 1.7, 'weapon keeps base power (x1.8 is agent A store rule)');
-  assert.equal(calls.fire[0].o.power, 1.7);
+  assert.equal(ev.source, 'bazooka'); assert.equal(ev.power, 156000, 'legacy structural momentum 26 * 6000 (x1.8 is agent A store rule)');
+  assert.equal(calls.fire[0].o.power, 1.7, 'explosion/fire power stays separate');
   assert.equal(ev.radius, 2.4); assert.equal(ev.blast, true); assert.equal(ev.hit.id, 's1');
   return 'commit=1 boom=1 panic=1 bang=1, id coherent';
 });
@@ -206,20 +206,24 @@ check('E7 people and objects are protected by an intact slab', async () => {
   return 'intact slab blocks people and objects; opening lets them through';
 });
 
-check('E8 blast registry: one commit per target, same target not committed twice', async () => {
-  const wall = { id: 'w1', owners: ['b1'], kind: 'wall', a: [2, -5], b: [2, 5], nx: -1, nz: 0, thickness: .4, y0: -1.5, y1: 8, faces: [], attachments: [], openings: [] };
+check('E8 blast registry: one commit per target with legacy radial power 70000*kk^2, target not duplicated, blocked order', async () => {
+  const wall = { id: 'w1', owners: ['b1'], kind: 0, a: [1, -5], b: [1, 5], nx: -1, nz: 0, thickness: .4, y0: -1.5, y1: 8, faces: [], attachments: [], openings: [] };
   const store = fakeStore([wall]);
+  const blockedCalls = []; store.spaces.blocked = (...a) => { blockedCalls.push(a); return false; };
   const { ctx, update } = await fireHarness(store);
   ctx.fire.blast(0, 0, { power: 1.7, height: 0, id: 'blast-x', panicR: 45, panicT: 7, bang: false });
   update(.5);
   assert.equal(store.commits.length, 1, 'one commit for the nearby wall');
   assert.equal(store.commits[0].hit.id, 'w1'); assert.equal(store.commits[0].source, 'blast');
+  assert.equal(store.commits[0].power, 70000, 'radial structural power 70000 * kk^2 with kk=1');
+  assert.equal(store.commits[0].blast, false, 'radial legacy damage is not doubled by the direct blast boost');
+  assert.ok(blockedCalls.some(a => a.length === 6 && a[0] === 0 && a[1] === 1 && a[2] === 0 && a[3] === 1 && Math.abs(a[4] - .85) < 1e-6 && a[5] === 0), 'spaces.blocked called as (x0,y0,z0,x1,y1,z1): ' + JSON.stringify(blockedCalls.find(a => a.length === 6)));
   assert.ok(store.commits[0].id.startsWith('blast-x:'), 'blast id carried to the commit: ' + store.commits[0].id);
   // the same projectile that struck the wall directly passes its target id: the radial blast must not commit it again
   ctx.fire.blast(0, 0, { power: 1.7, height: 0, id: 'blast-y', targetId: 'w1', panicR: 45, panicT: 7, bang: false });
   update(.5);
   assert.equal(store.commits.length, 1, 'target already hit by the rocket is skipped by the radial blast');
-  return 'single commit per target';
+  return 'single commit per target, power 70000, blocked order x,y,z';
 });
 
 for (const [name, fn] of checks) {

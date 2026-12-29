@@ -220,7 +220,7 @@ try {
     const ok = !!hit && hit.kind !== 'ground' && hit.kind !== 'person' && hit.kind !== 'vehicle';
     return { ok, note: hit ? hit.kind : 'nessun impatto' };`);
   await run('nessun doppio danno: un razzo su un muro produce un solo commit per quel bersaglio', `b.placePlayer(20, 20, 0); await sleep(200);
-    const store = b.damageStore || b.breach?.store || b.store; if (!store?.commit) return { ok: true, note: 'store non ancora integrato (A/B/C)' };
+    const store = b.breach?.store || b.damageStore || b.store; if (!store?.commit) return { ok: false, note: 'PREREQUISITO MANCANTE: store danni di A non integrato su ctx.breach.store' };
     const w0 = b.weapons.get('bazooka'); if (!w0) return { ok: false, note: 'bazooka assente' };
     let hit = null;
     for (const w of b.geo.walls.near(20, 20, 160)) { if (w.off || !w.building || (w.building.h ?? 8) < 3.5) continue; const L = Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]); if (L < 3.5) continue;
@@ -228,7 +228,7 @@ try {
       let nx = mx - cx, nz = mz - cz; const nl = Math.hypot(nx, nz) || 1; nx /= nl; nz /= nl;
       const y = 1.8, h = w0.probe(mx - nx * 1.4, y, mz - nz * 1.4, mx + nx * 7, mz + nz * 7, y);
       if (h && h.source === 'store' && h.hit) { hit = h; break; } }
-    if (!hit) return { ok: true, note: 'nessuna superficie migrata vicino' };
+    if (!hit) return { ok: false, note: 'PREREQUISITO MANCANTE: nessuna superficie migrata dal registro trovata vicino a (20,20)' };
     const orig = store.commit.bind(store), events = []; store.commit = ev => { events.push(ev); return orig(ev); };
     try {
       w0._burst({ hit, p: { x: hit.x, y: hit.y, z: hit.z }, y: hit.y }, { dir: { x: -hit.nx, y: 0, z: -hit.nz }, id: 'test-double' });
@@ -236,7 +236,7 @@ try {
     } finally { store.commit = orig; }
     const target = hit.hit.id || hit.surface?.id, mine = events.filter(e => e.hit?.id === target), seen = new Set(), dup = events.filter(e => { const k = (e.id || '') + '|' + (e.hit?.id || ''); if (seen.has(k)) return true; seen.add(k); return false; }).length;
     return { ok: mine.length === 1 && dup === 0, note: 'commit sul bersaglio ' + mine.length + ', duplicati ' + dup };`);
-  await run('nessun effetto tra piani separati: scoppio in strada non tocca chi è sotto terra', `for (let i = 0; i < 100 && !b.binari; i++) await sleep(500); b.binari.leave();
+  await run('nessun effetto tra piani separati: scoppio in strada non tocca chi è sotto terra', `for (let i = 0; i < 100 && !b.binari; i++) await sleep(500); if (!b.binari) return { ok: false, note: 'PREREQUISITO MANCANTE: binari non caricati' }; b.binari.leave();
     const P = await import('./lib/binari-plan.js'), U = P.LEVEL.under, [x, z] = P.at(-97, 50), [px, pz] = P.at(-97, 52); b.placePlayer(px, pz, 0); await sleep(1200);
     const up = b.people.spawn({ x, z, yaw: 0, age: 1 }), down = b.people.spawn({ x, z, yaw: 0, age: 1 }); if (!up || !down) return { ok: false, note: 'nessun posto libero' };
     const q = down.person; b.people.carriedTo(q, { floor: () => U + b.binari.base - b.geo.height(q.x, q.z), deep: true }); await sleep(600);
@@ -246,8 +246,11 @@ try {
     return { ok: streetFall && !deepFall && me > .99, note: 'strada ' + streetFall + ', sotto ' + deepFall + ', salute ' + me.toFixed(2) };`);
   await run('dopo vari razzi il salto funziona ancora', `b.binari?.leave(); b.placePlayer(20, 20, 0); b.look(0, .05); await sleep(400);
     b.weapons.select('bazooka'); const w = b.weapons.get('bazooka'); for (let i = 0; i < 100 && !w.ready; i++) await sleep(100);
-    let shots = 0; for (let i = 0; i < 3; i++) { for (let k = 0; k < 30 && !b.weapons.fire(); k++) await sleep(100); shots++; await sleep(1500); }
-    b.weapons.select('hands'); await sleep(200); b.placePlayer(20, 20, 0); await sleep(250);
+    if (!w.ready) return { ok: false, note: 'PREREQUISITO MANCANTE: bazooka non pronto' };
+    let shots = 0;
+    for (let i = 0; i < 3; i++) { let fired = false; for (let k = 0; k < 30 && !fired; k++) { fired = b.weapons.fire(); if (!fired) await sleep(100); } if (!fired) return { ok: false, note: 'razzo ' + i + ' non sparato' }; shots++; await sleep(1500); }
+    b.weapons.select('hands'); await sleep(200);
+    // no placePlayer here: keep the real state left by the rockets to reproduce the jump bug
     dispatchEvent(new KeyboardEvent('keydown', { code: 'Space', key: ' ', bubbles: true })); await sleep(50); dispatchEvent(new KeyboardEvent('keyup', { code: 'Space', key: ' ', bubbles: true }));
     await sleep(160); const lift = b.player.lift; await sleep(900); const landed = b.player.lift;
     return { ok: shots === 3 && lift > .15 && landed < .05 && !b.driver, note: 'razzi ' + shots + ', salto ' + lift.toFixed(2) + ' -> ' + landed.toFixed(2) };`);

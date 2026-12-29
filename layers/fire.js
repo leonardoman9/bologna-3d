@@ -12,7 +12,7 @@ import { blastFX } from '../lib/blast-fx.js';
 import { damageVehicle } from '../lib/vehicle-damage.js';
 import { inPoly } from '../lib/geo.js';
 import { MODE } from '../lib/game-mode.js';
-import { traceDamage, queryDamage, getDamageStore, getDamageSpaces, spaceBlocked, commitDamage, makeDamageEvent } from '../lib/breach-hit.js';
+import { traceDamage, queryDamage, getDamageStore, getDamageSpaces, spaceBlocked, commitDamage, damageApplied, makeDamageEvent } from '../lib/breach-hit.js';
 
 const R = Math.random, clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b - a) * t;
 const RADIUS = 9, CHAIN = 3, BUDGET = 14, MORE = 3, GEN = 4;      // metres a blast is felt; explosions in a row; ignitions per accident; further vehicles one accident can set alight; steps of spreading
@@ -55,7 +55,7 @@ export async function add(ctx) {
   function separated(ax, ay, az, bx, by, bz) {
     const store = getDamageStore(ctx); if (!store) return false;
     const spaces = getDamageSpaces(ctx, store);
-    if (spaceBlocked(spaces, ax, az, ay, bx, bz, by)) return true;
+    if (spaceBlocked(spaces, ax, ay, az, bx, by, bz)) return true;
     if (traceDamage(ctx, ax, ay, az, bx, by, bz, sepOut)) return !!(sepOut.slab || sepOut.ny || sepOut.surface);
     return false;
   }
@@ -268,7 +268,7 @@ export async function add(ctx) {
             if (dist > 6.5 || dist < .1) continue;
             const floorAt = geo.floor?.(cx, cz, faceY) ?? 0;
             if (otherLevel(floorAt, low, deep)) continue;
-            if (spaceBlocked(spaces, x, z, by, cx, cz, faceY)) continue;
+            if (spaceBlocked(spaces, x, by, z, cx, faceY, cz)) continue;
             if (sightBlocked(rec.id, x, by, z, cx, cz, faceY)) continue;
             walls.push({ s: rec, kind: 'slab', cx, cz, cy: faceY, nx: 0, ny, nz: 0, d: dist, kk: clamp(1 - (dist - 1.5) / 6, 0, 1), store: true });
             continue;
@@ -286,7 +286,7 @@ export async function add(ctx) {
           if (!Number.isFinite(ty)) ty = (height || 0) + .85;
           const floorAt = geo.floor?.(cx, cz, ty) ?? 0;
           if (otherLevel(floorAt, low, deep)) continue;
-          if (spaceBlocked(spaces, x, z, by, cx, cz, ty)) continue;
+          if (spaceBlocked(spaces, x, by, z, cx, ty, cz)) continue;
           if (sightBlocked(rec.id, x, by, z, cx, cz, ty)) continue;
           walls.push({ s: rec, kind: 'surface', u, L, cx, cz, cy: ty, nx, ny: 0, nz, d, kk: clamp(1 - (d - 1.5) / 6, 0, 1), store: true });
         }
@@ -309,12 +309,13 @@ export async function add(ctx) {
         if (breached < 2 && momentum > 4200) {
           const baseId = id || `blast-${++blastSeq}`, rec = s.s, delay = .1 + breached * .25; breached++;
           later(delay, () => {
-            const hitObj = { id: rec.id, kind: rec.kind || (s.kind === 'slab' ? 'slab' : 'wall'), t: 0, x: s.cx, y: s.cy, z: s.cz, nx: s.nx, ny: s.ny || 0, nz: s.nz,
+            const hitObj = { id: rec.id, kind: typeof rec.kind === 'string' ? rec.kind : (s.kind === 'slab' ? 'slab' : 'wall'), t: 0, x: s.cx, y: s.cy, z: s.cz, nx: s.nx, ny: s.ny || 0, nz: s.nz,
               owner: Array.isArray(rec.owners) ? (rec.owners[0] ?? null) : (rec.owner ?? null) };
-            commitDamage(ctx, makeDamageEvent(`${baseId}:${rec.id}`, 'blast', hitObj, power, s.kind === 'slab' ? 2.4 : 2.4, true));
-            stats.walls++;
+            // structural radial power is legacy 70000 * kk^2; fire power stays separate for fire effects
+            const res = commitDamage(ctx, makeDamageEvent(`${baseId}:${rec.id}`, 'blast', hitObj, momentum, 2.4, false));
+            if (damageApplied(res)) stats.walls++;
           }, true);
-        } else if (black < 3 && s.kind === 'surface' && s.s.kind !== 'roof') {
+        } else if (black < 3 && s.kind === 'surface' && s.s.kind !== 'roof' && typeof s.s.kind !== 'number') {
           const L = s.L || 2, wide = Math.min(L, 1.8 + 3.4 * kk), tall = 1.4 + 2.8 * kk, a = clamp((s.u || 0) * L, wide / 2, Math.max(wide / 2, L - wide / 2)) / (L || 1);
           const pa = p2(s.s.a), pb = p2(s.s.b);
           if (pa && pb) place(smudges, lerp(pa[0], pb[0], a) + s.nx * .05, (s.cy || tall * .4) + .0, lerp(pa[1], pb[1], a) + s.nz * .05, Math.atan2(s.nx, s.nz), wide, tall, false);

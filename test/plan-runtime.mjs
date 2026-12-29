@@ -6,7 +6,7 @@ const root = new URL('..', import.meta.url);
 registerHooks({ resolve(spec, ctx, next) { if (spec === 'three') return next(new URL('vendor/three.module.js', root), ctx); return next(spec, ctx); } });
 console.warn = () => {};
 const THREE = await import('three');
-const { traceDamage, queryDamage, getDamageStore, getDamageSpaces } = await import('../lib/breach-hit.js');
+const { traceDamage, queryDamage, getDamageStore, getDamageSpaces, spaceBlocked } = await import('../lib/breach-hit.js');
 const { createBazooka } = await import('../lib/weapon-bazooka.js');
 const { Geo } = await import('../lib/geo.js');
 
@@ -50,7 +50,7 @@ function makeStore(records, opts = {}) {
       return out;
     },
     get(id) { return map.get(id) || null; },
-    commit(ev) { commits.push(ev); return ev; },
+    commit(ev) { commits.push(ev); return opts.commitResult ? opts.commitResult(ev) : { applied: true, id: ev.id }; },
     invalidate(a) { invalidated.push(a); },
     spaces: opts.spaces || { blocked: () => false },
     register() {}, unregister() {}, damage() {}, restore() {}, rebuild() {},
@@ -60,7 +60,7 @@ function makeStore(records, opts = {}) {
 
 function weaponHarness(opts = {}) {
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(); scene.add(camera);
-  const calls = { fire: [], panic: [], bang: [], impact: [], boom: 0, breach: 0, tower: 0, order: [] };
+  const calls = { fire: [], panic: [], bang: [], impact: [], boom: 0, breach: 0, tower: 0, scars: [], order: [] };
   const store = opts.store || null;
   const ctx = {
     scene, camera, mode: 'walk', player: { x: 0, z: 0 },
@@ -77,7 +77,7 @@ function weaponHarness(opts = {}) {
   };
   if (store) ctx.damageStore = store;
   ctx.bus = { emit(type, data) { calls.order.push(type); if (type === 'bang') calls.bang.push(data); if (type === 'impact') calls.impact.push(data); } };
-  ctx.fire = { blast(x, z, o = {}) {
+  ctx.fire = { scar(x, y, z, yaw, w, h) { calls.scars.push([x, y, z]); }, blast(x, z, o = {}) {
     calls.fire.push({ x, z, o }); calls.order.push('blast');
     const pr = o.panicR ?? 16, pt = o.panicT ?? 4;
     ctx.people.panic(x, z, pr, pt);
@@ -182,7 +182,7 @@ check('R5 two close rockets: one commit per target per rocket, same id to blast,
   assert.notEqual(store.commits[0].id, store.commits[1].id, 'unique rocket ids');
   assert.equal(r1.id, store.commits[0].id); assert.equal(r2.id, store.commits[1].id);
   assert.deepEqual(Object.keys(store.commits[0]).sort(), ['blast', 'hit', 'id', 'power', 'radius', 'source'].sort());
-  assert.equal(store.commits[0].power, 1.7); assert.equal(store.commits[0].blast, true); assert.equal(store.commits[0].hit.id, 's1');
+  assert.equal(store.commits[0].power, 156000, 'legacy structural momentum 26 * 6000'); assert.equal(store.commits[0].blast, true); assert.equal(store.commits[0].hit.id, 's1');
   assert.equal(calls.fire.length, 2, 'one explosion per rocket');
   assert.equal(calls.fire[0].o.id, store.commits[0].id, 'same id passed to fire.blast');
   assert.equal(calls.fire[1].o.id, store.commits[1].id);
@@ -220,6 +220,69 @@ check('R6 leaning tower, column and underground slab', () => {
   assert.equal(getDamageStore({ damageStore: store }), store);
   assert.equal(getDamageSpaces({ damageStore: store }, store), store.spaces);
   return 'slab underground, tower once, column once';
+});
+
+
+check('R7 store vuoto o superficie non registrata: le collisioni legacy fermano comunque il razzo', () => {
+  const geo = new Geo(); geo.addWall([10, 0], [10, 10], 0, { id: 'bLegacy', h: 10 }); geo.floor = () => 0; geo.vfloor = () => 0;
+  const out = {};
+  // empty store: legacy wall still stops the ray
+  const empty = makeStore([]);
+  assert.equal(traceDamage({ damageStore: empty, geo }, 0, 2, 5, 20, 2, 5, out), true);
+  assert.equal(out.source, 'legacy'); assert.equal(out.kind, 'wall'); assert.ok(Math.abs(out.x - 10) < 1e-4);
+  // store with an unrelated surface: the unregistered wall still stops it
+  const unrelated = makeStore([surface('other', [40, 0], [40, 10], { thickness: .2 })]);
+  assert.equal(traceDamage({ damageStore: unrelated, geo }, 0, 2, 5, 20, 2, 5, out), true);
+  assert.equal(out.source, 'legacy'); assert.equal(out.id.includes('wall:'), true);
+  // registered through opening + legacy collision on the same line: store is authoritative and lets the ray pass;
+  // an unregistered legacy wall behind still stops it
+  const hole = [[5.5, 1.5], [6.5, 1.5], [6.5, 2.5], [5.5, 2.5]];
+  const reg = surface('reg', [10, -5], [10, 5], { thickness: .2, y0: -1, y1: 6, openings: [{ id: 'o', surfaceId: 'reg', polygon: hole, through: true }] });
+  geo.addWall([20, 0], [20, 10], 0, { id: 'bBehind', h: 10 });
+  const store = makeStore([reg]);
+  assert.equal(traceDamage({ damageStore: store, geo }, 0, 2, 1, 30, 2, 1, out), true);
+  assert.equal(out.source, 'legacy'); assert.ok(Math.abs(out.x - 20) < 1e-4, 'legacy wall behind matched opening stops the rocket');
+  // and behind that no legacy wall: empty air through the opening
+  const geo2 = new Geo(); geo2.addWall([10, 0], [10, 10], 0, { id: 'bSame', h: 10 }); geo2.floor = () => 0; geo2.vfloor = () => 0;
+  assert.equal(traceDamage({ damageStore: store, geo: geo2 }, 0, 2, 1, 30, 2, 1, out), false, 'matched registered opening does not let stale legacy block');
+  return 'empty store, unrelated surface, unregistered wall behind opening';
+});
+
+check('R8 commit fallito non apre il muro; primo ostacolo confrontato per t; spaces.blocked contratto e fail-safe', () => {
+  // failed commit: wall not opened (scar happens), no alternate destruction path
+  const w = surface('sFail', [4, -5], [4, 5], { thickness: .2, y0: -1, y1: 8 });
+  const failing = makeStore([w], { commitResult: () => ({ applied: false, reason: 'denied' }) });
+  const h1 = weaponHarness({ store: failing });
+  const out = { id: 'sFail', kind: 'wall', t: .5, x: 3.9, y: 1.5, z: 1, nx: -1, ny: 0, nz: 0, owner: 'b1' };
+  h1.weapon._burst({ hit: { source: 'store', surface: w, slab: null, hit: out, kind: 'wall', x: 3.9, y: 1.5, z: 1, nx: -1, nz: 0 }, p: new THREE.Vector3(3.9, 1.5, 1), y: 1.5 }, { dir: new THREE.Vector3(1, 0, 0) });
+  assert.equal(failing.commits.length, 1); assert.equal(h1.calls.scars.length, 1, 'failed commit leaves a scar, wall is not opened');
+  assert.equal(h1.calls.breach, 0, 'no legacy alternate destruction');
+  // successful commit does not scar
+  const okStore = makeStore([surface('sOk', [4, -5], [4, 5], { thickness: .2, y0: -1, y1: 8 })]);
+  const h2 = weaponHarness({ store: okStore });
+  h2.weapon._burst({ hit: { source: 'store', surface: okStore.get('sOk'), slab: null, hit: { ...out, id: 'sOk' }, kind: 'wall', x: 3.9, y: 1.5, z: 1, nx: -1, nz: 0 }, p: new THREE.Vector3(3.9, 1.5, 1), y: 1.5 }, { dir: new THREE.Vector3(1, 0, 0) });
+  assert.equal(h2.calls.scars.length, 0);
+  // candidate selection: a wall crossed at t~0.2 wins over a person/ground/tower detected at the segment end (t=1)
+  const wall = surface('early', [2, -5], [2, 5], { thickness: .1, y0: -1, y1: 8 });
+  const st = makeStore([wall]);
+  const hp = weaponHarness({ store: st });
+  hp.ctx.movers.near = () => [{ kind: 'ped', hidden: false, x: 10, z: 0, yaw: 0, hw: .3, hl: .3, fl: 0 }];
+  hp.ctx.towers.probe = () => ({ kind: 'building', building: { id: 'tower' }, x: 10, y: 1, z: 0, nx: -1, nz: 0 });
+  const hit = hp.weapon.probe(10, 1, 0, 0, 0, 1);
+  assert.equal(hit.kind, 'wall', 'earlier wall wins over endpoint person/tower'); assert.equal(hit.surface.id, 'early');
+  // if the wall is further than the person at the segment end? endpoint candidates share t=1 and win
+  const hp2 = weaponHarness();
+  hp2.ctx.movers.near = () => [{ kind: 'ped', hidden: false, x: 10, z: 0, yaw: 0, hw: .3, hl: .3, fl: 0 }];
+  const hitP = hp2.weapon.probe(10, 1, 0, 9.5, 0, 1);
+  assert.equal(hitP.kind, 'person');
+  // spaces.blocked contract order (x0,y0,z0,x1,y1,z1) and fail-safe on throw
+  let args = null;
+  assert.equal(spaceBlocked({ blocked(...a) { args = a; return false; } }, 1, 2, 3, 4, 5, 6), false);
+  assert.deepEqual(args, [1, 2, 3, 4, 5, 6], 'blocked receives x,y,z,x,y,z');
+  const oldErr = console.error; console.error = () => {};
+  try { assert.equal(spaceBlocked({ blocked() { throw new Error('boom'); } }, 0, 0, 0, 1, 1, 1), true, 'failure is fail-safe blocked'); }
+  finally { console.error = oldErr; }
+  return 'commit result checked, min-t candidates, blocked order/fail-safe';
 });
 
 const bad = results.filter(x => !x).length;
