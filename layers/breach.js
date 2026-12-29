@@ -47,7 +47,10 @@ export async function add(ctx) {
   const syntheticBuildings = new WeakSet(); // local fallback owners for hand-made walls, never inserted in geo.solid
   const surfaceFromCollider = (w, x, z, y, nx, nz) => resolveColliderSurface(w, x, z, y, nx, nz);
   // C's plan/spaces/slabs -> visible rooms and physical furniture (store-native breaches); legacy Wall rooms keep their path.
-  const spaceRooms = createSpaceRooms(ctx, store, spaces, geometry, materials, { onOpening: (surface, openings) => scatterOpening(surface, openings) });
+  const spaceRooms = createSpaceRooms(ctx, store, spaces, geometry, materials, { onOpening: (surface, openings) => scatterOpening(surface, openings),
+    onWreck: (x, y, z, nx, nz, tag) => {      // a piece of furniture the blast took apart
+      for (let i = 0; i < 4; i++) { const s = rubble.add(x + (rand() - .5) * .5, y + (rand() - .5) * .5, z + (rand() - .5) * .5, rand() * 6.28, .5 + rand() * .4, .05, .09 + rand() * .1, 2, color.set(i & 1 ? 0x6b4a2e : 0x8a5c38), nx * (1 + rand() * 2), 1 + rand() * 2, nz * (1 + rand() * 2), 'stone', tag); if (s) s.life = 90 + rand() * 60; }
+    } });
   spaces.onSurfaceChange(s => { spaceRooms.syncSurface(s); ensureSharedOwnerRooms(s); });
   // wake resting debris over slab holes so it falls with the floor instead of staying suspended (lib/debris-pieces.js)
   function wakeSlabDebris(slab, polygon) {
