@@ -13,7 +13,7 @@ import { frontQueue, footprintWalls } from '../lib/breach-fronts.js';
 import { addRoom, merge } from '../lib/openings.js';
 import { portalBoxAt, portalVisible } from '../lib/occlusion.js';
 import { Bake, litMaterial } from '../lib/salaborsa-kit.js';
-import { build, light } from '../lib/salaborsa-model.js';
+import { build, light, UB } from '../lib/salaborsa-model.js';
 import { KINDS, furniture } from '../lib/salaborsa-furniture.js';
 
 const C = Math.cos(P.YAW), S = Math.sin(P.YAW);
@@ -113,7 +113,9 @@ export async function add(ctx) {
     return off(w.a) < 1 && off(w.b) < 1; });
   // the hall is a hand-made place: the city's generated rooms stay out of it
   const extent = P.ROOMS.reduce((e, q) => [Math.min(e[0], q.x0), Math.max(e[1], q.x1), Math.min(e[2], q.z0)], [-P.GX, P.GX, -P.GZ]);
-  (ctx.handMade ||= []).push((x, z, y) => { const [a, b] = local(x, z); return y < P.TOP && a > extent[0] && a < extent[1] && b > extent[2] && b < P.DEPTH; });
+  (ctx.handMade ||= []).push((x, z, y) => { const [a, b] = local(x, z); // and the ground floor of the way out to Via Ugo Bassi, with the bar beside it
+    return y < P.TOP && a > extent[0] && a < extent[1] && b > extent[2] && b < P.DEPTH
+      || y < 3.6 && a >= extent[1] && a < P.EXIT_X && b > P.EXIT_Z - 1.3 && b < UB.bar[3]; });
 
   // ================================================================ the way out on Via Ugo Bassi
   const drop = (geo.height?.(...north(P.EXIT_U, 1)) ?? 0) - LEVEL, H1 = LEVEL + drop;
@@ -238,11 +240,11 @@ export async function add(ctx) {
     for (const q of model.posts) if (q.y0 < f + 1.5 && q.y1 > f + .25 && (a - q.x) ** 2 + (b - q.z) ** 2 < (q.r + R) ** 2) return null;
     return f;
   }
-  // Is the front broken through at body height, u metres along it? (the store's holes are what one sees; the city's own
-  // walls keep a ragged sill and the line of the palace behind, so they cannot say)
-  const BREACH_IN = P.GZ + 2.8, BREACH_OUT = P.GZ + 3;
-  function openFront(u) {
-    const store = ctx.damageStore, [px, pz] = front(u, 0);
+  // Is the wall broken through at body height at this point of its line? (the store's holes are what one sees; the city's
+  // own walls keep a ragged sill and the line of the palace behind, so they cannot say)
+  const BREACH_IN = P.GZ + 2.8, BREACH_OUT = P.GZ + 3, BAR_OUT = 29;
+  function openAt([px, pz]) {
+    const store = ctx.damageStore;
     for (const S of store?.near?.(px, pz, .4) ?? []) {
       if (!S.a) continue;
       const q = (px - S._ox) * S._tx + (pz - S._oz) * S._tz;
@@ -250,7 +252,12 @@ export async function add(ctx) {
     }
     return false;
   }
-  const alongFront = (px, pz) => (px - P.FA[0]) * P.DU[0] + (pz - P.FA[1]) * P.DU[1];
+  const along = (o, du, [px, pz]) => (px - o[0]) * du[0] + (pz - o[1]) * du[1];
+  // the two walls one can break into the building through: the front on the square, and Via Ugo Bassi beside the bar
+  const SIDES = [
+    { o: P.FA, du: P.DU, out: P.OUT, at: front, inside: (a, b) => Math.abs(a) < P.GX - .3 && b > 0 },
+    { o: P.NE, du: P.NDU, out: P.NOUT, at: north, inside: (a, b) => a > P.GX && b < -P.HZ },
+  ];
   const atBar = () => Math.abs(y) < .3 && x > 25.4 && x < 26.9 && z > -25.6 && z < -19.4;
   function money() { const m = ctx.tobacco?.state?.money ?? Infinity; return Number.isFinite(m) ? '€' + m.toFixed(2).replace('.', ',') : '∞'; }
   function order(msg = '') {
@@ -290,7 +297,11 @@ export async function add(ctx) {
         const mx = (input.x * c - input.y * s) * v, mz = (-input.y * c - input.x * s) * v, dx = mx * C - mz * S, dz = mx * S + mz * C;
         const n = Math.max(1, Math.ceil(Math.hypot(dx, dz) / .1));
         for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) { const a = k === 2 ? 0 : dx / n, b = k === 1 ? 0 : dz / n; if (!a && !b) continue; const f = canStand(x + a, z + b, y); if (f !== null) { x += a; z += b; y = f; bob += Math.hypot(a, b) * 2.1; break; } }
-        if (dz > 0 && z > BREACH_OUT && Math.abs(y) < .5 && openFront(alongFront(...world(x, z)))) { z = P.DEPTH + .6; const [ox, oz] = world(x, z); Q.x = ox; Q.z = oz; return leave(); }
+        const through = dz > 0 && z > BREACH_OUT && x < P.GX ? SIDES[0] : dx > 0 && x > BAR_OUT ? SIDES[1] : null;
+        if (through && Math.abs(y) < .5) {
+          const u = along(through.o, through.du, world(x, z));
+          if (openAt(through.at(u, 0))) { const [ox, oz] = through.at(u, .6); [x, z] = local(ox, oz); Q.x = ox; Q.z = oz; return leave(); }
+        }
       }
       const [wx, wz] = world(x, z); Q.speed = Math.hypot(wx - Q.x, wz - Q.z) / (dt || 1); Q.x = wx; Q.z = wz; Q.yaw = input.yaw; Q.floor = P.STEP + y; Q.lift = 0;
       const eye = y + EYE + Math.sin(bob) * .022;
@@ -383,7 +394,7 @@ export async function add(ctx) {
     get state() { return { inside, x, z, y, seated: !!ctx.sit?.current, built: !!model, ready, peek }; }, set: (a, b, c) => { x = a; z = b; y = c; }, canStand: (a, b, c) => model && canStand(a, b, c), get model() { return model; }, group: hall };
 
   { const [bx, bz] = north(P.EXIT_U, 8); ctx.salaborsa.bar = { name: 'Bar di Salaborsa', x: bx, z: bz, yaw: Math.atan2(P.NOUT[0], P.NOUT[1]), sub: 'dentro Salaborsa, porta di via Ugo Bassi' }; }
-  let tick = 0, open = null, was = [null, null, null];
+  let tick = 0, open = null, was = [null, null, null, null];
   return dt => {
     const walking = ctx.mode === 'walk', cx = camera.position.x, cz = camera.position.z;
     const d = Math.hypot(cx - P.DOOR[0], cz - P.DOOR[1]), d2 = Math.hypot(cx - P.EXIT[0], cz - P.EXIT[1]);
@@ -420,14 +431,16 @@ export async function add(ctx) {
       const [a, b] = local(ctx.player.x, ctx.player.z), h = i ? drop : 0, f = floorAt(a, b, h); arrive(a, b, f ?? h);
     });
     // through a breach the hall is the same place as through the doors: its floors, its walls, its furniture
-    if (ready && walking && !inside && !ctx.driver) {
-      const [u, w] = rel(P.DOOR, P.DU, P.OUT), before = was[2]; was[2] = w;
-      const along = u + P.DOOR_U;
-      if (before !== null && w < .5 && w > -2 && w < before - .002 && openFront(along)) {
-        const [a] = local(ctx.player.x, ctx.player.z), f = Math.abs(a) < P.GX - .3 ? canStand(a, BREACH_IN, 0) : null;
-        if (f !== null) arrive(a, BREACH_IN, f);
+    SIDES.forEach((side, k) => {
+      if (!ready || !walking || inside || ctx.driver) { was[2 + k] = null; return; }
+      const [u, w] = rel(side.o, side.du, side.out), before = was[2 + k]; was[2 + k] = w;
+      if (before === null || w >= .5 || w < -2 || w >= before - .002 || !openAt(side.at(u, 0))) return;
+      // the first free spot of floor behind the hole
+      for (const deep of [1.2, 1.8, 2.4]) {
+        const [a, b] = local(...side.at(u, -deep)), f = side.inside(a, b) ? canStand(a, b, 0) : null;
+        if (f !== null) return arrive(a, b, f);
       }
-    } else was[2] = null;
+    });
     out.visible = d < 320; out2.visible = d2 < 320;
     // the walls of the map stay open wherever one stands indoors, and rain and snow keep falling where they can be seen
     // from indoors the back of the front wall is never a thing to see: all of it opens, so that the windows look out.
