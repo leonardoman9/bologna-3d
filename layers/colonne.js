@@ -182,7 +182,7 @@ export async function add(ctx) {
   function collapseColumn(st, p, bay, car, dx, dz, mass, speed, flush) {
     const t0 = performance.now(), F = bay.F, { a, c, T, spring, rise } = bay, level = st.level0;
     st.broken = true; st.bay = bay.ends; st.group.clear();
-    invalidateDamageArea(ctx, p.x, p.z, 2.6, 'column-collapse', { point: [p.x, p.z], bay: bay.ends });
+    invalidateDamageArea(ctx, p.x, p.z, 2.6, 'column-collapse', { id: p.b?.id, owner: p.b ?? null, point: [p.x, p.z], bay: bay.ends });
     for (const cell of cells()) if (apply(st, cell)) st.cell = cell;
     wreck(st, p, bay);
     // heights of the loose pieces above the local ground

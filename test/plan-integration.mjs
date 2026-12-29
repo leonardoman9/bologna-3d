@@ -12,14 +12,12 @@ const { createBazooka } = await import('../lib/weapon-bazooka.js');
 let damageStore;
 try { ({ damageStore } = await import('../lib/breach-store.js')); }
 catch (e) {
-  console.log('skip  plan-integration: lib/breach-store.js non ancora integrato (merge feat/distr-A): ' + (e.code || e.message));
-  process.exit(0);
+  console.error('NO    plan-integration: lib/breach-store.js REALE non disponibile (integrare feat/distr-A): ' + (e.code || e.message));
+  process.exit(1);
 }
 
-const results = [], checks = [], SKIP = Symbol('skip');
-let skipped = 0;
+const results = [], checks = [];
 const check = (name, fn) => { checks.push([name, fn]); };
-const skip = (name, why) => { skipped++; console.log('skip', name, '(' + why + ')'); return SKIP; };
 const snapshot = mesh => ({ pos: Array.from(mesh.geometry.attributes.position.array), idx: Array.from(mesh.geometry.index.array) });
 const sameArr = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
 const sameSnap = (a, b) => sameArr(a.pos, b.pos) && sameArr(a.idx, b.idx);
@@ -148,7 +146,6 @@ check('I3 the hole lets a rocket through to the far side', () => {
 });
 
 check('I4 solaio: real store slab is hit from below, opened and passable', () => {
-  if (typeof store.register !== 'function') return skip('I4 solaio', 'store senza register');
   const slab = store.register({ owners: [owner], polygon: [[2, 2], [6, 2], [6, 6], [2, 6]], y0: 3, y1: 3.4, holes: [] });
   assert.ok(slab?.id, 'slab registered in the real store');
   const out = {};
@@ -165,19 +162,34 @@ check('I4 solaio: real store slab is hit from below, opened and passable', () =>
   return 'slab hit from below and hole created';
 });
 
-check('I6 invalidation (tower/column collapse) works on the real store', async () => {
-  if (typeof store.invalidate !== 'function') return skip('I6 invalidazione', 'store senza invalidate');
+check('I6 invalidation (tower/column collapse) and restore reactivation work on the real store', async () => {
   const { invalidateDamageArea } = await import('../lib/breach-hit.js');
-  const S2 = store.register({ owners: [{ id: 'house2', x: 30, z: 30 }], kind: 0, a: [25, 25], b: [35, 25], y0: -2, y1: 8, role: 'wall', faces: [], attachments: [] });
-  const ok = invalidateDamageArea(ctx, 30, 25, 2, 'column-collapse', { bay: [1, 2] });
-  assert.equal(ok, true, 'invalidateDamageArea found and called the store method');
-  assert.equal(S2.invalidated, true, 'surface near the collapse is invalidated');
-  assert.ok(store.stats.invalidated > 0);
+  const towerOwner = { id: 'tower-inv', x: 30, z: 25 };
+  const S2 = store.register({ owners: [towerOwner], kind: 0, a: [25, 25], b: [35, 25], y0: -2, y1: 8, role: 'wall', faces: [], attachments: [] });
+  assert.equal(typeof store.invalidate, 'function', 'A store exposes invalidate');
+  assert.equal(typeof store.reactivate, 'function', 'A store exposes reactivate');
+  const ok = invalidateDamageArea(ctx, 30, 25, 2, 'tower-collapse', { id: 'tower-inv', box: [20, 20, 40, 30] });
+  assert.equal(ok, true, 'invalidateDamageArea called the store');
+  assert.equal(store.get(S2.id).invalidated, true, 'get(id) still returns the record with invalidated:true');
+  assert.ok(!store.near(30, 25, 2).some(S => S.id === S2.id), 'store query excludes invalidated records');
+  const outInv = {};
+  assert.equal(traceDamage(ctx, 24, 2, 25, 36, 2, 25, outInv), false, 'hit-test ignores invalidated surfaces: ' + (outInv.id || 'none'));
   const res = store.commit({ id: 'inv-1', source: 'bazooka', power: 156000, radius: 2, blast: true, time: 200,
     hit: { id: 'h-inv', kind: 'wall', t: .5, x: 30, y: 2, z: 25, nx: 0, ny: 0, nz: 1, owner: S2.id }, surfaceId: S2.id });
   assert.equal(res.applied, false, 'invalidated surface takes no more damage');
   assert.equal(res.invalidated, true);
-  return 'invalidated=' + store.stats.invalidated;
+  // restore must reactivate (not re-invalidate) the same structure; the surface becomes hittable again
+  const okBack = invalidateDamageArea(ctx, 30, 25, 2, 'tower-restore', { id: 'tower-inv', box: [20, 20, 40, 30] });
+  assert.equal(okBack, true, 'restore path found the store reactivation method');
+  assert.equal(store.get(S2.id).invalidated, false, 'surface reactivated by tower-restore');
+  assert.ok(store.near(30, 25, 2).some(S => S.id === S2.id), 'reactivated surface is back in queries');
+  const outBack = {};
+  assert.equal(traceDamage(ctx, 24, 2, 25, 36, 2, 25, outBack), true, 'reactivated surface is hit again');
+  assert.equal(outBack.id, S2.id);
+  const res2 = store.commit({ id: 'inv-2', source: 'bazooka', power: 156000, radius: 2, blast: true, time: 201,
+    hit: { id: 'h-inv2', kind: 'wall', t: .5, x: 30, y: 2, z: 25, nx: 0, ny: 0, nz: 1, owner: S2.id }, surfaceId: S2.id });
+  assert.equal(res2.applied, true, 'reactivated surface takes damage again only after tower-restore');
+  return 'invalidate -> hidden + reactivate -> hittable';
 });
 
 check('I5 restore and mend put the real mesh back byte-identical', () => {
@@ -201,9 +213,9 @@ check('I5 restore and mend put the real mesh back byte-identical', () => {
 });
 
 for (const [name, fn] of checks) {
-  try { const r = await fn(); if (r === SKIP) continue; results.push(true); console.log('ok  ', name, r ?? ''); }
+  try { const r = await fn(); results.push(true); console.log('ok  ', name, r ?? ''); }
   catch (e) { results.push(false); console.log('NO  ', name, e.stack.split('\n').slice(0, 3).join(' | ')); }
 }
 const bad = results.filter(x => !x).length;
-console.log(`\n${results.length - bad}/${results.length} checks passed${skipped ? `, ${skipped} skipped` : ''}`);
+console.log(`\n${results.length - bad}/${results.length} checks passed`);
 process.exit(bad ? 1 : 0);

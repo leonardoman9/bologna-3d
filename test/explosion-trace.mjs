@@ -226,6 +226,18 @@ check('E8 blast registry: one commit per target with legacy radial power 70000*k
   return 'single commit per target, power 70000, blocked order x,y,z';
 });
 
+check('E9 regressione: il solaio bersaglio non viene escluso dall\'occlusione e le coordinate di sightBlocked sono giuste', async () => {
+  const slab = { id: 'slabTarget', owners: ['b1'], polygon: [[-5, -5], [5, -5], [5, 5], [-5, 5]], y0: .2, y1: .5, holes: [], kind: 'floor' };
+  const store = fakeStore([slab]);
+  const { ctx, update } = await fireHarness(store);
+  ctx.fire.blast(0, 0, { power: 1.7, height: 0, id: 'blast-slab', panicR: 45, panicT: 7, bang: false });
+  update(.5);
+  assert.equal(store.commits.length, 1, 'the targeted slab is committed, not treated as its own occluder');
+  assert.equal(store.commits[0].hit.id, 'slabTarget');
+  assert.equal(store.commits[0].power, 70000, 'radial structural power stays 70000 * kk^2');
+  return 'slab target committed once with radial power';
+});
+
 for (const [name, fn] of checks) {
   try { const r = await fn(); results.push(true); console.log('ok  ', name, r ?? ''); }
   catch (e) { results.push(false); console.log('NO  ', name, e.stack.split('\n').slice(0,2).join(' | ')); }

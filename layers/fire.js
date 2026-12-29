@@ -61,8 +61,9 @@ export async function add(ctx) {
   }
   function sightBlocked(targetId, ax, ay, az, bx, by, bz) {
     if (!traceDamage(ctx, ax, ay, az, bx, by, bz, sepOut)) return false;
-    if (sepOut.slab || (sepOut.id !== undefined && targetId !== undefined && sepOut.id !== targetId)) return true;
-    return false;
+    // the target itself (slab or wall) never occludes its own radial damage
+    if (targetId !== undefined && sepOut.id === targetId) return false;
+    return !!(sepOut.slab || sepOut.ny || sepOut.surface || sepOut.id !== undefined);
   }
 
   // ---- marks left behind: soot on the ground and on walls, one draw call each, oldest overwritten
@@ -211,7 +212,7 @@ export async function add(ctx) {
     ctx.people?.wake?.(x, z, RADIUS, deep ? low + 1 : undefined);
     if (!deep) ctx.people?.wakeLight?.(x,z,RADIUS,low+1);
     const folk = ctx.people?.list;
-    if (folk) for (const p of folk) { const dx = p.x - x, dz = p.z - z; if (Math.abs(dx) > RADIUS || Math.abs(dz) > RADIUS) continue; const d = Math.hypot(dx, dz) || 1, kk = clamp(1 - (Math.hypot(d, high) - 2) / (RADIUS - 2), 0, 1); if (kk < .12 || p.hidden || otherLevel(p.fl || 0, low, deep) || !deep && !p.own?.room && (blocked(x, z, p.x, p.z) || separated(x, by, z, p.x, (p.fl || 0) + .9, p.z))) continue;
+    if (folk) for (const p of folk) { const dx = p.x - x, dz = p.z - z; if (Math.abs(dx) > RADIUS || Math.abs(dz) > RADIUS) continue; const d = Math.hypot(dx, dz) || 1, kk = clamp(1 - (Math.hypot(d, high) - 2) / (RADIUS - 2), 0, 1); if (kk < .12 || p.hidden || otherLevel(p.fl || 0, low, deep) || !deep && ((!p.own?.room && blocked(x, z, p.x, p.z)) || separated(x, by, z, p.x, (p.fl || 0) + .9, p.z))) continue;
       const s = 3 + 8 * kk; ctx.people.knock(p, dx / d * s, dz / d * s, kk > .6 ? 1 : 0, { h: 1.1, spread: 1.4, base: .7, up: .8 + 2.4 * kk, max: 12 }); ctx.people.hurt?.(p, 170 * kk - 10, dx / d, dz / d, 1, 'explosion'); stats.people++; }
     if (!deep) { ctx.people?.panic?.(x, z, panicR, panicT); if (bang) ctx.bus.emit('bang', { x, z, r: 70, kind: 'blast' }); }
     // the player on foot
@@ -269,7 +270,7 @@ export async function add(ctx) {
             const floorAt = geo.floor?.(cx, cz, faceY) ?? 0;
             if (otherLevel(floorAt, low, deep)) continue;
             if (spaceBlocked(spaces, x, by, z, cx, faceY, cz)) continue;
-            if (sightBlocked(rec.id, x, by, z, cx, cz, faceY)) continue;
+            if (sightBlocked(rec.id, x, by, z, cx, faceY, cz)) continue;
             walls.push({ s: rec, kind: 'slab', cx, cz, cy: faceY, nx: 0, ny, nz: 0, d: dist, kk: clamp(1 - (dist - 1.5) / 6, 0, 1), store: true });
             continue;
           }
@@ -287,7 +288,7 @@ export async function add(ctx) {
           const floorAt = geo.floor?.(cx, cz, ty) ?? 0;
           if (otherLevel(floorAt, low, deep)) continue;
           if (spaceBlocked(spaces, x, by, z, cx, ty, cz)) continue;
-          if (sightBlocked(rec.id, x, by, z, cx, cz, ty)) continue;
+          if (sightBlocked(rec.id, x, by, z, cx, ty, cz)) continue;
           walls.push({ s: rec, kind: 'surface', u, L, cx, cz, cy: ty, nx, ny: 0, nz, d, kk: clamp(1 - (d - 1.5) / 6, 0, 1), store: true });
         }
       } else {

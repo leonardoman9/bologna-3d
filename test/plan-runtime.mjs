@@ -267,7 +267,7 @@ check('R8 commit fallito non apre il muro; primo ostacolo confrontato per t; spa
   const st = makeStore([wall]);
   const hp = weaponHarness({ store: st });
   hp.ctx.movers.near = () => [{ kind: 'ped', hidden: false, x: 10, z: 0, yaw: 0, hw: .3, hl: .3, fl: 0 }];
-  hp.ctx.towers.probe = () => ({ kind: 'building', building: { id: 'tower' }, x: 10, y: 1, z: 0, nx: -1, nz: 0 });
+  hp.ctx.towers.probe = (tx) => tx > 9 ? ({ kind: 'building', building: { id: 'tower' }, x: 10, y: 1, z: 0, nx: -1, nz: 0 }) : undefined;
   const hit = hp.weapon.probe(10, 1, 0, 0, 0, 1);
   assert.equal(hit.kind, 'wall', 'earlier wall wins over endpoint person/tower'); assert.equal(hit.surface.id, 'early');
   // if the wall is further than the person at the segment end? endpoint candidates share t=1 and win
@@ -283,6 +283,46 @@ check('R8 commit fallito non apre il muro; primo ostacolo confrontato per t; spa
   try { assert.equal(spaceBlocked({ blocked() { throw new Error('boom'); } }, 0, 0, 0, 1, 1, 1), true, 'failure is fail-safe blocked'); }
   finally { console.error = oldErr; }
   return 'commit result checked, min-t candidates, blocked order/fail-safe';
+});
+
+
+check('R9 regressione: razzo orizzontale attraverso il bordo laterale di un solaio', () => {
+  const floor = slab('lateralSlab', [[2, 2], [6, 2], [6, 6], [2, 6]], 3, 3.3, { kind: 'floor' });
+  const out = {};
+  const hit = traceDamage({ damageStore: makeStore([floor]) }, -1, 3.1, 4, 10, 3.1, 4, out);
+  assert.equal(hit, true, 'horizontal ray at 3.10 m must hit the slab edge');
+  assert.equal(out.id, 'lateralSlab'); assert.ok(out.slabId === 'lateralSlab');
+  assert.ok(Math.abs(out.t - 3 / 11) < 1e-4, 'entry at x=2 (side face): t=' + out.t);
+  assert.ok(Math.abs(out.x - 2) < 1e-4 && Math.abs(out.y - 3.1) < 1e-4);
+  assert.ok(out.nx < -.9 && Math.abs(out.ny) < 1e-6, 'side normal faces the incoming ray');
+  return `t=${out.t.toFixed(4)} nx=${out.nx}`;
+});
+
+check('R10 regressione: razzo obliquo che attraversa il bordo di un foro dentro lo spessore del solaio', () => {
+  const floor = slab('holedSlab', [[-5, -5], [5, -5], [5, 5], [-5, 5]], 3, 3.3, { kind: 'floor', holes: [[[-2, -2], [2, -2], [2, 2], [-2, 2]]] });
+  const out = {};
+  // enters the slab from below inside the hole (x=-1.2875 at y=3), exits the hole at x=2 while still inside the slab (y=3.268)
+  const hit = traceDamage({ damageStore: makeStore([floor]) }, -1.9, 2.95, 0, 3.0, 3.35, 0, out);
+  assert.equal(hit, true, 'solid material inside the slab thickness must stop the oblique ray');
+  const tExpected = (2 + 1.9) / 4.9;
+  assert.equal(out.id, 'holedSlab'); assert.ok(Math.abs(out.t - tExpected) < 1e-3, `t ${out.t} vs ${tExpected}`);
+  assert.ok(out.y > 3 && out.y < 3.3, 'hit inside slab thickness: y=' + out.y);
+  return `t=${out.t.toFixed(4)} y=${out.y.toFixed(3)}`;
+});
+
+check('R11 regressione: razzo che entra da un\'apertura ed esce da un\'altra attraverso un pilastro di 10 cm', () => {
+  const openings = [
+    { id: 'o1', surfaceId: 'wPilaster', polygon: [[2, 1], [4.95, 1], [4.95, 3], [2, 3]], through: true },
+    { id: 'o2', surfaceId: 'wPilaster', polygon: [[5.05, 1], [8, 1], [8, 3], [5.05, 3]], through: true },
+  ];
+  const w = surface('wPilaster', [0, 0], [0, 10], { thickness: .4, y0: -1, y1: 6, openings });
+  const out = {};
+  // entry (x=-0.2) at z=4.9 (inside o1), exit (x=+0.2) at z=5.1 (inside o2): crosses 10 cm of solid wall between them
+  const hit = traceDamage({ damageStore: makeStore([w]) }, -0.4, 2, 4.8, 0.4, 2, 5.2, out);
+  assert.equal(hit, true, 'solid pilaster between two openings must stop the ray');
+  assert.equal(out.id, 'wPilaster'); assert.ok(Math.abs(out.z - 4.95) < 1e-3, 'stops at the pilaster edge z=4.95, got ' + out.z);
+  assert.ok(Math.abs(out.t - .375) < 1e-3, 't=' + out.t);
+  return `t=${out.t.toFixed(4)} z=${out.z.toFixed(3)}`;
 });
 
 const bad = results.filter(x => !x).length;
