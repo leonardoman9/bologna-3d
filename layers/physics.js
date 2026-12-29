@@ -2,5 +2,6 @@
 import { startPhysics } from '../lib/physics.js';
 export async function add(ctx) {
   const world = await startPhysics(ctx);
+  ctx.indoorProps?.support?.rebind?.();
   return dt => world.update(Math.min(dt, .1));
 }
