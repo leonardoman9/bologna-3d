@@ -236,7 +236,7 @@ La 0.4.2 è pubblicata su `main` (menu Impostazioni, Missioni e Comandi; changel
 ## Meccaniche (fisica, distruzione, combattimento, armi)
 
 ### Distruttibilità unificata — stato completo al 29/12 (prossimo task per Claude/Astra)
-- [ ] **Seconda revisione della candidata** (29/12, base `ae10986`, `verify-destruction-fixes`). Sei contributi separati per geometria e collisioni, auto, onda e crateri, bordi delle brecce, interni, detriti e stabilità. Vedi `piani/report-problemi-distruttibilita-astra.md` e `piani/distr-v2.md`. Prove offline e revisione dei diff prima di decidere l’integrazione. Restano da verificare in gioco gli scenari del report con Leonardo.
+- [~] **Seconda revisione della candidata** (29/12, base `ae10986`, `verify-destruction-fixes`). Sei contributi separati per geometria e collisioni, auto, onda e crateri, bordi delle brecce, interni, detriti e stabilità. Vedi `piani/report-problemi-distruttibilita-astra.md` e `piani/distr-v2.md`. Integrati i sei contributi in stage, commit 8131f44 (layers/breach.js, lib/breach-geometry.js, test/breach-car.mjs e moduli nei commit precedenti). Superate 33 suite offline. Da verificare in gioco con Leonardo, poi test/run.mjs prima della pubblicazione.
   - **Via Portanova, 29/12 ore 14.36.30**. A volte dopo spari negli interni si vedono cielo e facciate attraverso più piani. Incarico 5 prioritario, verificare continuità delle stanze sopra e sotto le aperture e pareti perimetrali integre (vedi piano V2).
 
 
