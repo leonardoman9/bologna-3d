@@ -12,6 +12,7 @@ import { breakables, shorten, launch, Chunks } from '../lib/breakable.js';
 import { theatreArcade } from '../lib/places-verdi.js';
 import { giacomoArcades } from '../lib/places-chiese.js';
 import { scaravilliArcades } from '../lib/places-scaravilli.js';
+import { invalidateDamageArea } from '../lib/breach-hit.js';
 
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, rand = Math.random;
 const CHIP = 2800, CRACK = 7000, BREAK = 11000;       // momentum (kg m/s) for a turned column 26 cm in radius; the stoutest pier asks 1.3 times that (a car at 45 km/h)
@@ -181,6 +182,7 @@ export async function add(ctx) {
   function collapseColumn(st, p, bay, car, dx, dz, mass, speed, flush) {
     const t0 = performance.now(), F = bay.F, { a, c, T, spring, rise } = bay, level = st.level0;
     st.broken = true; st.bay = bay.ends; st.group.clear();
+    invalidateDamageArea(ctx, p.x, p.z, 2.6, 'column-collapse', { point: [p.x, p.z], bay: bay.ends });
     for (const cell of cells()) if (apply(st, cell)) st.cell = cell;
     wreck(st, p, bay);
     // heights of the loose pieces above the local ground
