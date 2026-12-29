@@ -7,10 +7,65 @@ import { buildCalzolari } from '../lib/calzolari-model.js';
 import { furnish } from '../lib/calzolari-furnish.js';
 import { fetchCorridorBuildings, buildStreetBuildings, makeStreetAtlas, inCorridor } from '../lib/calzolari-street.js';
 import { addLightRoom } from '../lib/rooms.js';
-import { surfacesFromRecords } from '../lib/breach-geometry.js';
+import { surfacesFromRecords, surfaceFrame } from '../lib/breach-geometry.js';
 
 const EYE = 1.7;
 const LIFT_STOPS = [0, 1, 2, 3, 4, 5, 6, 7];
+
+// Register the supported elements (window frames, doors, balconies, parapets) of the custom buildings
+// with the real store surface ids and support intervals measured in the surface's own frame. When the
+// wall support is destroyed the geometry module emits the complete element as a physical fragment.
+function attachedMeshOf(group) {
+  let mesh = null;
+  group?.traverse?.(o => { if (!mesh && o.isMesh && o.material?.type === 'MeshStandardMaterial') mesh = o; });
+  if (!mesh) group?.traverse?.(o => { if (!mesh && o.isMesh) mesh = o; });
+  return mesh;
+}
+function registerCalzolariAttachments(geo, api, rec, edgeSurfaces) {
+  const mesh = attachedMeshOf(api.attGroup); if (!mesh || !api.attItems?.length) return 0;
+  const frCache = new Map();
+  const frameOfEdge = i => {
+    let fr = frCache.get(i);
+    if (!fr) {
+      const S = edgeSurfaces.get(i); if (!S) return null;
+      fr = { S, f: surfaceFrame(S) }; frCache.set(i, fr);
+    }
+    return fr;
+  };
+  let n = 0;
+  for (const it of api.attItems) {
+    const e = frameOfEdge(it.edge); if (!e) continue;
+    const proj = p => { const w = P.world(p[0], p[1]); return (w[0] - e.f.ox) * e.f.tx + (w[1] - e.f.oz) * e.f.tz; };
+    let u0 = proj(it.p0), u1 = proj(it.p1); if (u0 > u1) [u0, u1] = [u1, u0];
+    if (!(u1 - u0 > 1e-4)) continue;
+    geo.registerAttachment({
+      id: `calzolari34:${e.S.id}:${it.kind}:${it.from}`, kind: it.kind, surfaceId: e.S.id, owners: e.S.owners || [],
+      supports: [{ surfaceId: e.S.id, u0, u1, y0: it.y0, y1: it.y1 }],
+      faces: [{ mesh, first: it.from, count: it.to - it.from }],
+    });
+    n++;
+  }
+  return n;
+}
+function registerStreetAttachments(geo, attGroup, items, byRec) {
+  const mesh = attachedMeshOf(attGroup); if (!mesh || !items?.length) return 0;
+  let n = 0;
+  for (const it of items) {
+    const S = byRec.get(it.rec)?.get(`0:${it.edge}`); if (!S) continue;
+    const fr = surfaceFrame(S), ring = it.rec.p?.[0], a = ring?.[it.edge], c = ring?.[(it.edge + 1) % ring.length]; if (!a || !c) continue;
+    const dx = c[0] - a[0], dz = c[1] - a[1], L = Math.hypot(dx, dz) || 1, ux = dx / L, uz = dz / L;
+    const p0 = [a[0] + ux * it.t0, a[1] + uz * it.t0], p1 = [a[0] + ux * it.t1, a[1] + uz * it.t1];
+    let u0 = (p0[0] - fr.ox) * fr.tx + (p0[1] - fr.oz) * fr.tz, u1 = (p1[0] - fr.ox) * fr.tx + (p1[1] - fr.oz) * fr.tz;
+    if (u0 > u1) [u0, u1] = [u1, u0];
+    geo.registerAttachment({
+      id: `calzolari-street:${S.id}:${it.kind}:${it.from}`, kind: it.kind, surfaceId: S.id, owners: S.owners || [],
+      supports: [{ surfaceId: S.id, u0, u1, y0: it.y0, y1: it.y1 }],
+      faces: [{ mesh, first: it.from, count: it.to - it.from }],
+    });
+    n++;
+  }
+  return n;
+}
 
 export async function add(ctx) {
   const { geo, scene, camera } = ctx;
@@ -29,10 +84,17 @@ export async function add(ctx) {
     return data;
   };
   const streetAtlas = makeStreetAtlas();
-  const { group: streetGroup, records } = buildStreetBuildings(ctx, raw, streetAtlas, H0);
+  const { group: streetGroup, records, attGroup: streetAttGroup, attItems: streetAttItems } = buildStreetBuildings(ctx, raw, streetAtlas, H0);
   scene.add(streetGroup);
   const breachGeometry = ctx.breachGeometry || ctx.breach?.store?.geometry || null;
-  if (breachGeometry) { const meshes = []; streetGroup.traverse(o => { if (o.isMesh) meshes.push(o); }); surfacesFromRecords(breachGeometry, records, meshes, { role: 'facade' }); }
+  if (breachGeometry) {
+    const attSet = new Set(); streetAttGroup?.traverse(o => { if (o.isMesh) attSet.add(o); });
+    const meshes = []; streetGroup.traverse(o => { if (o.isMesh && !attSet.has(o)) meshes.push(o); });
+    const byRec = new Map();
+    surfacesFromRecords(breachGeometry, records, meshes, { role: 'facade', skipMesh: m => attSet.has(m),
+      onSurface: (rec, ri, i, S) => { let m = byRec.get(rec); if (!m) byRec.set(rec, m = new Map()); m.set(`${ri}:${i}`, S); } });
+    registerStreetAttachments(breachGeometry, streetAttGroup, streetAttItems, byRec);
+  }
 
   // ---- 2. collisions of the street houses, of building A and of building B (with the entrance opening)
   const Aring = P.A_WORLD;
@@ -64,10 +126,14 @@ export async function add(ctx) {
   ctx.shadowsDirty = true;
   if (breachGeometry) {
     // only the exterior of civico 34 is registered as destructible masonry; entrance, stairs, lift and
-    // interiors keep their own meshes and behaviour
+    // interiors keep their own meshes and behaviour. Balconies, terrace parapets and window/door frames
+    // live in their own attached mesh and are registered with their wall support intervals.
     root.updateMatrixWorld(true);
-    const meshes = []; ext.traverse(o => { if (o.isMesh) meshes.push(o); });
-    surfacesFromRecords(breachGeometry, [Brec], meshes, { role: 'facade' });
+    const attSet = new Set(); if (api.attGroup) api.attGroup.traverse(o => { if (o.isMesh) attSet.add(o); });
+    const meshes = []; ext.traverse(o => { if (o.isMesh && !attSet.has(o)) meshes.push(o); });
+    const edgeSurfaces = new Map();
+    surfacesFromRecords(breachGeometry, [Brec], meshes, { role: 'facade', skipMesh: m => attSet.has(m), onSurface: (rec, ri, i, S) => edgeSurfaces.set(i, S) });
+    registerCalzolariAttachments(breachGeometry, api, Brec, edgeSurfaces);
   }
 
   // interior light boxes (lib/rooms.js): terraces stay in daylight
