@@ -111,17 +111,22 @@ export async function add(ctx) {
   // Is this spot in front of a wall really open air, or covered by the house next door?
   const free = (x, z, b) => { for (const o of ctx.geo.solid.near(x, z)) if (o !== b && o.h > 2.5 && inPoly(x, z, o.p)) return false; return true; };
   // Support interval of an attachment on the nearest facade edge, in the real store record's frame/id.
-  function supportAt(list, maps, x, z, y, w, h) {
-    let best = null;
-    for (const b of list) for (let ri = 0; ri < b.p.length; ri++) for (let i = 0; i < b.p[ri].length; i++) {
-      const ring = b.p[ri], a = ring[i], c = ring[(i + 1) % ring.length]; if (!c) continue;
-      const dx = c[0] - a[0], dz = c[1] - a[1], L = Math.hypot(dx, dz); if (L < .4) continue;
-      const ux = dx / L, uz = dz / L, u = Math.max(0, Math.min(L, (x - a[0]) * ux + (z - a[1]) * uz));
-      const px = a[0] + ux * u, pz = a[1] + uz * u, d = Math.hypot(x - px, z - pz);
-      if (best && d >= best.d) continue;
-      const S = maps.get(b)?.get(`${ri}:${i}`); if (!S) continue;
-      best = { d, S };
-    }
+  // The attachment's own building is preferred so two adjacent houses never exchange supports.
+  function supportAt(list, maps, x, z, y, w, h, prefer = null) {
+    const scan = cands => {
+      let best = null;
+      for (const b of cands) for (let ri = 0; ri < b.p.length; ri++) for (let i = 0; i < b.p[ri].length; i++) {
+        const ring = b.p[ri], a = ring[i], c = ring[(i + 1) % ring.length]; if (!c) continue;
+        const dx = c[0] - a[0], dz = c[1] - a[1], L = Math.hypot(dx, dz); if (L < .4) continue;
+        const ux = dx / L, uz = dz / L, u = Math.max(0, Math.min(L, (x - a[0]) * ux + (z - a[1]) * uz));
+        const px = a[0] + ux * u, pz = a[1] + uz * u, d = Math.hypot(x - px, z - pz);
+        if (best && d >= best.d) continue;
+        const S = maps.get(b)?.get(`${ri}:${i}`); if (!S) continue;
+        best = { d, S };
+      }
+      return best;
+    };
+    const best = (prefer ? scan([prefer]) : null) || scan(list);
     if (!best || best.d > 2.5) return null;
     const S = best.S, fr = surfaceFrame(S), u = (x - fr.ox) * fr.tx + (z - fr.oz) * fr.tz;
     const half = Math.max(.2, w / 2), hh = Math.max(.2, h / 2);
@@ -131,7 +136,11 @@ export async function add(ctx) {
     const geo = geometry;
     const B = new MeshBuilder(), floor = new MeshBuilder(), shops = [], anchors = [], lamps = []; let n = 0, pending = []; B.parts = [];
     for (const b of c.list) { const wall = b.col ? own(b.col) : b.gf?.look ? BENTIVOGLIO : wallOf(b.pal ? 4 : b.st, b.r); B.center(b.p[0]); const [, ax, az] = B.marks.at(-1); const start = B.idx.length;
-      if (b.gf) { buildPortico(B, floor, b, wall, lamps, shops); yield; } trimBuilding(B, b, wall, shops, free); pending.push({ b, first: start, count: B.idx.length - start }); while (anchors.length < shops.length) anchors.push([ax, az]); if (++n % 3 === 0) yield; }
+      const hang0 = B.hang?.length || 0, shops0 = shops.length;
+      if (b.gf) { buildPortico(B, floor, b, wall, lamps, shops); yield; } trimBuilding(B, b, wall, shops, free);
+      if (B.hang) for (let k = hang0; k < B.hang.length; k++) B.hang[k].b ||= b;
+      for (let k = shops0; k < shops.length; k++) shops[k].b ||= b;
+      pending.push({ b, first: start, count: B.idx.length - start }); while (anchors.length < shops.length) anchors.push([ax, az]); if (++n % 3 === 0) yield; }
     if (c.state < 0) return; const G = new THREE.Group(); yield;
     let maps = new Map();
     if (B.idx.length) { const m = mesh(B, ctx.facade); G.add(m);
@@ -140,7 +149,7 @@ export async function add(ctx) {
       for (const s of shops) if (s.to > s.from) hang.push({ kind: 'board', mesh: m, from: s.from, to: s.to, x: s.F.x(s.u, -.1), z: s.F.z(s.u, -.1), y: s.y, w: s.w, h: .42, d: .08, color: new THREE.Color(0x3a2a20), yaw: Math.atan2(-s.F.u[1], s.F.u[0]), nx: -s.F.v[0], nz: -s.F.v[1] }); }
     if (geo) for (const q of hang) {
       if (!q.mesh || q.from == null || q.to == null || q.to <= q.from) continue;
-      const sup = supportAt(c.list, maps, q.x, q.z, q.y, q.w || 1, q.h || 1); if (!sup) continue;
+      const sup = supportAt(c.list, maps, q.x, q.z, q.y, q.w || 1, q.h || 1, q.b || null); if (!sup) continue;
       geo.registerAttachment({ id: `${sup.surfaceId}:${q.kind}:${Math.round(q.x * 100)},${Math.round(q.y * 100)},${Math.round(q.z * 100)}`, kind: q.kind, surfaceId: sup.surfaceId, owners: sup.owners, supports: sup.supports, mesh: q.mesh, vertexRange: { from: q.from, to: q.to } });
     }
     c.hang = hang;
