@@ -349,8 +349,9 @@ await check('A5 deferred callback error is isolated and a later valid event succ
 await check('A6 intentional restore frees geometry/rubble/resources and keeps surfaces hittable without reload', async () => {
   const damaged = [...store.surfaces.values()].filter(S => !S._isSlab && (store.damage(S.id).hits || 0) > 0).map(S => S.id);
   assert.ok(damaged.length > 0);
-  const restored = store.restore(damaged);
-  assert.ok(restored.length > 0);
+  // blasts hole floors too: an intentional restore gives back everything, slabs included
+  const restored = store.restore();
+  assert.ok(restored.length >= damaged.length);
   let n = 0; while ((store.pending() > 0 || n < 5) && n++ < 4000) { btn.tick(1 / 60); if (store.pending() > 0) store.update(); }
   assert.equal(store.pending(), 0);
   for (const id of damaged) {
