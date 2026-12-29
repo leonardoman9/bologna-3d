@@ -17,12 +17,14 @@ import { damageVehicle } from '../lib/vehicle-damage.js';
 import { WALLS as PAINTED } from './graffiti.js';
 import { prewarmShatter } from '../lib/shatter.js';
 import { workQueue } from '../lib/tower-recut-queue.js';
+import { damageStore } from '../lib/breach-store.js';
 
 const MAX = 24, SERIOUS = 4000;      // momentum (kg m/s): a car at 11 km/h
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, rand = Math.random;
 
 export async function add(ctx) {
   const { scene, geo } = ctx;
+  const store = damageStore(ctx);       // unique owner of damage state, journal and restore (lib/breach-store.js)
   const list = [], stats = { hits: 0, breaches: 0, holes: 0, bricks: 0, ms: 0 };
   const materials = { facade: ctx.facade, damaged: damagedMaterial(facadeMaterial(ctx.uniforms)), inside: insideMaterial(ctx.uniforms) };
   // Drawn from both sides: seen from inside a breach room the damaged face is the back of the wall, and cracks/edges
@@ -92,7 +94,63 @@ export async function add(ctx) {
   // ---- the opening in the collision walls
   const originals = new Map(), solids = geo.holes ||= [];
   function segment(a, b, kind, building, y0, y1) { const w = geo.addWall(a, b, kind, building, y0, y1); w.mine = true; return w; }
-  function remove(w) { w.off = true; const C = 16, a = w.a, b = w.b; for (let i = Math.floor(Math.min(a[0], b[0]) / C); i <= Math.floor(Math.max(a[0], b[0]) / C); i++) for (let j = Math.floor(Math.min(a[1], b[1]) / C); j <= Math.floor(Math.max(a[1], b[1]) / C); j++) { const l = geo.walls.m.get(i * 4096 + j), k = l?.indexOf(w); if (k >= 0) l.splice(k, 1); } }
+  // Collision walls are derived from the damage store; never touch geo.walls' own index directly. Off walls are ignored
+  // by every query, so marking them off is enough until the collision sync of the unified store replaces them.
+  function remove(w) { w.off = true; }
+
+  // ---- registration of a legacy Wall in the unified damage store (fallback path until B/C are merged)
+  function surfaceFor(r) {
+    const a = [r.px(r.lo, 0), r.pz(r.lo, 0)], b = [r.px(r.hi, 0), r.pz(r.hi, 0)];
+    return {
+      owners: [r.building, ...(r.also || [])].filter(Boolean), kind: r.kind ?? 0, a, b,
+      nx: r.nx, nz: r.nz, y0: -1.52, y1: r.top, role: 'wall', attachments: [], faces: [], minPower: 300,
+    };
+  }
+  function registerWall(r) {
+    const S = store.register(surfaceFor(r));
+    if (S) r.storeId = S.id;
+    return S;
+  }
+  function wallSpan(s) { const dx = s.b[0] - s.a[0], dz = s.b[1] - s.a[1]; return Math.hypot(dx, dz) || 1; }
+  function liveIds(r) {
+    const ids = new Set(), mid = (r.lo + r.hi) / 2;
+    for (let u = r.lo; u <= r.hi + 1e-6; u = Math.min(r.hi, u + 1.5)) {
+      const x = r.px(u, 0), z = r.pz(u, 0);
+      for (const S of store.near(x, z, 1)) {
+        if (Math.abs(S.nx * r.nx + S.nz * r.nz) < .9) continue;
+        if (Math.abs((S.y1 ?? 0) - r.top) > 1.5) continue;
+        const ax = r.px(r.lo, 0), az = r.pz(r.lo, 0);
+        const ua = (S.a[0] - ax) * r.tx + (S.a[1] - az) * r.tz, ub = (S.b[0] - ax) * r.tx + (S.b[1] - az) * r.tz;
+        if (Math.max(ua, ub) < 0 || Math.min(ua, ub) > r.hi - r.lo) continue;
+        ids.add(S.id);
+      }
+      if (u >= r.hi) break;
+    }
+    return [...ids];
+  }
+  function surfaceAt(r, x, z) {
+    let best = null, bd = 1;
+    for (const id of liveIds(r)) {
+      const S = store.get(id); if (!S) continue;
+      const dx = S.b[0] - S.a[0], dz = S.b[1] - S.a[1], L2 = dx * dx + dz * dz || 1;
+      const t = clamp(((x - S.a[0]) * dx + (z - S.a[1]) * dz) / L2, 0, 1);
+      const d = Math.hypot(x - S.a[0] - dx * t, z - S.a[1] - dz * t);
+      if (d < bd) { bd = d; best = S; }
+    }
+    if (!best && r.storeId) best = store.get(r.storeId);
+    if (!best && !r.storeId) best = registerWall(r);
+    return best;
+  }
+  function syncOwners(r) {
+    // a tunnel that crosses into the next house adds that owner to the shared wall in the store
+    for (const id of liveIds(r)) {
+      const S = store.get(id); if (!S) continue;
+      store.register({
+        owners: [r.building, ...(r.also || [])].filter(Boolean), kind: S.kind, a: S.a, b: S.b,
+        nx: S.nx, nz: S.nz, y0: S.y0, y1: S.y1, role: S.role, attachments: S.attachments, faces: [],
+      });
+    }
+  }
   function collect(r) {
     r.covered = [];
     for (const w of geo.walls.near(r.px((r.lo + r.hi) / 2, 0), r.pz((r.lo + r.hi) / 2, 0), (r.hi - r.lo) / 2 + 1)) {
@@ -280,7 +338,7 @@ export async function add(ctx) {
       const x = r.px(c, from + d), z = r.pz(c, from + d);
       for (const b of geo.solid.near(x, z)) {
         if (houses(r).includes(b) || !b.p || b.h < 2.6 || !within(b, x, z)) continue;
-        (r.also ||= []).push(b); return true;
+        (r.also ||= []).push(b); syncOwners(r); return true;
       }
     }
     return false;
@@ -503,7 +561,7 @@ export async function add(ctx) {
   }
 
   // ---- a blow
-  let clock = 0; const pending = [], puffs = [];
+  let clock = 0, strikeSeq = 0; const pending = [], puffs = [];
   function hit(e) {
     const w = e.wall; if (!w || e.speed < 3.2) return;
     if (!w.building) {
@@ -546,7 +604,7 @@ export async function add(ctx) {
       r = new Wall({ x: q[0], z: q[1], nx, nz, lo, hi, top, building: w.building, kind: w.kind }, materials);
       cut(r); if (!r.src.length) return;                                                                        // nothing drawn there to take out
       r.room = null; r.virtual = !!w.virtual; r.gaps = []; r.walls = []; r.at = -1; r.last = 0; r.groundAt = u => r.ground(u, height); r.height = height;
-      collect(r); scene.add(r.group); list.push(r); r.build(true);
+      collect(r); scene.add(r.group); list.push(r); registerWall(r); r.build(true);
       ctx.perf?.mark?.('breach', { x: q[0], z: q[1], w: r.hi - r.lo, h: r.top });
       const u0 = clamp(r.u(e.x, e.z), r.lo + .25, r.hi - .25);
       // the first blow is split in two frames: now the stretch is swapped (it looks just the same), next frame it is struck
@@ -567,11 +625,25 @@ export async function add(ctx) {
   }
   function strike(r, e, p) {
     const t0 = performance.now();
-    // one blow is reported several times (each side of the bumper, several steps): only its peak counts
-    let add = p; if (clock - r.at < .45) { add = Math.max(0, p - r.last); r.last = Math.max(r.last, p); } else r.last = p; r.at = clock;
+    // One blow is reported several times (each side of the bumper, several steps). The damage store owns the dedup by
+    // event id, the peak rule within .45 s and the x1.8 structural boost (applied once), so the legacy path simply uses
+    // the structural momentum the store publishes.
+    const S = surfaceAt(r, e.x, e.z);
+    let add = p, hitP = p;
+    if (S) {
+      const evId = e.id ?? e._damageId ?? (e._damageId = 'crash-' + (++strikeSeq));
+      const u = clamp(r.u(e.x, e.z), r.lo + .25, r.hi - .25), hy = r.ground(u, height) + (e.up !== undefined ? e.up : 1.2);
+      const res = store.commit({
+        id: evId, source: e.kind ?? 'crash', power: p, radius: e.blast ? 1.6 : 1.0, blast: !!e.blast, time: clock,
+        hit: { id: evId + ':' + S.id, kind: 'wall', t: clamp((r.u(e.x, e.z) - r.lo) / Math.max(.01, r.hi - r.lo), 0, 1), x: e.x, y: hy, z: e.z, nx: e.nx, nz: e.nz, owner: S.id },
+        surfaceId: S.id,
+      });
+      if (res.duplicate || (res.applied === false && res.below !== undefined)) return;
+      if (res.deltaRaw !== undefined) add = res.deltaRaw;
+      if (res.structural !== undefined) hitP = res.structural;
+    }
     if (add < 300) return; stats.hits++;
     const veh = e.vehicle, two = e.mass < 600, big = e.mass > 5000, hw = veh?.hw ?? (big ? 1.25 : two ? .35 : .85);
-    const boost = e.blast ? 1.8 : 1, hitP = add * boost;
     const size = .75 + Math.min(.85, Math.sqrt(hitP / 60000)) + Math.min(.4, r.total / 250000) + Math.random() * .35;
     const rx = clamp(hw * size * (e.blast ? 1.25 : 1) * (.85 + Math.random() * .35), .4, e.blast ? 3.6 : 2.8), ry = (two ? .7 : big ? 1.35 : 1) * clamp(.55 + size * .45, .7, e.blast ? 1.85 : 1.45);
     const u = clamp(r.u(e.x, e.z), r.lo + .25, r.hi - .25), y = r.ground(u, height) + (e.up !== undefined ? clamp(e.up, .7, Math.max(.7, r.top - .6)) : big ? 1.25 : two ? .7 : .85) + (Math.random() - .5) * .25;
@@ -611,7 +683,23 @@ export async function add(ctx) {
   // the colour of the plaster that was hit, for the lumps that fall off it
   function sampleColour(r) { const T = r.src[0]; return T ? new THREE.Color(T.a[0][3], T.a[0][4], T.a[0][5]).lerp(new THREE.Color(0xc9b094), .3) : new THREE.Color(0xc9b094); }
   ctx.bus.on('crash', hit);
-  ctx.breach = { covers, list, stats, rubble, hit, deeper, doorAt, openDoor, ledge, above, roofSpot, verticalHit, breakVertical, materials };
+  // Public interface kept for existing callers: adapters route through the unified store when B/C are loaded (spaces),
+  // and fall back to the legacy implementation until then.
+  const hitAdapter = e => hit(e);
+  const deeperAdapter = (x, z, door, y) => store.spaces?.deeper ? store.spaces.deeper(x, z, door, y) : deeper(x, z, door, y);
+  const ledgeAdapter = (x, z, from, reach = 3) => {
+    if (store.spaces?.ledge) { try { const v = store.spaces.ledge(x, z, from, reach); if (v !== undefined) return v; } catch {} }
+    return ledge(x, z, from, reach);
+  };
+  const verticalHitAdapter = (x, y, z, py) => store.spaces?.verticalHit ? store.spaces.verticalHit(x, y, z, py) : verticalHit(x, y, z, py);
+  const breakVerticalAdapter = h => store.spaces?.breakVertical ? store.spaces.breakVertical(h) : breakVertical(h);
+  const aboveAdapter = (x, z, from) => store.spaces?.above ? store.spaces.above(x, z, from) : above(x, z, from);
+  const roofSpotAdapter = (x, z, from) => store.spaces?.roofSpot ? store.spaces.roofSpot(x, z, from) : roofSpot(x, z, from);
+  ctx.breach = {
+    covers, list, stats, rubble, hit: hitAdapter, deeper: deeperAdapter, doorAt, openDoor,
+    ledge: ledgeAdapter, above: aboveAdapter, roofSpot: roofSpotAdapter,
+    verticalHit: verticalHitAdapter, breakVertical: breakVerticalAdapter, materials, store,
+  };
 
   // Shaders are made ready while nothing happens yet, so that the first blow does not stall a frame
   function warm() {
@@ -664,8 +752,16 @@ export async function add(ctx) {
   }
 
   // remove one breach completely (used by far repair and by reuse when the cap is reached)
-  function removeBreach(r) {
+  function removeBreach(r, fromStore = false) {
     if (!list.includes(r)) return false;
+    if (!fromStore) {
+      // the store is the single owner of damage: restoring its surfaces clears the journal and notifies this layer
+      const ids = liveIds(r).filter(id => (store.damage(id)?.total || 0) > 0);
+      if (ids.length) {
+        store.restore(ids);
+        if (!list.includes(r)) { stats.breaches = list.length; stats.holes = list.filter(o => o.holes).length; return true; }
+      }
+    }
     builds.cancel(r); r.queued = false;
     r.restore(); r.walls.forEach(remove); r.walls = [];
     for (const w of r.covered) { originals.get(w).gaps.delete(r); split(w); }
@@ -678,11 +774,23 @@ export async function add(ctx) {
     for (const q of [queue, puffs]) for (let i = q.length - 1; i >= 0; i--) if (q[i].r === r) q.splice(i, 1);
     return true;
   }
-  // far behind one's back a house is made whole again (layers/mend.js): all its breaches together, since they overlap
+  // A store restore (mend or cap reuse) removes the legacy breach whose spans are all back to whole.
+  store.onRestore(ids => {
+    const set = new Set(ids);
+    for (const r of [...list]) {
+      const live = liveIds(r);
+      if (!live.length || !live.some(id => set.has(id))) continue;
+      if (live.every(id => set.has(id) || !((store.damage(id)?.total || 0) > 0))) removeBreach(r, true);
+    }
+    stats.breaches = list.length; stats.holes = list.filter(o => o.holes).length; ctx.shadowsDirty = true;
+  });
+  // far behind one's back a house is made whole again (layers/mend.js): all its owners are restored together, atomically,
+  // only when every one of them is far and out of sight (the store checks each owner and groups shared walls).
   function mend(far) {
-    const gone = new Set(list.filter(r => list.every(o => o.building !== r.building || far(o.x, o.z))));
-    if (!gone.size) return;
-    for (const r of gone) removeBreach(r);
+    store.mend(far);
+    // legacy breaches without a store surface (defensive fallback) keep the old per-building rule
+    const orphan = new Set(list.filter(r => !liveIds(r).length && list.every(o => o.building !== r.building || far(o.x, o.z))));
+    for (const r of orphan) removeBreach(r, true);
     stats.breaches = list.length; stats.holes = list.filter(o => o.holes).length; ctx.shadowsDirty = true;
   }
   (ctx.menders ||= []).push(mend);

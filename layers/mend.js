@@ -1,10 +1,11 @@
 // What has been destroyed far away, and out of sight, is put back as it was and what it took is freed: walls, towers,
 // monuments and their rubble. Each of those layers says how in ctx.menders: far(x, z) => is that spot far enough to do it.
 import * as THREE from 'three';
+import { damageStore } from '../lib/breach-store.js';
 
 const FAR = 500, UNSEEN = 800;      // metres: behind one's back beyond FAR, anywhere beyond UNSEEN
 export async function add(ctx) {
-  const look = new THREE.Vector3(); let t = 0;
+  const look = new THREE.Vector3(), store = damageStore(ctx); let t = 0;
   const far = (x, z) => {
     const c = ctx.camera.position, dx = x - c.x, dz = z - c.z, d = Math.hypot(dx, dz), f = ctx.focus;
     if (d < FAR || Math.hypot(x - f.x, z - f.z) < FAR) return false;
@@ -12,6 +13,11 @@ export async function add(ctx) {
   };
   // for what goes back to its place by itself, closer by: only when it cannot be seen doing it
   ctx.outOfSight = (x, z) => { const c = ctx.camera.position, dx = x - c.x, dz = z - c.z, d = Math.hypot(dx, dz); if (d > 220) return true; ctx.camera.getWorldDirection(look); return dx * look.x + dz * look.z < -d * .2; };
-  ctx.mendFar = () => { ctx.camera.getWorldDirection(look); for (const mend of ctx.menders || []) mend(far); };
+  ctx.mendFar = () => {
+    ctx.camera.getWorldDirection(look);
+    // unified store first: repairs each group of owners atomically only when every owner is far and out of sight
+    store.mend(far);
+    for (const mend of ctx.menders || []) mend(far);
+  };
   return dt => { if ((t += dt) < 2 || ctx.mode === 'fly') return; t = 0; ctx.mendFar(); };
 }
