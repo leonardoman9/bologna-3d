@@ -61,6 +61,7 @@
     "Aggiornato l’elenco dei difetti ancora aperti",
     "Annotato l’esito delle prove sui muri attraversabili",
     "Chiuso il lavoro su Spec Kit e rimandate le misure di prestazioni",
-    "Corretto l’esito annotato delle prove sui muri attraversabili"
+    "Corretto l’esito annotato delle prove sui muri attraversabili",
+    "Dove un muro è in parte in comune col palazzo vicino, il foro ora lo apre tutto e non resta una parete attraversabile"
   ]
 }
