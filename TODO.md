@@ -314,6 +314,8 @@ Parte di `verify-destruction-fixes`. Il terreno (crateri, Crescentone) è approv
 - [ ] **Sala Borsa dal lato di via Ugo Bassi** (29/12): dal foro si vede il retro vuoto, compaiono stanze generiche e fasce di mattoni nel vano della porta, l'uscita da dentro è nera.
 - [ ] **Fori delle torri durante il crollo** (29/12): spariscono quando parte l'animazione; devono restare sui pezzi che cadono e sul moncone.
 - [ ] **Niente stanze inventate nei luoghi fatti a mano** (29/12, portico dei Servi in via Guerrazzi e Sala Borsa): dopo i razzi compaiono pareti finte e attraversabili dentro portico e sala. Dietro un foro si vede il luogo vero o muro spesso e buio, mai nell'aria di un portico.
+- [ ] **Portici di piazza dei Servi** (29/12, da chiarire): se sparati diventano colonne rotte.
+- [ ] **Teletrasporto sul tetto** (29/12, da confermare sulla stage): salendo su qualcosa di rotto a volte si finisce al piano più alto. Capire la causa.
 - [ ] **Edifici curati distruttibili per regola, non uno per uno** (richiesta del 29/12): oggi il rivestimento si rompe solo dove coincide (entro 65 cm) con il perimetro della mappa. Misurato senza browser: Re Enzo 51%, San Petronio 35%, San Francesco 25%, Sacro Cuore 0%, Santa Maria dei Servi esclusa; molti altri sotto il 50%.
   - **Deciso il 29/12:** i muri si ricavano da ciò che è disegnato (piani verticali), così valgono anche per i luoghi futuri; dietro il foro di un guscio vuoto si vede muro spesso e buio, gli interni veri eventualmente più avanti.
   - **Fix alla radice:** il foro è un volume che taglia tutto ciò che è disegnato e solido lì, di qualunque luogo, senza registrazione a mano; chi vuole escludere qualcosa lo dichiara.
