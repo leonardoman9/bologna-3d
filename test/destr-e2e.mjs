@@ -63,7 +63,8 @@ async function makeWorld(b, opts = {}) {
   const geo = new Geo(); floors(geo); geo.height = () => 0;
   geo.add([b], [], []);
   const uniforms = { uNight: { value: 0 }, uHour: { value: 12 } };
-  const ctx = {
+  const ctx = { noShock: true,      // these checks look at rooms and partitions as planned; what a blast does to them is test/breach-shock.mjs
+   
     scene, camera, geo, uniforms, quality: 2, mode: 'walk', touch: false,
     detail: { pushed: [], push(fn) { this.pushed.push(fn); } },
     far: [], bus: busStub(), actions: [], data: { buildings: [] },
