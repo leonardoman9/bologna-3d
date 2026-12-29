@@ -75,3 +75,14 @@ assert.ok(layers.length > 30);
 for (const [name, why] of Object.entries(EXEMPT)) assert.ok(why && why.length > 3, name + ' needs a reason');
 assert.ok(main.includes('ctx.curated.note(name'), 'main.js hands every layer to the curated breaker');
 console.log('ok   layers broken by the drawing rule:', layers.filter(n => !EXEMPT[n]).join(' '));
+
+// a house with something hand-made inside is never filled with rooms; one that only carries decoration on its front is
+{
+  const scene = new THREE.Scene(), c = createCurated({ geo: { height: () => 0 }, scene });
+  const house = { p: [[[0, 0], [12, 0], [12, 12], [0, 12]]] }, plain = { p: [[[30, 0], [42, 0], [42, 12], [30, 12]]] };
+  const vault = new THREE.Mesh(new THREE.BoxGeometry(6, .2, 6), new THREE.MeshBasicMaterial()); vault.position.set(6, 3, 6);
+  const front = new THREE.Mesh(new THREE.BoxGeometry(12, 3, .2), new THREE.MeshBasicMaterial()); front.position.set(36, 1.5, .1);
+  for (const m of [vault, front]) { m.updateMatrixWorld(true); scene.add(m); c.add(m); }
+  assert.equal(c.sealed(house), true); assert.equal(c.sealed(plain), false);
+  console.log('ok   a house a place has built in stays without generated rooms');
+}

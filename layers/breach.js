@@ -26,7 +26,21 @@ const clamp = (v, a, b) => v < a ? a : v > b ? b : v, rand = Math.random;
 
 export async function add(ctx) {
   const { scene, geo } = ctx;
-  const store = damageStore(ctx);       // unique owner of damage state, journal and restore (lib/breach-store.js)
+  const store = damageStore(ctx);
+  // Behind a hole there is the true inside of a hand-made place, or thick dark masonry: never a generated room in a house
+  // a place has built in (lib/breach-curated.js: sealed). `true` keeps the wall shut.
+  const realBehind = (x, z, nx, nz, up) => !!ctx.handMade?.some(inside => inside(x - nx * 1.2, z - nz * 1.2, up));
+  store.shut = (S, event) => {
+    const b = S.buildingRef, c = ctx.curated; if (!c || !b?.p || !S.a || !S.b) return false;
+    const x = event.x ?? event.point?.x, z = event.z ?? event.point?.z; if (!Number.isFinite(x) || !Number.isFinite(z)) return false;
+    const dx = S.b[0] - S.a[0], dz = S.b[1] - S.a[1], l = Math.hypot(dx, dz) || 1;
+    let nx = -dz / l, nz = dx / l;
+    if (event.dir && nx * event.dir.x + nz * event.dir.z > 0) { nx = -nx; nz = -nz; }
+    const up = Math.max(.5, Math.min(4, event.y ?? 1.2));
+    if (realBehind(x, z, nx, nz, up) || !c.sealed(b)) return false;
+    if (event.blast) c.breakShut(x, up, z, nx, nz);
+    return true;
+  };       // unique owner of damage state, journal and restore (lib/breach-store.js)
   const spaces = store.spaces || createSpaces(ctx, store);
   store.spaces = spaces; ctx.spaces ||= spaces;   // single spatial model for floors, ledges and solid intervals
   const list = [], stats = { hits: 0, breaches: 0, holes: 0, bricks: 0, ms: 0 };
@@ -1069,7 +1083,9 @@ export async function add(ctx) {
     // behind the drawn face of a hand-made place the house of the map stays shut: only the drawing is cut
     // (lib/breach-curated.js), so nobody ever looks into a hollow
     const gy = ctx.geo.height?.(e.x, e.z) || 0;
-    const shielded = !!ctx.curated?.stands(e.x, gy + (e.up !== undefined ? clamp(e.up, .5, 4) : 1.2), e.z, e.nx, e.nz);
+    const up = e.up !== undefined ? clamp(e.up, .5, 4) : 1.2;
+    let shielded = !!ctx.curated?.stands(e.x, gy + up, e.z, e.nx, e.nz);
+    if (!shielded && !realBehind(e.x, e.z, e.nx, e.nz, up) && ctx.curated?.sealed(cw.building)) { shielded = true; if (e.blast) ctx.curated.breakShut(e.x, up, e.z, e.nx, e.nz); }
     const allowed = !shielded && covers(cw, !!e.blast, !!e.through);
     if (isRealBuilding(w.building) && store && (geometry || store.register)) {
       const mass = e.mass || 1000;
