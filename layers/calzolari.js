@@ -7,6 +7,7 @@ import { buildCalzolari } from '../lib/calzolari-model.js';
 import { furnish } from '../lib/calzolari-furnish.js';
 import { fetchCorridorBuildings, buildStreetBuildings, makeStreetAtlas, inCorridor } from '../lib/calzolari-street.js';
 import { addLightRoom } from '../lib/rooms.js';
+import { surfacesFromRecords } from '../lib/breach-geometry.js';
 
 const EYE = 1.7;
 const LIFT_STOPS = [0, 1, 2, 3, 4, 5, 6, 7];
@@ -30,6 +31,8 @@ export async function add(ctx) {
   const streetAtlas = makeStreetAtlas();
   const { group: streetGroup, records } = buildStreetBuildings(ctx, raw, streetAtlas, H0);
   scene.add(streetGroup);
+  const breachGeometry = ctx.breachGeometry || ctx.breach?.store?.geometry || null;
+  if (breachGeometry) { const meshes = []; streetGroup.traverse(o => { if (o.isMesh) meshes.push(o); }); surfacesFromRecords(breachGeometry, records, meshes, { role: 'facade' }); }
 
   // ---- 2. collisions of the street houses, of building A and of building B (with the entrance opening)
   const Aring = P.A_WORLD;
@@ -59,6 +62,13 @@ export async function add(ctx) {
   const { root, ext, int, lift, loose } = api;
   lift.position.y = 0;
   ctx.shadowsDirty = true;
+  if (breachGeometry) {
+    // only the exterior of civico 34 is registered as destructible masonry; entrance, stairs, lift and
+    // interiors keep their own meshes and behaviour
+    root.updateMatrixWorld(true);
+    const meshes = []; ext.traverse(o => { if (o.isMesh) meshes.push(o); });
+    surfacesFromRecords(breachGeometry, [Brec], meshes, { role: 'facade' });
+  }
 
   // interior light boxes (lib/rooms.js): terraces stay in daylight
   const toW = (u, v) => P.world(u, v);
