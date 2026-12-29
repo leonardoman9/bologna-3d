@@ -69,6 +69,35 @@ check('S5 on the real Crescentone a crater forms on the step', () => {
   assert.ok(near(geo.floor(10, 10), .095 - c.D));
   return `r ${c.r.toFixed(2)}`;
 });
+// ---- colours: those of the ground that was hit, never near black; the ring outside the hole only tints it
+const { PALETTE } = await import('../lib/crater-surface.js');
+const lum = c => c.r * .3 + c.g * .55 + c.b * .15;
+function dig(kind, setup = {}) {
+  const h = harness(); Object.assign(h.geo, setup);
+  const c = h.craters.make(500, 500, 3); h.craters.update(1);      // away from the Crescentone, registered above
+  const g = c.mesh.geometry, P = g.attributes.position, C = g.attributes.color, Z = g.attributes.aZ, S = g.attributes.aSub;
+  const lumps = h.ctx.scene.children.find(o => o.isInstancedMesh && o.geometry.attributes.position.count === 36), k = new THREE.Color(), m = new THREE.Matrix4(), tones = [];
+  for (let i = 0; i < lumps.count; i++) { lumps.getMatrixAt(i, m); if (m.elements[0] || m.elements[1] || m.elements[2]) { lumps.getColorAt(i, k); tones.push(lum(k)); } }
+  return { g, P, C, Z, S, tones, c };
+}
+const road = (k, s) => ({ roads: { _near: () => [{ a: [450, 500], b: [560, 500], s: { k, s, w: 30 } }] } });
+check('S6 asphalt, lawn and default stone give different colours to lip and debris', () => {
+  const lip = q => { let r = 0, g = 0, b = 0, n = 0; for (let v = 0; v < q.g.groups[0].count; v++) { const i = q.g.index.getX(v); if (q.Z.getX(i) === 0 && q.C.getW(i) === 1) { r += q.C.getX(i); g += q.C.getY(i); b += q.C.getZ(i); n++; } } return { r: r / n, g: g / n, b: b / n }; };
+  const stone = lip(dig()), asphalt = lip(dig('', road('residential', 'asphalt')));
+  assert.ok(lum(stone) > lum(asphalt) * 1.5, `stone ${lum(stone).toFixed(3)} asphalt ${lum(asphalt).toFixed(3)}`);
+  const lawn = dig('', road('path', 'grass'));      // a dirt path
+  for (const q of [dig(), dig('', road('residential', 'asphalt')), lawn]) { const mean = q.tones.reduce((a, b) => a + b, 0) / q.tones.length; assert.ok(q.tones.length >= 30, 'debris ' + q.tones.length); assert.ok(mean > .08, 'debris not black: ' + mean.toFixed(3)); }
+  assert.ok(PALETTE.grass.top.g > PALETTE.grass.top.r);
+  return `lip stone ${lum(stone).toFixed(2)}, asphalt ${lum(asphalt).toFixed(2)}`;
+});
+check('S7 outside the excavation only the transparent ring, which fades to nothing', () => {
+  const { g, C, Z } = dig();
+  const [solid, soot] = g.groups;
+  assert.ok(soot && soot.materialIndex === 1);
+  let lo = 1, hi = 0; for (let v = soot.start; v < soot.start + soot.count; v++) { const i = g.index.getX(v), a = C.getW(i); lo = Math.min(lo, a); hi = Math.max(hi, a); assert.equal(Z.getX(i), 0); }
+  assert.ok(lo < .03 && hi > .2 && hi <= .8, `alpha ${lo.toFixed(2)}..${hi.toFixed(2)}`);
+  assert.equal(g.attributes.aSub.count, g.attributes.position.count);
+});
 const bad = results.filter(x => !x).length;
 console.log(`\n${results.length - bad}/${results.length} checks passed`);
 process.exit(bad ? 1 : 0);
