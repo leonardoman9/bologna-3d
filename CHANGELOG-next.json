@@ -1,5 +1,7 @@
 {
   "features": [
+    "Gli edifici curati e i monumenti si rompono come i palazzi, con muro spesso dietro il foro",
+    "Le esplosioni rompono anche muri interni, pavimenti e soffitti",
     "Nuove impostazioni grafiche: preset Bassa, Media, Alta ed Elevata con opzioni manuali per occlusione ambientale, riflessi, Bologna Cinematic, superfici PBR, dettagli delle facciate, ombre, vegetazione, pioggia e neve, nuvole, distanza visuale e nebbia, con distanza adattiva.",
     "Caricamento più rapido: la città è giocabile in circa 7 secondi invece di 30, con terreno e palazzi lontani preparati in background e la vista vicina costruita per prima.",
     "Le esplosioni propagano un’onda d’urto e le brecce mostrano strati di intonaco e muratura.",
@@ -42,6 +44,13 @@
     "Detriti e oggetti si appoggiano meglio; i detriti bassi si scavalcano.",
     "Corretti i razzi sotto i portici, vicino alle Due Torri e sulle facciate.",
     "Facciate danneggiate: colori e dettagli restano coerenti anche allontanandosi.",
-    "Aggiornato il piano della 0.4.3 con il logging esteso del server"
+    "Aggiornato il piano della 0.4.3 con il logging esteso del server",
+    "Corretto lo sfarfallio dei muri colpiti",
+    "Meno muri attraversabili o invisibili dopo i danni, anche sotto i portici",
+    "Corretti bordi e strisce di mattoni che restavano sospesi",
+    "Le torri mostrano di nuovo i fori a ogni colpo",
+    "Si rompono più colonne dei luoghi ricreati",
+    "Crateri più belli, anche sui rialzi di Piazza Maggiore, con più detriti",
+    "Sala Borsa si vede correttamente attraverso i fori della facciata principale"
   ]
 }
