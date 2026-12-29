@@ -34,6 +34,9 @@ Release in corso su develop: il piano traccia le voci bloccanti ancora aperte, c
 - [ ] **Revisione dei crateri** (`revisione-dei-crateri`) — meccaniche · fix · bloccante · todo
   - TODO: Distruttibilità — esito del collaudo V3 (richiesta del 29/12)
   - Changelog: Crateri rivisti nella forma e nell’aspetto.
+- [ ] **Passata di ottimizzazione prima del rilascio** (`passata-di-ottimizzazione-prima-del-rilascio`) — prestazioni · fix · bloccante · todo
+  - TODO: Passata di ottimizzazione prima di rilasciare la 0.4.3
+  - Changelog: Meno scatti e meno memoria, soprattutto durante la distruzione
 
 ## 0.5.0 — Fondamenta visive `planned`
 

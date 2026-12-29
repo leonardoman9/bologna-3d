@@ -93,6 +93,17 @@
       "todo": "Distruttibilità — esito del collaudo V3 (richiesta del 29/12)",
       "changelog": "Crateri rivisti nella forma e nell’aspetto.",
       "movedFrom": null
+    },
+    {
+      "id": "passata-di-ottimizzazione-prima-del-rilascio",
+      "title": "Passata di ottimizzazione prima del rilascio",
+      "area": "prestazioni",
+      "kind": "fix",
+      "blocking": true,
+      "status": "todo",
+      "todo": "Passata di ottimizzazione prima di rilasciare la 0.4.3",
+      "changelog": "Meno scatti e meno memoria, soprattutto durante la distruzione",
+      "movedFrom": null
     }
   ]
 }
