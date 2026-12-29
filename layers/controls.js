@@ -881,7 +881,7 @@ export async function add(ctx) {
   }
   const input = { x: 0, y: 0, run: false, brake: false, yaw: 0, pitch: 0 };
   // Things you can do here with E: each entry of ctx.actions is a function returning { label, dist, run } or null
-  let acts = [], actT = 0; ctx.placePlayer = (a, b, y = yaw, up = 0) => { x = a; z = b; yaw = y; lift = up; rise = 0; perched = up > 0;      // up: standing on a floor above the street vault = null; slide = momentum = null; ctx.player.slide = null; ctx.focus.set(x, 0, z); drop = null; }; ctx.look = (y, p) => { yaw = y; if (p !== undefined) pitch = p; };
+  let acts = [], actT = 0; ctx.placePlayer = (a, b, y = yaw, up = 0) => { x = a; z = b; yaw = y; lift = up; rise = 0; perched = up > 0; /* up: standing on a floor above the street */ vault = null; slide = momentum = null; ctx.player.slide = null; ctx.focus.set(x, 0, z); drop = null; }; ctx.look = (y, p) => { yaw = y; if (p !== undefined) pitch = p; };
   const findAction = dt => { if ((actT += dt) < .12) return; actT = 0; const by = {}, later = []; if (ctx.mode === 'walk') for (const f of ctx.actions) { const a = f(); if (!a) continue; if (a.alt) { later.push(a); continue; } const k = String(a.key || 'e').toLowerCase(); if (!by[k] || a.dist < by[k].dist) by[k] = a; }
     for (const a of later) { if (!by.e && !ctx.driver) by.e = a; else by[a.alt] = { ...a, key: a.alt }; }      // `alt`: gives way on E to anything else there, and takes another key
     acts = Object.values(by).sort((a, b) => a.dist - b.dist); const el = $('#act'); el.hidden = !acts.length; if (acts.length) el.innerHTML = acts.map((a, i) => `<button data-i="${i}"><b>${String(a.key || 'E').toUpperCase()}</b> ${a.label}</button>`).join(''); };
