@@ -1,10 +1,10 @@
 {
   "features": [
     "Nuove impostazioni grafiche: preset Bassa, Media, Alta ed Elevata con opzioni manuali per occlusione ambientale, riflessi, Bologna Cinematic, superfici PBR, dettagli delle facciate, ombre, vegetazione, pioggia e neve, nuvole, distanza visuale e nebbia, con distanza adattiva.",
+    "Caricamento più rapido: la città è giocabile in circa 7 secondi invece di 30, con terreno e palazzi lontani preparati in background e la vista vicina costruita per prima.",
     "Le esplosioni propagano un’onda d’urto e le brecce mostrano strati di intonaco e muratura.",
     "Gli urti in auto segnano i muri in proporzione a velocità e peso del mezzo; i più violenti li sfondano.",
     "Le esplosioni lasciano crateri anche su piazze, marciapiedi, parcheggi, prati e sterrati.",
-    "Caricamento più rapido: la città è giocabile in circa 7 secondi invece di 30, con terreno e palazzi lontani preparati in background e la vista vicina costruita per prima.",
     "Texture PBR compresse KTX2 con fallback automatico WebP: meno memoria sulla scheda grafica (circa 29 MiB invece di 117).",
     "Telemetria nel menu debug: pannello Prestazioni con registratore di frame, scatti, export e report leggibile.",
     "Folla leggera/LOD dei pedoni: pedoni completi vicino al giocatore e attori leggeri oltre il raggio o fuori vista, colpibili e promossi a pedone completo quando servono.",
