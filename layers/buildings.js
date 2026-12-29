@@ -60,7 +60,7 @@ export async function add(ctx) {
   const mesh = (B, mat, shadow = true) => { const m = new THREE.Mesh(B.geometry(), mat); m.castShadow = shadow; m.receiveShadow = true; return m; };
   ctx.detail.push(function* (t, g, e) {
     const geo = geometry;
-    let B = new MeshBuilder(), n = 0; e.cells = new Map(); let pending = [];
+    let B = new MeshBuilder(), n = 0; e.cells = new Map(); let pending = []; const paintRanges = new Map();
     const registerRanges = (meshObj, list) => {
       if (!geo) return new Map();
       const maps = new Map();
@@ -87,8 +87,10 @@ export async function add(ctx) {
       const opt = { wall, roof, kind, flat, slope: flat || tower || b.mer ? 0 : b.k === 'tower' ? .25 : b.p[0].length > 40 ? .3 : .4, y0: b.k === 'roof' ? b.h - .4 : 0 };
       const c = b.gf || b.k === 'house' ? cellOf(e, b) : null;
       const start = B.idx.length;
+      const paintStart = c?.paint ? c.paint.idx.length : 0;
       if (b.gf) { shell(B, c.paint, b, wall, kind, b.r); flat ? B.flat(b.p, b.h, roof, b.r, -1) : B.roof(b.p, b.h, roof, b.r, opt.slope); } else B.building(b, opt);
       if (tower || b.mer) b.p.forEach(r => B.merlons(r, b.h, wall));
+      if (c?.paint) paintRanges.set(b, { first: paintStart, count: c.paint.idx.length - paintStart });
       pending.push({ b, first: start, count: B.idx.length - start });
       if (++n % 12 === 0) yield;
     }
@@ -102,7 +104,15 @@ export async function add(ctx) {
       for (const name in batch.attributes) { const a = batch.attributes[name]; G.setAttribute(name, new THREE.BufferAttribute(a.array, a.itemSize, a.normalized)); }
       G.setIndex(new THREE.BufferAttribute(batch.index, 1)); G.computeBoundingSphere();
       const far = new THREE.Mesh(G, ctx.facade); far.castShadow = true; far.receiveShadow = true; g.add(far);
-      if (geo) for (let i = 0; i < farCells.length; i++) { const c = farCells[i], rg = batch.ranges[i]; for (const b of c.list) surfacesFromRecords(geo, [b], [far], { first: rg.at, count: rg.count, role: 'facade' }); }
+      if (geo) for (let i = 0; i < farCells.length; i++) {
+        const c = farCells[i], rg = batch.ranges[i];
+        for (const b of c.list) {
+          // only this building's own ground-floor paint range: a whole-cell range would let another
+          // building's wall plane (different colour/seed) be registered as this facade's face
+          const pr = paintRanges.get(b); if (!pr || !pr.count) continue;
+          surfacesFromRecords(geo, [b], [far], { first: rg.at + pr.first, count: pr.count, role: 'facade' });
+        }
+      }
       for (let i = 0; i < farCells.length; i++) { const c = farCells[i]; c.far = far; c.farShown = true; c.showFar = on => { if (c.farShown === on) return; c.farShown = on; showRange(G.index, batch.ranges[i], on); }; }
       for (const q of farGeos) q.dispose();
     }
@@ -162,7 +172,7 @@ export async function add(ctx) {
     }
     c.hang = hang;
     if (c.state < 0) return G.traverse(o => o.geometry?.dispose());
-    c.fine = G; c.g.add(G); c.state = 2; c.parts = B.parts; c.mesh = B.idx.length ? G.children[0] : null; if (c.far) c.showFar(false); if (c.d < 160) ctx.shadowsDirty = true;
+    c.fine = G; c.g.add(G); c.state = 2; c.parts = B.parts; c.mesh = B.idx.length ? G.children[0] : null; if (c.far) { c.showFar(false); setDerivedVisible(c.far, false); } if (c.d < 160) ctx.shadowsDirty = true;
     c.lamps = ctx.lights?.add ? lamps.map(([x, y, z]) => ctx.lights.add({ x, y, z, color: '#ffb765', intensity: 1.3, radius: 6, night: true, glow: 1 })).filter(Boolean) : null;
     for (const q of hang) if (fallen.has(keyOf(q))) strip(q);
     ctx.onFine?.(c);      // columns broken earlier stay broken (layers/colonne.js)
@@ -190,6 +200,7 @@ export async function add(ctx) {
     }
   }
   const dropDetail = c => { if (!c.detail) return; ctx.breachGeometry?.unregisterMesh?.(c.detail); c.g.remove(c.detail); c.detail.geometry.dispose(); c.detail = null; };
+  const setDerivedVisible = (src, on) => { const geo = ctx.breachGeometry; if (!geo || !src) return; for (const set of geo.derived.values()) for (const m of set) if (m.userData?.srcMesh === src) m.visible = on; };
   const NEAR = ctx.touch ? 70 : 150, jobs = []; let tick = 0;
   ctx.porticoCells = cells;
   // what has come off a wall stays off when its cell is drawn again (it is put back only far out of sight)
@@ -208,7 +219,21 @@ export async function add(ctx) {
     }
     return n;
   } };
-  const drop = c => { dropDetail(c); if (c.fine) { const geo = ctx.breachGeometry; if (geo) { const ms = []; c.fine.traverse(o => { if (o.isMesh) ms.push(o); }); for (const m of ms) geo.unregisterMesh?.(m); } c.g.remove(c.fine); c.fine.traverse(o => o.geometry?.dispose()); } c.fine = null; c.parts = c.mesh = c.hang = null; c.state = 0; ctx.onFine?.(c); if (c.far) c.showFar(true); c.lamps?.forEach(l => l.remove?.()); c.lamps = null; };
+  const drop = c => {
+    dropDetail(c);
+    if (c.fine) {
+      const geo = ctx.breachGeometry;
+      if (geo) { const ms = []; c.fine.traverse(o => { if (o.isMesh) ms.push(o); }); for (const m of ms) geo.unregisterMesh?.(m); }
+      c.g.remove(c.fine); c.fine.traverse(o => o.geometry?.dispose());
+    }
+    c.fine = null; c.parts = c.mesh = c.hang = null; c.state = 0; ctx.onFine?.(c);
+    if (c.far) {
+      // restore the far paint range and rebuild published damage on it before showing it again
+      c.showFar(true); setDerivedVisible(c.far, true);
+      const geo = ctx.breachGeometry; if (geo?.applyRevision) geo.applyRevision(c.far);
+    }
+    c.lamps?.forEach(l => l.remove?.()); c.lamps = null;
+  };
   const update = dt => {
     if ((tick += dt) > .2) { tick = 0; const p = ctx.camera.position, g = ctx.gfx;
       const R = g ? g.facadeRange() : ctx.quality < 2 ? Math.min(NEAR, 90) : NEAR, detailOn = g ? g.values.detail : !!ctx.fine, DR = g ? g.detailRange() : 45;

@@ -15,54 +15,69 @@ const LIFT_STOPS = [0, 1, 2, 3, 4, 5, 6, 7];
 // Register the supported elements (window frames, doors, balconies, parapets) of the custom buildings
 // with the real store surface ids and support intervals measured in the surface's own frame. When the
 // wall support is destroyed the geometry module emits the complete element as a physical fragment.
-function attachedMeshOf(group) {
-  let mesh = null;
-  group?.traverse?.(o => { if (!mesh && o.isMesh && o.material?.type === 'MeshStandardMaterial') mesh = o; });
-  if (!mesh) group?.traverse?.(o => { if (!mesh && o.isMesh) mesh = o; });
-  return mesh;
+export function attachedMeshOf(group) {
+  let best = null, bestScore = -1;
+  group?.traverse?.(o => {
+    if (!o.isMesh || !o.geometry?.attributes?.position) return;
+    const score = o.geometry.attributes.position.count + (o.material?.type === 'MeshStandardMaterial' ? 1e9 : 0);
+    if (score > bestScore) { bestScore = score; best = o; }
+  });
+  return best;
 }
-function registerCalzolariAttachments(geo, api, rec, edgeSurfaces) {
+// After a store split an edge can live on more than one logical segment: pick the segment that carries
+// most of the attachment support (never register a support interval outside the surface frame).
+function pickSupportSurface(geo, fallback, p0, p1, y0, y1) {
+  const store = geo?.store; if (!store?.near || !fallback) return fallback;
+  const dx = p1[0] - p0[0], dz = p1[1] - p0[1], L = Math.hypot(dx, dz) || 1, ex = dx / L, ez = dz / L;
+  const mx = (p0[0] + p1[0]) / 2, mz = (p0[1] + p1[1]) / 2;
+  let best = fallback, bestOv = -1;
+  for (const S of store.near(mx, mz, L / 2 + 2)) {
+    if (!S || S._isSlab || !S.a || !S.b) continue;
+    const sx = S.b[0] - S.a[0], sz = S.b[1] - S.a[1], sl = Math.hypot(sx, sz); if (sl < .2) continue;
+    const dot = Math.abs((sx / sl) * ex + (sz / sl) * ez); if (dot < .985) continue;
+    if (S.y1 < y0 - .25 || S.y0 > y1 + .25) continue;
+    const fr = surfaceFrame(S);
+    const off = Math.abs((p0[0] - fr.ox) * fr.tz + (p0[1] - fr.oz) * -fr.tx);
+    if (off > .7) continue;
+    const ua = (p0[0] - fr.ox) * fr.tx + (p0[1] - fr.oz) * fr.tz, ub = (p1[0] - fr.ox) * fr.tx + (p1[1] - fr.oz) * fr.tz;
+    const ov = Math.min(Math.max(ua, ub), fr.len) - Math.max(Math.min(ua, ub), 0);
+    if (ov > bestOv) { bestOv = ov; best = S; }
+  }
+  return best;
+}
+function addSupportAttachment(geo, mesh, id, kind, base, p0, p1, y0, y1, meshRange) {
+  const S = pickSupportSurface(geo, base, p0, p1, y0, y1); if (!S) return false;
+  const fr = surfaceFrame(S);
+  let u0 = (p0[0] - fr.ox) * fr.tx + (p0[1] - fr.oz) * fr.tz, u1 = (p1[0] - fr.ox) * fr.tx + (p1[1] - fr.oz) * fr.tz;
+  if (u0 > u1) [u0, u1] = [u1, u0];
+  u0 = Math.max(0, u0); u1 = Math.min(fr.len, u1);
+  if (!(u1 - u0 > 1e-4)) return false;
+  geo.registerAttachment({
+    id: id(S), kind, surfaceId: S.id, owners: S.owners || [],
+    supports: [{ surfaceId: S.id, u0, u1, y0, y1 }],
+    faces: [{ mesh, ...meshRange }],
+  });
+  return true;
+}
+export function registerCalzolariAttachments(geo, api, rec, edgeSurfaces) {
   const mesh = attachedMeshOf(api.attGroup); if (!mesh || !api.attItems?.length) return 0;
-  const frCache = new Map();
-  const frameOfEdge = i => {
-    let fr = frCache.get(i);
-    if (!fr) {
-      const S = edgeSurfaces.get(i); if (!S) return null;
-      fr = { S, f: surfaceFrame(S) }; frCache.set(i, fr);
-    }
-    return fr;
-  };
   let n = 0;
   for (const it of api.attItems) {
-    const e = frameOfEdge(it.edge); if (!e) continue;
-    const proj = p => { const w = P.world(p[0], p[1]); return (w[0] - e.f.ox) * e.f.tx + (w[1] - e.f.oz) * e.f.tz; };
-    let u0 = proj(it.p0), u1 = proj(it.p1); if (u0 > u1) [u0, u1] = [u1, u0];
-    if (!(u1 - u0 > 1e-4)) continue;
-    geo.registerAttachment({
-      id: `calzolari34:${e.S.id}:${it.kind}:${it.from}`, kind: it.kind, surfaceId: e.S.id, owners: e.S.owners || [],
-      supports: [{ surfaceId: e.S.id, u0, u1, y0: it.y0, y1: it.y1 }],
-      faces: [{ mesh, first: it.from, count: it.to - it.from }],
-    });
-    n++;
+    const base = edgeSurfaces.get(it.edge); if (!base) continue;
+    const p0 = P.world(it.p0[0], it.p0[1]), p1 = P.world(it.p1[0], it.p1[1]);
+    if (addSupportAttachment(geo, mesh, S => `calzolari34:${S.id}:${it.kind}:${it.from}`, it.kind, base, p0, p1, it.y0, it.y1, { first: it.from, count: it.to - it.from })) n++;
   }
   return n;
 }
-function registerStreetAttachments(geo, attGroup, items, byRec) {
+export function registerStreetAttachments(geo, attGroup, items, byRec) {
   const mesh = attachedMeshOf(attGroup); if (!mesh || !items?.length) return 0;
   let n = 0;
   for (const it of items) {
-    const S = byRec.get(it.rec)?.get(`0:${it.edge}`); if (!S) continue;
-    const fr = surfaceFrame(S), ring = it.rec.p?.[0], a = ring?.[it.edge], c = ring?.[(it.edge + 1) % ring.length]; if (!a || !c) continue;
+    const base = byRec.get(it.rec)?.get(`0:${it.edge}`); if (!base) continue;
+    const ring = it.rec.p?.[0], a = ring?.[it.edge], c = ring?.[(it.edge + 1) % ring.length]; if (!a || !c) continue;
     const dx = c[0] - a[0], dz = c[1] - a[1], L = Math.hypot(dx, dz) || 1, ux = dx / L, uz = dz / L;
     const p0 = [a[0] + ux * it.t0, a[1] + uz * it.t0], p1 = [a[0] + ux * it.t1, a[1] + uz * it.t1];
-    let u0 = (p0[0] - fr.ox) * fr.tx + (p0[1] - fr.oz) * fr.tz, u1 = (p1[0] - fr.ox) * fr.tx + (p1[1] - fr.oz) * fr.tz;
-    if (u0 > u1) [u0, u1] = [u1, u0];
-    geo.registerAttachment({
-      id: `calzolari-street:${S.id}:${it.kind}:${it.from}`, kind: it.kind, surfaceId: S.id, owners: S.owners || [],
-      supports: [{ surfaceId: S.id, u0, u1, y0: it.y0, y1: it.y1 }],
-      faces: [{ mesh, first: it.from, count: it.to - it.from }],
-    });
-    n++;
+    if (addSupportAttachment(geo, mesh, S => `calzolari-street:${S.id}:${it.kind}:${it.from}`, it.kind, base, p0, p1, it.y0, it.y1, { first: it.from, count: it.to - it.from })) n++;
   }
   return n;
 }
