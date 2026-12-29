@@ -67,6 +67,7 @@ const scenarios = SCENARIOS.filter(s => !wanted || wanted.has(s.id));
 const g = await open(url + 'play/?modo=prova', { size: '1440,900', args: ['--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows'] });
 try { await g.send('Page.bringToFront'); await g.send('Page.setWebLifecycleState', { state: 'active' }); await g.send('Emulation.setFocusEmulationEnabled', { enabled: true }); } catch { /* optional */ }
 const run = { version, label, url, at: new Date().toISOString(), scenarios: [] };
+const pageSleep = ms => g.evaluate(`new Promise(r => setTimeout(r, ${Math.max(0, Math.round(ms))}))`);
 try {
   await g.until('window.bologna && bologna.farReady && bologna.bootDone', 300000);
   const prelude = `${PLAYER_PRELUDE}\nconst sleep = ms => new Promise(r => setTimeout(r, ms)); const b = bologna;`;
@@ -88,7 +89,7 @@ try {
       await shot('00-prima', 'prima');
       const repeats = sc.repeat || 1;
       for (let i = 0; i < repeats; i++) {
-        if (i > 0) await new Promise(r => setTimeout(r, sc.gap || 1200));
+        if (i > 0) await pageSleep(sc.gap || 1200);
         const tr = await evalIn(sc.trigger);
         if (tr && tr.fired === false) throw new Error('trigger non ha sparato');
         if (i === repeats - 1) var tStart = Date.now();
@@ -96,7 +97,7 @@ try {
       const times = (sc.timeline || [100, 300, 1000, 5000]).slice().sort((a, b) => a - b);
       let elapsed = 0;
       for (const ms of times) {
-        const wait = Math.max(0, ms - elapsed); if (wait) await new Promise(r => setTimeout(r, wait));
+        const wait = Math.max(0, ms - elapsed); if (wait) await pageSleep(wait);
         elapsed = ms;
         const t = Date.now() - (typeof tStart !== 'undefined' ? tStart : Date.now());
         const name = String(ms).padStart(5, '0') + 'ms';
