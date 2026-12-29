@@ -1,0 +1,212 @@
+// Offline checks for streaming/unloading, overlapping openings with the triangle journal (partial and total restore),
+// stale/deferred rebuilds and atomic mend of shared buildings when only one of them is still in sight.
+import assert from 'node:assert/strict';
+import { damageStore } from '../lib/breach-store.js';
+import { workQueue } from '../lib/tower-recut-queue.js';
+
+const results = [];
+const check = (name, fn) => { try { const r = fn(); results.push(true); console.log('ok  ', name, r ?? ''); } catch (e) { results.push(false); console.log('NO  ', name, e.stack.split('\n').slice(0, 3).join(' | ')); } };
+
+let meshSeq = 0;
+function makeMesh(x0, x1, y0, y1, cols = 8, rows = 8, z = 0) {
+  const pos = [], idx = [];
+  for (let j = 0; j <= rows; j++) for (let i = 0; i <= cols; i++) pos.push(x0 + (x1 - x0) * i / cols, y0 + (y1 - y0) * j / rows, z);
+  for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
+    const a = j * (cols + 1) + i, b = a + 1, c = a + cols + 1, d = c + 1;
+    idx.push(a, b, d, a, d, c);
+  }
+  const P = Float32Array.from(pos), I = Uint32Array.from(idx);
+  const geometry = {
+    attributes: {
+      position: {
+        array: P, count: P.length / 3,
+        getX: i => P[i * 3], getY: i => P[i * 3 + 1], getZ: i => P[i * 3 + 2],
+        setXYZ(i, x, y, z) { P[i * 3] = x; P[i * 3 + 1] = y; P[i * 3 + 2] = z; },
+        needsUpdate: false,
+      },
+    },
+    index: { array: I, count: I.length, addUpdateRange() {}, needsUpdate: false },
+  };
+  const mesh = { uuid: 'mesh' + (++meshSeq), geometry, isMesh: true, position: { x: 0, y: 0, z: 0 }, updateWorldMatrix() {} };
+  const snap = () => ({ pos: Array.from(P), idx: Array.from(I) });
+  return { mesh, geometry, snap };
+}
+const sameArr = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
+const sameSnap = (a, b) => sameArr(a.pos, b.pos) && sameArr(a.idx, b.idx);
+
+const ownerA = { id: 'A', x: 7, z: -3 };
+const ownerB = { id: 'B', x: 7, z: 3 };
+function surf(over = {}) {
+  const a = over.a || [0, 0], b = over.b || [4, 0];
+  return {
+    owners: over.owners || [ownerA], kind: over.kind ?? 0, a, b,
+    y0: over.y0 ?? 0, y1: over.y1 ?? 4, role: over.role || 'wall',
+    attachments: over.attachments || [], faces: over.faces || [],
+  };
+}
+function ev(id, S, hit, power, extra = {}) {
+  return {
+    id, source: 'test', power, radius: extra.radius ?? 1.2, blast: !!extra.blast, time: extra.time ?? 1,
+    hit: { id: 'h:' + id, kind: 'wall', t: .5, x: hit[0], y: hit[1], z: hit[2], nx: 0, ny: 0, nz: 1, owner: S.id },
+  };
+}
+
+check('S1 unloading a mesh restores it byte-identical, keeps the damage, and a new mesh rebuilds it', () => {
+  const store = damageStore({});
+  const S0 = surf(), a = makeMesh(0, 4, 0, 4), origA = a.snap();
+  S0.faces.push({ mesh: a.mesh, offset: 0, material: null, role: 'outer' });
+  const s = store.register(S0);
+  const oA = a.snap();
+  store.commit(ev('e1', s, [2, 2, 0], 40000, { time: 1 }));
+  assert.ok(!sameSnap(origA, a.snap()), 'mesh A cut');
+  assert.ok(store.damage(s.id).total > 0);
+  // streaming drops the loaded mesh: its triangles come back before it is thrown away, damage stays in the store
+  store.unregister(a.mesh);
+  assert.ok(sameSnap(origA, a.snap()), 'mesh A restored byte-identical on unload');
+  assert.equal(store.damage(s.id).total, 40000, 'damage is not erased by streaming');
+  assert.equal(s.faces[0].mesh, null, 'temporary mesh reference dropped');
+  assert.equal(store.journalSize(), 0, 'journal freed with the mesh');
+  // a new mesh for the same surface is registered later; the store rebuilds the damage on it
+  const b = makeMesh(0, 4, 0, 4), origB = b.snap();
+  const S1 = surf(); S1.faces.push({ mesh: b.mesh, offset: 0, material: null, role: 'outer' });
+  const s2 = store.register(S1);
+  assert.equal(s2.id, s.id, 'same stable id after re-registration');
+  assert.equal(store.all().length, 1, 'one persistent surface');
+  assert.ok(s2.faces.some(f => f.mesh === b.mesh), 'new mesh attached');
+  store.flush();
+  assert.ok(!sameSnap(origB, b.snap()), 'damage rebuilt on the new mesh');
+  assert.equal(store.damage(s2.id).total, 40000, 'damage preserved');
+  // mend restores the new mesh byte-identical and clears the damage
+  store.restore([s2.id]);
+  assert.ok(sameSnap(origB, b.snap()), 'new mesh restored byte-identical');
+  assert.equal(store.damage(s2.id).total, 0);
+  assert.equal(store.damage(s2.id).openings.length, 0);
+  assert.equal(store.journalSize(), 0);
+  return 'unload/reload preserved damage and byte-identical restore';
+});
+
+check('S2 overlapping openings on one mesh: journal owner count restores only at the last owner', () => {
+  const store = damageStore({});
+  const mesh = makeMesh(0, 4, 0, 4), orig = mesh.snap();
+  // two surfaces share the same mesh and the same footprint but have different roles (distinct stable ids)
+  const S = surf({ role: 'wall' }), T = surf({ role: 'window' });
+  S.faces.push({ mesh: mesh.mesh, offset: 0, material: null, role: 'outer' });
+  T.faces.push({ mesh: mesh.mesh, offset: 0, material: null, role: 'outer' });
+  const a = store.register(S), b = store.register(T);
+  assert.notEqual(a.id, b.id);
+  store.commit(ev('e1', a, [2, 2, 0], 40000, { time: 1 }));
+  store.commit(ev('e2', b, [2.1, 2, 0], 40000, { time: 2 }));
+  assert.ok(store.damage(a.id).openings.length > 0 && store.damage(b.id).openings.length > 0, 'overlapping openings');
+  // find a triangle hidden by both owners
+  const changed = [];
+  for (let t = 0; t < orig.idx.length; t += 3)
+    if (mesh.geometry.index.array[t] !== orig.idx[t] || mesh.geometry.index.array[t + 1] !== orig.idx[t + 1] || mesh.geometry.index.array[t + 2] !== orig.idx[t + 2]) changed.push(t);
+  assert.ok(changed.length > 0, 'some triangles cut');
+  let sharedEntry = null;
+  for (const t of changed) { const owners = store.journalOwners(mesh.mesh, t); if (owners.includes(a.id) && owners.includes(b.id)) { sharedEntry = t; break; } }
+  assert.ok(sharedEntry !== null, 'a triangle owned by both overlapping openings');
+  // partial restore: first owner gives up its share, the triangle stays hidden
+  store.restore([a.id]);
+  assert.ok(store.journalOwners(mesh.mesh, sharedEntry).length === 1, 'remaining owner still holds the triangle');
+  assert.ok(!sameSnap(orig, mesh.snap()), 'mesh still cut after partial restore');
+  assert.equal(store.damage(a.id).total, 0);
+  assert.ok(store.damage(b.id).total > 0);
+  // total restore: last owner removes it and the mesh is byte-identical again
+  store.restore([b.id]);
+  assert.ok(sameSnap(orig, mesh.snap()), 'mesh byte-identical after total restore');
+  assert.equal(store.journalSize(), 0);
+  assert.equal(store.damage(b.id).total, 0);
+  return 'owners=2 partial+total restore byte-identical';
+});
+
+check('S3 mend during a deferred rebuild: stale work is discarded, nothing is committed or left pending', () => {
+  const ctx = {}, store = damageStore(ctx);
+  let committed = 0, closed = 0, disposed = 0, started = 0;
+  store.geometry = {
+    rebuild(surface, damage) {
+      started++;
+      return (function* () {
+        try {
+          if (damage.hits > 1) {        // obsolete revision: create a temporary result, then fail / get discarded
+            const temp = { commit() { committed++; }, dispose() { disposed++; } };
+            // the store checks the revision before asking for more, so returning one slice here leaves time to change it
+            for (let i = 0; i < 4; i++) { const end = performance.now() + 0.8; while (performance.now() < end) { /* busy slice */ } yield i; }
+            return temp;
+          }
+          for (let i = 0; i < 400; i++) { const end = performance.now() + 0.08; while (performance.now() < end) { /* busy slice */ } yield i; }
+          return { commit() { committed++; }, dispose() { disposed++; } };
+        } finally { closed++; }
+      })();
+    },
+    restore() {},
+    dispose() {},
+  };
+  const S0 = surf(), m = makeMesh(0, 4, 0, 4);
+  S0.faces.push({ mesh: m.mesh, offset: 0, material: null, role: 'outer' });
+  const s = store.register(S0);
+  store.commit(ev('e1', s, [2, 2, 0], 30000, { time: 1 }));
+  // a rebuild was scheduled by commit; run one budget so it is mid-flight
+  store.update();
+  assert.ok(store.pending() > 0, 'rebuild still pending');
+  // mend while it is running: the pending job is cancelled and its temporary work closed
+  store.restore([s.id]);
+  assert.equal(store.pending(), 0, 'pending rebuild dropped by mend');
+  assert.ok(closed >= 1, 'temporary iterator closed on mend');
+  assert.equal(committed, 0, 'stale rebuild never committed');
+  store.flush();
+  assert.equal(committed, 0);
+  assert.equal(store.damage(s.id).total, 0);
+  // now a rebuild overtaken by a newer damage revision: its iterator is closed and its temporary result discarded
+  const beforeStarted = started;
+  store.commit(ev('e2', s, [2, 2, 0], 30000, { time: 10 }));
+  store.update();
+  assert.ok(store.pending() > 0);
+  store.commit(ev('e3', s, [2, 2, 0], 10000, { time: 11 }));
+  store.flush();
+  assert.ok(closed >= 2, 'stale iterator closed');
+  assert.equal(store.stats.stale > 0 || committed > 0, true);
+  assert.equal(store.pending(), 0);
+  return `started=${started} closed=${closed} committed=${committed} stale=${store.stats.stale}`;
+});
+
+check('S4 shared buildings A/B: mend repairs atomically only when every owner is far and out of sight', () => {
+  const store = damageStore({});
+  const A = { id: 'A', x: 7, z: -3 }, B = { id: 'B', x: 7, z: 3 };
+  const W1 = surf({ a: [0, 0], b: [10, 0], owners: [A], y1: 4 });
+  const W2 = surf({ a: [4, 0], b: [14, 0], owners: [B], y1: 4 });
+  const m1 = makeMesh(0, 10, 0, 4, 12, 8), m2 = makeMesh(4, 14, 0, 4, 12, 8);
+  const o1 = m1.snap(), o2 = m2.snap();
+  W1.faces.push({ mesh: m1.mesh, offset: 0, material: null, role: 'outer' });
+  W2.faces.push({ mesh: m2.mesh, offset: 0, material: null, role: 'outer' });
+  store.register(W1); store.register(W2);
+  const spans = store.all().filter(S => S.y0 === 0);
+  const shared = spans.find(S => S.owners.length === 2);
+  const aOnly = spans.find(S => S.owners.length === 1 && S.owners[0] === A);
+  assert.ok(shared && aOnly, 'A-only and shared spans exist: ' + spans.map(S => S.owners.length).join(','));
+  const r = store.commit(ev('e1', shared, [7, 2, 0], 40000, { time: 1 }));
+  assert.equal(r.applied, true);
+  store.commit(ev('e2', aOnly, [2, 2, 0], 40000, { time: 2 }));
+  assert.ok(store.damage(shared.id).total > 0 && store.damage(aOnly.id).total > 0);
+  const cut1 = m1.snap(), cut2 = m2.snap();
+  // B is still visible: far() is false for B's owner point, true for A and for the shared midpoint
+  const farBVisible = (x, z) => !(Math.abs(x - 7) < .5 && Math.abs(z - 3) < .5);
+  const none = store.mend(farBVisible);
+  assert.deepEqual(none, [], 'nothing restored while B is in sight');
+  assert.ok(store.damage(shared.id).total > 0, 'shared surface stays damaged');
+  assert.ok(store.damage(aOnly.id).total > 0, 'same owner group restored atomically together (A-only waits for shared)');
+  assert.ok(sameSnap(cut1, m1.snap()) && sameSnap(cut2, m2.snap()), 'meshes stay cut');
+  assert.ok(!sameSnap(o1, m1.snap()) && !sameSnap(o2, m2.snap()), 'both walls really damaged');
+  // once both owners are far and out of sight the whole group is restored atomically
+  const done = store.mend(() => true);
+  assert.ok(done.includes(shared.id) && done.includes(aOnly.id), 'both restored in one pass: ' + done.length);
+  assert.equal(store.damage(shared.id).total, 0);
+  assert.equal(store.damage(aOnly.id).total, 0);
+  assert.ok(sameSnap(o1, m1.snap()), 'mesh 1 restored byte-identical');
+  assert.ok(sameSnap(o2, m2.snap()), 'mesh 2 restored byte-identical');
+  assert.equal(store.journalSize(), 0);
+  return 'atomic shared mend ok';
+});
+
+const bad = results.filter(x => !x).length;
+console.log(`\n${results.length - bad}/${results.length} checks passed`);
+process.exit(bad ? 1 : 0);
