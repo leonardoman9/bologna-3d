@@ -40,6 +40,18 @@ Release in corso su develop: il piano traccia le voci bloccanti ancora aperte, c
 - [ ] **Logging esteso del server locale** (`logging-esteso-del-server-locale`) — strumenti · feature · bloccante · todo
   - TODO: Logging esteso del server locale (richiesta del 29/12)
   - Changelog: Log estesi del server locale attivabili con -v, -vv e -vvv
+- [ ] **Priorità top: scoppio a mezz'aria nel portico dei Servi** (`priorita-top-scoppio-a-mezz-aria-nel-portico-dei`) — grafica · fix · bloccante · todo
+  - TODO: PRIORITÀ TOP della 0.4.3: cose rimaste dal collaudo della sera del 29/12
+  - Changelog: Nel portico dei Servi i razzi non esplodono più a mezz'aria
+- [ ] **Priorità top: fori nei pavimenti interni** (`priorita-top-fori-nei-pavimenti-interni`) — interni · fix · bloccante · todo
+  - TODO: PRIORITÀ TOP della 0.4.3: cose rimaste dal collaudo della sera del 29/12
+  - Changelog: Anche i pavimenti dentro i palazzi si bucano
+- [ ] **Priorità top: oggetti sospesi dopo lo sfondamento di un muro** (`priorita-top-oggetti-sospesi-dopo-lo-sfondamento`) — interni · fix · bloccante · todo
+  - TODO: PRIORITÀ TOP della 0.4.3: cose rimaste dal collaudo della sera del 29/12
+  - Changelog: Niente più oggetti sospesi in aria dopo aver sfondato un muro
+- [ ] **Priorità top: gradino nei fori dei muri rientrati** (`priorita-top-gradino-nei-fori-dei-muri-rientrati`) — città · fix · bloccante · todo
+  - TODO: PRIORITÀ TOP della 0.4.3: cose rimaste dal collaudo della sera del 29/12
+  - Changelog: I fori nei muri rientrati si attraversano senza saltare
 
 ## 0.5.0 — Fondamenta visive `planned`
 
