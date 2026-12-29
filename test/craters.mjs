@@ -311,7 +311,10 @@ check('C13 shader mask is shared and keeps a single discard point', () => {
   assert.ok(infos[0].uniforms.tCrater === infos[1].uniforms.tCrater && infos[1].uniforms.tCrater === infos[2].uniforms.tCrater, 'same uniform object');
   const c = craters.make(0, 0, 2.4); assert.ok(c);
   const tex = craters.atlas();
-  assert.ok(tex.image.width * tex.image.height > 1 && tex.image.data.some(v => v > .5), 'atlas contains active hole mask');
+  assert.ok(tex.image.width * tex.image.height > 1, 'atlas has active size');
+  // R8 normalized on the GPU: bytes must be 0/255 so texelFetch().r > .5 discards (0/1 bytes read 1/255)
+  assert.ok([...tex.image.data].every(v => v === 0 || v === 255), 'mask bytes are 0/255');
+  assert.ok([...tex.image.data].some(v => v / 255 > .5), 'atlas contains active hole mask readable on GPU');
   for (const s of infos) assert.equal(s.uniforms.tCrater.value, tex, 'materials see the updated shared mask');
   return `atlas ${tex.image.width}x${tex.image.height}`;
 });
