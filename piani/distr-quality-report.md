@@ -187,3 +187,26 @@ Fixture sintetiche (1–2 case, `geo.height=()=>0`, mesh quad, facce già regist
 streaming/LOD far/fine/detail, nessun `controls.js`/Rapier reale, `fire.blast` stub,
 `spaces.blocked: () => false`, test shader solo su stringhe). Servono test su tile reali
 (`data/t`), fisica/streaming reali e test browser con pixel/raycast/eventi tastiera veri.
+
+### 7. Analisi dedicata texture residua / muro trasparente (completata)
+- `lib/breach-geometry.js` crea sempre `stagedCore` (bordo scuro) se c'è un'apertura `through`,
+  anche quando `clipped === 0` (nessuna faccia tagliata): da qui il contorno sopra la facciata
+  intatta. Manca una guardia: niente core/commit se non si è tagliata almeno una faccia.
+- Non vengono mai registrati: muri interni dei portici `gf.i` (collisori `kind 3` in
+  `lib/geo.js`, mesh in `fine`/portico, `measureFaceGroups` scarta offset >1.25 m); fronti
+  artigianali del Quadrilatero/Moline e locali walk-in (`quadrilatero.js`,
+  `moline.js`, `quadrilatero-locali*`, `luoghi-kit.js`) con materiali propri e vetri
+  trasparenti; le loro skin frontali a +0.035…+0.115 m vengono filtrate da
+  `surfacesFromRecords`. I loro `strip()` rimuovono cerchi interi e non coprono i locali.
+- Le mesh stanza di C (`breach-space-rooms.js` `wallsMesh`) vengono tagliate con `edgeHoles`
+  solo se trovano una superficie parallela entro 0.28 m; con linee store sfalsate (0.34 m)
+  restano piene e, essendo `insideMaterial` DoubleSide, si vedono dentro il foro.
+- I vetri trasparenti dei fronti/locali non sono registrati né tagliati; `ctx.facade` è
+  FrontSide quindi senza stanza/retro si vede il muro trasparente.
+- `panes.js` usa decal trasparenti che restano se il vetro non è registrato.
+
+Correzioni proposte: guardia `clipped===0` in `rebuild`; registrare `gf.i` e fronti
+artigianali/vetri (nuovo `registerFront` o `surfacesFromRecords` con skin fino a ~0.15 m e
+facce transparent); registrare/tagliare `room.wallsMesh` sullo stesso record; allineare
+`edgeHoles` con tolleranza spessore e proiezione linea; popolare `grid.glass` dai dati
+`aInfo`; test su tile reale + raycast/pixel browser.
