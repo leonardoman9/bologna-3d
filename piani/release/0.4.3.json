@@ -60,6 +60,39 @@
       "todo": "Titolo obbligatorio per ogni release (richiesta del 29/12)",
       "changelog": "Ogni release ha un titolo che spiega a cosa serve",
       "movedFrom": null
+    },
+    {
+      "id": "fori-nei-muri-ogni-apertura-si-vede-e-si-attrave",
+      "title": "Fori nei muri: ogni apertura si vede e si attraversa",
+      "area": "meccaniche",
+      "kind": "fix",
+      "blocking": true,
+      "status": "todo",
+      "todo": "Distruttibilità — esito del collaudo V3 (richiesta del 29/12)",
+      "changelog": "I fori nei muri si vedono dove il colpo li apre e si attraversano.",
+      "movedFrom": null
+    },
+    {
+      "id": "meno-flickering-e-texture-stabili-sparando-di-sb",
+      "title": "Meno flickering e texture stabili sparando di sbieco",
+      "area": "grafica",
+      "kind": "fix",
+      "blocking": true,
+      "status": "todo",
+      "todo": "Distruttibilità — esito del collaudo V3 (richiesta del 29/12)",
+      "changelog": "Meno sfarfallio e texture più stabili sui muri colpiti di sbieco.",
+      "movedFrom": null
+    },
+    {
+      "id": "revisione-dei-crateri",
+      "title": "Revisione dei crateri",
+      "area": "meccaniche",
+      "kind": "fix",
+      "blocking": true,
+      "status": "todo",
+      "todo": "Distruttibilità — esito del collaudo V3 (richiesta del 29/12)",
+      "changelog": "Crateri rivisti nella forma e nell’aspetto.",
+      "movedFrom": null
     }
   ]
 }
