@@ -469,6 +469,77 @@ check('W12 an intact wall is not ignored after a failed direct hit; an opened wa
   return 'intact wall -> radial once; opened wall -> one commit';
 });
 
+check('C5 road edge: exact reported off-road case digs nothing outside carriageway; edge crater shrinks', () => {
+  const seg = { a: [-50, 0], b: [50, 0], s: { k: 'residential', w: 4 } };
+  // exact reported case: road width 4, make near the edge must refuse or shrink; never dig at (0,3)
+  const h = craterHarness(null, { roads: [seg] });
+  h.geo.roads = { _near: () => [seg] };        // only _near, as in the review case
+  assert.equal(h.craters.canMake(0, 3, 3.4), false, 'off-road centre refused');
+  const c = h.craters.make(0, 1.9, 3.4);
+  if (c) h.craters.update(1);
+  assert.ok(h.craters.depth(0, 3) >= -1e-6, `reported point (0,3) depth ${h.craters.depth(0, 3)}`);
+  assert.ok(h.craters.depth(0, 1.9) >= -1e-6, `reported centre (0,1.9) depth ${h.craters.depth(0, 1.9)}`);
+  // edge crater on the same 4 m road: must exist but shrink, with the whole footprint on the carriageway
+  const hb = craterHarness(null, { roads: [seg] });
+  hb.geo.roads = { _near: () => [seg] };
+  const cb = hb.craters.make(0, 0, 3.4); assert.ok(cb, 'edge crater reduced, not refused');
+  hb.craters.update(1);
+  assert.ok(cb.r >= 1.1 && cb.r < 3.4, `edge radius reduced to ${cb.r.toFixed(3)}`);
+  assert.ok(hb.craters.depth(0, 0) < -.2, 'edge crater still digs at its centre');
+  for (let x = -8; x <= 8; x += .5) for (const z of [-3, -2.5, 2.5, 3]) {
+    assert.ok(Math.abs(hb.craters.depth(x, z)) < 1e-6, `nothing outside carriageway at (${x},${z}): ${hb.craters.depth(x, z)}`);
+  }
+  return `reported case ${c ? 'reduced r=' + c.r.toFixed(2) : 'refused'}; edge r=${cb.r.toFixed(3)}`;
+});
+
+check('C6 intersection: union of both local roads allows a larger crater, still no excavation in corners', () => {
+  const segX = { a: [-50, 0], b: [50, 0], s: { k: 'residential', w: 4 } };
+  const segZ = { a: [0, -50], b: [0, 50], s: { k: 'residential', w: 4 } };
+  const single = craterHarness(null, { roads: [segX] });
+  const cs = single.craters.make(0, 0, 3.4); assert.ok(cs);
+  const cross = craterHarness(null, { roads: [segX, segZ] });
+  cross.geo.roads = { _near: (x, z, r) => [segX, segZ] };
+  const ci = cross.craters.make(0, 0, 3.4); assert.ok(ci);
+  cross.craters.update(1);
+  assert.ok(ci.r > cs.r + .05, `crossing allows larger radius ${ci.r.toFixed(3)} vs single ${cs.r.toFixed(3)}`);
+  // all negative depth must stay inside either arm of the crossing (|z| <= 2.36 or |x| <= 2.36)
+  for (let x = -6; x <= 6; x += .25) for (let z = -6; z <= 6; z += .25) {
+    const d = cross.craters.depth(x, z);
+    if (d < -0.005) assert.ok(Math.abs(x) <= 2.36 || Math.abs(z) <= 2.36, `excavation outside cross at (${x},${z}) depth ${d.toFixed(3)}`);
+  }
+  for (const [x, z] of [[2.6, 2.6], [-2.6, 2.6], [2.6, -2.6], [-2.6, -2.6]]) assert.ok(Math.abs(cross.craters.depth(x, z)) < 1e-6, `corner (${x},${z}) untouched`);
+  return `single ${cs.r.toFixed(3)}, crossing ${ci.r.toFixed(3)}`;
+});
+
+check('C7 fusion validates the whole fused footprint on local roads; shrinks or refuses without mutating', () => {
+  // wide road: old crater at 0, new impact at 3 fuses and shrinks to keep the footprint on the road
+  const wide = { a: [-50, 0], b: [50, 0], s: { k: 'residential', w: 12 } };
+  const hw = craterHarness(null, { roads: [wide] });
+  hw.geo.roads = { _near: () => [wide] };
+  const a = hw.craters.make(0, 0, 2.4); assert.ok(a); hw.craters.update(1);
+  const dOld = hw.craters.depth(0, 0);
+  const merged = hw.craters.make(0, 3, 3.4); assert.ok(merged, 'fused impact accepted with reduced radius');
+  assert.equal(merged, a, 'fused into the existing field');
+  assert.ok(merged.r < 3.4 && merged.r >= 1.1, `fused radius reduced to ${merged.r.toFixed(3)}`);
+  hw.craters.update(1);
+  assert.ok(Math.abs(hw.craters.depth(0, 0) - dOld) < .03, 'old bowl preserved during fusion');
+  assert.ok(hw.craters.depth(0, 3) < -.2, 'new valid part dug');
+  for (let x = -10; x <= 10; x += .5) for (const z of [-7, -6.5, 6.5, 7]) {
+    assert.ok(Math.abs(hw.craters.depth(x, z)) < 1e-6, `fused field stays off-road free at (${x},${z})`);
+  }
+  // narrow road: old crater at 0 valid, new impact at 3 cannot fit even at minimum => refused, old untouched
+  const narrow = { a: [-50, 0], b: [50, 0], s: { k: 'residential', w: 8 } };
+  const hn = craterHarness(null, { roads: [narrow] });
+  hn.geo.roads = { _near: () => [narrow] };
+  const old = hn.craters.make(0, 0, 2.4); assert.ok(old); hn.craters.update(1);
+  const depth = hn.craters.depth(0, 0), cols = old.cols, rows = old.rows, impacts = old.impacts, mesh = old.mesh, rOld = old.r, seed = old.seed;
+  const res = hn.craters.make(0, 3, 3.4); assert.equal(res, null, 'fused off-road impact refused');
+  assert.equal(hn.craters.list.length, 1); assert.equal(old.impacts, impacts); assert.equal(old.cols, cols); assert.equal(old.rows, rows);
+  assert.equal(old.seed, seed); assert.equal(old.r, rOld); assert.equal(old.mesh, mesh); assert.equal(hn.craters.depth(0, 0), depth);
+  assert.equal(hn.craters.forming.length, 0, 'refusal did not enqueue formation');
+  return `fused r=${merged.r.toFixed(3)}; refusal untouched`;
+});
+
 for (const [name, fn] of checks) {
   try { const r = await fn(); results.push(true); console.log('ok  ', name, r ?? ''); }
   catch (e) { results.push(false); console.log('NO  ', name, e.stack.split('\n').slice(0, 3).join(' | ')); }
