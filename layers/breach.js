@@ -168,10 +168,10 @@ export async function add(ctx) {
         }
       }
       // dust along the contour (same puff recipe as the legacy blow), cheap and bounded
-      const smoke = ctx.fx?.smoke;
-      if (smoke) for (let i = 0; i < Math.min(14, 4 + Math.round(perim * 1.2)); i++) {
+      const fx = ctx.fx;
+      if (fx?.smoke) for (let i = 0; i < Math.min(14, 4 + Math.round(perim * 1.2)); i++) {
         const [u, yy] = sample(); const outS = i % 3 ? 1 : -1;
-        smoke(A[0] + tx * u + nx * .15 * outS, Math.max(.2, yy), A[1] + tz * u + nz * .15 * outS,
+        fx.smoke(A[0] + tx * u + nx * .15 * outS, Math.max(.2, yy), A[1] + tz * u + nz * .15 * outS,
           nx * outS * (.4 + rand() * 1.4), .15 + rand() * .5, nz * outS * (.4 + rand() * 1.4), .3 + rand() * .5, 1.4 + rand() * 1.8,
           rand() < .5 ? 0x84827f : 0x6b6a68, .24, 1.8);
       }
@@ -821,12 +821,12 @@ export async function add(ctx) {
     const ol = Math.hypot(ox, oz) || 1; ox /= ol; oz /= ol;
     const ratio = clamp(power / 26000, .06, 1), q = [.5, .75, 1][ctx.quality] ?? 1;
     const th = Number.isFinite(S?.thickness) && S.thickness > 0 ? S.thickness : .42, out = th * .5 + .08;
-    const smoke = ctx.fx?.smoke;
-    if (smoke) {
+    const fx = ctx.fx;      // (smoke is a method of VehicleFX: keep its object)
+    if (fx?.smoke) {
       const n = Math.max(1, Math.min(10, Math.round((opening ? 2 : 3 + ratio * 5) * q)));
       for (let i = 0; i < n; i++) {
         const along = (rand() - .5) * Math.min(2.4, .7 + ratio * 1.4);
-        smoke(x + tx * along + ox * out, Math.max(.1, y + (rand() - .5) * .5), z + tz * along + oz * out,
+        fx.smoke(x + tx * along + ox * out, Math.max(.1, y + (rand() - .5) * .5), z + tz * along + oz * out,
           ox * (.25 + rand() * .9) + tx * along * .3, .05 + rand() * .35, oz * (.25 + rand() * .9) + tz * along * .3,
           .25 + ratio * .85 + rand() * .3, .9 + rand() * 1.2, rand() < .5 ? 0x9a9082 : 0x7d786f, .22, 1.6);
       }

@@ -409,6 +409,38 @@ await check('V3 200 slab damage/restore events: cells, bodies and references sta
   return `cells ${initialCells}/${maxCells}, colliders ${baseColliders}/${maxColliders}, entries max ${maxEntries}`;
 });
 
+await check('L9 a car ploughs through stacked debris: waking a support must not break the list being walked', async () => {
+  const { ctx, p } = await makeStepWorld(.2);
+  const col = new THREE.Color(0x8a4a33);
+  const add = (x, z, y) => p.add(x, y, z, 0, .4, .2, .3, 60, col, 0, 0, 0, 'stone', 'house');
+  const all = [add(0, 0, .35), add(0, 0, .57), add(0, .8, .13), add(0, -.8, .13), add(.7, .5, .13), add(.7, -.5, .13)];
+  for (let i = 0; i < 300; i++) { ctx.physics.update(STEP); p.update(STEP); }
+  const lying = ctx.loose.entries.size;
+  assert.ok(lying >= 5, 'the pile is lying still: ' + lying);
+  const m = { x: -1.6, z: 0, vx: 8, vz: 0, yaw: -Math.PI / 2, hl: 2.15, hw: .91, kind: 'car', ref: null };
+  const bodies = () => p.phys.count;
+  for (let i = 0; i < 30; i++) { ctx.loose.awake.length = 0; for (const b of p.phys.bodies || []) if (b.on) ctx.loose.awake.push(b); ctx.loose.vehicle(m, STEP); ctx.physics.update(STEP); p.update(STEP); m.x += m.vx * STEP; }
+  assert.ok(ctx.loose.woken >= 2, 'the car woke the pile: ' + ctx.loose.woken);
+  assert.ok(bodies() <= all.length + 1, 'no piece woken into two bodies: ' + bodies());
+  const sound = when => {
+    const live = p.phys.bodies.filter(b => b.on);
+    assert.equal(p.phys.count, live.length, when + ': body count matches the live slots');
+    for (const b of live) assert.ok(b.rb, when + ': a live body has its rigid body');
+    for (const q of all) if (q.body) assert.ok(q.body.on && q.body.o === q, when + ': a piece owns the body it points to');
+  };
+  sound('after the car');
+  // let it all lie down again, then take the supports away one by one, as blasts and restores do
+  for (let i = 0; i < 400; i++) { ctx.physics.update(STEP); p.update(STEP); ctx.loose.update(STEP); }
+  for (const q of [...ctx.loose.entries.keys()]) { if (!ctx.loose.entries.has(q)) continue; const e = ctx.loose.entries.get(q); ctx.loose.wake(e); sound('waking a support');
+    for (let i = 0; i < 90; i++) { ctx.physics.update(STEP); p.update(STEP); ctx.loose.update(STEP); sound('settling'); } }
+  // what wakeAt does: it walks near(), which also returns bodies; one put to sleep on the way must not be "woken" as an entry
+  const q = [...ctx.loose.entries.keys()][0]; ctx.loose.wake(ctx.loose.entries.get(q));
+  const flying = q.body; p.phys.sleep(flying);
+  assert.equal(ctx.loose.wake(flying), null, 'a body is not a lying entry');
+  sound('after waking a stale body');
+  return `lying=${lying}, woken=${ctx.loose.woken}`;
+});
+
 const bad = results.filter(x => !x).length;
 console.log(`\n${results.length - bad}/${results.length} checks passed`);
 process.exit(bad ? 1 : 0);

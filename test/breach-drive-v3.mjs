@@ -45,7 +45,7 @@ async function makeWorld(buildings, opts = {}) {
   const uniforms = { uNight: { value: 0 }, uHour: { value: 12 } };
   const ctx = { scene, camera, geo, uniforms, quality: 2, mode: 'walk', touch: false,
     detail: { pushed: [], push(fn) { this.pushed.push(fn); } }, far: [], bus: busStub(), actions: [], data: { buildings: [] },
-    fx: { smoke: () => {}, explode() {} }, audio: { play: () => {} },
+    fx: { puffs: [], smoke(...a) { this.puffs.push(a); }, explode() {} }, audio: { play: () => {} },
     player: { x: 0, z: 0, yaw: 0, lift: 0, speed: 0, floor: 0 }, focus: new THREE.Vector3(...(opts.focus || [0, 0, 0])), physics: null, reflect: null };
   const updateBuildings = await addBuildings(ctx);
   const store = damageStore(ctx);
