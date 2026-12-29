@@ -238,7 +238,7 @@ await run('P1 oblique slab hole crossing several rooms builds and cuts every roo
     const from = [mx + nx * sideA * .32, 2.72, mz + nz * sideA * .32], to = [mx - nx * sideA * .32, 2.72, mz - nz * sideA * .32];
     if (!pointInRings(from[0], from[2], ra.space.polygon) || !pointInRings(to[0], to[2], rb.space.polygon)) continue;
     const hits = raycastMeshes(roomMeshes(w, A).filter(m => m === ra.wallsMesh || m === rb.wallsMesh), from, to);
-    assert.equal(hits.length, 1, `shared wall between ${ra.space.id} and ${rb.space.id} is drawn once (hits=${hits.length})`);
+    assert.ok(hits.length === 2 && hits[1].distance - hits[0].distance > .05, `shared wall between ${ra.space.id} and ${rb.space.id} is one wall with two faces, not coplanar (hits=${hits.length})`);
     checkedPair++;
   }
   assert.ok(checkedPair >= 1, 'checked at least one shared boundary between built rooms');
