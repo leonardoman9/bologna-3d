@@ -102,6 +102,7 @@ export function validatePlans(plans) {
     versions.add(v);
     if (v !== POST && !isVersion(v)) errors.push(`piano ${v}: versione non valida`);
     if (!isStr(plan.title)) errors.push(`piano ${v}: manca il titolo`);
+    if (plan.note !== undefined && plan.note !== null && typeof plan.note !== 'string') errors.push(`piano ${v}: note deve essere una stringa`);
     if (!PLAN_STATUSES.includes(plan.status)) errors.push(`piano ${v}: stato «${plan.status}» non valido (${PLAN_STATUSES.join(', ')})`);
     if (!Array.isArray(plan.items)) { errors.push(`piano ${v}: manca l'elenco items`); continue; }
     for (const it of plan.items) {
@@ -144,6 +145,7 @@ export function renderRoadmap(plans) {
     const label = isPost(plan.version) ? 'post-1.0' : plan.version;
     lines.push(`## ${label} — ${plan.title} \`${plan.status}\``, '');
     if (isPost(plan.version)) lines.push('Da fare con calma, quando ci sarà la community: non bloccano le release precedenti.', '');
+    if (plan.note) lines.push(plan.note, '');
     if (plan.releasedAt) lines.push(`Rilasciata il ${plan.releasedAt}.`, '');
     if (!plan.items.length) lines.push('_Nessuna voce._', '');
     for (const it of plan.items) {
@@ -395,9 +397,10 @@ export function run(argv, root = ROOT) {
     const done = plan.items.filter(it => it.status === 'done');
     if (!done.length) throw new Error(`release ${version}: nessuna voce done`);
     const nextRaw = existsSync(path.join(root, 'CHANGELOG-next.json')) ? JSON.parse(readFileSync(path.join(root, 'CHANGELOG-next.json'), 'utf8')) : { features: [], fixes: [] };
-    if ((nextRaw.features?.length || 0) + (nextRaw.fixes?.length || 0) > 0) throw new Error('CHANGELOG-next.json non è vuoto: prima di prepare svuotalo o rilascialo con la release corrente');
-    const features = done.filter(it => it.kind === 'feature').map(it => it.changelog);
-    const fixes = done.filter(it => it.kind === 'fix').map(it => it.changelog);
+    const merge = (base, extra) => { const out = []; for (const l of [...(base || []), ...extra]) if (isStr(l) && !out.some(x => same(x, l))) out.push(l); return out; };
+    const features = merge(nextRaw.features, done.filter(it => it.kind === 'feature').map(it => it.changelog));
+    const fixes = merge(nextRaw.fixes, done.filter(it => it.kind === 'fix').map(it => it.changelog));
+    if (!features.length && !fixes.length) throw new Error(`release ${version}: nessuna riga di changelog`);
     const args = [path.join(root, 'tools/changelog.mjs'), '--release', '--version', version];
     if (features.length) args.push('--feature', ...features);
     if (fixes.length) args.push('--fix', ...fixes);

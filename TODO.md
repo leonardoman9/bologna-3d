@@ -6,7 +6,7 @@ Lista delle richieste aperte. Le voci `[x]` sono già pubblicate su `main` (`~/b
 
 Argomenti: Da fare per prima · Gameplay · Meccaniche (fisica, distruzione, combattimento, armi) · Missioni · Audio e radio · Grafica · Luoghi ed edifici · Veicoli e traffico · Personaggi e animali · Interfaccia e telefono · Prestazioni e motore · Infrastruttura e pubblicazione · Storico e voci miste.
 
-Piano delle release future e changelog target: `ROADMAP.md` e `piani/release/*.json` (0.5.0, 0.6.0, 1.0.0, post-1.0), gestiti dalla skill `/release-plan`. La release in corso resta `CHANGELOG-next.json`.
+Piano delle release future e changelog target: `ROADMAP.md` e `piani/release/*.json` (0.4.3, 0.5.0, 0.6.0, 1.0.0, post-1.0), gestiti dalla skill `/release-plan`. Per la 0.4.3 il piano traccia le voci ancora aperte; le righe già in `CHANGELOG-next.json` restano lì e `prepare 0.4.3` le unisce.
 
 ## Prossima versione 0.4.3 (in preparazione su `develop`)
 
@@ -1407,6 +1407,22 @@ Quando farlo: a nessun agente al lavoro sugli stessi file; un passo alla volta, 
 
 - [x] **Menu Crediti completo** (pulsante **Crediti** nel menu Esc → schermata dedicata, fuori dal menu principale): OSM ODbL, DTM CC BY 4.0, Three.js MIT, Rapier Apache-2.0, GLTFLoader/SkeletonUtils, Vinish Pigeon CC BY 4.0 (modificato), mocap CMU, suoni freesound CC0/Internet Archive, link a CREDITS.md/README. **Menu Crediti completo**: nel menu dei crediti (footer del menu Esc o schermata dedicata) elencare tutto ciò che è attualmente usato/presente a schermo: OpenStreetMap (ODbL), DTM Regione Emilia-Romagna (CC BY 4.0), Three.js (MIT), Rapier 3D (Apache-2.0), modello piccioni Vinish “Pigeon” (CC BY 4.0, modificato), suoni freesound (CC0), canto gregoriano (pubblico dominio), tracce rave/techno CC0, mocap CMU, ecc., con link a licenze/sorgenti e note modifiche. In futuro ogni nuovo asset/modello/suono/libreria aggiunto va inserito anche lì.
 - [x] **AGENTS.md fix crediti**: aggiungere in `AGENTS.md` la regola che ogni nuovo asset/modello/suono/libreria (con relativa licenza) va documentato in `CREDITS.md`, nel menu Crediti in gioco e nel `README.md`, con titolo/autore/sorgente/licenza/note modifiche.
+
+### Spec Kit: skill per i task più difficili (richiesta del 29/12)
+
+- [ ] **Adottare un flusso Spec Kit per i task più difficili**: oggi i lavori complessi (refactor della distruttibilità unificata, pipeline grafica, missioni, salvataggi, performance) nascono da `TODO.md` e piani sparsi (`piani/`, `ROADMAP.md`) senza un percorso unico specifica → piano → task → verifica. Introdurre un set di skill/comandi spec-driven (ispirato a GitHub Spec Kit: specify → plan → tasks → implement) adattato a Bologna in 3D, così prima di scrivere codice c'è una specifica verificabile e non si va avanti a patch impulsive.
+
+  - **Obiettivi:**
+    - Skill e comandi in `.claude/skills/` e `.opencode/commands/` (es. `/specify`, `/plan`, `/tasks`, `/implement`, o nomi italiani da concordare) che guidino l'agente dalla richiesta alla specifica, al piano tecnico, alla lista task e all'implementazione con verifica.
+    - Una cartella/file per ogni lavoro difficile (es. `specs/<id>/spec.md`, `plan.md`, `tasks.md` oppure `piani/specs/…`: da decidere) con stato, requisiti, criteri di accettazione, file coinvolti, rischi, test e prove; collegamento alla voce `TODO.md` e al piano `piani/release/*.json`/`ROADMAP.md` quando esiste.
+    - Regola chiara: sui task difficili non si scrive codice finché specifica e piano non sono approvati dall'autore; le modifiche rispettano `AGENTS.md`/`CONTRACT.md`, i budget e i test.
+    - Funziona con gli agenti del progetto (Claude/Codex/OpenCode), senza dipendenze runtime né servizi esterni: comandi e template sono file locali.
+  - **Cosa fare:** leggere `/todo`, `/release-plan`, `piani/` e le skill di progetto; valutare se adattare GitHub Spec Kit o creare 4 skill locali leggere; scrivere i template `spec.md`/`plan.md`/`tasks.md` e le regole di passaggio; integrare con `/todo` (una richiesta difficile crea prima la bozza di specifica), `/release-plan` (la voce resta nel piano release e si segna `done` solo dopo la verifica) e `AGENTS.md`; aggiungere un pilota su un task difficile reale (es. distruttibilità unificata o pipeline luci/riflessi/post); aggiornare crediti/licenze se si importa testo di terzi.
+  - **Criticità e cose da non rompere:** non appesantire i task piccoli; niente duplicati tra TODO, specifiche e piano release (una fonte per i dettagli, il piano per stato/changelog); niente dipendenze esterne/CDN; non cambiare `tools/release-plan.mjs` senza test; rispettare `AGENTS.md`, `CONTRACT.md`, `ROADMAP.md`; le approvazioni dell'autore restano necessarie; non inventare dialoghi/storia.
+  - **File da guardare:** `.claude/skills/` (nuove skill), `.opencode/commands/` (nuovi comandi), `AGENTS.md`, `CONTRACT.md`, `TODO.md`, `ROADMAP.md`, `piani/` (e nuova cartella specifiche), `piani/release/*.json`, `tools/release-plan.mjs`, `test/release-plan.mjs`, `CREDITS.md` se si importa materiale esterno.
+  - **Criteri di accettazione:** esistono skill/comandi e template; su un task difficile di prova (es. distruttibilità unificata) viene prodotta una specifica con obiettivi/criteri di accettazione, un piano tecnico e una lista task prima del codice; la voce è collegata a TODO e release plan; un task piccolo non richiede il flusso completo; `node tools/release-plan.mjs check` e `node test/release-plan.mjs` verdi; `node test/run.mjs` verde se si tocca codice; nessuna dipendenza esterna; documentazione in `AGENTS.md`.
+  - **Prove:** dry-run su un task difficile reale con revisione dell'autore; una specifica fittizia verificata senza toccare codice; controlli release-plan esistenti.
+  - **Dipendenze / decisioni aperte:** decidere se usare GitHub Spec Kit upstream o skill locali su misura; nomi/lingua dei comandi; percorso `specs/` o `piani/specs/`; quali task sono “difficili” e se il controllo debba essere di processo o anche bloccante in hook/CI.
 
 ## Storico e voci miste
 

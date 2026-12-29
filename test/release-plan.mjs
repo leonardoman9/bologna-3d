@@ -154,5 +154,18 @@ function commit(root, msg) {
   } finally { rmSync(root, { recursive: true, force: true }); }
 }
 
+// 4. prepare unisce le righe già presenti in CHANGELOG-next.json (release in corso)
+{
+  const root = makeRoot();
+  try {
+    writeFileSync(path.join(root, 'CHANGELOG-next.json'), JSON.stringify({ features: ['Riga già in next'], fixes: ['Fix già in next'] }, null, 2) + '\n');
+    writePlan(root, plan('0.5.0', 'Fondamenta', [item('a', { status: 'done', changelog: 'Riga A' }), item('b', { kind: 'fix', status: 'done', changelog: 'Fix B' })]));
+    ok(root, ['render'], 'merge: render');
+    ok(root, ['prepare', '0.5.0'], 'prepare unisce CHANGELOG-next');
+    const cl = JSON.parse(readFileSync(path.join(root, 'CHANGELOG.json'), 'utf8'))[0];
+    check('prepare: righe esistenti + righe del piano', cl.features.includes('Riga già in next') && cl.features.includes('Riga A') && cl.fixes.includes('Fix già in next') && cl.fixes.includes('Fix B'));
+  } finally { rmSync(root, { recursive: true, force: true }); }
+}
+
 console.log(failed ? `FALLITI: ${failed}` : 'tutti verdi');
 process.exit(failed ? 1 : 0);

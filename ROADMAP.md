@@ -6,6 +6,23 @@ Le voci si aggiornano nel piano `piani/release/<versione>.json`; quando una voce
 `node tools/release-plan.mjs move <id> <versione>` e resta visibile nella release successiva.
 Le voci `post-1.0` sono quelle da fare con calma quando ci sarà la community e non bloccano la 1.0.0.
 
+## 0.4.3 — Stabilità, verifica e strumenti `planned`
+
+Release in corso su develop: il piano traccia le voci bloccanti ancora aperte, comprese quelle aggiunte in corsa. Le righe già presenti in CHANGELOG-next.json restano lì e `prepare 0.4.3` le unisce.
+
+- [ ] **Spec Kit: skill per i task più difficili** (`dev-speckit-skills`) — strumenti · feature · bloccante · todo
+  - TODO: Spec Kit: skill per i task più difficili (richiesta del 29/12)
+  - Changelog: Aggiunte le skill Spec Kit per pianificare e verificare i task più difficili
+- [ ] **Verifica dal vivo e chiusura dei fix di distruttibilità** (`verify-destruction-fixes`) — meccaniche · fix · bloccante · todo
+  - TODO: Distruttibilità unificata — stato completo al 29/12 (prossimo task per Claude/Astra)
+  - Changelog: Distruttibilità più stabile: muri condivisi e facciate tagliabili, soffitti e pavimenti forati, propagazione dei fori ai piani superiori.
+- [ ] **Verifica e decisione folla leggera / LOD pedoni** (`crowd-lod-verify`) — prestazioni · feature · bloccante · todo
+  - TODO: Folla leggera / LOD pedoni (unito in develop il 29/12, nella 0.4.3 — da verificare)
+  - Changelog: Folla leggera/LOD dei pedoni: pedoni completi vicino al giocatore e attori leggeri oltre il raggio o fuori vista, colpibili e promossi a pedone completo quando servono.
+- [ ] **Verifica e decisione densità pedoni/veicoli separate** (`split-density-verify`) — prestazioni · feature · bloccante · todo
+  - TODO: Densità separate pedoni/veicoli — WIP unito in develop il 29/12 (da verificare/decidere)
+  - Changelog: Densità di pedoni e veicoli regolabili separatamente nel menu e salvate nelle impostazioni.
+
 ## 0.5.0 — Fondamenta visive `planned`
 
 - [ ] **Più veicoli e LOD compressi dai modelli veri** (`vehicles-models-lod`) — veicoli · feature · bloccante · todo

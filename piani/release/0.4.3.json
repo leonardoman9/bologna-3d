@@ -1,0 +1,54 @@
+{
+  "schema": 1,
+  "version": "0.4.3",
+  "title": "Stabilità, verifica e strumenti",
+  "status": "planned",
+  "releasedAt": null,
+  "note": "Release in corso su develop: il piano traccia le voci bloccanti ancora aperte, comprese quelle aggiunte in corsa. Le righe già presenti in CHANGELOG-next.json restano lì e `prepare 0.4.3` le unisce.",
+  "items": [
+    {
+      "id": "dev-speckit-skills",
+      "title": "Spec Kit: skill per i task più difficili",
+      "area": "strumenti",
+      "kind": "feature",
+      "blocking": true,
+      "status": "todo",
+      "todo": "Spec Kit: skill per i task più difficili (richiesta del 29/12)",
+      "changelog": "Aggiunte le skill Spec Kit per pianificare e verificare i task più difficili",
+      "movedFrom": null
+    },
+    {
+      "id": "verify-destruction-fixes",
+      "title": "Verifica dal vivo e chiusura dei fix di distruttibilità",
+      "area": "meccaniche",
+      "kind": "fix",
+      "blocking": true,
+      "status": "todo",
+      "todo": "Distruttibilità unificata — stato completo al 29/12 (prossimo task per Claude/Astra)",
+      "changelog": "Distruttibilità più stabile: muri condivisi e facciate tagliabili, soffitti e pavimenti forati, propagazione dei fori ai piani superiori.",
+      "movedFrom": null
+    },
+    {
+      "id": "crowd-lod-verify",
+      "title": "Verifica e decisione folla leggera / LOD pedoni",
+      "area": "prestazioni",
+      "kind": "feature",
+      "blocking": true,
+      "status": "todo",
+      "todo": "Folla leggera / LOD pedoni (unito in develop il 29/12, nella 0.4.3 — da verificare)",
+      "changelog": "Folla leggera/LOD dei pedoni: pedoni completi vicino al giocatore e attori leggeri oltre il raggio o fuori vista, colpibili e promossi a pedone completo quando servono.",
+      "movedFrom": null
+    },
+    {
+      "id": "split-density-verify",
+      "title": "Verifica e decisione densità pedoni/veicoli separate",
+      "area": "prestazioni",
+      "kind": "feature",
+      "blocking": true,
+      "status": "todo",
+      "todo": "Densità separate pedoni/veicoli — WIP unito in develop il 29/12 (da verificare/decidere)",
+      "changelog": "Densità di pedoni e veicoli regolabili separatamente nel menu e salvate nelle impostazioni.",
+      "movedFrom": null
+    }
+  ]
+}

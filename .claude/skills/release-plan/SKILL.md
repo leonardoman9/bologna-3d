@@ -18,7 +18,8 @@ Questa skill gestisce **`piani/release/*.json`**, **`ROADMAP.md`** e i comandi d
 - **Un piano `released` non si modifica più**: è storico. Per aggiungere qualcosa dopo si usa il piano successivo.
 - **Le voci `post-1.0` non bloccano nessuna release**: sono il parcheggio per personaggi/animazioni, interni e contributi della community, da fare con calma. Non metterle in 0.5.0/0.6.0/1.0.0 se non è l'autore a chiederlo.
 - **Una voce `done` deve avere la sua riga `changelog`**, scritta per chi giocherà, in italiano, senza spoiler di missioni (vedi `AGENTS.md`): è quella che finirà nella versione.
-- **La release in corso (0.4.3) resta gestita da `TODO.md` + `CHANGELOG-next.json`**: il piano machine-readable parte dalla 0.5.0. Non aggiungere 0.4.3 ai file `piani/release/` senza richiesta esplicita.
+- **La release in corso (0.4.3) ha il suo piano in `piani/release/0.4.3.json`** per le voci bloccanti ancora aperte o aggiunte in corsa (es. `dev-speckit-skills`); le righe già presenti in `CHANGELOG-next.json` restano lì e `prepare 0.4.3` le unisce alle righe delle voci `done`. I dettagli e le priorità di ogni release restano anche in `TODO.md`.
+- Il piano machine-readable delle release future parte dalla 0.4.3; non aggiungere versioni nuove a `piani/release/` senza richiesta esplicita dell'autore.
 - Prima di consegnare: `node tools/release-plan.mjs check` e `node test/release-plan.mjs` verdi. Se tocchi anche `TODO.md`, segui la skill `/todo`.
 
 ## 1. Leggi il contesto
@@ -62,7 +63,7 @@ Non cancella la voce: la aggiunge alla release destinazione con `movedFrom` e il
 node tools/release-plan.mjs check
 node tools/release-plan.mjs prepare 0.5.0
 ```
-`prepare` controlla che tutte le voci bloccanti siano `done`, che i piani precedenti siano `released`/`cancelled`, che `CHANGELOG-next.json` sia vuoto e chiama `tools/changelog.mjs --release --version 0.5.0 ...` con le righe delle voci `done`; poi marca il piano `released`. Dopo: commit, push, PR verso `main`, verifica del check su `main`.
+`prepare` controlla che tutte le voci bloccanti siano `done` e che i piani precedenti siano `released`/`cancelled`, unisce le righe già presenti in `CHANGELOG-next.json` con quelle delle voci `done` e chiama `tools/changelog.mjs --release --version <versione> ...`; poi marca il piano `released`. Dopo: commit, push, PR verso `main`, verifica del check su `main`.
 
 ### Controllare e generare
 ```sh
