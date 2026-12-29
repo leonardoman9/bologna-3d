@@ -140,7 +140,7 @@ export async function add(ctx) {
     mats = materials(uniforms);
     const B = new Bake(light), made = yield* build(B, drop);
     // drawn a step higher and lifted a step less: the same picture, with heights that agree with the walls of the square
-    for (const key of [...B.parts.keys()]) { mats(key); yield; B.mesh(key, mats, H0, hall); const g = hall.children[hall.children.length - 1].geometry; g.translate(0, P.STEP, 0); g.computeBoundingSphere(); yield; }
+    for (const key of [...B.parts.keys()]) { mats(key); yield; B.mesh(key, mats, H0, hall); const g = hall.children[hall.children.length - 1].geometry; g.translate(0, P.STEP, 0); g.computeBoundingSphere(); hall.children[hall.children.length - 1].userData.key = key; yield; }
     const shade = it => { const L = [0, 0, 0, 0, 0, 0]; light(it.x, it.y + 1, it.z, 0, 1, 0, L); return Math.max(.7, Math.min(1.12, L[0])); };
     const loose = yield* furniture(made.items, mats, LEVEL, shade); hall.add(loose);
     hall.updateMatrixWorld(true); hall.traverse(o => { if (o !== hall) { o.matrixAutoUpdate = false; o.updateMatrix(); } });
@@ -183,6 +183,7 @@ export async function add(ctx) {
     ready = true; fill();
   }
   let doorLamps = [];
+  let watched = false, stale = 0;
   // Seen from indoors the street is drawn first, whole, and the hall over it: where the hall has an opening, one sees the
   // real square. A plane in each opening, drawn only in depth, keeps what is outside from being drawn a second time over it.
   const rooms = [], openings = [], portals = new THREE.Group(); portals.position.copy(hall.position); portals.rotation.y = P.YAW; scene.add(portals);
@@ -191,6 +192,35 @@ export async function add(ctx) {
     const m = new THREE.Mesh(fixed(new THREE.PlaneGeometry(q.w, q.h), LEVEL), depthOnly); m.position.set(q.x, q.y, q.z); if (q.side) m.rotation.y = Math.PI / 2; m.renderOrder = -30; m.layers.set(1); portals.add(m);
     const box = new THREE.Box3(), r = q.w / 2 + .1; for (const [du, dy] of [[-r, -q.h / 2], [r, q.h / 2]]) { const [a, b] = world(q.side ? q.x : q.x + du, q.side ? q.z + du : q.z); box.expandByPoint(new THREE.Vector3(a, LEVEL + q.y + dy, b)); }
     openings.push({ box, side: !!q.side });
+  }
+  // A window frame holds on to the wall around it: with the wall gone on two sides it goes too, and comes back mended.
+  const ray = new THREE.Raycaster(), from = new THREE.Vector3(), into = new THREE.Vector3(), framed = new Map();
+  ray.layers.enableAll(); ray.far = 1;
+  function frames() {
+    const wood = hall.children.find(m => m.userData.key === 'wood'); if (!wood?.geometry.index) return;
+    const g = wood.geometry, P0 = g.attributes.position, I = g.index; hall.updateMatrixWorld(true);
+    const walls = hall.children.filter(m => m !== wood && m.userData.key);
+    for (const w of model.windows) {
+      const y = w.y + P.STEP, x1 = w.w / 2 + .25, y1 = w.h / 2 + .25;
+      let holes = 0;
+      for (const [dx, dy] of [[-x1, 0], [x1, 0], [0, -y1], [0, y1]]) {
+        hall.localToWorld(from.set(w.x + dx, y + dy, w.z - .5)); hall.localToWorld(into.set(w.x + dx, y + dy, w.z + .5)).sub(from).normalize();
+        ray.set(from, into); if (!ray.intersectObjects(walls, true).length) holes++;
+      }
+      const gone = framed.get(w);
+      if (holes >= 2 && !gone) {
+        const own = [];
+        for (let t = 0; t + 2 < I.count; t += 3) {
+          const v = [I.array[t], I.array[t + 1], I.array[t + 2]];
+          if (!v.every(k => Math.abs(P0.getX(k) - w.x) < .75 && Math.abs(P0.getY(k) - y) < w.h / 2 + .12 && P0.getZ(k) > w.z - .15 && P0.getZ(k) < w.z + .02)) continue;
+          own.push([t, v]); I.array[t + 1] = I.array[t + 2] = I.array[t];
+        }
+        framed.set(w, own); I.needsUpdate = true;
+      } else if (holes < 2 && gone) {
+        for (const [t, v] of gone) I.array.set(v, t);
+        framed.delete(w); I.needsUpdate = true;
+      }
+    }
   }
   // is any opening in front of the eyes? (the way out on via Ugo Bassi cannot be seen from the hall, nor anything from the excavation)
   function looksOut() {
@@ -402,6 +432,9 @@ export async function add(ctx) {
     if (!fronted && d < 150) { fronted = true; stonework.add(hung, frontWalls()); }
     if (fronted && ready && !lined) { lined = true; stonework.add(hall.children.filter(m => m.isMesh && m.material && !m.material.transparent), frontWalls(), { band: 1 }); }
     stonework.step();
+    // looked at again only after the walls have changed, once the cuts are done
+    if (ready && !watched && ctx.damageStore?.onChange) { watched = true; ctx.damageStore.onChange(() => stale = 1); ctx.damageStore.onRestore?.(() => stale = 1); stale = 1; }
+    if (stale && !stonework.busy && (stale += dt) > 1.6) { stale = 0; frames(); }
     if (!ready && Math.min(d, d2) < 170) work(d < 12 || d2 < 12 ? 7 : 2.5);
     if (inside && ctx.driver !== driver && ctx.driver?.kind !== 'seat') { inside = false; panel.hidden = true; document.body.classList.remove('in-salaborsa'); setLabel(''); }
     show(inside && walking && indoorsNow());
