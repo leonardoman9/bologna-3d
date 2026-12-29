@@ -47,18 +47,8 @@
       "status": "todo",
       "todo": "Polizia (richiesta del 27/12)",
       "changelog": "Polizia, questura e missione 7 di Pizza Mafia",
-      "movedFrom": null
-    },
-    {
-      "id": "post-second-mission",
-      "title": "Seconda missione: prima lezione in università",
-      "area": "storia",
-      "kind": "feature",
-      "blocking": false,
-      "status": "todo",
-      "todo": "Seconda missione: prima lezione in università (richiesta del 27/12, da scrivere)",
-      "changelog": "Seconda missione: prima lezione in università",
-      "movedFrom": null
+      "movedFrom": null,
+      "note": "Esclusa dalla 1.0.0 per scelta dell'autore (la 1.0.0 è la prima beta senza missione 7)."
     },
     {
       "id": "post-other-questlines",

@@ -97,6 +97,9 @@ Release in corso su develop: il piano traccia le voci bloccanti ancora aperte, c
 - [ ] **Personaggi, uffici e oggetti della storia** (`story-cast-props`) — storia · feature · bloccante · todo
   - TODO: Questline Pizza Mafia: cosa manca (richiesta del 27/12)
   - Changelog: Aggiunti personaggi, ambienti e oggetti per la prima storia
+- [ ] **Dialoghi e testi delle missioni (autore)** (`story-dialogues-author`) — storia · feature · bloccante · todo
+  - TODO: Dialoghi della missione 1 / Prologo / Questline Pizza Mafia
+  - Changelog: Dialoghi e testi della storia scritti dall'autore
 
 ## 0.9.0 — Release candidate `planned`
 
@@ -106,8 +109,19 @@ Release in corso su develop: il piano traccia le voci bloccanti ancora aperte, c
 - [ ] **Beta pubblica per raccogliere segnalazioni** (`public-beta-playtest`) — rilascio · feature · bloccante · todo
   - TODO: Prossima versione 0.4.3 / verifica finale 1.0.0
   - Changelog: Aperta la beta pubblica per provare il gioco e raccogliere segnalazioni
+- [ ] **Controllo automatico changelog senza spoiler** (`changelog-spoiler-check`) — rilascio · fix · bloccante · todo
+  - TODO: Changelog senza spoiler delle missioni (richiesta del 27/12)
+  - Changelog: Controllo automatico per evitare spoiler delle missioni nel changelog
+- [ ] **Test completi e CI prima della release** (`tests-ci-release`) — infrastruttura · fix · bloccante · todo
+  - TODO: Test automatici / Test automatici dei salvataggi nelle pull request (richiesta del 27/12)
+  - Changelog: Test automatici completi in CI prima di ogni release
+- [ ] **Licenza, crediti e sito HTTPS verificati** (`legal-credits-site-https`) — pubblicazione · fix · bloccante · todo
+  - TODO: Licenza e donazioni / Crediti e documentazione / Pubblicazione online
+  - Changelog: Licenza, crediti e sito HTTPS verificati per la pubblicazione
 
 ## 1.0.0 — Traguardo 1.0 `planned`
+
+La questline Pizza Mafia in 1.0.0 esclude la missione 7 (polizia/questura): resta in post-1.0 per scelta dell'autore.
 
 - [ ] **Verifica e rifinitura finale per la 1.0.0** (`release-1-0-gate`) — rilascio · fix · bloccante · todo
   - TODO: Prossima versione 0.4.3 / verifica finale 1.0.0
@@ -118,6 +132,11 @@ Release in corso su develop: il piano traccia le voci bloccanti ancora aperte, c
 - [ ] **Prima questline: Pizza Mafia** (`story-pizza-mafia`) — storia · feature · bloccante · todo
   - TODO: Questline Pizza Mafia: cosa manca (richiesta del 27/12)
   - Changelog: Aggiunta la questline Pizza Mafia
+  - Nota: Missione 7 (polizia/questura) esclusa dalla 1.0.0 per scelta dell'autore; resta in post-1.0.
+- [ ] **Seconda missione: prima lezione in università** (`post-second-mission`) — storia · feature · bloccante · todo · spostata da post-1.0
+  - TODO: Seconda missione: prima lezione in università (richiesta del 27/12, da scrivere)
+  - Changelog: Seconda missione: prima lezione in università
+  - Nota: Serve tra Prologo e Pizza Mafia per l'ordine della storia
 
 ## post-1.0 — Dopo la 1.0: con la community `planned`
 
@@ -135,9 +154,7 @@ Da fare con calma, quando ci sarà la community: non bloccano le release precede
 - [ ] **Polizia, questura e missione 7 di Pizza Mafia** (`post-police-questura`) — storia · feature · non bloccante · todo
   - TODO: Polizia (richiesta del 27/12)
   - Changelog: Polizia, questura e missione 7 di Pizza Mafia
-- [ ] **Seconda missione: prima lezione in università** (`post-second-mission`) — storia · feature · non bloccante · todo
-  - TODO: Seconda missione: prima lezione in università (richiesta del 27/12, da scrivere)
-  - Changelog: Seconda missione: prima lezione in università
+  - Nota: Esclusa dalla 1.0.0 per scelta dell'autore (la 1.0.0 è la prima beta senza missione 7).
 - [ ] **Altre questline secondarie** (`post-other-questlines`) — storia · feature · non bloccante · todo
   - TODO: La fidanzata / Elezioni comunali / Coinquilini: messaggi per la spesa / Subquest dei goliardi
   - Changelog: Altre questline secondarie

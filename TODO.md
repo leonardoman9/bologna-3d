@@ -599,7 +599,7 @@ Scaletta degli agenti: `piani/missioni-pizza-mafia.md`. Polizia e coltello hanno
 - [ ] Le altre 6 missioni, la secondaria di Silvia e il finale.
 - [ ] Prezzi di Pizza Mafia molto bassi.
 - [ ] In Messaggi e in Contatti ogni persona ha come immagine del profilo il suo volto, preso dal suo modello nel gioco.
-- [ ] Soldi finiti (oggi infiniti): a inizio gioco si hanno **300 €** (deciso il 27/12).
+- [x] Soldi finiti: già fatto (vedi sopra); a inizio gioco si hanno **300 €** (deciso il 27/12).
 - [ ] Marco e Silvia hanno un modello fisso, loro e di nessun altro nella folla (avatar Rocketbox mai usati nella folla: Marco `Business_Male_04`, Silvia `Female_Adult_13`, scelti il 27/12).
 
 ## Polizia (richiesta del 27/12)

@@ -48,6 +48,17 @@
       "todo": "Questline Pizza Mafia: cosa manca (richiesta del 27/12)",
       "changelog": "Aggiunti personaggi, ambienti e oggetti per la prima storia",
       "movedFrom": null
+    },
+    {
+      "id": "story-dialogues-author",
+      "title": "Dialoghi e testi delle missioni (autore)",
+      "area": "storia",
+      "kind": "feature",
+      "blocking": true,
+      "status": "todo",
+      "todo": "Dialoghi della missione 1 / Prologo / Questline Pizza Mafia",
+      "changelog": "Dialoghi e testi della storia scritti dall'autore",
+      "movedFrom": null
     }
   ]
 }

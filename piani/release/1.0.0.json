@@ -36,7 +36,21 @@
       "status": "todo",
       "todo": "Questline Pizza Mafia: cosa manca (richiesta del 27/12)",
       "changelog": "Aggiunta la questline Pizza Mafia",
-      "movedFrom": null
+      "movedFrom": null,
+      "note": "Missione 7 (polizia/questura) esclusa dalla 1.0.0 per scelta dell'autore; resta in post-1.0."
+    },
+    {
+      "id": "post-second-mission",
+      "title": "Seconda missione: prima lezione in università",
+      "area": "storia",
+      "kind": "feature",
+      "blocking": true,
+      "status": "todo",
+      "todo": "Seconda missione: prima lezione in università (richiesta del 27/12, da scrivere)",
+      "changelog": "Seconda missione: prima lezione in università",
+      "movedFrom": "post-1.0",
+      "note": "Serve tra Prologo e Pizza Mafia per l'ordine della storia"
     }
-  ]
+  ],
+  "note": "La questline Pizza Mafia in 1.0.0 esclude la missione 7 (polizia/questura): resta in post-1.0 per scelta dell'autore."
 }

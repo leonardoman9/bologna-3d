@@ -155,6 +155,7 @@ export function renderRoadmap(plans) {
       lines.push(`- [${mark}] **${it.title}** (\`${it.id}\`) — ${it.area} · ${it.kind} · ${blocking} · ${it.status}${moved}`);
       if (it.todo) lines.push(`  - TODO: ${it.todo}`);
       if (it.changelog) lines.push(`  - Changelog: ${it.changelog}`);
+      if (it.note) lines.push(`  - Nota: ${it.note}`);
     }
     lines.push('');
   }
