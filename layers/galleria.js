@@ -26,6 +26,7 @@ export async function add(ctx) {
     palace.gf = { d: palace.gf.d, g: palace.gf.g, f: [], q: [], i: [], o };
   }
   clearGeneric(geo, new Set([PALACE, FRONT, 149041070]));
+  (ctx.handMade ||= []).push((x, z, y) => y < P.CEIL && P.inArea(x, z));
   solidGalleria(geo);
   // inside the galleries and rooms nobody is "in a building"; under their roofs there is a ceiling (rain is not heard there)
   const inBuilding = geo.inBuilding.bind(geo), ceiling = geo.ceiling.bind(geo);

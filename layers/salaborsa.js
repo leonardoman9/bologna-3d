@@ -9,7 +9,7 @@ import { addLightRoom, roomInPass, bakedRoom } from '../lib/rooms.js';
 import * as P from '../lib/salaborsa-plan.js';
 import * as art from '../lib/salaborsa-art.js';
 import * as indoor from '../lib/indoor.js';
-import { frontQueue } from '../lib/breach-fronts.js';
+import { frontQueue, footprintWalls } from '../lib/breach-fronts.js';
 import { addRoom, merge } from '../lib/openings.js';
 import { portalBoxAt, portalVisible } from '../lib/occlusion.js';
 import { Bake, litMaterial } from '../lib/salaborsa-kit.js';
@@ -102,7 +102,12 @@ export async function add(ctx) {
   merge(out);      // eighty little pieces (wreaths, flowers, ribbons) drawn as one per material
   // what hangs on the stone (plaques, photographs, lettering) breaks with the wall; the glazed leaves of the door move
   const hung = out.children.filter(m => m.isMesh && (!m.material.transparent || m.material.alphaTest > 0));
-  const stonework = frontQueue(ctx); let fronted = false;
+  const stonework = frontQueue(ctx); let fronted = false, lined = false;
+  const frontWalls = () => footprintWalls(ctx.data.buildings, (P.FA[0] + P.FB[0]) / 2, (P.FA[1] + P.FB[1]) / 2, 30).filter(w => {
+    const off = p => Math.abs((p[0] - P.FA[0]) * P.OUT[0] + (p[1] - P.FA[1]) * P.OUT[1]);
+    return off(w.a) < 1 && off(w.b) < 1; });
+  // the hall is a hand-made place: the city's generated rooms stay out of it
+  (ctx.handMade ||= []).push((x, z, y) => { const u = (x - P.CENTRE[0]) * P.DU[0] + (z - P.CENTRE[1]) * P.DU[1], w = (x - P.CENTRE[0]) * P.OUT[0] + (z - P.CENTRE[1]) * P.OUT[1]; return y < P.TOP && Math.abs(u) < P.GX && Math.abs(w) < P.DEPTH; });
 
   // ================================================================ the way out on Via Ugo Bassi
   const drop = (geo.height?.(...north(P.EXIT_U, 1)) ?? 0) - LEVEL, H1 = LEVEL + drop;
@@ -126,7 +131,8 @@ export async function add(ctx) {
   function* prepare() {
     mats = materials(uniforms);
     const B = new Bake(light), made = yield* build(B, drop);
-    for (const key of [...B.parts.keys()]) { mats(key); yield; B.mesh(key, mats, LEVEL, hall); yield; }
+    // drawn a step higher and lifted a step less: the same picture, with heights that agree with the walls of the square
+    for (const key of [...B.parts.keys()]) { mats(key); yield; B.mesh(key, mats, H0, hall); const g = hall.children[hall.children.length - 1].geometry; g.translate(0, P.STEP, 0); g.computeBoundingSphere(); yield; }
     const shade = it => { const L = [0, 0, 0, 0, 0, 0]; light(it.x, it.y + 1, it.z, 0, 1, 0, L); return Math.max(.7, Math.min(1.12, L[0])); };
     const loose = yield* furniture(made.items, mats, LEVEL, shade); hall.add(loose);
     hall.updateMatrixWorld(true); hall.traverse(o => { if (o !== hall) { o.matrixAutoUpdate = false; o.updateMatrix(); } });
@@ -360,7 +366,9 @@ export async function add(ctx) {
   return dt => {
     const walking = ctx.mode === 'walk', cx = camera.position.x, cz = camera.position.z;
     const d = Math.hypot(cx - P.DOOR[0], cz - P.DOOR[1]), d2 = Math.hypot(cx - P.EXIT[0], cz - P.EXIT[1]);
-    if (!fronted && d < 150) { fronted = true; stonework.add(hung, [{ a: P.FA, b: P.FB, y0: -.6, y1: 20, kind: 'wall', owner: 'salaborsa' }]); }
+    // the walls of the city that the front stands on, so that one shot cuts stone, boards and the hall's wall behind
+    if (!fronted && d < 150) { fronted = true; stonework.add(hung, frontWalls()); }
+    if (fronted && ready && !lined) { lined = true; stonework.add(hall.children.filter(m => m.isMesh && m.material && !m.material.transparent), frontWalls(), { band: 1 }); }
     stonework.step();
     if (!ready && Math.min(d, d2) < 170) work(d < 12 || d2 < 12 ? 7 : 2.5);
     if (inside && ctx.driver !== driver && ctx.driver?.kind !== 'seat') { inside = false; panel.hidden = true; document.body.classList.remove('in-salaborsa'); setLabel(''); }
