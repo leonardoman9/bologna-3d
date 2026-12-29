@@ -65,6 +65,7 @@
     "Corretto l’esito annotato delle prove sui muri attraversabili",
     "Dove un muro è in parte in comune col palazzo vicino, il foro ora lo apre tutto e non resta una parete attraversabile",
     "Aggiunto uno strumento di sviluppo per segnalare i bug dal gioco in locale",
-    "Ampliata la documentazione degli strumenti di sviluppo"
+    "Ampliata la documentazione degli strumenti di sviluppo",
+    "In molti palazzi il muro non resta più disegnato dentro il foro fatto da un’esplosione"
   ]
 }
