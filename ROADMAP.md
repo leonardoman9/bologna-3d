@@ -40,6 +40,9 @@ Release in corso su develop: il piano traccia le voci bloccanti ancora aperte, c
 - [ ] **Logging esteso del server locale** (`logging-esteso-del-server-locale`) — strumenti · feature · bloccante · todo
   - TODO: Logging esteso del server locale (richiesta del 29/12)
   - Changelog: Log estesi del server locale attivabili con -v, -vv e -vvv
+- [ ] **PROSSIMA, subito: interruttore della distruzione nelle impostazioni** (`interruttore-della-distruzione-nelle-impostazion`) — interfaccia · feature · bloccante · todo
+  - TODO: Interruttore della distruzione nelle impostazioni (richiesta del 29/12, per la 0.4.3)
+  - Changelog: Nel menu si può spegnere la distruzione
 - [ ] **Priorità top: scoppio a mezz'aria nel portico dei Servi** (`priorita-top-scoppio-a-mezz-aria-nel-portico-dei`) — grafica · fix · bloccante · todo
   - TODO: PRIORITÀ TOP della 0.4.3: cose rimaste dal collaudo della sera del 29/12
   - Changelog: Nel portico dei Servi i razzi non esplodono più a mezz'aria
@@ -52,9 +55,6 @@ Release in corso su develop: il piano traccia le voci bloccanti ancora aperte, c
 - [ ] **Priorità top: gradino nei fori dei muri rientrati** (`priorita-top-gradino-nei-fori-dei-muri-rientrati`) — città · fix · bloccante · todo
   - TODO: PRIORITÀ TOP della 0.4.3: cose rimaste dal collaudo della sera del 29/12
   - Changelog: I fori nei muri rientrati si attraversano senza saltare
-- [ ] **Interruttore della distruzione nelle impostazioni** (`interruttore-della-distruzione-nelle-impostazion`) — interfaccia · feature · bloccante · todo
-  - TODO: Interruttore della distruzione nelle impostazioni (richiesta del 29/12, per la 0.4.3)
-  - Changelog: Nel menu si può spegnere la distruzione
 
 ## 0.5.0 — Fondamenta visive `planned`
 
