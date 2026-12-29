@@ -1369,6 +1369,7 @@ Piano approvato in `piani/stazione-centrale.md`: blocchi pubblicabili, ognuno co
 
 - [ ] **Ottimizzare dopo la distruttibilità e prima di pubblicare**: ridurre scatti e memoria (skill `ottimizza`, misure prima e dopo a Mac libero).
   - **Da guardare:** scatti di 0,2–0,6 s mentre si caricano pezzi di città, memoria fino a 4,8 GB (registrazioni telemetria del 29/12), circa 26 fps medi.
+  - **Scatto allo scoppio:** il calcolo di stanze, muri e solai parte tutto insieme (telemetria: fino a 0,7 s). Verificare con misure e, se confermato, spalmarlo su più fotogrammi.
   - **Criteri di accettazione:** meno scatti e memoria più bassa nella stessa scena, confronto nella stessa sessione, niente cambiamenti visibili.
 
 - [ ] Prova «chi è posato in un treno che parte va con il treno» (`test/run.mjs`): da sola passa (scarto 0,09 m), nel giro completo a volte fallisce (4,8 m). Capire cosa lasciano le prove precedenti, o se la persona scivola davvero. Da fare con i piani veri.
