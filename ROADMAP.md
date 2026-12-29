@@ -40,7 +40,7 @@ Release in corso su develop: il piano traccia le voci bloccanti ancora aperte, c
 - [ ] **Logging esteso del server locale** (`logging-esteso-del-server-locale`) — strumenti · feature · bloccante · todo
   - TODO: Logging esteso del server locale (richiesta del 29/12)
   - Changelog: Log estesi del server locale attivabili con -v, -vv e -vvv
-- [ ] **PROSSIMA, subito: interruttore della distruzione nelle impostazioni** (`interruttore-della-distruzione-nelle-impostazion`) — interfaccia · feature · bloccante · todo
+- [x] **PROSSIMA, subito: interruttore della distruzione nelle impostazioni** (`interruttore-della-distruzione-nelle-impostazion`) — interfaccia · feature · bloccante · done
   - TODO: Interruttore della distruzione nelle impostazioni (richiesta del 29/12, per la 0.4.3)
   - Changelog: Nel menu si può spegnere la distruzione
 - [ ] **Priorità top: scoppio a mezz'aria nel portico dei Servi** (`priorita-top-scoppio-a-mezz-aria-nel-portico-dei`) — grafica · fix · bloccante · todo

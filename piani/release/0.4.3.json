@@ -122,7 +122,7 @@
       "area": "interfaccia",
       "kind": "feature",
       "blocking": true,
-      "status": "todo",
+      "status": "done",
       "todo": "Interruttore della distruzione nelle impostazioni (richiesta del 29/12, per la 0.4.3)",
       "changelog": "Nel menu si può spegnere la distruzione",
       "movedFrom": null
