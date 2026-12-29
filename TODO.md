@@ -1505,7 +1505,7 @@ Quando farlo: a nessun agente al lavoro sugli stessi file; un passo alla volta, 
 
 ### Spec Kit: skill per i task più difficili (richiesta del 29/12)
 
-- [ ] **Adottare un flusso Spec Kit per i task più difficili**: oggi i lavori complessi (refactor della distruttibilità unificata, pipeline grafica, missioni, salvataggi, performance) nascono da `TODO.md` e piani sparsi (`piani/`, `ROADMAP.md`) senza un percorso unico specifica → piano → task → verifica. Introdurre un set di skill/comandi spec-driven (ispirato a GitHub Spec Kit: specify → plan → tasks → implement) adattato a Bologna in 3D, così prima di scrivere codice c'è una specifica verificabile e non si va avanti a patch impulsive.
+- [~] **Adottare un flusso Spec Kit per i task più difficili**: oggi i lavori complessi (refactor della distruttibilità unificata, pipeline grafica, missioni, salvataggi, performance) nascono da `TODO.md` e piani sparsi (`piani/`, `ROADMAP.md`) senza un percorso unico specifica → piano → task → verifica. Introdurre un set di skill/comandi spec-driven (ispirato a GitHub Spec Kit: specify → plan → tasks → implement) adattato a Bologna in 3D, così prima di scrivere codice c'è una specifica verificabile e non si va avanti a patch impulsive.
 
   - **Obiettivi:**
     - Skill e comandi in `.claude/skills/` e `.opencode/commands/` (es. `/specify`, `/plan`, `/tasks`, `/implement`, o nomi italiani da concordare) che guidino l'agente dalla richiesta alla specifica, al piano tecnico, alla lista task e all'implementazione con verifica.
@@ -1518,6 +1518,8 @@ Quando farlo: a nessun agente al lavoro sugli stessi file; un passo alla volta, 
   - **Criteri di accettazione:** esistono skill/comandi e template; su un task difficile di prova (es. distruttibilità unificata) viene prodotta una specifica con obiettivi/criteri di accettazione, un piano tecnico e una lista task prima del codice; la voce è collegata a TODO e release plan; un task piccolo non richiede il flusso completo; `node tools/release-plan.mjs check` e `node test/release-plan.mjs` verdi; `node test/run.mjs` verde se si tocca codice; nessuna dipendenza esterna; documentazione in `AGENTS.md`.
   - **Prove:** dry-run su un task difficile reale con revisione dell'autore; una specifica fittizia verificata senza toccare codice; controlli release-plan esistenti.
   - **Dipendenze / decisioni aperte:** decidere se usare GitHub Spec Kit upstream o skill locali su misura; nomi/lingua dei comandi; percorso `specs/` o `piani/specs/`; quali task sono “difficili” e se il controllo debba essere di processo o anche bloccante in hook/CI.
+
+**Stato 29/12:** installato GitHub Spec Kit 1.2.2 (upstream) per Claude e OpenCode: `.specify/`, `.claude/skills/speckit-*`, `.opencode/commands/speckit.*`, credito in `CREDITS.md`. Scritte la costituzione (1.0.0, con i ruoli degli agenti) e le regole in `AGENTS.md`. Restano il collegamento con `/todo` e `/release-plan` e la prova pilota.
 
 ### Titolo obbligatorio per ogni release (richiesta del 29/12)
 

@@ -182,3 +182,7 @@ Usati in `models/calzolari/` da `lib/calzolari-furnish.js`; le fotografie degli 
   - toilet_ready: https://3dassets.dev/assets/fitted-kitchen-and-bathroom-builder-wc-close-coupled-13e88a96
   - bath_vanity: https://3dassets.dev/assets/fitted-kitchen-and-bathroom-builder-vanity-600-a8f98629
   - shower_tray: https://3dassets.dev/assets/fitted-kitchen-and-bathroom-builder-shower-tray-square-f1ac59e0
+
+## Spec Kit (.specify/, skill e comandi speckit)
+
+- GitHub Spec Kit 1.2.2, © GitHub, Inc. — https://github.com/github/spec-kit — licenza MIT (`.specify/LICENSE`). Template e script di sviluppo, installati con `specify init` senza modifiche; non fanno parte del gioco.

@@ -154,6 +154,13 @@ Il menu del gioco mostra `CHANGELOG.json`.
 - **Le prestazioni si contano subito:** ciò che si aggiunge a ogni scoppio si accumula.
 - **I lavori grossi si consegnano a pezzi piccoli**, così si capisce quale ha rotto cosa.
 
+### Spec Kit e ruoli degli agenti
+
+- **Flusso Spec Kit** (`/speckit-specify` → `-plan` → `-tasks` → `-implement`): solo per refactor, sistemi nuovi e lavori su più moduli; il resto passa da `TODO.md`. Specifica e piano li approva l'autore prima del codice. Principi in `.specify/memory/constitution.md`.
+- **Prima di ogni task, anche piccolo:** valutare quali modelli usare, come dividere il lavoro e quale workflow seguire (diretto o Spec Kit), e dirlo prima di cominciare.
+- **Mai roba generata da IA tra gli asset:** niente modelli 3D, veicoli, musica o suoni generati da IA. Si preferisce sempre un autore umano: si cercano modelli, suoni o progetti con licenza che permette il riuso prima di farne di nuovi.
+- **Chi fa cosa:** Claude per i lavori complicati, le cose 3D e la creazione di luoghi (con la skill adatta); GPT Astra come revisore e per le analisi profonde; DeepSeek su OpenCode (consigliato) come esecutore di task semplici, o lunghi ma ben definiti, anche divisi tra subagent.
+
 ## 5. Cosa non fare
 
 - Non rubare il lavoro riservato alla sessione principale di Claude (in particolare *Scaravilli di notte*).
