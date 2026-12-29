@@ -9,6 +9,7 @@ import { carveProps } from '../lib/indoor.js';
 import { merge } from '../lib/merge.js';
 import { wall as tags } from '../lib/graffiti-styles.js';
 import { faces, assign, PALETTE, AWNING, VENUES } from '../lib/quadrilatero-plan.js';
+import { attachFacadeFaces } from '../lib/breach-geometry.js';
 
 const SERIF = 'Palatino,"Book Antiqua",Georgia,serif', SANS = '"Gill Sans",Optima,Helvetica,sans-serif';
 const STONE = '#cdbfa4', PLINTH = '#8d8a84', IRON = '#27241f', WOOD = '#5a3520';
@@ -205,6 +206,9 @@ export async function add(ctx) {
     S.b.finish(g, level, null); S.dayA.finish(dA, level, null); S.nightA.finish(nA, level, null); S.dayB.finish(dB, level, null); S.nightB.finish(nB, level, null);
     day.A.push(dA); night.A.push(nA); day.B.push(dB); night.B.push(nB); groups.push(g, dA, nA, dB, nB); }
   for (const g of groups) for (const m of g.children) { meshes.push(m); const p = m.geometry.attributes.position, a = m.geometry.attributes.aGround; if (a) for (let i = 0; i < p.count; i++) a.setX(i, 4096 + ground(p.getX(i), p.getZ(i))); }
+  // shop fronts, shutters, glass cards and signs are real faces of the host walls: a breach cuts them too
+  { const geo = ctx.breachGeometry || ctx.breach?.store?.geometry;
+    if (geo) attachFacadeFaces(geo, list.map(f => ({ a: f.a, b: f.b, nx: f.n[0], nz: f.n[1], y0: -1.6, y1: f.h })), meshes, { role: 'facade', faceRole: 'overlay' }); }
   for (const [x, z, y] of lamps.slice(0, 22)) ctx.lights?.add?.({ x, y, z, color: '#ffbe6a', intensity: 1.1, radius: 7, night: true, glow: .9 });
 
   // a blast or a lorry takes the front off with the wall
