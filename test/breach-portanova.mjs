@@ -479,6 +479,70 @@ await run('P4 planned door: closed blocks, E opens and builds+furnishes the room
   return `rooms=${w.ctx.breach.spaceRooms.rooms.size}, props beyond=${beyond.things.length}`;
 });
 
+await run('P5 subdivision budget: large squares and multipolygons keep MAX_ROOMS, area, access and determinism', async () => {
+  const MAX_ROOMS = 28;
+  const planStats = (w, b, side) => {
+    const plan = w.spaces.ensureFloor(b, 0);
+    let area = 0;
+    for (const sp of plan.spaces) {
+      const a = polygonArea(sp.polygon);
+      assert.ok(a > 1e-6, `space ${sp.id} has positive area`);
+      area += a;
+      for (const p of sp.polygon[0]) assert.ok(p[0] >= -.05 && p[0] <= side + .05 && p[1] >= -.05 && p[1] <= side + .05, `space ${sp.id} stays inside the footprint`);
+    }
+    // every room is reachable through shared plan boundaries (no isolated pocket)
+    const adj = new Map(plan.spaces.map(s => [s.id, new Set()]));
+    for (const bnd of plan.boundaries || []) if (Array.isArray(bnd.spaces) && bnd.spaces.length >= 2) {
+      const [x, y] = bnd.spaces; adj.get(x)?.add(y); adj.get(y)?.add(x);
+    }
+    const seen = new Set(), q = [plan.spaces[0].id]; seen.add(q[0]);
+    while (q.length) { const id = q.pop(); for (const n of adj.get(id) || []) if (!seen.has(n)) { seen.add(n); q.push(n); } }
+    assert.equal(seen.size, plan.spaces.length, 'all rooms connected through plan boundaries');
+    return { plan, area };
+  };
+  const counts = [];
+  for (const side of [30, 50]) {
+    const b = { k: 'house', h: 6.7, st: 0, r: .52, w: ['0000'], p: [[[0, 0], [side, 0], [side, side], [0, side]]] };
+    const w = await makeWorld([b]);
+    const { plan, area } = planStats(w, b, side);
+    assert.ok(plan.spaces.length <= MAX_ROOMS, `side ${side}: rooms=${plan.spaces.length} exceeds budget ${MAX_ROOMS}`);
+    assert.equal(plan.spaces.length, MAX_ROOMS, `side ${side}: large square uses the whole room budget`);
+    assert.ok(Math.abs(area - side * side) <= Math.max(.5, side * side * .004), `side ${side}: area ${area.toFixed(1)} of ${side * side} preserved`);
+    // repeating the floor generation gives identical ids/polygons
+    const b2 = JSON.parse(JSON.stringify(b));
+    const w2 = await makeWorld([b2]);
+    const p2 = w2.spaces.ensureFloor(b2, 0);
+    assert.deepEqual(p2.spaces.map(x => x.id), plan.spaces.map(x => x.id), 'repeatable ids');
+    assert.deepEqual(p2.spaces.map(x => x.polygon), plan.spaces.map(x => x.polygon), 'repeatable polygons');
+    counts.push(`${side}m=${plan.spaces.length}/${area.toFixed(0)}m2`);
+  }
+  // multipolygon ground footprint: two disjoint components, one tiny; budget shared, no component/area lost
+  const r1 = [[0, 0], [18, 0], [18, 10], [0, 10]], r2 = [[24, 0], [30, 0], [30, 8], [24, 8]], r3 = [[34, 0], [34.8, 0], [34.8, 1], [34, 1]];
+  const mp = { k: 'house', h: 6.7, st: 0, r: .52, w: ['0000'], p: [[[0, 0], [36, 0], [36, 10], [0, 10]]],
+    gf: { g: [[r1], [r2], [r3]], f: [], q: [], o: [], i: [], d: 6 } };
+  const wm = await makeWorld([mp]);
+  const planM = wm.spaces.ensureFloor(mp, 0);
+  assert.ok(planM.spaces.length <= MAX_ROOMS, `multipolygon rooms=${planM.spaces.length} within budget`);
+  const totalExpected = Math.abs(polygonArea([r1])) + Math.abs(polygonArea([r2])) + Math.abs(polygonArea([r3]));
+  const totalM = planM.spaces.reduce((a, s) => a + polygonArea(s.polygon), 0);
+  assert.ok(Math.abs(totalM - totalExpected) <= .6, `multipolygon area ${totalM.toFixed(2)} of ${totalExpected.toFixed(2)} preserved`);
+  const perComp = [r1, r2, r3].map(r => {
+    const cx = r.reduce((n, p) => n + p[0] / r.length, 0), cz = r.reduce((n, p) => n + p[1] / r.length, 0);
+    const hit = planM.spaces.filter(s => pointInRings(cx, cz, s.polygon));
+    assert.equal(hit.length, 1, 'every footprint component has exactly one room at its centre');
+    return hit[0];
+  });
+  assert.ok(perComp[2].area > .4 && perComp[2].area < 1.2, 'tiny component kept instead of being dropped');
+  assert.ok(planM.spaces.length >= 3, 'multipolygon has a leaf per component');
+  // two components of a multipolygon keep the same deterministic plan
+  const mp2 = JSON.parse(JSON.stringify(mp));
+  const wm2 = await makeWorld([mp2]);
+  const planM2 = wm2.spaces.ensureFloor(mp2, 0);
+  assert.deepEqual(planM2.spaces.map(x => x.id), planM.spaces.map(x => x.id), 'multipolygon repeatable ids');
+  assert.deepEqual(planM2.spaces.map(x => x.polygon), planM.spaces.map(x => x.polygon), 'multipolygon repeatable polygons');
+  return `${counts.join(', ')}, multipolygon=${planM.spaces.length}`;
+});
+
 const failed = results.filter(r => !r).length;
 console.log(`${results.length - failed}/${results.length} checks passed`);
 process.exit(failed ? 1 : 0);

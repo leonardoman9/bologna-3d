@@ -687,12 +687,63 @@ await check('E10 two rockets on the same facade at different heights build exact
     // one room per opening, plus the adjoining room when an opening crosses a partition (never an empty hole on its side)
     assert.ok(rooms.size >= 2 && rooms.size <= 4, `order ${order.join('->')}: expected 2..4 rooms, got ${rooms.size} (${byFloor.join(',')})`);
     for (const fl of floorsHit) assert.ok(byFloor.filter(x => x === fl).length >= 1, 'room on floor ' + fl);
-    // each room belongs under the opening of its own floor (its outline overlaps the opening span), not the other floor
+    // Real 2D intersection in the facade frame (u along the wall, y vertical): each built room must overlap an
+    // opening contour on its own storey, and every planned room whose wall patch (u span x storey height) really
+    // overlaps an opening must be built. A simple X-interval check is not enough.
+    const Sdx = S.b[0] - S.a[0], Sdz = S.b[1] - S.a[1], SL = Math.hypot(Sdx, Sdz) || 1;
+    const Stx = Sdx / SL, Stz = Sdz / SL, Snx = -Stz, Snz = Stx;
+    const openingRings = (w.store.damage(S.id).openings || [])
+      .filter(o => o && o.through !== false && !o.door && o.polygon && o.polygon.length)
+      .map(o => { const p = o.polygon; return (typeof p[0][1] === 'number' ? p : (Array.isArray(p[0]) ? p[0] : [])); })
+      .filter(r => r.length >= 3);
+    const segCross2 = (a, b, c, d) => {
+      const cr = (p, q, r) => (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]);
+      const d1 = cr(c, d, a), d2 = cr(c, d, b), d3 = cr(a, b, c), d4 = cr(a, b, d), eps = 1e-7;
+      if (((d1 > eps && d2 < -eps) || (d1 < -eps && d2 > eps)) && ((d3 > eps && d4 < -eps) || (d3 < -eps && d4 > eps))) return true;
+      const on = (p, q, r) => r[0] >= Math.min(p[0], q[0]) - 1e-6 && r[0] <= Math.max(p[0], q[0]) + 1e-6 && r[1] >= Math.min(p[1], q[1]) - 1e-6 && r[1] <= Math.max(p[1], q[1]) + 1e-6;
+      if (Math.abs(d1) <= eps && on(c, d, a)) return true; if (Math.abs(d2) <= eps && on(c, d, b)) return true;
+      if (Math.abs(d3) <= eps && on(a, b, c)) return true; if (Math.abs(d4) <= eps && on(a, b, d)) return true;
+      return false;
+    };
+    const polyRect2D = (ring, u0, u1, y0, y1) => {
+      if (u1 - u0 < 1e-6 || y1 - y0 < 1e-6) return false;
+      const rect = [[u0, y0], [u1, y0], [u1, y1], [u0, y1]];
+      for (const p of ring) if (pointInRings(p[0], p[1], rect)) return true;
+      for (const p of rect) if (pointInRings(p[0], p[1], ring)) return true;
+      for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) for (let k = 0, l = rect.length - 1; k < rect.length; l = k++)
+        if (segCross2(ring[j], ring[i], rect[l], rect[k])) return true;
+      return false;
+    };
+    const roomWallPatch = (space) => {
+      let u0 = Infinity, u1 = -Infinity;
+      for (const p of space.polygon[0]) {
+        const w_ = Math.abs((p[0] - S.a[0]) * Snx + (p[1] - S.a[1]) * Snz);
+        if (w_ > .8) continue;
+        const u = (p[0] - S.a[0]) * Stx + (p[1] - S.a[1]) * Stz;
+        u0 = Math.min(u0, u); u1 = Math.max(u1, u);
+      }
+      return { u0, u1, y0: space.y0 - .06, y1: space.y1 + .06 };
+    };
+    const openingHitsRoom = (space) => {
+      const patch = roomWallPatch(space);
+      if (!(patch.u1 - patch.u0 > .01)) return false;
+      return openingRings.some(ring => {
+        const ys = ring.map(p => p[1]);
+        if (Math.max(...ys) < space.y0 - .08 || Math.min(...ys) > space.y1 + .08) return false;
+        return polyRect2D(ring, patch.u0, patch.u1, patch.y0, patch.y1);
+      });
+    };
     for (const r of rooms.values()) {
       const yFor = order.find(y => w.spaces.floorForY(B, y) === r.space.floor);
       const xFor = xAt[yFor];
-      const xs = r.space.polygon[0].map(p => p[0]);
-      assert.ok(Math.max(...xs) >= xFor - .9 && Math.min(...xs) <= xFor + .9, `room on floor ${r.space.floor} belongs under the opening at x=${xFor}`);
+      assert.ok(openingHitsRoom(r.space), `room on floor ${r.space.floor} really intersects a 2D opening contour under x=${xFor}`);
+    }
+    for (const fl of floorsHit) {
+      const plan = w.spaces.planFor(B, fl);
+      for (const space of plan.spaces) {
+        if (!space || space.recess || space.kind === 'recess') continue;
+        if (openingHitsRoom(space)) assert.ok(rooms.has(space.id), `room ${space.id} on floor ${fl} crossed by a 2D opening is built`);
+      }
     }
     for (const r of rooms.values()) {
       assert.ok(r.floorMesh && r.ceilMesh && r.wallsMesh, 'room has floor/ceiling/walls');
