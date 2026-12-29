@@ -1,0 +1,31 @@
+{
+  "schema": 1,
+  "version": "0.6.0",
+  "title": "Città più ricca",
+  "status": "planned",
+  "releasedAt": null,
+  "items": [
+    {
+      "id": "gfx-assets-procedural",
+      "title": "Asset autoriali e procedurali per la città",
+      "area": "grafica",
+      "kind": "feature",
+      "blocking": true,
+      "status": "todo",
+      "todo": "Asset autoriali e procedurali (richiesta del 29/12)",
+      "changelog": "Facciate, negozi, arredi e dettagli più vari, tra asset online e generazione procedurale",
+      "movedFrom": null
+    },
+    {
+      "id": "urban-density-variety",
+      "title": "Densità e varietà urbana",
+      "area": "città",
+      "kind": "feature",
+      "blocking": true,
+      "status": "todo",
+      "todo": "Densità e varietà urbana (richiesta del 29/12)",
+      "changelog": "Città più viva e varia: arredi, dettagli di strada, negozi e quartieri meno ripetitivi",
+      "movedFrom": null
+    }
+  ]
+}

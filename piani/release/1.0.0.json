@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "version": "1.0.0",
+  "title": "Traguardo 1.0",
+  "status": "planned",
+  "releasedAt": null,
+  "items": [
+    {
+      "id": "release-1-0-gate",
+      "title": "Verifica e rifinitura finale per la 1.0.0",
+      "area": "rilascio",
+      "kind": "fix",
+      "blocking": true,
+      "status": "todo",
+      "todo": "Prossima versione 0.4.3 / verifica finale 1.0.0",
+      "changelog": "Versione 1.0.0: prestazioni, stabilità e rifiniture finali",
+      "movedFrom": null
+    }
+  ]
+}

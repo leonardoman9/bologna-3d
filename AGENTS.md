@@ -77,6 +77,14 @@ Il menu del gioco mostra `CHANGELOG.json`.
 
 **Ricontrollo di `develop` (obbligatorio).** A ogni push su `develop` (push diretto o merge di una PR) il ramo `develop` va ricontrollato: fare `git fetch`, verificare che il commit/modifica sia effettivamente su `origin/develop`, che `CHANGELOG-next.json` e `TODO.md` siano coerenti e aggiornati, che non siano state sovrascritte modifiche altrui e che non ci siano conflitti o errori di merge. Solo dopo questo controllo il lavoro si considera concluso.
 
+### Piano delle release future (release-plan)
+
+- **`piani/release/*.json`** è il piano machine-readable delle release future (0.5.0, 0.6.0, 1.0.0, `post-1.0`); **`ROADMAP.md`** è generato da `node tools/release-plan.mjs render` e non si modifica a mano. La release in corso (0.4.3) resta in `TODO.md` + `CHANGELOG-next.json`.
+- La skill **`/release-plan`** (`.claude/skills/release-plan/SKILL.md`) spiega come aggiungere una voce (`add`), segnarla finita (`done` con la sua riga di changelog), spostarla alla release dopo (`move`, mai cancellarla), preparare una release (`prepare <versione>`) e controllare (`check`).
+- Una voce `done` deve essere già unita in `develop` e verificata; il suo campo `changelog` è la riga che finirà nella versione. Le voci `post-1.0` (personaggi/animazioni, interni, contributi della community) non bloccano le release normali.
+- Il hook `.githooks/pre-push` e la GitHub Action `release-plan` eseguono `node tools/release-plan.mjs --check <base> <head> develop|main`: su `develop` bloccano piani rilasciati modificati, voci sparite senza spostamento e `ROADMAP.md` non aggiornato; su `main` bloccano release (>= 0.5.0) con voci bloccanti aperte, changelog mancante o piani precedenti non rilasciati/annullati.
+- La skill `/todo` resta per i dettagli in `TODO.md`: quando una richiesta appartiene a una release pianificata, `/todo` la collega a `/release-plan`; i dettagli tecnici non si duplicano nel JSON. Se un push su `develop` tocca solo piano/TODO/documentazione, il hook del changelog richiede comunque una riga nuova in `CHANGELOG-next.json` (es. `--fix "Aggiornato il piano delle release"`).
+
 ### Provare in fretta (mentre si lavora)
 
 - **Browser sempre aperto:** `node tools/vivo.mjs [--zona stazione] [--shot foto.jpg] 'return bologna.player'` (o un file `.js`, corpo di una funzione async con `b` e `sleep`). Il gioco si carica una volta; i comandi dopo rispondono in mezzo secondo; se il codice cambia si ricarica da sé. Ognuno il suo, per copia del progetto; a fine lavoro `node tools/vivo.mjs stop`.
@@ -86,7 +94,7 @@ Il menu del gioco mostra `CHANGELOG.json`.
 
 ## 4. Regole del progetto
 
-- **Skill del progetto:** stanno tutte in `.claude/skills/` (`decora-via`, `ricreare-interni`, `auto-veicoli`, `graffiti`, `crea-arma`, `questline`): valgono per ogni agente, si leggono prima del lavoro che coprono.
+- **Skill del progetto:** stanno tutte in `.claude/skills/` (`decora-via`, `ricreare-interni`, `auto-veicoli`, `graffiti`, `crea-arma`, `questline`, `todo`, `release-plan`, `ottimizza`): valgono per ogni agente, si leggono prima del lavoro che coprono.
 - **Dialoghi delle missioni:** si scrivono nel Markdown della missione (`lib/story/testi/`, blocchi `## Dialogo: <id>`) con la sintassi definita in **`DIALOGHI.md`** nella radice: battute `personaggio: testo` in ordine di file, scelte Markdown con i rami indentati (i rami si ricongiungono togliendo il rientro), `[fine]`/`[stop]`, `[se ...]`/`[set ...]`, `tu: testo` per il giocatore. L’inquadratura cambia da sola quando cambia il personaggio. Le battute le scrive sempre l’autore (skill `questline`); sul server locale il file viene riletto in tempo reale, senza ricaricare la pagina.
 - **Ricreare una via:** si segue la skill `.claude/skills/decora-via/SKILL.md`: prima il piano in `piani/`, approvato dall'utente, poi il codice.
 - **Tutto come la strada (principio dell'utente):** in ogni interno, esistente o futuro, si corre e si salta come fuori, e props e arredi sono fisici: se ci vai addosso veloce si muovono. Niente finti oggetti statici intoccabili né muri invisibili. Si usa `lib/indoor.js` (vedi `CONTRACT.md`, “Everything is like the street”).

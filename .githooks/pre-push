@@ -1,6 +1,8 @@
 #!/bin/sh
-# The changelog rules of AGENTS.md. Turn on once in a clone: git config core.hooksPath .githooks
+# The changelog and release-plan rules of AGENTS.md. Turn on once in a clone: git config core.hooksPath .githooks
 while read -r local_ref local_sha remote_ref remote_sha; do
   case "$remote_ref" in refs/heads/main|refs/heads/develop) ;; *) continue ;; esac
-  node tools/changelog.mjs --check "$remote_sha" "$local_sha" "${remote_ref#refs/heads/}" || exit 1
+  target="${remote_ref#refs/heads/}"
+  node tools/changelog.mjs --check "$remote_sha" "$local_sha" "$target" || exit 1
+  node tools/release-plan.mjs --check "$remote_sha" "$local_sha" "$target" || exit 1
 done

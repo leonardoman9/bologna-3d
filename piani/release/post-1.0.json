@@ -1,0 +1,42 @@
+{
+  "schema": 1,
+  "version": "post-1.0",
+  "title": "Dopo la 1.0: con la community",
+  "status": "planned",
+  "releasedAt": null,
+  "items": [
+    {
+      "id": "community-characters-animations",
+      "title": "Personaggi e animazioni da asset online + procedurali",
+      "area": "personaggi",
+      "kind": "feature",
+      "blocking": false,
+      "status": "todo",
+      "todo": "Personaggi e animazioni da asset online + procedurali (richiesta del 29/12)",
+      "changelog": "Personaggi e animazioni più ricchi, anche con il contributo della comunità",
+      "movedFrom": null
+    },
+    {
+      "id": "community-interiors",
+      "title": "Interni: qualità e varietà con asset online + procedurali",
+      "area": "interni",
+      "kind": "feature",
+      "blocking": false,
+      "status": "todo",
+      "todo": "Interni: qualità e varietà con asset online + procedurali (richiesta del 29/12)",
+      "changelog": "Più interni visitabili e rifiniti, anche con il contributo della comunità",
+      "movedFrom": null
+    },
+    {
+      "id": "community-contributions",
+      "title": "Contributi della comunità open source",
+      "area": "comunità",
+      "kind": "feature",
+      "blocking": false,
+      "status": "todo",
+      "todo": "Contributi della comunità open source (richiesta del 29/12)",
+      "changelog": "Aperti i contributi della comunità per asset, animazioni e interni",
+      "movedFrom": null
+    }
+  ]
+}

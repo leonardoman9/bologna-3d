@@ -1,0 +1,53 @@
+{
+  "schema": 1,
+  "version": "0.5.0",
+  "title": "Fondamenta visive",
+  "status": "planned",
+  "releasedAt": null,
+  "items": [
+    {
+      "id": "vehicles-models-lod",
+      "title": "Più veicoli e LOD compressi dai modelli veri",
+      "area": "veicoli",
+      "kind": "feature",
+      "blocking": true,
+      "status": "todo",
+      "todo": "Parco veicoli e LOD compressi dai modelli veri (richiesta del 29/12)",
+      "changelog": "Più veicoli in strada e LOD più semplici ricavati dai modelli veri",
+      "movedFrom": null
+    },
+    {
+      "id": "gfx-lighting",
+      "title": "Illuminazione dinamica completa",
+      "area": "grafica",
+      "kind": "feature",
+      "blocking": true,
+      "status": "todo",
+      "todo": "Illuminazione dinamica completa (richiesta del 29/12)",
+      "changelog": "Illuminazione dinamica completa: fari, lampioni, insegne, incendi e sirene illuminano davvero la città",
+      "movedFrom": null
+    },
+    {
+      "id": "gfx-reflections-rain",
+      "title": "Riflessi, superfici bagnate e pioggia",
+      "area": "grafica",
+      "kind": "feature",
+      "blocking": true,
+      "status": "todo",
+      "todo": "Riflessi e superfici bagnate, pioggia (richiesta del 29/12)",
+      "changelog": "Riflessi e superfici bagnate più credibili, con pioggia più viva su strade, auto, vetri e pozzanghere",
+      "movedFrom": null
+    },
+    {
+      "id": "gfx-postproduction",
+      "title": "Post-produzione cinematografica completa",
+      "area": "grafica",
+      "kind": "feature",
+      "blocking": true,
+      "status": "todo",
+      "todo": "Post-produzione cinematografica completa (richiesta del 29/12)",
+      "changelog": "Post-produzione cinematografica completa: bloom, profondità di campo, motion blur e lens effects opzionali",
+      "movedFrom": null
+    }
+  ]
+}
