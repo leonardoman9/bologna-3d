@@ -219,10 +219,23 @@ await check('A3 real portico tile: solid facade and recessed gf.i wall breach st
   assert.equal(d2.hits, 1, 'same-frame repeated inner wall contact is one hit'); assert.equal(d2.total, 39600);
   assert.ok(op2, 'recessed kind 3 wall opens a through breach'); assertPassable(w, S2, op2, 'recessed wall');
   const rooms2 = w.ctx.breach.spaceRooms.rooms.size; assert.ok(rooms2 > rooms1, 'inner wall opens a room on the solid side');
+  const rooms = w.ctx.breach.spaceRooms.rooms, prior = new Map(rooms);
+  const rightEdge = op => Math.max(...(Array.isArray(op.polygon[0][0]) ? op.polygon[0] : op.polygon).map(q => q[0]));
+  const firstEnd = rightEdge(op2), firstCount = d2.openings.length;
   advance(w, .8); hitWall(innerWall, nx2, nz2, x2, z2, 'portico-inner-2'); flush(w);
   const d2b = w.store.damage(S2.id);
-  assert.equal(d2b.hits, 2, 'later repeated inner wall hit accumulates'); assert.equal(d2b.openings.length, d2.openings.length, 'no duplicate inner wall opening');
-  assert.equal(w.ctx.breach.spaceRooms.rooms.size, rooms2, 'no duplicate room on repeated inner wall hit');
+  assert.equal(d2b.hits, 2, 'later repeated inner wall hit accumulates'); assert.equal(d2b.openings.length, firstCount, 'no duplicate inner wall opening');
+  // This real facade crosses a partition. The second impact reaches the adjoining room.
+  for (const [id, room] of prior) assert.equal(rooms.get(id), room, 'existing room preserved: ' + id);
+  const end = rightEdge(d2b.openings.find(o => o.through !== false && !o.door));
+  assert.ok(end > firstEnd + .05, 'breach widens at the partition');
+  const tx = (S2.b[0] - S2.a[0]) / len(S2), tz = (S2.b[1] - S2.a[1]) / len(S2);
+  const behind = (u, r) => pointInRings(S2.a[0] + tx*u - tz*.1, S2.a[1] + tz*u + tx*.1, r.space.polygon);
+  const added = [...rooms.values()].filter(r => !prior.has(r.space.id));
+  assert.equal(added.length, 1, 'only the newly exposed room is built');
+  assert.equal(added[0].space.floor, 0);
+  assert.ok(behind(end - .025, added[0]) && !behind(firstEnd - .025, added[0]), 'new room lies behind the widened strip');
+  assert.ok([...prior.values()].some(r => behind(firstEnd - .025, r)), 'original room still borders the opening');
   assertPassable(w, S2, d2b.openings.find(o => o.through !== false && !o.door), 'recessed wall repeated');
   const keys = [...w.ctx.breach.spaceRooms.rooms.keys()]; assert.equal(keys.length, new Set(keys).size, 'room ids stay unique');
   assert.equal(roomsInFreePassage(w, B).length, 0, 'no room is carved in the free portico floor or passage');
@@ -239,7 +252,7 @@ await check('A3 real portico tile: solid facade and recessed gf.i wall breach st
   assert.equal(hitsAfter, hitsBefore, 'column hit does not also damage a wall surface');
   assert.equal(w.ctx.breach.spaceRooms.rooms.size, roomsBeforeCol, 'column hit adds no room');
   assert.equal(roomsInFreePassage(w, B).length, 0, 'still no room in the free portico passage');
-  return `facade=${S1.id.split(':').slice(-2).join(':')} inner=${S2.id.split(':').slice(-2).join(':')} rooms=${rooms2} colHits=${w.ctx.colonne.stats.hits}`;
+  return `facade=${S1.id.split(':').slice(-2).join(':')} inner=${S2.id.split(':').slice(-2).join(':')} rooms=${rooms.size} colHits=${w.ctx.colonne.stats.hits}`;
 });
 
 await check('A5 covers: gf/por/lm and kind 3 real walls stay breachable; shared load-bearing walls and protected buildings keep limits', async () => {

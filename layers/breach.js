@@ -42,7 +42,25 @@ export async function add(ctx) {
   // C's plan/spaces/slabs -> visible rooms and physical furniture (store-native breaches); legacy Wall rooms keep their path.
   const spaceRooms = createSpaceRooms(ctx, store, spaces, geometry, materials, { onOpening: (surface, openings) => scatterOpening(surface, openings) });
   spaces.onSurfaceChange(s => { spaceRooms.syncSurface(s); ensureSharedOwnerRooms(s); });
-  spaces.onSlabChange(ev => { if (ev?.slab) spaceRooms.syncSlab(ev.slab); });
+  // wake resting debris over slab holes so it falls with the floor instead of staying suspended (lib/debris-pieces.js)
+  function wakeSlabDebris(slab, polygon) {
+    if (!slab) return;
+    const hs = polygon ? [polygon] : (slab.holes || []);
+    for (const raw of hs) {
+      let h = raw; while (Array.isArray(h?.[0]) && Array.isArray(h[0][0])) h = h[0];
+      if (!Array.isArray(h) || !h.length) continue;
+      let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
+      if (typeof h[0] === 'number') {
+        for (let k = 0; k + 1 < h.length; k += 2) { x0 = Math.min(x0, h[k]); x1 = Math.max(x1, h[k]); z0 = Math.min(z0, h[k + 1]); z1 = Math.max(z1, h[k + 1]); }
+      } else for (const q of h) {
+        if (!Array.isArray(q) || !Number.isFinite(q[0]) || !Number.isFinite(q[1])) continue;
+        x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); z0 = Math.min(z0, q[1]); z1 = Math.max(z1, q[1]);
+      }
+      if (!Number.isFinite(x0)) continue;
+      rubble.wakeWhere((x0 + x1) / 2, (z0 + z1) / 2, Math.hypot(x1 - x0, z1 - z0) / 2 + 1.2, slab.y1);
+    }
+  }
+  spaces.onSlabChange(ev => { if (ev?.slab) { spaceRooms.syncSlab(ev.slab); wakeSlabDebris(ev.slab, ev.polygon || null); } });
   // C's doors (E/touch) and D's support graph are wired through the shared hooks when their owners expose them.
   const doorHooks = typeof spaces.onDoorChange === 'function' ? spaces.onDoorChange(() => { ctx.shadowsDirty = true; }) : null;
   if (typeof store.onChange === 'function') {
@@ -125,7 +143,8 @@ export async function add(ctx) {
         const k = rand();
         const w = k < .14 ? .42 : k < .55 ? .25 : .1 + rand() * .07, h = k < .14 ? .16 : .065, d = .12;
         const th = Number.isFinite(surface.thickness) && surface.thickness > 0 ? surface.thickness : .42;
-        const dv = (rand() < .5 ? -1 : 1) * (th * .5 + .09 + rand() * .35), along = (rand() - .5) * .8;
+        // unilateral clearance also covers the piece's own worst-case rotated footprint: never spawn inside the wall collider
+        const dv = (rand() < .5 ? -1 : 1) * (th * .5 + .09 + .5 * Math.hypot(w, d) + rand() * .35), along = (rand() - .5) * .8;
         const qx = A[0] + tx * (u + along) + nx * dv, qz = A[1] + tz * (u + along) + nz * dv;
         col.copy(brickColour(rand())); if (rand() < .25) col.setHex(0xc4a98a); col.lerp(DUST, rand() * rand() * .6);
         // push away from the door/opening outward side, with a little plausible inward tumble
