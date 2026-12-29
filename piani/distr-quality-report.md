@@ -248,3 +248,25 @@ Ordine consigliato di correzione (dopo aver mantenuto 8017 come versione buona):
 7. Test: tile reali `data/t`, multi-faccia, `gf`/Quadrilatero, crash con `geo.height!=0`,
    `fire.blast` reale con `spaces`, porte con input/keydown e attraversamento, stream/mend
    ciclico, fisica Rapier con muri, pixel/raycast browser nel foro.
+
+### 9. Correzioni applicate dopo le analisi (commit `8f018f5`)
+- Registrazione delle pareti interne dei portici (`gf.i`) nel mesh `fine` come superfici del vero
+  edificio (`layers/buildings.js`, `surfacesFromRecords` con `buildingRef`/`ownerOf` espliciti).
+- `breach-geometry.js`: il core/contorno non viene più creato se non è stata tagliata almeno una
+  faccia (`clipped > 0`).
+- `solidIntervals`: aperture che toccano terra estese fino alla base, scarto degli sliver <0.08 m;
+  niente più denti a `y≈0` che bloccano il passaggio.
+- Movimento giocatore: `geo.move`/`walkStep`/`free` alla quota del corpo (`lift+.4`) in
+  `layers/controls.js`, `lib/treads.js`, `layers/fire.js`.
+- `lib/physics.js`: `World.wall` usa `y0/y1` reali e salta i collisori troppo sottili; nessun
+  `sleep` forzato in volo per età.
+- Detriti delle aperture generati fuori dal volume del muro (`layers/breach.js`).
+- Porte: `planDoorAt` considera solo porte di stanze costruite/visibili; nasconde il prompt con
+  oggetti in mano; `openPlanDoor` propaga l'esito e `ensureDoorRooms` costruisce la stanza oltre
+  la soglia; `breach-hit` tratta le porte chiuse come solide.
+- `spaces.ensure` riattiva le collisioni del piano anche quando il primo colpo è su un solaio.
+- Blast radiale senza auto-occlusione (`blockedBefore` in `layers/fire.js`).
+Resta per il passaggio a Claude: contenuto/arredamento delle stanze oltre le porte, fronti
+artigianali del Quadrilatero/Moline/locali e vetri trasparenti, glitch grafici residui, e la
+suite di test su tile reali/browser descritta sopra. Tutti i test offline sono verdi dopo
+`8f018f5`; la candidata è su 8151, l'originale `a4726df` resta intatto su 8017.
