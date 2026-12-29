@@ -46,7 +46,7 @@
       "blocking": true,
       "status": "todo",
       "todo": "Prossimo task: supporto Steam Deck e controller (richiesta del 28/12, nella prossima release)",
-      "changelog": "Supporto a Steam Deck e controller",
+      "changelog": "Supporto a Steam Deck e controller, con i tasti del controller nei comandi a schermo e nel menu Comandi",
       "movedFrom": null
     },
     {

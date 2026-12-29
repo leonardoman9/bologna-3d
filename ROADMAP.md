@@ -125,7 +125,7 @@ Release in corso su develop: il piano traccia le voci bloccanti ancora aperte, c
   - Changelog: Compatibilità con Firefox e altri browser e gioco completo da smartphone e tablet
 - [ ] **Supporto Steam Deck e controller** (`controller-steam-deck`) — comandi · feature · bloccante · todo
   - TODO: Prossimo task: supporto Steam Deck e controller (richiesta del 28/12, nella prossima release)
-  - Changelog: Supporto a Steam Deck e controller
+  - Changelog: Supporto a Steam Deck e controller, con i tasti del controller nei comandi a schermo e nel menu Comandi
 - [ ] **Licenza, nome del gioco e presentazione** (`license-name-package`) — pubblicazione · feature · bloccante · todo
   - TODO: Licenza e donazioni (richiesta del 27/12) / Nuovo nome del gioco e aggiornamento della presentazione
   - Changelog: Licenza, nome definitivo e presentazione pronti per la pubblicazione
