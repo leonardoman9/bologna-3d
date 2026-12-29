@@ -204,6 +204,19 @@ check('S8 thin volume yields a recess with solid bottom, no tiny closed room', (
   return `recesses=${plan.spaces.length}, depth=${plan.spaces[0].depth.toFixed(2)}`;
 });
 
+check('S10 manual interior already present on a floor is respected, never duplicated', () => {
+  const ctx = makeCtx(), store = fixture(), b = { k: 'house', h: 9.9, st: 0, r: .71, w: ['0000'], p: [[[40, 40], [49, 40], [49, 47], [40, 47]]] };
+  const bid = buildingId(b), surf = facadeFor(b); store.surfaces.push(surf);
+  const manual = { id: 'manual-room', building: bid, floor: 0, polygon: [[[40, 40], [45, 40], [45, 47], [40, 47]]], y0: 0, y1: 3.18, doors: [], seed: .5 };
+  store.spaceRecords.push(manual);
+  const sp = createSpaces(ctx, store);
+  const plan = sp.ensure(surf, { x: 42, z: 42, y: 1, floor: 0 });
+  assert.equal(plan.spaces.length, 1);
+  assert.equal(plan.spaces[0], manual, 'manual room kept as is');
+  assert.equal(store.spaceRecords.filter(s => s.floor === 0).length, 1, 'no procedural room added over the manual one');
+  return 'manual space preserved';
+});
+
 check('S9 every geo.addSurface function always returns a finite number', () => {
   const geo = new Geo(); floors(geo);
   geo.addSurface(() => undefined); geo.addSurface(() => NaN); geo.addSurface(() => { throw new Error('x'); }); geo.addSurface((x, z) => x > 0 ? 2 : 0);
