@@ -303,16 +303,16 @@ Parte di `verify-destruction-fixes`. Il terreno (crateri, Crescentone) è approv
 - [ ] **Muri ancora a chiazze che sfarfallano**: Piazza di Porta Ravegnana, piano terra e interni.
 - [ ] **Portici senza breccia**: il portico è aria; un razzo ci passa e rompe il muro di fondo, le colonne si rompono una per una.
 - [ ] **Monumenti ed edifici su misura**: rotta la facciata non deve restare lo strato dell'edificio generico, visibile e attraversabile.
-- [ ] **Torri**: tornare agli effetti di rottura a ogni colpo, come gli altri edifici, senza toccare il crollo che ora funziona.
+- [~] **Torri**: tornare agli effetti di rottura a ogni colpo, come gli altri edifici, senza toccare il crollo che ora funziona.
 - [ ] **Colonne che non si rompono**: via Indipendenza, da controllare in tutte le vie.
 - [ ] **Sagome sospese** (molto migliorate, restano alcuni fili sottili: collaudo del 29/12): rompendo un pavimento interno il bordo spezzato continua in aria. Un bordo (solai, muri, ovunque) esiste solo dove c'è materiale rotto, non fuori dall'edificio né dentro un altro foro.
-- [ ] **Torri con le stesse brecce dei palazzi**: stesso aspetto (bordo, mattoni, spessore), stesse meccaniche di danno e crollo.
+- [~] **Torri con le stesse brecce dei palazzi** (verificato dal proprietario): stesso aspetto (bordo, mattoni, spessore), stesse meccaniche di danno e crollo.
 - [ ] **Colonne rimaste fuori**: Fontana Vecchia, San Domenico, Re Enzo, Servi, Castello di Galliera, Il Popolano, Piazza dell'8 Agosto, Porta Galliera, pilastri di stazione, Brenta, Galleria, Sala Borsa e Làbas.
 - [ ] **Pavimenti e soffitti rotti dalle esplosioni vicine**: come i muri interni (approvati dal proprietario il 29/12), anche solai, pavimenti e soffitti si forano se lo scoppio è vicino.
 - [ ] **Muri che restano disegnati ma si attraversano** (via Altabella, 29/12; **ancora presenti dopo la prima correzione**, via Valle d'Aosta): un muro distrutto deve sparire; ciò che si vede coincide sempre con ciò che è solido.
 - [ ] **Muro invisibile nei portici dopo gli spari** (29/12): attorno alle colonne rotte non si passa più, mentre prima sì. Stessa regola: si sbatte solo contro ciò che si vede.
 - [ ] **Sala Borsa dal lato di via Ugo Bassi** (29/12): dal foro si vede il retro vuoto, compaiono stanze generiche e fasce di mattoni nel vano della porta, l'uscita da dentro è nera.
-- [ ] **Fori delle torri durante il crollo** (29/12): spariscono quando parte l'animazione; devono restare sui pezzi che cadono e sul moncone.
+- [~] **Fori delle torri durante il crollo** (verificato dal proprietario) (29/12): spariscono quando parte l'animazione; devono restare sui pezzi che cadono e sul moncone.
 - [ ] **Niente stanze inventate nei luoghi fatti a mano** (29/12, portico dei Servi in via Guerrazzi e Sala Borsa): dopo i razzi compaiono pareti finte e attraversabili dentro portico e sala. Dietro un foro si vede il luogo vero o muro spesso e buio, mai nell'aria di un portico.
 - [ ] **Portici di piazza dei Servi** (29/12, da chiarire): se sparati diventano colonne rotte.
 - [ ] **Teletrasporto sul tetto** (29/12, da confermare sulla stage): salendo su qualcosa di rotto a volte si finisce al piano più alto. Capire la causa.
