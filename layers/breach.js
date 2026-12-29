@@ -195,6 +195,7 @@ export async function add(ctx) {
   // houses and the fronts above porticoes too, which no vehicle can reach.
   function covers(w, blast = false, through = false) {
     const b = w?.building; if (!b || w.off) return false;
+    if (b.k === 'tower') return false;      // native towers own probe/hit/cut/collapse, never a breach room
     if (w.kind === 2 && !through && !blast) return false;
     if (b.h < 2.6) return false;
     if (!blast) {
