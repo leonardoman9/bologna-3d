@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { MeshBuilder } from '../lib/meshbuilder.js';
 import { cachedMaterial } from '../lib/mat-cache.js';
 import { runPlaces } from '../lib/places.js';
+import { frontQueue, footprintWalls } from '../lib/breach-fronts.js';
 import stefano from '../lib/places-stefano.js';
 import maggiore from '../lib/places-maggiore.js';
 import ravegnana from '../lib/places-ravegnana.js';
@@ -73,5 +74,17 @@ export async function add(ctx) {
   for (const [o, x, z] of groups) o.traverse(m => { if (!m.isMesh) return; m.castShadow = m.receiveShadow = true; const n = m.geometry.attributes.position.count, a = new Float32Array(n * 2); for (let i = 0; i < n; i++) { a[i * 2] = x; a[i * 2 + 1] = z; } m.geometry.setAttribute('aAnchor', new THREE.BufferAttribute(a, 2)); });
 
   const updatePlaces = runPlaces(ctx, PLACES, byId);
-  return (dt) => { lit.emissiveIntensity = uniforms.uNight.value * .45; clock(); updatePlaces(dt); };
+  // The stone of the places breaks with the walls it stands on (lib/breach-fronts.js). Places built at real heights
+  // (p.abs, p.level) measure y from another zero than the walls of the map and are left out.
+  const stonework = frontQueue(ctx), buildings = [...byId.values()], done = new Map();
+  const follow = () => {
+    for (const it of ctx.placeItems) {
+      let q = done.get(it); if (q ? q.near === it.near : !it.near) continue;
+      if (!q) done.set(it, q = { near: null, job: null, walls: it.p.abs || it.p.level !== undefined ? [] : footprintWalls(buildings, it.x, it.z, it.r) });
+      stonework.drop(q.job); q.near = it.near;
+      q.job = it.near ? stonework.add(it.near.children.filter(m => m.isMesh && !m.renderOrder), q.walls) : null;
+    }
+    stonework.step();
+  };
+  return (dt) => { lit.emissiveIntensity = uniforms.uNight.value * .45; clock(); updatePlaces(dt); follow(); };
 }

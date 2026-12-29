@@ -9,6 +9,7 @@ import { addLightRoom, roomInPass, bakedRoom } from '../lib/rooms.js';
 import * as P from '../lib/salaborsa-plan.js';
 import * as art from '../lib/salaborsa-art.js';
 import * as indoor from '../lib/indoor.js';
+import { frontQueue } from '../lib/breach-fronts.js';
 import { addRoom, merge } from '../lib/openings.js';
 import { portalBoxAt, portalVisible } from '../lib/occlusion.js';
 import { Bake, litMaterial } from '../lib/salaborsa-kit.js';
@@ -99,6 +100,9 @@ export async function add(ctx) {
   for (const [u, y, w, h, title, lines] of plaques) { box(marbleW, w + .1, h + .1, .08, u, y, .04); plane(art.plaque(title, lines, 768, Math.round(768 * h / w)), w, h, u, y, .086); }
   geo.addFloor?.(P.FA, P.FB, 12.5, 33.5, 0, 1.94, w => w < 1.1 ? P.STEP : w < 1.52 ? .3 : .15);
   merge(out);      // eighty little pieces (wreaths, flowers, ribbons) drawn as one per material
+  // what hangs on the stone (plaques, photographs, lettering) breaks with the wall; the glazed leaves of the door move
+  const hung = out.children.filter(m => m.isMesh && (!m.material.transparent || m.material.alphaTest > 0));
+  const stonework = frontQueue(ctx); let fronted = false;
 
   // ================================================================ the way out on Via Ugo Bassi
   const drop = (geo.height?.(...north(P.EXIT_U, 1)) ?? 0) - LEVEL, H1 = LEVEL + drop;
@@ -356,6 +360,8 @@ export async function add(ctx) {
   return dt => {
     const walking = ctx.mode === 'walk', cx = camera.position.x, cz = camera.position.z;
     const d = Math.hypot(cx - P.DOOR[0], cz - P.DOOR[1]), d2 = Math.hypot(cx - P.EXIT[0], cz - P.EXIT[1]);
+    if (!fronted && d < 150) { fronted = true; stonework.add(hung, [{ a: P.FA, b: P.FB, y0: -.6, y1: 20, kind: 'wall', owner: 'salaborsa' }]); }
+    stonework.step();
     if (!ready && Math.min(d, d2) < 170) work(d < 12 || d2 < 12 ? 7 : 2.5);
     if (inside && ctx.driver !== driver && ctx.driver?.kind !== 'seat') { inside = false; panel.hidden = true; document.body.classList.remove('in-salaborsa'); setLabel(''); }
     show(inside && walking && indoorsNow());
