@@ -16,12 +16,12 @@ Release in corso su develop: il piano traccia le voci bloccanti ancora aperte, c
 - [ ] **Verifica dal vivo e chiusura dei fix di distruttibilità** (`verify-destruction-fixes`) — meccaniche · fix · bloccante · todo
   - TODO: Distruttibilità unificata — stato completo al 29/12 (prossimo task per Claude/Astra)
   - Changelog: Distruttibilità più stabile: muri condivisi e facciate tagliabili, soffitti e pavimenti forati, propagazione dei fori ai piani superiori.
-- [ ] **Verifica e decisione folla leggera / LOD pedoni** (`crowd-lod-verify`) — prestazioni · feature · bloccante · todo
+- [x] **Verifica e decisione folla leggera / LOD pedoni** (`crowd-lod-verify`) — prestazioni · feature · bloccante · done
   - TODO: Folla leggera / LOD pedoni (unito in develop il 29/12, nella 0.4.3 — da verificare)
-  - Changelog: Folla leggera/LOD dei pedoni: pedoni completi vicino al giocatore e attori leggeri oltre il raggio o fuori vista, colpibili e promossi a pedone completo quando servono.
-- [ ] **Verifica e decisione densità pedoni/veicoli separate** (`split-density-verify`) — prestazioni · feature · bloccante · todo
+  - Changelog: Più folla visibile in lontananza senza rallentare il gioco
+- [x] **Verifica e decisione densità pedoni/veicoli separate** (`split-density-verify`) — prestazioni · feature · bloccante · done
   - TODO: Densità separate pedoni/veicoli — WIP unito in develop il 29/12 (da verificare/decidere)
-  - Changelog: Densità di pedoni e veicoli regolabili separatamente nel menu e salvate nelle impostazioni.
+  - Changelog: Densità di persone e auto regolabili separatamente
 - [ ] **Titolo obbligatorio per ogni release** (`release-titles`) — rilascio · feature · bloccante · todo
   - TODO: Titolo obbligatorio per ogni release (richiesta del 29/12)
   - Changelog: Ogni release ha un titolo che spiega a cosa serve
