@@ -5,6 +5,7 @@ import { towerList, edge } from '../lib/towers-list.js';
 import { towerFall } from '../lib/towers-fall.js';
 import { crack, BRICKS } from '../lib/towers-fx.js';
 import { inPoly } from '../lib/geo.js';
+import { invalidateDamageArea } from '../lib/breach-hit.js';
 
 const R = Math.random;
 export async function add(ctx) {
@@ -63,6 +64,9 @@ export async function add(ctx) {
     if (t.state !== 'standing') return false;
     const f = fall.start(t.def, t.hits.length ? t.hits : [{ y: t.def.min, nx: 0, nz: 1, w: 1 }]); if (!f) return false;
     t.state = 'falling'; t.fall = f;
+    // the unified store must stop colliding with the surfaces of a tower that is falling
+    const nb = t.def.box, r = Math.hypot(nb[2] - nb[0], nb[3] - nb[1]) * .5 + 2;
+    invalidateDamageArea(ctx, t.def.x, t.def.z, r, 'tower-collapse', { id: t.def.id, box: nb });
     rescue(t, f.dir);
     return true;
   }
@@ -107,7 +111,10 @@ export async function add(ctx) {
     const hurt = towers.filter(t => t.damage > 0 || t.state !== 'standing');
     if (!hurt.length || !hurt.every(t => t.state !== 'falling' && far(t.def.x, t.def.z))) return;
     fall.mend();
-    for (const t of hurt) { for (const m of t.cracks) { ctx.scene.remove(m); m.geometry.dispose(); } t.cracks.length = 0; t.hits.length = 0; t.damage = 0; t.state = 'standing'; t.fall = null; if (t.def.id === 46965352) ctx.asinelli?.mend?.(); }
+    for (const t of hurt) { for (const m of t.cracks) { ctx.scene.remove(m); m.geometry.dispose(); } t.cracks.length = 0; t.hits.length = 0; t.damage = 0; t.state = 'standing'; t.fall = null;
+      const nb = t.def.box, r = Math.hypot(nb[2] - nb[0], nb[3] - nb[1]) * .5 + 2;
+      invalidateDamageArea(ctx, t.def.x, t.def.z, r, 'tower-restore', { id: t.def.id, box: nb });
+      if (t.def.id === 46965352) ctx.asinelli?.mend?.(); }
   });
 
   const update = dt => {
