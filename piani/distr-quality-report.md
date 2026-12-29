@@ -67,6 +67,9 @@ porte C (E/touch) e appoggi D collegati, mend unico.
 - `test/run.mjs`: lo scenario crateri cerca un punto davvero piano (`geo.floor`), lo scenario
   livelli separati tiene il giocatore a 12 m dallo scoppio (prima veniva atterrato e lasciava
   `ctx.driver` attivo nello scenario successivo).
+- `layers/fire.js`: il loop delle persone nello scoppio ora rispetta `p.deep` (una persona
+  portata sotto terra non viene più colpita da uno scoppio in strada, anche se `p.fl` non è
+  ancora valorizzato perché `carriedTo` salta l'update normale).
 
 ## Test offline (candidata `feat/distr-quality`)
 
@@ -85,8 +88,12 @@ soffitto, streaming/mend, muri condivisi kind 0/2 a offset 0/25/55 cm), `test/br
 
 - `node test/run.mjs` sulla candidata: esito registrato in fondo (vedi aggiornamento).
 - Collaudo visivo: `test/destr-visual.mjs` + `test/destr-scenarios.js`; acquisizioni e pagina
-  HTML in `reports/distr-visual/` (immagini non versionate se pesanti). Le valutazioni 0–5 non
-  sono inventate: restano a Codex e Leonardo.
+  HTML in `/private/tmp/bologna-work/reports/distr-visual/index.html` (69 PNG 1440×900, tre
+  versioni: originale `a4726df` su 8017, prima integrazione `88094aa` su server temporaneo,
+  candidata `feat/distr-quality` su 8151; scenari `muro-0`, `muro-60`, `muro-cumulativo`,
+  `crateri` con scatti prima / 100 ms / 300 ms / 1 s / 5 s e vista laterale). Le immagini non
+  sono versionate (110 MB); il manifest registra coordinate, bersaglio e condizioni identiche.
+  Le valutazioni 0–5 non sono inventate: restano a Codex e Leonardo.
 - Non verificati / limiti dichiarati: Firefox/Zen e touch non disponibili in questa sessione;
   `tools/perf.mjs` non misurato; scenari QA completi (Via Brenta 3, Via Calzolari, Via Goito,
   portici, interni, solai, piani alti, 20 razzi, 100 impatti consecutivi) non tutti automatizzati
