@@ -24,9 +24,9 @@ export async function add(ctx) {
       if (d.id === 46965352 && !stumpOf(t) && ctx.asinelli && y > ctx.asinelli.plan.TOP) {
         const A = ctx.asinelli.plan, [lx, lz] = A.lean(y), [u, v] = A.local(x - lx, z - lz), r = Math.max(Math.abs(u), Math.abs(v)), C = A.CELLA;
         const parapet = r >= A.TPARA && r <= A.TOUT && y < A.TOP + 1.02, cabin = u > C[0] && u < C[1] && v > C[2] && v < C[3] && y < A.TOP + 4.6;
-        return parapet || cabin ? { kind: 'building', building: d.parts.at(-1), x, z } : null;
+        return parapet || cabin ? { kind: 'building', building: d.parts.at(-1) || d.b, owner: d.id, tower: true, x, z } : null;
       }
-      if (y < top) { const e = edge(d.ring(y), x, z); if (e.d < .15) return { kind: 'building', building: d.parts.at(-1), x, z, nx: e.nx, nz: e.nz }; }
+      if (y < top) { const e = edge(d.ring(y), x, z); if (e.d < .15) return { kind: 'building', building: d.parts.at(-1) || d.b, owner: d.id, tower: true, x, z, nx: e.nx, nz: e.nz }; }
       if (d.parts.some(q => inPoly(x, z, q.p))) return null;
     }
     return undefined;
