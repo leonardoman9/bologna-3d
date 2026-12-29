@@ -15,9 +15,13 @@ export async function add(ctx) {
   ctx.outOfSight = (x, z) => { const c = ctx.camera.position, dx = x - c.x, dz = z - c.z, d = Math.hypot(dx, dz); if (d > 220) return true; ctx.camera.getWorldDirection(look); return dx * look.x + dz * look.z < -d * .2; };
   ctx.mendFar = () => {
     ctx.camera.getWorldDirection(look);
-    // unified store first: repairs each group of owners atomically only when every owner is far and out of sight
-    store.mend(far);
-    for (const mend of ctx.menders || []) mend(far);
+    // unified store first: repairs each group of owners atomically only when every owner is far and out of sight.
+    // The same restored ids go to the layers (no second store.mend pass, no double rooms/props).
+    const restored = store.mend(far);
+    for (const mend of ctx.menders || []) { try { mend(far, restored); } catch { /* one mender must not stop the others */ } }
+    try { ctx.indoorProps?.support?.rebind?.(); } catch { /* D optional */ }
+    ctx.shadowsDirty = true;
+    return restored;
   };
   return dt => { if ((t += dt) < 2 || ctx.mode === 'fly') return; t = 0; ctx.mendFar(); };
 }

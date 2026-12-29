@@ -18,7 +18,7 @@ import { WALLS as PAINTED } from './graffiti.js';
 import { prewarmShatter } from '../lib/shatter.js';
 import { workQueue } from '../lib/tower-recut-queue.js';
 import { damageStore } from '../lib/breach-store.js';
-import { createSpaces, buildingId } from '../lib/breach-spaces.js';
+import { createSpaces, buildingId, pointInRings } from '../lib/breach-spaces.js';
 import { createSpaceRooms } from '../lib/breach-space-rooms.js';
 
 const MAX = 24, SERIOUS = 4000;      // momentum (kg m/s): a car at 11 km/h
@@ -36,10 +36,20 @@ export async function add(ctx) {
   materials.damaged.side = THREE.DoubleSide;
   const rubble = new Pieces(ctx, [40, 90, 170]), queue = [], near = [], color = new THREE.Color(), DUSTY = new THREE.Color(0xb3a58e);
   const geometry = ctx.breachGeometry || store.geometry || null;
+  const colliderSurfaces = new WeakMap();   // collider wall -> stable store surface id (never proximity from the impact point)
+  const syntheticBuildings = new WeakSet(); // local fallback owners for hand-made walls, never inserted in geo.solid
+  const surfaceFromCollider = (w, x, z, y, nx, nz) => resolveColliderSurface(w, x, z, y, nx, nz);
   // C's plan/spaces/slabs -> visible rooms and physical furniture (store-native breaches); legacy Wall rooms keep their path.
   const spaceRooms = createSpaceRooms(ctx, store, spaces, geometry, materials, { onOpening: (surface, openings) => scatterOpening(surface, openings) });
-  spaces.onSurfaceChange(s => spaceRooms.syncSurface(s));
+  spaces.onSurfaceChange(s => { spaceRooms.syncSurface(s); ensureSharedOwnerRooms(s); });
   spaces.onSlabChange(ev => { if (ev?.slab) spaceRooms.syncSlab(ev.slab); });
+  // C's doors (E/touch) and D's support graph are wired through the shared hooks when their owners expose them.
+  const doorHooks = typeof spaces.onDoorChange === 'function' ? spaces.onDoorChange(() => { ctx.shadowsDirty = true; }) : null;
+  if (typeof store.onChange === 'function') {
+    try { store.onChange(ev => { if (ev?.type === 'restore') tryRebindSupports(); }); } catch { /* optional hook */ }
+  }
+  function tryRebindSupports() { try { ctx.indoorProps?.support?.rebind?.(); } catch { /* optional */ } }
+  tryRebindSupports();
   // B's attachment fragments (sills, shutters, balconies) become real A debris pieces, never twice.
   const tagOfBuilding = b => !b ? null : typeof b === 'string' ? b : (Array.isArray(b.p) ? buildingId(b) : null);
   const tagOfSurface = s => tagOfBuilding(s?.buildingRef) || tagOfBuilding(s?.building) || (Array.isArray(s?.owners) ? tagOfBuilding(s.owners[0]) : null);
@@ -62,6 +72,20 @@ export async function add(ctx) {
     if (s) { s.life = 180 + rand() * 120; stats.bricks++; stats.fragments = (stats.fragments || 0) + 1; }
   }
   store.onFragments = list => { for (const f of list || []) spawnFragment(f); };
+  const scattered = new Map();      // surface id -> opening ids already turned into debris/dust (no duplicates on sync)
+  function contourOf(o) {
+    const pick = p => {
+      if (!Array.isArray(p) || !p.length) return null;
+      if (Array.isArray(p[0]) && typeof p[0][0] === 'number') return p;
+      if (Array.isArray(p[0]) && Array.isArray(p[0][0]) && typeof p[0][0][0] === 'number') return p[0];
+      return null;
+    };
+    const front = pick(o?.frontPolygon) || pick(o?.polygon);
+    const back = pick(o?.backPolygon) || front;
+    return { front, back };
+  }
+  // Bricks, plaster chips and dust follow A's generated opening contour (never the old bounding box): the same visual
+  // quality as Wall.blow() but driven by frontPolygon/backPolygon/polygon from the damage store.
   function scatterOpening(surface, openings) {
     if (!surface?.a || !surface?.b || !openings?.length) return;
     const open = openings.filter(o => o && !o.projectedFrom && !o.door && o.polygon && Array.isArray(o.polygon[0]));
@@ -70,21 +94,60 @@ export async function add(ctx) {
     const A = surface.a, B = surface.b, dx = B[0] - A[0], dz = B[1] - A[1], L = Math.hypot(dx, dz) || 1, tx = dx / L, tz = dz / L;
     const nx = surface.nx ?? -tz, nz = surface.nz ?? tx;
     const evs = store.damage?.(surface.id)?.events || [], last = evs[evs.length - 1];
-    const col = new THREE.Color(), DUST = new THREE.Color(0xb3a58e);
+    const col = new THREE.Color(), DUST = new THREE.Color(0xb3a58e), PLASTER = new THREE.Color(0xd9c7a8);
+    let done = scattered.get(surface.id); if (!done) scattered.set(surface.id, done = new Set());
     for (const o of open) {
-      let cu = 0, cy = 0; for (const p of o.polygon) { cu += p[0]; cy += p[1]; } cu /= o.polygon.length; cy /= o.polygon.length;
-      const wx = A[0] + tx * cu, wz = A[1] + tz * cu, yAt = Number.isFinite(last?.y) ? last.y : cy;
-      const count = Math.min(22, 8 + Math.round(o.polygon.length * .7));
+      const oid = o.id || `${o.polygon.length}:${o.polygon[0]?.[0]?.toFixed(3)},${o.polygon[0]?.[1]?.toFixed(3)}`;
+      if (done.has(oid)) continue; done.add(oid);
+      const { front, back } = contourOf(o);
+      const rings = [front, back].filter((r, i, arr) => r && arr.indexOf(r) === i);
+      let cu = 0, cy = 0, n = 0;
+      for (const ring of rings) for (const p of ring) { cu += p[0]; cy += p[1]; n++; }
+      cu /= n || 1; cy /= n || 1;
+      const wx = A[0] + tx * cu, wz = A[1] + tz * cu;
+      const yAt = Number.isFinite(last?.y) ? last.y : cy;
+      // perimeter-weighted samples along the real contour edges
+      const edges = []; let perim = 0;
+      for (const ring of rings) for (let i = 0; i < ring.length; i++) {
+        const a = ring[i], b = ring[(i + 1) % ring.length], len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        if (len > .02) { edges.push({ a, b, len, acc: perim + len }); perim += len; }
+      }
+      const sample = () => {
+        if (!edges.length) return [cu, cy];
+        const k = rand() * perim; let e = edges[edges.length - 1];
+        for (let i = 0; i < edges.length; i++) if (k <= edges[i].acc) { e = edges[i]; break; }
+        const t = rand(), a = e.a, b = e.b;
+        return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+      };
+      const count = Math.min(28, Math.max(8, Math.round(6 + perim * 2.4)));
       for (let i = 0; i < count; i++) {
+        const [u, yy] = sample();
         const k = rand();
         const w = k < .14 ? .42 : k < .55 ? .25 : .1 + rand() * .07, h = k < .14 ? .16 : .065, d = .12;
-        const du = (rand() - .5) * 1.6, dv = (rand() - .5) * .4, along = (rand() - .5) * 1.2;
-        const px = wx + tx * du + nx * dv, pz = wz + tz * du + nz * dv;
+        const dv = (rand() - .38) * .7, along = (rand() - .5) * .8;
+        const qx = A[0] + tx * (u + along) + nx * dv, qz = A[1] + tz * (u + along) + nz * dv;
         col.copy(brickColour(rand())); if (rand() < .25) col.setHex(0xc4a98a); col.lerp(DUST, rand() * rand() * .6);
-        const push = -nx * (0.5 + rand() * 2.2) + tx * along, pzPush = -nz * (0.5 + rand() * 2.2) + tz * along;
-        const s = rubble.add(px, Math.max(.12, yAt + (rand() - .5) * 1.2), pz, rand() * 6.28, w, h, d, Math.max(.15, w * h * d * 1800), col,
+        // push away from the door/opening outward side, with a little plausible inward tumble
+        const outS = rand() < .72 ? 1 : -1, push = nx * outS * (0.5 + rand() * 2.4) + tx * along * .8, pzPush = nz * outS * (0.5 + rand() * 2.4) + tz * along * .8;
+        const s = rubble.add(qx, Math.max(.12, yy + (rand() - .5) * .22), qz, rand() * 6.28, w, h, d, Math.max(.15, w * h * d * 1800), col,
           push + (rand() - .5), .6 + rand() * 1.6, pzPush + (rand() - .5), 'stone', surfTag);
         if (s) s.life = 600 + rand() * 240;
+        // small plaster flakes near the contour edge
+        if (i % 3 === 0) {
+          const pw = .06 + rand() * .12, ph = .02 + rand() * .025, pd = .04 + rand() * .08;
+          col.copy(PLASTER).multiplyScalar(.82 + rand() * .3).lerp(DUST, rand() * .35);
+          const s2 = rubble.add(qx + nx * (rand() - .5) * .15, Math.max(.1, yy), qz + nz * (rand() - .5) * .15, rand() * 6.28, pw, ph, pd, Math.max(.05, pw * ph * pd * 1300), col,
+            nx * outS * (.4 + rand() * 1.2) + (rand() - .5), .4 + rand() * 1.1, nz * outS * (.4 + rand() * 1.2) + (rand() - .5), 'stone', surfTag);
+          if (s2) s2.life = 240 + rand() * 120;
+        }
+      }
+      // dust along the contour (same puff recipe as the legacy blow), cheap and bounded
+      const smoke = ctx.fx?.smoke;
+      if (smoke) for (let i = 0; i < Math.min(14, 4 + Math.round(perim * 1.2)); i++) {
+        const [u, yy] = sample(); const outS = i % 3 ? 1 : -1;
+        smoke(A[0] + tx * u + nx * .15 * outS, Math.max(.2, yy), A[1] + tz * u + nz * .15 * outS,
+          nx * outS * (.4 + rand() * 1.4), .15 + rand() * .5, nz * outS * (.4 + rand() * 1.4), .3 + rand() * .5, 1.4 + rand() * 1.8,
+          rand() < .5 ? 0x84827f : 0x6b6a68, .24, 1.8);
       }
       ctx.audio?.play?.('rubble', .75, { x: wx, z: wz });
     }
@@ -459,8 +522,28 @@ export async function add(ctx) {
     }
     return null;
   }
-  function openDoor() { const P = ctx.player, at = doorAt(P.x, P.z); return !!at && deeper(at.x, at.z, at); }
-  ctx.actions?.push(() => ctx.mode === 'walk' && !ctx.driver && doorAt(ctx.player.x, ctx.player.z) ? { key: 'e', label: 'Apri la porta', dist: -1, run: openDoor } : null);
+  // C's planned doors (closed until opened or destroyed) share the same E / touch action as the legacy room doors.
+  function planDoorAt() {
+    if (typeof spaces.doorAt !== 'function') return null;
+    const P = ctx.player; if (!P) return null;
+    const py = (Number.isFinite(P.floor) ? P.floor : 0) + (Number.isFinite(P.lift) ? P.lift : 0);
+    try { return spaces.doorAt(P.x, P.z, py, 2.4); } catch { return null; }
+  }
+  function openPlanDoor(portal) {
+    if (!portal || typeof spaces.openDoor !== 'function') return false;
+    try { spaces.openDoor(portal.id || portal.door?.id || portal); return true; } catch { return false; }
+  }
+  function openDoor() {
+    const portal = planDoorAt();
+    if (portal) return openPlanDoor(portal);
+    const P = ctx.player, at = doorAt(P.x, P.z); return !!at && deeper(at.x, at.z, at);
+  }
+  ctx.actions?.push(() => {
+    if (ctx.mode !== 'walk' || ctx.driver) return null;
+    const portal = planDoorAt();
+    if (portal) return { key: 'e', label: portal.label || 'Apri la porta', dist: -1, run: () => openPlanDoor(portal) };
+    return doorAt(ctx.player.x, ctx.player.z) ? { key: 'e', label: 'Apri la porta', dist: -1, run: openDoor } : null;
+  });
   // a rocket (or, with `door`, a hand on the handle) at the far wall of any room or room segment
   function openSide(r, x, z, lu0, lu1, lastD, up) {
     const u = r.u(x, z), w = r.w(x, z);
@@ -654,9 +737,183 @@ export async function add(ctx) {
 
   // ---- a blow
   let clock = 0, strikeSeq = 0; const pending = [], puffs = [];
-  // Registered store surface struck by a vehicle: one store surface id, one commit and the same geometry rebuild as
-  // the bazooka. Returns null for unregistered/hand-made walls, which keep the legacy Wall fallback.
-  function registeredWallAt(x, z, y, nx, nz) {
+  const isRealBuilding = b => !!(b && Array.isArray(b.p) && !syntheticBuildings.has(b));
+  function dirOf(e) {
+    let dx = e?.dir?.x, dy = e?.dir?.y ?? 0, dz = e?.dir?.z;
+    if (!(Number.isFinite(dx) && Number.isFinite(dz)) || Math.hypot(dx, dz) < 1e-4) {
+      const v = e?.vehicle;
+      if (v && (Number.isFinite(v.vx) || Number.isFinite(v.vz)) && Math.hypot(v.vx || 0, v.vz || 0) > .05) { dx = v.vx; dy = 0; dz = v.vz; }
+    }
+    if (!(Number.isFinite(dx) && Number.isFinite(dz)) || Math.hypot(dx, dy, dz) < 1e-4) { dx = -(e?.nx || 0); dy = 0; dz = -(e?.nz || 0); }
+    const l = Math.hypot(dx, dy, dz) || 1;
+    return { x: dx / l, y: (Number.isFinite(dy) ? dy : 0) / l, z: dz / l };
+  }
+  // The real building a hand-made/unregistered collider belongs to: same line/last owner, or footprint containing the
+  // wall stretch. Never creates a fake rectangular footprint in geo.solid.
+  function realBuildingForWall(w, x, z) {
+    if (isRealBuilding(w.building)) return w.building;
+    if (typeof w.building === 'string') { for (const b of geo.solid.near(x, z, 8)) if (isRealBuilding(b) && buildingId(b) === w.building) return b; }
+    if (!w.a || !w.b) return null;
+    const mx = (w.a[0] + w.b[0]) / 2, mz = (w.a[1] + w.b[1]) / 2;
+    const wx = w.b[0] - w.a[0], wz = w.b[1] - w.a[1], WL = Math.hypot(wx, wz) || 1, wtx = wx / WL, wtz = wz / WL;
+    let best = null, bestScore = Infinity;
+    const consider = (b) => {
+      if (!isRealBuilding(b) || (b.h ?? 8) < 2.6) return;
+      let minOff = Infinity, overlap = false;
+      for (let ri = 0; ri < b.p.length; ri++) for (let i = 0; i < b.p[ri].length; i++) {
+        const a = b.p[ri][i], c = b.p[ri][(i + 1) % b.p[ri].length], dx = c[0] - a[0], dz = c[1] - a[1], L = Math.hypot(dx, dz) || 1;
+        if (Math.abs((dx / L) * wtx + (dz / L) * wtz) < .9) continue;
+        const o1 = Math.abs((w.a[0] - a[0]) * -wtz + (w.a[1] - a[1]) * wtx), o2 = Math.abs((w.b[0] - a[0]) * -wtz + (w.b[1] - a[1]) * wtx);
+        const off = (o1 + o2) / 2; if (off > .8) continue;
+        const p0 = (w.a[0] - a[0]) * (dx / L) + (w.a[1] - a[1]) * (dz / L), p1 = (w.b[0] - a[0]) * (dx / L) + (w.b[1] - a[1]) * (dz / L);
+        if (Math.min(L, Math.max(p0, p1)) - Math.max(0, Math.min(p0, p1)) < .2) continue;
+        overlap = true; minOff = Math.min(minOff, off);
+      }
+      if (!overlap) return;
+      const inside = inPoly(mx, mz, b.p) ? 0 : .15;
+      const score = minOff + inside;
+      if (score < bestScore) { bestScore = score; best = b; }
+    };
+    for (const b of geo.solid.near(mx, mz, WL / 2 + 2)) consider(b);
+    if (!best) for (const o of geo.walls.near(mx, mz, WL / 2 + 1)) if (o !== w && isRealBuilding(o.building)) consider(o.building);
+    if (!best) for (const b of geo.solid.near(x, z, 2)) if (isRealBuilding(b) && inPoly(x, z, b.p)) { best = b; break; }
+    return best;
+  }
+  // Stable surface id for a vehicle collider wall: explicit collider.surfaceId first, then a deterministic association
+  // by the wall's own line/owner (never by the impact point), cached per collider object.
+  function resolveColliderSurface(w, x, z, y, nx, nz) {
+    if (!w) return null;
+    const usable = S => S && !S._isSlab && S.a && S.b && !S.legacyBreach && !S.invalidated && !S.off && !S.removed;
+    if (w.surfaceId) { const S = store.get(w.surfaceId); if (usable(S)) return S; }
+    const cached = colliderSurfaces.get(w);
+    if (cached) { const S = store.get(cached); if (usable(S)) return S; colliderSurfaces.delete(w); }
+    if (!w.a || !w.b) return null;
+    const wx = w.b[0] - w.a[0], wz = w.b[1] - w.a[1], WL = Math.hypot(wx, wz) || 1, wtx = wx / WL, wtz = wz / WL;
+    const mx = (w.a[0] + w.b[0]) / 2, mz = (w.a[1] + w.b[1]) / 2;
+    const bkey = isRealBuilding(w.building) ? buildingId(w.building) : typeof w.building === 'string' ? w.building : null;
+    let best = null, bestScore = Infinity;
+    for (const S of store.near(mx, mz, WL / 2 + 1.1)) {
+      if (!usable(S)) continue;
+      const dx = S.b[0] - S.a[0], dz = S.b[1] - S.a[1], L = Math.hypot(dx, dz) || 1, tx = dx / L, tz = dz / L;
+      if (Math.abs(tx * wtx + tz * wtz) < .95) continue;
+      const th = Number.isFinite(S.thickness) && S.thickness > 0 ? S.thickness : .42;
+      const offA = Math.abs((w.a[0] - S.a[0]) * -tz + (w.a[1] - S.a[1]) * tx), offB = Math.abs((w.b[0] - S.a[0]) * -tz + (w.b[1] - S.a[1]) * tx);
+      const off = Math.max(offA, offB);
+      if (off > Math.max(.55, th * .5 + .35)) continue;
+      const p0 = (w.a[0] - S.a[0]) * tx + (w.a[1] - S.a[1]) * tz, p1 = (w.b[0] - S.a[0]) * tx + (w.b[1] - S.a[1]) * tz;
+      const s = Math.max(0, Math.min(p0, p1)), e = Math.min(L, Math.max(p0, p1));
+      if (e - s < Math.min(.2, WL * .5)) continue;
+      if (bkey) {
+        const owners = Array.isArray(S.owners) ? S.owners : [];
+        const refKey = S.buildingRef && Array.isArray(S.buildingRef.p) ? buildingId(S.buildingRef) : null;
+        if (!owners.includes(bkey) && refKey !== bkey) continue;
+      }
+      const sy0 = Number.isFinite(S.y0) ? S.y0 : -Infinity, sy1 = Number.isFinite(S.y1) ? S.y1 : Infinity;
+      if (Number.isFinite(y) && (y < sy0 - .35 || y > sy1 + .35)) continue;
+      if (nx != null && nz != null && Math.hypot(nx, nz) > .1) {
+        const nl = Math.hypot(nx, nz), snx = Number.isFinite(S.nx) ? S.nx : -tz, snz = Number.isFinite(S.nz) ? S.nz : tx;
+        if (Math.abs((nx / nl) * snx + (nz / nl) * snz) < .5) continue;
+      }
+      const exact = (Math.abs(Math.min(p0, p1)) < .02 && Math.abs(Math.max(p0, p1) - WL) < .02) ||
+        (Math.abs(Math.min(p0, p1)) < .02 && Math.abs(Math.max(p0, p1) - L) < .02);
+      const score = off + (S.role === 'far' ? 1.2 : 0) + (exact ? 0 : .04);
+      if (score < bestScore) { bestScore = score; best = S; }
+    }
+    if (best) { colliderSurfaces.set(w, best.id); return best; }
+    return null;
+  }
+  // A destructible wall of a real building that has no store surface yet is registered from its true owner before the
+  // blow; it never falls back to an independent legacy Wall/room.
+  function ensureWallSurface(w, x, z, y, nx, nz, blast = false, through = false) {
+    const existing = resolveColliderSurface(w, x, z, y, nx, nz);
+    if (existing) return existing;
+    if (!w?.a || !w?.b) return null;
+    const b = realBuildingForWall(w, x, z);
+    if (!b) return null;
+    if (!w.building || !isRealBuilding(w.building)) w.building = b;
+    if (!covers(w, blast, through)) return null;
+    const y0 = Number.isFinite(w.y0) ? w.y0 : -1.6, y1 = Number.isFinite(w.y1) ? w.y1 : (b.h ?? 8);
+    const spec = {
+      a: [w.a[0], w.a[1]], b: [w.b[0], w.b[1]], y0, y1, owners: [buildingId(b)], buildingRef: b, building: buildingId(b),
+      kind: typeof w.kind === 'number' ? w.kind : (b.k ?? 0), role: 'facade', faces: [], attachments: [],
+    };
+    let rec = null;
+    try {
+      if (geometry?.registerSurface) rec = geometry.registerSurface(spec);
+      else if (typeof store.register === 'function') rec = store.register(spec);
+    } catch { rec = null; }
+    if (!rec) return null;
+    rec = store.get(rec.id) || rec;
+    if (rec && !rec.legacyBreach && !rec.invalidated) { colliderSurfaces.set(w, rec.id); return rec; }
+    return null;
+  }
+  // Shared/offset surfaces: an opening on a wall between A and B must also generate the neighbouring owner's plan,
+  // rooms and geo.holes predicate, otherwise geo.inBuilding keeps the far side sealed (wall "intact" from inside).
+  function ensureSharedOwnerRooms(surface) {
+    if (!surface || surface._isSlab || !surface.a || !surface.b || surface.legacyBreach) return;
+    const d = store.damage?.(surface.id);
+    const ops = (d?.openings || []).filter(o => o && o.through !== false && !o.door && o.polygon);
+    if (!ops.length) return;
+    const owners = new Set(Array.isArray(surface.owners) ? surface.owners : []);
+    const refKey = surface.buildingRef && Array.isArray(surface.buildingRef.p) ? buildingId(surface.buildingRef) : null;
+    const dx = surface.b[0] - surface.a[0], dz = surface.b[1] - surface.a[1], L = Math.hypot(dx, dz) || 1, tx = dx / L, tz = dz / L;
+    let nx = Number.isFinite(surface.nx) ? surface.nx : -tz, nz = Number.isFinite(surface.nz) ? surface.nz : tx;
+    const found = new Map();
+    for (const o of ops) {
+      const rings = Array.isArray(o.polygon?.[0]?.[0]) ? o.polygon : [o.polygon];
+      for (const ring of rings) {
+        if (!Array.isArray(ring) || !ring.length) continue;
+        let cu = 0, yMin = Infinity, yMax = -Infinity;
+        for (const p of ring) { cu += p[0]; yMin = Math.min(yMin, p[1]); yMax = Math.max(yMax, p[1]); }
+        cu /= ring.length;
+        const qx = surface.a[0] + tx * cu, qz = surface.a[1] + tz * cu;
+        for (const side of [1, -1]) for (const dist of [.35, .9]) {
+          const sx = qx + nx * side * dist, sz = qz + nz * side * dist;
+          for (const b of geo.solid.near(sx, sz, .8)) {
+            if (!isRealBuilding(b) || (b.h ?? 8) < 2.6) continue;
+            const bid = buildingId(b); if (!owners.has(bid)) continue;
+            if (bid === refKey && found.has(bid)) continue;
+            let hit = false;
+            for (const st of geo.solid.near(sx, sz, .6)) if (st === b) { hit = true; break; }
+            if (!hit && !inPoly(sx, sz, b.p)) continue;
+            if (!found.has(bid)) found.set(bid, { b, yMin: Infinity, yMax: -Infinity, pts: [] });
+            const rec = found.get(bid); rec.yMin = Math.min(rec.yMin, yMin); rec.yMax = Math.max(rec.yMax, yMax);
+            rec.pts.push([qx, qz]);
+          }
+        }
+      }
+    }
+    for (const { b, yMin, yMax } of found.values()) {
+      const levels = spaces.levelsOf?.(b); if (!levels?.floors) continue;
+      const floors = levels.floors.filter(f => yMax >= f.y0 - .06 && yMin <= f.y1 + .06);
+      const list = floors.length ? floors : [levels.floors[0]];
+      for (const fl of list) {
+        const plan = spaces.ensureFloor ? spaces.ensureFloor(b, fl.index) : spaces.planFor(b, fl.index);
+        if (!plan?.spaces) continue;
+        for (const space of plan.spaces) {
+          if (!space || space.recess) continue;
+          let touch = false;
+          for (const o of ops) {
+            const rings = Array.isArray(o.polygon?.[0]?.[0]) ? o.polygon : [o.polygon];
+            for (const ring of rings) {
+              if (!Array.isArray(ring) || !ring.length) continue;
+              let cu = 0, cy = 0; for (const p of ring) { cu += p[0]; cy += p[1]; } cu /= ring.length; cy /= ring.length;
+              const wx = surface.a[0] + tx * cu, wz = surface.a[1] + tz * cu;
+              for (const side of [1, -1]) for (const dist of [.35, .9]) {
+                if (pointInRings(wx + nx * side * dist, wz + nz * side * dist, space.polygon)) { touch = true; break; }
+              }
+              if (touch) break;
+            }
+            if (touch) break;
+          }
+          if (touch) { try { spaceRooms.ensureRoom(space); } catch { /* keep shared room building safe */ } }
+        }
+      }
+    }
+  }
+  // Registered store surface struck by a vehicle (legacy name kept for the runtime): stable id from the collider.
+  function registeredWallAt(x, z, y, nx, nz, w = null) {
+    if (w) return resolveColliderSurface(w, x, z, y, nx, nz);
     const cands = store.near(x, z, 1.6);
     let best = null, bestScore = Infinity;
     for (const S of cands) {
@@ -664,9 +921,9 @@ export async function add(ctx) {
       const dx = S.b[0] - S.a[0], dz = S.b[1] - S.a[1], L = Math.hypot(dx, dz) || 1, tx = dx / L, tz = dz / L;
       const u = (x - S.a[0]) * tx + (z - S.a[1]) * tz;
       if (u < -.25 || u > L + .25) continue;
-      const w = (x - S.a[0]) * -tz + (z - S.a[1]) * tx;
+      const w_ = (x - S.a[0]) * -tz + (z - S.a[1]) * tx;
       const th = Number.isFinite(S.thickness) && S.thickness > 0 ? S.thickness : .42;
-      if (Math.abs(w) > Math.max(.55, th * .5 + .35)) continue;
+      if (Math.abs(w_) > Math.max(.55, th * .5 + .35)) continue;
       const sy0 = Number.isFinite(S.y0) ? S.y0 : -Infinity, sy1 = Number.isFinite(S.y1) ? S.y1 : Infinity;
       if (y < sy0 - .3 || y > sy1 + .3) continue;
       const snx = Number.isFinite(S.nx) ? S.nx : -tz, snz = Number.isFinite(S.nz) ? S.nz : tx;
@@ -674,43 +931,48 @@ export async function add(ctx) {
         const nl = Math.hypot(nx, nz);
         if (Math.abs((nx / nl) * snx + (nz / nl) * snz) < .5) continue;
       }
-      const score = Math.abs(w) + (S.role === 'far' ? 1.5 : 0);
+      const score = Math.abs(w_) + (S.role === 'far' ? 1.5 : 0);
       if (score < bestScore) { bestScore = score; best = S; }
     }
     return best;
   }
   function hit(e) {
     const w = e.wall; if (!w || e.speed < 3.2) return;
-    if (!w.building) {
-      // interior/venue walls of hand-made buildings were registered without a building record: adopt the building they
-      // stand in (or a conservative local footprint) so they go through the same procedural breach system
-      let b = null;
-      for (const q of geo.solid.near(e.x, e.z)) if (q?.p && (q.h ?? 8) >= 2.6 && inPoly(e.x, e.z, q.p)) { b = q; break; }
-      if (!b) for (const o of geo.walls.near(e.x, e.z, 6)) if (o.building?.p && o.building.h >= 2.6) { b = o.building; break; }
-      if (!b) { const R = 7; b = { k: 'house', h: 9, st: 0, p: [[[e.x - R, e.z - R], [e.x + R, e.z - R], [e.x + R, e.z + R], [e.x - R, e.z + R]]] }; geo.solid.add(e.x - R, e.z - R, e.x + R, e.z + R, b); }
-      w.building = b;
+    if (!isRealBuilding(w.building)) {
+      // A hand-made/unregistered wall adopts the real building it stands in (or along); a fake rectangular footprint is
+      // never inserted in geo.solid, and only used as local legacy owner when no building exists at all.
+      const real = realBuildingForWall(w, e.x, e.z);
+      if (real) w.building = real;
+      else if (!w.building) {
+        const R = 7, b = { k: 'house', h: Math.max(6, w.y1 ?? 9), st: 0, p: [[[e.x - R, e.z - R], [e.x + R, e.z - R], [e.x + R, e.z + R], [e.x - R, e.z + R]]] };
+        syntheticBuildings.add(b); w.building = b;
+      }
     }
     const f = ctx.focus; if (Math.hypot(e.x - f.x, e.z - f.z) > (e.blast ? 320 : 140)) return;
     const p = (e.mass || 1000) * e.speed; if (!(p > 1500)) return;
-    if (e.kind === 'wall' && p >= (e.blast ? 300 : SERIOUS)) {
+    if (p >= (e.blast ? 300 : SERIOUS)) {
       const mass = e.mass || 1000;
       const up = e.up !== undefined ? clamp(e.up, .2, 4) : (mass > 5000 ? 1.25 : mass < 600 ? .7 : .85);
       const hy = height(e.x, e.z) + up;
-      const S = registeredWallAt(e.x, e.z, hy, e.nx, e.nz);
-      if (S) {
+      let S = surfaceFromCollider(w, e.x, e.z, hy, e.nx, e.nz);
+      if (!S) S = ensureWallSurface(w, e.x, e.z, hy, e.nx, e.nz, !!e.blast, !!e.through);
+      if (S && !S.legacyBreach) {
+        if (S.invalidated) return;
         const evId = e.id ?? e._damageId ?? (e._damageId = 'crash-' + (++strikeSeq));
         const dx = S.b[0] - S.a[0], dz = S.b[1] - S.a[1], L = Math.hypot(dx, dz) || 1;
         const t = clamp(((e.x - S.a[0]) * dx + (e.z - S.a[1]) * dz) / (L * L), 0, 1);
         const res = store.commit({
-          id: evId, source: e.kind ?? 'crash', power: p, radius: e.blast ? 1.6 : 1.0, blast: !!e.blast, time: clock,
-          contact: e.vehicle ?? null,
-          hit: { id: S.id, kind: 'wall', t, x: e.x, y: hy, z: e.z, nx: e.nx, nz: e.nz, owner: S.id },
+          id: evId, source: e.kind ?? (e.blast ? 'blast' : 'crash'), power: p, radius: e.blast ? 1.6 : 1.0, blast: !!e.blast, time: clock,
+          contact: e.vehicle ?? null, dir: dirOf(e),
+          hit: { id: S.id, surfaceId: S.id, kind: 'wall', t, x: e.x, y: hy, z: e.z, nx: e.nx, ny: 0, nz: e.nz, owner: S.id },
           surfaceId: S.id,
         });
         if (res?.duplicate || res?.below || res?.invalidated || res?.applied === false) return;
         stats.hits++;
         return;
       }
+      // Buildings managed by the common model never open an independent legacy Wall/room.
+      if (isRealBuilding(w.building) && store && (geometry || store.register)) return;
     }
     let ux = w.b[0] - w.a[0], uz = w.b[1] - w.a[1]; const len = Math.hypot(ux, uz); if (len < .02) return; ux /= len; uz /= len;
     let nx = uz, nz = -ux; if (nx * e.nx + nz * e.nz < 0) { nx = -nx; nz = -nz; }
@@ -913,7 +1175,9 @@ export async function add(ctx) {
       if (!live.length || !live.some(id => set.has(id))) continue;
       if (live.every(id => set.has(id) || !((store.damage(id)?.total || 0) > 0))) removeBreach(r, true);
     }
+    for (const id of ids) scattered.delete(id);
     try { spaceRooms.restore(ids); } catch (err) { /* keep restore safe */ }
+    tryRebindSupports();
     const keys = new Set();
     for (const id of ids) {
       const S = store.get(id); if (!S) continue;
@@ -926,18 +1190,25 @@ export async function add(ctx) {
   });
   // far behind one's back a house is made whole again (layers/mend.js): all its owners are restored together, atomically,
   // only when every one of them is far and out of sight (the store checks each owner and groups shared walls).
-  function mend(far) {
-    store.mend(far);
-    // legacy breaches without a store surface (defensive fallback) keep the old per-building rule
+  function mend(far, alreadyRestored = null) {
+    const restored = Array.isArray(alreadyRestored) ? alreadyRestored : store.mend(far);
+    for (const r of list) {
+      const live = liveIds(r);
+      if (live.some(id => restored.includes(id)) && live.every(id => restored.includes(id) || !((store.damage(id)?.total || 0) > 0))) removeBreach(r, true);
+    }
+    // legacy breaches without a store surface (hand-made/unmanaged fallback) keep the old per-building rule
     const orphan = new Set(list.filter(r => !liveIds(r).length && list.every(o => o.building !== r.building || far(o.x, o.z))));
     for (const r of orphan) removeBreach(r, true);
+    tryRebindSupports();
     stats.breaches = list.length; stats.holes = list.filter(o => o.holes).length; ctx.shadowsDirty = true;
+    return restored;
   }
   (ctx.menders ||= []).push(mend);
 
   let tidy = 0, frames = 0;
   return dt => {
     clock += dt; store.update();      // deferred rebuilds run in the real layer update loop (budgeted)
+    try { spaces.updateDoors?.(dt); } catch { /* optional C hook */ }
     if (geometry?.takeFragments) { const got = geometry.takeFragments(); for (const f of got) spawnFragment(f); }
     if (list.length) rumble(dt);
     if (++frames === 90) warm(); else if (frames === 120) rehearse();

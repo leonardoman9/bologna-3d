@@ -50,20 +50,51 @@ export async function add(ctx) {
     }
     return false;
   }
-  // radial damage never crosses an intact slab or a blocked space (unified store, when mounted)
+  // radial damage never crosses an intact slab or a blocked space (unified store, when mounted).
+  // Direct target of a bazooka impact (targetId) is already breached by that same blow: it is skipped as a radial
+  // target and it must not act as an occluder for secondary targets; every other intact wall/slab still occludes.
   const sepOut = {};
-  function separated(ax, ay, az, bx, by, bz) {
+  const isIgnored = (ignore, out) => {
+    if (!ignore || !ignore.size) return false;
+    const id = out?.id, sid = out?.surfaceId, sl = out?.slabId;
+    return (id != null && ignore.has(id)) || (sid != null && ignore.has(sid)) || (sl != null && ignore.has(sl));
+  };
+  // trace from a to b ignoring the given record ids (walks past an ignored hit along the ray up to 4 hops)
+  function traceIgnoring(ax, ay, az, bx, by, bz, ignore) {
+    let ox = ax, oy = ay, oz = az;
+    for (let hop = 0; hop < 4; hop++) {
+      if (!traceDamage(ctx, ox, oy, oz, bx, by, bz, sepOut)) return false;
+      if (!isIgnored(ignore, sepOut)) return true;
+      const dx = bx - ox, dy = by - oy, dz = bz - oz, L = Math.hypot(dx, dy, dz);
+      if (L < 1e-4) return false;
+      const adv = Math.min(L * .92, Math.max(.08, (sepOut.thickness || .15) + .06));
+      const ux = dx / L, uy = dy / L, uz = dz / L;
+      const hx = Number.isFinite(sepOut.x) ? sepOut.x : ox, hy = Number.isFinite(sepOut.y) ? sepOut.y : oy, hz = Number.isFinite(sepOut.z) ? sepOut.z : oz;
+      const nx = hx + ux * adv, ny = hy + uy * adv, nz = hz + uz * adv;
+      if (Math.hypot(nx - ox, ny - oy, nz - oz) < .04) { ox += ux * adv; oy += uy * adv; oz += uz * adv; }
+      else { ox = nx; oy = ny; oz = nz; }
+      if (Math.hypot(bx - ox, by - oy, bz - oz) < .06) return false;
+    }
+    return true;
+  }
+  function separated(ax, ay, az, bx, by, bz, ignore = null) {
     const store = getDamageStore(ctx); if (!store) return false;
     const spaces = getDamageSpaces(ctx, store);
-    if (spaceBlocked(spaces, ax, ay, az, bx, by, bz)) return true;
-    if (traceDamage(ctx, ax, ay, az, bx, by, bz, sepOut)) return !!(sepOut.slab || sepOut.ny || sepOut.surface);
-    return false;
+    if (spaceBlocked(spaces, ax, ay, az, bx, by, bz)) {
+      if (!ignore || !ignore.size) return true;
+      if (traceIgnoring(ax, ay, az, bx, by, bz, ignore)) return true;
+      // if spaces blocked only because of the ignored direct target, let the secondary through; a closed plan door
+      // (blocked without any store record) still counts as blocked
+      if (!traceDamage(ctx, ax, ay, az, bx, by, bz, sepOut)) return true;
+      return !isIgnored(ignore, sepOut);
+    }
+    return traceIgnoring(ax, ay, az, bx, by, bz, ignore);
   }
-  function sightBlocked(targetId, ax, ay, az, bx, by, bz) {
-    if (!traceDamage(ctx, ax, ay, az, bx, by, bz, sepOut)) return false;
-    // the target itself (slab or wall) never occludes its own radial damage
-    if (targetId !== undefined && sepOut.id === targetId) return false;
-    return !!(sepOut.slab || sepOut.ny || sepOut.surface || sepOut.id !== undefined);
+  function sightBlocked(targetId, ax, ay, az, bx, by, bz, ignore = null) {
+    const ig = new Set();
+    if (ignore) for (const id of ignore) if (id != null) ig.add(id);
+    if (targetId !== undefined && targetId !== null) ig.add(targetId);
+    return traceIgnoring(ax, ay, az, bx, by, bz, ig);
   }
 
   // ---- marks left behind: soot on the ground and on walls, one draw call each, oldest overwritten
@@ -158,6 +189,8 @@ export async function add(ctx) {
   // power: a warhead brings down more than a car going up; height: a blast high on a wall reaches less far down the street
   function blast(x, z, { source = null, own = false, power = 1, height = 0, quiet = false, deep = !!source?.deep, panicR = 16, panicT = 4, bang = true, id = null, targetId = null } = {}) {
     const t0 = performance.now(), inc = source?.incident || incident(), chain = (source?.chain || 0) + 1, f = ctx.focus, near = Math.hypot(x - f.x, z - f.z) < 260; stats.blasts++;
+    const ignoreDirect = new Set();
+    if (targetId !== null && targetId !== undefined) ignoreDirect.add(targetId);
     const high = Math.max(0, height - 2), k = d => clamp(1 - ((high ? Math.hypot(d, high) : d) - 1.6) / (RADIUS - 1.6), 0, 1), wave = d => d / 55;
     if (!near) return true;
     // below the street (`deep`) the same blast meets the same things, but only those down there: the street, its
@@ -180,7 +213,7 @@ export async function add(ctx) {
       if (!!vehicleOf(m)?.deep !== deep) continue;
       if (m === source?.m || m.kind === 'ped' || m.kind === 'bus' || m.kind === 'tram') continue;
       let o = vehicleOf(m); if (!o) continue; const dx = m.x - x, dz = m.z - z, d = Math.hypot(dx, dz) || 1, kk = k(d - (m.hl + m.hw) / 2);
-      if (kk <= .05 || !deep && (blocked(x, z, m.x, m.z) || separated(x, by, z, m.x, .9, m.z))) continue;
+      if (kk <= .05 || !deep && (blocked(x, z, m.x, m.z) || separated(x, by, z, m.x, .9, m.z, ignoreDirect))) continue;
       if (o.slot) o = ctx.traffic?.wake(o); if (!o?.t || o.burnt) continue;
       const player = o === ctx.traffic?.driving?.v, push = kk * Math.min(7, 9000 / o.t.mass); o.vx += dx / d * push; o.vz += dz / d * push;
       if (!player) ctx.traffic.knock(o, o.vx, o.vz, (R() - .5) * 2.4 * kk);
@@ -199,12 +232,12 @@ export async function add(ctx) {
     const spin = () => ({ x: (R() - .5) * 14, y: (R() - .5) * 10, z: (R() - .5) * 14 });
     if (deep || height < 3) for (const t of [...(ctx.loose?.near(x, z, 6) || [])]) {
       if (otherLevel(t.py, low, deep)) continue;
-      if (!deep && separated(x, by, z, t.px, t.py, t.pz)) continue;
+      if (!deep && separated(x, by, z, t.px, t.py, t.pz, ignoreDirect)) continue;
       const b = t.on === undefined ? ctx.loose.wake(t) : t; if (!b?.on || !b.rb || b.carried) continue; const v = fling([b.px, b.py, b.pz], b.mass || 1);
       b.rb.setLinvel(v, true); b.rb.setAngvel(spin(), true); b.vx = v.x; b.vy = v.y; b.vz = v.z; b.cap = Math.hypot(v.x, v.y, v.z) + 4; b.calm = 0; b.young = 0; b.age = 0;
     }
     for (const q of ctx.indoorProps?.live || []) {
-      if (!q.rb || q.opt.fixed || q.carried || Math.hypot(q.at.x - x, q.at.z - z) > 5 || otherLevel(q.floor - ground, low, deep) || separated(x, by, z, q.at.x, q.at.y, q.at.z)) continue; const v = fling([q.at.x, q.at.y, q.at.z], q.mass || 10);
+      if (!q.rb || q.opt.fixed || q.carried || Math.hypot(q.at.x - x, q.at.z - z) > 5 || otherLevel(q.floor - ground, low, deep) || separated(x, by, z, q.at.x, q.at.y, q.at.z, ignoreDirect)) continue; const v = fling([q.at.x, q.at.y, q.at.z], q.mass || 10);
       q.rb.wakeUp?.(); q.rb.setLinvel(v, true); q.rb.setAngvel(spin(), true); ctx.indoorProps.displaced?.(q);
     }
     // people: thrown down near, running further off
@@ -212,12 +245,12 @@ export async function add(ctx) {
     ctx.people?.wake?.(x, z, RADIUS, deep ? low + 1 : undefined);
     if (!deep) ctx.people?.wakeLight?.(x,z,RADIUS,low+1);
     const folk = ctx.people?.list;
-    if (folk) for (const p of folk) { const dx = p.x - x, dz = p.z - z; if (Math.abs(dx) > RADIUS || Math.abs(dz) > RADIUS) continue; const d = Math.hypot(dx, dz) || 1, kk = clamp(1 - (Math.hypot(d, high) - 2) / (RADIUS - 2), 0, 1); if (kk < .12 || p.hidden || otherLevel(p.fl || 0, low, deep) || !deep && ((!p.own?.room && blocked(x, z, p.x, p.z)) || separated(x, by, z, p.x, (p.fl || 0) + .9, p.z))) continue;
+    if (folk) for (const p of folk) { const dx = p.x - x, dz = p.z - z; if (Math.abs(dx) > RADIUS || Math.abs(dz) > RADIUS) continue; const d = Math.hypot(dx, dz) || 1, kk = clamp(1 - (Math.hypot(d, high) - 2) / (RADIUS - 2), 0, 1); if (kk < .12 || p.hidden || otherLevel(p.fl || 0, low, deep) || !deep && ((!p.own?.room && blocked(x, z, p.x, p.z)) || separated(x, by, z, p.x, (p.fl || 0) + .9, p.z, ignoreDirect))) continue;
       const s = 3 + 8 * kk; ctx.people.knock(p, dx / d * s, dz / d * s, kk > .6 ? 1 : 0, { h: 1.1, spread: 1.4, base: .7, up: .8 + 2.4 * kk, max: 12 }); ctx.people.hurt?.(p, 170 * kk - 10, dx / d, dz / d, 1, 'explosion'); stats.people++; }
     if (!deep) { ctx.people?.panic?.(x, z, panicR, panicT); if (bang) ctx.bus.emit('bang', { x, z, r: 70, kind: 'blast' }); }
     // the player on foot
     if (ctx.mode === 'walk' && !indoors() && !otherLevel(ctx.player.floor || 0, low, deep)) { const p = ctx.player, dx = p.x - x, dz = p.z - z, d = Math.hypot(dx, dz) || 1, kk = k(d);
-      if (kk > .02 && (deep || !blocked(x, z, p.x, p.z) && !separated(x, by, z, p.x, (p.floor || 0) + .9, p.z))) body.hit(kk * (own ? .3 : .75) /* thrown clear of one's own car: nothing worse */, dx / d, dz / d, kk);
+      if (kk > .02 && (deep || !blocked(x, z, p.x, p.z) && !separated(x, by, z, p.x, (p.floor || 0) + .9, p.z, ignoreDirect))) body.hit(kk * (own ? .3 : .75) /* thrown clear of one's own car: nothing worse */, dx / d, dz / d, kk);
       if (d < 16) ctx.audio?.play?.('ring', clamp(1 - d / 16, .15, 1)); }
     // street furniture, nearest first
     if (!deep && ctx.props?.near) {
@@ -226,7 +259,7 @@ export async function add(ctx) {
       for (const o of things) {
         if (n <= 0) break; if (o.state >= 3) continue; const d = Math.hypot(o.x - x, o.z - z) || 1, kk = k(d); if (kk < .08) continue; n--;
         later(wave(d), () => {
-          if (o.state >= 3 || blocked(x, z, o.x, o.z) || separated(x, by, z, o.x, .5, o.z)) return; const push = 11000 * power * kk * kk, mass = o.M.mass, dx = o.x - x, dz = o.z - z, l = Math.hypot(dx, dz) || 1;
+          if (o.state >= 3 || blocked(x, z, o.x, o.z) || separated(x, by, z, o.x, .5, o.z, ignoreDirect)) return; const push = 11000 * power * kk * kk, mass = o.M.mass, dx = o.x - x, dz = o.z - z, l = Math.hypot(dx, dz) || 1;
           if (mass > 0 && (o.state === 2 || push >= o.hold)) { const s = kk * 11 * Math.min(1, Math.sqrt(25 / Math.max(4, mass))) + kk * 2; if (ctx.props.knock(o, dx / l * s, dz / l * s, push, kk * 5.5)) stats.props++; }
           if (kk > .45 && R() < kk * (FLAM[o.type] || 0) * .75) later(.3 + R(), () => lightProp(o, 0, inc));
         });
@@ -237,7 +270,7 @@ export async function add(ctx) {
     for (const p of posts) {
       if (p.off || !(p.r > 0) || p.owner) continue; const dx = x - p.x, dz = z - p.z, d = Math.hypot(dx, dz) || 1, kk = k(d); if (kk < .15) continue;
       if (p.tree || p.col) { const col = !!p.col;
-        later(wave(d), () => { if (p.off || blocked(x, z, p.x, p.z) || separated(x, by, z, p.x, .7, p.z)) return; const speed = 3 + 8 * kk, momentum = (col ? 27000 : 19000) * power * kk * kk;
+        later(wave(d), () => { if (p.off || blocked(x, z, p.x, p.z) || separated(x, by, z, p.x, .7, p.z, ignoreDirect)) return; const speed = 3 + 8 * kk, momentum = (col ? 27000 : 19000) * power * kk * kk;
           if (ctx.breakables?.hit(p, null, speed, dx / d, dz / d, p.x + dx / d * p.r, p.z + dz / d * p.r, momentum / speed)) stats[col ? 'columns' : 'trees']++;
           if (!col && kk > .5 && R() < kk * .9) later(.4 + R(), () => lightTree(p, 0, inc)); }, true);
         continue; }
@@ -270,7 +303,7 @@ export async function add(ctx) {
             const floorAt = geo.floor?.(cx, cz, faceY) ?? 0;
             if (otherLevel(floorAt, low, deep)) continue;
             if (spaceBlocked(spaces, x, by, z, cx, faceY, cz)) continue;
-            if (sightBlocked(rec.id, x, by, z, cx, faceY, cz)) continue;
+            if (sightBlocked(rec.id, x, by, z, cx, faceY, cz, ignoreDirect)) continue;
             walls.push({ s: rec, kind: 'slab', cx, cz, cy: faceY, nx: 0, ny, nz: 0, d: dist, kk: clamp(1 - (dist - 1.5) / 6, 0, 1), store: true });
             continue;
           }
@@ -288,7 +321,7 @@ export async function add(ctx) {
           const floorAt = geo.floor?.(cx, cz, ty) ?? 0;
           if (otherLevel(floorAt, low, deep)) continue;
           if (spaceBlocked(spaces, x, by, z, cx, ty, cz)) continue;
-          if (sightBlocked(rec.id, x, by, z, cx, ty, cz)) continue;
+          if (sightBlocked(rec.id, x, by, z, cx, ty, cz, ignoreDirect)) continue;
           walls.push({ s: rec, kind: 'surface', u, L, cx, cz, cy: ty, nx, ny: 0, nz, d, kk: clamp(1 - (d - 1.5) / 6, 0, 1), store: true });
         }
       } else {
