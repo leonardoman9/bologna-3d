@@ -10,6 +10,16 @@ Piano delle release future e changelog target: `ROADMAP.md` e `piani/release/*.j
 
 ## Prossima versione 0.4.3 (in preparazione su `develop`)
 
+### Interruttore della distruzione nelle impostazioni (richiesta del 29/12, per la 0.4.3)
+
+**PROSSIMA COSA DA FARE, subito, prima delle priorità top qui sotto.**
+
+- [ ] **Poter spegnere la distruttibilità**: una voce «Distruzione: sì/no» nel menu Esc. Spenta, i razzi esplodono lo stesso (fuoco, fumo, spinta, feriti), ma muri, pavimenti, solai, strada, torri ed edifici curati restano interi e non si creano interni.
+  - **Proposta, da confermare:** restano accesi gli oggetti piccoli (arredi di strada, vetri, cartelli), che pesano poco.
+  - **Cosa fare:** un solo controllo nel punto in cui il danno entra (scoppi, razzi, urti dei veicoli), non sparso nei singoli sistemi; la scelta si ricorda nel browser; vale per i colpi successivi, i buchi già fatti restano fino al ripristino.
+  - **File da guardare:** `layers/controls.js` (menu), `layers/breach.js`, `layers/destruction.js`, `lib/craters.js`, `layers/towers.js`.
+  - **Criteri di accettazione:** spenta, nessun foro, cratere o crollo e nessun blocco da creazione di interni; persone e veicoli reagiscono come prima; riaccesa, tutto si rompe senza ricaricare; default acceso.
+
 ### PRIORITÀ TOP della 0.4.3: cose rimaste dal collaudo della sera del 29/12
 
 - [ ] **Scoppio a mezz'aria nel portico di Santa Maria dei Servi**: sparando fra le arcate il razzo esplode in aria, dove non c'è niente.
@@ -43,14 +53,6 @@ La 0.4.2 è pubblicata su `main` (menu Impostazioni, Missioni e Comandi; changel
 - [ ] **Licenza e donazioni**: `LICENSE`, donazione e decisione su AGPL-3.0 / nome. Dettagli nella sezione qui sotto.
 - [ ] **Salvataggi rimasti**: capire cosa salvare di preciso (posizione, ora, meteo, ecc.) e salvare tutte le scelte; dettagli nella sezione «Salvataggi».
 - [~] **Test automatici**: riallineare `test/missioni.mjs` al tutorial radio bloccante e rilanciare `test/run.mjs` (allineamento parziale in develop; restano verifiche).
-
-### Interruttore della distruzione nelle impostazioni (richiesta del 29/12, per la 0.4.3)
-
-- [ ] **Poter spegnere la distruttibilità**: una voce «Distruzione: sì/no» nel menu Esc. Spenta, i razzi esplodono lo stesso (fuoco, fumo, spinta, feriti), ma muri, pavimenti, solai, strada, torri ed edifici curati restano interi e non si creano interni.
-  - **Proposta, da confermare:** restano accesi gli oggetti piccoli (arredi di strada, vetri, cartelli), che pesano poco.
-  - **Cosa fare:** un solo controllo nel punto in cui il danno entra (scoppi, razzi, urti dei veicoli), non sparso nei singoli sistemi; la scelta si ricorda nel browser; vale per i colpi successivi, i buchi già fatti restano fino al ripristino.
-  - **File da guardare:** `layers/controls.js` (menu), `layers/breach.js`, `layers/destruction.js`, `lib/craters.js`, `layers/towers.js`.
-  - **Criteri di accettazione:** spenta, nessun foro, cratere o crollo e nessun blocco da creazione di interni; persone e veicoli reagiscono come prima; riaccesa, tutto si rompe senza ricaricare; default acceso.
 
 ### Correzioni rapide prima della release (richiesta del 27/12, pubblicate nella 0.4.2)
 
