@@ -33,6 +33,9 @@ Piano delle release future e changelog target: `ROADMAP.md` e `piani/release/*.j
 - [ ] **Elettrodomestico sospeso in aria** (via Guerrazzi): dopo aver sparato a un muro, dal lato opposto compare un apparecchio bianco (tipo caldaia o lavatrice) a mezz'aria.
 - [ ] **Gradino di 33 cm sui muri rientrati**: il foro lascia un bordo che a piedi si supera solo saltando (`test/breach-car.mjs` A3).
 - [ ] **Prove rosse e prova completa**: `test/breach-portanova.mjs` P1 e P3 (capire se è un difetto) e `node test/run.mjs`, mai eseguito dopo queste correzioni.
+- [ ] **Stanze generate dentro le porte delle mura** (30/12, Porta San Felice, ma vale per tutte le porte e i monumenti simili): sfondandole compaiono appartamenti con mobili. Devono restare muratura: si rompono, senza stanze dentro.
+- [ ] **Stanze che escono dal palazzo** (30/12, visto a Porta San Felice): pavimenti, pareti e arredi generati sporgono fuori dai muri dell'edificio che dovrebbe contenerli. Niente di generato deve stare fuori dal volume disegnato.
+- [ ] **Corona a punte semitrasparente intorno ad alcuni fori** (30/12): sembra vetro rotto con il centro nero; c'era già prima.
 - [ ] **Teletrasporto sul tetto** (da confermare): salendo su qualcosa di rotto a volte si finisce al piano più alto.
 
 Confermati dal proprietario: portico dei Servi, filini sospesi, colonne rotte attraversabili (a suo parere), Palazzo Re Enzo, Sacro Cuore, chiesa dei Servi; muri trapassabili non più visti.

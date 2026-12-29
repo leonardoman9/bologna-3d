@@ -55,6 +55,9 @@ Release in corso su develop: il piano traccia le voci bloccanti ancora aperte, c
 - [ ] **Priorità top: gradino nei fori dei muri rientrati** (`priorita-top-gradino-nei-fori-dei-muri-rientrati`) — città · fix · bloccante · todo
   - TODO: PRIORITÀ TOP della 0.4.3: cose rimaste dal collaudo della sera del 29/12
   - Changelog: I fori nei muri rientrati si attraversano senza saltare
+- [ ] **Porte e monumenti senza stanze, stanze che non escono dai palazzi** (`porte-senza-stanze`) — meccaniche · fix · bloccante · todo
+  - TODO: PRIORITÀ TOP della 0.4.3: cose rimaste dal collaudo della sera del 29/12
+  - Changelog: Sfondando le porte delle mura non compaiono più stanze, e le stanze non escono più dai palazzi
 
 ## 0.5.0 — Fondamenta visive `planned`
 
