@@ -10,6 +10,7 @@ const THREE = await import('three');
 const { createCraters } = await import('../lib/craters.js');
 await import('../lib/weapon-bazooka.js');
 const { add: addFire } = await import('../layers/fire.js');
+const { createBazooka } = await import('../lib/weapon-bazooka.js');
 
 const results = [];
 const checks = [];
@@ -18,15 +19,19 @@ const near = (a, b, eps = 1e-3) => Math.abs(a - b) <= eps * Math.max(1, Math.abs
 
 // ---------------- craters on real street only
 const rect = (x0, x1, z0, z1) => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
-function craterHarness(feature = null) {
-  const scene = new THREE.Scene(), list = [];
+function craterHarness(feature = null, opts = {}) {
+  const scene = new THREE.Scene(), list = [], counts = { roadFloor: 0 };
   const geo = {
-    roadFloor: () => 0, streetFloor: null, storeys: [],
+    roadFloor: () => { counts.roadFloor++; return 0; }, streetFloor: null, storeys: [],
     inBuilding(x, z) { return list.find(b => b.kind === 'solid' && inRect(b, x, z)) || null; },
     indoors: () => false, wallDistance: () => 10,
   };
   const inRect = (b, x, z) => x >= b.x0 && x <= b.x1 && z >= b.z0 && z <= b.z1;
-  geo.solid = { near(x, z) { return new Set(list.filter(b => inRect(b, x, z))); } };
+  geo.solid = { near(x, z, r = 0) { return new Set(list.filter(b => x + r >= b.x0 && x - r <= b.x1 && z + r >= b.z0 && z - r <= b.z1)); } };
+  if (opts.roads) geo.roads = { _near(x, z, r) { return opts.roads.filter(q => {
+    const x0 = Math.min(q.a[0], q.b[0]), x1 = Math.max(q.a[0], q.b[0]), z0 = Math.min(q.a[1], q.b[1]), z1 = Math.max(q.a[1], q.b[1]);
+    return x + r >= x0 && x - r <= x1 && z + r >= z0 && z - r <= z1;
+  }); } };
   geo.floor = (x, z) => geo.streetFloor ? geo.streetFloor(x, z) : 0;
   geo.vfloor = () => 0;
   if (feature) {
@@ -43,7 +48,7 @@ function craterHarness(feature = null) {
   }
   const ctx = { scene, geo, groundMaterial: new THREE.MeshBasicMaterial(), paintMaterial: new THREE.MeshBasicMaterial(), terrainDepth: new THREE.MeshBasicMaterial(), fx: { smoke() {} } };
   const craters = createCraters(ctx);
-  return { geo, craters, scene };
+  return { geo, craters, scene, counts };
 }
 
 check('C1 crater refuses portico floors, passages, storeys, own floors and solid interiors', () => {
@@ -115,7 +120,7 @@ function fakeStore(records, hooks = {}) {
       return true;
     }); },
     get(id) { return records.find(r => r.id === id) || null; },
-    commit(ev) { commits.push(ev); hooks.onCommit?.(ev); return { applied: true, id: ev.id }; },
+    commit(ev) { commits.push(ev); hooks.onCommit?.(ev); const applied = hooks.apply ? hooks.apply(ev, commits.length - 1) : true; return { applied, id: ev.id }; },
     register() {}, unregister() {}, damage() {}, restore() {}, rebuild() {}, invalidate() {},
   };
   store.spaces = { blocked(...a) { blockCalls.push(a); return hooks.blocked ? hooks.blocked(...a) : store.blocked; } };
@@ -125,7 +130,7 @@ function fakeStore(records, hooks = {}) {
 async function fireHarness(store, extra = {}) {
   stubDom();
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(); camera.position.set(0, 1.7, 2); scene.add(camera);
-  const calls = { panic: [], hurt: [], knock: [], wakes: [], breakables: [], propsKnock: [], panes: [], trafficKnock: [] };
+  const calls = { panic: [], hurt: [], knock: [], wakes: [], breakables: [], propsKnock: [], panes: [], trafficKnock: [], crash: [], derail: [], alarm: [], looseNear: extra.loose || [], explode: 0 };
   const people = extra.people || [{ x: 2, z: 0, fl: 0, hidden: false, name: 'down' }];
   const ctx = {
     scene, camera, mode: 'walk', quality: 2, frozen: false, paused: false,
@@ -133,10 +138,11 @@ async function fireHarness(store, extra = {}) {
     uniforms: { uNight: { value: 0 } },
     geo: { height: () => 0, floor: () => 0, roadFloor: () => 0, vfloor: () => 0, below: () => null, inBuilding: () => false, indoors: () => false, wallDistance: () => 10,
       walls: { near: () => [] }, solid: { near: () => [] }, posts: { near: () => [] }, ceiling: () => 0, move: (x, z, dx, dz) => [x + dx, z + dz] },
-    audio: { play() {} }, bus: { emit() {}, on() {} },
-    fx: { p: { m: null, add() {}, update() {} }, s: { m: null }, sd: { m: null }, loose: [{ m: null }], burning: [], wrecks: [], update() {}, quench() {}, ignite() {} },
+    audio: { play() {} }, bus: { emit(type, data) { if (type === 'crash') calls.crash.push(data); }, on() {} },
+    fx: { p: { m: null, add() {}, update() {} }, s: { m: null }, sd: { m: null }, loose: [{ m: null }], burning: [], wrecks: [], update() {}, quench() {}, ignite() {}, sparks() {}, shards() {}, bail() {}, explode(v) { calls.explode++; v.burnt = 1; } },
     movers: { near: () => [] },
-    craters: { at: () => null },
+    craters: { at: () => null, make: () => null },
+    graffiti: { scrape() {} },
     defer: () => {},
     damageStore: store,
     people: {
@@ -145,7 +151,7 @@ async function fireHarness(store, extra = {}) {
       knock(p) { calls.knock.push(p.name); },
       panic(x, z, r, t) { calls.panic.push([r, t]); },
     },
-    loose: { pools: [], forget() {}, rest() {}, near: () => [], wake() {} },
+    loose: { pools: [], forget() {}, rest() {}, near: () => calls.looseNear, wake(t) { calls.wakes.push(t.name); return { ...t, on: true, rb: { setLinvel() {}, setAngvel() {} } }; } },
     indoorProps: { live: [] },
     ...extra.ctx,
   };
@@ -153,9 +159,10 @@ async function fireHarness(store, extra = {}) {
   if (extra.geo) Object.assign(ctx.geo, extra.geo);
   if (extra.breakables) ctx.breakables = { hit: (...a) => { calls.breakables.push(a); return extra.breakables; } };
   if (extra.posts) ctx.geo.posts = { near: () => extra.posts };
-  if (extra.movers) ctx.movers = { near: (x, z, r, out) => { out.push(...extra.movers); return out; } };
+  if (extra.movers) ctx.movers = { near: (x, z, r, out) => { out.length = 0; out.push(...extra.movers); return out; } };
   if (extra.traffic) ctx.traffic = extra.traffic;
   if (extra.panes) ctx.panes = { blast: o => { calls.panes.push(o); return true; } };
+  if (extra.transit) ctx.transit = { derail: (...a) => calls.derail.push(a), alarm: (...a) => calls.alarm.push(a), ...extra.transit };
   const update = await addFire(ctx);
   return { ctx, calls, update };
 }
@@ -296,6 +303,170 @@ check('W7 one commit per surface even if the store returns duplicate candidate r
   assert.equal(store.commits[0].hit.id, 'w1');
   assert.equal(store.commits[0].blast, false);
   return 'duplicate records -> one commit';
+});
+
+check('C4 road confirmation refuses grass at the same height and cuts height scans', () => {
+  const road = [{ a: [-60, 0], b: [60, 0], s: { k: 'residential' } }];
+  const h = craterHarness(null, { roads: road });
+  assert.equal(h.craters.canMake(0, 0, 3.4), true, 'roadway centre accepted');
+  assert.equal(h.craters.canMake(0, 20, 3.4), false, 'grass far from any road refused even at height 0');
+  assert.equal(h.craters.canMake(0, 5, 3.4), false, 'grass shoulder just outside carriageway refused');
+  const grass = craterHarness({ kind: 'own', x0: -50, x1: 50, z0: -50, z1: 50 }); // own floor raised anyway
+  assert.equal(grass.craters.canMake(0, 0, 3.4), false);
+  // counts: no per-cell building/floor rescan (old: 6318 flat, 15357 with portico x0=4)
+  const flat = craterHarness(); flat.counts.roadFloor = 0;
+  assert.equal(flat.craters.canMake(0, 0, 3.4), true);
+  const cFlat = flat.counts.roadFloor;
+  assert.ok(cFlat < 1200, `flat plan roadFloor calls ${cFlat} (was 6318)`);
+  const port = craterHarness({ kind: 'portico', x0: 4 }); port.counts.roadFloor = 0;
+  assert.equal(port.craters.canMake(0, 0, 3.4), true);
+  const cPort = port.counts.roadFloor;
+  assert.ok(cPort < 1200, `portico plan roadFloor calls ${cPort} (was 15357)`);
+  return `road/grass ok; roadFloor calls flat ${cFlat}, portico ${cPort}`;
+});
+
+check('W8 blast power is applied once per category at fixed distance', async () => {
+  const wallPower = async power => {
+    const store = fakeStore([wallRec({ id: 'wp' })]);
+    const h = await fireHarness(store);
+    h.ctx.fire.blast(0, 0, { power, height: 0, id: 'bp' + power, bang: false });
+    h.update(.5);
+    return store.commits[0]?.power;
+  };
+  const w1 = await wallPower(.85), w2 = await wallPower(3.4);
+  assert.ok(near(w1, 35000, 2e-2), `wall power .85 -> ${w1}`);
+  assert.ok(near(w2, 140000, 2e-2), `wall power 3.4 -> ${w2}`);
+  assert.ok(near(w2 / w1, 4, 1e-2), 'wall power ratio 4 (not squared)');
+  const propPush = async power => {
+    const prop = { x: 1.5, z: 0, type: 'bench', state: 0, hold: 100, M: { mass: 100 } };
+    const h = await fireHarness(fakeStore([]), { props: [prop] });
+    h.ctx.fire.blast(0, 0, { power, height: 0, id: 'bpr' + power, bang: false });
+    h.update(.5);
+    return h.calls.propsKnock[0]?.[3];
+  };
+  const p1 = await propPush(1), p3 = await propPush(3);
+  assert.ok(p1 > 0 && near(p3 / p1, 3, 2e-2), `prop push power ratio 3: ${p1} -> ${p3}`);
+  const colMass = async power => {
+    const post = { x: 1, z: 0, r: .3, col: true };
+    const h = await fireHarness(fakeStore([]), { posts: [post], breakables: true });
+    h.ctx.fire.blast(0, 0, { power, height: 0, id: 'bc' + power, bang: false });
+    h.update(.6);
+    return h.calls.breakables[0]?.[7];
+  };
+  const c1 = await colMass(1), c3 = await colMass(3);
+  assert.ok(c1 > 0 && near(c3 / c1, 3, 2e-2), `column momentum power ratio 3: ${c1} -> ${c3}`);
+  const poleMass = async power => {
+    const post = { x: 1, z: 0, r: .3, pole: true, need: 100 };
+    const h = await fireHarness(fakeStore([]), { posts: [post] });
+    h.ctx.fire.blast(0, 0, { power, height: 0, id: 'bpo' + power, bang: false });
+    h.update(.6);
+    return h.calls.crash[0]?.mass;
+  };
+  const o1 = await poleMass(1), o3 = await poleMass(3);
+  assert.ok(o1 > 0 && near(o3 / o1, 3, 2e-2), `pole momentum power ratio 3: ${o1} -> ${o3}`);
+  return `wall 35k/140k, props x3, column x3, pole x3`;
+});
+
+check('W9 tram and bus derail/alarm respect occlusion', async () => {
+  let closed = true;
+  const store = fakeStore([], { blocked: () => closed });
+  const busRef = { deep: false };
+  const mover = { kind: 'bus', x: 2, z: 0, hl: 3, hw: 1.2, ref: busRef };
+  const h = await fireHarness(store, { movers: [mover], transit: true });
+  h.ctx.fire.blast(0, 0, { power: 1.7, height: 0, id: 'bb1', bang: false });
+  assert.equal(h.calls.derail.length, 0, 'closed path blocks derail');
+  assert.equal(h.calls.alarm.length, 0, 'closed path blocks alarm');
+  closed = false;
+  h.ctx.fire.blast(0, 0, { power: 1.7, height: 0, id: 'bb2', bang: false });
+  assert.equal(h.calls.derail.length, 1, 'open path reaches derail once');
+  assert.equal(h.calls.alarm.length, 1, 'open path reaches alarm once');
+  return 'bus occluded then delivered once';
+});
+
+check('W10 deep targets are occluded by the store before mutation and respect levels', async () => {
+  let closed = true;
+  const store = fakeStore([], { blocked: () => closed });
+  const pDeep = { x: 1, z: 0, fl: -4, deep: true, hidden: false, name: 'deep' };
+  const lDeep = { name: 'dloose', px: 1, py: -4, pz: 0, mass: 2 };
+  const h = await fireHarness(store, { people: [pDeep], loose: [lDeep] });
+  h.ctx.fire.blast(0, 0, { power: 1.7, height: -4, deep: true, id: 'bd1', bang: false });
+  h.update(.5);
+  assert.equal(h.calls.knock.length, 0, 'blocked deep person untouched');
+  assert.equal(h.calls.wakes.length, 0, 'blocked deep loose thing untouched');
+  closed = false;
+  h.ctx.fire.blast(0, 0, { power: 1.7, height: -4, deep: true, id: 'bd2', bang: false });
+  h.update(.5);
+  assert.equal(h.calls.knock.length, 1, 'open deep person reached');
+  assert.equal(h.calls.wakes.length, 1, 'open deep loose thing reached');
+  const h2 = await fireHarness(fakeStore([]), { people: [{ x: 1, z: 0, fl: 0, deep: true, hidden: false, name: 'other' }] });
+  h2.ctx.fire.blast(0, 0, { power: 1.7, height: -4, deep: true, id: 'bd3', bang: false });
+  h2.update(.5);
+  assert.equal(h2.calls.knock.length, 0, 'another underground level untouched');
+  return 'deep occlusion and otherLevel enforced';
+});
+
+check('W11 _burst -> blast -> queue delivers a column, a pole and a person exactly once', async () => {
+  const col = { x: 1, z: 0, r: .3, col: true };
+  const hc = await fireHarness(fakeStore([]), { posts: [col], breakables: true });
+  const wc = createBazooka(hc.ctx);
+  wc._burst({ hit: { kind: 'post', post: col, x: 1, y: 1, z: 0, nx: -1, nz: 0 }, p: new THREE.Vector3(1, 1, 0), y: 1 }, { id: 'r-col', dir: new THREE.Vector3(0, 0, -1) });
+  hc.update(.6); hc.update(.6);
+  assert.equal(hc.calls.breakables.length, 1, 'column delivered once via breakables');
+  assert.equal(hc.calls.breakables[0][0], col);
+  assert.equal(hc.calls.crash.length, 0, 'column is not delivered as a generic post');
+  const pole = { x: 1, z: 0, r: .3, pole: true, need: 100 };
+  const hp = await fireHarness(fakeStore([]), { posts: [pole] });
+  const wp = createBazooka(hp.ctx);
+  wp._burst({ hit: { kind: 'post', post: pole, x: 1, y: 1, z: 0, nx: -1, nz: 0 }, p: new THREE.Vector3(1, 1, 0), y: 1 }, { id: 'r-pole', dir: new THREE.Vector3(0, 0, -1) });
+  hp.update(.6); hp.update(.6);
+  assert.equal(hp.calls.crash.length, 1, 'pole delivered once via crash');
+  assert.equal(hp.calls.crash[0].post, pole);
+  assert.equal(hp.calls.breakables.length, 0);
+  const ped = { x: 1, z: 0, fl: 0, hidden: false, name: 'ped' };
+  const hh = await fireHarness(fakeStore([]), { people: [ped] });
+  const wh = createBazooka(hh.ctx);
+  wh._burst({ hit: { kind: 'person', m: ped, x: 1, y: 1, z: 0 }, p: new THREE.Vector3(1, 1, 0), y: 1 }, { id: 'r-ped', dir: new THREE.Vector3(0, 0, -1) });
+  hh.update(.6); hh.update(.6);
+  assert.equal(hh.calls.knock.length, 1, 'person delivered once');
+  assert.equal(hh.calls.hurt.length, 1);
+  // mover -> person correspondence in dedupe
+  const pObj = { x: 1, z: 0, fl: 0, hidden: false, name: 'pobj' };
+  const pedMover = { kind: 'ped', x: 1, z: 0, ref: pObj };
+  const hb = await fireHarness(fakeStore([]), { people: [pObj] });
+  hb.ctx.fire.blast(0, 0, { power: 1.7, height: 0, id: 'bm', direct: pedMover, bang: false });
+  hb.update(.5);
+  assert.equal(hb.calls.knock.length, 0, 'direct mover resolves to its person ref');
+  return 'column/pole/person once; mover ref matched';
+});
+
+check('W12 an intact wall is not ignored after a failed direct hit; an opened wall is deduped', async () => {
+  const makeShot = (rid, surface) => {
+    const out = { id: surface.id, kind: 'wall', t: .5, x: 1, y: 1.5, z: 0, nx: -1, ny: 0, nz: 0, owner: 'b1' };
+    return { hit: { source: 'store', surface, slab: null, hit: out, kind: 'wall', x: 1, y: 1.5, z: 0, nx: -1, nz: 0 }, p: new THREE.Vector3(1, 1.5, 0), y: 1.5, rocket: { id: rid, dir: new THREE.Vector3(0, 0, -1) } };
+  };
+  // commit refused directly (wall stays intact): radial blast must hit the same surface once
+  const surfaceA = wallRec({ id: 'wa' });
+  const storeA = fakeStore([surfaceA], { apply: ev => ev.source !== 'bazooka' });
+  const ha = await fireHarness(storeA);
+  const shotA = makeShot('r-intact', surfaceA);
+  createBazooka(ha.ctx)._burst(shotA, shotA.rocket);
+  ha.update(.5);
+  assert.equal(storeA.commits.length, 2, 'direct refused + radial accepted');
+  assert.equal(storeA.commits[0].source, 'bazooka');
+  assert.equal(storeA.commits[1].source, 'blast');
+  assert.equal(storeA.commits[1].hit.id, 'wa', 'radial blast still targets the intact wall');
+  assert.equal(storeA.commits[1].id, 'r-intact:wa');
+  assert.equal(storeA.commits[1].blast, false);
+  // direct commit applied (wall opened): radial wave skips the same surface
+  const surfaceB = wallRec({ id: 'wb' });
+  const storeB = fakeStore([surfaceB], { apply: () => true });
+  const hb = await fireHarness(storeB);
+  const shotB = makeShot('r-open', surfaceB);
+  createBazooka(hb.ctx)._burst(shotB, shotB.rocket);
+  hb.update(.5);
+  assert.equal(storeB.commits.length, 1, 'opened wall committed once');
+  assert.equal(storeB.commits[0].source, 'bazooka');
+  return 'intact wall -> radial once; opened wall -> one commit';
 });
 
 for (const [name, fn] of checks) {

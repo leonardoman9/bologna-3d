@@ -155,18 +155,28 @@ export async function add(ctx) {
     // one wave for the whole blast: falloff, material coupling, occlusion and dedupe are shared by every target
     const sw = shock.begin({ x, y: by, z, power, radius: RADIUS, height: height || 0, deep, low, id, targetId, direct });
     const ignoreDirect = sw.ignore, k = d => sw.falloff(d);
+    // one occlusion test for every level: deep blasts use the store/spaces only (street walls stay above)
+    const occluded = (tx, ty, tz) => deep ? separated(x, by, z, tx, ty, tz, ignoreDirect) : (blocked(x, z, tx, tz) || separated(x, by, z, tx, ty, tz, ignoreDirect));
     // vehicles: shoved, dented, and the close ones catch
     ctx.movers.near(x, z, RADIUS + 3, around);
     for (const m of around.slice()) {
-      if (m.kind === 'tram' || m.kind === 'bus') { const d = Math.hypot(m.x - x, m.z - z) || 1, kt = k(d - m.hl); if (kt > .05) ctx.transit?.derail?.(m.ref, x, z, (m.x - x) / d, (m.z - z) / d, 7 * kt * power); }
-      if ((m.kind === 'bus' || m.kind === 'tram') && k(Math.hypot(m.x - x, m.z - z) - m.hl) > .05) ctx.transit?.alarm?.(m.ref, x, z);
-      if (!!vehicleOf(m)?.deep !== deep) continue;
-      if (m.kind === 'ped' || m.kind === 'bus' || m.kind === 'tram') continue;
-      let o = vehicleOf(m); if (!o) continue;
+      const vo = vehicleOf(m);
+      if (!!vo?.deep !== deep) continue;
+      const vf = deep ? (geo.vfloor(vo || m, m.x, m.z) ?? low) : 0;
+      if (deep && otherLevel(vf, low, deep)) continue;
+      if (occluded(m.x, deep ? vf + .9 : .9, m.z)) continue;
+      if (m.kind === 'tram' || m.kind === 'bus') {
+        const d = Math.hypot(m.x - x, m.z - z) || 1, kt = k(d - m.hl);
+        if (kt > .05) ctx.transit?.derail?.(m.ref, x, z, (m.x - x) / d, (m.z - z) / d, 7 * kt * power);
+        if (k(Math.hypot(m.x - x, m.z - z) - m.hl) > .05) ctx.transit?.alarm?.(m.ref, x, z);
+        continue;
+      }
+      if (m.kind === 'ped') continue;
+      let o = vo; if (!o) continue;
       if (m === source?.m || sw.isDirect(o) || sw.isDirect(m) || !sw.claim('vehicle', o)) continue;
       const dx = m.x - x, dz = m.z - z, d = Math.hypot(dx, dz) || 1;
       const kk = Math.sqrt(Math.max(0, sw.force(d - (m.hl + m.hw) / 2, 'vehicle')));
-      if (kk <= .05 || !deep && (blocked(x, z, m.x, m.z) || separated(x, by, z, m.x, .9, m.z, ignoreDirect))) continue;
+      if (kk <= .05) continue;
       if (o.slot) o = ctx.traffic?.wake(o); if (!o?.t || o.burnt) continue;
       const player = o === ctx.traffic?.driving?.v, push = kk * Math.min(7, 9000 / o.t.mass); o.vx += dx / d * push; o.vz += dz / d * push;
       if (!player) ctx.traffic.knock(o, o.vx, o.vz, (R() - .5) * 2.4 * kk);
@@ -184,14 +194,13 @@ export async function add(ctx) {
     const fling = (at, m) => { const dx = at[0] - x, dz = at[2] - z, d = Math.hypot(dx, dz) || 1, s = (6 + 9 * power) * clamp(1 - d / 7, .15, 1) / (1 + m / 60); return { x: dx / d * s + (R() - .5) * 2, y: s * (.45 + R() * .5), z: dz / d * s + (R() - .5) * 2 }; };
     const spin = () => ({ x: (R() - .5) * 14, y: (R() - .5) * 10, z: (R() - .5) * 14 });
     if (deep || height < 3) for (const t of [...(ctx.loose?.near(x, z, 6) || [])]) {
-      if (otherLevel(t.py, low, deep) || sw.isDirect(t) || !sw.claim('loose', t)) continue;
-      if (!deep && separated(x, by, z, t.px, t.py, t.pz, ignoreDirect)) continue;
+      if (otherLevel(t.py, low, deep) || sw.isDirect(t) || occluded(t.px, t.py, t.pz) || !sw.claim('loose', t)) continue;
       const b = t.on === undefined ? ctx.loose.wake(t) : t; if (!b?.on || !b.rb || b.carried) continue; const v = fling([b.px, b.py, b.pz], b.mass || 1);
       const cs = Math.sqrt(couplingFor('loose')); v.x *= cs; v.y *= cs; v.z *= cs;
       b.rb.setLinvel(v, true); b.rb.setAngvel(spin(), true); b.vx = v.x; b.vy = v.y; b.vz = v.z; b.cap = Math.hypot(v.x, v.y, v.z) + 4; b.calm = 0; b.young = 0; b.age = 0;
     }
     for (const q of ctx.indoorProps?.live || []) {
-      if (!q.rb || q.opt.fixed || q.carried || Math.hypot(q.at.x - x, q.at.z - z) > 5 || otherLevel(q.floor - ground, low, deep) || sw.isDirect(q) || !sw.claim('indoorProp', q) || separated(x, by, z, q.at.x, q.at.y, q.at.z, ignoreDirect)) continue; const v = fling([q.at.x, q.at.y, q.at.z], q.mass || 10);
+      if (!q.rb || q.opt.fixed || q.carried || Math.hypot(q.at.x - x, q.at.z - z) > 5 || otherLevel(q.floor - ground, low, deep) || sw.isDirect(q) || occluded(q.at.x, q.at.y, q.at.z) || !sw.claim('indoorProp', q)) continue; const v = fling([q.at.x, q.at.y, q.at.z], q.mass || 10);
       const cs = Math.sqrt(couplingFor('prop')); v.x *= cs; v.y *= cs; v.z *= cs;
       q.rb.wakeUp?.(); q.rb.setLinvel(v, true); q.rb.setAngvel(spin(), true); ctx.indoorProps.displaced?.(q);
     }
@@ -200,12 +209,12 @@ export async function add(ctx) {
     ctx.people?.wake?.(x, z, RADIUS, deep ? low + 1 : undefined);
     if (!deep) ctx.people?.wakeLight?.(x,z,RADIUS,low+1);
     const folk = ctx.people?.list;
-    if (folk) for (const p of folk) { const dx = p.x - x, dz = p.z - z; if (Math.abs(dx) > RADIUS || Math.abs(dz) > RADIUS) continue; const d = Math.hypot(dx, dz) || 1, kk = Math.sqrt(Math.max(0, sw.force(d, 'person'))); if (kk < .12 || p.hidden || !!p.deep !== !!deep || otherLevel(p.fl || 0, low, deep) || sw.isDirect(p) || !sw.claim('person', p) || !deep && ((!p.own?.room && blocked(x, z, p.x, p.z)) || separated(x, by, z, p.x, (p.fl || 0) + .9, p.z, ignoreDirect))) continue;
+    if (folk) for (const p of folk) { const dx = p.x - x, dz = p.z - z; if (Math.abs(dx) > RADIUS || Math.abs(dz) > RADIUS) continue; const d = Math.hypot(dx, dz) || 1, kk = Math.sqrt(Math.max(0, sw.force(d, 'person'))); if (kk < .12 || p.hidden || !!p.deep !== !!deep || otherLevel(p.fl || 0, low, deep) || sw.isDirect(p) || !sw.claim('person', p)) continue; if ((!deep && !p.own?.room && blocked(x, z, p.x, p.z)) || separated(x, by, z, p.x, (p.fl || 0) + .9, p.z, ignoreDirect)) continue;
       const s = 3 + 8 * kk; ctx.people.knock(p, dx / d * s, dz / d * s, kk > .6 ? 1 : 0, { h: 1.1, spread: 1.4, base: .7, up: .8 + 2.4 * kk, max: 12 }); ctx.people.hurt?.(p, 170 * kk - 10, dx / d, dz / d, 1, 'explosion'); stats.people++; }
     if (!deep) { ctx.people?.panic?.(x, z, panicR, panicT); if (bang) ctx.bus.emit('bang', { x, z, r: 70, kind: 'blast' }); }
     // the player on foot
     if (ctx.mode === 'walk' && !indoors() && !otherLevel(ctx.player.floor || 0, low, deep)) { const p = ctx.player, dx = p.x - x, dz = p.z - z, d = Math.hypot(dx, dz) || 1, kk = k(d);
-      if (kk > .02 && (deep || !blocked(x, z, p.x, p.z) && !separated(x, by, z, p.x, (p.floor || 0) + .9, p.z, ignoreDirect))) body.hit(kk * (own ? .3 : .75) /* thrown clear of one's own car: nothing worse */, dx / d, dz / d, kk);
+      if (kk > .02 && !occluded(p.x, (p.floor || 0) + .9, p.z)) body.hit(kk * (own ? .3 : .75) /* thrown clear of one's own car: nothing worse */, dx / d, dz / d, kk);
       if (d < 16) ctx.audio?.play?.('ring', clamp(1 - d / 16, .15, 1)); }
     // street furniture, nearest first
     if (!deep && ctx.props?.near) {
@@ -215,7 +224,7 @@ export async function add(ctx) {
         if (n <= 0) break; if (o.state >= 3) continue; const d = Math.hypot(o.x - x, o.z - z) || 1, kk = Math.sqrt(Math.max(0, sw.force(d, 'prop'))); if (kk < .08) continue;
         if (sw.isDirect(o) || !sw.claim('prop', o) || blocked(x, z, o.x, o.z) || separated(x, by, z, o.x, .5, o.z, ignoreDirect)) continue; n--;
         later(wave(d), () => {
-          if (o.state >= 3) return; const push = 11000 * power * kk * kk, mass = o.M.mass, dx = o.x - x, dz = o.z - z, l = Math.hypot(dx, dz) || 1;
+          if (o.state >= 3) return; const push = 11000 * kk * kk, mass = o.M.mass, dx = o.x - x, dz = o.z - z, l = Math.hypot(dx, dz) || 1;
           if (mass > 0 && (o.state === 2 || push >= o.hold)) { const s = kk * 11 * Math.min(1, Math.sqrt(25 / Math.max(4, mass))) + kk * 2; if (ctx.props.knock(o, dx / l * s, dz / l * s, push, kk * 5.5)) stats.props++; }
           if (kk > .45 && R() < kk * (FLAM[o.type] || 0) * .75) later(.3 + R(), () => lightProp(o, 0, inc));
         });
@@ -303,7 +312,7 @@ export async function add(ctx) {
       const kk = s.store ? s.kk : sw.falloff(s.d);
       if (s.store) {
         const rec = s.s, fallback = s.kind === 'slab' ? 'slab' : 'wall';
-        const probe = structuralPower(kk, rec, fallback);
+        const probe = structuralPower(kk, rec, fallback, sw.power);
         if (breached < 2 && probe > 4200) {
           // plan (no mutation) through the one shockwave core: claims this surface and builds the event
           const plan = shock.structure(sw, rec, { kk, kind: typeof rec.kind === 'string' ? rec.kind : (s.kind === 'slab' ? 'slab' : 'wall'),
