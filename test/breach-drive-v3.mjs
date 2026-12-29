@@ -399,6 +399,27 @@ await check('D8 real portico tile: real driving breach of a solid facade keeps r
   return `opening ${st.w.toFixed(2)} x ${st.h.toFixed(2)} m, cols intact before own hit, rooms=${w.ctx.breach.spaceRooms.rooms.size}`;
 });
 
+await check('D9 light surface damage (no opening) survives a cell reload and applyRevision; mend removes it', async () => {
+  const H = house(), w = await makeWorld([H]); const wall = southWall(w, H), S = southSurface(w, H);
+  crashedAt(w, makeDriver(w, wall), wall, 35);
+  assert.equal(stats(w, S).ops.length, 0, 'no through opening');
+  const marks = () => w.geometry.core.get(S.id)?.geometry.attributes.position.count || 0;
+  const before = marks();
+  assert.ok(before > 0, 'partial damage mesh published after the hit');
+  const faces = w.geometry.surfaces.get(S.id).faces.map(f => ({ ...f }));
+  const meshes = [...new Set(faces.map(f => f.mesh))];
+  for (const m of meshes) w.geometry.unregisterMesh(m, true);      // the cell is unloaded
+  assert.equal(marks(), 0, 'marks leave with their cell');
+  w.geometry.registerSurface({ ...w.store.get(S.id), faces });      // and drawn again
+  assert.equal(marks(), before, 'same marks after the reload');
+  w.geometry.core.get(S.id).parent?.remove(w.geometry.core.get(S.id)); w.geometry.core.delete(S.id);
+  for (const m of meshes) w.geometry.applyRevision(m);
+  assert.equal(marks(), before, 'applyRevision (LOD swap) republishes the marks');
+  w.store.restore(S.id); flush(w);
+  assert.equal(marks(), 0, 'mend removes the marks');
+  return `${before} vertices`;
+});
+
 console.log('speed summary', JSON.stringify(speedData));
 console.log(`${results.filter(Boolean).length}/${results.length} checks passed`);
 if (results.some(r => !r)) process.exit(1);
