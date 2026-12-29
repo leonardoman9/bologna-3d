@@ -117,6 +117,17 @@
       "movedFrom": null
     },
     {
+      "id": "interruttore-della-distruzione-nelle-impostazion",
+      "title": "PROSSIMA, subito: interruttore della distruzione nelle impostazioni",
+      "area": "interfaccia",
+      "kind": "feature",
+      "blocking": true,
+      "status": "todo",
+      "todo": "Interruttore della distruzione nelle impostazioni (richiesta del 29/12, per la 0.4.3)",
+      "changelog": "Nel menu si può spegnere la distruzione",
+      "movedFrom": null
+    },
+    {
       "id": "priorita-top-scoppio-a-mezz-aria-nel-portico-dei",
       "title": "Priorità top: scoppio a mezz'aria nel portico dei Servi",
       "area": "grafica",
@@ -158,17 +169,6 @@
       "status": "todo",
       "todo": "PRIORITÀ TOP della 0.4.3: cose rimaste dal collaudo della sera del 29/12",
       "changelog": "I fori nei muri rientrati si attraversano senza saltare",
-      "movedFrom": null
-    },
-    {
-      "id": "interruttore-della-distruzione-nelle-impostazion",
-      "title": "Interruttore della distruzione nelle impostazioni",
-      "area": "interfaccia",
-      "kind": "feature",
-      "blocking": true,
-      "status": "todo",
-      "todo": "Interruttore della distruzione nelle impostazioni (richiesta del 29/12, per la 0.4.3)",
-      "changelog": "Nel menu si può spegnere la distruzione",
       "movedFrom": null
     }
   ]
