@@ -14,6 +14,7 @@ import { giacomoArcades } from '../lib/places-chiese.js';
 import { scaravilliArcades } from '../lib/places-scaravilli.js';
 import { invalidateDamageArea } from '../lib/breach-hit.js';
 import { handArcades, carveBoxes } from '../lib/portico-hand.js';
+import { destructionOn } from '../lib/damage-switch.js';
 
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, rand = Math.random;
 const CHIP = 2800, CRACK = 7000, BREAK = 11000;       // momentum (kg m/s) for a turned column 26 cm in radius; the stoutest pier asks 1.3 times that (a car at 45 km/h)
@@ -247,6 +248,7 @@ export async function add(ctx) {
   }
 
   B.col = (post, car, speed, nx, nz, x, z, mass) => {
+    if (!destructionOn()) return false;
     let st = stateAt(where(post).x, where(post).z);
     if (st?.broken) return false;
     const momentum = mass*speed; if (momentum < CHIP) return false;
@@ -267,7 +269,7 @@ export async function add(ctx) {
 
   // ---- fists: much slower than a car, but they add up; the same stump and masonry in the end
   ctx.colonne.punch = hit => {
-    if (hit.what !== 'mesh' && hit.what !== 'wall') return false;
+    if (!destructionOn() || hit.what !== 'mesh' && hit.what !== 'wall') return false;
     let post = null, near = .3; for (const q of ctx.geo.posts.near(hit.x, hit.z, 1)) { if (!q.col || q.off) continue; const d = Math.hypot(q.x - hit.x, q.z - hit.z) - q.r; if (d < near) { near = d; post = q; } }
     if (!post || stateAt(where(post).x, where(post).z)?.broken) return false;
     const found = find(post); if (!found) return false;

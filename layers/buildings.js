@@ -12,6 +12,7 @@ import { batchIndexed, showRange } from '../lib/cell-batch.js';
 import { surfacesFromRecords, surfaceFrame, createGeometry } from '../lib/breach-geometry.js';
 import { damageStore } from '../lib/breach-store.js';
 import { createSpaces, buildingId } from '../lib/breach-spaces.js';
+import { destructionOn } from '../lib/damage-switch.js';
 const col = a => a.map(h => new THREE.Color(h));
 const OLD = col(['#cf8160', '#dca06c', '#c9735a', '#e0b77e', '#c27a5e', '#e3c090', '#d68f6c', '#dcab7a', '#cb8468', '#e6cda3', '#bf6a54', '#dfc4a0']);
 const NEW = col(['#dfc9a6', '#d9b48c', '#c98d6d', '#e6d9c2', '#cfa27c', '#d8cdb9', '#c47d62', '#e3c79a', '#bfb5a4', '#d39f7f', '#e9dfcd', '#b98a70']);
@@ -214,7 +215,7 @@ export async function add(ctx) {
   ctx.balconies = { hit(x, y, z, r = 4) {
     let n = 0;
     for (const c of cells) for (const q of c.hang || []) {
-      if (q.gone || Math.hypot(q.x - x, q.z - z, (q.y - y) * .6) > r) continue; n++; fallen.set(keyOf(q), [q.x, q.z]);
+      if (q.gone || q.kind === 'balcony' && !destructionOn() || Math.hypot(q.x - x, q.z - z, (q.y - y) * .6) > r) continue; n++; fallen.set(keyOf(q), [q.x, q.z]);
       if (!strip(q)) continue;
       ctx.fittings?.drop(q);
     }

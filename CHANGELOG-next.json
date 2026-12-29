@@ -2,6 +2,7 @@
   "features": [
     "Gli edifici curati e i monumenti si rompono come i palazzi, con muro spesso dietro il foro",
     "Le esplosioni rompono anche muri interni, pavimenti e soffitti",
+    "Nel menu si può spegnere la distruzione",
     "Nuove impostazioni grafiche: preset Bassa, Media, Alta ed Elevata con opzioni manuali per occlusione ambientale, riflessi, Bologna Cinematic, superfici PBR, dettagli delle facciate, ombre, vegetazione, pioggia e neve, nuvole, distanza visuale e nebbia, con distanza adattiva.",
     "Caricamento più rapido: la città è giocabile in circa 7 secondi invece di 30, con terreno e palazzi lontani preparati in background e la vista vicina costruita per prima.",
     "Le esplosioni propagano un’onda d’urto e le brecce mostrano strati di intonaco e muratura.",

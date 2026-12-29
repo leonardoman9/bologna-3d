@@ -14,11 +14,13 @@ Piano delle release future e changelog target: `ROADMAP.md` e `piani/release/*.j
 
 **PROSSIMA COSA DA FARE, subito, prima delle priorità top qui sotto.**
 
-- [ ] **Poter spegnere la distruttibilità**: una voce «Distruzione: sì/no» nel menu Esc. Spenta, i razzi esplodono lo stesso (fuoco, fumo, spinta, feriti), ma muri, pavimenti, solai, strada, torri ed edifici curati restano interi e non si creano interni.
+- [~] **Poter spegnere la distruttibilità**: una voce «Distruzione: sì/no» nel menu Esc. Spenta, i razzi esplodono lo stesso (fuoco, fumo, spinta, feriti), ma muri, pavimenti, solai, strada, torri ed edifici curati restano interi e non si creano interni.
   - **Proposta, da confermare:** restano accesi gli oggetti piccoli (arredi di strada, vetri, cartelli), che pesano poco.
   - **Cosa fare:** un solo controllo nel punto in cui il danno entra (scoppi, razzi, urti dei veicoli), non sparso nei singoli sistemi; la scelta si ricorda nel browser; vale per i colpi successivi, i buchi già fatti restano fino al ripristino.
   - **File da guardare:** `layers/controls.js` (menu), `layers/breach.js`, `layers/destruction.js`, `lib/craters.js`, `layers/towers.js`.
   - **Criteri di accettazione:** spenta, nessun foro, cratere o crollo e nessun blocco da creazione di interni; persone e veicoli reagiscono come prima; riaccesa, tutto si rompe senza ricaricare; default acceso.
+
+  - **Fatto il 29/12** (specifica in `specs/001-interruttore-distruzione/`): `lib/damage-switch.js`, voce in `layers/controls.js`, controlli in `layers/breach.js`, `towers.js`, `destruction.js`, `colonne.js`, `buildings.js`, `lib/breach-hit.js`, `craters.js`, `breach-curated.js`, `shatter.js`, `binari-damage.js`, `weapon-bazooka.js`, Spenta restano interi anche colonne e balconi; arredi, vetri, cartelli, tende e tubi si rompono. Provato dal proprietario. Restano le misure di prestazioni a Mac libero.
 
 ### PRIORITÀ TOP della 0.4.3: cose rimaste dal collaudo della sera del 29/12
 

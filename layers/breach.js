@@ -20,6 +20,7 @@ import { workQueue } from '../lib/tower-recut-queue.js';
 import { damageStore, crashEnergy } from '../lib/breach-store.js';
 import { createSpaces, buildingId, pointInRings } from '../lib/breach-spaces.js';
 import { createSpaceRooms } from '../lib/breach-space-rooms.js';
+import { destructionOn } from '../lib/damage-switch.js';
 
 const MAX = 24, SERIOUS = 4000;      // momentum (kg m/s): a car at 11 km/h
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, rand = Math.random;
@@ -1059,7 +1060,7 @@ export async function add(ctx) {
     return best;
   }
   function hit(e) {
-    const w = e.wall; if (!w || e.speed < 3.2) return;
+    const w = e.wall; if (!destructionOn() || !w || e.speed < 3.2) return;
     if (!isRealBuilding(w.building)) {
       // A hand-made/unregistered wall adopts the real building it stands in (or along); a fake rectangular footprint is
       // never inserted in geo.solid, and only used as local legacy owner when no building exists at all.
@@ -1238,13 +1239,14 @@ export async function add(ctx) {
   // Public interface kept for existing callers: adapters route through the unified store when B/C are loaded (spaces),
   // and fall back to the legacy implementation until then.
   const hitAdapter = e => hit(e);
-  const deeperAdapter = (x, z, door, y) => store.spaces?.deeper ? store.spaces.deeper(x, z, door, y) : deeper(x, z, door, y);
+  const deeperAdapter = (x, z, door, y) => !door && !destructionOn() ? false      // (a door of a room already there still opens)
+    : store.spaces?.deeper ? store.spaces.deeper(x, z, door, y) : deeper(x, z, door, y);
   const ledgeAdapter = (x, z, from, reach = 3) => {
     if (store.spaces?.ledge) { try { const v = store.spaces.ledge(x, z, from, reach); if (v !== undefined) return v; } catch {} }
     return ledge(x, z, from, reach);
   };
   const verticalHitAdapter = (x, y, z, py) => store.spaces?.verticalHit ? store.spaces.verticalHit(x, y, z, py) : verticalHit(x, y, z, py);
-  const breakVerticalAdapter = h => store.spaces?.breakVertical ? store.spaces.breakVertical(h) : breakVertical(h);
+  const breakVerticalAdapter = h => !destructionOn() ? false : store.spaces?.breakVertical ? store.spaces.breakVertical(h) : breakVertical(h);
   const aboveAdapter = (x, z, from) => store.spaces?.above ? store.spaces.above(x, z, from) : above(x, z, from);
   const roofSpotAdapter = (x, z, from) => store.spaces?.roofSpot ? store.spaces.roofSpot(x, z, from) : roofSpot(x, z, from);
   ctx.breach = {

@@ -6,6 +6,7 @@ import { towerFall } from '../lib/towers-fall.js';
 import { crack, bite, unbite, prewarmShatter, BRICKS } from '../lib/towers-fx.js';
 import { inPoly } from '../lib/geo.js';
 import { invalidateDamageArea } from '../lib/breach-hit.js';
+import { destructionOn } from '../lib/damage-switch.js';
 
 const R = Math.random;
 export async function add(ctx) {
@@ -47,6 +48,7 @@ export async function add(ctx) {
     puff(h, 9);
   }
   function hit(x, y, z, nx, nz) {
+    if (!destructionOn()) return false;
     for (const t of towers) {
       const d = t.def; if (t.state === 'falling' || !inBox(t, x, z) || y > (stumpOf(t) ?? d.H) + 2) continue;
       const h = onFace(d, x, y, z, nx, nz); if (h.d > 2.6) continue;

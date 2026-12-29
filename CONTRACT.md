@@ -46,6 +46,11 @@ one written for a single place: `registerProp` / `carveProps` (`lib/indoor.js`),
 glass (`lib/panes.js`), walls (`lib/breach.js`). Only what holds something up stays whole: there are no protected
 zones, memorials break like everything else.
 
+## Destruction can be switched off (`lib/damage-switch.js`)
+Whatever takes structure away or marks it (walls, floors, slabs, the street, towers, hand-made places, columns, balconies)
+asks `destructionOn()` and, when it is off, answers as if there were nothing there to take. A new way of breaking the
+city must ask too. Props, glass, signs, awnings and pipes still break; blasts, injuries, fire and vehicle damage are the same.
+
 ## What is seen is what stops (breaches, `test/breach-ghost.mjs`)
 
 Drawing and collision of a broken wall come from the same openings of the same surface; anything that makes one must keep these:
