@@ -210,6 +210,7 @@ export async function add(ctx) {
       ctx.balconies?.hit(x, height, z, 4.5);      // what hangs on the walls comes down (layers/buildings.js)
       ctx.lights?.blast?.(x, height, z, 6);
       ctx.signBlast?.(x, height, z, 6);
+      if (!quiet) ctx.towers?.blast?.(x, Math.max(1, height || 1), z);      // soot on a tower close by (layers/towers.js)
     }
     // a car going up below the street breaks what is round it (a rocket does it where it strikes: lib/weapon-bazooka.js)
     if (deep && source) ctx.stationWreck?.(x, z, source);

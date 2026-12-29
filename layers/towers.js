@@ -3,13 +3,14 @@
 import * as THREE from 'three';
 import { towerList, edge } from '../lib/towers-list.js';
 import { towerFall } from '../lib/towers-fall.js';
-import { crack, BRICKS } from '../lib/towers-fx.js';
+import { crack, bite, unbite, prewarmShatter, BRICKS } from '../lib/towers-fx.js';
 import { inPoly } from '../lib/geo.js';
 import { invalidateDamageArea } from '../lib/breach-hit.js';
 
 const R = Math.random;
 export async function add(ctx) {
-  const list = towerList(ctx), fall = towerFall(ctx), towers = list.map(def => ({ def, hits: [], damage: 0, cracks: [], state: 'standing', next: 0 }));
+  const list = towerList(ctx), fall = towerFall(ctx), towers = list.map(def => ({ def, hits: [], damage: 0, cracks: [], bites: [], state: 'standing', next: 0 }));
+  prewarmShatter(ctx);
   const inBox = (t, x, z) => x > t.def.box[0] && x < t.def.box[2] && z > t.def.box[1] && z < t.def.box[3];
   const stumpOf = t => fall.done.find(p => p.def === t.def)?.stump;
 
@@ -32,20 +33,43 @@ export async function add(ctx) {
     return undefined;
   }
 
+  // the point of the shaft nearest to a blow at (x, y, z), facing out (or back along the blow, if it came from outside)
+  function onFace(d, x, y, z, nx, nz) {
+    const e = edge(d.ring(Math.max(0, Math.min(y, d.H))), x, z), l = Math.hypot(e.nx, e.nz) || 1;
+    return { d: e.d, x: e.x, y: Math.max(.5, y), z: e.z, nx: e.d > -.3 ? e.nx / l : nx, nz: e.d > -.3 ? e.nz / l : nz };
+  }
+  // what every blow shows, as on any other wall: a hole where it struck (a black wound where it only came close, or on the
+  // open parapet of the Asinelli), the paint gone, dust and bricks
+  function marks(t, h) {
+    const d = t.def, high = d.id === 46965352 && ctx.asinelli && h.y > ctx.asinelli.plan.TOP - 1.5;
+    if (h.d > .7 || high) ctx.fire?.scar?.(h.x + h.nx * .08, h.y, h.z + h.nz * .08, Math.atan2(h.nx, h.nz), 1.8 + R(), 1.6 + R()); else bite(ctx, d, h, t.bites);
+    ctx.graffiti?.scrape?.(h.x, h.y, h.z, 1.8);
+    puff(h, 9);
+  }
   function hit(x, y, z, nx, nz) {
     for (const t of towers) {
-      const d = t.def; if (t.state !== 'standing' || !inBox(t, x, z) || y > d.H + 2) continue;
-      const e = edge(d.ring(Math.max(0, Math.min(y, d.H))), x, z); if (e.d > 2.6) continue;
-      const l = Math.hypot(e.nx, e.nz) || 1, h = { x: e.x, y: Math.max(.5, y), z: e.z, nx: e.d > -.3 ? e.nx / l : nx, nz: e.d > -.3 ? e.nz / l : nz };
-      h.w = e.d > 1.4 ? .5 : 1; t.hits.push(h); t.damage += h.w;
-      // what it looks like: cracks that run from where it struck, a gush of dust, bricks coming away
+      const d = t.def; if (t.state === 'falling' || !inBox(t, x, z) || y > (stumpOf(t) ?? d.H) + 2) continue;
+      const h = onFace(d, x, y, z, nx, nz); if (h.d > 2.6) continue;
+      if (t.state !== 'standing') { marks(t, h); return false; }      // what is left of a fallen one is wall too
+      h.w = h.d > 1.4 ? .5 : 1; t.hits.push(h); t.damage += h.w;
+      // what it looks like: the hole, cracks that run from it, a gush of dust, bricks coming away
       t.cracks.push(crack(ctx, d, h)); if (t.damage > d.need * .5) t.cracks.push(crack(ctx, d, { ...h, y: h.y + 3 + R() * 6 }));
-      puff(h, 9);
+      marks(t, h);
       if (t.damage >= d.need) collapse(t);
       return true;
     }
     return false;
   }
+  // an explosion close by that is no rocket into it (a car going up, a bottle): soot and dust, nothing counted
+  function blast(x, y, z) {
+    for (const t of towers) {
+      if (t.state === 'falling' || !inBox(t, x, z) || y > (stumpOf(t) ?? t.def.H)) continue;
+      const h = onFace(t.def, x, y, z, 0, 1); if (h.d > 4 || h.d < .7) continue;      // (a direct hit is hit()'s)
+      h.y = Math.max(1.2, h.y);
+      ctx.fire?.scar?.(h.x + h.nx * .08, h.y, h.z + h.nz * .08, Math.atan2(h.nx, h.nz), 3.6 - h.d * .5 + R(), 3 - h.d * .4 + R()); puff(h, 4);
+    }
+  }
+  const clearBites = t => { for (const q of t.bites) unbite(ctx, q); t.bites.length = 0; };
   function puff(h, n) {
     for (let i = 0; i < n; i++) fall.dust.add(h.x + h.nx * .6, h.y + (R() - .5), h.z + h.nz * .6, h.nx * (1 + R() * 3) + (R() - .5) * 2, R() - .3, h.nz * (1 + R() * 3) + (R() - .5) * 2, .8 + R(), 1.2, 2 + R() * 2, .7);
     for (let i = 0; i < 5; i++) fall.chunks.add(h.x + h.nx * .5, h.y + R(), h.z + h.nz * .5, R() * 6.28, .26, .11, .14, 8, BRICKS[R() * BRICKS.length | 0], h.nx * (1 + R() * 4) + (R() - .5) * 2, R() * 2, h.nz * (1 + R() * 4) + (R() - .5) * 2);
@@ -64,6 +88,8 @@ export async function add(ctx) {
     if (t.state !== 'standing') return false;
     const f = fall.start(t.def, t.hits.length ? t.hits : [{ y: t.def.min, nx: 0, nz: 1, w: 1 }]); if (!f) return false;
     t.state = 'falling'; t.fall = f;
+    // the holes are places in the air, not pieces of the wall: they go before it moves, with the soot on it
+    clearBites(t); ctx.fire?.unscar?.((x, y, z) => y > 1.5 && inBox(t, x, z) && edge(t.def.ring(Math.min(y, t.def.H)), x, z).d < .4);
     // the unified store must stop colliding with the surfaces of a tower that is falling
     const nb = t.def.box, r = Math.hypot(nb[2] - nb[0], nb[3] - nb[1]) * .5 + 2;
     invalidateDamageArea(ctx, t.def.x, t.def.z, r, 'tower-collapse', { id: t.def.id, box: nb });
@@ -111,7 +137,7 @@ export async function add(ctx) {
     const hurt = towers.filter(t => t.damage > 0 || t.state !== 'standing');
     if (!hurt.length || !hurt.every(t => t.state !== 'falling' && far(t.def.x, t.def.z))) return;
     fall.mend();
-    for (const t of hurt) { for (const m of t.cracks) { ctx.scene.remove(m); m.geometry.dispose(); } t.cracks.length = 0; t.hits.length = 0; t.damage = 0; t.state = 'standing'; t.fall = null;
+    for (const t of hurt) { clearBites(t); for (const m of t.cracks) { ctx.scene.remove(m); m.geometry.dispose(); } t.cracks.length = 0; t.hits.length = 0; t.damage = 0; t.state = 'standing'; t.fall = null;
       const nb = t.def.box, r = Math.hypot(nb[2] - nb[0], nb[3] - nb[1]) * .5 + 2;
       invalidateDamageArea(ctx, t.def.x, t.def.z, r, 'tower-restore', { id: t.def.id, box: nb });
       if (t.def.id === 46965352) ctx.asinelli?.mend?.(); }
@@ -127,6 +153,6 @@ export async function add(ctx) {
       if (t.state === 'standing' && t.damage >= t.def.need * .6 && (t.next -= dt) < 0) { t.next = .5 + R() * (t.def.need - t.damage > 1.2 ? 2.5 : .8); const h = t.hits[R() * t.hits.length | 0]; if (Math.hypot(h.x - ctx.focus.x, h.z - ctx.focus.z) < 250) puff(h, 2); }
     }
   };
-  ctx.towers = { probe, hit, list: towers, fall, collapse: id => { const t = towers.find(q => q.def.id === id); return !!t && collapse(t); } };
+  ctx.towers = { probe, hit, blast, list: towers, fall, collapse: id => { const t = towers.find(q => q.def.id === id); return !!t && collapse(t); } };
   return update;
 }
