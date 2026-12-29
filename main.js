@@ -11,6 +11,7 @@ import { breachSwitch } from './lib/breach-switch.js';
 import { onAirCard } from './lib/on-air.js';
 import { texRelease } from './lib/tex-release.js';
 import { createPerfRecorder } from './lib/perf-recorder.js';
+import { createLayerGuard } from './lib/layer-guard.js';
 
 const $ = id => document.getElementById(id);
 const progress = (f, msg) => { $('bar').style.width = `${f * 100}%`; $('loadmsg').textContent = msg; };
@@ -67,6 +68,36 @@ async function start() {
     zone: MODE.tools ? ZONES[new URLSearchParams(location.search).get('zona')] || null : null,
   };
   ctx.perf = createPerfRecorder(ctx);      // flight recorder: on by itself in debug or with ?trace
+  let frameNo = 0;
+  const errorLog = new Map();
+  // Structured, aggregated fault report shared by the guard and by layers that isolate one work item.
+  // Nothing is allocated unless an error is actually caught; with the recorder off only the console line remains.
+  function reportLayerError(layer, phase, err, info) {
+    const e = err && typeof err === 'object' ? err : null;
+    const meta = typeof info === 'function' ? info() : (info || null);
+    if (ctx.perf?.recordLayerError) {
+      const P = ctx.player || {};
+      const store = ctx.breach?.store || ctx.damageStore;
+      let pending = meta?.pending;
+      if (pending === undefined && typeof store?.pending === 'function') { try { pending = store.pending(); } catch { /* optional */ } }
+      try {
+        ctx.perf.recordLayerError({
+          layer: meta?.layer || layer, phase: meta?.phase || phase || 'update',
+          error: e || { message: String(err) }, message: meta?.message, stack: meta?.stack,
+          x: meta?.x ?? P.x, y: meta?.y ?? P.lift ?? P.floor ?? 0, z: meta?.z ?? P.z,
+          surfaceId: meta?.surfaceId ?? e?.surfaceId, revision: meta?.revision ?? e?.revision, pending,
+        });
+      } catch { /* the recorder must never break the frame */ }
+    }
+    const message = e?.message != null ? e.message : String(err);
+    const key = `${meta?.layer || layer}|${meta?.phase || phase || ''}|${message}|${meta?.surfaceId ?? e?.surfaceId ?? ''}`;
+    const n = (errorLog.get(key) || 0) + 1;
+    errorLog.set(key, n);
+    if (n === 1 || n === 2 || (n & (n - 1)) === 0) {
+      try { console.error('layer', meta?.layer || layer, meta?.phase || phase || '', err); } catch { /* console may be missing */ }
+    }
+  }
+  ctx.reportLayerError = reportLayerError;
   ctx.geo.add(landmarks);
   // Must come before the layers: it teaches every shader the height of the ground. Without it the city is simply flat.
   await loadTerrain(ctx).catch(e => console.warn('terrain skipped:', e.message));
@@ -79,7 +110,24 @@ async function start() {
   };
   addEventListener('resize', resize); resize();
 
-  const updates = [], guard = (name, f) => { let bad = 0; return (dt, t) => { if (bad > 5) return; const prof = ctx.perf?.prof || ctx.prof; const t0 = prof ? performance.now() : 0; try { f(dt, t); bad = 0; if (t0) prof[name] = (prof[name] || 0) + performance.now() - t0; } catch (e) { if (++bad === 1 || bad > 5) console.error('layer', name, e); } }; };
+  const updates = [], layerGuards = ctx.layerGuards = Object.create(null);
+  const guard = (name, f) => {
+    let prof = null, t0 = 0;
+    const g = createLayerGuard(name, f, {
+      maxConsecutive: 6,
+      frame: () => frameNo,
+      begin: () => { prof = ctx.perf?.prof || ctx.prof || null; t0 = prof ? performance.now() : 0; },
+      end: () => { if (prof && t0) { prof[name] = (prof[name] || 0) + performance.now() - t0; } prof = null; },
+      onError: (e, state) => {
+        if (state.disabled && state.consecutiveErrors === 6) {
+          try { console.error('layer', name, 'disabled after', state.consecutiveErrors, 'consecutive errors'); } catch { /* optional */ }
+        }
+        reportLayerError(name, 'update', e, null);
+      },
+    });
+    layerGuards[name] = g.state;
+    return g;
+  };
   // The big map is a paused city: what lives or can be moved stands still and is out of sight while it is open
   const LIVE = new Set(['streetlife', 'caffe', 'buskers', 'people', 'traffic', 'transit', 'loose', 'physics', 'effects', 'nightlife', 'studentlife', 'rave', 'fire', 'bikeshare', 'audio', 'carry', 'firstperson', 'pigeons', 'felling', 'colonne', 'breach', 'destruction']);
   const live = new Set(), hidden = new Set();
@@ -173,6 +221,7 @@ async function start() {
   const perf = ctx.perf;
   let last = performance.now(), fpsAcc = 0, fpsFrames = 0; ctx.fps = 0;      // measured every half second (shown in debug)
   renderer.setAnimationLoop(now => {
+    frameNo++;
     const step = (now - last) / 1000, dt = Math.min(step, 0.1); last = now;
     if (step > 0 && step < .25) { fpsAcc += step; fpsFrames++; if (fpsAcc >= .5) { ctx.fps = fpsFrames / fpsAcc; fpsAcc = 0; fpsFrames = 0; } }
     else if (step >= .25) { fpsAcc = 0; fpsFrames = 0; }

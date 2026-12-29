@@ -1,0 +1,48 @@
+--- a/lib/breach-geometry.js
++++ b/lib/breach-geometry.js
+@@ -15,6 +15,7 @@
+ // material is created if nobody supplied one.
+ import * as THREE from 'three';
+ import { buildingId } from './breach-spaces.js';
++import { rimGeometry, rimMaterial } from './breach-rim.js';
+ 
+ export const THICK = .42;
+ const EPS = 1e-5, PLANE_TOL = .025;
+@@ -1075,21 +1076,29 @@
+       m.userData._parent = grp.mesh.parent || null;
+       stagedMeshes.push(m); stagedGeoms.push(g);
+     }
+-    // staged exposed core: side walls (fracture surface) strictly inside the original wall/slab volume,
+-    // between the real entrance and exit contours (frontPolygon/backPolygon when A provides them).
++    // staged exposed core: deterministic broken rim (lib/breach-rim.js) with layered masonry,
++    // plaster/masonry lips, multiscale cracks, partial bricks and broken slabs; legacy buildCore
++    // stays as fallback only when a surface yields no rim geometry (e.g. degenerate contours).
+     let stagedCore = null, stagedCoreGeom = null, coreVolume = vol;
+     if (openingTris.length && wallClipped > 0 && openings.some(o => o.through)) {
+-      const coreMat = surf.coreMaterial || geometry.coreMaterial;
++      const rimGeom = rimGeometry(surf, openings, slab, vol);
++      // explicit core material is preserved (identity); default surfaces use the shared
++      // vertex-coloured rim material, legacy fallback keeps the default core material.
++      const coreMat = surf.coreMaterial || (rimGeom ? rimMaterial(ctx) : geometry.coreMaterial);
+       geometry.coreMaterial ||= coreMat;
+-      const pos = buildCore(surf, openings, slab, vol);
+-      if (pos.length) {
+-        stagedCoreGeom = new THREE.BufferGeometry();
+-        stagedCoreGeom.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+-        stagedCoreGeom.computeVertexNormals(); stagedCoreGeom.computeBoundingBox(); stagedCoreGeom.computeBoundingSphere();
++      const pos = rimGeom ? null : buildCore(surf, openings, slab, vol);
++      if (rimGeom || pos.length) {
++        stagedCoreGeom = rimGeom || new THREE.BufferGeometry();
++        if (!rimGeom) {
++          stagedCoreGeom.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
++          stagedCoreGeom.computeVertexNormals();
++        }
++        stagedCoreGeom.computeBoundingBox(); stagedCoreGeom.computeBoundingSphere();
+         stagedCore = new THREE.Mesh(stagedCoreGeom, coreMat);
+         stagedCore.matrixAutoUpdate = false; stagedCore.name = 'breach-core'; stagedCore.userData.breachCore = true;
+         stagedCore.userData.surfaceId = surf.id; stagedCore.userData.breachLayer = 'core'; stagedCore.receiveShadow = true;
+         if (coreVolume) stagedCore.userData.volume = { lo: coreVolume.lo, hi: coreVolume.hi, front: coreVolume.front, back: coreVolume.back };
++        if (rimGeom) stagedCore.userData.rim = rimGeom.userData.rim;
+       }
+     }
+ 

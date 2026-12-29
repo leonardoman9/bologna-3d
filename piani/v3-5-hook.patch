@@ -1,0 +1,34 @@
+--- a/lib/breach-geometry.js
++++ b/lib/breach-geometry.js
+@@ -15,7 +15,7 @@
+ // material is created if nobody supplied one.
+ import * as THREE from 'three';
+ import { buildingId } from './breach-spaces.js';
+-import { rimGeometry, rimMaterial } from './breach-rim.js';
++import { rimGeometry, rimMaterial, surfaceDamageGeometry } from './breach-rim.js';
+ 
+ export const THICK = .42;
+ const EPS = 1e-5, PLANE_TOL = .025;
+@@ -1117,14 +1117,18 @@
+     // staged exposed core: deterministic broken rim (lib/breach-rim.js) with layered masonry,
+     // plaster/masonry lips, multiscale cracks, partial bricks and broken slabs; legacy buildCore
+     // stays as fallback only when a surface yields no rim geometry (e.g. degenerate contours).
+-    if (openingTris.length && wallClipped > 0 && openings.some(o => o.through)) {
+-      const rimGeom = rimGeometry(surf, openings, slab, vol);
++    const hasThrough = openingTris.length && wallClipped > 0 && openings.some(o => o.through);
++    const fieldDmg = damage && damage.grid ? damage : null;
++    let rimGeom = null;
++    if (hasThrough) rimGeom = rimGeometry(surf, openings, slab, vol, fieldDmg ? { damage: fieldDmg } : {});
++    else if (fieldDmg && surf.faces?.some(f => f.mesh)) rimGeom = surfaceDamageGeometry(surf, fieldDmg, slab, vol);
++    if (hasThrough || rimGeom) {
+       // explicit core material is preserved (identity); default surfaces use the shared
+       // vertex-coloured rim material, legacy fallback keeps the default core material.
+       const coreMat = surf.coreMaterial || (rimGeom ? rimMaterial(ctx) : geometry.coreMaterial);
+       geometry.coreMaterial ||= coreMat;
+-      const pos = rimGeom ? null : buildCore(surf, openings, slab, vol);
+-      if (rimGeom || pos.length) {
++      const pos = hasThrough && !rimGeom ? buildCore(surf, openings, slab, vol) : null;
++      if (rimGeom || pos?.length) {
+         stagedCoreGeom = rimGeom || new THREE.BufferGeometry();
+         if (!rimGeom) {
+           stagedCoreGeom.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));

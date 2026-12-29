@@ -48,6 +48,17 @@
       "todo": "Post-produzione cinematografica completa (richiesta del 29/12)",
       "changelog": "Post-produzione cinematografica completa: bloom, profondità di campo, motion blur e lens effects opzionali",
       "movedFrom": null
+    },
+    {
+      "id": "estetica-dei-danni-fori-bordi-segni-e-crateri",
+      "title": "Estetica dei danni: fori, bordi, segni e crateri",
+      "area": "grafica",
+      "kind": "feature",
+      "blocking": true,
+      "status": "todo",
+      "todo": "Distruttibilità — esito del collaudo V3 (richiesta del 29/12)",
+      "changelog": "Danni a muri e terreno più belli e credibili.",
+      "movedFrom": null
     }
   ]
 }

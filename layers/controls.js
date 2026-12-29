@@ -1,6 +1,6 @@
 import { STEPS, setUiScale, uiChosen, uiScale } from '../lib/ui-scale.js';
 import { walkStep } from '../lib/treads.js';
-import { planClimb, stepClimb, surface } from '../lib/parkour.js';
+import { planClimb, stepClimb, surface, supportAt, climbValid, jumpReason, landOn } from '../lib/parkour.js';
 import * as Slide from '../lib/slide.js';
 import * as Dropkick from '../lib/dropkick.js';
 import * as THREE from 'three';
@@ -677,8 +677,8 @@ export async function add(ctx) {
     setRes(0);
     setDynRes(false);
     setUiScale(100); pressUi();
-    setDensity(3);
-    setTrafficDensity(3);
+    setDensity(3); setTrafficDensity(3);
+    try { localStorage.removeItem('bologna-density'); localStorage.removeItem('bologna-traffic'); } catch {}
     setNavMode('safe');
     if (MODE.tools) ctx.weather?.set?.('auto');
     syncMenu();
@@ -828,9 +828,19 @@ export async function add(ctx) {
     // the phone keeps the game running: its keys still walk, run and drive, but never type into focused phone buttons
     if (ctx.mode === 'walk' && (playing() || phoneLook) && /^(Key[WASDFMEQT]|Shift|Digit|Space|Quote|Slash)/.test(e.code)) e.preventDefault();   // no browser shortcuts while playing
     if (!e.repeat) { if (e.code === 'KeyM') { toggleMap(); return; }
-      if (e.code === 'Space' && ctx.mode === 'walk' && (phoneLook || e.target.tagName !== 'BUTTON') && (lift === 0 || perched && !rise) && !ctx.driver?.seated && !vault && !drop) {
-        if (crouched) standUp();                               // first stand up
-        else { if (!ctx.driver && !ctx.carry?.noRun) vault = planClimb(ctx, x, z, yaw, lift); if (!vault) takeoff = lift, rise = 4.9 * (ctx.high?.jump ?? 1) * (ctx.carry?.jump ?? 1); } }
+      if (e.code === 'Space' && ctx.mode === 'walk' && (phoneLook || e.target.tagName !== 'BUTTON')) {
+        // one place decides the jump; debug records every refusal with the full motion state and support quota
+        const floorNow = geo.floor?.(x, z) ?? 0, supportNow = Math.max(ctx.spaces?.floor ? ctx.spaces.floor(x, z, lift) : 0, supportAt(ctx, x, z, lift, .55));
+        jumpProbe.mode = ctx.mode; jumpProbe.falling = ctx.falling; jumpProbe.driver = ctx.driver; jumpProbe.seated = !!ctx.driver?.seated;
+        jumpProbe.lift = lift; jumpProbe.rise = rise; jumpProbe.perched = perched; jumpProbe.vault = vault; jumpProbe.drop = drop;
+        jumpProbe.support = supportNow; jumpProbe.floor = floorNow;
+        const jr = jumpReason(jumpProbe); ctx.jumpDebug = jr;
+        const debugJump = /[?&]debug(?:=|\b)/.test(location.search) || MODE.name === 'debug';
+        if (debugJump && !jr.ok) console.debug('[jump] refused', jr);
+        if (jr.ok) {
+          if (crouched) standUp();                               // first stand up
+          else { if (!ctx.driver && !ctx.carry?.noRun) vault = planClimb(ctx, x, z, yaw, lift); if (!vault) takeoff = lift, rise = 4.9 * (ctx.high?.jump ?? 1) * (ctx.carry?.jump ?? 1); }
+        } }
       if (e.code === 'KeyC' && afoot() && !acts.some(a => a.key === 'c')) { crouchKey(); return; }
       if (e.code.startsWith('Shift') && crouched && afoot()) standUp();      // break into a run straight from a crouch
       if (ctx.carry?.key(e.code)) { e.preventDefault(); return; }      // something in one's hands, or looked at to be picked up
@@ -882,6 +892,9 @@ export async function add(ctx) {
   // C: in the air the legs are drawn up and one flies on as one was going; at a run it is a slide; otherwise a crouch.
   // vel: the way one moved in the last frame (m/s), pace: the speed asked for by the keys, before slopes
   let slide = null, momentum = null, pace = 0; const vel = { x: 0, z: 0 }, figurePts = new Float32Array(39);
+  // reusable state / buffers (no allocation in the frame path)
+  const supportBuf = [], jumpProbe = {}, landState = { lift: 0, rise: 0, perched: false, vault: null, drop: null };
+  const supportUnder = (px, pz, at) => Math.max(ctx.spaces?.floor ? ctx.spaces.floor(px, pz, at) : 0, surface(ctx, px, pz, at, supportBuf, .55));
   const airborne = () => !vault && (rise !== 0 || !perched && lift > 0);
   function standUp() { crouched = false; slide = momentum = drop = null; ctx.player.slide = null; }
   function crouchKey() {
@@ -946,13 +959,23 @@ export async function add(ctx) {
         if (dt) { vel.x = mx / dt; vel.z = mz / dt; }
         if (recoil.x || recoil.z) { mx += recoil.x * dt; mz += recoil.z * dt; const k = Math.exp(-9 * dt); recoil.x *= k; recoil.z *= k; if (Math.hypot(recoil.x, recoil.z) < .05) recoil.x = recoil.z = 0; }
       }
-      if (mx || mz) { const go = ctx.tiles.ready(x + mx * 20, z + mz * 20), open = (a, b) => surface(ctx, a, b, lift, [], .55) <= lift + .55, [mx1, mz1] = !go ? [x, z] : !perched ? geo.move(x, z, mx, mz, R) : open(x + mx, z + mz) ? [x + mx, z + mz] : open(x + mx, z) ? [x + mx, z] : open(x, z + mz) ? [x, z + mz] : [x, z], [nx, nz] = perched ? [mx1, mz1] : walkStep(geo, P, x, z, mx1, mz1, lift); if (!slide) bob += Math.hypot(nx - x, nz - z) * 2.1; x = clampX(nx); z = clampZ(nz); }
+      if (mx || mz) { const go = ctx.tiles.ready(x + mx * 20, z + mz * 20), open = (a, b) => supportUnder(a, b, lift) <= lift + .55, [mx1, mz1] = !go ? [x, z] : !perched ? geo.move(x, z, mx, mz, R, lift + .4) : open(x + mx, z + mz) ? [x + mx, z + mz] : open(x + mx, z) ? [x + mx, z] : open(x, z + mz) ? [x, z + mz] : [x, z], [nx, nz] = perched ? [mx1, mz1] : walkStep(geo, P, x, z, mx1, mz1, lift); if (!slide) bob += Math.hypot(nx - x, nz - z) * 2.1; x = clampX(nx); z = clampZ(nz); }
       if (Slide.moving(slide)) { Slide.blocked(slide, Math.hypot(x - x0, z - z0), Math.hypot(mx, mz), dt); Slide.slow(slide, dt, up(slide.ux, slide.uz)); }
-      if (vault) { const at = stepClimb(vault, dt); x = clampX(at.x); z = clampZ(at.z); lift = at.lift; rise = 0; if (at.done) { lift = vault.top; perched = !vault.hop; vault = null; } }
-      else if (perched) {                                    // on top of something: stand on it, fall when past its edge
-        const under = surface(ctx, x, z, lift, [], .55), floor_ = under <= lift + .55 ? under : 0;
-        lift += rise * dt; rise -= 12.5 * dt; if (lift <= floor_) { lift = floor_; rise = 0; } if (lift <= 0) { lift = rise = 0; perched = false; } }
-      else if (rise || lift) { lift += rise * dt; rise -= 12.5 * dt; if (lift <= 0) lift = rise = 0; }
+      if (vault) { const at = stepClimb(vault, dt); x = clampX(at.x); z = clampZ(at.z); lift = at.lift; rise = 0;
+        // the thing climbed may have been blown away mid-climb: cancel and fall
+        if (vault && !climbValid(ctx, vault)) { vault = null; perched = false; rise = Math.min(rise, 0); }
+        else if (at.done) { lift = vault.top; perched = !vault.hop; vault = null; } }
+      else if (!drop && (perched || rise || lift)) {
+        // one landing rule for street, slabs, heaps, crater rims and vehicles: stop at the first support under the feet
+        const sup = supportUnder(x, z, lift);
+        if (perched && sup < lift - .08 && rise <= 0) perched = false;
+        lift += rise * dt; rise -= 12.5 * dt;
+        const next = supportUnder(x, z, lift);
+        landState.lift = lift; landState.rise = rise; landState.perched = perched; landState.vault = vault; landState.drop = drop;
+        landOn(landState, next, 0);
+        lift = landState.lift; rise = landState.rise; perched = landState.perched;
+        if (lift <= 0 && rise <= 0) { lift = 0; rise = 0; perched = false; }
+      }
       // jumped from further off: whatever one reaches while still in the air is caught hold of, within the same 3 m
       if (!vault && !drop && rise && lift > 0 && !ctx.driver && !ctx.carry?.noRun) { const p = planClimb(ctx, x, z, yaw, lift); if (p && p.top - takeoff <= 3) { vault = p; rise = 0; momentum = null; } }
       if (!airborne()) momentum = null;

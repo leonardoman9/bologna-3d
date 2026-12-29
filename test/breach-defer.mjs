@@ -113,6 +113,28 @@ check('D6 Wall.cut removes both faces of a shared wall (either orientation)', ()
   return `front=${c1} back=${c2}`;
 });
 
+check('D7 Wall.cut groups faces by their real plane offset (custom layers) and leaves a far parallel face alone', () => {
+  const quad = (z, invert = false) => {
+    const g = new THREE.BufferGeometry(), P = [], N = [], C = [], U = [], I = [], G = [], idx = [];
+    const q = [[-3, 0], [3, 0], [3, 6], [-3, 0], [3, 6], [-3, 6]];
+    for (let i = 0; i < q.length; i++) { P.push(q[i][0], q[i][1], z); N.push(0, 0, invert ? -1 : 1); C.push(.8, .7, .6); U.push(q[i][0] / 6, q[i][1] / 6); I.push(6, 1, .3, 3); G.push(0); }
+    for (let i = 0; i < q.length; i += 3) idx.push(i, i + 1, i + 2);
+    g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
+    g.setAttribute('aUv', new THREE.Float32BufferAttribute(U, 2)); g.setAttribute('aInfo', new THREE.Float32BufferAttribute(I, 4)); g.setAttribute('aGround', new THREE.Float32BufferAttribute(G, 1)); g.setIndex(idx); g.computeBoundingSphere(); return g;
+  };
+  const mats = { facade: new THREE.MeshLambertMaterial(), damaged: new THREE.MeshLambertMaterial(), inside: new THREE.MeshLambertMaterial() };
+  const near = new THREE.Mesh(quad(.13), mats.facade), nearB = new THREE.Mesh(quad(.25), mats.facade), far = new THREE.Mesh(quad(1.8), mats.facade);
+  // faces inside a translated parent: vertices must be evaluated in world coordinates
+  for (const m of [near, nearB, far]) { m.matrixAutoUpdate = false; m.matrix.makeTranslation(10, 0, 0); m.matrixWorld.copy(m.matrix); }
+  const w = new Wall({ x: 10, z: 0, nx: 0, nz: 1, lo: -3.6, hi: 3.6, top: 12, building: { h: 13, k: 'house', st: 0, p: [] } }, mats); w.level = null;
+  const farBefore = Array.from(far.geometry.index.array);
+  assert.ok(w.cut(near, false) > 0, 'near layer not cut');
+  assert.ok(w.cut(nearB, false) > 0, 'second near layer not cut');
+  assert.equal(w.cut(far, false), 0, 'far parallel face was wrongly cut');
+  assert.deepEqual(Array.from(far.geometry.index.array), farBefore);
+  return 'layers .13/.25 cut, 1.8 untouched';
+});
+
 const bad = results.filter(x => !x).length;
 console.log(`\n${results.length - bad}/${results.length} checks passed`);
 process.exit(bad ? 1 : 0);

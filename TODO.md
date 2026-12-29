@@ -236,7 +236,11 @@ La 0.4.2 è pubblicata su `main` (menu Impostazioni, Missioni e Comandi; changel
 ## Meccaniche (fisica, distruzione, combattimento, armi)
 
 ### Distruttibilità unificata — stato completo al 29/12 (prossimo task per Claude/Astra)
-
+- [~] **Seconda revisione della candidata** (29/12, base `ae10986`, `verify-destruction-fixes`). Sei contributi separati per geometria e collisioni, auto, onda e crateri, bordi delle brecce, interni, detriti e stabilità. Vedi `piani/report-problemi-distruttibilita-astra.md` e `piani/distr-v2.md`. Integrati i sei contributi in stage, commit 8131f44 (layers/breach.js, lib/breach-geometry.js, test/breach-car.mjs e moduli nei commit precedenti). Superate 33 suite offline. Da verificare in gioco con Leonardo, poi test/run.mjs prima della pubblicazione.
+  - **Via Portanova, 29/12 ore 14.36.30**. A volte dopo spari negli interni si vedono cielo e facciate attraverso più piani. Incarico 5 prioritario, verificare continuità delle stanze sopra e sotto le aperture e pareti perimetrali integre (vedi piano V2).
+- [ ] **Terza revisione (V3)** — collegata a `verify-destruction-fixes` della 0.4.3; Codex cura revisione, integrazione e changelog. **Fase 1** (base `639c9024dda9d27d1768d50dc6824e68e7511d29`, ramo `fix/distr-v3`, copia coordinatore `quality-v3`, worktree `quality-v3-1` e `quality-v3-2`): stabilità della sessione, code, teletrasporti e filtro bianco; appoggi fisici, detriti scavalcabili, props e costo di `loose`. Esiti in `piani/risultati-v3-fase1.md`. **Fase 2** (base `7c111e40a78ad55ac0e46c703bcd62f2ec8e1173`, branch `fix/distr-v3-phase1`, worktree `quality-v3-3`, `quality-v3-4` e `quality-v3-5`): incarichi 3–5; dettagli in `/private/tmp/bologna-work/quality-v2/piani/prompt-opencode-v3.md`, esiti in `piani/risultati-v3-fase2.md`.
+  - **Nuovo requisito di Leonardo (crateri sul terreno esterno, fase 2):** il bazooka deve poter scavare il terreno esterno anche fuori dalla carreggiata (asfalto, piazze anche pedonali, marciapiedi, parcheggi a raso, prati, sterrati), con distruzione progressiva a colpi ripetuti, coerenza tra buca visibile e fisica e senza dipendere dalla presenza o larghezza della strada; restano esclusi portici e passaggi coperti, impronte di edifici, interni, ponti, impalcati, tetti, balconi, piani rialzati, scale sospese, vuoti e sotterranei. Dettagli in `piani/prompt-opencode-v3-crateri.md`; branch dedicato `fix/distr-v3-crateri` (`quality-v3-crateri`).
+- [~] **V3 fase 2 e integrazione** — ramo `fix/distr-v3-final` (worktree `quality-v3-final`, base `7c111e4`): incarichi 3, 4, 5 e crateri esterni con le tre patch, più la ripubblicazione dei segni leggeri dopo ricarica cella e LOD (`lib/breach-geometry.js`). Provato solo offline: manca il collaudo visivo (estetica, flickering, fps) su :8151. Non pubblicato. Report: `quality-v3/piani/risultati-v3-fase2-integrazione.md`.
 - [ ] **Rifare la distruttibilità con un modello unico** (non altri patch locali). **Stato**: branch `fix/stability-candidate` (tip `d550af6`) **unito in `develop` il 29/12** (merge `89441de`, 43 commit); i fix sono in develop ma **non verificati dal vivo** e restano i 14 problemi sotto. `origin/quest/taxi-bulgaro` è stato unito in develop con PR #142 (`c7a70d4`). Patch: `/home/leonardo/bologna-candidate.nk3xC3Gs/candidate.patch`. **Tutti i report, screenshot e script**: `/home/leonardo/bologna-candidate.nk3xC3Gs/reports/` e `/home/leonardo/bologna-candidate.nk3xC3Gs/tmp/` (solo sul host `archleo`, non versionati).
 
 #### 1. Conclusione architetturale
@@ -289,6 +293,24 @@ Il problema non è un singolo bug: geometria visiva, collisioni (`geo.walls`), a
 - Partire dal **modello unico** (`plan-data`/`plan-geometry`/`plan-collision`/`plan-runtime`), non da altri fix tattici: registro superfici/faces/slab/spaces + `DamageStore/Journal`, `sync` collisioni come cache derivata (con `y0/y1` finiti e aperture per lato), cut con journal per triangolo e piano dominante, un solo hit-test/damage/commit, stanze dal footprint reale per piano.
 - In ogni caso, prima di toccare codice: riprodurre dal vivo O una fixture Node con i moduli veri, aggiungere un test che fallisce, poi fix, poi test negativo; niente `scene.traverse` per breach, niente scan concorrenti, una sola sessione browser.
 - Non fidarsi dei fix non verificati in browser: i punti 1–9 sono stati corretti solo offline o solo in parte.
+
+### Distruttibilità — esito del collaudo V3 (richiesta del 29/12)
+
+Collaudo di Leonardo sulla 8151 (`fix/distr-v3-final`). Parte di `verify-destruction-fixes`. Vedi anche «Distruttibilità unificata — stato completo al 29/12».
+
+- [ ] **Rivedere i crateri**: si formano, ma forma e resa non convincono ancora. Nelle prove automatiche in Chrome headless `craters.list` è rimasto vuoto, anche sparando a terra: capire perché lì differisce dal gioco.
+  - **File da guardare:** `lib/craters.js`, `lib/weapon-bazooka.js` (`burst`), `test/craters.mjs`, `test/crateri-esterni-v3.mjs`.
+  - **Criteri di accettazione:** un razzo su strada, piazza e prato lascia un cratere visibile con bordo e fondo coerenti con la fisica; nessun cratere sotto i portici e negli interni; console pulita.
+  - **Decisioni aperte:** cosa cambiare nell'aspetto (forma, profondità, bordo, colore), da indicare con Leonardo.
+- [ ] **Indagare i fori nei muri**: nella prova automatica in via Clavature (muro con la vetrina delle due sagome) il gioco registra un'apertura nel muro, ma nell'immagine 5 secondi dopo il razzo non si vede nessun foro. Può essere il punto di vista della prova o uno strato disegnato davanti al muro che non viene tagliato.
+  - **File da guardare:** `test/destr-scenarios.js` (`muro-0`), `layers/breach.js`, `lib/breach-geometry.js`, `layers/quadrilatero.js`.
+  - **Criteri di accettazione:** ogni apertura registrata si vede a schermo e si attraversa; lo scenario `muro-0` mostra il foro.
+- [ ] **Meno flickering sparando di sbieco**: con un tiro angolato sui muri il flickering è maggiore e le texture cambiano aspetto.
+  - **File da guardare:** `lib/breach-geometry.js` (ritaglio e UV), `lib/breach-rim.js`, `layers/buildings.js` (vicino/lontano).
+  - **Criteri di accettazione:** tiri a 0°, 45° e 70° sulla stessa facciata, camera in movimento: nessuna superficie che sfarfalla e texture, colore e scala invariati attorno al foro.
+  - **Prove:** scenari `muro-0` e `muro-60` di `test/destr-scenarios.js`, poi a mano.
+- [ ] **Estetica dei danni**: migliorare l'aspetto di fori, bordi, segni e crateri. Da definire insieme a Leonardo con immagini di riferimento.
+- [ ] **Blocco intermittente, da tenere d'occhio**: due prove automatiche si sono piantate (CPU oltre il 100%, pagina senza risposta). Secondo Leonardo forse perché stava provando il gioco nello stesso momento; causa non verificata. Da ripetere a macchina scarica; se si ripresenta, fermare il debugger e prendere lo stack.
 
 ### Presa e lancio caricato della Molotov
 
@@ -469,6 +491,31 @@ Il problema non è un singolo bug: geometria visiva, collisioni (`geo.walls`), a
 - [x] **«Creare animazioni di lotta realistiche… ora sono troppo molli, gommose, finte, e meccaniche»**: in prima persona braccia e gamba vere (dal personaggio Rocketbox, pugni chiusi) mosse da mocap CMU di boxe e calcio frontale; combinazione diretto, diretto, gancio, montante, calcio; arresto all'impatto e contraccolpo della visuale. Chi è colpito reagisce per zona (testa, busto, gambe) e direzione: testa e busto scattano (molle smorzate), arretra con passi veri (piedi fermi a terra, gambe risolte dai piedi), si copre con le braccia (non alza più il pugno), cade dopo più colpi. Panico solo per chi è vicino. Suoni registrati per tipo di colpo, voce e respiro, caduta. Osso in più non aggiunto: nel vertex shader la schiena ora si piega e torce per gradi e le spalle si alzano.
   Da fare: in terza persona (modalità foto) il giocatore non mima i colpi; le mani di chi si copre restano aperte; reazioni non da mocap (CMU non ha colpi subiti); provare l'audio a orecchio e su telefono; a terra la posa di caduta resta quella del ragdoll di prima.
   File: `lib/fp-fight.js`, `lib/fight-data.js`, `lib/hit-react.js`, `tools/bake-fight.mjs`, `models/people/Male_Adult_04-fists.glb` (nuovi), `tools/bake-people.py`, `lib/first-person-arm.js` (tolto), `layers/people.js`, `layers/controls.js`, `layers/audio.js`, `layers/pigeons.js`, `lib/people-shader.js`, `lib/people-health.js`, `sounds/`.
+
+### Munizioni perforanti per il bazooka (richiesta del 29/12)
+
+- [ ] **Aggiungere razzi perforanti capaci di scavare un palazzo da parte a parte.** Il razzo apre un varco nella facciata, attraversa le pareti interne lungo la traiettoria e, se ha ancora capacità di perforazione, esce dalla facciata opposta. Esplode una sola volta raggiunto il limite. I razzi normali continuano a esplodere al primo impatto.
+
+  - **Criteri di accettazione**
+    - In un edificio sottile si vedono i fori di entrata e uscita allineati. In uno più profondo il razzo esplode all’interno e lascia intatte le pareti oltre il raggio dello scoppio.
+    - Un varco già aperto non consuma perforazione. Un muro condiviso tra due palazzi conta una volta sola. Ogni foro visibile coincide con le collisioni e si ripara con `mend`.
+    - Detriti a ogni perforazione, un solo boato finale e nessun danno attraverso solai integri.
+  - **Prove** — Estendere `test/explosion-trace.mjs`, provare dal vivo su due palazzi adiacenti e ripetere il tiro nello stesso varco. Verificare console pulita, budget di `CONTRACT.md` rispettati e `node test/run.mjs` verde.
+  - **File da guardare** — `lib/weapon-bazooka.js` (`march`, `fly`, `burst`), `layers/breach.js`, `layers/fire.js`, `layers/mend.js`. Vedi anche «Distruttibilità unificata — stato completo al 29/12».
+  - **Da tarare** — Limite di profondità o numero massimo di muri attraversabili prima dello scoppio.
+
+### Distruttibilità — cedimenti, materiali e reazioni degli NPC (richiesta del 29/12)
+
+- [ ] **Integrità strutturale.** Collegare muri portanti, colonne, travi e solai ai loro appoggi nel modello unificato. Ricalcolare solo la parte interessata dal danno. In una prova con due appoggi sufficienti anche singolarmente, tolto il primo il solaio regge, tolto l’ultimo cade con gli elementi fissati. Il palazzo adiacente resta stabile se ha sostegni indipendenti.
+- [ ] **Propagazione fisica.** Una porzione di solaio che cade può sfondare quello sottostante. Registrare un solo danno per impatto reale nel registro comune, con energia decrescente. I frammenti decorativi non innescano altri cedimenti. Ripetere la prova con un solaio resistente e verificare che arresti la caduta senza danni al piano inferiore.
+- [ ] **Materiali differenziati.** Definire resistenza, massa, rottura e detriti per vetro, legno, laterizio e cemento armato. Usare gli stessi dati per urti, razzi e crolli. A pari spessore e impulso, verificare un caso in cui il vetro si frantuma, il laterizio si apre e il cemento si scheggia ma resta solido. Conservare il moltiplicatore ×1,8 una sola volta.
+- [ ] **IA adattiva.** Aggiornare i percorsi locali di pedoni e polizia quando si apre, si ostruisce o si ripara un passaggio. Inseguimento di prova tra due cortili con un varco più breve della strada normale. Gli agenti lo usano solo se largo e alto abbastanza e con pavimento continuo. Dopo un crollo o `mend` cambiano percorso senza attraversare muri o cadere nei fori.
+- [ ] **Affidabilità.** Automatizzare una prova ripetibile con almeno 1.000 impatti tra facciate, muri condivisi e solai, alternando urti d’auto, razzi, uscita e rientro dalla zona e `mend`. Confrontare mesh, collisioni e percorsi dopo ogni ciclo. A ripristino completo nessuna stanza duplicata, parete invisibile o parte sospesa, salto funzionante e conteggi di geometrie e corpi stabili dopo il riscaldamento.
+
+  - **Vincoli comuni** — Derivare mesh, collisioni e percorsi dallo stesso registro dei danni. Rispettare `geo.floor(x,z,y)`, `otherLevel` e `geo.addStorey` nei sotterranei. Nessuna scansione dell’intera città né allocazioni per frame.
+  - **File da guardare** — `layers/breach.js`, `layers/mend.js`, `lib/breach-wall.js`, `lib/towers-fall.js`, `lib/physics.js`, `lib/shatter.js`, `lib/geo.js`, `layers/people.js`, `lib/crowd-nav.js`. Su `feat/distr-all` anche `lib/breach-store.js`, `lib/breach-spaces.js` e `lib/breach-geometry.js`.
+  - **Prove comuni** — Estendere `test/explosion-trace.mjs` e aggiungere test per appoggi, percorsi e cicli di ripristino. Verificare `node test/run.mjs` e provare dal vivo su due palazzi adiacenti e sotto i portici. Console pulita, budget di `CONTRACT.md` rispettati a qualità 2, nessun picco oltre 25 ms.
+  - **Vedi anche** «Distruttibilità unificata — stato completo al 29/12» e «Munizioni perforanti per il bazooka».
 
 ## Salvataggi (richiesta del 27/12: salvataggio automatico nella 0.4.0, il resto nella 0.4.1)
 

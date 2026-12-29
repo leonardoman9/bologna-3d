@@ -25,6 +25,15 @@ Release in corso su develop: il piano traccia le voci bloccanti ancora aperte, c
 - [ ] **Titolo obbligatorio per ogni release** (`release-titles`) — rilascio · feature · bloccante · todo
   - TODO: Titolo obbligatorio per ogni release (richiesta del 29/12)
   - Changelog: Ogni release ha un titolo che spiega a cosa serve
+- [ ] **Fori nei muri: ogni apertura si vede e si attraversa** (`fori-nei-muri-ogni-apertura-si-vede-e-si-attrave`) — meccaniche · fix · bloccante · todo
+  - TODO: Distruttibilità — esito del collaudo V3 (richiesta del 29/12)
+  - Changelog: I fori nei muri si vedono dove il colpo li apre e si attraversano.
+- [ ] **Meno flickering e texture stabili sparando di sbieco** (`meno-flickering-e-texture-stabili-sparando-di-sb`) — grafica · fix · bloccante · todo
+  - TODO: Distruttibilità — esito del collaudo V3 (richiesta del 29/12)
+  - Changelog: Meno sfarfallio e texture più stabili sui muri colpiti di sbieco.
+- [ ] **Revisione dei crateri** (`revisione-dei-crateri`) — meccaniche · fix · bloccante · todo
+  - TODO: Distruttibilità — esito del collaudo V3 (richiesta del 29/12)
+  - Changelog: Crateri rivisti nella forma e nell’aspetto.
 
 ## 0.5.0 — Fondamenta visive `planned`
 
@@ -40,6 +49,9 @@ Release in corso su develop: il piano traccia le voci bloccanti ancora aperte, c
 - [ ] **Post-produzione cinematografica completa** (`gfx-postproduction`) — grafica · feature · bloccante · todo
   - TODO: Post-produzione cinematografica completa (richiesta del 29/12)
   - Changelog: Post-produzione cinematografica completa: bloom, profondità di campo, motion blur e lens effects opzionali
+- [ ] **Estetica dei danni: fori, bordi, segni e crateri** (`estetica-dei-danni-fori-bordi-segni-e-crateri`) — grafica · feature · bloccante · todo
+  - TODO: Distruttibilità — esito del collaudo V3 (richiesta del 29/12)
+  - Changelog: Danni a muri e terreno più belli e credibili.
 
 ## 0.6.0 — Città più ricca `planned`
 

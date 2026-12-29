@@ -98,6 +98,7 @@ export async function add(ctx) {
   };
 
   return dt => {
+    ctx.craters?.update?.(dt);      // only the crater slots still forming
     const up = free(); if (!up || ctx.paused || ctx.frozen) aiming = false;
     const zoom = 1 + (aiming && current === 'magnum' ? .25 : 0);
     if (Math.abs(ctx.camera.zoom - zoom) > .001) { ctx.camera.zoom += (zoom - ctx.camera.zoom) * (1 - Math.exp(-dt * 10)); ctx.camera.updateProjectionMatrix(); }
