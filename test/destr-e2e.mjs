@@ -420,9 +420,7 @@ await check('E5 ceiling and floor from below/above share one slab hole; player f
   // identify a space on the ground floor and one on the upper floor at the same (x,z)
   const cOp = openingCentre(S, w.store.damage(S.id));
   const probePt = [S.a[0] + (S.b[0] - S.a[0]) / Math.hypot(S.b[1] - S.a[1], S.b[0] - S.a[0]) * cOp.u + (S.nx || 0) * .6, S.a[1] + (S.b[1] - S.a[1]) / Math.hypot(S.b[1] - S.a[1], S.b[0] - S.a[0]) * cOp.u + (S.nz || 0) * .6];
-  let sp0 = plan.spaces.find(sp => pointInRings(probePt[0], probePt[1], sp.polygon)) || plan.spaces[0];
-  const rin = sp0.polygon[0]; let insideX = 0, insideZ = 0; for (const p of rin) { insideX += p[0]; insideZ += p[1]; } insideX /= rin.length; insideZ /= rin.length;
-  if (!pointInRings(insideX, insideZ, sp0.polygon)) { insideX = probePt[0]; insideZ = probePt[1]; }
+  const net = [...w.ctx.breach.spaceRooms.rooms.values()].filter(r => r.space.floor === 0);
   const liveTris = mesh => {
     const g = mesh?.geometry; if (!g) return 0; const P = g.attributes.position; let n = 0;
     for (let i = 0; i + 2 < P.count; i += 3) {
@@ -431,8 +429,13 @@ await check('E5 ceiling and floor from below/above share one slab hole; player f
     }
     return n;
   };
-  const groundRoom = [...w.ctx.breach.spaceRooms.rooms.values()].find(r => r.space.floor === 0);
+  const groundRoom = net[0];
   assert.ok(groundRoom && groundRoom.ceilMesh, 'ground room with ceiling mesh built from the C space');
+  const gRing = groundRoom.space.polygon[0];
+  const gMinX = Math.min(...gRing.map(p => p[0])), gMaxX = Math.max(...gRing.map(p => p[0])), gMinZ = Math.min(...gRing.map(p => p[1])), gMaxZ = Math.max(...gRing.map(p => p[1]));
+  let insideX = gMinX + (gMaxX - gMinX) * .7, insideZ = gMinZ + (gMaxZ - gMinZ) * .5;
+  if (!pointInRings(insideX, insideZ, groundRoom.space.polygon)) { let cx = 0, cz = 0; for (const p of gRing) { cx += p[0]; cz += p[1]; } insideX = cx / gRing.length; insideZ = cz / gRing.length; }
+  if (!pointInRings(insideX, insideZ, groundRoom.space.polygon)) { insideX = probePt[0]; insideZ = probePt[1]; }
   const ceilTrisBefore = liveTris(groundRoom.ceilMesh);
   const out = {};
   assert.equal(traceDamage(w.ctx, insideX, 1.2, insideZ, insideX, mid.y1 + .8, insideZ, out), true, 'D finds the slab from below');
