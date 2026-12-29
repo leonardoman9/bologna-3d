@@ -11,6 +11,7 @@ import { buildingsFar } from '../lib/far-geo.js';
 import { batchIndexed, showRange } from '../lib/cell-batch.js';
 import { surfacesFromRecords, surfaceFrame, createGeometry } from '../lib/breach-geometry.js';
 import { damageStore } from '../lib/breach-store.js';
+import { createSpaces } from '../lib/breach-spaces.js';
 const col = a => a.map(h => new THREE.Color(h));
 const OLD = col(['#cf8160', '#dca06c', '#c9735a', '#e0b77e', '#c27a5e', '#e3c090', '#d68f6c', '#dcab7a', '#cb8468', '#e6cda3', '#bf6a54', '#dfc4a0']);
 const NEW = col(['#dfc9a6', '#d9b48c', '#c98d6d', '#e6d9c2', '#cfa27c', '#d8cdb9', '#c47d62', '#e3c79a', '#bfb5a4', '#d39f7f', '#e9dfcd', '#b98a70']);
@@ -33,6 +34,9 @@ export async function add(ctx) {
   ctx.damageStore ||= store;
   ctx.breach ||= {};
   ctx.breach.store ||= store;
+  // Boot the spatial model with the store, before any tile/cell registers surfaces against it.
+  const spaces = store.spaces || createSpaces(ctx, store);
+  store.spaces = spaces; ctx.spaces ||= spaces; ctx.breach.spaces ||= spaces;
   ctx.facade = facadeMaterial(ctx.uniforms);
   ctx.reflect?.(ctx.facade, { base: .07, rim: .6, rough: .03, mask: 'gGlass' });      // only the window panes
   const paving = pavingMaterial(ctx.uniforms), boardMat = boardMaterial(ctx.uniforms);

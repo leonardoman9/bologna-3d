@@ -18,7 +18,8 @@ import { WALLS as PAINTED } from './graffiti.js';
 import { prewarmShatter } from '../lib/shatter.js';
 import { workQueue } from '../lib/tower-recut-queue.js';
 import { damageStore } from '../lib/breach-store.js';
-import { createSpaces } from '../lib/breach-spaces.js';
+import { createSpaces, buildingId } from '../lib/breach-spaces.js';
+import { createSpaceRooms } from '../lib/breach-space-rooms.js';
 
 const MAX = 24, SERIOUS = 4000;      // momentum (kg m/s): a car at 11 km/h
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, rand = Math.random;
@@ -34,6 +35,60 @@ export async function add(ctx) {
   // must stay attached to a visible surface instead of floating in the opening.
   materials.damaged.side = THREE.DoubleSide;
   const rubble = new Pieces(ctx, [40, 90, 170]), queue = [], near = [], color = new THREE.Color(), DUSTY = new THREE.Color(0xb3a58e);
+  const geometry = ctx.breachGeometry || store.geometry || null;
+  // C's plan/spaces/slabs -> visible rooms and physical furniture (store-native breaches); legacy Wall rooms keep their path.
+  const spaceRooms = createSpaceRooms(ctx, store, spaces, geometry, materials, { onOpening: (surface, openings) => scatterOpening(surface, openings) });
+  spaces.onSurfaceChange(s => spaceRooms.syncSurface(s));
+  spaces.onSlabChange(ev => { if (ev?.slab) spaceRooms.syncSlab(ev.slab); });
+  // B's attachment fragments (sills, shutters, balconies) become real A debris pieces, never twice.
+  const tagOfBuilding = b => !b ? null : typeof b === 'string' ? b : (Array.isArray(b.p) ? buildingId(b) : null);
+  const tagOfSurface = s => tagOfBuilding(s?.buildingRef) || tagOfBuilding(s?.building) || (Array.isArray(s?.owners) ? tagOfBuilding(s.owners[0]) : null);
+  const spawnedFragments = new WeakSet();
+  function spawnFragment(f) {
+    if (!f || spawnedFragments.has(f)) return;
+    spawnedFragments.add(f);
+    const bd = f.bounds, c = f.centre;
+    if (!bd || !c) return;
+    const w = Math.max(.06, bd.x1 - bd.x0), h = Math.max(.03, bd.y1 - bd.y0), d = Math.max(.05, bd.z1 - bd.z0);
+    if (w * h * d > 6) return;
+    let col = f.material?.color;
+    const colAttr = f.geometry?.attributes?.color;
+    if ((!col || !col.isColor) && colAttr) col = new THREE.Color(colAttr.getX(0), colAttr.getY(0), colAttr.getZ(0));
+    if (!col || !col.isColor) col = new THREE.Color(0xb3a58e); else col = col.clone();
+    const mass = Math.max(.25, Math.min(80, w * h * d * 1700));
+    const x = c[0], y = c[1], z = c[2];
+    const tag = Array.isArray(f.owners) && f.owners.length ? tagOfBuilding(f.owners[0]) : null;
+    const s = rubble.add(x, y, z, rand() * 6.28, w, h, d, mass, col, (rand() - .5) * 2, 1.2 + rand() * 1.5, (rand() - .5) * 2, f.kind === 'glass' || f.kind === 'window' ? 'ceramic' : 'stone', tag);
+    if (s) { s.life = 180 + rand() * 120; stats.bricks++; stats.fragments = (stats.fragments || 0) + 1; }
+  }
+  store.onFragments = list => { for (const f of list || []) spawnFragment(f); };
+  function scatterOpening(surface, openings) {
+    if (!surface?.a || !surface?.b || !openings?.length) return;
+    const open = openings.filter(o => o && !o.projectedFrom && !o.door && o.polygon && Array.isArray(o.polygon[0]));
+    if (!open.length) return;
+    const surfTag = tagOfSurface(surface);
+    const A = surface.a, B = surface.b, dx = B[0] - A[0], dz = B[1] - A[1], L = Math.hypot(dx, dz) || 1, tx = dx / L, tz = dz / L;
+    const nx = surface.nx ?? -tz, nz = surface.nz ?? tx;
+    const evs = store.damage?.(surface.id)?.events || [], last = evs[evs.length - 1];
+    const col = new THREE.Color(), DUST = new THREE.Color(0xb3a58e);
+    for (const o of open) {
+      let cu = 0, cy = 0; for (const p of o.polygon) { cu += p[0]; cy += p[1]; } cu /= o.polygon.length; cy /= o.polygon.length;
+      const wx = A[0] + tx * cu, wz = A[1] + tz * cu, yAt = Number.isFinite(last?.y) ? last.y : cy;
+      const count = Math.min(22, 8 + Math.round(o.polygon.length * .7));
+      for (let i = 0; i < count; i++) {
+        const k = rand();
+        const w = k < .14 ? .42 : k < .55 ? .25 : .1 + rand() * .07, h = k < .14 ? .16 : .065, d = .12;
+        const du = (rand() - .5) * 1.6, dv = (rand() - .5) * .4, along = (rand() - .5) * 1.2;
+        const px = wx + tx * du + nx * dv, pz = wz + tz * du + nz * dv;
+        col.copy(brickColour(rand())); if (rand() < .25) col.setHex(0xc4a98a); col.lerp(DUST, rand() * rand() * .6);
+        const push = -nx * (0.5 + rand() * 2.2) + tx * along, pzPush = -nz * (0.5 + rand() * 2.2) + tz * along;
+        const s = rubble.add(px, Math.max(.12, yAt + (rand() - .5) * 1.2), pz, rand() * 6.28, w, h, d, Math.max(.15, w * h * d * 1800), col,
+          push + (rand() - .5), .6 + rand() * 1.6, pzPush + (rand() - .5), 'stone', surfTag);
+        if (s) s.life = 600 + rand() * 240;
+      }
+      ctx.audio?.play?.('rubble', .75, { x: wx, z: wz });
+    }
+  }
   const builds = workQueue(2);      // non-critical wall rebuilds: coalesced per breach, at most 2 ms per frame, eventual completion
   const landmarks = new Set(ctx.data?.buildings || []), height = (x, z) => geo.height?.(x, z) ?? 0;
 
@@ -92,8 +147,9 @@ export async function add(ctx) {
     const a = [r.px(r.lo, 0), r.pz(r.lo, 0)], b = [r.px(r.hi, 0), r.pz(r.hi, 0)];
     // The store shares the Wall's own damage grid: one grid, never a second independent copy. The legacy blow is
     // invoked through applyDamage by store.commit (dedup, peak rule and x1.8 boost stay owned by the store).
+    const owners = [r.building, ...(r.also || [])].filter(Boolean).map(o => typeof o === 'object' ? buildingId(o) : o);
     return {
-      owners: [r.building, ...(r.also || [])].filter(Boolean), kind: r.kind ?? 0, a, b,
+      owners, buildingRef: r.building, legacyBreach: true, kind: r.kind ?? 0, a, b,
       nx: r.nx, nz: r.nz, y0: -1.52, y1: r.top, role: 'wall', attachments: [], faces: [], minPower: 300,
       grid: { nc: r.nc, nr: r.nr, du: r.du, dy: r.dy, lo: r.lo, Y0: -1.52, top: r.top, dmg: r.dmg, gone: r.gone, glass: r.glass },
       applyDamage: (S, info) => applyWallDamage(r, S, info),
@@ -181,7 +237,8 @@ export async function add(ctx) {
     for (const id of liveIds(r)) {
       const S = store.get(id); if (!S) continue;
       store.register({
-        owners: [r.building, ...(r.also || [])].filter(Boolean), kind: S.kind, a: S.a, b: S.b,
+        owners: [r.building, ...(r.also || [])].filter(Boolean).map(o => typeof o === 'object' ? buildingId(o) : o),
+        buildingRef: r.building, legacyBreach: true, kind: S.kind, a: S.a, b: S.b,
         nx: S.nx, nz: S.nz, y0: S.y0, y1: S.y1, role: S.role, attachments: S.attachments, faces: [],
       });
     }
@@ -189,7 +246,7 @@ export async function add(ctx) {
   function collect(r) {
     r.covered = [];
     for (const w of geo.walls.near(r.px((r.lo + r.hi) / 2, 0), r.pz((r.lo + r.hi) / 2, 0), (r.hi - r.lo) / 2 + 1)) {
-      if (w.mine || !w.building) continue;
+      if (w.mine || w.off || w.spacesResidue || !w.building) continue;
       const da = r.w(...w.a), db = r.w(...w.b);
       if (Math.abs(da - db) > .12 || Math.abs((da + db) / 2) > .55) continue;
       const s = r.u(...w.a), e = r.u(...w.b); if (Math.max(s, e) < r.lo || Math.min(s, e) > r.hi) continue;
@@ -581,7 +638,7 @@ export async function add(ctx) {
     if (kind === 'brick' || kind === 'plaster') color.lerp(DUSTY, rand() * rand() * .75);      // most are coated in the powder of the fall
     mass = Math.max(.15, w * h * d * (kind === 'glass' ? 2500 : kind === 'cloth' ? 120 : 1800));
     const into = q.w < 0 ? -1 : 1, push = into * (.3 + rand() * q.force * (into > 0 ? 1.1 : .6)), side = (rand() - .5) * 1.6;
-    const s = rubble.add(x, q.y, z, Math.atan2(r.nx, r.nz) + (rand() - .5) * 1.5, w, h, d, mass, color, -r.nx * push + r.tx * side, rand() * 1.4, -r.nz * push + r.tz * side, kind === 'glass' ? 'ceramic' : kind === 'cloth' ? 'cloth' : 'stone');
+    const s = rubble.add(x, q.y, z, Math.atan2(r.nx, r.nz) + (rand() - .5) * 1.5, w, h, d, mass, color, -r.nx * push + r.tx * side, rand() * 1.4, -r.nz * push + r.tz * side, kind === 'glass' ? 'ceramic' : kind === 'cloth' ? 'cloth' : 'stone', tagOfBuilding(r.building));
     if (s) s.life = kind === 'brick' || kind === 'cloth' ? 900 + rand() * 300 : 240 + rand() * 120; stats.bricks++; return false;
   }
   // a few of the list, spread over the next frames
@@ -597,6 +654,31 @@ export async function add(ctx) {
 
   // ---- a blow
   let clock = 0, strikeSeq = 0; const pending = [], puffs = [];
+  // Registered store surface struck by a vehicle: one store surface id, one commit and the same geometry rebuild as
+  // the bazooka. Returns null for unregistered/hand-made walls, which keep the legacy Wall fallback.
+  function registeredWallAt(x, z, y, nx, nz) {
+    const cands = store.near(x, z, 1.6);
+    let best = null, bestScore = Infinity;
+    for (const S of cands) {
+      if (!S || S._isSlab || !S.a || !S.b || S.off || S.removed || S.legacyBreach || S.invalidated) continue;
+      const dx = S.b[0] - S.a[0], dz = S.b[1] - S.a[1], L = Math.hypot(dx, dz) || 1, tx = dx / L, tz = dz / L;
+      const u = (x - S.a[0]) * tx + (z - S.a[1]) * tz;
+      if (u < -.25 || u > L + .25) continue;
+      const w = (x - S.a[0]) * -tz + (z - S.a[1]) * tx;
+      const th = Number.isFinite(S.thickness) && S.thickness > 0 ? S.thickness : .42;
+      if (Math.abs(w) > Math.max(.55, th * .5 + .35)) continue;
+      const sy0 = Number.isFinite(S.y0) ? S.y0 : -Infinity, sy1 = Number.isFinite(S.y1) ? S.y1 : Infinity;
+      if (y < sy0 - .3 || y > sy1 + .3) continue;
+      const snx = Number.isFinite(S.nx) ? S.nx : -tz, snz = Number.isFinite(S.nz) ? S.nz : tx;
+      if (nx != null && nz != null && Math.hypot(nx, nz) > .1) {
+        const nl = Math.hypot(nx, nz);
+        if (Math.abs((nx / nl) * snx + (nz / nl) * snz) < .5) continue;
+      }
+      const score = Math.abs(w) + (S.role === 'far' ? 1.5 : 0);
+      if (score < bestScore) { bestScore = score; best = S; }
+    }
+    return best;
+  }
   function hit(e) {
     const w = e.wall; if (!w || e.speed < 3.2) return;
     if (!w.building) {
@@ -610,6 +692,26 @@ export async function add(ctx) {
     }
     const f = ctx.focus; if (Math.hypot(e.x - f.x, e.z - f.z) > (e.blast ? 320 : 140)) return;
     const p = (e.mass || 1000) * e.speed; if (!(p > 1500)) return;
+    if (e.kind === 'wall' && p >= (e.blast ? 300 : SERIOUS)) {
+      const mass = e.mass || 1000;
+      const up = e.up !== undefined ? clamp(e.up, .2, 4) : (mass > 5000 ? 1.25 : mass < 600 ? .7 : .85);
+      const hy = height(e.x, e.z) + up;
+      const S = registeredWallAt(e.x, e.z, hy, e.nx, e.nz);
+      if (S) {
+        const evId = e.id ?? e._damageId ?? (e._damageId = 'crash-' + (++strikeSeq));
+        const dx = S.b[0] - S.a[0], dz = S.b[1] - S.a[1], L = Math.hypot(dx, dz) || 1;
+        const t = clamp(((e.x - S.a[0]) * dx + (e.z - S.a[1]) * dz) / (L * L), 0, 1);
+        const res = store.commit({
+          id: evId, source: e.kind ?? 'crash', power: p, radius: e.blast ? 1.6 : 1.0, blast: !!e.blast, time: clock,
+          contact: e.vehicle ?? null,
+          hit: { id: S.id, kind: 'wall', t, x: e.x, y: hy, z: e.z, nx: e.nx, nz: e.nz, owner: S.id },
+          surfaceId: S.id,
+        });
+        if (res?.duplicate || res?.below || res?.invalidated || res?.applied === false) return;
+        stats.hits++;
+        return;
+      }
+    }
     let ux = w.b[0] - w.a[0], uz = w.b[1] - w.a[1]; const len = Math.hypot(ux, uz); if (len < .02) return; ux /= len; uz /= len;
     let nx = uz, nz = -ux; if (nx * e.nx + nz * e.nz < 0) { nx = -nx; nz = -nz; }
     if (nx * e.nx + nz * e.nz < .5) return;                                          // a corner or an end of a wall, not its face
@@ -726,7 +828,7 @@ export async function add(ctx) {
   ctx.breach = {
     covers, list, stats, rubble, hit: hitAdapter, deeper: deeperAdapter, doorAt, openDoor,
     ledge: ledgeAdapter, above: aboveAdapter, roofSpot: roofSpotAdapter,
-    verticalHit: verticalHitAdapter, breakVertical: breakVerticalAdapter, materials, store,
+    verticalHit: verticalHitAdapter, breakVertical: breakVerticalAdapter, materials, store, spaces, spaceRooms,
   };
   ctx.damageStore ||= store;      // D's hit-test/store discovery also finds it directly
 
@@ -811,6 +913,15 @@ export async function add(ctx) {
       if (!live.length || !live.some(id => set.has(id))) continue;
       if (live.every(id => set.has(id) || !((store.damage(id)?.total || 0) > 0))) removeBreach(r, true);
     }
+    try { spaceRooms.restore(ids); } catch (err) { /* keep restore safe */ }
+    const keys = new Set();
+    for (const id of ids) {
+      const S = store.get(id); if (!S) continue;
+      const k = S.buildingRef && Array.isArray(S.buildingRef.p) ? buildingId(S.buildingRef) : tagOfBuilding(S.building);
+      if (k) keys.add(k);
+      else if (Array.isArray(S.owners)) for (const o of S.owners) { const t = tagOfBuilding(o); if (t) keys.add(t); }
+    }
+    if (keys.size) rubble.clearWhere(tag => typeof tag === 'string' && keys.has(tag));
     stats.breaches = list.length; stats.holes = list.filter(o => o.holes).length; ctx.shadowsDirty = true;
   });
   // far behind one's back a house is made whole again (layers/mend.js): all its owners are restored together, atomically,
@@ -827,6 +938,7 @@ export async function add(ctx) {
   let tidy = 0, frames = 0;
   return dt => {
     clock += dt; store.update();      // deferred rebuilds run in the real layer update loop (budgeted)
+    if (geometry?.takeFragments) { const got = geometry.takeFragments(); for (const f of got) spawnFragment(f); }
     if (list.length) rumble(dt);
     if (++frames === 90) warm(); else if (frames === 120) rehearse();
     if (pending.length) pending.shift()();
