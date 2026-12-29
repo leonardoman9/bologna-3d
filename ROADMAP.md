@@ -22,7 +22,7 @@ Release in corso su develop: il piano traccia le voci bloccanti ancora aperte, c
 - [x] **Verifica e decisione densità pedoni/veicoli separate** (`split-density-verify`) — prestazioni · feature · bloccante · done
   - TODO: Densità separate pedoni/veicoli — WIP unito in develop il 29/12 (da verificare/decidere)
   - Changelog: Densità di persone e auto regolabili separatamente
-- [ ] **Titolo obbligatorio per ogni release** (`release-titles`) — rilascio · feature · bloccante · todo
+- [x] **Titolo obbligatorio per ogni release** (`release-titles`) — rilascio · feature · bloccante · done
   - TODO: Titolo obbligatorio per ogni release (richiesta del 29/12)
   - Changelog: Ogni release ha un titolo che spiega a cosa serve
 - [ ] **Fori nei muri: ogni apertura si vede e si attraversa** (`fori-nei-muri-ogni-apertura-si-vede-e-si-attrave`) — meccaniche · fix · bloccante · todo

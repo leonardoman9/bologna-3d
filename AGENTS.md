@@ -63,6 +63,8 @@ git add -A && git commit -m "Versione X.Y.Z" && git push
 gh pr create --base main --head develop
 ```
 
+**Titolo obbligatorio.** Ogni release dalla 0.4.3 ha un titolo di 2–4 parole che dice a cosa serve, senza spoiler di missioni: `--release` prende il `title` del piano (`piani/release/<versione>.json`) oppure `--title "…"`, e senza rifiuta. Compare in `CHANGELOG.json`, nel menu del gioco, in `ROADMAP.md` e nella release GitHub; va messo anche nel titolo della PR `develop` → `main`.
+
 Quando la versione arriva in `main`, la GitHub Action `release` crea da sola il tag `vX.Y.Z` e la release con lo stesso testo: non si fanno a mano.
 
 **Numerazione (obbligatoria): [Semantic Versioning](https://semver.org/lang/it/), `MAJOR.MINOR.PATCH`.** Si sceglie guardando tutto ciò che la versione porta in `main`:

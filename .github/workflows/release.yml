@@ -15,4 +15,5 @@ jobs:
         run: |
           version=$(node -p "require('./CHANGELOG.json')[0].version")
           node -p "const e = require('./CHANGELOG.json')[0]; [['Novità', e.features || e.changes], ['Correzioni', e.fixes]].filter(([, l]) => l?.length).map(([t, l]) => '## ' + t + '\n\n' + l.map(c => '- ' + c).join('\n')).join('\n\n')" > notes.md
-          gh release view "v$version" >/dev/null 2>&1 || gh release create "v$version" --target "$GITHUB_SHA" --title "Versione $version" --notes-file notes.md
+          title=$(node -p "const e = require('./CHANGELOG.json')[0]; e.title ? e.version + ' — ' + e.title : 'Versione ' + e.version")
+          gh release view "v$version" >/dev/null 2>&1 || gh release create "v$version" --target "$GITHUB_SHA" --title "$title" --notes-file notes.md

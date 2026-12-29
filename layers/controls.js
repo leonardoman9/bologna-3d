@@ -706,7 +706,7 @@ export async function add(ctx) {
       const all = await changelog(), list = all.slice(0, 5);
       const lines = l => { const ul = document.createElement('ul'); ul.style.cssText = 'margin:0 0 14px;padding-left:18px;font-size:13px;line-height:1.45'; for (const c of l) { const li = document.createElement('li'); li.textContent = c; ul.append(li); } return ul; };
       const nodes = list.flatMap((e, i) => {
-        const h = document.createElement('p'), b = document.createElement('b'); b.textContent = `Versione ${e.version}`; h.append(b, ` · ${e.date.split('-').reverse().join('/')}${i ? '' : ' · attuale'}`);
+        const h = document.createElement('p'), b = document.createElement('b'); b.textContent = `Versione ${e.version}${e.title ? ` — ${e.title}` : ''}`; h.append(b, ` · ${e.date.split('-').reverse().join('/')}${i ? '' : ' · attuale'}`);
         if (e.changes) return [h, lines(e.changes)];      // versions before new things and fixes were kept apart
         return [h, ...[['Novità', e.features], ['Correzioni', e.fixes]].filter(([, l]) => l.length).flatMap(([name, l]) => { const t = document.createElement('p'); t.textContent = name; t.style.cssText = 'margin:6px 0 4px;font-weight:700'; return [t, lines(l)]; })];
       });
