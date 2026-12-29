@@ -97,6 +97,18 @@ Il menu del gioco mostra `CHANGELOG.json`.
 - **Regole:** una voce `done` deve essere già unita in `develop` e verificata e deve avere il campo `changelog` (riga per chi gioca, in italiano, senza spoiler di missioni); i piani già `released` non si modificano; una voce non si cancella mai, si sposta con `move <id> <versione> --reason "..."` (resta visibile nel diff e nella release dopo); le voci `post-1.0` non bloccano le release normali.
 - **Controlli automatici:** `.githooks/pre-push` e la GitHub Action `.github/workflows/release-plan.yml` eseguono `node tools/release-plan.mjs --check <base> <head> develop|main`; su GitHub i branch `develop` e `main` hanno protezione con check obbligatori `release-plan` e `check` (strict). In un clone nuovo serve `git config core.hooksPath .githooks`. Su `develop` vengono rifiutati piani rilasciati modificati, voci sparite senza spostamento e `ROADMAP.md` non aggiornato; su `main` una release >= 0.4.3 senza piano `released`, con voci bloccanti aperte, righe changelog mancanti o piani precedenti non rilasciati/annullati. Se un push su `develop` tocca solo piano/TODO/documentazione, il hook del changelog richiede comunque una riga nuova in `CHANGELOG-next.json` (es. `--fix "Aggiornato il piano delle release"`).
 
+### Debug: scatola nera e telemetria (da usare prima di indovinare)
+
+**Scatola nera (`lib/blackbox.js`), per i bug visti giocando:** muri invisibili, muri che si attraversano, fori sbagliati, errori. Attiva solo sul server locale: l’autore è sul posto del bug e preme **U**. Il rapporto va in `reports/<data-ora>/` se il server accetta `POST /__report`, altrimenti viene scaricato come `bug-bologna-<n>.json` (di solito in `~/Downloads`). In console: `bologna.blackbox.report()`, `.around()`, `.events`, `.errors`.
+
+- **Contiene:** posizione, direzione, ramo, gli ultimi 200 eventi del gioco, fori riusciti e rifiutati col motivo, errori in console, foto e, entro 6 m, le **discordanze** tra solido (`geo.walls`, pali) e disegnato (triangoli), con la superficie o la casa che ha creato il muro.
+- **Come leggerlo:** `giocatore` per tornare sul posto, `attorno.discordanze` per cosa non coincide, `eventi` per cosa è successo prima. Una discordanza è un indizio, non una prova: vetri, ringhiere e pixel scartati dagli shader possono darne di false. Si riproduce nel gioco prima di correggere.
+- **La foto e il JSON restano sul computer:** non vanno nel repo né in servizi esterni.
+
+**Telemetria delle prestazioni (`lib/perf-recorder.js`), per scatti e fps:** si attiva in `/play/debug/` o con `?trace`; `bologna.perf.mark(...)`, `.summary()`, `.download()`; il file si legge con `node tools/perf-report.mjs <file.json>`. Guida in `piani/telemetria.md`.
+
+**Log del server:** `python3 tools/serve.py -v` (`-vv`, `-vvv`) quando la voce «Logging esteso» in `TODO.md` è finita; vede solo le richieste, non ciò che succede nel gioco.
+
 ### Provare in fretta (mentre si lavora)
 
 - **Browser sempre aperto:** `node tools/vivo.mjs [--zona stazione] [--shot foto.jpg] 'return bologna.player'` (o un file `.js`, corpo di una funzione async con `b` e `sleep`). Il gioco si carica una volta; i comandi dopo rispondono in mezzo secondo; se il codice cambia si ricarica da sé. Ognuno il suo, per copia del progetto; a fine lavoro `node tools/vivo.mjs stop`.

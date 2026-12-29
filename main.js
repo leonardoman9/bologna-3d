@@ -1,4 +1,5 @@
 import { devTag } from './lib/dev-tag.js';
+import { blackbox } from './lib/blackbox.js';
 import { createCurated } from './lib/breach-curated.js';
 import { MODE } from './lib/game-mode.js';
 import * as THREE from 'three';
@@ -259,6 +260,7 @@ async function start() {
   $('loading').classList.add('done');
   ctx.loaded?.();
   devTag(ctx);
+  blackbox(ctx);
   setTimeout(() => $('loading').remove(), 700);
   onAirCard(ctx);
   window.bologna = ctx;                      // handy for testing in the console

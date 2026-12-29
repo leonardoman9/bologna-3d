@@ -1567,6 +1567,8 @@ Quando farlo: a nessun agente al lavoro sugli stessi file; un passo alla volta, 
   - **Prove:** avviare `python3 tools/serve.py -v`, `-vv` e `-vvv` su una porta libera e fare richieste con `curl`/`node`/fetch (file statico, file grande, 404, Range, `/__texts`, `/__dev`, richieste in parallelo); confrontare l'assenza di output senza flag; interrompere con `Ctrl+C` e leggere il riepilogo; verificare che `tools/smoke-quadrilatero.mjs`/`tools/perf.mjs`/`tools/vivo.mjs` continuino ad avviare il server; misurare che i tempi di risposta con log spento non cambiano e che a `-vvv` restano accettabili.
   - **Dipendenze / decisioni aperte:** scegliere formato esatto (testo leggibile contro JSON lines, soprattutto a `-vvv`), destinazione (stdout o stderr), se aggiungere `--log-file`/rotazione/dimensione massima e soglia richieste lente; decidere se e come integrare l'invio della telemetria client (`ctx.perf`) al server o se tenere solo log server-side; stabilire se `-v` e `--open`/`PORT` si combinano liberamente e l'esatta mappatura dei tre livelli.
 
+**Parte nel gioco fatta il 29/12:** scatola nera `lib/blackbox.js` (tasto U, solo in locale), documentata in `AGENTS.md`. Finché il server non accetta `POST /__report` il rapporto viene scaricato come file. Resta la parte del server (affidata a DeepSeek).
+
 ## Storico e voci miste
 
 ### In corso / richieste già fatte in precedenza
