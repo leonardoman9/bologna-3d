@@ -156,14 +156,16 @@ export async function add(ctx) {
   const builds = workQueue(2);      // non-critical wall rebuilds: coalesced per breach, at most 2 ms per frame, eventual completion
   const landmarks = new Set(ctx.data?.buildings || []), height = (x, z) => geo.height?.(x, z) ?? 0;
 
-  // Only the walls of plain houses and sheds. Churches, towers, gates, city walls, palaces, hand-made places and painted walls are left alone.
-  // A warhead (blast) opens taller houses and the fronts above porticoes too, which no vehicle can reach
-  // `through`: a tunnel is coming out of this wall, which may be the one shared with the house next door
+  // Ordinary walls, palaces and sheds for vehicles; porticoes, churches, towers, gates, city walls, hand-made places and
+  // painted walls are left to their own systems. A warhead (blast) opens taller houses and the fronts above porticoes too,
+  // which no vehicle can reach; `through`: a tunnel is coming out of this wall, possibly the one shared with the next house.
   function covers(w, blast = false, through = false) {
     const b = w?.building; if (!b || w.off || (w.kind === 2 && !through && !blast)) return false;
-    // a rocket takes churches, towers and palaces too; only the hand-made fronts (lib/shatter.js
-    // bites those) are left to others
-    if (!blast && ((b.k !== 'house' && b.k !== 'plain') || b.st > 3 || b.por || b.pal || b.mer || b.sl || b.lm || b.gf?.look || landmarks.has(b))) return false;
+    if (!blast) {
+      if (!(b.k === 'house' || b.k === 'plain' || b.k === 'palace' || b.pal)) return false;
+      if (b.st > 3 || b.por || b.sl || b.lm || b.gf || w.kind === 3 || landmarks.has(b)) return false;
+      if (!b.pal && (b.mer || b.gf?.look)) return false;
+    }
     if (b.h < 2.6) return false;
     // Fully procedural: every map wall is eligible (no hand-picked zones or landmark exceptions); blast opens them all.
     return true;
@@ -758,6 +760,56 @@ export async function add(ctx) {
     const l = Math.hypot(dx, dy, dz) || 1;
     return { x: dx / l, y: (Number.isFinite(dy) ? dy : 0) / l, z: dz / l };
   }
+  // Immediate response for any vehicle impact: dust, plaster/brick chips and a short rubble sound proportional to the
+  // momentum. Store hits that open a real contour get their full debris from scatterOpening; this covers partial damage
+  // (cracks/HALF cells below GONE) and walls protected from breach, so no crash is silent or repeated every physics step.
+  const impactEchoes = new WeakMap();
+  function echoAllowed(e, w, p) {
+    const key = e.vehicle && typeof e.vehicle === 'object' ? e.vehicle : w; if (!key) return true;
+    const prev = impactEchoes.get(key);
+    if (prev && prev.w === w && clock - prev.at < .32 && p <= prev.p * 1.08) return false;
+    impactEchoes.set(key, { w, at: clock, p });
+    return true;
+  }
+  function impactFeedback(w, S, e, power, opening = false) {
+    if (!echoAllowed(e, w, power)) return;
+    const A = S?.a || w?.a, B = S?.b || w?.b; if (!A || !B) return;
+    const dx = B[0] - A[0], dz = B[1] - A[1], L = Math.hypot(dx, dz); if (L < .05) return;
+    const tx = dx / L, tz = dz / L, u = clamp((e.x - A[0]) * tx + (e.z - A[1]) * tz, 0, L);
+    const x = A[0] + tx * u, z = A[1] + tz * u, mass = e.mass || 1000;
+    const baseY = e.up !== undefined ? e.up : (mass > 5000 ? 1.25 : mass < 600 ? .7 : .85);
+    const top = Number.isFinite(S?.y1) ? S.y1 : Number.isFinite(w?.y1) ? w.y1 : 3;
+    const y = clamp(baseY, .25, Math.max(.35, top - .1));
+    let ox = e.nx, oz = e.nz;
+    if (!(Number.isFinite(ox) && Number.isFinite(oz)) || Math.hypot(ox, oz) < .1) { ox = S?.nx ?? -tz; oz = S?.nz ?? tx; }
+    const ol = Math.hypot(ox, oz) || 1; ox /= ol; oz /= ol;
+    const ratio = clamp(power / 26000, .06, 1), q = [.5, .75, 1][ctx.quality] ?? 1;
+    const th = Number.isFinite(S?.thickness) && S.thickness > 0 ? S.thickness : .42, out = th * .5 + .08;
+    const smoke = ctx.fx?.smoke;
+    if (smoke) {
+      const n = Math.max(1, Math.min(10, Math.round((opening ? 2 : 3 + ratio * 5) * q)));
+      for (let i = 0; i < n; i++) {
+        const along = (rand() - .5) * Math.min(2.4, .7 + ratio * 1.4);
+        smoke(x + tx * along + ox * out, Math.max(.1, y + (rand() - .5) * .5), z + tz * along + oz * out,
+          ox * (.25 + rand() * .9) + tx * along * .3, .05 + rand() * .35, oz * (.25 + rand() * .9) + tz * along * .3,
+          .25 + ratio * .85 + rand() * .3, .9 + rand() * 1.2, rand() < .5 ? 0x9a9082 : 0x7d786f, .22, 1.6);
+      }
+    }
+    if (opening) return;
+    const n = Math.max(1, Math.min(12, Math.round((2 + ratio * 9) * q)));
+    const col = new THREE.Color(), tag = tagOfSurface(S) || tagOfBuilding(w?.building);
+    for (let i = 0; i < n; i++) {
+      const along = (rand() - .5) * Math.min(2, .45 + ratio * 1.1), yy = Math.max(.08, y + (rand() - .5) * .55);
+      const small = rand() < .55, pw = small ? .045 + rand() * .07 : .09 + rand() * .16, ph = small ? .018 + rand() * .022 : .035 + rand() * .06, pd = .03 + rand() * .05;
+      if (rand() < .32) col.copy(brickColour(rand())); else col.setHex(0xb9ad98);
+      col.lerp(DUSTY, rand() * .35);
+      const piece = rubble.add(x + tx * along + ox * (out + rand() * .12), yy, z + tz * along + oz * (out + rand() * .12), rand() * 6.28,
+        pw, ph, pd, Math.max(.03, pw * ph * pd * 1400), col,
+        ox * (.5 + rand() * ratio * 1.8) + tx * along * .5, .25 + rand() * ratio * 1.1, oz * (.5 + rand() * ratio * 1.8) + tz * along * .5, 'stone', tag);
+      if (piece) piece.life = 90 + rand() * 80;      // chips fade quickly, before the solid pool reuses them
+    }
+    ctx.audio?.play?.('rubble', clamp(.22 + ratio * .45, .22, .62), { x, z });
+  }
   // The real building a hand-made/unregistered collider belongs to: same line/last owner, or footprint containing the
   // wall stretch. Never creates a fake rectangular footprint in geo.solid.
   function realBuildingForWall(w, x, z) {
@@ -945,8 +997,14 @@ export async function add(ctx) {
       }
     }
     const f = ctx.focus; if (Math.hypot(e.x - f.x, e.z - f.z) > (e.blast ? 320 : 140)) return;
-    const p = (e.mass || 1000) * e.speed; if (!(p > 1500)) return;
-    if (p >= (e.blast ? 300 : SERIOUS)) {
+    const p = (e.mass || 1000) * e.speed; if (!(p > 300)) return;
+    // Every wall of a real building goes through the same covers rule and the same store before any legacy fallback:
+    // vehicles never open a second Wall/room beside the unified model. The original collider is disabled by spaces after
+    // the first opening while its surface stays active, so callers still holding that wall resolve through the store.
+    const cw = w.off ? { ...w, off: false } : w;
+    const allowed = covers(cw, !!e.blast, !!e.through);
+    if (isRealBuilding(w.building) && store && (geometry || store.register)) {
+      if (!allowed) { impactFeedback(w, null, e, p, false); return; }
       const mass = e.mass || 1000;
       const up = e.up !== undefined ? clamp(e.up, .2, 4) : (mass > 5000 ? 1.25 : mass < 600 ? .7 : .85);
       // Surface records and the damage grid live in flat local metres above the ground: never add the terrain height here.
@@ -954,23 +1012,35 @@ export async function add(ctx) {
       let S = surfaceFromCollider(w, e.x, e.z, hy, e.nx, e.nz);
       if (!S) S = ensureWallSurface(w, e.x, e.z, hy, e.nx, e.nz, !!e.blast, !!e.through);
       if (S && !S.legacyBreach) {
-        if (S.invalidated) return;
+        if (S.invalidated) { impactFeedback(w, S, e, p, false); return; }
         const evId = e.id ?? e._damageId ?? (e._damageId = 'crash-' + (++strikeSeq));
         const dx = S.b[0] - S.a[0], dz = S.b[1] - S.a[1], L = Math.hypot(dx, dz) || 1;
         const t = clamp(((e.x - S.a[0]) * dx + (e.z - S.a[1]) * dz) / (L * L), 0, 1);
+        const hw = Number.isFinite(e.hw) ? e.hw : e.vehicle?.hw, hl = Number.isFinite(e.hl) ? e.hl : e.vehicle?.hl;
+        const before = store.openings?.(S.id) || [], beforeIds = before.length ? new Set(before.map(o => o.id)) : null;
         const res = store.commit({
           id: evId, source: e.kind ?? (e.blast ? 'blast' : 'crash'), power: p, radius: e.blast ? 1.6 : 1.0, blast: !!e.blast, time: clock,
-          contact: e.vehicle ?? null, dir: dirOf(e),
-          hit: { id: S.id, surfaceId: S.id, kind: 'wall', t, x: e.x, y: hy, z: e.z, nx: e.nx, ny: 0, nz: e.nz, owner: S.id },
+          contact: e.vehicle ?? null, dir: dirOf(e), hw, hl,
+          hit: { id: S.id, surfaceId: S.id, kind: 'wall', t, x: e.x, y: hy, z: e.z, nx: e.nx, ny: 0, nz: e.nz, owner: S.id, hw, hl },
           surfaceId: S.id,
         });
-        if (res?.duplicate || res?.below || res?.invalidated || res?.applied === false) return;
-        stats.hits++;
+        if (res?.applied) {
+          const delta = Number.isFinite(res.deltaRaw) ? res.deltaRaw : p;
+          const ops = res.openings || [];
+          const liveOps = ops.filter(o => o && o.through !== false && !o.door);
+          const hadLive = before.filter(o => o && o.through !== false && !o.door).length;
+          const newOpening = res.structural > 0 && (beforeIds ? liveOps.some(o => o.id && !beforeIds.has(o.id)) : liveOps.length > hadLive);
+          if (delta > 0 || res.structural > 0) impactFeedback(w, S, e, delta, newOpening);
+          stats.hits++;
+        } else if (res?.below || res?.error) impactFeedback(w, S, e, p, false);
         return;
       }
-      // Buildings managed by the common model never open an independent legacy Wall/room.
-      if (isRealBuilding(w.building) && store && (geometry || store.register)) return;
+      // No usable store surface (empty record or registration failure): still visible, never a silent return.
+      impactFeedback(w, null, e, p, false);
+      return;
     }
+    if (!allowed) { impactFeedback(w, null, e, p, false); return; }
+    if (!e.blast && p <= 1500) return;
     let ux = w.b[0] - w.a[0], uz = w.b[1] - w.a[1]; const len = Math.hypot(ux, uz); if (len < .02) return; ux /= len; uz /= len;
     let nx = uz, nz = -ux; if (nx * e.nx + nz * e.nz < 0) { nx = -nx; nz = -nz; }
     if (nx * e.nx + nz * e.nz < .5) return;                                          // a corner or an end of a wall, not its face
