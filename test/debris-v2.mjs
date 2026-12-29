@@ -8,6 +8,7 @@ registerHooks({ resolve(spec, ctx, next) { if (spec === 'three') return next(new
 const THREE = await import('three');
 const { Pieces, SmallDebris, Debris, supportTopAt } = await import('../lib/debris-pieces.js');
 const { startPhysics, engine } = await import('../lib/physics.js');
+const { damageStore } = await import('../lib/breach-store.js');
 
 const results = [];
 const check = async (name, fn) => { try { const r = await fn(); results.push(true); console.log('ok  ', name, r ?? ''); } catch (e) { results.push(false); console.log('NO  ', name, '|', String(e?.stack || e).split('\n').slice(0, 4).join(' | ')); } };
@@ -224,6 +225,90 @@ await check('V5 fragment id maps and seen ids stay bounded under many unique fra
   assert.ok(cleared > 0, 'clearAll removed pieces');
   assert.equal(debris.large.live + debris.medium.live + debris.small.live, 0);
   return `fragIds=${debris.fragIds.size} cleared=${cleared}`;
+});
+
+
+await check('V6 real store slabs + real perforation + restore: no test-created colliders, brick rests ~3.28 then ~0.48 on the lower slab', async () => {
+  const scene = new THREE.Scene(), ctx = baseCtx(scene);
+  await startPhysics(ctx);
+  const store = damageStore(ctx); ctx.damageStore = store;
+  const owner = { id: 'v6', x: 2, z: -3 };
+  const low = store.register({ owners: [owner], polygon: [[0, 0], [6, 0], [6, 6], [0, 6]], y0: .2, y1: .4, holes: [] });
+  const up = store.register({ owners: [owner], polygon: [[0, 0], [4, 0], [4, 4], [0, 4]], y0: 3.0, y1: 3.2, holes: [] });
+  assert.ok(low?.id && up?.id, 'real slabs registered');
+  const pieces = new Pieces(ctx, [8, 12, 16]);
+  const col = new THREE.Color(0x8a4a33);
+  const brick = pieces.add(2, 3.31, 2, 0, .4, .16, .12, 6, col, 0, 0, 0, 'stone', 'house');
+  settle(ctx, pieces, 240);
+  const onUpper = brick.last[13];
+  assert.ok(Math.abs(onUpper - 3.28) < .06, 'brick centre ~3.28 on registered upper slab, got ' + onUpper.toFixed(3));
+  assert.equal(pieces.phys.count, 0, 'brick at rest on the slab, not falling to the street');
+  // real perforation through store.commit on the slab (no collider created by the test)
+  const r = store.commit({ id: 'v6-slab-hit', source: 'bazooka', power: 156000, radius: 1.5, blast: false, time: 1, hit: { id: up.id, kind: 'slab', x: 2, y: 3.2, z: 2, nx: 0, ny: 1, nz: 0, owner: up.id } });
+  assert.equal(r.applied, true, 'real slab commit applied');
+  assert.ok((store.damage(up.id).openings || []).length > 0 || (store.get(up.id).holes || []).length > 0, 'real hole generated');
+  assert.ok(supportTopAt(ctx, 2, 2, 3.5) < 1, 'model support under the hole dropped to the lower slab');
+  settle(ctx, pieces, 150);
+  const onLower = brick.last[13];
+  assert.ok(Math.abs(onLower - .48) < .07, 'brick fell through the real hole and rests ~0.48 on the lower slab, got ' + onLower.toFixed(3));
+  // mend/restore: the upper slab is whole again and its local colliders come back for a new brick
+  store.restore([up.id]);
+  assert.equal((store.get(up.id).holes || []).length, 0, 'mend cleared slab holes');
+  const brick2 = pieces.add(2, 3.31, 2, 0, .4, .16, .12, 6, col, 0, 0, 0, 'stone', 'house');
+  settle(ctx, pieces, 240);
+  assert.ok(Math.abs(brick2.last[13] - 3.28) < .07, 'after restore a new brick rests on the upper slab again, got ' + brick2.last[13].toFixed(3));
+  pieces.clearWhere(() => true);
+  return `upper=${onUpper.toFixed(2)} lower=${onLower.toFixed(2)} restored=${brick2.last[13].toFixed(2)}`;
+});
+
+await check('V7 direct polygon arrays and vanished store records wake with and without a change listener; support is re-found', async () => {
+  for (const withListener of [false, true]) {
+    const scene = new THREE.Scene(), store = makeStore(), ctx = baseCtx(scene, store);
+    await startPhysics(ctx);
+    const pieces = new Pieces(ctx, [4, 6, 8]);
+    // listener variant: simulate the layer onChange/onSlabChange hook waking nearby debris immediately
+    const origOpen = store.openSlab;
+    if (withListener) store.openSlab = (id, poly) => { origOpen(id, poly); pieces.wakeWhere(2, 2, 2.5, 3.2); };
+    const col = new THREE.Color(0x8a4a33);
+    // direct array hole in slab.holes (as breach-store publishSlabHoles does)
+    const a = pieces.add(2, 3.31, 2, 0, .4, .16, .12, 6, col, 0, 0, 0, 'stone', 'house');
+    settle(ctx, pieces, 220);
+    assert.ok(Math.abs(a.last[13] - 3.28) < .06, 'rested on upper slab before raw hole');
+    store.openSlab('slab-up', [[0, 0], [4, 0], [4, 4], [0, 4]]);   // pushes a direct polygon array
+    settle(ctx, pieces, 90);
+    assert.ok(Math.abs(a.last[13] - .48) < .07, 'raw direct polygon hole wakes and falls to the lower slab (' + withListener + '), got ' + a.last[13].toFixed(3));
+    // vanished record (stream/zone unload): delete the slab record; piece must wake and fall
+    pieces.clearWhere(() => true);
+    store.closeAll('slab-up'); // clear holes so it can rest again
+    const b = pieces.add(2, 3.31, 2, 0, .4, .16, .12, 6, col, 0, 0, 0, 'stone', 'house');
+    settle(ctx, pieces, 220);
+    assert.ok(Math.abs(b.last[13] - 3.28) < .06, 'rested again before record removal');
+    store.slabs.delete('slab-up');
+    settle(ctx, pieces, 90);
+    assert.ok(Math.abs(b.last[13] - .48) < .07, 'vanished store record wakes and falls to the lower slab (' + withListener + '), got ' + b.last[13].toFixed(3));
+    pieces.clearWhere(() => true);
+  }
+  return 'raw+removed x listener/no-listener: both fall to lower slab';
+});
+
+await check('V8 fade shrinks around the local support point, never pulling the piece down to world y=0', async () => {
+  const scene = new THREE.Scene(), store = makeStore(), ctx = baseCtx(scene, store);
+  await startPhysics(ctx);
+  const pieces = new Pieces(ctx, [4, 6, 8]);
+  const col = new THREE.Color(0x8a4a33);
+  const s = pieces.add(2, 3.31, 2, 0, .4, .16, .12, 6, col, 0, 0, 0, 'stone', 'house');
+  settle(ctx, pieces, 220);
+  const rest = s.last[13], bottom0 = rest - s.sy / 2;
+  assert.ok(Math.abs(rest - 3.28) < .06 && Math.abs(bottom0 - 3.2) < .06, 'rests on slab top');
+  s.life = s.age + 1;      // starts fading next update, halfway through FADE=1.2 after ~0.5 s
+  for (let i = 0; i < 30; i++) pieces.update(1 / 60);
+  const y = pieces.parts[s.i % 4].instanceMatrix.array[(s.i / 4 | 0) * 16 + 13];
+  assert.ok(y > 3.05 && y < 3.35, 'fade stays around the support height (got ' + y.toFixed(3) + '), not 1.94');
+  // bottom stays on the support while the columns shrink
+  const part = pieces.parts[s.i % 4], base = (s.i / 4 | 0) * 16, arr = part.instanceMatrix.array;
+  const ext = .5 * (Math.abs(arr[base + 1]) + Math.abs(arr[base + 5]) + Math.abs(arr[base + 9]));
+  assert.ok(Math.abs((y - ext) - bottom0) < .08, 'bottom kept near support during fade: ' + (y - ext).toFixed(3));
+  return `rest=${rest.toFixed(2)} midFadeY=${y.toFixed(2)}`;
 });
 
 const bad = results.filter(x => !x).length;
