@@ -1,5 +1,6 @@
-// Offline checks for animated craters (lib/craters.js): 0.30 s formation, geometry/floor sync, overlap,
-// slot reuse, indoor refusal and no leftover per-frame work after formation.
+// Offline checks for cumulative craters (lib/craters.js): 0.30 s formation from the current deformation,
+// geometry/floor sync, saturating cumulative depth, lateral extension, fused fields, irregular deterministic noise,
+// slot reuse caps live fields at MAX=24, indoor/upper-level refusal, shared shader mask, no leftover per-frame work.
 import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
 const root = new URL('..', import.meta.url);
@@ -10,7 +11,7 @@ const { createCraters } = await import('../lib/craters.js');
 const results = [];
 const check = (name, fn) => { try { const r = fn(); results.push(true); console.log('ok  ', name, r ?? ''); } catch (e) { results.push(false); console.log('NO  ', name, e.stack.split('\n').slice(0, 3).join(' | ')); } };
 
-function harness() {
+function harness(opts = {}) {
   const scene = new THREE.Scene();
   const geo = {
     building: false, inside: false, road: 0, floorValue: 0,
@@ -18,8 +19,9 @@ function harness() {
     roadFloor() { return this.road; }, wallDistance() { return 10; },
     floor0: 0,
   };
-  geo.floor = function (x, z, y) { return geo.floorValue; };
-  geo.vfloor = function (v, x, z) { return 0; };
+  geo.floor = opts.floor || function (x, z, y) { return geo.floorValue; };
+  geo.vfloor = opts.vfloor || function (v, x, z) { return 0; };
+  if (opts.floorFor) geo.floorFor = opts.floorFor;
   let smoke = 0;
   const ctx = {
     scene, geo, groundMaterial: new THREE.MeshBasicMaterial(), paintMaterial: new THREE.MeshBasicMaterial(), terrainDepth: new THREE.MeshBasicMaterial(),
@@ -72,10 +74,10 @@ check('C2 geometry and geo.floor/vfloor agree (center exact, radial within jag a
   return `max delta ${maxDiff.toFixed(3)} m`;
 });
 
-check('C3 overlap keeps one crater; slot reuse caps live craters at MAX=24', () => {
+check('C3 overlap keeps one field; slot reuse caps live craters at MAX=24', () => {
   const { craters, scene } = harness();
   const a = craters.make(0, 0, 2.4); assert.ok(a);
-  const b = craters.make(1, 0, 2.4); assert.equal(b, a, 'overlapping crater returns the older one');
+  const b = craters.make(1, 0, 2.4); assert.equal(b, a, 'overlapping crater returns the same fused field');
   assert.equal(craters.list.length, 1); assert.equal(craters.forming.length, 1);
   craters.update(1); assert.equal(craters.forming.length, 0);
   // fill all 24 slots, far apart so none overlap
@@ -114,9 +116,8 @@ check('C5 indoor, raised paving and protected ground refuse craters', () => {
   geo.building = true; assert.equal(craters.make(0, 0, 2.4), null, 'indoor building'); geo.building = false;
   geo.inside = true; assert.equal(craters.make(0, 0, 2.4), null, 'walk-in interior'); geo.inside = false;
   geo.road = .2; assert.equal(craters.make(0, 0, 2.4), null, 'raised paving'); geo.road = 0;
-  geo.floor0 = .3; // wrapper closes over original floor0 at creation; emulate with non-zero floor before creation
+  geo.floor0 = .3;
   const h2 = harness(); h2.geo.floor = () => .3;
-  // createCraters captured floor0 before we could replace it; test through a fresh context
   const c2 = createCraters({ ...h2.ctx, geo: { ...h2.geo, floor: () => .3 } });
   assert.equal(c2.make(0, 0, 2.4), null, 'floor not at street level');
   return 'refusals ok';
@@ -128,13 +129,191 @@ check('C6 no residual update work after formation', () => {
   craters.update(.3);
   assert.equal(craters.forming.length, 0);
   const vPos = c.pos.version, vLumps = c.mesh.geometry.attributes.position.version;
-  // capture matrices buffer version through the scene instanced mesh
   let lumps = null; for (const o of craters.list[0].mesh.parent.children) if (o.isInstancedMesh) lumps = o;
   const vMat = lumps?.instanceMatrix.version ?? 0;
   for (let i = 0; i < 5; i++) assert.equal(craters.update(.016), false);
   assert.equal(c.pos.version, vPos, 'no vertex upload'); assert.equal(c.mesh.geometry.attributes.position.version, vLumps);
   if (lumps) assert.equal(lumps.instanceMatrix.version, vMat, 'no instance upload');
   return 'idle update returns false without touching buffers';
+});
+
+check('C7 overlapping impacts deepen cumulatively and saturate (bounded, shrinking steps)', () => {
+  const { craters, geo } = harness();
+  const a = craters.make(0, 0, 2.4); craters.update(1);
+  const d1 = -craters.depth(0, 0);
+  assert.ok(near(d1, a.D, 1e-3), `single depth ${d1}`);
+  const b = craters.make(.2, .1, 2.4); assert.equal(b, a); assert.equal(craters.list.length, 1);
+  craters.update(1);
+  const d2 = -craters.depth(0, 0);
+  assert.ok(d2 > d1 + 1e-3, `second hit deepens ${d1.toFixed(3)} -> ${d2.toFixed(3)}`);
+  let prev = d2, prevStep = d2 - d1, steps = 0;
+  for (let i = 0; i < 12; i++) {
+    craters.make(0, 0, 2.4); craters.update(1);
+    const d = -craters.depth(0, 0);
+    assert.ok(d >= prev - 1e-5, 'depth never shrinks');
+    const step = d - prev;
+    if (step > 1e-5) { assert.ok(step <= prevStep + 1e-5, `steps shrink ${prevStep} -> ${step}`); prevStep = step; steps++; }
+    prev = d;
+  }
+  assert.ok(prev > d2 + 1e-3, 'more hits still deepen before saturation');
+  assert.ok(prev <= 1.5 * a.D + 1e-3, `saturated depth ${prev.toFixed(3)} <= cap ${(1.5 * a.D).toFixed(3)}`);
+  assert.equal(craters.list.length, 1);
+  assert.ok(near(geo.floor(0, 0), -prev, 2e-3), 'geo.floor follows cumulative depth');
+  return `${d1.toFixed(2)} -> ${d2.toFixed(2)} -> ${prev.toFixed(2)} (cap ${(1.5 * a.D).toFixed(2)}), ${steps} shrinking steps`;
+});
+
+check('C8 lateral impact extends the same field; animation starts from current deformation', () => {
+  const { craters, geo } = harness();
+  const a = craters.make(0, 0, 2.4); craters.update(1);
+  const D = -craters.depth(0, 0), oldMaxX = a.x0 + (a.cols - 1) * .125;
+  const overlapBefore = craters.depth(1.5, 0);
+  const b = craters.make(3, 0, 2.4); assert.equal(b, a);
+  assert.equal(craters.list.length, 1, 'one fused field');
+  assert.ok(a.x0 + (a.cols - 1) * .125 > oldMaxX + 1, 'grid extends laterally');
+  // at t=0 the old bowl is still there (not reset) and the new area is still flat
+  const at0 = craters.depth(0, 0), new0 = craters.depth(3, 0);
+  assert.ok(at0 < -D * .80, `old depth preserved at t=0 (${at0.toFixed(3)} vs ${(-D).toFixed(3)})`);
+  assert.ok(near(new0, 0, .08), `new area starts from 0 (${new0.toFixed(4)})`);
+  assert.equal(a.k, 0); assert.equal(craters.forming.length, 1);
+  craters.update(.15);
+  const atMid = craters.depth(0, 0), newMid = craters.depth(3, 0);
+  assert.ok(atMid <= at0 + 2e-3, 'old bowl does not jump back up while animating');
+  assert.ok(newMid < -D * .35 && newMid > -D * .95, `new bowl halfway ${newMid.toFixed(3)}`);
+  craters.update(.15);
+  const atEnd = craters.depth(0, 0), newEnd = craters.depth(3, 0), overlapAfter = craters.depth(1.5, 0);
+  assert.ok(atEnd <= at0 + 2e-3, `old centre does not rise ${at0.toFixed(3)} -> ${atEnd.toFixed(3)}`);
+  assert.ok(overlapAfter < overlapBefore - .01, `overlap zone deepens ${overlapBefore.toFixed(3)} -> ${overlapAfter.toFixed(3)}`);
+  assert.ok(newEnd < -D * .8, `new centre reaches depth ${newEnd.toFixed(3)}`);
+  assert.ok(craters.depth(5, 0) < -.15, 'hole extends to x=5');
+  assert.ok(near(geo.floor(3, 0), newEnd, 1e-3), 'floor synced after lateral impact');
+  return `old ${(-at0).toFixed(2)} -> ${(-atEnd).toFixed(2)}, new 0 -> ${(-newEnd).toFixed(2)}`;
+});
+
+check('C9 two nearby craters fuse into one continuous field and one mesh', () => {
+  const { craters, geo, scene } = harness();
+  const a = craters.make(0, 0, 2.4); craters.update(1);
+  const b = craters.make(4.2, 0, 2.4); assert.equal(b, a);
+  assert.equal(craters.list.length, 1, 'merged into one field');
+  craters.update(1);
+  let prev = null, maxJump = 0, minBetween = 0;
+  for (let x = -2.2; x <= 6.5; x += .1) {
+    const h = geo.floor(x, 0); assert.ok(Number.isFinite(h), `finite floor at ${x}`);
+    if (prev !== null) maxJump = Math.max(maxJump, Math.abs(h - prev));
+    prev = h;
+  }
+  for (let x = .2; x <= 4.0; x += .2) minBetween = Math.min(minBetween, geo.floor(x, 0));
+  assert.ok(maxJump < .30, `continuous profile, max step ${maxJump.toFixed(3)} m per 10 cm`);
+  assert.ok(minBetween < -.35, `overlap stays dug between centres (${minBetween.toFixed(3)})`);
+  assert.ok(craters.depth(0, 0) < -.5 && craters.depth(4.2, 0) < -.5, 'both centres deep');
+  assert.ok(craters.at(2.1, 0, 0) === a && geo.floor(2.1, 0) < 0, 'centre of fused field is a hole');
+  const meshes = scene.children.filter(o => o.isMesh && Array.isArray(o.material));
+  assert.equal(meshes.length, 1, 'one bowl mesh for both craters');
+  return `max step ${maxJump.toFixed(3)} m, overlap ${minBetween.toFixed(2)} m`;
+});
+
+check('C10 ten explosions make one continuous field; slabs, deep floors and bridges are untouched', () => {
+  const baseFloor = (x, z, y) => { if (y !== undefined) { if (y > 1.5) return 3; if (y < -1.5) return -4; } return 0; };
+  const baseVfloor = (v, x, z) => (v?.high ? .8 : 0);
+  const baseFloorFor = (p, x, z) => (p?.lift > 2 ? 3 : 0);
+  const { craters, geo } = harness({ floor: baseFloor, vfloor: baseVfloor, floorFor: baseFloorFor });
+  let first = null;
+  for (let i = 0; i < 10; i++) {
+    const c = craters.make(i * 1.5, 0, 2.4); assert.ok(c, `explosion ${i}`);
+    if (!first) first = c; else assert.equal(c, first, `explosion ${i} fuses with the field`);
+  }
+  assert.equal(craters.list.length, 1, 'ten connected explosions share one field');
+  craters.update(1);
+  assert.equal(craters.forming.length, 0);
+  let prev = null, maxJump = 0;
+  for (let x = -2.4; x <= 16.0; x += .1) {
+    const h = geo.floor(x, 0); assert.ok(Number.isFinite(h), `finite at ${x}`);
+    if (prev !== null) maxJump = Math.max(maxJump, Math.abs(h - prev));
+    prev = h;
+  }
+  assert.ok(maxJump < .30, `continuous field, max step ${maxJump.toFixed(3)}`);
+  for (let i = 0; i < 10; i++) assert.ok(geo.floor(i * 1.5, 0) < -.35, `centre ${i} dug`);
+  for (let x = 0; x <= 13.5; x += .25) assert.ok(geo.floor(x, 0) < 0, `no hole/ridge along chain at ${x}`);
+  // upper slabs and underground levels ignore the crater
+  assert.equal(geo.floor(3, 0, 3), 3, 'upper floor untouched');
+  assert.equal(geo.floor(3, 0, 8), 3, 'higher floor untouched');
+  assert.equal(geo.floor(3, 0, -4), -4, 'underground floor untouched');
+  assert.equal(geo.floor(3, 0, -2), -4, 'deep floor untouched');
+  // bridges / raised vehicle decks ignore it; deep vehicles too
+  assert.equal(geo.vfloor({ high: true }, 3, 0), .8, 'raised deck untouched');
+  assert.equal(geo.vfloor({ deep: true }, 3, 0), 0, 'underground vehicle untouched');
+  assert.ok(near(geo.vfloor({}, 3, 0), geo.floor(3, 0), 1e-4), 'street wheels follow the crater');
+  // floorFor (crowd/people) follows street, not lifted people or deep people
+  const walker = { deep: false, lift: 0 };
+  assert.ok(near(geo.floorFor(walker, 3, 0), geo.floor(3, 0), 1e-4), 'street walker follows crater');
+  assert.equal(geo.floorFor({ lift: 3 }, 3, 0), 3, 'lifted person untouched');
+  assert.equal(geo.floorFor({ deep: true }, 3, 0), 0, 'deep person untouched');
+  return `max step ${maxJump.toFixed(3)} m along 13.5 m chain`;
+});
+
+check('C11 fusing fields frees a slot and the next impact reuses it before evicting', () => {
+  const { craters, scene } = harness();
+  const made = [];
+  for (let i = 0; i < 24; i++) { const c = craters.make(i * 12, 0, 2.4); assert.ok(c); made.push(c); craters.update(1); }
+  assert.equal(craters.list.length, 24);
+  const freedSlot = made[1].slot, oldMesh = made[1].mesh;
+  const bridge = craters.make(6, 0, 3.4);
+  assert.equal(bridge, made[0], 'new impact fuses two existing fields keeping the older');
+  assert.equal(craters.list.length, 23, 'absorbed field frees its slot');
+  assert.ok(!craters.list.includes(made[1]));
+  assert.ok(!scene.children.includes(oldMesh), 'absorbed field mesh removed');
+  craters.update(1);
+  const extra = craters.make(1000, 0, 2.4); assert.ok(extra);
+  assert.equal(extra.slot, freedSlot, 'free slot reused before eviction');
+  assert.equal(craters.list.length, 24);
+  assert.ok(craters.list.includes(made[0]), 'oldest field not evicted while a free slot existed');
+  assert.ok(craters.list.includes(made[2]), 'other fields intact');
+  return `slot ${freedSlot} reused after fusion`;
+});
+
+check('C12 deterministic noise/borders/rims/expelled material are repeatable', () => {
+  const snap = () => {
+    const h = harness();
+    const a = h.craters.make(10, 20, 2.4); h.craters.update(1);
+    const b = h.craters.make(11.7, 20, 2.4); h.craters.update(1);
+    assert.equal(a, b);
+    const samples = [];
+    for (let x = 6; x <= 15.7; x += .37) for (let z = 16; z <= 24; z += .41) samples.push(h.craters.depth(x, z));
+    let lumps = null; for (const o of h.scene.children) if (o.isInstancedMesh) lumps = o;
+    return { mask: Array.from(a.mask.subarray(0, Math.min(a.mask.length, 4000))), rim: Array.from(a.rim.slice(0, 4000)),
+      exc: Array.from(a.exc.slice(0, 4000)), verts: Array.from(a.pos.array), samples,
+      atlas: Array.from(h.craters.atlas().image.data), mats: lumps ? Array.from(lumps.instanceMatrix.array.slice(0, 120)) : [] };
+  };
+  const A = snap(), B = snap();
+  assert.deepEqual(A.mask, B.mask, 'mask noise deterministic');
+  assert.deepEqual(A.rim, B.rim, 'rim noise deterministic');
+  assert.deepEqual(A.exc, B.exc, 'floor noise deterministic');
+  assert.deepEqual(A.verts, B.verts, 'mesh deterministic');
+  assert.deepEqual(A.samples, B.samples, 'depth deterministic');
+  assert.deepEqual(A.atlas, B.atlas, 'shared mask texture deterministic');
+  assert.deepEqual(A.mats, B.mats, 'expelled debris deterministic');
+  assert.ok(A.exc.some(v => v > .2), 'has real excavation');
+  return `${A.samples.length} samples, ${A.atlas.length} atlas bytes`;
+});
+
+check('C13 shader mask is shared and keeps a single discard point', () => {
+  const { ctx, craters } = harness();
+  const mats = [ctx.groundMaterial, ctx.paintMaterial, ctx.terrainDepth];
+  for (const m of mats) assert.ok(m.userData.holes, 'material hooked');
+  const infos = mats.map(m => {
+    const s = { uniforms: {}, vertexShader: '#include <common>\n#include <begin_vertex>', fragmentShader: '#include <common>\n#include <clipping_planes_fragment>' };
+    m.onBeforeCompile(s, {}); return s;
+  });
+  for (const s of infos) {
+    assert.ok(s.fragmentShader.includes('tCrater'), 'uses shared mask texture');
+    assert.equal((s.fragmentShader.match(/\bdiscard\b/g) || []).length, 1, 'exactly one discard in the clip block');
+    assert.ok(s.fragmentShader.includes('vCr'), 'uses world xz');
+  }
+  assert.ok(infos[0].uniforms.tCrater === infos[1].uniforms.tCrater && infos[1].uniforms.tCrater === infos[2].uniforms.tCrater, 'same uniform object');
+  const c = craters.make(0, 0, 2.4); assert.ok(c);
+  const tex = craters.atlas();
+  assert.ok(tex.image.width * tex.image.height > 1 && tex.image.data.some(v => v > .5), 'atlas contains active hole mask');
+  for (const s of infos) assert.equal(s.uniforms.tCrater.value, tex, 'materials see the updated shared mask');
+  return `atlas ${tex.image.width}x${tex.image.height}`;
 });
 
 const bad = results.filter(x => !x).length;
