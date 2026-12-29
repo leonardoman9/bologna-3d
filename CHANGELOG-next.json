@@ -2,6 +2,8 @@
   "features": [
     "Nuove impostazioni grafiche: preset Bassa, Media, Alta ed Elevata con opzioni manuali per occlusione ambientale, riflessi, Bologna Cinematic, superfici PBR, dettagli delle facciate, ombre, vegetazione, pioggia e neve, nuvole, distanza visuale e nebbia, con distanza adattiva.",
     "Le esplosioni propagano un’onda d’urto e le brecce mostrano strati di intonaco e muratura.",
+    "Gli urti in auto segnano i muri in proporzione a velocità e peso del mezzo; i più violenti li sfondano.",
+    "Le esplosioni lasciano crateri anche su piazze, marciapiedi, parcheggi, prati e sterrati.",
     "Caricamento più rapido: la città è giocabile in circa 7 secondi invece di 30, con terreno e palazzi lontani preparati in background e la vista vicina costruita per prima.",
     "Texture PBR compresse KTX2 con fallback automatico WebP: meno memoria sulla scheda grafica (circa 29 MiB invece di 117).",
     "Telemetria nel menu debug: pannello Prestazioni con registratore di frame, scatti, export e report leggibile.",
@@ -35,6 +37,10 @@
     "Salvato il piano delle release 0.6.0-0.9.0 e aggiunta la voce sul titolo obbligatorio delle release.",
     "Aggiornato il piano 1.0 con dialoghi, seconda missione e controlli di release; missione 7 resta post-1.0.",
     "Organizzato il piano release con rifiniture, onboarding, benzinai, eventi, vegetazione e missioni Pizza Mafia.",
-    "Corretti gli urti contro le facciate porticate, gli interni visibili dai fori, gli appoggi dei detriti e i crateri fuori strada."
+    "Corretti gli urti contro le facciate porticate, gli interni visibili dai fori, gli appoggi dei detriti e i crateri fuori strada.",
+    "La distruzione non si blocca più dopo un errore su un singolo colpo.",
+    "Detriti e oggetti si appoggiano meglio; i detriti bassi si scavalcano.",
+    "Corretti i razzi sotto i portici, vicino alle Due Torri e sulle facciate.",
+    "Facciate danneggiate: colori e dettagli restano coerenti anche allontanandosi."
   ]
 }
