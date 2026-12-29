@@ -64,7 +64,8 @@ const label = opt('--label', version);
 const wanted = only ? new Set(only.split(',').map(s => s.trim())) : null;
 const scenarios = SCENARIOS.filter(s => !wanted || wanted.has(s.id));
 
-const g = await open(url + 'play/?modo=prova', { size: '1440,900' });
+const g = await open(url + 'play/?modo=prova', { size: '1440,900', args: ['--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows'] });
+try { await g.send('Page.bringToFront'); await g.send('Page.setWebLifecycleState', { state: 'active' }); await g.send('Emulation.setFocusEmulationEnabled', { enabled: true }); } catch { /* optional */ }
 const run = { version, label, url, at: new Date().toISOString(), scenarios: [] };
 try {
   await g.until('window.bologna && bologna.farReady && bologna.bootDone', 300000);
