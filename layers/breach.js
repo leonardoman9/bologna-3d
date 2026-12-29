@@ -855,10 +855,10 @@ export async function add(ctx) {
     const ops = (d?.openings || []).filter(o => o && o.through !== false && !o.door && o.polygon);
     if (!ops.length) return;
     const owners = new Set(Array.isArray(surface.owners) ? surface.owners : []);
-    const refKey = surface.buildingRef && Array.isArray(surface.buildingRef.p) ? buildingId(surface.buildingRef) : null;
+    const primary = spaces.buildingFor?.(surface) || surface.buildingRef || null;
+    const primaryKey = primary ? buildingId(primary) : null;
     const dx = surface.b[0] - surface.a[0], dz = surface.b[1] - surface.a[1], L = Math.hypot(dx, dz) || 1, tx = dx / L, tz = dz / L;
     let nx = Number.isFinite(surface.nx) ? surface.nx : -tz, nz = Number.isFinite(surface.nz) ? surface.nz : tx;
-    const found = new Map();
     for (const o of ops) {
       const rings = Array.isArray(o.polygon?.[0]?.[0]) ? o.polygon : [o.polygon];
       for (const ring of rings) {
@@ -867,46 +867,32 @@ export async function add(ctx) {
         for (const p of ring) { cu += p[0]; yMin = Math.min(yMin, p[1]); yMax = Math.max(yMax, p[1]); }
         cu /= ring.length;
         const qx = surface.a[0] + tx * cu, qz = surface.a[1] + tz * cu;
+        const found = new Map();
         for (const side of [1, -1]) for (const dist of [.35, .9]) {
           const sx = qx + nx * side * dist, sz = qz + nz * side * dist;
           for (const b of geo.solid.near(sx, sz, .8)) {
             if (!isRealBuilding(b) || (b.h ?? 8) < 2.6) continue;
-            const bid = buildingId(b); if (!owners.has(bid)) continue;
-            if (bid === refKey && found.has(bid)) continue;
-            let hit = false;
-            for (const st of geo.solid.near(sx, sz, .6)) if (st === b) { hit = true; break; }
-            if (!hit && !inPoly(sx, sz, b.p)) continue;
-            if (!found.has(bid)) found.set(bid, { b, yMin: Infinity, yMax: -Infinity, pts: [] });
-            const rec = found.get(bid); rec.yMin = Math.min(rec.yMin, yMin); rec.yMax = Math.max(rec.yMax, yMax);
-            rec.pts.push([qx, qz]);
+            const bid = buildingId(b); if (!owners.has(bid) || bid === primaryKey || found.has(bid)) continue;
+            if (!inPoly(sx, sz, b.p)) continue;
+            found.set(bid, b);
           }
         }
-      }
-    }
-    for (const { b, yMin, yMax } of found.values()) {
-      const levels = spaces.levelsOf?.(b); if (!levels?.floors) continue;
-      const floors = levels.floors.filter(f => yMax >= f.y0 - .06 && yMin <= f.y1 + .06);
-      const list = floors.length ? floors : [levels.floors[0]];
-      for (const fl of list) {
-        const plan = spaces.ensureFloor ? spaces.ensureFloor(b, fl.index) : spaces.planFor(b, fl.index);
-        if (!plan?.spaces) continue;
-        for (const space of plan.spaces) {
-          if (!space || space.recess) continue;
-          let touch = false;
-          for (const o of ops) {
-            const rings = Array.isArray(o.polygon?.[0]?.[0]) ? o.polygon : [o.polygon];
-            for (const ring of rings) {
-              if (!Array.isArray(ring) || !ring.length) continue;
-              let cu = 0, cy = 0; for (const p of ring) { cu += p[0]; cy += p[1]; } cu /= ring.length; cy /= ring.length;
-              const wx = surface.a[0] + tx * cu, wz = surface.a[1] + tz * cu;
+        for (const b of found.values()) {
+          const levels = spaces.levelsOf?.(b); if (!levels?.floors) continue;
+          let floors = levels.floors.filter(f => yMax >= f.y0 - .06 && yMin <= f.y1 + .06);
+          if (!floors.length) { const fi = spaces.floorForY?.(b, (yMin + yMax) / 2); const f = levels.floors.find(q => q.index === fi); if (f) floors = [f]; }
+          for (const fl of floors) {
+            const plan = spaces.ensureFloor ? spaces.ensureFloor(b, fl.index) : spaces.planFor(b, fl.index);
+            if (!plan?.spaces) continue;
+            for (const space of plan.spaces) {
+              if (!space || space.recess || space.floor !== fl.index) continue;
+              let touch = false;
               for (const side of [1, -1]) for (const dist of [.35, .9]) {
-                if (pointInRings(wx + nx * side * dist, wz + nz * side * dist, space.polygon)) { touch = true; break; }
+                if (pointInRings(qx + nx * side * dist, qz + nz * side * dist, space.polygon)) { touch = true; break; }
               }
-              if (touch) break;
+              if (touch) { try { spaceRooms.ensureRoom(space); } catch { /* keep shared room building safe */ } }
             }
-            if (touch) break;
           }
-          if (touch) { try { spaceRooms.ensureRoom(space); } catch { /* keep shared room building safe */ } }
         }
       }
     }
