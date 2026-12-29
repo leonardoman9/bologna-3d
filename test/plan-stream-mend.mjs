@@ -337,6 +337,158 @@ check('S7 failed geometry rebuild discards the whole new revision (no invisible 
   return 'failed rebuild discarded, previous revision kept';
 });
 
+function makeRevisionGeometry(sm, surface) {
+  // Single-phase geometry like B's current contract: rebuild mutates mesh from the openings; restore puts it back.
+  const orig = sm.snap(), g = sm.geometry, I = g.index.array, P = g.attributes.position;
+  let revisionOpenings = [];
+  function rebuild(surf, damage) {
+    g.index.array.set(orig.idx);
+    revisionOpenings = (damage?.openings || []).map(o => o.polygon);
+    let cuts = 0;
+    if (revisionOpenings.length) {
+      for (let t = 0; t < I.length; t += 3) {
+        const a = I[t], b = I[t + 1], c = I[t + 2];
+        const cx = (P.getX(a) + P.getX(b) + P.getX(c)) / 3, cy = (P.getY(a) + P.getY(b) + P.getY(c)) / 3;
+        let inside = false;
+        for (const poly of revisionOpenings) {
+          let insidePoly = false;
+          for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+            const p = poly[i], q = poly[j];
+            if (((p[1] > cy) !== (q[1] > cy)) && cx < (q[0] - p[0]) * (cy - p[1]) / (q[1] - p[1]) + p[0]) insidePoly = !insidePoly;
+          }
+          if (insidePoly) { inside = true; break; }
+        }
+        if (inside) { I[t + 1] = I[t + 2] = a; cuts++; }
+      }
+    }
+    return { id: surf.id, openings: revisionOpenings.length, cuts };
+  }
+  function restore() { g.index.array.set(orig.idx); revisionOpenings = []; }
+  function cutsNow() { let n = 0; for (let t = 0; t < I.length; t += 3) if (I[t + 1] === I[t] && I[t + 2] === I[t]) n++; return n; }
+  return { rebuild, restore, dispose() {}, cutsNow, openings: () => revisionOpenings.length };
+}
+
+check('S8 rollback of a failed second impact keeps the previous damaged revision (mesh, collisions, openings)', () => {
+  const store = damageStore({});
+  const wm = makeMesh(0, 4, 0, 4), geom = makeRevisionGeometry(wm, null);
+  const syncCalls = [];
+  let failRev2 = false;
+  store.geometry = {
+    rebuild(surface, damage) { return geom.rebuild(surface, damage); },
+    restore(surface) { geom.restore(surface); }, dispose() {},
+  };
+  store.spaces = {
+    ensure() {},
+    sync(ids) {
+      const rev = store.damage(ids[0]).revision;
+      if (failRev2 && rev === 2) throw new Error('collision sync failed');
+      syncCalls.push(rev);
+    },
+  };
+  const S0 = surf();
+  S0.faces.push({ mesh: wm.mesh, offset: 0, material: null, role: 'outer' });
+  const s = store.register(S0);
+  // revision 1 published fine
+  store.commit(ev('rev1', s, [2, 2, 0], 156000, { time: 1 }));
+  store.flush();
+  assert.equal(store.damage(s.id).revision, 1);
+  assert.equal(store.damage(s.id).total, 156000);
+  assert.equal(store.damage(s.id).openings.length, 1);
+  const openings1 = store.damage(s.id).openings.map(o => ({ id: o.id, polygon: o.polygon.map(p => [...p]) }));
+  const snap1 = wm.snap(), cuts1 = geom.cutsNow(), geomOpen1 = geom.openings();
+  assert.ok(cuts1 > 0, 'mesh cut after first commit');
+  assert.deepEqual(syncCalls, [1]);
+  // revision 2: collisions fail during publication; the previous revision must stay intact and visible
+  failRev2 = true;
+  store.commit(ev('rev2', s, [1.2, 2, 0], 156000, { time: 2 }));
+  store.flush();
+  assert.equal(store.pending(), 0);
+  assert.equal(store.damage(s.id).revision, 1, 'revision stays 1');
+  assert.equal(store.damage(s.id).total, 156000, 'damage stays revision 1');
+  assert.deepEqual(store.damage(s.id).openings.map(o => ({ id: o.id, polygon: o.polygon.map(p => [...p]) })), openings1, 'openings unchanged');
+  assert.ok(sameSnap(snap1, wm.snap()), 'mesh is exactly the damaged revision 1 mesh (not the original)');
+  assert.equal(geom.cutsNow(), cuts1, 'no extra cut from failed revision 2');
+  assert.equal(geom.openings(), geomOpen1, 'geometry revision back to 1 opening');
+  assert.deepEqual(syncCalls, [1, 1], 'collisions resynced to revision 1 after rollback');
+  assert.ok(store.stats.failed >= 1);
+  // restore still works from revision 1 back to the untouched mesh
+  const orig = makeMesh(0, 4, 0, 4).snap();
+  store.restore([s.id]);
+  assert.equal(store.damage(s.id).total, 0);
+  assert.ok(geom.cutsNow() === 0 || sameSnap(orig, wm.snap()));
+  return 'revision 1 preserved after failed second impact';
+});
+
+check('S9 attachment loss is applied only on successful publication; failed rebuild leaves supports intact', () => {
+  const store = damageStore({});
+  let fail = true;
+  store.geometry = {
+    rebuild(surface, damage) {
+      return (function* () {
+        yield;
+        if (fail) throw new Error('geometry failed');
+        return { commit() {}, dispose() {} };
+      })();
+    },
+    restore() {}, dispose() {},
+  };
+  const S0 = surf(), att = { id: 'awning-1', x: 2, z: 0, y: 2, lost: false };
+  S0.attachments.push(att);
+  const s = store.register(S0);
+  store.commit(ev('att-fail', s, [2, 2, 0], 156000, { time: 1 }));
+  store.flush();
+  assert.equal(store.pending(), 0);
+  assert.equal(store.damage(s.id).total, 0, 'failed revision not published');
+  assert.equal(store.damage(s.id).openings.length, 0);
+  assert.equal(!!att.lost, false, 'attachment not marked lost on failed transaction');
+  assert.equal(att.lost, false);
+  // successful commit publishes the loss; restore brings the support back
+  fail = false;
+  store.commit(ev('att-ok', s, [2, 2, 0], 156000, { time: 2 }));
+  store.flush();
+  assert.equal(store.damage(s.id).total, 156000);
+  assert.equal(att.lost, true, 'attachment lost on successful publication');
+  store.restore([s.id]);
+  assert.equal(store.damage(s.id).total, 0);
+  assert.equal(att.lost, false, 'attachment restored by restore');
+  return 'attachment state transactional';
+});
+
+check('S10 global restore() also cancels staged/pending revisions before they can appear', () => {
+  const store = damageStore({});
+  let closed = 0, commits = 0;
+  store.geometry = {
+    rebuild(surface, damage) {
+      return (function* () {
+        try {
+          for (let i = 0; i < 200; i++) { const end = performance.now() + 0.1; while (performance.now() < end) {} yield i; }
+          return { commit() { commits++; }, dispose() {} };
+        } finally { closed++; }
+      })();
+    },
+    restore() {}, dispose() {},
+  };
+  const S0 = surf(), m = makeMesh(0, 4, 0, 4);
+  S0.faces.push({ mesh: m.mesh, offset: 0, material: null, role: 'outer' });
+  const s = store.register(S0);
+  // staged revision pending: nothing published yet
+  store.commit(ev('pending-e', s, [2, 2, 0], 156000, { time: 1 }));
+  store.update();
+  assert.equal(store.damage(s.id).total, 0, 'not published while rebuilding');
+  assert.ok(store.pending() > 0, 'rebuild pending');
+  // global restore (no ids) must include the pending staged record, cancel its queue and prevent it appearing
+  const restored = store.restore();
+  assert.ok(restored.includes(s.id), 'global restore includes staged id: ' + JSON.stringify(restored));
+  assert.equal(store.pending(), 0, 'pending queue cancelled by global restore');
+  assert.ok(closed >= 0);
+  store.flush();
+  assert.equal(commits, 0, 'staged mesh not committed after restore');
+  assert.equal(store.damage(s.id).total, 0, 'no damage appears after restore');
+  assert.equal(store.damage(s.id).openings.length, 0);
+  assert.equal(store.pending(), 0);
+  return 'global restore cancels staged revisions';
+});
+
 const bad = results.filter(x => !x).length;
 console.log(`\n${results.length - bad}/${results.length} checks passed`);
 process.exit(bad ? 1 : 0);
