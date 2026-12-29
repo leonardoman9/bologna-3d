@@ -25,6 +25,7 @@ for (const file of ['maggiore', 'ravegnana', 'ordini', 'chiese', 'stefano', 'ver
 const found = handArcades(items, geo, () => 0), covered = new Set(found.flatMap(a => a.at.map(([s]) => s)));
 for (const [name, list] of posts) console.log(`${name}: ${list.filter(s => covered.has(s) || s.col).length}/${list.length}`);
 assert.ok(found.length > 50, 'arcades found');
+assert.ok(posts.get('Santa Maria dei Servi').every(q => covered.has(q) || q.col), 'every pier of the Servi portico breaks');
 console.log(`found: ${found.length} arcades and columns, ${covered.size} posts that break`);
 
 // layers/colonne.js on those very posts: a car fast enough brings each down (the loose pieces are stubbed, no physics here)
