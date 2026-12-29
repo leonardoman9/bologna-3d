@@ -304,6 +304,8 @@ Parte di `verify-destruction-fixes`. Il terreno (crateri, Crescentone) è approv
 - [ ] **Torri**: tornare agli effetti di rottura a ogni colpo, come gli altri edifici, senza toccare il crollo che ora funziona.
 - [ ] **Colonne che non si rompono**: via Indipendenza, da controllare in tutte le vie.
 - [ ] **Sagome sospese**: rompendo un pavimento interno il bordo spezzato continua in aria. Un bordo (solai, muri, ovunque) esiste solo dove c'è materiale rotto, non fuori dall'edificio né dentro un altro foro.
+- [ ] **Torri con le stesse brecce dei palazzi**: stesso aspetto (bordo, mattoni, spessore), stesse meccaniche di danno e crollo.
+- [ ] **Colonne rimaste fuori**: Fontana Vecchia, San Domenico, Re Enzo, Servi, Castello di Galliera, Il Popolano, Piazza dell'8 Agosto, Porta Galliera, pilastri di stazione, Brenta, Galleria, Sala Borsa e Làbas.
 - [ ] **Sala Borsa aperta, scena che cambia**: dal foro si vedono retri e bordi di finestre; avvicinandosi cambia tutto. Ciò che si vede da un foro deve essere l'interno vero, uguale da lontano e da vicino (vale per tutti i luoghi con interno).
 - [ ] **Blocco del gioco**: a volte si freeza e non riparte più durante la distruzione.
 - [ ] **Interni credibili**: i muri interni generati sembrano finti e troppo sottili. Devono avere spessore da muro; lo scoppio che apre la facciata entra e distrugge i tramezzi perpendicolari e gli arredi dal lato dell'esplosione, in proporzione a distanza e potenza, con collisioni coerenti (niente muri invisibili).
