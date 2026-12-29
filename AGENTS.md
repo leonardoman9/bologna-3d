@@ -141,6 +141,18 @@ Il menu del gioco mostra `CHANGELOG.json`.
   - **in spalla:** su ogni scala e piano si prende una persona, si cammina nei due sensi, la si posa e la si lancia: nessuno stato deve lasciare il giocatore fermo o con le mani occupate. Una stanza che muove il giocatore con pavimenti suoi (`driver.kind: 'walk'`) li dichiara in `driver.floors()` (vedi `CONTRACT.md`); le persone non sono veicoli: ogni collisione con `ctx.movers` sotto terra esclude `kind === 'ped'`;
   - **da sotto si vede sopra:** dai piedi di ogni uscita all'aperto (in prima e terza persona) non ci devono essere buchi bianchi o neri né cose che compaiono salendo. Per la stazione la scala va in `P.STAIRS` con `surf` o `street` (`seesUp` in `lib/binari-plan.js` fa il resto); `node test/run.mjs` e `node test/piani.mjs` provano tutte le scale.
 
+### Per non introdurre bug nuovi (dalla distruttibilità, 29/12)
+
+- **Una sola fonte per ciò che si vede e ciò che è solido:** disegno e collisione derivano dagli stessi dati (dettagli in `CONTRACT.md`).
+- **Si corregge la regola, non il caso:** di ogni bug ci si chiede dove altro può succedere e si chiude nel punto comune.
+- **Le cose nuove funzionano da sole:** un luogo aggiunto domani eredita distruzione e collisioni senza registrazioni a mano; le eccezioni si dichiarano.
+- **Ciò che si genera in automatico sa cosa c'è già:** niente stanze o pareti inventate dentro i luoghi fatti a mano o nell'aria dei portici.
+- **Niente resta sospeso:** ciò che perde l'appoggio o è troppo sottile cade.
+- **Vale da ogni lato e a ogni distanza:** dentro e fuori, vicino e lontano, di sbieco, su ogni piano.
+- **Un test verde non basta:** si prova anche nel gioco vero, sui casi difficili (colpi ripetuti, portici, edifici curati).
+- **Le prestazioni si contano subito:** ciò che si aggiunge a ogni scoppio si accumula.
+- **I lavori grossi si consegnano a pezzi piccoli**, così si capisce quale ha rotto cosa.
+
 ## 5. Cosa non fare
 
 - Non rubare il lavoro riservato alla sessione principale di Claude (in particolare *Scaravilli di notte*).
