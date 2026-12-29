@@ -104,6 +104,17 @@
       "todo": "Passata di ottimizzazione prima di rilasciare la 0.4.3",
       "changelog": "Meno scatti e meno memoria, soprattutto durante la distruzione",
       "movedFrom": null
+    },
+    {
+      "id": "logging-esteso-del-server-locale",
+      "title": "Logging esteso del server locale",
+      "area": "strumenti",
+      "kind": "feature",
+      "blocking": true,
+      "status": "todo",
+      "todo": "Logging esteso del server locale (richiesta del 29/12)",
+      "changelog": "Log estesi del server locale attivabili con -v, -vv e -vvv",
+      "movedFrom": null
     }
   ]
 }

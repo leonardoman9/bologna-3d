@@ -41,6 +41,7 @@
     "La distruzione non si blocca più dopo un errore su un singolo colpo.",
     "Detriti e oggetti si appoggiano meglio; i detriti bassi si scavalcano.",
     "Corretti i razzi sotto i portici, vicino alle Due Torri e sulle facciate.",
-    "Facciate danneggiate: colori e dettagli restano coerenti anche allontanandosi."
+    "Facciate danneggiate: colori e dettagli restano coerenti anche allontanandosi.",
+    "Aggiornato il piano della 0.4.3 con il logging esteso del server"
   ]
 }
