@@ -47,7 +47,7 @@ function surf(over = {}) {
 function ev(id, S, hit, power, extra = {}) {
   return {
     id, source: 'test', power, radius: extra.radius ?? 1.2, blast: !!extra.blast, time: extra.time ?? 1,
-    hit: { id: 'h:' + id, kind: 'wall', t: .5, x: hit[0], y: hit[1], z: hit[2], nx: 0, ny: 0, nz: 1, owner: S.id },
+    hit: { id: S.id, kind: extra.kind ?? 'wall', t: .5, x: hit[0], y: hit[1], z: hit[2], nx: 0, ny: 0, nz: 1, owner: S.id },
   };
 }
 
@@ -289,6 +289,52 @@ check('S6 invalidation stops damage/rebuilds in a collapsed area; sync waits for
   assert.equal(store.rebuild(s.id), true, 'rebuild valid again after restore');
   store.flush();
   return 'invalidation + sync ordering ok';
+});
+
+check('S7 failed geometry rebuild discards the whole new revision (no invisible hole, previous state intact)', () => {
+  const store = damageStore({});
+  let mode = 'ok', commits = 0;
+  store.geometry = {
+    rebuild(surface, damage) {
+      return (function* () {
+        yield;
+        if (mode === 'throw') throw new Error('rebuild failed');
+        return { commit() { commits++; }, dispose() {} };
+      })();
+    },
+    restore() {}, dispose() {},
+  };
+  const wm = makeMesh(0, 4, 0, 4), orig = wm.snap();
+  const wall = surf();
+  wall.faces.push({ mesh: wm.mesh, offset: 0, material: null, role: 'outer' });
+  const s = store.register(wall);
+  // first revision succeeds
+  const ok = store.commit(ev('ok-1', s, [2, 2, 0], 156000, { time: 1 }));
+  assert.equal(ok.applied, true);
+  store.flush();
+  assert.equal(commits, 1);
+  const published = store.damage(s.id);
+  const prev = {
+    total: published.total, revision: published.revision,
+    openings: published.openings.map(o => ({ id: o.id, through: o.through, poly: o.polygon.map(p => [...p]) })),
+  };
+  assert.equal(prev.total, 156000); assert.ok(prev.openings.length >= 1);
+  // next revision fails in geometry.rebuild: public state must stay exactly at the previous revision
+  mode = 'throw';
+  const r = store.commit(ev('fail-2', s, [1.2, 2, 0], 156000, { blast: true, time: 2 }));
+  assert.equal(r.applied, true, 'staged');
+  store.flush();
+  assert.equal(store.pending(), 0, 'queue cleaned after failure');
+  assert.equal(commits, 1, 'failed result not committed');
+  const after = store.damage(s.id);
+  assert.equal(after.total, prev.total, 'previous damage intact');
+  assert.equal(after.revision, prev.revision, 'previous revision public');
+  assert.deepEqual(after.openings.map(o => ({ id: o.id, through: o.through, poly: o.polygon.map(p => [...p]) })), prev.openings, 'previous openings only, no new hole');
+  assert.equal(store.stats.failed >= 1 && store.stats.commits === 1, true, 'counters coherent');
+  // the same surface still restores byte-identical to its original mesh (no invisible cut left)
+  store.restore([s.id]);
+  assert.ok(sameSnap(orig, wm.snap()));
+  return 'failed rebuild discarded, previous revision kept';
 });
 
 const bad = results.filter(x => !x).length;

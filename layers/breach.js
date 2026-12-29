@@ -669,7 +669,7 @@ export async function add(ctx) {
       const res = store.commit({
         id: evId, source: e.kind ?? 'crash', power: p, radius: e.blast ? 1.6 : 1.0, blast: !!e.blast, time: clock,
         contact: e.vehicle ?? null,
-        hit: { id: evId + ':' + S.id, kind: 'wall', t: clamp((r.u(e.x, e.z) - r.lo) / Math.max(.01, r.hi - r.lo), 0, 1), x: e.x, y: hy, z: e.z, nx: e.nx, nz: e.nz, owner: S.id },
+        hit: { id: S.id, kind: 'wall', t: clamp((r.u(e.x, e.z) - r.lo) / Math.max(.01, r.hi - r.lo), 0, 1), x: e.x, y: hy, z: e.z, nx: e.nx, nz: e.nz, owner: S.id },
         surfaceId: S.id, _strikeEvent: e,
       });
       if (res.duplicate || res.below || res.invalidated || res.applied === false) return;

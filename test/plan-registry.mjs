@@ -47,7 +47,7 @@ function ev(id, S, hit, power, extra = {}) {
   return {
     id, source: extra.source ?? 'test', power, radius: extra.radius ?? 1.2, blast: !!extra.blast, time: extra.time ?? 1,
     contact: extra.contact, vehicle: extra.vehicle,
-    hit: { id: 'h:' + id, kind: extra.kind ?? 'wall', t: .5, x: hit[0], y: hit[1], z: hit[2], nx: 0, ny: 0, nz: 1, owner: S.id },
+    hit: { id: S.id, kind: extra.kind ?? 'wall', t: .5, x: hit[0], y: hit[1], z: hit[2], nx: 0, ny: 0, nz: 1, owner: S.id },
   };
 }
 function quadMeshFor(S, cols = 8, rows = 8, z = 0, role = 'outer', offset = 0) {
@@ -246,7 +246,7 @@ check('R7 native Slab: registration, spatial query, exact hole, shared holes lis
   const upper = store.register({ id: 'slab:test:2', owners: [ownerA], polygon: [[0, 0], [4, 0], [4, 4], [0, 4]], y0: 6.0, y1: 6.3, holes });
   const r = store.commit({
     id: 'slab-e1', source: 'bazooka', power: 156000, radius: 1.2, blast: false, time: 1,
-    hit: { id: 'hs1', kind: 'slab', t: 0, x: 2, y: 2.85, z: 2, nx: 0, ny: 1, nz: 0, owner: slab.id },
+    hit: { id: slab.id, kind: 'slab', t: 0, x: 2, y: 2.85, z: 2, nx: 0, ny: 1, nz: 0, owner: slab.id },
   });
   assert.equal(r.applied, true, 'slab commit applied');
   assert.equal(r.slab, true);
@@ -268,6 +268,96 @@ check('R7 native Slab: registration, spatial query, exact hole, shared holes lis
   assert.equal(store.damage(slab.id).openings.length, 0);
   assert.equal(holes.length, 0, 'generated holes removed from the shared list on restore');
   return 'slab registered, exact hole, shared holes, restore ok';
+});
+
+check('R8 hit.id chooses the target: wall hit never damages an overlapping slab; removed id cancels', () => {
+  const store = damageStore({});
+  const wm = makeMesh(0, 4, 0, 4);
+  const wall = store.register({ owners: [ownerA], kind: 0, a: [0, 0], b: [4, 0], y0: 0, y1: 4, role: 'wall', faces: [{ mesh: wm.mesh, offset: 0, material: null, role: 'outer' }] });
+  const holes = [];
+  // slab overlapping the same quota/point as the wall, id chosen so it sorts before the wall id
+  const slab = store.register({ id: 'aaa-slab-overlap', owners: [ownerA], polygon: [[0, 0], [4, 0], [4, 4], [0, 4]], y0: 0, y1: 4, holes });
+  const r = store.commit({
+    id: 'hit-wall', source: 'bazooka', power: 156000, radius: 1.2, blast: false, time: 1,
+    hit: { id: wall.id, kind: 'wall', t: .5, x: 2, y: 2, z: 0, nx: 0, ny: 0, nz: 1, owner: ownerA },
+  });
+  assert.equal(r.applied, true);
+  assert.equal(r.id, wall.id, 'damage goes to the hit surface id');
+  assert.ok(store.damage(wall.id).total > 0 && store.damage(wall.id).openings.length > 0, 'wall damaged');
+  assert.equal(store.damage(slab.id).total, 0, 'overlapping slab untouched');
+  assert.equal(store.damage(slab.id).openings.length, 0); assert.equal(holes.length, 0, 'no slab hole');
+  // hit identifying a removed/unknown target must cancel, never fall back to the nearest surface
+  const beforeWall = store.damage(wall.id).total;
+  const gone = store.commit({
+    id: 'hit-removed', source: 'bazooka', power: 70000, radius: 1.2, blast: false, time: 2,
+    hit: { id: 'surface-that-was-removed', kind: 'wall', t: .5, x: 2, y: 2, z: 0, nx: 0, ny: 0, nz: 1, owner: ownerA },
+  });
+  assert.equal(gone.applied, false, 'removed target cancels');
+  assert.equal(store.damage(wall.id).total, beforeWall, 'no other surface damaged');
+  assert.equal(store.damage(slab.id).total, 0, 'slab still untouched');
+  return 'hit.id priority + cancel on removed id';
+});
+
+check('R9 HALF slab cells keep collision and material: only fully GONE cells make through holes', () => {
+  const store = damageStore({});
+  const holes = [];
+  const slab = store.register({ id: 'slab-half', owners: [ownerA], polygon: [[0, 0], [4, 0], [4, 4], [0, 4]], y0: 2.7, y1: 3.0, holes });
+  // max damage below 1.0 but above .72: only HALF cells, no destroyed cell
+  const r = store.commit({
+    id: 'half-e', source: 'bazooka', power: 20000, radius: 1.2, blast: false, time: 1,
+    hit: { id: slab.id, kind: 'slab', x: 2, y: 2.85, z: 2, owner: ownerA },
+  });
+  assert.equal(r.applied, true);
+  assert.ok(store.damage(slab.id).total > 0);
+  assert.equal(store.damage(slab.id).openings.length, 0, 'no through opening from HALF cells');
+  assert.equal(holes.length, 0, 'no hole in the slab holes list');
+  assert.ok(store.near(2, 2, .2).some(S => S.id === slab.id), 'slab still present and colliding');
+  // a full power hit destroys cells and opens the hole
+  const r2 = store.commit({
+    id: 'full-e', source: 'bazooka', power: 156000, radius: 1.2, blast: false, time: 2,
+    hit: { id: slab.id, kind: 'slab', x: 2, y: 2.85, z: 2, owner: ownerA },
+  });
+  assert.equal(r2.applied, true);
+  assert.ok(store.damage(slab.id).openings.length >= 1, 'GONE cells create a through hole');
+  assert.ok(holes.some(poly => pointInPoly(2, 2, poly)), 'hole covers the hit');
+  return 'HALF keeps slab, GONE opens';
+});
+
+check('R10 invalidation is scoped to the structure id, hides from queries, and tower-restore reactivates it', () => {
+  const store = damageStore({});
+  const tower = { id: 'tower-1', x: 20, z: -3 }, house = { id: 'house-1', x: 20, z: 4 };
+  const wmT = makeMesh(18, 22, 0, 4), wmH = makeMesh(18, 22, 0, 4, 8, 8, 2);
+  const towerWall = store.register({ owners: [tower], kind: 2, a: [18, 0], b: [22, 0], y0: 0, y1: 4, role: 'wall', faces: [{ mesh: wmT.mesh, offset: 0, material: null, role: 'outer' }] });
+  const houseWall = store.register({ owners: [house], kind: 0, a: [18, 2], b: [22, 2], y0: 0, y1: 4, role: 'wall', faces: [{ mesh: wmH.mesh, offset: 0, material: null, role: 'outer' }] });
+  const area = { x: 20, z: 1, r: 4, reason: 'tower-collapse', id: 'tower-1', box: [16, -4, 24, 4] };
+  const inv = store.invalidate(area);
+  assert.deepEqual(inv, [towerWall.id], 'only the tower owner is invalidated, not the house in the same area');
+  assert.ok(!store.get(houseWall.id).invalidated, 'house not invalidated');
+  assert.equal(store.get(towerWall.id).invalidated, true);
+  // invalidated surface is NOT returned by any query and cannot be damaged
+  assert.ok(!store.near(20, 0, 5).some(S => S.id === towerWall.id), 'near excludes invalidated tower');
+  assert.ok(store.near(20, 0, 5).some(S => S.id === houseWall.id), 'near still returns the house');
+  assert.ok(!store.nearBBox(16, -4, 24, 4).some(S => S.id === towerWall.id), 'nearBBox excludes invalidated');
+  assert.ok(!store.nearSurfaces(20, 0, 5).some(S => S.id === towerWall.id), 'nearSurfaces excludes invalidated');
+  assert.ok(!store.nearSlabs(20, 0, 5).some(S => S.id === towerWall.id));
+  const blocked = store.commit({ id: 'tower-hit-1', source: 'bazooka', power: 156000, radius: 1.2, blast: false, time: 1, hit: { id: towerWall.id, x: 20, y: 2, z: 0, owner: tower } });
+  assert.equal(blocked.applied, false); assert.equal(blocked.invalidated, true);
+  assert.equal(store.damage(towerWall.id).total, 0);
+  const houseHit = store.commit({ id: 'house-hit', source: 'bazooka', power: 156000, radius: 1.2, blast: false, time: 2, hit: { id: houseWall.id, x: 20, y: 2, z: 2, owner: house } });
+  assert.equal(houseHit.applied, true, 'unrelated house still takes damage');
+  // tower-restore from D reactivates only that tower
+  store.invalidate({ ...area, reason: 'tower-restore' });
+  assert.ok(!store.get(towerWall.id).invalidated, 'invalidated cleared on tower-restore');
+  assert.ok(store.near(20, 0, 5).some(S => S.id === towerWall.id), 'reactivated tower is queryable again');
+  const towerHit = store.commit({ id: 'tower-hit-2', source: 'bazooka', power: 156000, radius: 1.2, blast: false, time: 3, hit: { id: towerWall.id, x: 20, y: 2, z: 0, owner: tower } });
+  assert.equal(towerHit.applied, true, 'reactivated tower is hittable again');
+  assert.ok(store.damage(towerWall.id).total > 0);
+  // explicit reactivation API also works
+  store.invalidate({ ...area, reason: 'tower-collapse' });
+  assert.ok(!store.near(20, 0, 5).some(S => S.id === towerWall.id));
+  store.reactivate({ ...area, reason: 'restore' });
+  assert.ok(!store.get(towerWall.id).invalidated && store.near(20, 0, 5).some(S => S.id === towerWall.id));
+  return 'scoped invalidate + query exclusion + reactivate';
 });
 
 const bad = results.filter(x => !x).length;

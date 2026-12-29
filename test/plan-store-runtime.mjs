@@ -89,7 +89,7 @@ check('I1 wall + slab registered in the real store; real structural 156000 event
   assert.ok(store.near(2, 0, 1).some(S => S.id === wall.id));
   assert.ok(store.near(2, 2, 1).some(S => S.id === slab.id));
   const r = store.commit({
-    id: 'rocket-1', source: 'bazooka', hit: { id: 'h1', kind: 'wall', t: .5, x: 2, y: 2, z: 0, nx: 0, ny: 0, nz: 1, owner: wall.id },
+    id: 'rocket-1', source: 'bazooka', hit: { id: wall.id, kind: 'wall', t: .5, x: 2, y: 2, z: 0, nx: 0, ny: 0, nz: 1, owner: wall.id },
     power: 156000, radius: 1.6, blast: false, time: 1,
   });
   assert.equal(r.applied, true);
@@ -101,7 +101,7 @@ check('I1 wall + slab registered in the real store; real structural 156000 event
   assert.ok(!pointInPoly(.2, .2, op.polygon), 'opening polygon does not include intact corners');
   // second rocket with a distinct id 100 ms later applies its full structural power
   const r2 = store.commit({
-    id: 'rocket-2', source: 'bazooka', hit: { id: 'h2', kind: 'wall', t: .4, x: 1.6, y: 2, z: 0, nx: 0, ny: 0, nz: 1, owner: wall.id },
+    id: 'rocket-2', source: 'bazooka', hit: { id: wall.id, kind: 'wall', t: .4, x: 1.6, y: 2, z: 0, nx: 0, ny: 0, nz: 1, owner: wall.id },
     power: 70000, radius: 1.2, blast: false, time: 1.1,
   });
   assert.equal(r2.applied, true);
@@ -109,13 +109,13 @@ check('I1 wall + slab registered in the real store; real structural 156000 event
   assert.equal(store.damage(wall.id).total, 226000, 'both rockets applied');
   // blast structural boost once on a real radial value 70000 x kk^2 (kk=1)
   const rb = store.commit({
-    id: 'rocket-blast', source: 'bazooka', hit: { id: 'h3', kind: 'wall', t: .6, x: 2.4, y: 2, z: 0, nx: 0, ny: 0, nz: 1, owner: wall.id },
+    id: 'rocket-blast', source: 'bazooka', hit: { id: wall.id, kind: 'wall', t: .6, x: 2.4, y: 2, z: 0, nx: 0, ny: 0, nz: 1, owner: wall.id },
     power: 70000, radius: 1.4, blast: true, time: 2,
   });
   assert.equal(rb.structural, 126000, '70000 x 1.8 once');
   // slab event
   const rs = store.commit({
-    id: 'rocket-slab', source: 'bazooka', hit: { id: 'hs', kind: 'slab', t: 0, x: 2, y: 2.85, z: 2, nx: 0, ny: 1, nz: 0, owner: slab.id },
+    id: 'rocket-slab', source: 'bazooka', hit: { id: slab.id, kind: 'slab', t: 0, x: 2, y: 2.85, z: 2, nx: 0, ny: 1, nz: 0, owner: slab.id },
     power: 156000, radius: 1.2, blast: false, time: 3,
   });
   assert.equal(rs.applied, true); assert.equal(rs.slab, true);
