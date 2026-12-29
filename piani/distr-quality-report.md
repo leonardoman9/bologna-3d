@@ -86,7 +86,8 @@ soffitto, streaming/mend, muri condivisi kind 0/2 a offset 0/25/55 cm), `test/br
 
 ## Browser
 
-- `node test/run.mjs` sulla candidata: esito registrato in fondo (vedi aggiornamento).
+- `node test/run.mjs` sulla candidata: **tutto a posto** (tutte le prove browser verdi, inclusi
+  i controlli aggiunti in 88094aa per crateri, livelli separati, salto dopo i razzi, impostazioni).
 - Collaudo visivo: `test/destr-visual.mjs` + `test/destr-scenarios.js`; acquisizioni e pagina
   HTML in `/private/tmp/bologna-work/reports/distr-visual/index.html` (69 PNG 1440×900, tre
   versioni: originale `a4726df` su 8017, prima integrazione `88094aa` su server temporaneo,
