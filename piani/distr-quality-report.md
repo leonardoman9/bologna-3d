@@ -110,3 +110,80 @@ soffitto, streaming/mend, muri condivisi kind 0/2 a offset 0/25/55 cm), `test/br
   `tools/perf.mjs`.
 - Il cambio di peso direzionale rende i fori obliqui più larghi del frontale (rapporto 30°/60°
   verificato in `breach-shape`), da confermare visivamente con Leonardo.
+
+## Analisi dei difetti segnalati da Leonardo in partita reale (29/12, seconda tornata)
+
+Sintesi delle analisi dei sottogeneri (solo lettura) sui difetti riscontrati giocando la
+candidata. La versione pubblicata `a4726df` su 8017 resta il riferimento buono.
+
+### 1. Crateri: solo contorni, pavimento ancora disegnato — CORRETTO
+`lib/craters.js` scriveva `1` nella maschera `DataTexture` `RedFormat`/`UnsignedByteType`
+(`c.mask[k] = 1`, `g.mask[k] = 1`): in GPU il byte `1` viene letto come `1/255 < 0.5`, quindi
+`texelFetch(tCrater, at, 0).r > .5` non faceva mai `discard`. Il piano stradale restava
+disegnato sopra la ciotola; `geo.floor/vfloor/floorFor` funzionavano (per questo si scendeva
+nella buca). Corretto in `057c257` (byte `0/255`), test `craters.mjs` aggiornato per verificare
+byte 0/255 e lettura normalizzata.
+
+### 2. Auto che non rompe e molti edifici intatti col bazooka
+Cause concorrenti:
+- **Superfici con `faces: []`** create da `ensureWallSurface` (`layers/breach.js`): il commit
+  produce solo nucleo/contorno e apre la collisione, ma nessuna faccia viene tagliata; la
+  facciata originale resta disegnata. Succede quando una faccia non è stata registrata (tile
+  non pronto/solo box far, muri `gf.i`, custom, celle fine droppate) o quando il record `far`
+  aveva id diverso da `facade` (`surfaceId` include il ruolo). `lib/weapon-bazooka.js` imposta
+  `opened = true` anche quando `breach.hit()` non ha tagliato nulla, saltando
+  `breakthrough()/shatter()`.
+- **Altezza con terreno aggiunto**: `layers/breach.js:hit()` usava
+  `hy = height(x,z) + up`; le superfici/store sono in metri locali piatti: su strade in quota
+  `resolveColliderSurface` fallisce (fuori `y0..y1`) e `applyGridDamage` salta le celle.
+- **Nessun feedback sotto soglia**: urti 15–35 km/h (`p = massa*velocità` sotto `GONE≈26000`)
+  producono solo celle HALF/dmg senza alcuna resa visiva (niente ammaccatura, crepe, polvere,
+  suono) perché `rebuild` taglia solo aperture `gone===2`; il ramo store non emette dust/audio.
+- **`covers` incoerente**: il ramo store non lo applica, il ramo legacy lo applica (auto solo
+  `house/plain`, non landmark/portici/palazzi/kind 2); molti casi finiscono in `return`
+  silenzioso (`breach.js:961`).
+- **Blast radiale**: `layers/fire.js` testava `spaceBlocked(spaces, …)` fino al punto sul muro
+  candidato, quindi il muro stesso bloccava il proprio danno radiale; i muri secondari nel
+  raggio non si aprivano. Corretto in `layers/fire.js` con `blockedBefore()` (segmento
+  accorciato prima del volume del candidato) e test `explosion-trace` E8 aggiornato.
+- **Correzioni parziali già applicate (non ancora collaudate in partita)**: `role:'far'` →
+  `role:'facade'` nella registrazione del far paint (`layers/buildings.js`) così shell/fine/
+  far condividono lo stesso record di superficie; `hy = up` locale nel ramo store di
+  `layers/breach.js:hit()`; `blockedBefore` in `layers/fire.js`.
+
+### 3. Buco con texture residua e “muro trasparente”
+Il bordo/nucleo viene creato da `buildCore` anche se non ci sono facce da tagliare; la
+facciata originale (mesh shell/fine/far) resta visibile dentro il foro (esattamente il caso
+“contorno + texture che resta”). Inoltre `ctx.facade` è `FrontSide`; il lato interno esiste
+solo se c’è la mesh stanza di C, quindi fuori da stanze/piani generati si vede il retro
+trasparente. `surfacesFromRecords` include tra le facce del muro anche triangoli complanari di
+infissi/davanzali/persiane che sono anche attachment: possono restare residui. (Analisi
+dettagliata del sottogenergente texture in arrivo.)
+
+### 4. Porta E e interni che dopo un po’ non si rompono
+Da completare con l’analisi dedicata; cause probabili già emerse: il test CS5 invoca
+`ctx.actions` direttamente senza passare da `layers/controls.js`/`carry.key`/`findAction`;
+nessun test simula streaming/ricarica celle, code `workQueue(2ms)`, commit falliti silenziosi
+(`store.stats.failed`) o `mendFar` reale.
+
+### 5. Detriti sospesi e impossibilità di attraversare i varchi
+- **Detriti**: `Pieces.add` crea i corpi sul piano del muro (spesso dentro il collisore
+  Rapier spesso 0.12 m): appena rallentano, `World.sleep/rest` li fissa a mezz’aria.
+  `Pool.step` inoltre dorme i corpi oltre `life=14s` anche in volo; nessun `wakeAt` quando si
+  apre un varco/solaio sotto detriti già fissi.
+- **Collisioni**: `solidIntervals` genera 300–500 box per apertura, molti sliver attorno a
+  `y≈0` (`y0=-0.01..y1=0.004`); il giocatore chiama `geo.move` senza `y` (quota 0) e `spans`
+  tratta ogni sliver come muro pieno → il varco risulta bloccato a denti alternati. In più
+  `World.wall` di Rapier ignora `q.y0/q.y1` costruendo tutti i muri da 0 a `building.h`, e
+  `geo.inBuilding` può bloccare se la stanza non viene generata.
+- Correzioni proposte: `solidIntervals` a bande/campioni con merge e scarto sliver <0.08 m,
+  fondo agganciato a `surface.y0` se l’apertura tocca terra; `World.wall` con y reali;
+  `Pieces.add` spostato fuori dal volume muro + sleep solo se calmo; `wakeAt` su danno;
+  solai C/store anche per `Pieces`; passare `y` reale a `geo.move/free` del giocatore;
+  hole predicate che copra anche lo spessore del muro.
+
+### 6. Perché i test erano verdi
+Fixture sintetiche (1–2 case, `geo.height=()=>0`, mesh quad, facce già registrate, nessuno
+streaming/LOD far/fine/detail, nessun `controls.js`/Rapier reale, `fire.blast` stub,
+`spaces.blocked: () => false`, test shader solo su stringhe). Servono test su tile reali
+(`data/t`), fisica/streaming reali e test browser con pixel/raycast/eventi tastiera veri.

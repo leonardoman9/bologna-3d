@@ -102,7 +102,7 @@ export async function add(ctx) {
       for (const name in batch.attributes) { const a = batch.attributes[name]; G.setAttribute(name, new THREE.BufferAttribute(a.array, a.itemSize, a.normalized)); }
       G.setIndex(new THREE.BufferAttribute(batch.index, 1)); G.computeBoundingSphere();
       const far = new THREE.Mesh(G, ctx.facade); far.castShadow = true; far.receiveShadow = true; g.add(far);
-      if (geo) for (let i = 0; i < farCells.length; i++) { const c = farCells[i], rg = batch.ranges[i]; for (const b of c.list) surfacesFromRecords(geo, [b], [far], { first: rg.at, count: rg.count, role: 'far' }); }
+      if (geo) for (let i = 0; i < farCells.length; i++) { const c = farCells[i], rg = batch.ranges[i]; for (const b of c.list) surfacesFromRecords(geo, [b], [far], { first: rg.at, count: rg.count, role: 'facade' }); }
       for (let i = 0; i < farCells.length; i++) { const c = farCells[i]; c.far = far; c.farShown = true; c.showFar = on => { if (c.farShown === on) return; c.farShown = on; showRange(G.index, batch.ranges[i], on); }; }
       for (const q of farGeos) q.dispose();
     }

@@ -217,7 +217,9 @@ check('E8 blast registry: one commit per target with legacy radial power 70000*k
   assert.equal(store.commits[0].hit.id, 'w1'); assert.equal(store.commits[0].source, 'blast');
   assert.equal(store.commits[0].power, 70000, 'radial structural power 70000 * kk^2 with kk=1');
   assert.equal(store.commits[0].blast, false, 'radial legacy damage is not doubled by the direct blast boost');
-  assert.ok(blockedCalls.some(a => a.length === 6 && a[0] === 0 && a[1] === 1 && a[2] === 0 && a[3] === 1 && Math.abs(a[4] - .85) < 1e-6 && a[5] === 0), 'spaces.blocked called as (x0,y0,z0,x1,y1,z1): ' + JSON.stringify(blockedCalls.find(a => a.length === 6)));
+  // the blocking segment stops just before the candidate wall volume so the candidate does not occlude itself
+  const L = Math.hypot(1, -.15), k = 1 - .28 / L, ex = k, ey = 1 - .15 * k;
+  assert.ok(blockedCalls.some(a => a.length === 6 && a[0] === 0 && a[1] === 1 && a[2] === 0 && Math.abs(a[3] - ex) < 1e-6 && Math.abs(a[4] - ey) < 1e-6 && a[5] === 0), 'spaces.blocked called as (x0,y0,z0,x1,y1,z1) before the candidate: ' + JSON.stringify(blockedCalls.filter(a => a.length === 6)));
   assert.ok(store.commits[0].id.startsWith('blast-x:'), 'blast id carried to the commit: ' + store.commits[0].id);
   // the same projectile that struck the wall directly passes its target id: the radial blast must not commit it again
   ctx.fire.blast(0, 0, { power: 1.7, height: 0, id: 'blast-y', targetId: 'w1', panicR: 45, panicT: 7, bang: false });

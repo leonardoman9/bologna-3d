@@ -939,7 +939,8 @@ export async function add(ctx) {
     if (p >= (e.blast ? 300 : SERIOUS)) {
       const mass = e.mass || 1000;
       const up = e.up !== undefined ? clamp(e.up, .2, 4) : (mass > 5000 ? 1.25 : mass < 600 ? .7 : .85);
-      const hy = height(e.x, e.z) + up;
+      // Surface records and the damage grid live in flat local metres above the ground: never add the terrain height here.
+      const hy = up;
       let S = surfaceFromCollider(w, e.x, e.z, hy, e.nx, e.nz);
       if (!S) S = ensureWallSurface(w, e.x, e.z, hy, e.nx, e.nz, !!e.blast, !!e.through);
       if (S && !S.legacyBreach) {

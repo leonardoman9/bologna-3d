@@ -90,6 +90,16 @@ export async function add(ctx) {
     }
     return traceIgnoring(ax, ay, az, bx, by, bz, ignore);
   }
+  // Blocking test to a candidate face: stop just before the candidate wall/slab volume so the candidate
+  // itself is not treated as an occluder of its own radial damage (other walls/slabs still block).
+  function blockedBefore(spaces, ax, ay, az, bx, by, bz, margin = .28) {
+    if (!spaces || typeof spaces.blocked !== 'function') return false;
+    const dx = bx - ax, dy = by - ay, dz = bz - az, L = Math.hypot(dx, dy, dz);
+    if (L <= margin + .02) return false;
+    const k = 1 - margin / L;
+    try { return !!spaces.blocked(ax, ay, az, ax + dx * k, ay + dy * k, az + dz * k); }
+    catch { return true; }
+  }
   function sightBlocked(targetId, ax, ay, az, bx, by, bz, ignore = null) {
     const ig = new Set();
     if (ignore) for (const id of ignore) if (id != null) ig.add(id);
@@ -302,7 +312,7 @@ export async function add(ctx) {
             if (dist > 6.5 || dist < .1) continue;
             const floorAt = geo.floor?.(cx, cz, faceY) ?? 0;
             if (otherLevel(floorAt, low, deep)) continue;
-            if (spaceBlocked(spaces, x, by, z, cx, faceY, cz)) continue;
+            if (blockedBefore(spaces, x, by, z, cx, faceY, cz, Math.max(.12, (sy1 - sy0) * .5) + .08)) continue;
             if (sightBlocked(rec.id, x, by, z, cx, faceY, cz, ignoreDirect)) continue;
             walls.push({ s: rec, kind: 'slab', cx, cz, cy: faceY, nx: 0, ny, nz: 0, d: dist, kk: clamp(1 - (dist - 1.5) / 6, 0, 1), store: true });
             continue;
@@ -320,7 +330,7 @@ export async function add(ctx) {
           if (!Number.isFinite(ty)) ty = (height || 0) + .85;
           const floorAt = geo.floor?.(cx, cz, ty) ?? 0;
           if (otherLevel(floorAt, low, deep)) continue;
-          if (spaceBlocked(spaces, x, by, z, cx, ty, cz)) continue;
+          if (blockedBefore(spaces, x, by, z, cx, ty, cz, (Number.isFinite(rec.thickness) && rec.thickness > 0 ? rec.thickness : .42) * .5 + .08)) continue;
           if (sightBlocked(rec.id, x, by, z, cx, ty, cz, ignoreDirect)) continue;
           walls.push({ s: rec, kind: 'surface', u, L, cx, cz, cy: ty, nx, ny: 0, nz, d, kk: clamp(1 - (d - 1.5) / 6, 0, 1), store: true });
         }
