@@ -18,6 +18,7 @@ import { WALLS as PAINTED } from './graffiti.js';
 import { prewarmShatter } from '../lib/shatter.js';
 import { workQueue } from '../lib/tower-recut-queue.js';
 import { damageStore } from '../lib/breach-store.js';
+import { createSpaces } from '../lib/breach-spaces.js';
 
 const MAX = 24, SERIOUS = 4000;      // momentum (kg m/s): a car at 11 km/h
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, rand = Math.random;
@@ -25,6 +26,8 @@ const clamp = (v, a, b) => v < a ? a : v > b ? b : v, rand = Math.random;
 export async function add(ctx) {
   const { scene, geo } = ctx;
   const store = damageStore(ctx);       // unique owner of damage state, journal and restore (lib/breach-store.js)
+  const spaces = store.spaces || createSpaces(ctx, store);
+  store.spaces = spaces; ctx.spaces ||= spaces;   // single spatial model for floors, ledges and solid intervals
   const list = [], stats = { hits: 0, breaches: 0, holes: 0, bricks: 0, ms: 0 };
   const materials = { facade: ctx.facade, damaged: damagedMaterial(facadeMaterial(ctx.uniforms)), inside: insideMaterial(ctx.uniforms) };
   // Drawn from both sides: seen from inside a breach room the damaged face is the back of the wall, and cracks/edges
