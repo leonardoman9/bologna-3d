@@ -30,6 +30,12 @@ export async function add(ctx) {
   const spaces = store.spaces || createSpaces(ctx, store);
   store.spaces = spaces; ctx.spaces ||= spaces;   // single spatial model for floors, ledges and solid intervals
   const list = [], stats = { hits: 0, breaches: 0, holes: 0, bricks: 0, ms: 0 };
+  function reportError(phase, err, info) {
+    try {
+      if (typeof ctx.reportLayerError === 'function') ctx.reportLayerError('breach', phase, err, info);
+      else if (typeof console !== 'undefined' && console.error) console.error('layer breach', phase, err);
+    } catch {}
+  }
   const materials = { facade: ctx.facade, damaged: damagedMaterial(facadeMaterial(ctx.uniforms)), inside: insideMaterial(ctx.uniforms) };
   // Drawn from both sides: seen from inside a breach room the damaged face is the back of the wall, and cracks/edges
   // must stay attached to a visible surface instead of floating in the opening.
@@ -172,7 +178,13 @@ export async function add(ctx) {
       ctx.audio?.play?.('rubble', .75, { x: wx, z: wz });
     }
   }
-  const builds = workQueue(2);      // non-critical wall rebuilds: coalesced per breach, at most 2 ms per frame, eventual completion
+  function buildQueueError(r, gen, err) {
+    if (!r) { reportError('wall-build', err, null); return; }
+    r.queued = false;
+    if (gen === r.gen) { r.dirty = false; r.patchDirty = false; r.pendingCore = null; }
+    reportError('wall-build', err, () => ({ surfaceId: r.storeId || null, revision: r.storeId ? (store.damage(r.storeId)?.revision ?? null) : null, pending: store.pending() }));
+  }
+  const builds = workQueue(2, undefined, buildQueueError);      // non-critical wall rebuilds: coalesced per breach, at most 2 ms per frame eventual completion
   const landmarks = new Set(ctx.data?.buildings || []), height = (x, z) => geo.height?.(x, z) ?? 0;
 
   // Real masonry walls of ordinary buildings, palaces, sheds and ground-floor porticoes/inner walls for vehicles;
@@ -534,7 +546,7 @@ export async function add(ctx) {
         const k = clamp(((x - w.a[0]) * ex + (z - w.a[1]) * ez) / (L * L), 0, 1), X = w.a[0] + ex * k, Z = w.a[1] + ez * k; if (Math.hypot(X - x, Z - z) > .15) continue;
         struck.add(w);
         if (within(w.building, X + r.nx * .3, Z + r.nz * .3)) { w.off = true; (r.shut ||= []).push(w); continue; }      // the house one is coming from
-        for (let n = 0; n < 3; n++) pending.push(() => hit({ wall: w, x: X, z: Z, nx: -r.nx, nz: -r.nz, speed: 40, mass: 6000, vehicle: null, up: 1.1, blast: true, through: true }));
+        for (let n = 0; n < 3; n++) defer(() => hit({ wall: w, x: X, z: Z, nx: -r.nx, nz: -r.nz, speed: 40, mass: 6000, vehicle: null, up: 1.1, blast: true, through: true }), null, r);
       }
     }
   }
@@ -588,7 +600,7 @@ export async function add(ctx) {
       const ex = sw.b[0] - sw.a[0], ez = sw.b[1] - sw.a[1], L = Math.hypot(ex, ez); if (L < .3) continue;
       if (Math.abs((ex * r.nx + ez * r.nz) / L) < .6) continue;
       const k = clamp(((x - sw.a[0]) * ex + (z - sw.a[1]) * ez) / (L * L), 0, 1), PX = sw.a[0] + ex * k, PZ = sw.a[1] + ez * k; if (Math.hypot(PX - x, PZ - z) > .8) continue;
-      pending.push(() => hit({ wall: sw, x: PX, z: PZ, nx: r.tx * sgn, nz: r.tz * sgn, speed: 26, mass: 6000, vehicle: null, up, blast: true, through: true }));
+      defer(() => hit({ wall: sw, x: PX, z: PZ, nx: r.tx * sgn, nz: r.tz * sgn, speed: 26, mass: 6000, vehicle: null, up, blast: true, through: true }), null, r);
       return true;
     }
     return false;
@@ -611,7 +623,7 @@ export async function add(ctx) {
     return null;
   }
   function partyHit(r, sw, x, z, up) {
-    pending.push(() => hit({ wall: sw, x, z, nx: -r.nx, nz: -r.nz, speed: 26, mass: 6000, vehicle: null, up, blast: true, through: true }));
+    defer(() => hit({ wall: sw, x, z, nx: -r.nx, nz: -r.nz, speed: 26, mass: 6000, vehicle: null, up, blast: true, through: true }), null, r);
   }
   function deeper(x, z, door, y) {
     // upper storeys: same logic for rooms placed at their own floor height
@@ -690,7 +702,7 @@ export async function add(ctx) {
         if (!houses(r).includes(w.building) || w.off || !covers(w, true, true) || [...geo.solid.near(x, z)].some(b => b !== w.building && b.p && within(b, r.px(c, d + .35), r.pz(c, d + .35)))) continue;
         const ex = w.b[0] - w.a[0], ez = w.b[1] - w.a[1], L = Math.hypot(ex, ez); if (L < .8 || Math.abs((ex * r.nx + ez * r.nz) / L) > .86) continue;      // not parallel to the facade
         const k = clamp(((x - w.a[0]) * ex + (z - w.a[1]) * ez) / (L * L), 0, 1), X = w.a[0] + ex * k, Z = w.a[1] + ez * k; if (Math.hypot(X - x, Z - z) > .2) continue;
-        for (let n = 0; n < 3; n++) pending.push(() => hit({ wall: w, x: X, z: Z, nx: -r.nx, nz: -r.nz, speed: 40, mass: 6000, vehicle: null, up, blast: true, through: true }));
+        for (let n = 0; n < 3; n++) defer(() => hit({ wall: w, x: X, z: Z, nx: -r.nx, nz: -r.nz, speed: 40, mass: 6000, vehicle: null, up, blast: true, through: true }), null, r);
         if (r.room) r.room.deep = d + .3; return true;      // up to the inside of the facade, with no sliver of house left between
       }
     }
@@ -771,6 +783,7 @@ export async function add(ctx) {
 
   // ---- a blow
   let clock = 0, strikeSeq = 0; const pending = [], puffs = [];
+  function defer(fn, cleanup, owner, info) { fn.cleanup = cleanup || null; if (owner) fn.r = owner; if (info) fn.info = info; pending.push(fn); return fn; }
   const isRealBuilding = b => !!(b && Array.isArray(b.p) && !syntheticBuildings.has(b));
   function dirOf(e) {
     let dx = e?.dir?.x, dy = e?.dir?.y ?? 0, dz = e?.dir?.z;
@@ -1098,7 +1111,11 @@ export async function add(ctx) {
       ctx.perf?.mark?.('breach', { x: q[0], z: q[1], w: r.hi - r.lo, h: r.top });
       const u0 = clamp(r.u(e.x, e.z), r.lo + .25, r.hi - .25);
       // the first blow is split in two frames: now the stretch is swapped (it looks just the same), next frame it is struck
-      const b = r.fresh = { x: e.x, z: e.z, up: e.up, speed: e.speed, mass: e.mass, vehicle: e.vehicle, blast: e.blast, p }; pending.push(() => { r.room = r.virtual ? false : e.through ? thin(r, u0) : plan(r, u0) || (e.blast ? thin(r, u0) : false); if (r.room) { r.ceil = r.ground(u0, height) + r.room.H; if (!r.room.thin) open(r); else solids.push(r.solid = (x, z) => r.gaps.length > 0 && r.room.has(x, z)); } }, () => { r.fresh = null; strike(r, b, b.p); }); return;
+      const b = r.fresh = { x: e.x, z: e.z, up: e.up, speed: e.speed, mass: e.mass, vehicle: e.vehicle, blast: e.blast, p };
+      const clearFresh = () => { if (r.fresh === b) r.fresh = null; };
+      const freshInfo = () => ({ surfaceId: r.storeId || null, revision: r.storeId ? (store.damage(r.storeId)?.revision ?? null) : null, pending: store.pending() });
+      defer(() => { r.room = r.virtual ? false : e.through ? thin(r, u0) : plan(r, u0) || (e.blast ? thin(r, u0) : false); if (r.room) { r.ceil = r.ground(u0, height) + r.room.H; if (!r.room.thin) open(r); else solids.push(r.solid = (x, z) => r.gaps.length > 0 && r.room.has(x, z)); } }, clearFresh, r, freshInfo);
+      defer(() => { r.fresh = null; strike(r, b, b.p); }, clearFresh, r, freshInfo); return;
     }
     if (r.fresh) { r.fresh.p = Math.max(r.fresh.p, p); return; }
     strike(r, e, p);
@@ -1182,6 +1199,7 @@ export async function add(ctx) {
     covers, list, stats, rubble, hit: hitAdapter, deeper: deeperAdapter, doorAt, openDoor,
     ledge: ledgeAdapter, above: aboveAdapter, roofSpot: roofSpotAdapter,
     verticalHit: verticalHitAdapter, breakVertical: breakVerticalAdapter, materials, store, spaces, spaceRooms,
+    queues: () => ({ rebuilds: store.pending(), builds: builds.pending, pending: pending.length, queue: queue.length, puffs: puffs.length }),
   };
   ctx.damageStore ||= store;      // D's hit-test/store discovery also finds it directly
 
@@ -1256,10 +1274,13 @@ export async function add(ctx) {
     const k = solids.indexOf(r.solid); if (k >= 0) solids.splice(k, 1);
     scene.remove(r.group); r.dispose(); list.splice(list.indexOf(r), 1);
     for (const q of [queue, puffs]) for (let i = q.length - 1; i >= 0; i--) if (q[i].r === r) q.splice(i, 1);
+    for (let i = pending.length - 1; i >= 0; i--) if (pending[i]?.r === r) pending.splice(i, 1);
+    if (r.fresh) r.fresh = null;
     return true;
   }
   // A store restore (mend or cap reuse) removes the legacy breach whose spans are all back to whole.
   store.onRestore(ids => {
+    try {
     const set = new Set(ids);
     for (const r of [...list]) {
       const live = liveIds(r);
@@ -1278,6 +1299,7 @@ export async function add(ctx) {
     }
     if (keys.size) rubble.clearWhere(tag => typeof tag === 'string' && keys.has(tag));
     stats.breaches = list.length; stats.holes = list.filter(o => o.holes).length; ctx.shadowsDirty = true;
+    } catch (err) { reportError('restore-listener', err, null); }
   });
   // far behind one's back a house is made whole again (layers/mend.js): all its owners are restored together, atomically,
   // only when every one of them is far and out of sight (the store checks each owner and groups shared walls).
@@ -1298,37 +1320,82 @@ export async function add(ctx) {
 
   let tidy = 0, frames = 0;
   return dt => {
-    clock += dt; store.update();      // deferred rebuilds run in the real layer update loop (budgeted)
-    try { spaces.updateDoors?.(dt); } catch { /* optional C hook */ }
-    if (geometry?.takeFragments) { const got = geometry.takeFragments(); for (const f of got) spawnFragment(f); }
-    if (list.length) rumble(dt);
-    if (++frames === 90) warm(); else if (frames === 120) rehearse();
-    if (pending.length) pending.shift()();
+    if (!Number.isFinite(dt) || dt < 0) dt = 0;
+    clock += dt;
+    // every independent step below is isolated: a single failed rebuild, callback, piece or dust puff is
+    // reported and dropped without stopping the others, and never escapes to the layer guard
+    try { store.update(); } catch (err) { reportError('store', err, null); }
+    try { spaces.updateDoors?.(dt); } catch (err) { reportError('doors', err, null); }
+    if (geometry?.takeFragments) {
+      let got = null;
+      try { got = geometry.takeFragments(); } catch (err) { reportError('fragments-take', err, null); }
+      if (got) for (let i = 0; i < got.length; i++) {
+        const f = got[i];
+        try { spawnFragment(f); } catch (err) { reportError('fragment', err, null); }
+      }
+    }
+    if (list.length) { try { rumble(dt); } catch (err) { reportError('rumble', err, null); } }
+    frames++;
+    if (frames === 90) { try { warm(); } catch (err) { reportError('warm', err, null); } }
+    else if (frames === 120) { try { rehearse(); } catch (err) { reportError('rehearse', err, null); } }
+    if (pending.length) {
+      const task = pending.shift();
+      try { task(); }
+      catch (err) {
+        try { task.cleanup?.(err); } catch (e2) { reportError('pending-cleanup', e2, null); }
+        reportError('pending', err, task.info || null);
+      }
+    }
     let budget = 7;
-    for (let i = queue.length - 1; i >= 0 && budget > 0; i--) { const q = queue[i]; if (q.at > clock) continue; budget--; if (piece(q)) q.at = clock + .2; else queue.splice(i, 1); }
-    rubble.update(dt);
-    for (let i = puffs.length - 1; i >= 0; i--) { const q = puffs[i]; if (q.at > clock) continue; dust(q.r, q.u, Math.max(.3, q.y), q.R, q.n); puffs.splice(i, 1); }
+    for (let i = queue.length - 1; i >= 0 && budget > 0; i--) {
+      const q = queue[i];
+      if (!q || q.at > clock) continue;
+      budget--;
+      try {
+        if (piece(q)) q.at = clock + .2; else queue.splice(i, 1);
+      } catch (err) {
+        queue.splice(i, 1);
+        reportError('piece', err, null);
+      }
+    }
+    try { rubble.update(dt); } catch (err) { reportError('rubble', err, null); }
+    for (let i = puffs.length - 1; i >= 0; i--) {
+      const q = puffs[i];
+      if (!q || q.at > clock) continue;
+      try { dust(q.r, q.u, Math.max(.3, q.y), q.R, q.n); puffs.splice(i, 1); }
+      catch (err) { puffs.splice(i, 1); reportError('puff', err, null); }
+    }
     if (!list.length) return;
-    builds.update();
+    try { builds.update(); } catch (err) { reportError('builds', err, null); }
     for (const r of list) if ((r.dirty || r.patchDirty || r.pendingCore) && !r.queued) {
       r.queued = true;
-      builds.schedule(r, ++r.gen, () => (function* () {
-        try {
-          // Coalesce everything pending on this wall into one budgeted pass (panel, patch, core).
-          for (let pass = 0; pass < 6; pass++) {
-            yield* r.buildSteps(false);
-            if (!r.dirty && !r.patchDirty && !r.pendingCore) break;
-          }
-        } finally { r.queued = false; }
-      })());
+      try {
+        builds.schedule(r, ++r.gen, () => (function* () {
+          try {
+            // Coalesce everything pending on this wall into one budgeted pass (panel, patch, core).
+            for (let pass = 0; pass < 6; pass++) {
+              yield* r.buildSteps(false);
+              if (!r.dirty && !r.patchDirty && !r.pendingCore) break;
+            }
+          } finally { r.queued = false; }
+        })());
+      } catch (err) {
+        r.queued = false;
+        reportError('wall-schedule', err, () => ({ surfaceId: r.storeId || null, revision: r.storeId ? (store.damage(r.storeId)?.revision ?? null) : null, pending: store.pending() }));
+      }
     }
     if ((tidy += dt) < .25) return; tidy = 0; const p = ctx.camera.position;
-    for (const r of list) {
-      solidify(r);
-      const d = Math.hypot(r.x - p.x, r.z - p.z);
-      if (d < 260) cut(r); else r.shown = false;
-      r.group.visible = r.shown && p.y < 250 && d < 230; if (r.stuff) r.stuff.visible = d < 60 || (r.things || []).some(t => t.prop?.moved);
-      r.hang = r.hang.filter(h => h.mesh.parent);
+    for (let i = list.length - 1; i >= 0; i--) {
+      const r = list[i]; if (!r || !list.includes(r)) continue;
+      try {
+        solidify(r);
+        const d = Math.hypot(r.x - p.x, r.z - p.z);
+        if (d < 260) cut(r); else r.shown = false;
+        r.group.visible = r.shown && p.y < 250 && d < 230; if (r.stuff) r.stuff.visible = d < 60 || (r.things || []).some(t => t.prop?.moved);
+        r.hang = r.hang.filter(h => h.mesh.parent);
+      } catch (err) {
+        reportError('tidy', err, () => ({ surfaceId: r.storeId || null, revision: r.storeId ? (store.damage(r.storeId)?.revision ?? null) : null, pending: store.pending() }));
+      }
     }
   };
 }

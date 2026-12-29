@@ -89,4 +89,59 @@ assert.equal(hdata.frames[6].hidden, 1, 'frame drawn while hidden stays hidden')
 assert.equal(hdata.spikes.length, 0, 'no spike from hidden gaps');
 assert.equal(hdata.seconds.reduce((n, s) => n + s.framesActive, 0), 6, 'hidden frames stay out of framesActive');
 
+// layerErrors: optional separate ring, aggregation, traffic cannot evict errors, inactive is a no-op
+data = recorder.export();
+assert(!('layerErrors' in data), 'no layerErrors field while no errors were recorded');
+const errRec = createPerfRecorder(ctx);
+assert.equal(errRec.recordLayerError({ layer: 'breach', phase: 'rebuild', message: 'off' }), false, 'inactive recorder ignores errors');
+errRec.start();
+const eTime = performance.now();
+assert.equal(errRec.recordLayerError({ layer: 'breach', phase: 'rebuild', error: new Error('boom'), x: 3.25, z: -4.5, y: 1.75, surfaceId: 'w:1', revision: 4, pending: 2 }), true);
+assert.equal(errRec.recordLayerError({ layer: 'breach', phase: 'rebuild', error: new Error('boom'), x: 3.25, z: -4.5, y: 1.75, surfaceId: 'w:1', revision: 4, pending: 3 }), true);
+let ed = errRec.export();
+assert.equal(ed.layerErrors.length, 1, 'repeated identical error aggregated');
+const agg = ed.layerErrors[0];
+assert.equal(agg.count, 2);
+assert.equal(agg.layer, 'breach'); assert.equal(agg.phase, 'rebuild');
+assert.equal(agg.surfaceId, 'w:1'); assert.equal(agg.revision, 4); assert.equal(agg.pending, 3);
+assert.equal(agg.x, 3.25); assert.equal(agg.z, -4.5); assert.equal(agg.y, 1.75);
+assert.ok(agg.stack && agg.stack.includes('boom'), 'shortened stack saved');
+assert(agg.firstT <= agg.t && agg.t >= 0, 'session timestamps recorded');
+for (let i = 0; i < 80; i++) errRec.recordLayerError({ layer: 'fire', phase: 'update', message: 'fault-' + i, surfaceId: 's' + i });
+for (let i = 0; i < 5200; i++) errRec.mark('traffic', { x: i, z: 0 });
+ed = errRec.export();
+assert.equal(ed.layerErrors.length, 64, 'error ring bounded at 64 distinct entries');
+assert.equal(ed.layerErrors[63].message, 'fault-79', 'newest error kept');
+assert.equal(ed.events.length, 5000, 'normal event ring still capped at 5000');
+assert(ed.events.every(e => e.type === 'traffic'), 'error reports never entered the normal event ring');
+assert(ed.frames.length === 0 && ed.columns.length === 32, 'existing export shape unchanged');
+assert.ok(ed.seconds.length >= 0 && Array.isArray(ed.spikes));
+errRec.stop();
+errRec.clear();
+assert(!('layerErrors' in errRec.export()), 'clear resets the error ring');
+// guard statistics: attempts/completions/last ok frame/consecutive errors/disabled state, no per-frame allocations
+const { createLayerGuard } = await import('../lib/layer-guard.js');
+let frameNo = 10, okCalls = 0, errs = 0;
+const guard = createLayerGuard('demo', () => { okCalls++; throw new Error('fault'); }, {
+  maxConsecutive: 6, frame: () => frameNo,
+  onError: () => { errs++; },
+});
+guardState(guard.state);
+function guardState(st) {
+  assert.equal(st.attempts, 0); assert.equal(st.completions, 0); assert.equal(st.lastOkFrame, -1);
+  assert.equal(st.consecutiveErrors, 0); assert.equal(st.disabled, false);
+}
+for (let i = 0; i < 5; i++) guard(0.016, i);
+assert.equal(guard.state.disabled, false);
+assert.equal(guard.state.attempts, 5); assert.equal(guard.state.consecutiveErrors, 5); assert.equal(errs, 5);
+guard(0.016, 5);
+assert.equal(guard.state.disabled, true, 'disabled after six consecutive errors');
+assert.equal(guard.state.attempts, 6); assert.equal(guard.state.completions, 0);
+guard(0.016, 6);
+assert.equal(guard.state.attempts, 6, 'disabled guard stops calling the layer');
+const goodGuard = createLayerGuard('good', dt => { okCalls += dt; }, { frame: () => frameNo, maxConsecutive: 6 });
+goodGuard(1, 0); frameNo++;
+goodGuard(1, 0);
+assert.equal(goodGuard.state.attempts, 2); assert.equal(goodGuard.state.completions, 2);
+assert.equal(goodGuard.state.consecutiveErrors, 0); assert.equal(goodGuard.state.lastOkFrame, 11);
 console.log('perf recorder: all checks passed');

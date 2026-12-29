@@ -75,6 +75,70 @@ export async function add(ctx) {
 
   // ---- the player: hurt, shaken, thrown down, never killed
   const body = ctx.hurt = { health: 1, last: -99, flash: 0, shake: 0, vx: 0, vz: 0 };
+  // The flash and the blast effects expire by monotonic deadline (performance.now), checked by a single
+  // shared watchdog while anything is active: if update() throws, is paused or the mode changes, the veil
+  // still reaches opacity 0 and hides, and rings/glows/lights are released. No timer per particle.
+  const nowMs = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
+  const FLASH_DECAY = 9, FLASH_MIN = .015;
+  const flash = { peak: 0, start: 0, until: 0 };
+  let watchdogTimer = null;
+  const flashTtl = peak => (peak > FLASH_MIN ? (-Math.log(FLASH_MIN / peak) / FLASH_DECAY) * 1000 + 30 : 0);
+  const flashAt = now => {
+    if (!(flash.peak > 0) || !Number.isFinite(flash.peak)) return 0;
+    const age = Math.max(0, (now - flash.start) / 1000);
+    const v0 = flash.peak * Math.exp(-FLASH_DECAY * age);
+    return Number.isFinite(v0) && v0 > FLASH_MIN ? v0 : 0;
+  };
+  const overlay = (el, o) => {
+    const v = Number.isFinite(o) ? Math.max(0, Math.min(1, o)) : 0;
+    const on = v > .015;
+    if (on) el.style.opacity = v.toFixed(2); else el.style.opacity = '0';
+    const shown = el.style.display === 'block'; if (on !== shown) el.style.display = on ? 'block' : 'none';
+  };
+  function syncOverlays(now) {
+    const f = flashAt(now);
+    body.flash = f;
+    const fix = (v, lo, hi, fallback) => Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : fallback;
+    const walk = ctx.mode === 'walk';
+    const health = fix(body.health, 0, 1, 1), shake = fix(body.shake, 0, 1, 0);
+    const hurt = walk ? fix((1 - health) * 1.1 + shake * .25, 0, 1, 0) : 0;
+    overlay(veil, f);
+    overlay(red, hurt);
+    try { boom.expire(now); } catch { /* effect expiry must never break the frame */ }
+  }
+  function nextOverlayExpiry(now) {
+    let d = Infinity;
+    if (flash.peak > 0 && flash.until > now) d = flash.until;
+    try { const b = boom.nextExpiry(now); if (Number.isFinite(b) && b < d) d = b; } catch { /* optional */ }
+    return d;
+  }
+  function scheduleWatch() {
+    if (watchdogTimer != null) return;
+    const now = nowMs();
+    const until = nextOverlayExpiry(now);
+    if (!Number.isFinite(until)) return;
+    // poll at most every 250 ms while active so a mode change or a stalled update is noticed promptly
+    const delay = Math.max(1, Math.min(250, Math.ceil(until - now) + 2));
+    watchdogTimer = setTimeout(watchdog, delay);
+    try { watchdogTimer?.unref?.(); } catch { /* browser timers have no unref */ }
+  }
+  function watchdog() {
+    watchdogTimer = null;
+    const now = nowMs();
+    syncOverlays(now);
+    if (nextOverlayExpiry(now) < Infinity) scheduleWatch();
+  }
+  function triggerFlash(intensity) {
+    if (!(intensity > 0) || !Number.isFinite(intensity)) return;
+    const k = Math.max(0, Math.min(1, intensity));
+    if (k <= FLASH_MIN) return;
+    const now = nowMs();
+    const current = flashAt(now);
+    const peak = Math.max(current, k);
+    flash.peak = peak; flash.start = now; flash.until = now + flashTtl(peak);
+    syncOverlays(now);
+    scheduleWatch();
+  }
   function knockdown(dx, dz, speed, dur) {
     if (ctx.driver || ctx.mode !== 'walk') return;
     let x = ctx.player.x, z = ctx.player.z, vx = dx * speed, vz = dz * speed, t = 0, yaw = ctx.player.yaw;
@@ -251,10 +315,10 @@ export async function add(ctx) {
     }
     // walls: registry candidates when the unified store is mounted, legacy walls otherwise
     const walls = [], store = getDamageStore(ctx), spaces = store ? getDamageSpaces(ctx, store) : null;
+    const p2 = q => Array.isArray(q) ? q : q && q.x !== undefined ? [q.x, q.z] : null;
     if (!quiet && !deep) {
       if (store) {
         const list = queryDamage(ctx, x, z, 7);
-        const p2 = q => Array.isArray(q) ? q : q && q.x !== undefined ? [q.x, q.z] : null;
         for (let i = 0; i < list.length; i++) {
           const item = list[i], rec = item.record; if (!rec || rec.off) continue;
           if (sw.ignoresId(rec.id) || sw.isDirect(rec)) continue;      // already struck by this projectile
@@ -341,7 +405,9 @@ export async function add(ctx) {
     if (height < 3 && !deep) scorch(x, z, 6.5);
     for (let i = 0, n = deep ? 0 : 1 + (R() < .5 ? 1 : 0); i < n; i++) { const a = R() * 6.28, r = .8 + R() * 2.4, fx_ = x + Math.cos(a) * r, fz = z + Math.sin(a) * r; if (!geo.inBuilding(fx_, fz) && !blocked(x, z, fx_, fz)) later(.2 + i * .3, () => light({ kind: 'fuel', x: fx_, z: fz, y: .1, r: .5 + R() * .45, fuel: 14 + R() * 12 }, 1, inc)); }
     boom.burst(x, z, { height: deep && source ? low + (source.t?.h ?? 1.6) * .5 : height, power, deep }); if (height < 3 && !deep && !geo.inBuilding(x, z)) boom.smoulder(x, z, 14);
-    const see = Math.hypot(camera.position.x - x, camera.position.z - z); if (see < 45) body.flash = Math.max(body.flash, .7 * (1 - see / 45));
+    scheduleWatch();
+    const see = Math.hypot(camera.position.x - x, camera.position.z - z);
+    if (Number.isFinite(see) && see < 45) triggerFlash(.7 * (1 - see / 45));
     stats.ms = performance.now() - t0; return true;
   }
 
@@ -383,7 +449,7 @@ export async function add(ctx) {
     ctx.people?.panic?.(x, z, 14, 4);
     stats.ms = performance.now() - t0; return true;
   }
-  ctx.fire = { unscar, scar, blast, molotov, light, lightTree, lightProp, fireCar, scorch, fires, stats, particles: P, get burning() { return fires.length; } };
+  ctx.fire = { unscar, scar, blast, molotov, light, lightTree, lightProp, fireCar, scorch, fires, stats, particles: P, effects: boom, overlays: { veil, red }, get burning() { return fires.length; } };
 
   // ---- heat: what stands near a fire warms up, and catches when warm enough
   const trees = new Set(), props = [];
@@ -426,8 +492,8 @@ export async function add(ctx) {
   cold().forEach((o, i) => deferBoot(ctx, 900 + i * 120, () => prewarm(ctx, o)));
   let tick = 0, panicT = 0, drawn = [];
   const byDist = (a, b) => a.d - b.d;
-  const overlay = (el, o) => { const on = o > .015; if (on) el.style.opacity = o.toFixed(2); if (on !== (el.style.display !== 'none')) el.style.display = on ? 'block' : 'none'; };
   return dt => {
+    if (!Number.isFinite(dt) || dt < 0) dt = 0;
     const t0 = performance.now(); clock += dt;
     // the consequences of a blast, a few each frame
     if (tasks.length) { let n = 10, heavy = 1; for (let i = 0; i < tasks.length && n > 0; i++) { const t = tasks[i]; if (t.at > clock || t.heavy && !heavy) continue; if (t.heavy) heavy--; n--; tasks.splice(i--, 1); t.f(); } }
@@ -461,9 +527,9 @@ export async function add(ctx) {
     { const k = Math.exp(-5 * dt); body.vx *= k; body.vz *= k; }
     if (clock - body.last > 4 && body.health < 1) body.health = Math.min(1, body.health + dt * .07);
     if (body.shake > .01 && walk && !ctx.driver?.kind) { const a = body.shake * .03; camera.rotation.z += Math.sin(clock * 47) * a; camera.rotation.x += Math.sin(clock * 39) * a * .7; }
-    body.shake *= Math.exp(-4 * dt); body.flash *= Math.exp(-9 * dt);
-    const hurt = walk ? clamp((1 - body.health) * 1.1 + body.shake * .25, 0, 1) : 0;
-    overlay(veil, body.flash); overlay(red, hurt);
+    body.shake = Number.isFinite(body.shake) ? body.shake * Math.exp(-4 * dt) : 0;
+    syncOverlays(nowMs());
+    scheduleWatch();
     stats.frame = Math.max((stats.frame || 0) * .99, performance.now() - t0);
   };
 }
