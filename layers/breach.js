@@ -41,6 +41,7 @@ export async function add(ctx) {
   // must stay attached to a visible surface instead of floating in the opening.
   materials.damaged.side = THREE.DoubleSide;
   const rubble = new Pieces(ctx, [40, 90, 170]), queue = [], near = [], color = new THREE.Color(), DUSTY = new THREE.Color(0xb3a58e);
+  chipPile(ctx);      // the one shared set of loose chips, made with the layer: empty it is not drawn
   const geometry = ctx.breachGeometry || store.geometry || null;
   const colliderSurfaces = new WeakMap();   // collider wall -> stable store surface id (never proximity from the impact point)
   const syntheticBuildings = new WeakSet(); // local fallback owners for hand-made walls, never inserted in geo.solid
