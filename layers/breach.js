@@ -1349,7 +1349,7 @@ export async function add(ctx) {
   // far behind one's back a house is made whole again (layers/mend.js): all its owners are restored together, atomically,
   // only when every one of them is far and out of sight (the store checks each owner and groups shared walls).
   function mend(far, alreadyRestored = null) {
-    const restored = Array.isArray(alreadyRestored) ? alreadyRestored : store.mend(far);
+    const restored = Array.isArray(alreadyRestored) ? alreadyRestored : store.mend(far), had = list.length;
     for (const r of list) {
       const live = liveIds(r);
       if (live.some(id => restored.includes(id)) && live.every(id => restored.includes(id) || !((store.damage(id)?.total || 0) > 0))) removeBreach(r, true);
@@ -1358,7 +1358,8 @@ export async function add(ctx) {
     const orphan = new Set(list.filter(r => !liveIds(r).length && list.every(o => o.building !== r.building || far(o.x, o.z))));
     for (const r of orphan) removeBreach(r, true);
     tryRebindSupports();
-    stats.breaches = list.length; stats.holes = list.filter(o => o.holes).length; ctx.shadowsDirty = true;
+    stats.breaches = list.length; stats.holes = list.filter(o => o.holes).length;
+    if (restored.length || list.length !== had) ctx.shadowsDirty = true;      // called every couple of seconds: nothing gone, nothing to redraw
     return restored;
   }
   (ctx.menders ||= []).push(mend);
