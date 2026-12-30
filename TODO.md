@@ -1559,6 +1559,7 @@ Piano approvato in `piani/stazione-centrale.md`: blocchi pubblicabili, ognuno co
   - **Metodo:** identità da cose vere di Bologna; pochi token (colori, caratteri, spaziature); 2–3 proposte sulla stessa schermata, sceglie l'autore; pagina campionario; controllo automatico di colori e caratteri fuori elenco. Niente estetica generica da IA.
   - **Criteri di accettazione:** `DESIGN.md` approvato dall'autore; i problemi ad alta gravità dell'analisi risolti; nessun nome in inglese nell'interfaccia; console pulita e fps invariati.
   - **Visti nelle foto, da verificare:** in «Vai a» nomi in inglese («Two Towers», «Whole city», «Neptune»); con la mappa aperta `Esc` sembra aprire il menu invece di chiuderla.
+- Analisi di Astra del 30/12 (46 rilievi, dieci priorità) in `piani/ui-review/ANALISI.md`; regole in `DESIGN.md`, con quattro proposte che l'autore deve approvare.
 
 ### Menu: risoluzione nativa (richiesta del 26/12, sostituisce la PR #81)
 
