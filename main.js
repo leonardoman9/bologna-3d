@@ -261,6 +261,7 @@ async function start() {
   ctx.loaded?.();
   devTag(ctx);
   blackbox(ctx);
+  import('./lib/gamepad.js').then(m => m.initPad(ctx)).catch(e => console.error('gamepad', e));      // optional: the game goes on without it
   setTimeout(() => $('loading').remove(), 700);
   onAirCard(ctx);
   window.bologna = ctx;                      // handy for testing in the console

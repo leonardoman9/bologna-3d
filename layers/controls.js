@@ -206,6 +206,8 @@ export async function add(ctx) {
   // target, so it glides over the hills in one piece; T.lift is that ground level, and T.before() adds it while drawing.
   const H = (a, b) => T ? T.height(a, b) : 0, land0 = () => { if (T) T.lift = H(map.target.x, map.target.z); };
   let yaw = 0, pitch = 0, x = 0, z = 0, lift = 0, rise = 0; const keys = new Set(), joy = { x: 0, y: 0 }, v = new THREE.Vector3(), q = new THREE.Vector3();
+  // the controller (lib/gamepad.js) writes here what is analogue; everything else reaches the game as keys and clicks
+  const pad = ctx.padInput = { x: 0, y: 0, run: false, active: false };
   if (!camera.parent) ctx.scene.add(camera);
   let winded = 0, calm = 0;                                  // blows thrown in a row: after a flurry one is out of breath
   const fight = createFpFight(ctx, camera, {
@@ -356,7 +358,7 @@ export async function add(ctx) {
   // ---- mouse look: the cursor is captured, as in a game, until Esc
   // If the browser refuses or drops the capture, "soft" mode does the same job: the view follows the
   // mouse without any button, and keeps turning while the cursor rests near the edge of the window.
-  let pin = null, picking = false, soft = false, gotAt = -1e9, mouse = null, menuOpen = false, wasLocked = false, unlockAt = -1e9; const locked = () => document.pointerLockElement === cv, playing = () => locked() || soft;
+  let pin = null, picking = false, soft = false, gotAt = -1e9, mouse = null, menuOpen = false, wasLocked = false, unlockAt = -1e9; const locked = () => document.pointerLockElement === cv, playing = () => locked() || soft || pad.active;
   let mine = false; const unlock = () => { unlockAt = performance.now(); if (document.pointerLockElement) { mine = true; document.exitPointerLock(); } };
   // Firefox-based browsers (Zen included) can leave the whole computer's mouse stuck after a real capture, so they never get one.
   // Any panel of any layer that frees the mouse does it on purpose: that is not an Esc, and must not bring up the menu.
@@ -366,9 +368,9 @@ export async function add(ctx) {
   let want = false;                              // false after Esc: nothing may grab the mouse again until the next click
   // The phone is a side panel: the game and the keyboard keep running, only the mouse is freed so its buttons can be clicked.
   let phoneLook = false, phoneResume = false;
-  const goSoft = () => { if (!want || ctx.tutorial?.open || phoneLook || photo || touch || ctx.mode !== 'walk' || locked()) return; soft = true; hint(); };
+  const goSoft = () => { if (!want || pad.active || ctx.tutorial?.open || phoneLook || photo || touch || ctx.mode !== 'walk' || locked()) return; soft = true; hint(); };
   function lock() {
-    if (ctx.tutorial?.open || phoneLook || photo || touch || ctx.mode !== 'walk' || locked()) return;
+    if (pad.active || ctx.tutorial?.open || phoneLook || photo || touch || ctx.mode !== 'walk' || locked()) return;
     want = true; if (!CAPTURE) return goSoft();
     try { cv.requestPointerLock()?.catch?.(goSoft); setTimeout(goSoft, 400); } catch { goSoft(); }
   }
@@ -885,6 +887,17 @@ export async function add(ctx) {
     await travel(s.x, s.z, () => { if (geo.free(s.x, s.z, R)) ({ x, z, yaw } = s), pitch = 0; });
   }
   const input = { x: 0, y: 0, run: false, brake: false, yaw: 0, pitch: 0 };
+  pad.takeOver = () => { soft = false; mouse = null; hint(); };
+  pad.look = (dx, dy) => { if (ctx.mode === 'walk' && !photo && !menuOpen) turn(dx, dy, 1); };
+  // the big map: the right stick turns and tilts, the triggers zoom (`zoom` over 1 draws back)
+  pad.map = (dx, dy, zoom) => { if (ctx.mode !== 'fly') return; if (dx || dy) map.turn(dx, dy); if (zoom !== 1) map.scale(zoom); };
+  // A on the big map: a first press marks the point at the centre, a second one goes there (only where the map carries one)
+  pad.pick = () => { if (ctx.mode !== 'fly') return; if (pin) startAt(pin.x, pin.z); else pickAt(innerWidth / 2, innerHeight / 2); };
+  pad.photo = (lx, ly, ox, oy, zoom, dt) => {
+    if (!photo) return;
+    if (photo.mode === 'fp') { photo.lookYaw -= lx * 2.2 * dt; photo.lookPitch = Math.max(-1.2, Math.min(1.2, photo.lookPitch - ly * 1.6 * dt)); if (zoom) { photo.fov = Math.max(25, Math.min(95, photo.fov + zoom * 35 * dt)); pFov.value = Math.round(photo.fov); pFovV.textContent = pFov.value; } }
+    else { photo.yaw -= (lx + ox) * 2.2 * dt; photo.el = Math.max(-.12, Math.min(1.35, photo.el + (ly + oy) * 1.4 * dt)); if (zoom) photo.dist = Math.max(1.8, Math.min(60, photo.dist * Math.exp(zoom * 1.4 * dt))); }
+  };
   // Things you can do here with E: each entry of ctx.actions is a function returning { label, dist, run } or null
   let acts = [], actT = 0; ctx.placePlayer = (a, b, y = yaw, up = 0) => { x = a; z = b; yaw = y; lift = up; rise = 0; perched = up > 0; /* up: standing on a floor above the street */ vault = null; slide = momentum = null; ctx.player.slide = null; ctx.focus.set(x, 0, z); drop = null; }; ctx.look = (y, p) => { yaw = y; if (p !== undefined) pitch = p; };
   const findAction = dt => { if ((actT += dt) < .12) return; actT = 0; const by = {}, later = []; if (ctx.mode === 'walk') for (const f of ctx.actions) { const a = f(); if (!a) continue; if (a.alt) { later.push(a); continue; } const k = String(a.key || 'e').toLowerCase(); if (!by[k] || a.dist < by[k].dist) by[k] = a; }
@@ -924,8 +937,8 @@ export async function add(ctx) {
     const noDot = !(ctx.mode === 'walk' && playing() && (!ctx.driver || ctx.driver.kind === 'walk' && !ctx.driver.seated)); if (dot.hidden !== noDot) dot.hidden = noDot;
     if (photo) { stepPhoto(); return; }
     if (menuOpen) { input.x = input.y = 0; input.run = input.brake = false; if (ctx.mode === 'fly') { map.push(0, 0); map.update(dt); } return; }   // the phone never pauses the game
-    const sx = on('KeyD', 'ArrowRight') - on('KeyA', 'ArrowLeft') + joy.x, sz = on('KeyS', 'ArrowDown') - on('KeyW', 'ArrowUp') + joy.y;
-    const P = ctx.player; input.x = Math.max(-1, Math.min(1, sx)); input.y = Math.max(-1, Math.min(1, -sz)); input.run = !!run; input.brake = !!on('Space'); input.yaw = yaw; input.pitch = pitch;
+    const sx = on('KeyD', 'ArrowRight') - on('KeyA', 'ArrowLeft') + joy.x + pad.x, sz = on('KeyS', 'ArrowDown') - on('KeyW', 'ArrowUp') + joy.y + pad.y;
+    const P = ctx.player; input.x = Math.max(-1, Math.min(1, sx)); input.y = Math.max(-1, Math.min(1, -sz)); input.run = !!run || pad.run; input.brake = !!on('Space'); input.yaw = yaw; input.pitch = pitch;
     findAction(dt); animatePunch(dt);
     if (!afoot()) { standUp(); vault = null; if (perched) { perched = false; lift = 0; } }
     duck += ((Slide.moving(slide) ? .98 : crouched ? .68 : 0) - duck) * Math.min(1, dt * 10); if (duck < .002) duck = 0; if (drop) duck = drop.duck; ctx.player.duck = duck;
@@ -933,7 +946,7 @@ export async function add(ctx) {
       if (soft && mouse) turn(edge(mouse[0], innerWidth) * 2.2 * dt, edge(mouse[1], innerHeight) * 1.1 * dt, 1);
       // rooms that walk you on their own floors (driver.kind 'walk') run and jump exactly as the street does
       const indoors = ctx.driver.kind === 'walk';
-      if (indoors) { const running = (!!run || keys.has('ShiftLeft') || keys.has('ShiftRight')) && !ctx.carry?.noRun, air = rise !== 0 || lift > 0; input.run = running; input.speed = (crouched && !air ? 2.2 : slowKey ? 1.8 : running ? 9.5 : 5.2) * (ctx.high?.pace ?? 1) * (ctx.carry?.pace ?? 1);
+      if (indoors) { const running = (!!run || pad.run || keys.has('ShiftLeft') || keys.has('ShiftRight')) && !ctx.carry?.noRun, air = rise !== 0 || lift > 0; input.run = running; input.speed = (crouched && !air ? 2.2 : slowKey ? 1.8 : running ? 9.5 : 5.2) * (ctx.high?.pace ?? 1) * (ctx.carry?.pace ?? 1);
         pace = sx || sz ? input.speed : 0;
         if (!air) momentum = null;
         // sliding, or flying on tucked: the room's own driver is told to go that way, at that speed
@@ -951,7 +964,7 @@ export async function add(ctx) {
     if (ctx.mode === 'walk') {
       const x0 = x, z0 = z;
       if (soft && mouse) turn(edge(mouse[0], innerWidth) * 2.2 * dt, edge(mouse[1], innerHeight) * 1.1 * dt, 1);
-      const l = Math.max(1, Math.hypot(sx, sz)), s = Math.sin(yaw), c = Math.cos(yaw), air = airborne(); const running = (!!run || keys.has('ShiftLeft') || keys.has('ShiftRight')) && !ctx.carry?.noRun; const want = (crouched && !air ? 2.2 : slowKey ? 1.8 : running ? 9.5 : 5.2) * (ctx.high?.pace ?? 1) * (ctx.carry?.pace ?? 1); let sp = want * dt / l;
+      const l = Math.max(1, Math.hypot(sx, sz)), s = Math.sin(yaw), c = Math.cos(yaw), air = airborne(); const running = (!!run || pad.run || keys.has('ShiftLeft') || keys.has('ShiftRight')) && !ctx.carry?.noRun; const want = (crouched && !air ? 2.2 : slowKey ? 1.8 : running ? 9.5 : 5.2) * (ctx.high?.pace ?? 1) * (ctx.carry?.pace ?? 1); let sp = want * dt / l;
       pace = sx || sz ? want : 0;
       const up = (ux, uz) => T ? ((H(x + ux * 2, z + uz * 2) + (geo.floor?.(x + ux * 2, z + uz * 2) || 0)) - (H(x, z) + (geo.floor?.(x,z) || 0))) / 2 : 0;
       if (sx || sz) { const u = up((sx * c + sz * s) / l, (sz * c - sx * s) / l); sp /= 1 + (u > 0 ? 1.8 * u : -.35 * Math.max(-.4, u) * .5); }      // climbing is slower
@@ -993,7 +1006,7 @@ export async function add(ctx) {
       camera.position.set(x, floor + EYE - duck + lift + (lift || slide ? 0 : Math.sin(bob) * .025), z); camera.rotation.set(pitch - (vault ? Math.sin(Math.PI * vault.t) * .28 : 0), yaw, vault ? Math.sin(Math.PI * vault.t) * .06 : 0, 'YXZ'); tilt(); fight.sway(camera); ctx.focus.set(x, 0, z); nearPlane(.2);
     } else {
       // lib/map-camera.js eases everything over time; the ground level under the view must change before it, never after
-      { const sp = Math.max(25, camera.position.y) * ((run || keys.has('ShiftLeft') || keys.has('ShiftRight')) ? 2 : .9), c = Math.cos(map.th), s = Math.sin(map.th); map.push((sx * c + sz * s) * sp, (sz * c - sx * s) * sp); }
+      { const sp = Math.max(25, camera.position.y) * ((run || pad.run || keys.has('ShiftLeft') || keys.has('ShiftRight')) ? 2 : .9), c = Math.cos(map.th), s = Math.sin(map.th); map.push((sx * c + sz * s) * sp, (sz * c - sx * s) * sp); }
       if (T) T.lift += (H(map.target.x, map.target.z) - T.lift) * (1 - Math.exp(-dt * 4));
       map.update(dt); placePin();
       ctx.focus.copy(map.target).setY(0); nearPlane(Math.max(.4, Math.min(20, camera.position.y * .03)));

@@ -131,6 +131,7 @@ La 0.4.2 è pubblicata su `main` (menu Impostazioni, Missioni e Comandi; changel
 
 ### Prossimo task: supporto Steam Deck e controller (richiesta del 28/12, **nella prossima release**)
 
+- [~] **30/12: comandi e suggerimenti uniti in `develop`, non ancora pubblicati** (specifica in `specs/002-controller-steam-deck/`; `lib/gamepad.js`, `lib/pad-ui.js`, `lib/pad-glyphs.js`, `layers/controls.js`, `lib/commands-menu.js`). L’autore ha provato su Steam Deck (modalità desktop, Steam chiuso): funziona; test del progetto saltati per sua scelta. Da verificare la modalità gioco. Fps fuori ambito.
 - [ ] **Giocare bene su Steam Deck e con un controller**: l’autore ha uno Steam Deck e vuole il supporto nella prossima release. Oggi il gioco è pensato soprattutto per mouse+tastiera; deve diventare completamente giocabile con un gamepad (Steam Deck in modalità gioco/Steam Input o controller Xbox/PlayStation collegato), senza rompere mouse/tastiera e Firefox/Zen.
 
   - **Obiettivi:**
@@ -147,8 +148,6 @@ La 0.4.2 è pubblicata su `main` (menu Impostazioni, Missioni e Comandi; changel
     - Su Steam Deck: schermo 1280×800 leggibile, nessun testo tagliato, gioco avviabile e giocabile; fps misurati su dispositivo a Bassa/Media (obiettivo 30 fps stabili minimo, 40–60 se possibile), nessun pointer lock; console pulita.
     - Su Chrome desktop, Firefox/Zen (anche mouse+tastiera) nessuna regressione; `node test/gamepad.mjs`, `test/run.mjs`, `test/piani.mjs`, `test/prestazioni.mjs` verdi; console pulita.
   - **Prove:** `node test/gamepad.mjs` con controller simulato (eventi connessione, deadzone, pulsanti, cambio input), `node test/run.mjs`, `tools/vivo.mjs`, prova manuale su Steam Deck (Chrome/Steam Input, Bassa/Media a 1280×800), screenshot dei menu/telefono/mappa su schermo 16:10.
-  - **Prova del 30/12 su Steam Deck (versione pubblicata, Chrome):** il gioco parte, va un po’ a scatti e i comandi rispondono subito. Il gioco oggi non legge il controller (nessun uso della Gamepad API): con ogni probabilità è Steam Input che traduce i tasti in mouse e tastiera (da verificare).
-  - **Primo passo chiesto il 30/12:** riconoscere lo Steam Deck (o un controller) e mostrare i tasti del controller nei comandi a schermo (`#quickhelp` in `layers/controls.js`, suggerimenti) e nel menu Comandi (`lib/commands-menu.js`). Se Steam Input manda solo mouse e tastiera, la Gamepad API può non vedere nulla: serve un secondo indizio (schermo 1280×800 e scheda grafica del Deck) e una scelta manuale nel menu. I tasti mostrati devono corrispondere alla disposizione usata davvero.
   - **Dipendenze / decisioni aperte:** nella prossima release insieme ai fix di oggi, folla/auto LOD e migliorie grafiche; da decidere con l’autore la mappatura predefinita dei tasti e il browser da usare su Steam Deck; target fps sul dispositivo da confermare dopo la prima prova; eventuale supporto touch dedicato valutato a parte.
 ### Migliorie grafiche per la prossima release (richiesta del 28/12, **da definire con l’autore**)
 
