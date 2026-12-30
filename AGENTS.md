@@ -134,7 +134,8 @@ Si attiva in `/play/debug/` o aggiungendo `?trace`; nel gioco normale non regist
 - **Scatti:** il momento, la via, i layer più costosi e gli eventi nel secondo prima e dopo. Gli errori dei layer con fase, posizione e superficie.
 - **Comandi:** `bologna.perf.mark('prima')`, `.live`, `.spikes`, `.summary()`, `.export()`, `.download()`; `start()`, `stop()`, `clear()`.
 - **Rapporto:** `node tools/perf-report.mjs <file.json> [--top N] [--slow N] [--json]`: fps medio, p95, p99 e 1% low, frame sopra 22 e 33 ms, classifica dei layer, scatti per causa, via e contesto, frame più lenti.
-- **Non misura** tempo GPU, pause del GC o compilazione shader: per quelli Chrome DevTools Performance (i `mark` compaiono come `game:*`). Il verdetto resta `tools/perf.mjs`.
+- **Tempo della scheda grafica:** colonna `gpu` in ms (`lib/gpu-timer.js`), dove il browser lo consente; arriva con qualche frame di ritardo, gli ultimi restano vuoti. Sulle GPU Apple può superare la durata del frame (i lavori si sovrappongono): serve per confrontare scene e impostazioni, non come percentuale di carico.
+- **Non misura** pause del GC o compilazione shader: per quelli Chrome DevTools Performance (i `mark` compaiono come `game:*`). Il verdetto resta `tools/perf.mjs`.
 
 #### 3. Log del server (`tools/serve.py`)
 
