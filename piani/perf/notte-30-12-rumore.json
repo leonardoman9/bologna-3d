@@ -1,0 +1,2463 @@
+{
+ "label": "rumore",
+ "startedAt": "2026-12-30T02:33:09.228Z",
+ "finishedAt": "2026-12-30T02:43:29.470Z",
+ "config": {
+  "a": "/private/tmp/bologna-work/opt/plan",
+  "b": "/private/tmp/bologna-work/opt/plan",
+  "extraA": "&gfx=elevata&dynres=0&traffic=3",
+  "extraB": "&gfx=elevata&dynres=0&traffic=3",
+  "scenarios": [
+   "maggiore",
+   "guida"
+  ],
+  "reps": 3,
+  "secs": 25,
+  "warm": 12,
+  "density": 3,
+  "headless": false,
+  "uncapped": false,
+  "chrome": "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+ },
+ "meta": {
+  "A": {
+   "agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
+   "size": [
+    1470,
+    833
+   ],
+   "dpr": 2,
+   "ratio": 2,
+   "fine": true,
+   "quality": 2,
+   "density": 3,
+   "gpuTimer": true,
+   "boot": {
+    "firstFrame": 2461.800000000745,
+    "bootDone": 20111.900000002235
+   },
+   "ratios": {
+    "n": 3,
+    "median": 2,
+    "min": 2,
+    "max": 2,
+    "mean": 2,
+    "sd": 0,
+    "cvPct": 0,
+    "spreadPct": 0
+   }
+  },
+  "B": {
+   "agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
+   "size": [
+    1470,
+    833
+   ],
+   "dpr": 2,
+   "ratio": 2,
+   "fine": true,
+   "quality": 2,
+   "density": 3,
+   "gpuTimer": true,
+   "boot": {
+    "firstFrame": 2970.39999999851,
+    "bootDone": 22416.199999999255
+   },
+   "ratios": {
+    "n": 3,
+    "median": 2,
+    "min": 2,
+    "max": 2,
+    "mean": 2,
+    "sd": 0,
+    "cvPct": 0,
+    "spreadPct": 0
+   }
+  }
+ },
+ "bootTimes": {
+  "A": [
+   {
+    "firstFrame": 2461.800000000745,
+    "bootDone": 20111.900000002235
+   },
+   {
+    "firstFrame": 2972.10000000149,
+    "bootDone": 23606.89999999851
+   },
+   {
+    "firstFrame": 2969.89999999851,
+    "bootDone": 23381
+   }
+  ],
+  "B": [
+   {
+    "firstFrame": 2970.39999999851,
+    "bootDone": 22416.199999999255
+   },
+   {
+    "firstFrame": 2956.60000000149,
+    "bootDone": 23261.5
+   },
+   {
+    "firstFrame": 2877,
+    "bootDone": 24837.29999999702
+   }
+  ]
+ },
+ "warnings": [],
+ "scenarios": {
+  "maggiore": {
+   "a": {
+    "reps": 3,
+    "metrics": {
+     "fps": {
+      "n": 3,
+      "median": 40.5,
+      "min": 39.1,
+      "max": 45.4,
+      "mean": 41.667,
+      "sd": 3.308,
+      "cvPct": 8.168,
+      "spreadPct": 15.556
+     },
+     "low1": {
+      "n": 3,
+      "median": 26.2,
+      "min": 23.9,
+      "max": 28.3,
+      "mean": 26.133,
+      "sd": 2.201,
+      "cvPct": 8.4,
+      "spreadPct": 16.794
+     },
+     "median": {
+      "n": 3,
+      "median": 18.6,
+      "min": 17.6,
+      "max": 31.4,
+      "mean": 22.533,
+      "sd": 7.695,
+      "cvPct": 41.371,
+      "spreadPct": 74.194
+     },
+     "p95": {
+      "n": 3,
+      "median": 34.8,
+      "min": 34,
+      "max": 34.9,
+      "mean": 34.567,
+      "sd": 0.493,
+      "cvPct": 1.417,
+      "spreadPct": 2.586
+     },
+     "p99": {
+      "n": 3,
+      "median": 35.3,
+      "min": 35.2,
+      "max": 35.3,
+      "mean": 35.267,
+      "sd": 0.058,
+      "cvPct": 0.164,
+      "spreadPct": 0.283
+     },
+     "max": {
+      "n": 3,
+      "median": 50,
+      "min": 35.4,
+      "max": 50.7,
+      "mean": 45.367,
+      "sd": 8.638,
+      "cvPct": 17.277,
+      "spreadPct": 30.6
+     },
+     "over22": {
+      "n": 3,
+      "median": 484,
+      "min": 366,
+      "max": 521,
+      "mean": 457,
+      "sd": 80.951,
+      "cvPct": 16.725,
+      "spreadPct": 32.025
+     },
+     "over33": {
+      "n": 3,
+      "median": 190,
+      "min": 111,
+      "max": 200,
+      "mean": 167,
+      "sd": 48.754,
+      "cvPct": 25.66,
+      "spreadPct": 46.842
+     },
+     "over50": {
+      "n": 3,
+      "median": 0,
+      "min": 0,
+      "max": 3,
+      "mean": 1,
+      "sd": 1.732,
+      "cvPct": 0,
+      "spreadPct": 0
+     },
+     "over250": {
+      "n": 3,
+      "median": 0,
+      "min": 0,
+      "max": 0,
+      "mean": 0,
+      "sd": 0,
+      "cvPct": 0,
+      "spreadPct": 0
+     },
+     "cpuTotal": {
+      "n": 3,
+      "median": 14.642,
+      "min": 12.765,
+      "max": 15.534,
+      "mean": 14.314,
+      "sd": 1.413,
+      "cvPct": 9.653,
+      "spreadPct": 18.911
+     },
+     "gpuFrame": {
+      "n": 3,
+      "median": 39.13,
+      "min": 35.02,
+      "max": 40.66,
+      "mean": 38.27,
+      "sd": 2.917,
+      "cvPct": 7.454,
+      "spreadPct": 14.413
+     },
+     "calls": {
+      "n": 3,
+      "median": 669,
+      "min": 653,
+      "max": 682,
+      "mean": 668,
+      "sd": 14.526,
+      "cvPct": 2.171,
+      "spreadPct": 4.335
+     },
+     "tris": {
+      "n": 3,
+      "median": 5094374,
+      "min": 5020803,
+      "max": 5137752,
+      "mean": 5084309.667,
+      "sd": 59120.515,
+      "cvPct": 1.161,
+      "spreadPct": 2.296
+     },
+     "heapMB": {
+      "n": 3,
+      "median": 2009,
+      "min": 1850,
+      "max": 2445,
+      "mean": 2101.333,
+      "sd": 308.059,
+      "cvPct": 15.334,
+      "spreadPct": 29.617
+     },
+     "allocKBs": {
+      "n": 3,
+      "median": 142611,
+      "min": 129978,
+      "max": 164106,
+      "mean": 145565,
+      "sd": 17254.7,
+      "cvPct": 12.099,
+      "spreadPct": 23.931
+     },
+     "collections": {
+      "n": 3,
+      "median": 143,
+      "min": 131,
+      "max": 166,
+      "mean": 146.667,
+      "sd": 17.786,
+      "cvPct": 12.438,
+      "spreadPct": 24.476
+     }
+    },
+    "cpuLayers": {
+     "_render": {
+      "n": 3,
+      "median": 9.321,
+      "min": 8.388,
+      "max": 10.128,
+      "mean": 9.279,
+      "sd": 0.871,
+      "cvPct": 9.342,
+      "spreadPct": 18.668
+     },
+     "binari": {
+      "n": 3,
+      "median": 0.051,
+      "min": 0.042,
+      "max": 0.054,
+      "mean": 0.049,
+      "sd": 0.006,
+      "cvPct": 12.245,
+      "spreadPct": 23.529
+     },
+     "breach-switch": {
+      "n": 3,
+      "median": 0.314,
+      "min": 0.311,
+      "max": 0.317,
+      "mean": 0.314,
+      "sd": 0.003,
+      "cvPct": 0.955,
+      "spreadPct": 1.911
+     },
+     "controls": {
+      "n": 3,
+      "median": 0.137,
+      "min": 0.119,
+      "max": 0.143,
+      "mean": 0.133,
+      "sd": 0.012,
+      "cvPct": 9.117,
+      "spreadPct": 17.518
+     },
+     "far-cull": {
+      "n": 3,
+      "median": 0.351,
+      "min": 0.324,
+      "max": 0.38,
+      "mean": 0.352,
+      "sd": 0.028,
+      "cvPct": 7.979,
+      "spreadPct": 15.954
+     },
+     "fire": {
+      "n": 3,
+      "median": 0.022,
+      "min": 0.02,
+      "max": 0.022,
+      "mean": 0.021,
+      "sd": 0.001,
+      "cvPct": 5.249,
+      "spreadPct": 9.091
+     },
+     "firstperson": {
+      "n": 3,
+      "median": 0.119,
+      "min": 0.087,
+      "max": 0.129,
+      "mean": 0.112,
+      "sd": 0.022,
+      "cvPct": 18.436,
+      "spreadPct": 35.294
+     },
+     "minimap": {
+      "n": 3,
+      "median": 0.079,
+      "min": 0.067,
+      "max": 0.088,
+      "mean": 0.078,
+      "sd": 0.011,
+      "cvPct": 13.336,
+      "spreadPct": 26.582
+     },
+     "people": {
+      "n": 3,
+      "median": 2.155,
+      "min": 1.873,
+      "max": 2.276,
+      "mean": 2.101,
+      "sd": 0.207,
+      "cvPct": 9.596,
+      "spreadPct": 18.701
+     },
+     "pigeons": {
+      "n": 3,
+      "median": 0.52,
+      "min": 0.413,
+      "max": 0.633,
+      "mean": 0.522,
+      "sd": 0.11,
+      "cvPct": 21.156,
+      "spreadPct": 42.308
+     },
+     "sanpetronio": {
+      "n": 3,
+      "median": 0.02,
+      "min": 0,
+      "max": 0.023,
+      "mean": 0.014,
+      "sd": 0.013,
+      "cvPct": 62.517,
+      "spreadPct": 115
+     },
+     "sky": {
+      "n": 3,
+      "median": 0.182,
+      "min": 0.155,
+      "max": 0.185,
+      "mean": 0.174,
+      "sd": 0.017,
+      "cvPct": 9.078,
+      "spreadPct": 16.484
+     },
+     "streetlife": {
+      "n": 3,
+      "median": 0.173,
+      "min": 0.172,
+      "max": 0.181,
+      "mean": 0.175,
+      "sd": 0.005,
+      "cvPct": 2.851,
+      "spreadPct": 5.202
+     },
+     "tex-release": {
+      "n": 3,
+      "median": 0.038,
+      "min": 0.024,
+      "max": 0.039,
+      "mean": 0.034,
+      "sd": 0.008,
+      "cvPct": 22.07,
+      "spreadPct": 39.474
+     },
+     "tobacco": {
+      "n": 3,
+      "median": 0.021,
+      "min": 0,
+      "max": 0.021,
+      "mean": 0.014,
+      "sd": 0.012,
+      "cvPct": 57.735,
+      "spreadPct": 100
+     },
+     "traffic": {
+      "n": 3,
+      "median": 0.727,
+      "min": 0.499,
+      "max": 0.728,
+      "mean": 0.651,
+      "sd": 0.132,
+      "cvPct": 18.147,
+      "spreadPct": 31.499
+     },
+     "transit": {
+      "n": 3,
+      "median": 0.139,
+      "min": 0.115,
+      "max": 0.152,
+      "mean": 0.135,
+      "sd": 0.019,
+      "cvPct": 13.504,
+      "spreadPct": 26.619
+     },
+     "treni": {
+      "n": 3,
+      "median": 0.162,
+      "min": 0.136,
+      "max": 0.166,
+      "mean": 0.155,
+      "sd": 0.016,
+      "cvPct": 10.055,
+      "spreadPct": 18.519
+     }
+    },
+    "raw": [
+     {
+      "frames": 1136,
+      "seconds": 25.03,
+      "fps": 45.4,
+      "low1": 28.3,
+      "median": 17.6,
+      "p95": 34,
+      "p99": 35.2,
+      "max": 35.4,
+      "over22": 366,
+      "over33": 111,
+      "over50": 0,
+      "over250": 0,
+      "cpu": {
+       "_render": 8.388,
+       "people": 1.873,
+       "traffic": 0.499,
+       "pigeons": 0.413,
+       "far-cull": 0.324,
+       "breach-switch": 0.311,
+       "streetlife": 0.172,
+       "sky": 0.155,
+       "treni": 0.136,
+       "controls": 0.119,
+       "transit": 0.115,
+       "firstperson": 0.087,
+       "minimap": 0.067,
+       "binari": 0.042,
+       "tex-release": 0.024,
+       "sanpetronio": 0.02,
+       "fire": 0.02
+      },
+      "gpu": {
+       "frame": 35.02
+      },
+      "gpuSamples": 1136,
+      "gpuDropped": 0,
+      "gpuReliable": true,
+      "calls": 682,
+      "tris": 5094374,
+      "geometries": 1250,
+      "textures": 279,
+      "programs": 501,
+      "heapMB": 2009,
+      "allocKBs": 164106,
+      "collections": 166,
+      "light": {
+       "active": 300,
+       "drawn": 102,
+       "promoted": 183,
+       "demoted": 37,
+       "saturated": 0
+      },
+      "indoor": false,
+      "dyn": 1
+     },
+     {
+      "frames": 1012,
+      "seconds": 25.02,
+      "fps": 40.5,
+      "low1": 23.9,
+      "median": 18.6,
+      "p95": 34.9,
+      "p99": 35.3,
+      "max": 50.7,
+      "over22": 484,
+      "over33": 200,
+      "over50": 3,
+      "over250": 0,
+      "cpu": {
+       "_render": 9.321,
+       "people": 2.155,
+       "traffic": 0.727,
+       "pigeons": 0.633,
+       "far-cull": 0.351,
+       "breach-switch": 0.317,
+       "sky": 0.185,
+       "streetlife": 0.181,
+       "treni": 0.166,
+       "transit": 0.139,
+       "controls": 0.137,
+       "firstperson": 0.119,
+       "minimap": 0.079,
+       "binari": 0.051,
+       "tex-release": 0.038,
+       "fire": 0.022,
+       "tobacco": 0.021
+      },
+      "gpu": {
+       "frame": 39.13
+      },
+      "gpuSamples": 1012,
+      "gpuDropped": 0,
+      "gpuReliable": true,
+      "calls": 669,
+      "tris": 5137752,
+      "geometries": 1148,
+      "textures": 240,
+      "programs": 503,
+      "heapMB": 2445,
+      "allocKBs": 142611,
+      "collections": 143,
+      "light": {
+       "active": 300,
+       "drawn": 126,
+       "promoted": 183,
+       "demoted": 25,
+       "saturated": 0
+      },
+      "indoor": false,
+      "dyn": 1
+     },
+     {
+      "frames": 979,
+      "seconds": 25.03,
+      "fps": 39.1,
+      "low1": 26.2,
+      "median": 31.4,
+      "p95": 34.8,
+      "p99": 35.3,
+      "max": 50,
+      "over22": 521,
+      "over33": 190,
+      "over50": 0,
+      "over250": 0,
+      "cpu": {
+       "_render": 10.128,
+       "people": 2.276,
+       "traffic": 0.728,
+       "pigeons": 0.52,
+       "far-cull": 0.38,
+       "breach-switch": 0.314,
+       "sky": 0.182,
+       "streetlife": 0.173,
+       "treni": 0.162,
+       "transit": 0.152,
+       "controls": 0.143,
+       "firstperson": 0.129,
+       "minimap": 0.088,
+       "binari": 0.054,
+       "tex-release": 0.039,
+       "sanpetronio": 0.023,
+       "fire": 0.022,
+       "tobacco": 0.021
+      },
+      "gpu": {
+       "frame": 40.66
+      },
+      "gpuSamples": 979,
+      "gpuDropped": 0,
+      "gpuReliable": true,
+      "calls": 653,
+      "tris": 5020803,
+      "geometries": 1207,
+      "textures": 248,
+      "programs": 497,
+      "heapMB": 1850,
+      "allocKBs": 129978,
+      "collections": 131,
+      "light": {
+       "active": 300,
+       "drawn": 111,
+       "promoted": 190,
+       "demoted": 37,
+       "saturated": 0
+      },
+      "indoor": false,
+      "dyn": 1
+     }
+    ],
+    "meta": {
+     "agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
+     "size": [
+      1470,
+      833
+     ],
+     "dpr": 2,
+     "ratio": 2,
+     "fine": true,
+     "quality": 2,
+     "density": 3,
+     "gpuTimer": true,
+     "boot": {
+      "firstFrame": 2461.800000000745,
+      "bootDone": 20111.900000002235
+     }
+    }
+   },
+   "b": {
+    "reps": 3,
+    "metrics": {
+     "fps": {
+      "n": 3,
+      "median": 42.4,
+      "min": 38.7,
+      "max": 44.5,
+      "mean": 41.867,
+      "sd": 2.937,
+      "cvPct": 6.926,
+      "spreadPct": 13.679
+     },
+     "low1": {
+      "n": 3,
+      "median": 27.2,
+      "min": 26.3,
+      "max": 28.3,
+      "mean": 27.267,
+      "sd": 1.002,
+      "cvPct": 3.683,
+      "spreadPct": 7.353
+     },
+     "median": {
+      "n": 3,
+      "median": 18,
+      "min": 17.6,
+      "max": 31.5,
+      "mean": 22.367,
+      "sd": 7.912,
+      "cvPct": 43.957,
+      "spreadPct": 77.222
+     },
+     "p95": {
+      "n": 3,
+      "median": 34.5,
+      "min": 34.3,
+      "max": 35,
+      "mean": 34.6,
+      "sd": 0.361,
+      "cvPct": 1.045,
+      "spreadPct": 2.029
+     },
+     "p99": {
+      "n": 3,
+      "median": 35.3,
+      "min": 35.3,
+      "max": 35.3,
+      "mean": 35.3,
+      "sd": 0,
+      "cvPct": 0,
+      "spreadPct": 0
+     },
+     "max": {
+      "n": 3,
+      "median": 48.9,
+      "min": 35.4,
+      "max": 52,
+      "mean": 45.433,
+      "sd": 8.826,
+      "cvPct": 18.05,
+      "spreadPct": 33.947
+     },
+     "over22": {
+      "n": 3,
+      "median": 440,
+      "min": 388,
+      "max": 531,
+      "mean": 453,
+      "sd": 72.381,
+      "cvPct": 16.45,
+      "spreadPct": 32.5
+     },
+     "over33": {
+      "n": 3,
+      "median": 163,
+      "min": 138,
+      "max": 214,
+      "mean": 171.667,
+      "sd": 38.734,
+      "cvPct": 23.763,
+      "spreadPct": 46.626
+     },
+     "over50": {
+      "n": 3,
+      "median": 0,
+      "min": 0,
+      "max": 1,
+      "mean": 0.333,
+      "sd": 0.577,
+      "cvPct": 0,
+      "spreadPct": 0
+     },
+     "over250": {
+      "n": 3,
+      "median": 0,
+      "min": 0,
+      "max": 0,
+      "mean": 0,
+      "sd": 0,
+      "cvPct": 0,
+      "spreadPct": 0
+     },
+     "cpuTotal": {
+      "n": 3,
+      "median": 13.323,
+      "min": 12.577,
+      "max": 15.963,
+      "mean": 13.954,
+      "sd": 1.779,
+      "cvPct": 13.354,
+      "spreadPct": 25.415
+     },
+     "gpuFrame": {
+      "n": 3,
+      "median": 37.29,
+      "min": 35.87,
+      "max": 40.85,
+      "mean": 38.003,
+      "sd": 2.565,
+      "cvPct": 6.88,
+      "spreadPct": 13.355
+     },
+     "calls": {
+      "n": 3,
+      "median": 656,
+      "min": 645,
+      "max": 703,
+      "mean": 668,
+      "sd": 30.806,
+      "cvPct": 4.696,
+      "spreadPct": 8.841
+     },
+     "tris": {
+      "n": 3,
+      "median": 4953640,
+      "min": 4888389,
+      "max": 5104646,
+      "mean": 4982225,
+      "sd": 110926.098,
+      "cvPct": 2.239,
+      "spreadPct": 4.366
+     },
+     "heapMB": {
+      "n": 3,
+      "median": 2271,
+      "min": 2140,
+      "max": 2483,
+      "mean": 2298,
+      "sd": 173.087,
+      "cvPct": 7.622,
+      "spreadPct": 15.103
+     },
+     "allocKBs": {
+      "n": 3,
+      "median": 133999,
+      "min": 130993,
+      "max": 135358,
+      "mean": 133450,
+      "sd": 2233.687,
+      "cvPct": 1.667,
+      "spreadPct": 3.257
+     },
+     "collections": {
+      "n": 3,
+      "median": 134,
+      "min": 133,
+      "max": 135,
+      "mean": 134,
+      "sd": 1,
+      "cvPct": 0.746,
+      "spreadPct": 1.493
+     }
+    },
+    "cpuLayers": {
+     "_render": {
+      "n": 3,
+      "median": 8.774,
+      "min": 8.386,
+      "max": 10.386,
+      "mean": 9.182,
+      "sd": 1.061,
+      "cvPct": 12.088,
+      "spreadPct": 22.795
+     },
+     "binari": {
+      "n": 3,
+      "median": 0.049,
+      "min": 0.045,
+      "max": 0.054,
+      "mean": 0.049,
+      "sd": 0.005,
+      "cvPct": 9.203,
+      "spreadPct": 18.367
+     },
+     "breach-switch": {
+      "n": 3,
+      "median": 0.313,
+      "min": 0.311,
+      "max": 0.313,
+      "mean": 0.312,
+      "sd": 0.001,
+      "cvPct": 0.369,
+      "spreadPct": 0.639
+     },
+     "controls": {
+      "n": 3,
+      "median": 0.135,
+      "min": 0.119,
+      "max": 0.135,
+      "mean": 0.13,
+      "sd": 0.009,
+      "cvPct": 6.843,
+      "spreadPct": 11.852
+     },
+     "far-cull": {
+      "n": 3,
+      "median": 0.342,
+      "min": 0.337,
+      "max": 0.382,
+      "mean": 0.354,
+      "sd": 0.025,
+      "cvPct": 7.212,
+      "spreadPct": 13.158
+     },
+     "fire": {
+      "n": 3,
+      "median": 0.02,
+      "min": 0.02,
+      "max": 0.022,
+      "mean": 0.021,
+      "sd": 0.001,
+      "cvPct": 5.774,
+      "spreadPct": 10
+     },
+     "firstperson": {
+      "n": 3,
+      "median": 0.106,
+      "min": 0.098,
+      "max": 0.126,
+      "mean": 0.11,
+      "sd": 0.014,
+      "cvPct": 13.606,
+      "spreadPct": 26.415
+     },
+     "minimap": {
+      "n": 3,
+      "median": 0.075,
+      "min": 0.064,
+      "max": 0.084,
+      "mean": 0.074,
+      "sd": 0.01,
+      "cvPct": 13.356,
+      "spreadPct": 26.667
+     },
+     "people": {
+      "n": 3,
+      "median": 1.649,
+      "min": 1.474,
+      "max": 2.244,
+      "mean": 1.789,
+      "sd": 0.404,
+      "cvPct": 24.478,
+      "spreadPct": 46.695
+     },
+     "pigeons": {
+      "n": 3,
+      "median": 0.558,
+      "min": 0.545,
+      "max": 0.735,
+      "mean": 0.613,
+      "sd": 0.106,
+      "cvPct": 19.022,
+      "spreadPct": 34.05
+     },
+     "sanpetronio": {
+      "n": 3,
+      "median": 0,
+      "min": 0,
+      "max": 0.023,
+      "mean": 0.008,
+      "sd": 0.013,
+      "cvPct": 0,
+      "spreadPct": 0
+     },
+     "sky": {
+      "n": 3,
+      "median": 0.175,
+      "min": 0.165,
+      "max": 0.186,
+      "mean": 0.175,
+      "sd": 0.011,
+      "cvPct": 6.002,
+      "spreadPct": 12
+     },
+     "streetlife": {
+      "n": 3,
+      "median": 0.182,
+      "min": 0.138,
+      "max": 0.195,
+      "mean": 0.172,
+      "sd": 0.03,
+      "cvPct": 16.413,
+      "spreadPct": 31.319
+     },
+     "tex-release": {
+      "n": 3,
+      "median": 0.032,
+      "min": 0.031,
+      "max": 0.041,
+      "mean": 0.035,
+      "sd": 0.006,
+      "cvPct": 17.211,
+      "spreadPct": 31.25
+     },
+     "tobacco": {
+      "n": 3,
+      "median": 0.021,
+      "min": 0,
+      "max": 0.022,
+      "mean": 0.014,
+      "sd": 0.012,
+      "cvPct": 59.158,
+      "spreadPct": 104.762
+     },
+     "traffic": {
+      "n": 3,
+      "median": 0.643,
+      "min": 0.484,
+      "max": 0.702,
+      "mean": 0.61,
+      "sd": 0.113,
+      "cvPct": 17.536,
+      "spreadPct": 33.904
+     },
+     "transit": {
+      "n": 3,
+      "median": 0.124,
+      "min": 0.12,
+      "max": 0.152,
+      "mean": 0.132,
+      "sd": 0.017,
+      "cvPct": 14.061,
+      "spreadPct": 25.806
+     },
+     "trees": {
+      "n": 3,
+      "median": 0,
+      "min": 0,
+      "max": 0.02,
+      "mean": 0.007,
+      "sd": 0.012,
+      "cvPct": 0,
+      "spreadPct": 0
+     },
+     "treni": {
+      "n": 3,
+      "median": 0.166,
+      "min": 0.16,
+      "max": 0.18,
+      "mean": 0.169,
+      "sd": 0.01,
+      "cvPct": 6.183,
+      "spreadPct": 12.048
+     }
+    },
+    "raw": [
+     {
+      "frames": 1112,
+      "seconds": 25.01,
+      "fps": 44.5,
+      "low1": 27.2,
+      "median": 17.6,
+      "p95": 34.3,
+      "p99": 35.3,
+      "max": 52,
+      "over22": 388,
+      "over33": 138,
+      "over50": 1,
+      "over250": 0,
+      "cpu": {
+       "_render": 8.386,
+       "people": 1.474,
+       "pigeons": 0.558,
+       "traffic": 0.484,
+       "far-cull": 0.337,
+       "breach-switch": 0.313,
+       "streetlife": 0.182,
+       "sky": 0.165,
+       "treni": 0.16,
+       "transit": 0.12,
+       "controls": 0.119,
+       "firstperson": 0.098,
+       "minimap": 0.064,
+       "binari": 0.045,
+       "tex-release": 0.031,
+       "tobacco": 0.021,
+       "fire": 0.02
+      },
+      "gpu": {
+       "frame": 35.87
+      },
+      "gpuSamples": 1112,
+      "gpuDropped": 0,
+      "gpuReliable": true,
+      "calls": 645,
+      "tris": 4888389,
+      "geometries": 1188,
+      "textures": 233,
+      "programs": 496,
+      "heapMB": 2483,
+      "allocKBs": 135358,
+      "collections": 134,
+      "light": {
+       "active": 300,
+       "drawn": 108,
+       "promoted": 179,
+       "demoted": 19,
+       "saturated": 0
+      },
+      "indoor": false,
+      "dyn": 1
+     },
+     {
+      "frames": 1061,
+      "seconds": 25.01,
+      "fps": 42.4,
+      "low1": 28.3,
+      "median": 18,
+      "p95": 34.5,
+      "p99": 35.3,
+      "max": 35.4,
+      "over22": 440,
+      "over33": 163,
+      "over50": 0,
+      "over250": 0,
+      "cpu": {
+       "_render": 8.774,
+       "people": 1.649,
+       "traffic": 0.643,
+       "pigeons": 0.545,
+       "far-cull": 0.342,
+       "breach-switch": 0.311,
+       "sky": 0.186,
+       "treni": 0.166,
+       "transit": 0.152,
+       "streetlife": 0.138,
+       "controls": 0.135,
+       "firstperson": 0.106,
+       "minimap": 0.075,
+       "binari": 0.049,
+       "tex-release": 0.032,
+       "fire": 0.02
+      },
+      "gpu": {
+       "frame": 37.29
+      },
+      "gpuSamples": 1061,
+      "gpuDropped": 0,
+      "gpuReliable": true,
+      "calls": 656,
+      "tris": 4953640,
+      "geometries": 1201,
+      "textures": 211,
+      "programs": 500,
+      "heapMB": 2271,
+      "allocKBs": 130993,
+      "collections": 133,
+      "light": {
+       "active": 300,
+       "drawn": 137,
+       "promoted": 178,
+       "demoted": 42,
+       "saturated": 0
+      },
+      "indoor": false,
+      "dyn": 1
+     },
+     {
+      "frames": 968,
+      "seconds": 25.01,
+      "fps": 38.7,
+      "low1": 26.3,
+      "median": 31.5,
+      "p95": 35,
+      "p99": 35.3,
+      "max": 48.9,
+      "over22": 531,
+      "over33": 214,
+      "over50": 0,
+      "over250": 0,
+      "cpu": {
+       "_render": 10.386,
+       "people": 2.244,
+       "pigeons": 0.735,
+       "traffic": 0.702,
+       "far-cull": 0.382,
+       "breach-switch": 0.313,
+       "streetlife": 0.195,
+       "treni": 0.18,
+       "sky": 0.175,
+       "controls": 0.135,
+       "firstperson": 0.126,
+       "transit": 0.124,
+       "minimap": 0.084,
+       "binari": 0.054,
+       "tex-release": 0.041,
+       "sanpetronio": 0.023,
+       "tobacco": 0.022,
+       "fire": 0.022,
+       "trees": 0.02
+      },
+      "gpu": {
+       "frame": 40.85
+      },
+      "gpuSamples": 968,
+      "gpuDropped": 0,
+      "gpuReliable": true,
+      "calls": 703,
+      "tris": 5104646,
+      "geometries": 1184,
+      "textures": 244,
+      "programs": 492,
+      "heapMB": 2140,
+      "allocKBs": 133999,
+      "collections": 135,
+      "light": {
+       "active": 300,
+       "drawn": 98,
+       "promoted": 188,
+       "demoted": 38,
+       "saturated": 0
+      },
+      "indoor": false,
+      "dyn": 1
+     }
+    ],
+    "meta": {
+     "agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
+     "size": [
+      1470,
+      833
+     ],
+     "dpr": 2,
+     "ratio": 2,
+     "fine": true,
+     "quality": 2,
+     "density": 3,
+     "gpuTimer": true,
+     "boot": {
+      "firstFrame": 2970.39999999851,
+      "bootDone": 22416.199999999255
+     }
+    }
+   }
+  },
+  "guida": {
+   "a": {
+    "reps": 3,
+    "metrics": {
+     "fps": {
+      "n": 3,
+      "median": 46.7,
+      "min": 45.8,
+      "max": 52.8,
+      "mean": 48.433,
+      "sd": 3.808,
+      "cvPct": 8.155,
+      "spreadPct": 14.989
+     },
+     "low1": {
+      "n": 3,
+      "median": 7.2,
+      "min": 7.1,
+      "max": 8,
+      "mean": 7.433,
+      "sd": 0.493,
+      "cvPct": 6.851,
+      "spreadPct": 12.5
+     },
+     "median": {
+      "n": 3,
+      "median": 16.8,
+      "min": 16.7,
+      "max": 16.8,
+      "mean": 16.767,
+      "sd": 0.058,
+      "cvPct": 0.344,
+      "spreadPct": 0.595
+     },
+     "p95": {
+      "n": 3,
+      "median": 34,
+      "min": 33.2,
+      "max": 34.1,
+      "mean": 33.767,
+      "sd": 0.493,
+      "cvPct": 1.451,
+      "spreadPct": 2.647
+     },
+     "p99": {
+      "n": 3,
+      "median": 51.6,
+      "min": 50.1,
+      "max": 65.2,
+      "mean": 55.633,
+      "sd": 8.319,
+      "cvPct": 16.122,
+      "spreadPct": 29.264
+     },
+     "max": {
+      "n": 3,
+      "median": 250,
+      "min": 233.3,
+      "max": 251.3,
+      "mean": 244.867,
+      "sd": 10.038,
+      "cvPct": 4.015,
+      "spreadPct": 7.2
+     },
+     "over22": {
+      "n": 3,
+      "median": 247,
+      "min": 101,
+      "max": 269,
+      "mean": 205.667,
+      "sd": 91.309,
+      "cvPct": 36.967,
+      "spreadPct": 68.016
+     },
+     "over33": {
+      "n": 3,
+      "median": 84,
+      "min": 44,
+      "max": 95,
+      "mean": 74.333,
+      "sd": 26.839,
+      "cvPct": 31.951,
+      "spreadPct": 60.714
+     },
+     "over50": {
+      "n": 3,
+      "median": 14,
+      "min": 12,
+      "max": 15,
+      "mean": 13.667,
+      "sd": 1.528,
+      "cvPct": 10.911,
+      "spreadPct": 21.429
+     },
+     "over250": {
+      "n": 3,
+      "median": 0,
+      "min": 0,
+      "max": 1,
+      "mean": 0.333,
+      "sd": 0.577,
+      "cvPct": 0,
+      "spreadPct": 0
+     },
+     "cpuTotal": {
+      "n": 3,
+      "median": 14.488,
+      "min": 13.471,
+      "max": 15.643,
+      "mean": 14.534,
+      "sd": 1.087,
+      "cvPct": 7.501,
+      "spreadPct": 14.992
+     },
+     "gpuFrame": {
+      "n": 3,
+      "median": 35.62,
+      "min": 31.01,
+      "max": 36.48,
+      "mean": 34.37,
+      "sd": 2.941,
+      "cvPct": 8.258,
+      "spreadPct": 15.357
+     },
+     "calls": {
+      "n": 3,
+      "median": 424,
+      "min": 416,
+      "max": 432,
+      "mean": 424,
+      "sd": 8,
+      "cvPct": 1.887,
+      "spreadPct": 3.774
+     },
+     "tris": {
+      "n": 3,
+      "median": 4137169,
+      "min": 4092945,
+      "max": 4145113,
+      "mean": 4125075.667,
+      "sd": 28108.034,
+      "cvPct": 0.679,
+      "spreadPct": 1.261
+     },
+     "heapMB": {
+      "n": 3,
+      "median": 2594,
+      "min": 2471,
+      "max": 2928,
+      "mean": 2664.333,
+      "sd": 236.479,
+      "cvPct": 9.116,
+      "spreadPct": 17.618
+     },
+     "allocKBs": {
+      "n": 3,
+      "median": 174556,
+      "min": 163645,
+      "max": 180867,
+      "mean": 173022.667,
+      "sd": 8712.787,
+      "cvPct": 4.991,
+      "spreadPct": 9.866
+     },
+     "collections": {
+      "n": 3,
+      "median": 173,
+      "min": 167,
+      "max": 182,
+      "mean": 174,
+      "sd": 7.55,
+      "cvPct": 4.364,
+      "spreadPct": 8.671
+     }
+    },
+    "cpuLayers": {
+     "_render": {
+      "n": 3,
+      "median": 7.41,
+      "min": 7.199,
+      "max": 8.245,
+      "mean": 7.618,
+      "sd": 0.553,
+      "cvPct": 7.465,
+      "spreadPct": 14.116
+     },
+     "binari": {
+      "n": 3,
+      "median": 0.051,
+      "min": 0.042,
+      "max": 0.051,
+      "mean": 0.048,
+      "sd": 0.005,
+      "cvPct": 10.189,
+      "spreadPct": 17.647
+     },
+     "breach-switch": {
+      "n": 3,
+      "median": 0.317,
+      "min": 0.314,
+      "max": 0.323,
+      "mean": 0.318,
+      "sd": 0.005,
+      "cvPct": 1.446,
+      "spreadPct": 2.839
+     },
+     "buildings": {
+      "n": 3,
+      "median": 1.452,
+      "min": 1.25,
+      "max": 1.472,
+      "mean": 1.391,
+      "sd": 0.123,
+      "cvPct": 8.458,
+      "spreadPct": 15.289
+     },
+     "carry": {
+      "n": 3,
+      "median": 0.022,
+      "min": 0,
+      "max": 0.025,
+      "mean": 0.016,
+      "sd": 0.014,
+      "cvPct": 62.047,
+      "spreadPct": 113.636
+     },
+     "controls": {
+      "n": 3,
+      "median": 0.118,
+      "min": 0.116,
+      "max": 0.132,
+      "mean": 0.122,
+      "sd": 0.009,
+      "cvPct": 7.388,
+      "spreadPct": 13.559
+     },
+     "far-cull": {
+      "n": 3,
+      "median": 0.354,
+      "min": 0.344,
+      "max": 0.379,
+      "mean": 0.359,
+      "sd": 0.018,
+      "cvPct": 5.093,
+      "spreadPct": 9.887
+     },
+     "fire": {
+      "n": 3,
+      "median": 0.024,
+      "min": 0.023,
+      "max": 0.024,
+      "mean": 0.024,
+      "sd": 0.001,
+      "cvPct": 2.406,
+      "spreadPct": 4.167
+     },
+     "firstperson": {
+      "n": 3,
+      "median": 0.116,
+      "min": 0.096,
+      "max": 0.124,
+      "mean": 0.112,
+      "sd": 0.014,
+      "cvPct": 12.433,
+      "spreadPct": 24.138
+     },
+     "grass": {
+      "n": 3,
+      "median": 0.021,
+      "min": 0,
+      "max": 0.021,
+      "mean": 0.014,
+      "sd": 0.012,
+      "cvPct": 57.735,
+      "spreadPct": 100
+     },
+     "landmarks": {
+      "n": 3,
+      "median": 0.03,
+      "min": 0.029,
+      "max": 0.036,
+      "mean": 0.032,
+      "sd": 0.004,
+      "cvPct": 12.62,
+      "spreadPct": 23.333
+     },
+     "minimap": {
+      "n": 3,
+      "median": 0.218,
+      "min": 0.206,
+      "max": 0.218,
+      "mean": 0.214,
+      "sd": 0.007,
+      "cvPct": 3.178,
+      "spreadPct": 5.505
+     },
+     "missions": {
+      "n": 3,
+      "median": 0,
+      "min": 0,
+      "max": 0.021,
+      "mean": 0.007,
+      "sd": 0.012,
+      "cvPct": 0,
+      "spreadPct": 0
+     },
+     "people": {
+      "n": 3,
+      "median": 1.695,
+      "min": 1.489,
+      "max": 1.813,
+      "mean": 1.666,
+      "sd": 0.164,
+      "cvPct": 9.674,
+      "spreadPct": 19.115
+     },
+     "pigeons": {
+      "n": 3,
+      "median": 0.302,
+      "min": 0.287,
+      "max": 0.322,
+      "mean": 0.304,
+      "sd": 0.018,
+      "cvPct": 5.814,
+      "spreadPct": 11.589
+     },
+     "signs": {
+      "n": 3,
+      "median": 0,
+      "min": 0,
+      "max": 0.022,
+      "mean": 0.007,
+      "sd": 0.013,
+      "cvPct": 0,
+      "spreadPct": 0
+     },
+     "sky": {
+      "n": 3,
+      "median": 0.092,
+      "min": 0.09,
+      "max": 0.1,
+      "mean": 0.094,
+      "sd": 0.005,
+      "cvPct": 5.752,
+      "spreadPct": 10.87
+     },
+     "stream": {
+      "n": 3,
+      "median": 0.431,
+      "min": 0.369,
+      "max": 0.485,
+      "mean": 0.428,
+      "sd": 0.058,
+      "cvPct": 13.468,
+      "spreadPct": 26.914
+     },
+     "streetlife": {
+      "n": 3,
+      "median": 0.231,
+      "min": 0.21,
+      "max": 0.239,
+      "mean": 0.227,
+      "sd": 0.015,
+      "cvPct": 6.484,
+      "spreadPct": 12.554
+     },
+     "streetnow": {
+      "n": 3,
+      "median": 0.022,
+      "min": 0,
+      "max": 0.028,
+      "mean": 0.017,
+      "sd": 0.015,
+      "cvPct": 67.01,
+      "spreadPct": 127.273
+     },
+     "terrain": {
+      "n": 3,
+      "median": 0,
+      "min": 0,
+      "max": 0.028,
+      "mean": 0.009,
+      "sd": 0.016,
+      "cvPct": 0,
+      "spreadPct": 0
+     },
+     "tex-release": {
+      "n": 3,
+      "median": 0.033,
+      "min": 0.03,
+      "max": 0.035,
+      "mean": 0.033,
+      "sd": 0.003,
+      "cvPct": 7.626,
+      "spreadPct": 15.152
+     },
+     "traffic": {
+      "n": 3,
+      "median": 1.122,
+      "min": 1.01,
+      "max": 1.282,
+      "mean": 1.138,
+      "sd": 0.137,
+      "cvPct": 12.184,
+      "spreadPct": 24.242
+     },
+     "transit": {
+      "n": 3,
+      "median": 0.162,
+      "min": 0.151,
+      "max": 0.165,
+      "mean": 0.159,
+      "sd": 0.007,
+      "cvPct": 4.55,
+      "spreadPct": 8.642
+     },
+     "treni": {
+      "n": 3,
+      "median": 0.183,
+      "min": 0.167,
+      "max": 0.184,
+      "mean": 0.178,
+      "sd": 0.01,
+      "cvPct": 5.213,
+      "spreadPct": 9.29
+     }
+    },
+    "raw": [
+     {
+      "frames": 1321,
+      "seconds": 25.02,
+      "fps": 52.8,
+      "low1": 8,
+      "median": 16.7,
+      "p95": 33.2,
+      "p99": 51.6,
+      "max": 250,
+      "over22": 101,
+      "over33": 44,
+      "over50": 14,
+      "over250": 0,
+      "cpu": {
+       "_render": 7.199,
+       "people": 1.489,
+       "buildings": 1.25,
+       "traffic": 1.01,
+       "stream": 0.369,
+       "far-cull": 0.344,
+       "breach-switch": 0.314,
+       "pigeons": 0.287,
+       "streetlife": 0.21,
+       "minimap": 0.206,
+       "treni": 0.167,
+       "transit": 0.151,
+       "controls": 0.116,
+       "firstperson": 0.096,
+       "sky": 0.09,
+       "binari": 0.042,
+       "tex-release": 0.03,
+       "landmarks": 0.029,
+       "terrain": 0.028,
+       "fire": 0.023,
+       "missions": 0.021
+      },
+      "gpu": {
+       "frame": 31.01
+      },
+      "gpuSamples": 1321,
+      "gpuDropped": 0,
+      "gpuReliable": true,
+      "calls": 416,
+      "tris": 4092945,
+      "geometries": 1613,
+      "textures": 299,
+      "programs": 501,
+      "heapMB": 2928,
+      "allocKBs": 180867,
+      "collections": 182,
+      "light": {
+       "active": 300,
+       "drawn": 5,
+       "promoted": 375,
+       "demoted": 478,
+       "saturated": 0
+      },
+      "indoor": false,
+      "dyn": 1
+     },
+     {
+      "frames": 1168,
+      "seconds": 25.02,
+      "fps": 46.7,
+      "low1": 7.2,
+      "median": 16.8,
+      "p95": 34.1,
+      "p99": 50.1,
+      "max": 251.3,
+      "over22": 247,
+      "over33": 84,
+      "over50": 12,
+      "over250": 1,
+      "cpu": {
+       "_render": 7.41,
+       "people": 1.695,
+       "buildings": 1.452,
+       "traffic": 1.122,
+       "stream": 0.485,
+       "far-cull": 0.354,
+       "breach-switch": 0.317,
+       "pigeons": 0.302,
+       "streetlife": 0.231,
+       "minimap": 0.218,
+       "treni": 0.183,
+       "transit": 0.165,
+       "controls": 0.118,
+       "firstperson": 0.116,
+       "sky": 0.092,
+       "binari": 0.051,
+       "tex-release": 0.033,
+       "landmarks": 0.03,
+       "carry": 0.025,
+       "fire": 0.024,
+       "signs": 0.022,
+       "streetnow": 0.022,
+       "grass": 0.021
+      },
+      "gpu": {
+       "frame": 35.62
+      },
+      "gpuSamples": 1168,
+      "gpuDropped": 0,
+      "gpuReliable": true,
+      "calls": 432,
+      "tris": 4145113,
+      "geometries": 1497,
+      "textures": 296,
+      "programs": 503,
+      "heapMB": 2471,
+      "allocKBs": 174556,
+      "collections": 173,
+      "light": {
+       "active": 300,
+       "drawn": 2,
+       "promoted": 395,
+       "demoted": 460,
+       "saturated": 0
+      },
+      "indoor": false,
+      "dyn": 1
+     },
+     {
+      "frames": 1146,
+      "seconds": 25.02,
+      "fps": 45.8,
+      "low1": 7.1,
+      "median": 16.8,
+      "p95": 34,
+      "p99": 65.2,
+      "max": 233.3,
+      "over22": 269,
+      "over33": 95,
+      "over50": 15,
+      "over250": 0,
+      "cpu": {
+       "_render": 8.245,
+       "people": 1.813,
+       "buildings": 1.472,
+       "traffic": 1.282,
+       "stream": 0.431,
+       "far-cull": 0.379,
+       "breach-switch": 0.323,
+       "pigeons": 0.322,
+       "streetlife": 0.239,
+       "minimap": 0.218,
+       "treni": 0.184,
+       "transit": 0.162,
+       "controls": 0.132,
+       "firstperson": 0.124,
+       "sky": 0.1,
+       "binari": 0.051,
+       "landmarks": 0.036,
+       "tex-release": 0.035,
+       "streetnow": 0.028,
+       "fire": 0.024,
+       "carry": 0.022,
+       "grass": 0.021
+      },
+      "gpu": {
+       "frame": 36.48
+      },
+      "gpuSamples": 1146,
+      "gpuDropped": 0,
+      "gpuReliable": true,
+      "calls": 424,
+      "tris": 4137169,
+      "geometries": 1609,
+      "textures": 272,
+      "programs": 497,
+      "heapMB": 2594,
+      "allocKBs": 163645,
+      "collections": 167,
+      "light": {
+       "active": 300,
+       "drawn": 2,
+       "promoted": 412,
+       "demoted": 442,
+       "saturated": 0
+      },
+      "indoor": false,
+      "dyn": 1
+     }
+    ],
+    "meta": {
+     "agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
+     "size": [
+      1470,
+      833
+     ],
+     "dpr": 2,
+     "ratio": 2,
+     "fine": true,
+     "quality": 2,
+     "density": 3,
+     "gpuTimer": true,
+     "boot": {
+      "firstFrame": 2461.800000000745,
+      "bootDone": 20111.900000002235
+     }
+    }
+   },
+   "b": {
+    "reps": 3,
+    "metrics": {
+     "fps": {
+      "n": 3,
+      "median": 48.3,
+      "min": 45.1,
+      "max": 49.4,
+      "mean": 47.6,
+      "sd": 2.234,
+      "cvPct": 4.625,
+      "spreadPct": 8.903
+     },
+     "low1": {
+      "n": 3,
+      "median": 7,
+      "min": 6.8,
+      "max": 7.1,
+      "mean": 6.967,
+      "sd": 0.153,
+      "cvPct": 2.182,
+      "spreadPct": 4.286
+     },
+     "median": {
+      "n": 3,
+      "median": 16.7,
+      "min": 16.7,
+      "max": 16.8,
+      "mean": 16.733,
+      "sd": 0.058,
+      "cvPct": 0.346,
+      "spreadPct": 0.599
+     },
+     "p95": {
+      "n": 3,
+      "median": 33.4,
+      "min": 33.4,
+      "max": 34.3,
+      "mean": 33.7,
+      "sd": 0.52,
+      "cvPct": 1.556,
+      "spreadPct": 2.695
+     },
+     "p99": {
+      "n": 3,
+      "median": 66.7,
+      "min": 66,
+      "max": 66.7,
+      "mean": 66.467,
+      "sd": 0.404,
+      "cvPct": 0.606,
+      "spreadPct": 1.049
+     },
+     "max": {
+      "n": 3,
+      "median": 266.6,
+      "min": 250,
+      "max": 266.7,
+      "mean": 261.1,
+      "sd": 9.613,
+      "cvPct": 3.606,
+      "spreadPct": 6.264
+     },
+     "over22": {
+      "n": 3,
+      "median": 202,
+      "min": 167,
+      "max": 280,
+      "mean": 216.333,
+      "sd": 57.848,
+      "cvPct": 28.637,
+      "spreadPct": 55.941
+     },
+     "over33": {
+      "n": 3,
+      "median": 69,
+      "min": 68,
+      "max": 103,
+      "mean": 80,
+      "sd": 19.925,
+      "cvPct": 28.877,
+      "spreadPct": 50.725
+     },
+     "over50": {
+      "n": 3,
+      "median": 17,
+      "min": 14,
+      "max": 19,
+      "mean": 16.667,
+      "sd": 2.517,
+      "cvPct": 14.804,
+      "spreadPct": 29.412
+     },
+     "over250": {
+      "n": 3,
+      "median": 1,
+      "min": 0,
+      "max": 1,
+      "mean": 0.667,
+      "sd": 0.577,
+      "cvPct": 57.735,
+      "spreadPct": 100
+     },
+     "cpuTotal": {
+      "n": 3,
+      "median": 14.544,
+      "min": 14.469,
+      "max": 17.165,
+      "mean": 15.393,
+      "sd": 1.535,
+      "cvPct": 10.557,
+      "spreadPct": 18.537
+     },
+     "gpuFrame": {
+      "n": 3,
+      "median": 33.96,
+      "min": 32.8,
+      "max": 36.74,
+      "mean": 34.5,
+      "sd": 2.025,
+      "cvPct": 5.962,
+      "spreadPct": 11.602
+     },
+     "calls": {
+      "n": 3,
+      "median": 424,
+      "min": 423,
+      "max": 435,
+      "mean": 427.333,
+      "sd": 6.658,
+      "cvPct": 1.57,
+      "spreadPct": 2.83
+     },
+     "tris": {
+      "n": 3,
+      "median": 4119998,
+      "min": 4076304,
+      "max": 4152331,
+      "mean": 4116211,
+      "sd": 38154.714,
+      "cvPct": 0.926,
+      "spreadPct": 1.845
+     },
+     "heapMB": {
+      "n": 3,
+      "median": 2285,
+      "min": 2237,
+      "max": 2649,
+      "mean": 2390.333,
+      "sd": 225.294,
+      "cvPct": 9.86,
+      "spreadPct": 18.031
+     },
+     "allocKBs": {
+      "n": 3,
+      "median": 175956,
+      "min": 171322,
+      "max": 186949,
+      "mean": 178075.667,
+      "sd": 8026.24,
+      "cvPct": 4.562,
+      "spreadPct": 8.881
+     },
+     "collections": {
+      "n": 3,
+      "median": 172,
+      "min": 170,
+      "max": 179,
+      "mean": 173.667,
+      "sd": 4.726,
+      "cvPct": 2.748,
+      "spreadPct": 5.233
+     }
+    },
+    "cpuLayers": {
+     "_render": {
+      "n": 3,
+      "median": 7.613,
+      "min": 7.525,
+      "max": 8.95,
+      "mean": 8.029,
+      "sd": 0.799,
+      "cvPct": 10.489,
+      "spreadPct": 18.718
+     },
+     "binari": {
+      "n": 3,
+      "median": 0.046,
+      "min": 0.045,
+      "max": 0.049,
+      "mean": 0.047,
+      "sd": 0.002,
+      "cvPct": 4.525,
+      "spreadPct": 8.696
+     },
+     "breach-switch": {
+      "n": 3,
+      "median": 0.323,
+      "min": 0.318,
+      "max": 0.324,
+      "mean": 0.322,
+      "sd": 0.003,
+      "cvPct": 0.995,
+      "spreadPct": 1.858
+     },
+     "buildings": {
+      "n": 3,
+      "median": 1.445,
+      "min": 1.441,
+      "max": 1.597,
+      "mean": 1.494,
+      "sd": 0.089,
+      "cvPct": 6.155,
+      "spreadPct": 10.796
+     },
+     "carry": {
+      "n": 3,
+      "median": 0.021,
+      "min": 0.02,
+      "max": 0.025,
+      "mean": 0.022,
+      "sd": 0.003,
+      "cvPct": 12.599,
+      "spreadPct": 23.81
+     },
+     "controls": {
+      "n": 3,
+      "median": 0.119,
+      "min": 0.115,
+      "max": 0.124,
+      "mean": 0.119,
+      "sd": 0.005,
+      "cvPct": 3.789,
+      "spreadPct": 7.563
+     },
+     "far-cull": {
+      "n": 3,
+      "median": 0.363,
+      "min": 0.356,
+      "max": 0.403,
+      "mean": 0.374,
+      "sd": 0.025,
+      "cvPct": 6.986,
+      "spreadPct": 12.948
+     },
+     "fire": {
+      "n": 3,
+      "median": 0.024,
+      "min": 0.021,
+      "max": 0.026,
+      "mean": 0.024,
+      "sd": 0.003,
+      "cvPct": 10.486,
+      "spreadPct": 20.833
+     },
+     "firstperson": {
+      "n": 3,
+      "median": 0.108,
+      "min": 0.107,
+      "max": 0.129,
+      "mean": 0.115,
+      "sd": 0.012,
+      "cvPct": 11.503,
+      "spreadPct": 20.37
+     },
+     "grass": {
+      "n": 3,
+      "median": 0,
+      "min": 0,
+      "max": 0.025,
+      "mean": 0.008,
+      "sd": 0.014,
+      "cvPct": 0,
+      "spreadPct": 0
+     },
+     "landmarks": {
+      "n": 3,
+      "median": 0.032,
+      "min": 0.031,
+      "max": 0.037,
+      "mean": 0.033,
+      "sd": 0.003,
+      "cvPct": 10.045,
+      "spreadPct": 18.75
+     },
+     "minimap": {
+      "n": 3,
+      "median": 0.216,
+      "min": 0.207,
+      "max": 0.246,
+      "mean": 0.223,
+      "sd": 0.02,
+      "cvPct": 9.454,
+      "spreadPct": 18.056
+     },
+     "missions": {
+      "n": 3,
+      "median": 0,
+      "min": 0,
+      "max": 0.021,
+      "mean": 0.007,
+      "sd": 0.012,
+      "cvPct": 0,
+      "spreadPct": 0
+     },
+     "people": {
+      "n": 3,
+      "median": 1.699,
+      "min": 1.636,
+      "max": 2.148,
+      "mean": 1.828,
+      "sd": 0.279,
+      "cvPct": 16.433,
+      "spreadPct": 30.135
+     },
+     "pigeons": {
+      "n": 3,
+      "median": 0.3,
+      "min": 0.285,
+      "max": 0.378,
+      "mean": 0.321,
+      "sd": 0.05,
+      "cvPct": 16.643,
+      "spreadPct": 31
+     },
+     "signs": {
+      "n": 3,
+      "median": 0.02,
+      "min": 0,
+      "max": 0.022,
+      "mean": 0.014,
+      "sd": 0.012,
+      "cvPct": 60.828,
+      "spreadPct": 110
+     },
+     "sky": {
+      "n": 3,
+      "median": 0.096,
+      "min": 0.091,
+      "max": 0.096,
+      "mean": 0.094,
+      "sd": 0.003,
+      "cvPct": 3.007,
+      "spreadPct": 5.208
+     },
+     "stream": {
+      "n": 3,
+      "median": 0.47,
+      "min": 0.462,
+      "max": 0.482,
+      "mean": 0.471,
+      "sd": 0.01,
+      "cvPct": 2.142,
+      "spreadPct": 4.255
+     },
+     "streetlife": {
+      "n": 3,
+      "median": 0.218,
+      "min": 0.216,
+      "max": 0.253,
+      "mean": 0.229,
+      "sd": 0.021,
+      "cvPct": 9.545,
+      "spreadPct": 16.972
+     },
+     "streetnow": {
+      "n": 3,
+      "median": 0.021,
+      "min": 0,
+      "max": 0.027,
+      "mean": 0.016,
+      "sd": 0.014,
+      "cvPct": 67.512,
+      "spreadPct": 128.571
+     },
+     "tex-release": {
+      "n": 3,
+      "median": 0.031,
+      "min": 0.03,
+      "max": 0.035,
+      "mean": 0.032,
+      "sd": 0.003,
+      "cvPct": 8.535,
+      "spreadPct": 16.129
+     },
+     "traffic": {
+      "n": 3,
+      "median": 1.119,
+      "min": 1.115,
+      "max": 1.433,
+      "mean": 1.222,
+      "sd": 0.182,
+      "cvPct": 16.305,
+      "spreadPct": 28.418
+     },
+     "transit": {
+      "n": 3,
+      "median": 0.176,
+      "min": 0.147,
+      "max": 0.178,
+      "mean": 0.167,
+      "sd": 0.017,
+      "cvPct": 9.858,
+      "spreadPct": 17.614
+     },
+     "treni": {
+      "n": 3,
+      "median": 0.181,
+      "min": 0.179,
+      "max": 0.182,
+      "mean": 0.181,
+      "sd": 0.002,
+      "cvPct": 0.844,
+      "spreadPct": 1.657
+     }
+    },
+    "raw": [
+     {
+      "frames": 1237,
+      "seconds": 25.02,
+      "fps": 49.4,
+      "low1": 6.8,
+      "median": 16.7,
+      "p95": 33.4,
+      "p99": 66.7,
+      "max": 266.6,
+      "over22": 167,
+      "over33": 68,
+      "over50": 17,
+      "over250": 1,
+      "cpu": {
+       "_render": 7.525,
+       "people": 1.699,
+       "buildings": 1.441,
+       "traffic": 1.119,
+       "stream": 0.47,
+       "far-cull": 0.356,
+       "breach-switch": 0.323,
+       "pigeons": 0.3,
+       "streetlife": 0.216,
+       "minimap": 0.207,
+       "treni": 0.181,
+       "transit": 0.147,
+       "controls": 0.115,
+       "firstperson": 0.107,
+       "sky": 0.091,
+       "binari": 0.045,
+       "landmarks": 0.032,
+       "tex-release": 0.03,
+       "fire": 0.024,
+       "carry": 0.021,
+       "signs": 0.02
+      },
+      "gpu": {
+       "frame": 32.8
+      },
+      "gpuSamples": 1237,
+      "gpuDropped": 0,
+      "gpuReliable": true,
+      "calls": 424,
+      "tris": 4076304,
+      "geometries": 1585,
+      "textures": 309,
+      "programs": 496,
+      "heapMB": 2237,
+      "allocKBs": 186949,
+      "collections": 179,
+      "light": {
+       "active": 300,
+       "drawn": 4,
+       "promoted": 360,
+       "demoted": 448,
+       "saturated": 0
+      },
+      "indoor": false,
+      "dyn": 1
+     },
+     {
+      "frames": 1207,
+      "seconds": 25,
+      "fps": 48.3,
+      "low1": 7,
+      "median": 16.7,
+      "p95": 33.4,
+      "p99": 66,
+      "max": 266.7,
+      "over22": 202,
+      "over33": 69,
+      "over50": 14,
+      "over250": 1,
+      "cpu": {
+       "_render": 7.613,
+       "people": 1.636,
+       "buildings": 1.445,
+       "traffic": 1.115,
+       "stream": 0.482,
+       "far-cull": 0.363,
+       "breach-switch": 0.318,
+       "pigeons": 0.285,
+       "streetlife": 0.218,
+       "minimap": 0.216,
+       "treni": 0.182,
+       "transit": 0.178,
+       "controls": 0.119,
+       "firstperson": 0.108,
+       "sky": 0.096,
+       "binari": 0.046,
+       "landmarks": 0.031,
+       "tex-release": 0.031,
+       "fire": 0.021,
+       "streetnow": 0.021,
+       "carry": 0.02
+      },
+      "gpu": {
+       "frame": 33.96
+      },
+      "gpuSamples": 1207,
+      "gpuDropped": 0,
+      "gpuReliable": true,
+      "calls": 435,
+      "tris": 4152331,
+      "geometries": 1638,
+      "textures": 268,
+      "programs": 500,
+      "heapMB": 2649,
+      "allocKBs": 175956,
+      "collections": 172,
+      "light": {
+       "active": 300,
+       "drawn": 3,
+       "promoted": 386,
+       "demoted": 484,
+       "saturated": 0
+      },
+      "indoor": false,
+      "dyn": 1
+     },
+     {
+      "frames": 1127,
+      "seconds": 25.02,
+      "fps": 45.1,
+      "low1": 7.1,
+      "median": 16.8,
+      "p95": 34.3,
+      "p99": 66.7,
+      "max": 250,
+      "over22": 280,
+      "over33": 103,
+      "over50": 19,
+      "over250": 0,
+      "cpu": {
+       "_render": 8.95,
+       "people": 2.148,
+       "buildings": 1.597,
+       "traffic": 1.433,
+       "stream": 0.462,
+       "far-cull": 0.403,
+       "pigeons": 0.378,
+       "breach-switch": 0.324,
+       "streetlife": 0.253,
+       "minimap": 0.246,
+       "treni": 0.179,
+       "transit": 0.176,
+       "firstperson": 0.129,
+       "controls": 0.124,
+       "sky": 0.096,
+       "binari": 0.049,
+       "landmarks": 0.037,
+       "tex-release": 0.035,
+       "streetnow": 0.027,
+       "fire": 0.026,
+       "grass": 0.025,
+       "carry": 0.025,
+       "signs": 0.022,
+       "missions": 0.021
+      },
+      "gpu": {
+       "frame": 36.74
+      },
+      "gpuSamples": 1127,
+      "gpuDropped": 0,
+      "gpuReliable": true,
+      "calls": 423,
+      "tris": 4119998,
+      "geometries": 1568,
+      "textures": 318,
+      "programs": 492,
+      "heapMB": 2285,
+      "allocKBs": 171322,
+      "collections": 170,
+      "light": {
+       "active": 300,
+       "drawn": 2,
+       "promoted": 403,
+       "demoted": 498,
+       "saturated": 0
+      },
+      "indoor": false,
+      "dyn": 1
+     }
+    ],
+    "meta": {
+     "agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
+     "size": [
+      1470,
+      833
+     ],
+     "dpr": 2,
+     "ratio": 2,
+     "fine": true,
+     "quality": 2,
+     "density": 3,
+     "gpuTimer": true,
+     "boot": {
+      "firstFrame": 2970.39999999851,
+      "bootDone": 22416.199999999255
+     }
+    }
+   }
+  }
+ }
+}

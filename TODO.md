@@ -1460,6 +1460,13 @@ Piano approvato in `piani/stazione-centrale.md`: blocchi pubblicabili, ognuno co
 
 ## Prestazioni e motore
 
+### Ottimizzazione di base prima della 0.5.0 (richiesta del 30/12)
+
+- [~] **Primo giro di ottimizzazione** (spec e registro in `specs/003-ottimizzazione-base/`): blocchi in guida introdotti dalla 0.4.3 (fino a 1,4 s), allocazioni per fotogramma, pezzi di città che restavano in memoria. File: `layers/buildings.js`, `lib/breach-geometry.js`, `lib/breach-store.js`, `lib/breach-curated.js`, `lib/places.js`, `layers/stream.js`, `layers/transit.js`, `test/stream-memory.mjs`. Contro la 0.4.2 (M4, Elevata): Maggiore 35→37 fps, Verdi notte 37→41, guida 45→44, razzi 22→33.
+- [ ] **Dopo il primo colpo la registrazione dei muri torna tutta insieme** (scelta prudente): in guida dopo aver sparato possono tornare blocchi di circa mezzo secondo. Per spezzarla anche allora serve controllare il danno sui pezzi registrati in ritardo.
+- [ ] **Traguardo 45 fps fissi non raggiunto** (37–44): in città il processore costa 15 ms e la grafica oltre 40 ms per fotogramma secondo il contatore. Proposte da approvare in `specs/003-ottimizzazione-base/tasks.md`.
+- [ ] **In guida il processore lavora il 50% più che nella 0.4.2** (16 contro 11 ms): disegno, persone, traffico. Da capire con la telemetria.
+
 ### Passata di ottimizzazione dopo le fondamenta visive (richiesta del 29/12)
 
 - [ ] **Misurare l'interruttore della distruzione** (rimandato da Spec Kit, 29/12): `tools/perf.mjs` prima (commit `26fad00`) e dopo, alternati a Mac libero; a voce spenta, dopo 30 razzi, nessuno scatto oltre 50 ms dovuto a fori o interni.

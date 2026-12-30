@@ -22,6 +22,9 @@
       "Aggiunte le skill Spec Kit per pianificare e verificare i task più difficili"
     ],
     "fixes": [
+      "Guida molto più fluida: spariti i blocchi fino a un secondo e mezzo mentre compaiono i palazzi (finché non si è rotto niente)",
+      "Meno scatti ovunque: il gioco spreca molta meno memoria a ogni fotogramma",
+      "La memoria non cresce più girando la città: i quartieri lasciati vengono davvero liberati",
       "Distruttibilità più stabile: muri condivisi e facciate tagliabili, soffitti e pavimenti forati, propagazione dei fori ai piani superiori.",
       "I fori nei muri si vedono dove il colpo li apre e si attraversano.",
       "Anche i pavimenti dentro i palazzi si bucano, come la strada",
