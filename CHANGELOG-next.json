@@ -2,6 +2,7 @@
   "features": [
     "Gli edifici curati e i monumenti si rompono come i palazzi, con muro spesso dietro il foro",
     "Le esplosioni rompono anche muri interni, pavimenti e soffitti",
+    "Si può giocare con un controller e con Steam Deck, con i suggerimenti dei tasti a schermo",
     "Nel menu si può spegnere la distruzione",
     "Nuove impostazioni grafiche: preset Bassa, Media, Alta ed Elevata con opzioni manuali per occlusione ambientale, riflessi, Bologna Cinematic, superfici PBR, dettagli delle facciate, ombre, vegetazione, pioggia e neve, nuvole, distanza visuale e nebbia, con distanza adattiva.",
     "Caricamento più rapido: la città è giocabile in circa 7 secondi invece di 30, con terreno e palazzi lontani preparati in background e la vista vicina costruita per prima.",
@@ -65,6 +66,8 @@
     "Corretto l’esito annotato delle prove sui muri attraversabili",
     "Dove un muro è in parte in comune col palazzo vicino, il foro ora lo apre tutto e non resta una parete attraversabile",
     "Aggiunto uno strumento di sviluppo per segnalare i bug dal gioco in locale",
-    "Ampliata la documentazione degli strumenti di sviluppo"
+    "Ampliata la documentazione degli strumenti di sviluppo",
+    "In molti palazzi il muro non resta più disegnato dentro il foro fatto da un’esplosione",
+    "Anche dopo più colpi nello stesso punto il muro accanto viene tagliato insieme al foro"
   ]
 }

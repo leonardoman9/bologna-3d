@@ -159,6 +159,18 @@
       "todo": "PRIORITÀ TOP della 0.4.3: cose rimaste dal collaudo della sera del 29/12",
       "changelog": "I fori nei muri rientrati si attraversano senza saltare",
       "movedFrom": null
+    },
+    {
+      "id": "controller-steam-deck",
+      "title": "Supporto Steam Deck e controller",
+      "area": "comandi",
+      "kind": "feature",
+      "blocking": true,
+      "status": "done",
+      "todo": "Prossimo task: supporto Steam Deck e controller (richiesta del 28/12, nella prossima release)",
+      "changelog": "Si può giocare con un controller e con Steam Deck, con i suggerimenti dei tasti a schermo",
+      "movedFrom": "0.7.0",
+      "note": "Implementato e unito in develop il 30/12: esce con la prossima versione"
     }
   ]
 }

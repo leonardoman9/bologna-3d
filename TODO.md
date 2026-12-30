@@ -27,7 +27,7 @@ Piano delle release future e changelog target: `ROADMAP.md` e `piani/release/*.j
 - [~] **Si vedeva la strada attraverso un muro intero** (via de' Buttieri): le facciate hanno ora anche la faccia interna, di intonaco scuro, mentre c'è un muro danneggiato (`lib/breach-switch.js`, `lib/facade.js`). Riprodotto e verificato nel browser di prova.
 - [ ] **Parete bucata da un lato e intera dall'altro** (via de' Buttieri, secondo caso del 29/12): da una stanza si vede il foro con un muro subito dietro; dall'altra parte la parete è intera. Da riprodurre e da chiarire se ci si passa.
 - [~] **Muro disegnato ma attraversabile dentro le case** (29/12): riprodotto con la registrazione di Leonardo (via de' Buttieri) e corretto lì. Un lato disegnato intero e diviso in due tratti di danno ora viene tagliato anche dai fori del tratto accanto (`lib/breach-geometry.js`, `nextStretches`). Da collaudare.
-- [ ] **PRIORITÀ: in certi palazzi il muro resta disegnato dentro il foro** (29/12, c’era già prima): in 2 posti su 3 provati (circa x 321 z -255 e x 147 z 571) il muro lungo non è assegnato a nessuna superficie di danno, quindi si vede intero ma ci si passa. Riprodurre con `piani/collaudo/muri-altri-palazzi.js` (`left` deve diventare 0). Da capire perché la registrazione (`surfacesFromRecords`, unione dei muri in `lib/breach-store.js`) perde quel triangolo.
+- [~] **In certi palazzi il muro resta disegnato dentro il foro** (29/12): tre cause corrette: una scheda nuova con lo stesso nome ne sovrascriveva un’altra (`lib/breach-store.js`); muri storti di pochi centimetri rispetto alla scheda venivano scartati al taglio; una scheggia non triangolabile annullava tutto il taglio (`lib/breach-geometry.js`). 7 palazzi su 7 puliti con `piani/collaudo/muri-altri-palazzi.js` (nell’ultimo restano 2 punti su 111 sul bordo). Da collaudare.
 - [ ] **Scoppio a mezz'aria nel portico di Santa Maria dei Servi**: sparando fra le arcate il razzo esplode in aria, dove non c'è niente.
 - [ ] **Il pavimento dentro i palazzi non si buca**: sparando al pavimento di un interno non si apre il foro che si apre nel resto della mappa.
 - [ ] **Elettrodomestico sospeso in aria** (via Guerrazzi): dopo aver sparato a un muro, dal lato opposto compare un apparecchio bianco (tipo caldaia o lavatrice) a mezz'aria.
@@ -123,6 +123,7 @@ La 0.4.2 è pubblicata su `main` (menu Impostazioni, Missioni e Comandi; changel
 
 ### Prossimo task: supporto Steam Deck e controller (richiesta del 28/12, **nella prossima release**)
 
+- [~] **30/12: comandi e suggerimenti uniti in `develop`, non ancora pubblicati** (specifica in `specs/002-controller-steam-deck/`; `lib/gamepad.js`, `lib/pad-ui.js`, `lib/pad-glyphs.js`, `layers/controls.js`, `lib/commands-menu.js`). L’autore ha provato su Steam Deck (modalità desktop, Steam chiuso): funziona; test del progetto saltati per sua scelta. Da verificare la modalità gioco. Fps fuori ambito.
 - [ ] **Giocare bene su Steam Deck e con un controller**: l’autore ha uno Steam Deck e vuole il supporto nella prossima release. Oggi il gioco è pensato soprattutto per mouse+tastiera; deve diventare completamente giocabile con un gamepad (Steam Deck in modalità gioco/Steam Input o controller Xbox/PlayStation collegato), senza rompere mouse/tastiera e Firefox/Zen.
 
   - **Obiettivi:**
