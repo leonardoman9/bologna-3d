@@ -270,7 +270,7 @@ export async function add(ctx) {
   fallings(ctx);
   // balconies, awnings, pipes and boards near a blast come off the wall and fall into the street
   ctx.balconies = { hit(x, y, z, r = 4) {
-    store.settle();      // a cell being registered hangs its balconies at the end
+    store.settle([x - r - 3, z - r - 3, x + r + 3, z + r + 3]);      // a cell being registered hangs its balconies at the end
     let n = 0;
     for (const c of cells) for (const q of c.hang || []) {
       if (q.gone || q.kind === 'balcony' && !destructionOn() || Math.hypot(q.x - x, q.z - z, (q.y - y) * .6) > r) continue; n++; fallen.set(keyOf(q), [q.x, q.z]);
