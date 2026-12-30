@@ -304,6 +304,26 @@ La 0.4.2 è pubblicata su `main` (menu Impostazioni, Missioni e Comandi; changel
   - **Criteri di accettazione:** esagerando si collassa sempre, con preavviso; al risveglio si è sobri, in un posto sicuro, con i soldi tolti; nessuna missione rimane bloccata.
   - **Decisioni aperte:** dove ci si risveglia (casa o Sant’Orsola), quanto costa, soglie.
 
+### Casa tua: stanze, letto e guardaroba (richiesta del 30/12, nella 0.8.0)
+
+- [ ] **Prima di tutto: provare se i vestiti si possono cambiare davvero.** Da una prima lettura del codice (non ancora provata) **si può**: il disegno dei personaggi sa già dare un altro colore a maglia e pantaloni (`lib/people-shader.js`) e le braccia in prima persona hanno il colore della manica a parte (`lib/fp-kit.js`).
+  - **Cosa fare:** una prova piccola sul protagonista: felpa e maglietta dell’UniBo Store indossate, viste in prima persona (maniche, corpo guardando in basso) e in foto.
+  - **Cosa è facile, cosa no:** colori facili; **scritte e stemmi** sul petto da costruire (lavoro medio); **forme diverse** (cappuccio, maniche corte) solo cambiando tutto il modello, col rischio che cambi anche la faccia.
+  - **Criteri di accettazione:** foto prima e dopo approvate dall’autore; i vestiti restano uguali in prima persona, in foto, in auto e sui mezzi; fotogrammi invariati. Se non convince, il guardaroba si ripensa.
+
+- [ ] **Casa tua in via Belmeloro**: la tua stanza, la zona comune e le stanze dei coinquilini, un interno vero in cui si entra.
+
+  - **Obiettivi:** nella tua stanza il **letto** (vedi «Dormire a casa») e il **guardaroba**; zona comune vissuta; stanze dei coinquilini riconoscibili, una per persona.
+  - **Cosa fare:** piano in `piani/` approvato prima del codice (skill `ricreare-interni`); si usa `lib/indoor.js` (si corre, si salta, gli arredi si muovono e si rompono).
+  - **Criticità:** un interno solo, leggero e caricato quando serve; niente stanze generate sopra quelle vere; le porte e le scale secondo `CONTRACT.md`; i coinquilini e le loro battute li scrive l’autore `[DA SCRIVERE: dall’autore]`.
+  - **File da guardare:** `lib/indoor.js`, `layers/unibostore.js` (`MERCH`), `layers/tobacco.js` (zaino), `layers/firstperson.js`, `lib/mission-save.js`.
+  - **Criteri di accettazione:** si entra dalla strada, ci sono le tre zone; `node test/run.mjs` e `node test/piani.mjs` verdi; console pulita.
+  - **Decisioni aperte:** il civico e il piano; quanti coinquilini e com’è ogni stanza.
+
+- [ ] **Guardaroba: indossare i vestiti comprati** (per esempio le felpe e le magliette dell’UniBo Store), dopo la prova qui sopra.
+  - **Criteri di accettazione:** si vede l’elenco di ciò che si possiede, si indossa e si toglie, la scelta resta salvata (anche nel file di salvataggio); senza acquisti il guardaroba lo dice.
+  - Vedi anche «Prologo: arrivo alla stazione, casa in via Belmeloro e coinquilini».
+
 ## Meccaniche (fisica, distruzione, combattimento, armi)
 
 ### Stanze generate, interni e razzi dopo la prova del 30/12 (nella 0.5.0)
@@ -1710,6 +1730,27 @@ Segnata fatta dall’autore il 30/12: la prova col controller vero si fa sulla v
   - **Prove:** a mano con mouse, controller e tocco, in prima persona, in auto, con arma in mano e col cibo.
   - **Decisioni aperte:** cosa esattamente non va oggi nella modalità estesa; quali filtri tenere o aggiungere; se l’app sta dentro lo schermo del telefono o occupa tutto lo schermo (proposta: a tutto schermo con comandi da app, in verticale non serve).
   - Vedi anche «Ora e meteo scelti nella modalità foto», che va fatta insieme.
+
+### Scheda del luogo e «Vai» sulla mappa (richiesta del 30/12, nella 0.7.0)
+
+- [ ] **Sulla mappa, fermandosi sull’icona di un luogo si legge cos’è e si parte**: dopo circa mezzo secondo sopra l’icona compare una scheda con nome e tipo del luogo e il pulsante «Vai», che avvia il navigatore fin lì.
+
+  - **Obiettivi:** scheda piccola accanto all’icona, che resta mentre ci si sposta sul pulsante e sparisce uscendo; «Vai» traccia la rotta (e sostituisce la destinazione di prima).
+  - **Cosa fare:** riusare le icone della mappa (`layers/maplabels.js`, dati di `layers/poimenu.js`) e `ctx.nav.setWaypoint()` (`layers/navigation.js`).
+  - **Criticità:** senza mouse serve lo stesso: **tocco** con un tap sull’icona, **controller** puntando l’icona; non deve disturbare il trascinamento della mappa né il clic destro che mette o toglie la destinazione; icone vicine: vince la più vicina al puntatore; nessuna ricerca su tutti i luoghi a ogni movimento del mouse; nella Storia non deve permettere teletrasporti.
+  - **File da guardare:** `layers/maplabels.js`, `layers/poimenu.js`, `layers/navigation.js`, `layers/controls.js`, `lib/map-view.js`.
+  - **Criteri di accettazione:** con mouse, tocco e controller si vede la scheda e «Vai» porta la rotta a quel luogo; trascinando la mappa la scheda non compare; `Esc` chiude prima la scheda; console pulita.
+  - **Decisioni aperte:** il tempo di attesa (proposto 0,5 s); se nella scheda mettere anche distanza, orari o la voce «Segui con i mezzi».
+
+### Camminare senza chiudere la finestra (richiesta del 30/12, nella 0.5.0)
+
+- [ ] **Cambiare il tasto per camminare piano**: oggi si cammina tenendo Ctrl, Cmd o Alt (`SLOW` in `layers/controls.js`), e su Mac Cmd + W chiude la finestra (su Windows e Linux lo fa Ctrl + W). Il gioco non può impedirlo: il tasto va cambiato.
+
+  - **Obiettivi:** si cammina senza nessuna combinazione che chiuda o ricarichi la pagina, premendo i tasti in qualsiasi ordine.
+  - **Cosa fare:** togliere Cmd e Ctrl; proposta: **Alt/Opzione** tenuto (accettando i tasti di movimento mentre è premuto, cosa che oggi il gioco scarta) oppure un tasto lettera libero come interruttore. Aggiornare menu Comandi, guida e legenda rapida.
+  - **Criticità:** Maiusc per correre e Blocco Maiuscole restano come sono; controller e touch invariati; su Windows Alt può aprire il menu del browser.
+  - **Criteri di accettazione:** su Mac con Chrome, Safari e Zen si cammina in tutte le direzioni senza chiudere niente; il menu mostra il tasto nuovo; console pulita.
+  - **Decisioni aperte:** quale tasto.
 
 ## Prestazioni e motore
 

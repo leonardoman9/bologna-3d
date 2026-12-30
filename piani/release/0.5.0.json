@@ -262,6 +262,17 @@
       "changelog": "Caricamento della città più fluido",
       "movedFrom": "0.4.4",
       "note": "Non finita nella 0.4.4 (autore, 30/12)"
+    },
+    {
+      "id": "camminare-senza-chiudere-la-finestra",
+      "title": "Camminare senza chiudere la finestra",
+      "area": "interfaccia",
+      "kind": "fix",
+      "blocking": true,
+      "status": "todo",
+      "todo": "Camminare senza chiudere la finestra (richiesta del 30/12, nella 0.5.0)",
+      "changelog": "Camminando piano su Mac non si chiude più la finestra per sbaglio",
+      "movedFrom": null
     }
   ]
 }

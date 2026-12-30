@@ -93,6 +93,16 @@ Rilasciata il 2026-12-30.
   - TODO: Scelta al centro delle ruote col controller (bug, richiesta del 30/12)
   - Changelog: Col controller si può scegliere la voce al centro delle ruote delle radio e delle armi
 
+## 0.4.5 — Prestazioni a confronto `released`
+
+Ottimizzazione, prima della 0.5.0 (deciso dall'autore il 30/12). Traguardo: 60 fps a 1080 sul MacBook Air M4, 1440 solo tentati; se non si raggiunge, decide l'autore se pubblicare con i numeri scritti.
+
+Rilasciata il 2026-12-30.
+
+- [x] **Confronto delle prestazioni prima e dopo** (`confronto-delle-prestazioni-prima-e-dopo`) — rilascio · fix · bloccante · done
+  - TODO: 60 fps sul MacBook Air M4 (richiesta del 30/12)
+  - Changelog: Pubblicato il confronto delle prestazioni prima e dopo la 0.4.4
+
 ## 0.5.0 — Fondamenta visive `planned`
 
 - [ ] **Più veicoli e LOD compressi dai modelli veri** (`vehicles-models-lod`) — veicoli · feature · bloccante · todo
@@ -169,6 +179,9 @@ Rilasciata il 2026-12-30.
   - TODO: 60 fps sul MacBook Air M4 (richiesta del 30/12)
   - Changelog: Caricamento della città più fluido
   - Nota: Non finita nella 0.4.4 (autore, 30/12)
+- [ ] **Camminare senza chiudere la finestra** (`camminare-senza-chiudere-la-finestra`) — interfaccia · fix · bloccante · todo
+  - TODO: Camminare senza chiudere la finestra (richiesta del 30/12, nella 0.5.0)
+  - Changelog: Camminando piano su Mac non si chiude più la finestra per sbaglio
 
 ## 0.6.0 — Città più ricca `planned`
 
@@ -250,6 +263,9 @@ Rilasciata il 2026-12-30.
   - TODO: Richiesta di vie dalla home del sito (richiesta del 30/12, nella 0.7.0)
   - Changelog: Dal sito si può chiedere quale via vedere rifatta
   - Nota: Si fa insieme alla landing page, con «Licenza e presentazione» (autore, 30/12).
+- [ ] **Scheda del luogo e Vai sulla mappa** (`scheda-del-luogo-e-vai-sulla-mappa`) — interfaccia · feature · bloccante · todo
+  - TODO: Scheda del luogo e «Vai» sulla mappa (richiesta del 30/12, nella 0.7.0)
+  - Changelog: Sulla mappa, fermandosi su un luogo si legge cos’è e con «Vai» parte il navigatore
 
 ## 0.8.0 — Preparazione storia `planned`
 
@@ -277,6 +293,15 @@ Rilasciata il 2026-12-30.
 - [ ] **Collasso se si esagera** (`collasso-se-si-esagera`) — meccaniche · feature · bloccante · todo
   - TODO: Varie droghe e collasso (richiesta del 30/12, nella 0.8.0)
   - Changelog: Chi esagera crolla e si risveglia più povero
+- [ ] **Prova: cambiare i vestiti del protagonista** (`prova-cambiare-i-vestiti-del-protagonista`) — personaggi · feature · bloccante · todo
+  - TODO: Casa tua: stanze, letto e guardaroba (richiesta del 30/12, nella 0.8.0)
+  - Changelog: Il protagonista può cambiare vestiti
+- [ ] **Casa tua in via Belmeloro** (`casa-tua-in-via-belmeloro`) — storia · feature · bloccante · todo
+  - TODO: Casa tua: stanze, letto e guardaroba (richiesta del 30/12, nella 0.8.0)
+  - Changelog: La casa del protagonista, con la sua stanza, la zona comune e le stanze dei coinquilini
+- [ ] **Guardaroba con i vestiti comprati** (`guardaroba-con-i-vestiti-comprati`) — meccaniche · feature · bloccante · todo
+  - TODO: Casa tua: stanze, letto e guardaroba (richiesta del 30/12, nella 0.8.0)
+  - Changelog: Nel guardaroba di casa si indossano i vestiti comprati
 
 ## 0.9.0 — Release candidate `planned`
 
