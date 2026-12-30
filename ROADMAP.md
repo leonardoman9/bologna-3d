@@ -62,46 +62,30 @@ Rilasciata il 2026-12-30.
   - Changelog: Si può giocare con un controller e con Steam Deck, con i suggerimenti dei tasti a schermo
   - Nota: Implementato e unito in develop il 30/12: esce con la prossima versione
 
-## 0.4.4 — Città più fluida `planned`
+## 0.4.4 — Città più fluida `released`
 
 Ottimizzazione, prima della 0.5.0 (deciso dall'autore il 30/12). Traguardo: 60 fps a 1080 sul MacBook Air M4, 1440 solo tentati; se non si raggiunge, decide l'autore se pubblicare con i numeri scritti.
 
-- [ ] **Spezzare i picchi di edifici, cose lontane, traffico e gente** (`perf-spikes`) — prestazioni · fix · bloccante · todo
+Rilasciata il 2026-12-30.
+
+- [x] **Spezzare i picchi di edifici, cose lontane, traffico e gente** (`perf-spikes`) — prestazioni · fix · bloccante · done
   - TODO: 60 fps sul MacBook Air M4 (richiesta del 30/12)
-  - Changelog: Meno scatti camminando e guidando: il lavoro pesante è distribuito su più fotogrammi
-- [ ] **Alleggerire il disegno senza cambiarlo (ombra vicina, città nascosta, gente fuori vista)** (`perf-draw`) — prestazioni · fix · bloccante · todo
-  - TODO: 60 fps sul MacBook Air M4 (richiesta del 30/12)
-  - Changelog: La città si disegna più in fretta
-- [ ] **Niente blocchi da shader preparati sul momento** (`perf-shaders`) — prestazioni · fix · bloccante · todo
+  - Changelog: Meno scatti mentre si cammina e si guida: la città, il traffico e la folla si preparano un po’ alla volta
+- [x] **Niente blocchi da shader preparati sul momento** (`perf-shaders`) — prestazioni · fix · bloccante · done
   - TODO: 60 fps sul MacBook Air M4 (richiesta del 30/12)
   - Changelog: Meno blocchi la prima volta che succede qualcosa di nuovo
-- [ ] **Scatti dopo i razzi: muri ricostruiti e città che si ripara** (`perf-destruction`) — prestazioni · fix · bloccante · todo
+- [x] **Scatti dopo i razzi: muri ricostruiti e città che si ripara** (`perf-destruction`) — prestazioni · fix · bloccante · done
   - TODO: 60 fps sul MacBook Air M4 (richiesta del 30/12)
-  - Changelog: Meno scatti dopo le esplosioni
-- [ ] **Audio dei motori senza blocchi** (`perf-audio`) — prestazioni · fix · bloccante · todo
+  - Changelog: Meno scatti dopo i razzi e negli incidenti, quando i muri si rompono e si riparano
+- [x] **Audio dei motori senza blocchi** (`perf-audio`) — prestazioni · fix · bloccante · done
   - TODO: 60 fps sul MacBook Air M4 (richiesta del 30/12)
-  - Changelog: Nessun blocco quando parte l'audio di un motore
-- [ ] **Meno dettaglio in lontananza e distanza visibile più corta di default** (`perf-far-detail`) — grafica · fix · bloccante · todo
-  - TODO: 60 fps sul MacBook Air M4 (richiesta del 30/12)
-  - Changelog: Pedoni, veicoli e palazzi lontani più leggeri e distanza visibile più corta, per andare più veloci
-- [ ] **Misurare la memoria durante una partita lunga** (`perf-memory`) — prestazioni · fix · bloccante · todo
-  - TODO: 60 fps sul MacBook Air M4 (richiesta del 30/12)
-  - Changelog: Controllata la memoria usata nelle partite lunghe
-- [ ] **Prova vera guidando e sparando, e misura obbligatoria a ogni release** (`perf-release-bench`) — rilascio · fix · bloccante · todo
+  - Changelog: Nessun blocco quando parte l’audio di un motore
+- [x] **Prova vera guidando e sparando, e misura obbligatoria a ogni release** (`perf-release-bench`) — rilascio · fix · bloccante · done
   - TODO: Misura delle prestazioni a ogni release (richiesta del 30/12, concordata)
-  - Changelog: Le prestazioni sono misurate e documentate a ogni versione
+  - Changelog: Le prestazioni del gioco vengono misurate e registrate a ogni versione
 - [x] **Non disegnare ciò che è nascosto dietro i palazzi (occlusion culling, prima una prova)** (`perf-occlusion`) — prestazioni · fix · bloccante · done
   - TODO: 60 fps sul MacBook Air M4 (richiesta del 30/12)
   - Changelog: Molti più fotogrammi al secondo: ciò che sta nascosto dietro i palazzi non viene più disegnato
-- [ ] **Isolati lontani fusi e semplificati (HLOD)** (`perf-hlod`) — prestazioni · fix · bloccante · todo
-  - TODO: 60 fps sul MacBook Air M4 (richiesta del 30/12)
-  - Changelog: La città lontana è disegnata in modo più leggero
-- [ ] **Gente e auto lontane simulate più di rado** (`perf-sim-lod`) — prestazioni · fix · bloccante · todo
-  - TODO: 60 fps sul MacBook Air M4 (richiesta del 30/12)
-  - Changelog: Meno lavoro per persone e veicoli lontani
-- [ ] **Caricamento della città fuori dal filo principale dove possibile** (`perf-workers`) — prestazioni · fix · bloccante · todo
-  - TODO: 60 fps sul MacBook Air M4 (richiesta del 30/12)
-  - Changelog: Caricamento della città più fluido
 - [x] **Loghi delle radio nella ruota** (`radio-wheel-logos`) — città · feature · bloccante · done
   - TODO: Loghi nella ruota delle radio (richiesta del 30/12)
   - Changelog: Le radio si riconoscono dal logo: nella ruota, nell’app del telefono e nel riquadro che compare quando cambi stazione
@@ -165,6 +149,26 @@ Ottimizzazione, prima della 0.5.0 (deciso dall'autore il 30/12). Traguardo: 60 f
 - [ ] **Meno scatti negli interni e con molti razzi insieme** (`meno-scatti-negli-interni-e-con-molti-razzi-insi`) — prestazioni · fix · bloccante · todo
   - TODO: Stanze generate, interni e razzi dopo la prova del 30/12 (nella 0.5.0)
   - Changelog: Meno scatti negli interni distrutti e con molte esplosioni insieme
+- [ ] **Alleggerire il disegno senza cambiarlo (ombra vicina, città nascosta, gente fuori vista)** (`perf-draw`) — prestazioni · fix · bloccante · todo · spostata da 0.4.4
+  - TODO: 60 fps sul MacBook Air M4 (richiesta del 30/12)
+  - Changelog: La città si disegna più in fretta
+  - Nota: Non finita nella 0.4.4 (autore, 30/12)
+- [ ] **Meno dettaglio in lontananza e distanza visibile più corta di default** (`perf-far-detail`) — grafica · fix · bloccante · todo · spostata da 0.4.4
+  - TODO: 60 fps sul MacBook Air M4 (richiesta del 30/12)
+  - Changelog: Pedoni, veicoli e palazzi lontani più leggeri e distanza visibile più corta, per andare più veloci
+  - Nota: Non finita nella 0.4.4 (autore, 30/12)
+- [ ] **Misurare la memoria durante una partita lunga** (`perf-memory`) — prestazioni · fix · bloccante · todo · spostata da 0.4.4
+  - TODO: 60 fps sul MacBook Air M4 (richiesta del 30/12)
+  - Changelog: Controllata la memoria usata nelle partite lunghe
+  - Nota: Non finita nella 0.4.4 (autore, 30/12)
+- [ ] **Gente e auto lontane simulate più di rado** (`perf-sim-lod`) — prestazioni · fix · bloccante · todo · spostata da 0.4.4
+  - TODO: 60 fps sul MacBook Air M4 (richiesta del 30/12)
+  - Changelog: Meno lavoro per persone e veicoli lontani
+  - Nota: Non finita nella 0.4.4 (autore, 30/12)
+- [ ] **Caricamento della città fuori dal filo principale dove possibile** (`perf-workers`) — prestazioni · fix · bloccante · todo · spostata da 0.4.4
+  - TODO: 60 fps sul MacBook Air M4 (richiesta del 30/12)
+  - Changelog: Caricamento della città più fluido
+  - Nota: Non finita nella 0.4.4 (autore, 30/12)
 
 ## 0.6.0 — Città più ricca `planned`
 
@@ -207,6 +211,9 @@ Ottimizzazione, prima della 0.5.0 (deciso dall'autore il 30/12). Traguardo: 60 f
 - [ ] **Traffico di tutti i giorni senza blocchi né code infinite** (`traffico-di-tutti-i-giorni-senza-blocchi-ne-code`) — veicoli · fix · bloccante · todo
   - TODO: Traffico di tutti i giorni: quanto passa e dove si inceppa (richiesta del 30/12, nella 0.6.0)
   - Changelog: Il traffico scorre meglio, con meno veicoli bloccati e meno code
+- [ ] **Salvare la canzone che passa in radio** (`salvare-la-canzone-che-passa-in-radio`) — interfaccia · feature · bloccante · todo
+  - TODO: Tracce salvate dalla radio (richiesta del 30/12, nella 0.6.0)
+  - Changelog: Dal telefono si salva la canzone che passa in radio e la si ritrova tra le tracce salvate
 
 ## 0.7.0 — Esperienza condivisibile `planned`
 
@@ -264,6 +271,12 @@ Ottimizzazione, prima della 0.5.0 (deciso dall'autore il 30/12). Traguardo: 60 f
 - [ ] **Dormire a casa in via Belmeloro** (`story-home-sleep`) — storia · feature · bloccante · todo
   - TODO: Dormire a casa (richiesta del 27/12)
   - Changelog: Si può dormire a casa per far passare il tempo
+- [ ] **Varie droghe: ketamina, cocaina e LSD** (`varie-droghe-ketamina-cocaina-e-lsd`) — meccaniche · feature · bloccante · todo
+  - TODO: Varie droghe e collasso (richiesta del 30/12, nella 0.8.0)
+  - Changelog: Nuove sostanze, ognuna con i suoi effetti e le sue conseguenze
+- [ ] **Collasso se si esagera** (`collasso-se-si-esagera`) — meccaniche · feature · bloccante · todo
+  - TODO: Varie droghe e collasso (richiesta del 30/12, nella 0.8.0)
+  - Changelog: Chi esagera crolla e si risveglia più povero
 
 ## 0.9.0 — Release candidate `planned`
 
@@ -373,3 +386,7 @@ Da fare con calma, quando ci sarà la community: non bloccano le release precede
 - [ ] **Bar con burraco contro NPC e tornei** (`bar-burraco-tornei`) — gameplay · feature · non bloccante · todo
   - TODO: Bar con burraco contro NPC e tornei (richiesta del 29/12)
   - Changelog: Un bar dove giocare a burraco contro gli NPC e partecipare ai tornei
+- [ ] **Isolati lontani fusi e semplificati (HLOD)** (`perf-hlod`) — prestazioni · fix · bloccante · todo · spostata da 0.4.4
+  - TODO: 60 fps sul MacBook Air M4 (richiesta del 30/12)
+  - Changelog: La città lontana è disegnata in modo più leggero
+  - Nota: Scartata dalla 0.4.4: il disegno nascosto è già tolto, gli isolati fusi non servono ora (autore, 30/12)

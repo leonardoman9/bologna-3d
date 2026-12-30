@@ -139,6 +139,17 @@
       "todo": "Traffico di tutti i giorni: quanto passa e dove si inceppa (richiesta del 30/12, nella 0.6.0)",
       "changelog": "Il traffico scorre meglio, con meno veicoli bloccati e meno code",
       "movedFrom": null
+    },
+    {
+      "id": "salvare-la-canzone-che-passa-in-radio",
+      "title": "Salvare la canzone che passa in radio",
+      "area": "interfaccia",
+      "kind": "feature",
+      "blocking": true,
+      "status": "todo",
+      "todo": "Tracce salvate dalla radio (richiesta del 30/12, nella 0.6.0)",
+      "changelog": "Dal telefono si salva la canzone che passa in radio e la si ritrova tra le tracce salvate",
+      "movedFrom": null
     }
   ]
 }

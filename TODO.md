@@ -71,6 +71,7 @@ La 0.4.2 è pubblicata su `main` (menu Impostazioni, Missioni e Comandi; changel
 ### Correzioni rapide prima della release (richiesta del 27/12, pubblicate nella 0.4.2)
 
 - [ ] **Mani quando fuma e modelli del personaggio principale** (richiesta del 27/12): sistemare le mani mentre si fuma (sigaretta, canna) e rivedere in generale tutti i modelli del personaggio principale, in prima e terza persona (braccia, mani, corpo, oggetti in mano). File principali: `lib/fp-kit.js`, `lib/fp-fight.js`, `lib/fp-rig.js`, `lib/held-consumable.js`, `layers/firstperson.js`, `layers/tobacco.js`.
+  - **Ampliata il 30/12 (nella 0.7.0): rifare tutte le mani in prima persona, in ogni caso:** a mani vuote, pugni, ogni arma e ricarica, sigaretta e canna, cibo e bevande, telefono, oggetti e persone presi, volante, manubrio e comandi dei mezzi, appigli. Si parte da un elenco dei casi con una foto ciascuno; una sola mano (modello, pelle, maniche) per tutti; niente dita che attraversano gli oggetti; il modello si cerca prima tra quelli pubblici con licenza adatta, mai generato da IA. Accettazione: foto prima e dopo di tutti i casi approvate dall’autore, `node test/run.mjs` verde, console pulita. Vedi anche «Prima persona in ogni veicolo, con uno standard».
 - [x] Nei titoli delle missioni di film compare l’anno: «Il posto (1961)» (diario, avvisi, mappa, HUD, pannello debug). `lib/missions.js` (`titleOf`), `lib/story/studenti.js` (`filmYear`), `layers/missions.js`, `lib/debug-panel.js`. Pubblicato nella 0.4.2.
 - [x] Tolta «Foto» dai comandi rapidi e la modalità foto non si apre più con K (resta l’app Foto sul telefono). `layers/controls.js`. Pubblicato nella 0.4.2.
 - [x] Le risposte ai messaggi arrivano dopo 3–5 secondi, non all’istante, con «sta scrivendo…» nella chat e nella lista; l’avviso non resta in coda dietro altre notifiche. `lib/messages.js`, `lib/missions.js`, `lib/mission-save.js`, `lib/phone-messages.js`, `lib/notify.js`. Pubblicato nella 0.4.2.
@@ -284,6 +285,24 @@ La 0.4.2 è pubblicata su `main` (menu Impostazioni, Missioni e Comandi; changel
 - [x] **Navigatore** (`lib/navigation-data.js`, `layers/navigation.js`, `layers/minimap.js`): a piedi la rotta migliore, a piedi o con i mezzi; in auto, se il punto non si raggiunge, auto fin vicino e poi a piedi (tempo totale minimo); in bici breve e sulle ciclabili.
 - [x] **Locali chiusi**: non ci si siede e non si prende niente attraverso porte e muri (`lib/reach.js`, `lib/sit.js`, `layers/carry.js`).
 - [x] **Musica sul telefono, tasti**: `4` precedente, `5` play/pausa, `6` successivo, `-` e `+` volume (`lib/phone-music-ui.js`).
+
+### Varie droghe e collasso (richiesta del 30/12, nella 0.8.0)
+
+- [ ] **Ketamina, cocaina e LSD**, oltre a canne e alcol, ognuna con effetti visibili e conseguenze nel gioco, raccontate come in un videogioco di satira.
+
+  - **Obiettivi:** ognuna si riconosce da ciò che si vede, si sente e da come rispondono i comandi (proposte del 27/12: cocaina veloci e nervosi poi un calo, costa molto; ketamina mondo lontano e comandi in ritardo, si può cadere; LSD colori, forme e città che cambiano); si sommano tra loro e con ciò che c’è già; passano col tempo.
+  - **Cosa fare:** estendere `lib/high.js` e l’inventario di `layers/tobacco.js`; guida alterata come in `lib/driving.js`; si parte da `/speckit-specify`, approvato dall’autore.
+  - **Criticità:** **nessuna istruzione che valga nella realtà** (niente dosi, preparazione, acquisto vero); mai con personaggi di età 0; effetti senza lampi fastidiosi, con un’opzione per attenuarli; avviso sui contenuti per la pubblicazione (negozi e siti lo chiedono); effetti grafici senza far calare i fotogrammi.
+  - **Criteri di accettazione:** ciascuna ha il suo effetto, finisce e tutto torna normale; si salva e si ricarica senza restare alterati per errore; console pulita.
+  - **Decisioni aperte:** come si ottengono (27/12: nella questline dei coinquilini) e quanto costano; dialoghi `[DA SCRIVERE: dall’autore]`.
+
+- [ ] **Collasso se si esagera**: troppa roba, anche mescolata, e il protagonista crolla.
+
+  - **Obiettivi:** segnali prima (vista, respiro, comandi); poi si cade, schermo nero, ci si risveglia altrove con un costo.
+  - **Cosa fare:** un solo «livello» che tiene conto di quantità e miscugli in `lib/high.js`; coerente con «Perdere e recuperare» (non si muore, si paga).
+  - **Criticità:** crollo mentre si guida, in volo, in acqua, sotto terra, con una persona in spalla o durante una missione: non deve bloccare il gioco né far perdere progressi.
+  - **Criteri di accettazione:** esagerando si collassa sempre, con preavviso; al risveglio si è sobri, in un posto sicuro, con i soldi tolti; nessuna missione rimane bloccata.
+  - **Decisioni aperte:** dove ci si risveglia (casa o Sant’Orsola), quanto costa, soglie.
 
 ## Meccaniche (fisica, distruzione, combattimento, armi)
 
@@ -819,7 +838,7 @@ Scelte del proprietario (27/12):
   - Proposte da approvare: a vita zero ci si risveglia al Sant’Orsola (conto e pizze perse); l’arresto porta in questura; la vita si vede solo quando si è feriti, si recupera mangiando o dormendo a casa (da sola solo a metà).
   - Da decidere: se la violenza per strada porta soldi; quando la polizia insegue.
   - (Deciso il 27/12) A schermo solo soldi, vita e ricercato; «verso chi pendi» resta nascosto; con Eva e gli altri contano le scelte, senza barre; la vita si cura **solo mangiando**; niente fame né stanchezza. Il caffè piace (effetto a tempo).
-  - **Droghe** (27/12, in futuro): oltre a canne e alcol, ketamina, cocaina e LSD, ognuna con effetti e conseguenze diversi nel gioco; si sbloccano nella questline dei coinquilini. Raccontate come in un videogioco di satira, senza istruzioni che valgano nella realtà; mai con personaggi di età 0.
+  - **Droghe** (27/12; dettagliate in «Varie droghe e collasso»): oltre a canne e alcol, ketamina, cocaina e LSD, ognuna con effetti e conseguenze diversi nel gioco; si sbloccano nella questline dei coinquilini. Raccontate come in un videogioco di satira, senza istruzioni che valgano nella realtà; mai con personaggi di età 0.
     - Proposte da approvare. Caffè: si corre più a lungo. Canne: tutto rallenta, guida peggiore. Alcol: andatura che ondeggia, guida pessima. Cocaina: veloci e sicuri di sé, mira e sterzo nervosi, poi un calo; costa moltissimo (l’affitto si allontana). Ketamina: mondo lontano e ovattato, comandi in ritardo, si può cadere. LSD: colori, forme e città che cambiano per un po’, senza vantaggi; spazio per una missione visionaria. Con la polizia: multa e sequestro.
 
 - [ ] **Schema e infrastruttura missioni** (in futuro; da fare prima di scrivere missioni):
@@ -921,6 +940,17 @@ Scelte del proprietario (27/12):
   - Il logo si carica dal sito della radio (nessun file nel repo), con una targhetta nostra se non arriva; eccezione scritta in `AGENTS.md` e riga nei Crediti («i loghi appartengono alle rispettive radio»).
   - **File da guardare:** `lib/radio-stations.js` e il modulo della ruota.
   - **Criteri di accettazione:** foto a schermo da computer, telefono e Steam Deck senza sovrapposizioni; senza rete si vedono le targhette e la console è pulita.
+
+### Tracce salvate dalla radio (richiesta del 30/12, nella 0.6.0)
+
+- [ ] **Salvare la canzone che sta passando in radio**: con una stazione che dice cosa trasmette (l’«RDS»: oggi Radio Città Fujiko e Neu Radio), dall’app Radio del telefono si salva il brano; lo si ritrova in «Tracce salvate», nella stessa app.
+
+  - **Obiettivi:** pulsante «Salva traccia» accanto al titolo in onda, solo quando il titolo c’è; elenco «Tracce salvate» con titolo, stazione, data e ora; si può togliere una traccia; lo stesso brano non si salva due volte.
+  - **Cosa fare:** il titolo viene già da `onAir()` (`lib/radio-stations.js`); l’elenco si salva con `saveKey` (Storia, Gioco Libero e Debug separati) ed entra anche in «Esporta/Importa salvataggio» (`lib/mission-save.js`).
+  - **Criticità:** il titolo arriva in ritardo o sbagliato e può essere il nome di un programma: si salva quello mostrato; si salva solo testo, mai audio; nessuna richiesta di rete oltre a quelle di oggi; l’app non deve chiedere il titolo quando è chiusa; lista con un tetto.
+  - **File da guardare:** `lib/radio-stations.js`, `layers/phone.js`, `lib/phone-music-ui.js`, `lib/mission-save.js`, `lib/game-mode.js`.
+  - **Criteri di accettazione:** con Fujiko in onda si salva il brano e resta dopo aver ricaricato la pagina; compare nel file esportato e torna con l’importazione; con San Luchino il pulsante non c’è; console pulita.
+  - **Decisioni aperte:** se serve anche un tasto rapido mentre si guida o dalla ruota delle radio; se offrire un link per cercare il brano fuori dal gioco.
 
 ## Grafica
 

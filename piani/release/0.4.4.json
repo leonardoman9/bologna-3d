@@ -2,8 +2,8 @@
   "schema": 1,
   "version": "0.4.4",
   "title": "Città più fluida",
-  "status": "planned",
-  "releasedAt": null,
+  "status": "released",
+  "releasedAt": "2026-12-30",
   "note": "Ottimizzazione, prima della 0.5.0 (deciso dall'autore il 30/12). Traguardo: 60 fps a 1080 sul MacBook Air M4, 1440 solo tentati; se non si raggiunge, decide l'autore se pubblicare con i numeri scritti.",
   "items": [
     {
@@ -12,20 +12,9 @@
       "area": "prestazioni",
       "kind": "fix",
       "blocking": true,
-      "status": "todo",
+      "status": "done",
       "todo": "60 fps sul MacBook Air M4 (richiesta del 30/12)",
-      "changelog": "Meno scatti camminando e guidando: il lavoro pesante è distribuito su più fotogrammi",
-      "movedFrom": null
-    },
-    {
-      "id": "perf-draw",
-      "title": "Alleggerire il disegno senza cambiarlo (ombra vicina, città nascosta, gente fuori vista)",
-      "area": "prestazioni",
-      "kind": "fix",
-      "blocking": true,
-      "status": "todo",
-      "todo": "60 fps sul MacBook Air M4 (richiesta del 30/12)",
-      "changelog": "La città si disegna più in fretta",
+      "changelog": "Meno scatti mentre si cammina e si guida: la città, il traffico e la folla si preparano un po’ alla volta",
       "movedFrom": null
     },
     {
@@ -34,7 +23,7 @@
       "area": "prestazioni",
       "kind": "fix",
       "blocking": true,
-      "status": "todo",
+      "status": "done",
       "todo": "60 fps sul MacBook Air M4 (richiesta del 30/12)",
       "changelog": "Meno blocchi la prima volta che succede qualcosa di nuovo",
       "movedFrom": null
@@ -45,9 +34,9 @@
       "area": "prestazioni",
       "kind": "fix",
       "blocking": true,
-      "status": "todo",
+      "status": "done",
       "todo": "60 fps sul MacBook Air M4 (richiesta del 30/12)",
-      "changelog": "Meno scatti dopo le esplosioni",
+      "changelog": "Meno scatti dopo i razzi e negli incidenti, quando i muri si rompono e si riparano",
       "movedFrom": null
     },
     {
@@ -56,31 +45,9 @@
       "area": "prestazioni",
       "kind": "fix",
       "blocking": true,
-      "status": "todo",
+      "status": "done",
       "todo": "60 fps sul MacBook Air M4 (richiesta del 30/12)",
-      "changelog": "Nessun blocco quando parte l'audio di un motore",
-      "movedFrom": null
-    },
-    {
-      "id": "perf-far-detail",
-      "title": "Meno dettaglio in lontananza e distanza visibile più corta di default",
-      "area": "grafica",
-      "kind": "fix",
-      "blocking": true,
-      "status": "todo",
-      "todo": "60 fps sul MacBook Air M4 (richiesta del 30/12)",
-      "changelog": "Pedoni, veicoli e palazzi lontani più leggeri e distanza visibile più corta, per andare più veloci",
-      "movedFrom": null
-    },
-    {
-      "id": "perf-memory",
-      "title": "Misurare la memoria durante una partita lunga",
-      "area": "prestazioni",
-      "kind": "fix",
-      "blocking": true,
-      "status": "todo",
-      "todo": "60 fps sul MacBook Air M4 (richiesta del 30/12)",
-      "changelog": "Controllata la memoria usata nelle partite lunghe",
+      "changelog": "Nessun blocco quando parte l’audio di un motore",
       "movedFrom": null
     },
     {
@@ -89,9 +56,9 @@
       "area": "rilascio",
       "kind": "fix",
       "blocking": true,
-      "status": "todo",
+      "status": "done",
       "todo": "Misura delle prestazioni a ogni release (richiesta del 30/12, concordata)",
-      "changelog": "Le prestazioni sono misurate e documentate a ogni versione",
+      "changelog": "Le prestazioni del gioco vengono misurate e registrate a ogni versione",
       "movedFrom": null
     },
     {
@@ -103,39 +70,6 @@
       "status": "done",
       "todo": "60 fps sul MacBook Air M4 (richiesta del 30/12)",
       "changelog": "Molti più fotogrammi al secondo: ciò che sta nascosto dietro i palazzi non viene più disegnato",
-      "movedFrom": null
-    },
-    {
-      "id": "perf-hlod",
-      "title": "Isolati lontani fusi e semplificati (HLOD)",
-      "area": "prestazioni",
-      "kind": "fix",
-      "blocking": true,
-      "status": "todo",
-      "todo": "60 fps sul MacBook Air M4 (richiesta del 30/12)",
-      "changelog": "La città lontana è disegnata in modo più leggero",
-      "movedFrom": null
-    },
-    {
-      "id": "perf-sim-lod",
-      "title": "Gente e auto lontane simulate più di rado",
-      "area": "prestazioni",
-      "kind": "fix",
-      "blocking": true,
-      "status": "todo",
-      "todo": "60 fps sul MacBook Air M4 (richiesta del 30/12)",
-      "changelog": "Meno lavoro per persone e veicoli lontani",
-      "movedFrom": null
-    },
-    {
-      "id": "perf-workers",
-      "title": "Caricamento della città fuori dal filo principale dove possibile",
-      "area": "prestazioni",
-      "kind": "fix",
-      "blocking": true,
-      "status": "todo",
-      "todo": "60 fps sul MacBook Air M4 (richiesta del 30/12)",
-      "changelog": "Caricamento della città più fluido",
       "movedFrom": null
     },
     {

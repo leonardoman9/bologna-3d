@@ -1,5 +1,30 @@
 [
   {
+    "version": "0.4.4",
+    "title": "Città più fluida",
+    "date": "2026-12-30",
+    "features": [
+      "Guidare è molto più fluido: «Guida fluida» alleggerisce la grafica mentre sei al volante, e si può spegnere dalle impostazioni",
+      "Le radio si riconoscono dal logo: nella ruota, nell’app del telefono e nel riquadro che compare quando cambi stazione"
+    ],
+    "fixes": [
+      "Molti più fotogrammi al secondo: ciò che sta nascosto dietro i palazzi non viene più disegnato",
+      "Tolto il blocco di diversi secondi tornando vicino a muri rotti",
+      "Meno scatti mentre si cammina e si guida: la città, il traffico e la folla si preparano un po’ alla volta",
+      "Meno scatti dopo i razzi e negli incidenti, quando i muri si rompono e si riparano",
+      "Meno blocchi la prima volta che succede qualcosa di nuovo",
+      "Nessun blocco quando parte l’audio di un motore",
+      "Niente più blocchi di un secondo vicino a Sala Borsa dopo aver rotto qualcosa in città",
+      "Guidare dopo aver sparato non si blocca più mentre compaiono i palazzi",
+      "Il calcio volante torna a ricadere a terra: non si resta più sospesi e bloccati",
+      "Col controller si può scegliere la voce al centro delle ruote delle radio e delle armi",
+      "Chiudendo la ruota delle radio o delle armi (B sul controller, Esc) non si apre più anche il menu",
+      "Prima di cancellare una foto dalla galleria del telefono ora viene chiesta conferma",
+      "Corretto un errore quando un autobus urtava un altro veicolo o perdeva un pezzo",
+      "Le prestazioni del gioco vengono misurate e registrate a ogni versione"
+    ]
+  },
+  {
     "version": "0.4.3",
     "title": "Stabilità, verifica e strumenti",
     "date": "2026-12-30",

@@ -202,6 +202,66 @@
       "todo": "Stanze generate, interni e razzi dopo la prova del 30/12 (nella 0.5.0)",
       "changelog": "Meno scatti negli interni distrutti e con molte esplosioni insieme",
       "movedFrom": null
+    },
+    {
+      "id": "perf-draw",
+      "title": "Alleggerire il disegno senza cambiarlo (ombra vicina, città nascosta, gente fuori vista)",
+      "area": "prestazioni",
+      "kind": "fix",
+      "blocking": true,
+      "status": "todo",
+      "todo": "60 fps sul MacBook Air M4 (richiesta del 30/12)",
+      "changelog": "La città si disegna più in fretta",
+      "movedFrom": "0.4.4",
+      "note": "Non finita nella 0.4.4 (autore, 30/12)"
+    },
+    {
+      "id": "perf-far-detail",
+      "title": "Meno dettaglio in lontananza e distanza visibile più corta di default",
+      "area": "grafica",
+      "kind": "fix",
+      "blocking": true,
+      "status": "todo",
+      "todo": "60 fps sul MacBook Air M4 (richiesta del 30/12)",
+      "changelog": "Pedoni, veicoli e palazzi lontani più leggeri e distanza visibile più corta, per andare più veloci",
+      "movedFrom": "0.4.4",
+      "note": "Non finita nella 0.4.4 (autore, 30/12)"
+    },
+    {
+      "id": "perf-memory",
+      "title": "Misurare la memoria durante una partita lunga",
+      "area": "prestazioni",
+      "kind": "fix",
+      "blocking": true,
+      "status": "todo",
+      "todo": "60 fps sul MacBook Air M4 (richiesta del 30/12)",
+      "changelog": "Controllata la memoria usata nelle partite lunghe",
+      "movedFrom": "0.4.4",
+      "note": "Non finita nella 0.4.4 (autore, 30/12)"
+    },
+    {
+      "id": "perf-sim-lod",
+      "title": "Gente e auto lontane simulate più di rado",
+      "area": "prestazioni",
+      "kind": "fix",
+      "blocking": true,
+      "status": "todo",
+      "todo": "60 fps sul MacBook Air M4 (richiesta del 30/12)",
+      "changelog": "Meno lavoro per persone e veicoli lontani",
+      "movedFrom": "0.4.4",
+      "note": "Non finita nella 0.4.4 (autore, 30/12)"
+    },
+    {
+      "id": "perf-workers",
+      "title": "Caricamento della città fuori dal filo principale dove possibile",
+      "area": "prestazioni",
+      "kind": "fix",
+      "blocking": true,
+      "status": "todo",
+      "todo": "60 fps sul MacBook Air M4 (richiesta del 30/12)",
+      "changelog": "Caricamento della città più fluido",
+      "movedFrom": "0.4.4",
+      "note": "Non finita nella 0.4.4 (autore, 30/12)"
     }
   ]
 }

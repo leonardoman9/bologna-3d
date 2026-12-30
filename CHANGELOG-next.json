@@ -1,38 +1,4 @@
 {
-  "features": [
-    "Le radio si riconoscono dal logo: nella ruota, nell’app del telefono e nel riquadro che compare quando cambi stazione",
-    "Guidare è molto più fluido: «Guida fluida» alleggerisce la grafica mentre sei al volante, e si può spegnere dalle impostazioni"
-  ],
-  "fixes": [
-    "Il calcio volante torna a ricadere a terra: non si resta più sospesi e bloccati",
-    "Niente più blocchi di un secondo vicino a Sala Borsa dopo aver rotto qualcosa in città",
-    "Guidare dopo aver sparato non si blocca più mentre compaiono i palazzi",
-    "Il gioco lavora meno a ogni fotogramma: non ricalcola più ciò che è nascosto",
-    "Aggiornato il piano delle release",
-    "Prima di cancellare una foto dalla galleria del telefono ora viene chiesta conferma",
-    "Meno scatti mentre si cammina e si guida: la città, il traffico e la folla si preparano un po’ alla volta",
-    "Scatti più brevi dopo i razzi, quando i muri si rompono e si riparano, e all’avvio dei motori delle moto",
-    "Molti più fotogrammi al secondo: ciò che sta nascosto dietro i palazzi non viene più disegnato",
-    "Col controller si può scegliere la voce al centro delle ruote delle radio e delle armi",
-    "Le prestazioni del gioco vengono misurate e registrate a ogni versione",
-    "Anche la targhetta della radio in basso a destra mostra il logo della stazione",
-    "Targhetta della radio più ordinata: logo a fianco delle scritte e niente emoji",
-    "Chiudendo la ruota delle radio o delle armi (B sul controller, Esc) non si apre più anche il menu",
-    "Le prestazioni in auto si misurano guidando davvero",
-    "Il traffico prepara le auto davanti a te anche quando vai piano; meno scatti agli scoppi e alle ombre in movimento",
-    "Corretto un errore quando un autobus ne urtava un altro",
-    "Aggiornato il piano delle prossime versioni",
-    "Meno scatti quando si spara lontano da Sala Borsa",
-    "Meno scatti al primo muro sfondato",
-    "Tolto il blocco di diversi secondi tornando vicino a muri rotti",
-    "L’ombra dell’auto non resta più indietro con Guida fluida",
-    "Corretto un errore quando un autobus urtato perdeva un pezzo",
-    "Meno scatti negli incidenti e quando si sparano razzi contro muri già rotti",
-    "Aggiornato il piano delle release",
-    "Segnati per la prossima versione i problemi delle stanze nei portici",
-    "Dettagliato il lavoro sui vetri per una prossima versione",
-    "Segnata la raccolta delle vie richieste per una prossima versione",
-    "La raccolta delle vie richieste andrà con la pagina di presentazione",
-    "Segnato il controllo del traffico per una prossima versione"
-  ]
+  "features": [],
+  "fixes": []
 }

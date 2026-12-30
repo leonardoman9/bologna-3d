@@ -1,38 +1,38 @@
 {
  "version": "0.4.4",
  "date": "2026-12-30",
- "commit": "3b9a4f2",
- "code": "11ddca45f45f7b63b6d3ee4906a9539fb9620c61",
+ "commit": "fa79ad6",
+ "code": "d0fe3e826d12e8a25db2b0da01fbf013957eabdd",
  "scenes": {
   "indipendenza": {
-   "fps": 63.4,
-   "long": 4.2,
-   "max": 35.5,
-   "heapMB": 2070
+   "fps": 57.4,
+   "long": 8.7,
+   "max": 35.6,
+   "heapMB": 2347
   },
   "indiguida": {
-   "fps": 48.3,
-   "long": 5.7,
-   "max": 89.7,
-   "heapMB": 2215
+   "fps": 44.2,
+   "long": 1.3,
+   "max": 49,
+   "heapMB": 2437
   },
   "guidasparo": {
-   "fps": 51.7,
-   "long": 6.1,
-   "max": 184.7,
-   "heapMB": 2147
+   "fps": 43.1,
+   "long": 5.3,
+   "max": 156.8,
+   "heapMB": 1957
   },
   "razzi": {
-   "fps": 42.3,
-   "long": 5.5,
-   "max": 55.9,
-   "heapMB": 2159
+   "fps": 39.3,
+   "long": 3.2,
+   "max": 100.2,
+   "heapMB": 2035
   },
   "maggiore": {
-   "fps": 70.8,
-   "long": 0.2,
-   "max": 67.9,
-   "heapMB": 2021
+   "fps": 68.9,
+   "long": 0.4,
+   "max": 66,
+   "heapMB": 1778
   }
  }
 }
