@@ -6,8 +6,8 @@ Nomi in stile Steam Deck (Xbox: L1/R1/L2/R2 = LB/RB/LT/RT; PlayStation: A/B/X/Y 
 ## Sempre
 | Controller | Fa | Tasto generato |
 |---|---|---|
-| ☰ (tocco) | menu di pausa / chiude | Escape |
-| ☰ (tenuto) | rapporto di bug (solo server locale) | U |
+| ☰ | menu di pausa / chiude (mai tenuto: sul Deck riporta al mouse) | Escape |
+| ✚ su (tenuto) | rapporto di bug (solo server locale) | U |
 | ⧉ (tocco) | mappa | M |
 | ⧉ (tenuto) | diario delle missioni | J |
 | ✚ su | telefono | P |
@@ -45,7 +45,8 @@ Nomi in stile Steam Deck (Xbox: L1/R1/L2/R2 = LB/RB/LT/RT; PlayStation: A/B/X/Y 
 | L1 | impennata | Q |
 | R1 | colpo di pedale | Shift |
 | L3 | clacson | H |
-| R3 | ripara | R |
+| R3 | zaino (tocco), ripara (tenuto) | I / R |
+| ✚ sinistra / destra | metti via il cibo o guida il tram / mangia e bevi | X o T / B |
 
 A bordo come passeggero: B siediti/alzati, X scendi, ✚ sinistra guida.
 
