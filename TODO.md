@@ -1927,6 +1927,9 @@ Quando farlo: a nessun agente al lavoro sugli stessi file; un passo alla volta, 
   - **Criteri di accettazione:** in una partita con razzi, incidenti e muri sfondati nessun fotogramma oltre 50 ms fuori dall’istante dello scoppio; controllo sulla telemetria di una partita vera.
   - **File da guardare:** `layers/breach.js`, `lib/breach-geometry.js`, `lib/breach-store.js`, `lib/prewarm.js`, `lib/vehicles-ai.js`.
 
+  - **Fatto il 30/12, primo giro:** finestre di Sala Borsa ricontrollate solo per danni vicini; al colpo si completano solo i muri vicini; shader delle facciate a due facce pronti al caricamento; pareti delle stanze ridisegnate una volta per colpo; detriti e ammaccature più leggeri; più pause nella ricostruzione dei muri. Prova completa passata. Scene ripetibili: `tools/stutter.mjs`.
+  - **Da fare:** il guadagno non è ancora misurato (lo stesso codice oscilla tra 37 e 52 fps in Chrome senza finestra: il Mac si scalda); confronto con pause di raffreddamento e partita dell’autore con la telemetria. Solo dopo, se serve: opzioni visibili (ombre, meno detriti).
+
 ### Misura delle prestazioni a ogni release (richiesta del 30/12, concordata)
 
 - [ ] **Ogni release verso `main` si misura e si documenta**: oggi i cali di fps passano inosservati. GitHub non ha la scheda grafica del Mac, quindi si misura sul Mac dell'autore e GitHub controlla solo che la misura ci sia.
