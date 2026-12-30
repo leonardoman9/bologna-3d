@@ -254,7 +254,7 @@ export async function add(ctx) {
     if (c.d < 24) ctx.shadowsDirty = true;
   }
   const dropDetail = c => { if (!c.detail) return; ctx.breachGeometry?.unregisterMesh?.(c.detail); c.g.remove(c.detail); c.detail.geometry.dispose(); c.detail = null; };
-  const NEAR = ctx.touch ? 70 : 150, jobs = []; let tick = 0;
+  const NEAR = ctx.touch ? 70 : 150, jobs = [], queue = { left: 0, waited: 0 }; let tick = 0;
   ctx.porticoCells = cells;
   // what has come off a wall stays off when its cell is drawn again (it is put back only far out of sight)
   const fallen = new Map(), keyOf = q => `${q.kind},${Math.round(q.x * 10)},${Math.round(q.y * 10)},${Math.round(q.z * 10)}`;
@@ -291,7 +291,9 @@ export async function add(ctx) {
         if (c.state === 0 && c.d < R) { c.state = 1; jobs.push({ c, it: fine(c) }); } else if (c.state === 2 && c.d > R + 60) drop(c);
         if (detailOn && c.state === 2 && c.d < DR && !c.detail && !c.detailing) { c.detailing = true; jobs.push({ c, it: detail(c) }); } else if (c.detail && (!detailOn || c.d > DR + 30)) dropDetail(c); }
       if (jobs.length > 1) { const first = jobs[0]; jobs.sort((a, b) => a.c.d - b.c.d); if (first.on && jobs[0] !== first) { jobs.splice(jobs.indexOf(first), 1); jobs.unshift(first); } } }
-    const t = performance.now(); while (jobs.length && performance.now() - t < 2.5) { const j = jobs[0]; j.on = true; if (j.c.state < 0) j.it.return(); if (j.c.state < 0 || j.it.next().done) jobs.shift(); }
+    const budget = ctx.streamBudget; if (!jobs.length || (budget && !budget.open(queue, 2.5))) return;
+    const t = performance.now(), ms = budget ? queue.left : 2.5; do { const j = jobs[0]; j.on = true; if (j.c.state < 0) j.it.return(); if (j.c.state < 0 || j.it.next().done) jobs.shift(); } while (jobs.length && performance.now() - t < ms);
+    budget?.used(performance.now() - t);
   };
 
   // Far version: plain blocks; windows are drawn from world position, so they cost no extra data

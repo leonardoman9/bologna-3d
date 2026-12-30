@@ -214,11 +214,13 @@ export async function add(ctx) {
   // the ponds and canals, to tell whether the walker is in one
   const pools = wet.map(r => { let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (const [x, z] of r[0]) { a = Math.min(a, x); c = Math.max(c, x); b = Math.min(b, z); d = Math.max(d, z); } return { r, a, b, c, d }; });
   const inWater = (x, z) => { for (let n = 0; n < pools.length; n++) { const q = pools[n]; if (x < q.a || x > q.c || z < q.b || z > q.d) continue; let odd = false; for (const ring of q.r) for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) if ((ring[i][1] > z) !== (ring[j][1] > z) && x < (ring[j][0] - ring[i][0]) * (z - ring[i][1]) / (ring[j][1] - ring[i][1]) + ring[i][0]) odd = !odd; if (odd) return true; } return false; };
-  let tick = 0, wx = 0, wz = 0; return dt => {
+  const queue = { left: 0, waited: 0 }; let tick = 0, wx = 0, wz = 0; return dt => {
     { const P = ctx.player, W = wade.value; if (P) { const moved = Math.hypot(P.x - wx, P.z - wz); wx = P.x; wz = P.z;
       const on = moved > .004 && moved < 8 && (ctx.viewHigh || 0) < 3 && inWater(P.x, P.z) ? Math.min(1, moved / Math.max(dt, .001) / 3) : 0;
       W.z += (on - W.z) * Math.min(1, dt * (on > W.z ? 9 : 1.2)); if (on) { W.x = P.x; W.y = P.z; } } }
     if ((tick += dt) > .3) { tick = 0; pd.ahead(ctx.focus.x, ctx.focus.z, 620); }
-    if (!late.length) return; const t0 = performance.now(); while (late.length && performance.now() - t0 < 3) { const j = late[0]; if (ctx.nearTiles.get(j.k) !== j.e || j.it.next().done) late.shift(); }
+    const budget = ctx.streamBudget; if (!late.length || (budget && !budget.open(queue, 3))) return;
+    const t0 = performance.now(), ms = budget ? queue.left : 3; do { const j = late[0]; if (ctx.nearTiles.get(j.k) !== j.e || j.it.next().done) late.shift(); } while (late.length && performance.now() - t0 < ms);
+    budget?.used(performance.now() - t0);
   };
 }

@@ -81,7 +81,8 @@ export async function add(ctx) {
     });
   }
   const enqueueDispose = g => { if (!g) return; disposals.push(g); while (disposals.length > MAX_BACKLOG) disposeGroup(disposals.shift()); };
-  const drainDisposals = () => { if (!disposals.length) return; const t0 = performance.now(); do { disposeGroup(disposals.shift()); } while (disposals.length && performance.now() - t0 < DISPOSE_BUDGET); };
+  const bin = { left: 0, waited: 0 };
+  const drainDisposals = () => { if (!disposals.length || (ctx.streamBudget && !ctx.streamBudget.open(bin, DISPOSE_BUDGET))) return; const t0 = performance.now(), ms = ctx.streamBudget ? bin.left : DISPOSE_BUDGET; do { disposeGroup(disposals.shift()); } while (disposals.length && performance.now() - t0 < ms); ctx.streamBudget?.used(performance.now() - t0); };
   // builders that keep state per tile must not run again before a short backoff when they failed
   const backoff = new Map();
   const failed = k => { const n = (backoff.get(k)?.n || 0) + 1, ms = Math.min(30000, 1000 * 2 ** (n - 1)); backoff.set(k, { until: performance.now() + ms, n }); return ms; };
@@ -231,7 +232,8 @@ export async function add(ctx) {
     catch (err) { console.warn('far view:', err?.message || err); }
     finally { if (!ctx.farReady) { ctx.farReady = true; ctx.perf?.mark?.('far-ready', { tiles: far.size, partial: true }); } }
   }
-  const run = ms => { const t = performance.now(); while (jobs.length && performance.now() - t < ms) { let r; try { r = jobs[0].next(); } catch (err) { console.warn('stream job:', err?.message || err); r = { done: true }; } if (r.done) jobs.shift(); else if (r.value === WAIT) break; } ctx.busy = jobs.length > 0; };
+  const budget = ctx.streamBudget, queue = { left: 0, waited: 0 };
+  const run = ms => { if (!jobs.length) { ctx.busy = false; return; } const t = performance.now(); do { let r; try { r = jobs[0].next(); } catch (err) { console.warn('stream job:', err?.message || err); r = { done: true }; } if (r.done) jobs.shift(); else if (r.value === WAIT) break; } while (jobs.length && performance.now() - t < ms); budget?.used(performance.now() - t); ctx.busy = jobs.length > 0; };
   function plan() {
     const p = ctx.focus, h = camera.position.y, g = ctx.gfx, maxV = g ? g.maxViewDistance() : 600;
     const r = ctx.mode === 'walk' ? (ctx.zone?.reach ?? (g ? g.viewDistance() : ctx.viewHigh ? 520 : 330)) : h > 900 ? -1 : g ? Math.max(350, g.viewDistance()) : 450;
@@ -261,5 +263,7 @@ export async function add(ctx) {
   await tiles.ensure(ctx.focus.x, ctx.focus.z, ctx.zone?.reach ?? Math.max(200, Math.min(330, ctx.gfx ? ctx.gfx.viewDistance() : 330)));
   plan(); while (jobs.length) { run(40); await new Promise(r => setTimeout(r, 0)); }
   if (ctx.zone) ctx.farReady = true; else ctx.json('far').then(d => { jobs.push(farJob(d)); }).catch(e => { console.warn('far view', e.message); ctx.farReady = true; });
-  let t = 0; return dt => { if ((t += dt) > .25) { t = 0; plan(); } run(ctx.farReady ? 5 : 8); drainDisposals(); };
+  let t = 0; return dt => { if ((t += dt) > .25) { t = 0; plan(); } if (!ctx.farReady) run(8);      // the far city is still arriving: nothing else to make room for
+    else if (!budget) run(5); else if (jobs.length && budget.open(queue, 5)) run(queue.left);
+    drainDisposals(); };
 }
