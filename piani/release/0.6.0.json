@@ -150,6 +150,17 @@
       "todo": "Tracce salvate dalla radio (richiesta del 30/12, nella 0.6.0)",
       "changelog": "Dal telefono si salva la canzone che passa in radio e la si ritrova tra le tracce salvate",
       "movedFrom": null
+    },
+    {
+      "id": "parkour-salire-in-alto-dove-c-e-appiglio",
+      "title": "Parkour: salire in alto dove c’è appiglio",
+      "area": "meccaniche",
+      "kind": "feature",
+      "blocking": true,
+      "status": "todo",
+      "todo": "Parkour, salti e dislivelli (richiesta del 30/12)",
+      "changelog": "Parkour: ci si arrampica più in alto, di appiglio in appiglio",
+      "movedFrom": null
     }
   ]
 }

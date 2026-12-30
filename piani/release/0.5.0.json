@@ -273,6 +273,17 @@
       "todo": "Camminare senza chiudere la finestra (richiesta del 30/12, nella 0.5.0)",
       "changelog": "Camminando piano su Mac non si chiude più la finestra per sbaglio",
       "movedFrom": null
+    },
+    {
+      "id": "scavalcamento-salti-e-dislivelli-corretti",
+      "title": "Scavalcamento, salti e dislivelli corretti",
+      "area": "meccaniche",
+      "kind": "fix",
+      "blocking": true,
+      "status": "todo",
+      "todo": "Parkour, salti e dislivelli (richiesta del 30/12)",
+      "changelog": "Scavalcare, saltare e passare fra piani diversi funziona meglio",
+      "movedFrom": null
     }
   ]
 }
