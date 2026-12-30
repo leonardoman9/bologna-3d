@@ -4,6 +4,7 @@
 // Model: "Pigeon" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0, see CREDITS.md.
 // The rigged model (46k triangles) is drawn only for the few birds nearest the camera; everybody else
 // is a low-poly instanced silhouette, so the layer stays inside the draw-call and triangle budgets.
+import { sleepHidden } from '../lib/matrix-sleep.js';
 import { buffers, load, chooser, series } from '../lib/sound-bank.js';
 import * as THREE from 'three';
 import { GLTFLoader } from '../vendor/GLTFLoader.js';
@@ -154,7 +155,7 @@ export async function add(ctx) {
   let featherCursor = 0;
 
   // Keep the holder registered with the live layer before its asynchronous model arrives.
-  const rigParent = new THREE.Group(); scene.add(rigParent);
+  const rigParent = new THREE.Group(); scene.add(rigParent); sleepHidden(rigParent);      // most slots are unused
   let slots = [];
   new GLTFLoader().loadAsync(new URL('../models/pigeon.glb', import.meta.url).href).then(async gltf => {
     copyright = gltf?.asset?.copyright || gltf?.parser?.json?.asset?.copyright || '"Pigeon" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0';

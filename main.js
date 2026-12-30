@@ -8,6 +8,7 @@ import { Tiles } from './lib/tiles.js';
 import { loadTerrain } from './lib/terrain.js';
 import { Movers, Bus } from './lib/shared.js';
 import { cacheUniforms } from './lib/gl-cache.js';
+import { sleepHidden } from './lib/matrix-sleep.js';
 import { farCull } from './lib/far-cull.js';
 import { breachSwitch } from './lib/breach-switch.js';
 import { onAirCard } from './lib/on-air.js';
@@ -50,6 +51,7 @@ async function start() {
   renderer.setOpaqueSort((a, b) => a.groupOrder - b.groupOrder || a.renderOrder - b.renderOrder || a.z - b.z || a.id - b.id);
 
   const scene = new THREE.Scene();
+  sleepHidden(scene);      // switched-off things do not recompute their matrices every frame
   const camera = new THREE.PerspectiveCamera(62, 1, 0.2, 20000);
 
   progress(0.05, 'Loading the map…');
