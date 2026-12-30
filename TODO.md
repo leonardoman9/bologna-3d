@@ -123,6 +123,7 @@ La 0.4.2 è pubblicata su `main` (menu Impostazioni, Missioni e Comandi; changel
 
 ### Prossimo task: supporto Steam Deck e controller (richiesta del 28/12, **nella prossima release**)
 
+- [~] **30/12: comandi e suggerimenti implementati nel branch `feat/controller-steamdeck`, non provati né pubblicati** (specifica in `specs/002-controller-steam-deck/`; `lib/gamepad.js`, `lib/pad-ui.js`, `lib/pad-glyphs.js`, `layers/controls.js`, `lib/commands-menu.js`). Manca la prova dell’autore su Steam Deck. Fps fuori ambito, per scelta dell’autore.
 - [ ] **Giocare bene su Steam Deck e con un controller**: l’autore ha uno Steam Deck e vuole il supporto nella prossima release. Oggi il gioco è pensato soprattutto per mouse+tastiera; deve diventare completamente giocabile con un gamepad (Steam Deck in modalità gioco/Steam Input o controller Xbox/PlayStation collegato), senza rompere mouse/tastiera e Firefox/Zen.
 
   - **Obiettivi:**
