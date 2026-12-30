@@ -1505,6 +1505,17 @@ Piano approvato in `piani/stazione-centrale.md`: blocchi pubblicabili, ognuno co
   - **Prove:** confronto screenshot e triangoli/draw call/memoria prima/dopo in Piazza Maggiore, in guida e in parcheggio; `tools/perf.mjs`/`tools/bench-ab.mjs`; controllare tutte le soglie LOD in movimento e da fermo.
   - **Dipendenze / decisioni aperte:** collegato a «Migliorare il parco auto e moto» e «Auto leggere/LOD traffico»; decidere quali categorie restano procedurali (bici, monopattini, mezzi speciali) e quanti LOD/che budget di triangoli usare.
 
+### Controllo di tutti i veicoli, uno per uno (richiesta del 30/12, nella 0.5.0)
+
+- [ ] **Ogni veicolo, vecchio e nuovo, va provato e corretto** (di notte, col Mac libero). Per ciascuno, con foto guardate davvero:
+  - aspetto generale: davanti, dietro, di lato, colori, vetri, ruote, targa, versione da lontano;
+  - animazioni: portiere, cofano, bagagliaio, sponde e porte dietro che si aprono e si chiudono del tutto; rottura, ammaccature, pezzi che si staccano, riparazione che riporta tutto a posto;
+  - ribaltamento sul fianco e sul tetto, con e senza ruote: nessuna parte del corpo di guidatore e passeggero esce dalla carrozzeria (fondo, muso, tetto, fianchi), anche da dritti;
+  - tachimetro e navigatore: appoggiati al cruscotto, leggibili, non sopra o dentro il volante.
+  - **Difetti già visti dall'autore:** Camioncino: i piedi escono dal muso (`within` in `lib/riders.js` li porta avanti senza guardare dove finisce la cabina); Furgone a tetto alto e Furgone dei traslochi: tachimetro in mezzo al volante (`dashPanels` in `lib/model-cars.js`; probabile in tutti i furgoni con la stessa cabina); Camper d'epoca: «tutto sballato», da rifare per intero (visuale, cruscotto, corpo).
+  - **Va bene per l'autore:** Pulmino; Furgone a tetto alto, tachimetro a parte.
+  - **Criteri di accettazione:** una tabella con l'esito di ogni voce per ogni veicolo; difetti corretti nella regola comune quando valgono per più mezzi; prove complete verdi.
+
 ### Chi è a bordo segue l'inclinazione del mezzo (bug, richiesta del 30/12)
 
 - [~] **Persone e protagonista restano attaccati al sedile anche se l'auto si inclina o si cappotta**: oggi l'auto si mette di traverso e chi è dentro resta dritto rispetto al terreno.
