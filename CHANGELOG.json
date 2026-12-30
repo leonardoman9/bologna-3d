@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.4.5",
+    "title": "Prestazioni a confronto",
+    "date": "2026-12-30",
+    "features": [],
+    "fixes": [
+      "L’anteprima del link al gioco indica la versione giusta",
+      "Pubblicato il confronto delle prestazioni prima e dopo la 0.4.4"
+    ]
+  },
+  {
     "version": "0.4.4",
     "title": "Città più fluida",
     "date": "2026-12-30",

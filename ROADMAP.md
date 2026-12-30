@@ -93,6 +93,16 @@ Rilasciata il 2026-12-30.
   - TODO: Scelta al centro delle ruote col controller (bug, richiesta del 30/12)
   - Changelog: Col controller si può scegliere la voce al centro delle ruote delle radio e delle armi
 
+## 0.4.5 — Prestazioni a confronto `released`
+
+Ottimizzazione, prima della 0.5.0 (deciso dall'autore il 30/12). Traguardo: 60 fps a 1080 sul MacBook Air M4, 1440 solo tentati; se non si raggiunge, decide l'autore se pubblicare con i numeri scritti.
+
+Rilasciata il 2026-12-30.
+
+- [x] **Confronto delle prestazioni prima e dopo** (`confronto-delle-prestazioni-prima-e-dopo`) — rilascio · fix · bloccante · done
+  - TODO: 60 fps sul MacBook Air M4 (richiesta del 30/12)
+  - Changelog: Pubblicato il confronto delle prestazioni prima e dopo la 0.4.4
+
 ## 0.5.0 — Fondamenta visive `planned`
 
 - [ ] **Più veicoli e LOD compressi dai modelli veri** (`vehicles-models-lod`) — veicoli · feature · bloccante · todo
