@@ -1586,6 +1586,7 @@ Piano approvato in `piani/stazione-centrale.md`: blocchi pubblicabili, ognuno co
 
 - [ ] **Col controller si deve poter scegliere la voce al centro** della ruota delle radio e di quella delle armi: oggi non si riesce a selezionarla.
   - **Criteri di accettazione:** con la levetta a riposo o riportata al centro la voce centrale si evidenzia e si conferma; le altre voci si scelgono come prima; mouse, tastiera e tocco invariati.
+- [ ] Visto lavorandoci: chiudendo una ruota con **B** si apre anche il menu del gioco (gestore di Esc in `layers/controls.js`); probabile anche con Esc da tastiera, da provare.
 
 ## Prestazioni e motore
 
