@@ -7,7 +7,8 @@ import { builder, counterPanel } from '../lib/verdi-kit.js';
 import { carveProps } from '../lib/indoor.js';
 import { merge } from '../lib/merge.js';
 import { wall } from '../lib/graffiti-styles.js';
-import { face, taken, PLACES } from '../lib/moline-plan.js';
+import { face, taken, PLACES, FACES } from '../lib/moline-plan.js';
+import { attachFacadeFaces } from '../lib/breach-geometry.js';
 import { T } from '../lib/vehicles.js';
 
 const SERIF = 'Palatino,"Book Antiqua",Georgia,serif', SANS = '"Gill Sans",Optima,Helvetica,sans-serif';
@@ -197,6 +198,9 @@ export async function add(ctx) {
     day.push(d); night.push(n); groups.push(g, d, n);
   }
   for (const g of groups) for (const m of g.children) { meshes.push(m); const p = m.geometry.attributes.position, a = m.geometry.attributes.aGround; for (let i = 0; i < p.count; i++) a.setX(i, 4096 + ground(p.getX(i), p.getZ(i))); }
+  // shop fronts, shutters and glass cards registered on the host walls so a breach cuts them with the wall
+  { const geo = ctx.breachGeometry || ctx.breach?.store?.geometry;
+    if (geo) attachFacadeFaces(geo, Object.keys(FACES).map(name => { const f = face(name); return { a: f.a, b: f.b, nx: f.n[0], nz: f.n[1] }; }), meshes, { role: 'facade', faceRole: 'overlay' }); }
   for (const [x, z, y] of lamps) ctx.lights?.add?.({ x, y, z, color: '#ffbe6a', intensity: 1.1, radius: 7, night: true, glow: .9 });
 
   // ---------------------------------------------------------------- a blast or a lorry takes the front off with the wall

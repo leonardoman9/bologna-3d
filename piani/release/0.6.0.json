@@ -1,0 +1,122 @@
+{
+  "schema": 1,
+  "version": "0.6.0",
+  "title": "Città più ricca",
+  "status": "planned",
+  "releasedAt": null,
+  "items": [
+    {
+      "id": "gfx-assets-procedural",
+      "title": "Asset autoriali e procedurali per la città",
+      "area": "grafica",
+      "kind": "feature",
+      "blocking": true,
+      "status": "todo",
+      "todo": "Asset autoriali e procedurali (richiesta del 29/12)",
+      "changelog": "Facciate, negozi, arredi e dettagli più vari, tra asset online e generazione procedurale",
+      "movedFrom": null
+    },
+    {
+      "id": "urban-density-variety",
+      "title": "Densità e varietà urbana",
+      "area": "città",
+      "kind": "feature",
+      "blocking": true,
+      "status": "todo",
+      "todo": "Densità e varietà urbana (richiesta del 29/12)",
+      "changelog": "Città più viva e varia: arredi, dettagli di strada, negozi e quartieri meno ripetitivi",
+      "movedFrom": null
+    },
+    {
+      "id": "traffic-lod-actors",
+      "title": "Auto leggere / LOD traffico",
+      "area": "prestazioni",
+      "kind": "feature",
+      "blocking": true,
+      "status": "todo",
+      "todo": "Prossimo task: auto leggere / LOD traffico (richiesta del 28/12, nella prossima release)",
+      "changelog": "Più traffico in strada con auto leggere che diventano veicoli veri quando servono",
+      "movedFrom": null
+    },
+    {
+      "id": "streets-sidewalks-parking",
+      "title": "Marciapiedi rialzati e auto parcheggiate",
+      "area": "città",
+      "kind": "feature",
+      "blocking": true,
+      "status": "todo",
+      "todo": "Strada e marciapiedi (richiesta del 27/12) / Auto parcheggiate",
+      "changelog": "Marciapiedi rialzati e auto parcheggiate meglio, senza invadere strada o portici",
+      "movedFrom": null
+    },
+    {
+      "id": "impact-glass-damage",
+      "title": "Fori dei proiettili, vetro e rotture",
+      "area": "grafica",
+      "kind": "feature",
+      "blocking": true,
+      "status": "todo",
+      "todo": "Fori e danni dei proiettili (richiesta del 27/12) / Vetro e rotture (richiesta del 27/12)",
+      "changelog": "Fori dei proiettili e vetri rotti più realistici su muri, auto, finestre e arredi",
+      "movedFrom": null
+    },
+    {
+      "id": "city-audio",
+      "title": "Audio della città: scooter, voci, stazione e ambiente",
+      "area": "audio",
+      "kind": "feature",
+      "blocking": true,
+      "status": "todo",
+      "todo": "Suono degli scooter / Voci della gente / Annunci dei treni in stazione / Audio ambientali (richieste del 27/12)",
+      "changelog": "Suoni più vivi: scooter, voci della gente, annunci in stazione e ambiente",
+      "movedFrom": null
+    },
+    {
+      "id": "gas-stations-fuel",
+      "title": "Benzinai e carburante: viali e via Riva Reno",
+      "area": "città",
+      "kind": "feature",
+      "blocking": true,
+      "status": "todo",
+      "todo": "Benzinai e carburante (richiesta del 27/12)",
+      "changelog": "Benzinai lungo i viali e in via Riva Reno con carburante, rifornimento e riparazioni",
+      "movedFrom": null,
+      "note": "Ambito scelto dall'autore il 29/12: distributori lungo i viali e quello in via Riva Reno."
+    },
+    {
+      "id": "street-musicians-events",
+      "title": "Musicisti di strada ed eventi casuali (selezione)",
+      "area": "città",
+      "kind": "feature",
+      "blocking": true,
+      "status": "todo",
+      "todo": "Musicisti di strada / Eventi casuali nelle piazze e nei luoghi principali (richieste del 27/12)",
+      "changelog": "Qualche musicista di strada e alcuni eventi casuali in città",
+      "movedFrom": null,
+      "note": "Solo alcuni musicisti e alcuni eventi, non tutti: scelta dell'autore del 29/12."
+    },
+    {
+      "id": "vegetation-polish",
+      "title": "Vegetazione, alberi e vento più curati",
+      "area": "grafica",
+      "kind": "feature",
+      "blocking": true,
+      "status": "todo",
+      "todo": "Alberi e vento (richiesta del 27/12): Vegetazione ed erba, miglioramenti grafici; Sistemare il render degli alberi; Vento",
+      "changelog": "Alberi, erba e vento più curati e naturali",
+      "movedFrom": null
+    },
+    {
+      "id": "passata-di-ottimizzazione-prima-del-rilascio",
+      "title": "Passata di ottimizzazione prima del rilascio",
+      "area": "prestazioni",
+      "kind": "fix",
+      "blocking": true,
+      "status": "todo",
+      "todo": "Passata di ottimizzazione dopo le fondamenta visive (richiesta del 29/12)",
+      "changelog": "Meno scatti e meno memoria, soprattutto durante la distruzione",
+      "movedFrom": "0.4.3",
+      "note": "Dopo le fondamenta visive (0.5.0): ottimizzare una sola volta con i nuovi effetti grafici"
+    }
+  ]
+}

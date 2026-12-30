@@ -39,7 +39,7 @@ export async function add(ctx) {
   let raise = 0;      // the step under the vehicle being drawn (lib/treads.js): it is lifted onto it whole
   const bridgeHeight = (x,z) => (geo.roadFloor?.(x,z) || 0) + raise;
   const stepUnder = v => { let y = 0; for (const e of v.sec) { if (!stepped(geo, e.x, e.z, e.m.hl + .5)) continue; const n = Math.ceil(e.m.hl * 2 / .6); for (let i = 0; i <= n; i++) { const k = (i / n * 2 - 1) * e.m.hl; for (const side of [-.8, 0, .8]) y = Math.max(y, stepTop(geo, e.x + e.dx * k - e.dz * side * e.m.hw, e.z + e.dz * k + e.dx * side * e.m.hw)); } } return y; };
-  for (const p of all) { const put = p.put; p.put = function(x,y,z,...args) { return put.call(this,x,y+bridgeHeight(x,z),z,...args); }; }
+  for (const p of all) { const put = p.put; p.put = function(x, y, z, yaw, sx, sy, sz) { return put.call(this, x, y + bridgeHeight(x, z), z, yaw, sx, sy, sz); }; }
   const putSign = (x, y, z, yaw, w, h, i, numberOnly) => { const n = sign.put(x, y, z, yaw, w, h, 1); if (n < 0) return; const a = signUv.array; a[n*4] = (i & 1) / 2; a[n*4+1] = 1 - ((i >> 1) + 1) / rows; a[n*4+2] = numberOnly ? 112/1024 : .5; a[n*4+3] = 1 / rows; };
 
   // ---- vehicles
@@ -168,7 +168,9 @@ export async function add(ctx) {
   ctx.bus?.on('impact', e => { if (e.deep) return;      // (below the street: not up here)
      
     const s = Math.hypot(e.vx || 0, e.vz || 0); if (s < 5 || e.by === 'explosion' || e.by === 'wagon') return;
-    for (const v of list) if (v.sec.some((q, i) => { const t = v.r.type.sec[i], dx = e.x - q.x, dz = e.z - q.z; return Math.abs(dx * q.dx + dz * q.dz) < (t.b - t.a) / 2 + 1.2 && Math.abs(-dx * q.dz + dz * q.dx) < v.r.type.w / 2 + 1.2; })) { if (!derail(v, e.x, e.z, e.vx / s, e.vz / s, s * (e.mass || 1300) / 6000)) alarm(v, e.x, e.z); }
+    for (let vi = 0; vi < list.length; vi++) { const v = list[vi]; let hit = false;
+      for (let si = 0; si < v.sec.length; si++) { const q = v.sec[si], t = v.r.type.sec[si], dx = e.x - q.x, dz = e.z - q.z; if (Math.abs(dx * q.dx + dz * q.dz) < (t.b - t.a) / 2 + 1.2 && Math.abs(-dx * q.dz + dz * q.dx) < v.r.type.w / 2 + 1.2) { hit = true; break; } }
+      if (hit && !derail(v, e.x, e.z, e.vx / s, e.vz / s, s * (e.mass || 1300) / 6000)) alarm(v, e.x, e.z); }
   });
   // Manual driving of a bus or tram: T near a vehicle takes the wheel, E gets out. A bus left off its line stays parked where it was left.
   const releaseTransit = v => {
@@ -249,14 +251,14 @@ export async function add(ctx) {
     raise = stepUnder(v);
     const side = T.tram ? net.stops[r.stops[v.next].id].side : 1, close = D3 < Q.doors[ctx.quality], night = ctx.uniforms.uNight.value;
     for (let i = 0; i < v.sec.length; i++) { const e = v.sec[i], q = T.sec[i], m = M[q.m], yaw = q.flip ? e.yaw + Math.PI : e.yaw, len = q.b - q.a; if (D3 < 420) shade.put(e.x, .015, e.z, e.yaw, T.w * 1.55, 1, len * 1.16);
-      if (!v.near) { m.far.put(e.x, 0, e.z, yaw); continue; } fill(m.hurt, m.body.put(e.x, 0, e.z, yaw), e); m.glass.put(e.x, 0, e.z, yaw); if (inside) line(i, m.body.m.geometry, e.x, 0, e.z, yaw, 1, 1, 1); if (q.m === 'pan') { let on = false; for (const w of r.wire) if (w < v.s - 17) on = !on; const y = on && !v.dead ? 1 : .32; panto.put(e.x, 3.35 * (1 - y), e.z, yaw, 1, y, 1); }
+      if (!v.near) { m.far.put(e.x, 0, e.z, yaw); continue; } fill(m.hurt, m.body.put(e.x, 0, e.z, yaw), e); m.glass.put(e.x, 0, e.z, yaw); if (inside) line(m.body.m.geometry, e.x, 0, e.z, yaw, 1, 1, 1); if (q.m === 'pan') { let on = false; for (const w of r.wire) if (w < v.s - 17) on = !on; const y = on && !v.dead ? 1 : .32; panto.put(e.x, 3.35 * (1 - y), e.z, yaw, 1, y, 1); }
       for (const d of m.doors) { const f = q.flip ? -1 : 1, ws = d.side * f, o = ws === side ? v.open : 0; if (!close && !o) { doorLeafs(v, i, d, 0, ws); continue; } doorLeafs(v, i, d, o, ws); }
       if (close) passengers(v, i, e, m, yaw, mine); }
     if (v.near) drive1(v, v.d);
-    if (T.joints && v.near) for (let i = 0; i < T.joints.length; i++) { const a = v.sec[i], b = v.sec[i+1], qa = T.sec[i], qb = T.sec[i+1], c1 = qa.b - qa.p, c2 = qb.a - qb.p, x0 = a.ax - a.dx*c1, z0 = a.az - a.dz*c1, x1 = b.ax - b.dx*c2, z1 = b.az - b.dz*c2; joint.put((x0+x1)/2, T.tram ? -.04 : -.01,      /* floor level with the sections' floors: a raised one leaves a slot under its edge */ (z0+z1)/2, Math.atan2(x0-x1, z0-z1) + Math.PI, T.w * .97, T.tram ? 1.11 : 1.03, Math.hypot(x0-x1, z0-z1) + .3); if (inside) line('j' + i, joint.m.geometry, (x0+x1)/2, T.tram ? -.05 : -.02, (z0+z1)/2, Math.atan2(x0-x1, z0-z1) + Math.PI, T.w * 1.03,      /* a little wider and lower than the bellows themselves: they leave slivers at floor and sides */ T.tram ? 1.11 : 1.03, Math.hypot(x0-x1, z0-z1) + .3); }
+    if (T.joints && v.near) for (let i = 0; i < T.joints.length; i++) { const a = v.sec[i], b = v.sec[i+1], qa = T.sec[i], qb = T.sec[i+1], c1 = qa.b - qa.p, c2 = qb.a - qb.p, x0 = a.ax - a.dx*c1, z0 = a.az - a.dz*c1, x1 = b.ax - b.dx*c2, z1 = b.az - b.dz*c2; joint.put((x0+x1)/2, T.tram ? -.04 : -.01,      /* floor level with the sections' floors: a raised one leaves a slot under its edge */ (z0+z1)/2, Math.atan2(x0-x1, z0-z1) + Math.PI, T.w * .97, T.tram ? 1.11 : 1.03, Math.hypot(x0-x1, z0-z1) + .3); if (inside) line(joint.m.geometry, (x0+x1)/2, T.tram ? -.05 : -.02, (z0+z1)/2, Math.atan2(x0-x1, z0-z1) + Math.PI, T.w * 1.03,      /* a little wider and lower than the bellows themselves: they leave slivers at floor and sides */ T.tram ? 1.11 : 1.03, Math.hypot(x0-x1, z0-z1) + .3); }
     if (v.near) for (const [i, c] of T.wheels) { const e = v.sec[i], q = T.sec[i], o = c - q.p, front = c < 3, y = front && v.manualPose ? e.yaw + v.manualPose.steer : front ? e.yaw + clamp(wrap(r.yaw(v.s - c + .8) - e.yaw), -.4, .4) : e.yaw, x = e.ax - e.dx*o, z = e.az - e.dz*o, w = T.w / 2 - .13, cy = Math.cos(e.yaw), sy = Math.sin(e.yaw); const h = .48 + bridgeHeight(x, z), a = v.wheel || 0; wh.wheel(x + cy*w, h, z - sy*w, y, -a); wh.wheel(x - cy*w, h, z + sy*w, y + Math.PI, a); }
     // destination displays: front, right side, back
-    if (D3 < 180) { const m = M[T.sec[0].m], L = T.sec[0].b - T.sec[0].a, y = T.tram ? 2.92 : 2.75, f = L/2 + (T.tram ? -.72 : .0), c = Math.cos(e0.yaw), s = Math.sin(e0.yaw), W = T.w/2 + .012; putSign(e0.x + e0.dx*f, y, e0.z + e0.dz*f, e0.yaw, T.tram ? 1.3 : 1.75, T.tram ? .2 : .28, r.id); const z = T.tram ? .5 : 1.7; for (const k of T.tram ? [1, -1] : [1]) putSign(e0.x + c*W*k + e0.dx*z, T.tram ? 2.62 : 2.62, e0.z - s*W*k + e0.dz*z, e0.yaw - Math.PI/2*k, 1.4, .2, r.id);
+    if (D3 < 180) { const m = M[T.sec[0].m], L = T.sec[0].b - T.sec[0].a, y = T.tram ? 2.92 : 2.75, f = L/2 + (T.tram ? -.72 : .0), c = Math.cos(e0.yaw), s = Math.sin(e0.yaw), W = T.w/2 + .012; putSign(e0.x + e0.dx*f, y, e0.z + e0.dz*f, e0.yaw, T.tram ? 1.3 : 1.75, T.tram ? .2 : .28, r.id); const z = T.tram ? .5 : 1.7, signs = T.tram ? 2 : 1; for (let j = 0; j < signs; j++) { const k = T.tram && j ? -1 : 1; putSign(e0.x + c*W*k + e0.dx*z, T.tram ? 2.62 : 2.62, e0.z - s*W*k + e0.dz*z, e0.yaw - Math.PI/2*k, 1.4, .2, r.id); }
       const el = v.sec[v.sec.length-1], ql = T.sec[T.sec.length-1], g = (ql.b - ql.a)/2 + (T.tram ? -.72 : .035); putSign(el.x - el.dx*g, T.tram ? 2.92 : 2.62, el.z - el.dz*g, el.yaw + Math.PI, T.tram ? 1.3 : .52, T.tram ? .2 : .28, r.id, !T.tram); }
     if (T.trolley && v.near && v.poles) drawPoles(v); else if (T.trolley && v.near) { const e = v.sec[1], c = 12.4 - T.sec[1].p, x = e.ax - e.dx*c, z = e.az - e.dz*c, y = r.yaw(v.s - 18.2), cy = Math.cos(y), sy = Math.sin(y), c1 = Math.cos(e.yaw), s1 = Math.sin(e.yaw); r.point(v.s - 18.2, B); const top = WIRE[0] - wires.net.dip(B.x, B.z); for (const k of [-.3, .3]) rod.span(x + c1*k, 3.2, z - s1*k, B.x + cy*k, top, B.z - sy*k, .055); }
     if (night > .05 && D3 < 260) { beam.put(e0.x + e0.dx * 10.5, .03, e0.z + e0.dz * 10.5, e0.yaw, 5, 1, 13); for (const e of v.sec) beam.put(e.x, .025, e.z, e.yaw, T.w * 2.5, 1, e.m.hl * 2.5); }
@@ -265,8 +267,9 @@ export async function add(ctx) {
   // Inside the one the player is in: its own shell seen from within (lib/fp-lining.js), so that one looks out only
   // through the glass. Meshes are kept and moved, one for each section and joint.
   const linings = [];
-  function line(key, geometry, x, y, z, yaw, sx, sy, sz) {
-    let l = linings.find(q => q.geometry === geometry && !q.userData.used);
+  function line(geometry, x, y, z, yaw, sx, sy, sz) {
+    let l = null;
+    for (let i = 0; i < linings.length; i++) { const q = linings[i]; if (q.geometry === geometry && !q.userData.used) { l = q; break; } }
     if (!l) { l = saloonLining(geometry); l.userData.lining = true; l.layers.enableAll(); scene.add(l); linings.push(l); }
     l.userData.used = l.visible = true; l.position.set(x, y + bridgeHeight(x, z), z); l.rotation.y = yaw; l.scale.set(sx, sy, sz);
   }
@@ -276,23 +279,28 @@ export async function add(ctx) {
       const h = Math.cos(R.el) * R.len, a = e.yaw + R.yaw; rod.span(x, 3.2 + up, z, x + Math.sin(a) * h, 3.2 + up + Math.sin(R.el) * R.len, z + Math.cos(a) * h, .055); }
     for (const b of p.broken) { const h = 2.7 * Math.cos(b.tilt), y = 2.7 * Math.sin(b.tilt), X = Math.sin(b.a) * h, Z = Math.cos(b.a) * h; rod.span(b.x - X, Math.max(.04, b.y - y) + up, b.z - Z, b.x + X, b.y + y + up, b.z + Z, .055); }
   }
-  function doorLeafs(v, i, d, o, ws) { const e = v.sec[i], q = v.r.type.sec[i], f = q.flip ? -1 : 1, lx = ws * (M[q.m].W / 2 - .02 + Math.min(1, o * 4) * .09), c = Math.cos(e.yaw), s = Math.sin(e.yaw); for (const k of [-1, 1]) { const lz = d.z * f + k * (d.half / 2 + o * d.half * .96), x = e.x + c*lx + s*lz, z = e.z - s*lx + c*lz, y = ws > 0 ? e.yaw : e.yaw + Math.PI; leaf.put(x, 0, z, y, 1, 1, d.half); leafGl.put(x, 0, z, y, 1, 1, d.half); } }
+  function doorLeafs(v, i, d, o, ws) { const e = v.sec[i], q = v.r.type.sec[i], f = q.flip ? -1 : 1, lx = ws * (M[q.m].W / 2 - .02 + Math.min(1, o * 4) * .09), c = Math.cos(e.yaw), s = Math.sin(e.yaw); for (let j = 0; j < 2; j++) { const k = j ? 1 : -1, lz = d.z * f + k * (d.half / 2 + o * d.half * .96), x = e.x + c*lx + s*lz, z = e.z - s*lx + c*lz, y = ws > 0 ? e.yaw : e.yaw + Math.PI; leaf.put(x, 0, z, y, 1, 1, d.half); leafGl.put(x, 0, z, y, 1, 1, d.half); } }
   // The people on board are the pedestrians' own bodies (lib/riders.js). `at` stands for the vehicle, placed where the person is
   const at = { x: 0, z: 0, y: 0, yaw: 0, roll: 0, pitch: 0, t: { two: false } }, fig = figure(), cap = [36, 80, 130]; let aboard = 0;
+  let psE = null, psC = 1, psS = 0, psJolt = 0, psRiders = null, psV = null, psI = 0;
+  function passengerSpot(lx, lz) { at.x = psE.x + psC*lx + psS*lz + Math.sin(clock * 21 + lz * 7 + lx * 13) * psJolt; at.z = psE.z - psS*lx + psC*lz + Math.cos(clock * 17 + lz * 5) * psJolt; return Math.hypot(at.x - camera.position.x, at.z - camera.position.z); }
+  function passengerWho(n) { return psRiders.who(psV.key * 1000 + psI * 100 + n + 1e10, rnd(psV.seed + psI * 61 + n * 3.1), 'bus'); }
   function drive1(v, d) {                    // whoever is at the controls, with the hands on the wheel
     const D = M[v.r.type.sec[0].m].driver, e = v.sec[0], me = v === manual.v; if (!D || !ctx.riders || v.abandoned || me && manual.first) return;
     const p = me ? ctx.riders.who('player', .6137, 'player') : ctx.riders.who(v.key, rnd(v.seed + 5), 'bus'); if (!p || !me && v.shotKilled?.has('driver')) return; if (!me) { p.shotVehicle = v; p.shotSection = e.m; p.shotSeat = 'driver'; } if (me && p.hel) { p.hel = false; ctx.riders.wear(p, 'player'); } const s = p.scale, c = Math.cos(e.yaw), n = Math.sin(e.yaw), st = v.manualPose ? v.manualPose.steer : clamp(wrap(v.r.yaw(v.s + 1.5) - e.yaw), -.4, .4);
     at.x = e.x + c*D.x + n*D.z; at.z = e.z - n*D.x + c*D.z; at.yaw = e.yaw; seated(fig, 0, D.y, 0, s, .5); fig[F.pitch] = -.1; fig[F.nod] = .04; fig[F.turn] = clamp(st * 1.2, -.6, .6) + (me ? 0 : .12 * Math.sin(clock * .4 + v.seed)); fig[F.grip] = D.tram ? .5 : 1;
-    for (const k of [-1, 1]) { const w = k < 0 ? F.hL : F.hR, a = (k > 0 ? .25 : Math.PI - .25) + clamp(st * 2.6, -.8, .8); if (D.tram) { fig[w] = k * .24; fig[w+1] = D.wy + .02; fig[w+2] = D.wz - D.z; } else { fig[w] = Math.cos(a) * D.r; fig[w+1] = D.wy + Math.sin(a) * D.r * .48 + .02; fig[w+2] = D.wz - D.z - Math.sin(a) * D.r * .88; } const f = k < 0 ? F.fL : F.fR; fig[f] = k * .13; fig[f+1] = FLOOR + .09; fig[f+2] = -.44 * s; }
+    for (let j = 0; j < 2; j++) { const k = j ? 1 : -1, w = k < 0 ? F.hL : F.hR, a = (k > 0 ? .25 : Math.PI - .25) + clamp(st * 2.6, -.8, .8); if (D.tram) { fig[w] = k * .24; fig[w+1] = D.wy + .02; fig[w+2] = D.wz - D.z; } else { fig[w] = Math.cos(a) * D.r; fig[w+1] = D.wy + Math.sin(a) * D.r * .48 + .02; fig[w+2] = D.wz - D.z - Math.sin(a) * D.r * .88; } const f = k < 0 ? F.fL : F.fR; fig[f] = k * .13; fig[f+1] = FLOOR + .09; fig[f+2] = -.44 * s; }
     if (me) { ctx.riders.phone(p, fig, clock); ctx.riders.thing?.hand(fig, s); }
     ctx.riders.pose(p, fig, at); if (me) ctx.riders.thing?.place(ctx.riders, at, fig, s); ctx.riders.draw(p, d);
   }
   function passengers(v, i, e, m, yaw, mine) {
     const T = v.r.type, S = ctx.riders, f = v.load / T.cap, c = Math.cos(yaw), s = Math.sin(yaw), px = mine ? camera.position.x : 1e9, pz = camera.position.z; let k = 0; if (!S) return; at.yaw = yaw;
-    const jolt = v.alarm ? Math.max(0, 1 - (clock - v.alarm.t) / 2.5) * .2 : 0, spot = (lx, lz) => { at.x = e.x + c*lx + s*lz + Math.sin(clock * 21 + lz * 7 + lx * 13) * jolt; at.z = e.z - s*lx + c*lz + Math.cos(clock * 17 + lz * 5) * jolt; return Math.hypot(at.x - camera.position.x, at.z - camera.position.z); }, who = n => S.who(v.key * 1000 + i * 100 + n + 1e10, rnd(v.seed + i * 61 + n * 3.1), 'bus');
-    for (const [lx, lz] of m.seats) { k++; if (aboard >= cap[ctx.quality] || rnd(v.seed + i * 61 + k * 2.7) > f * 1.05) continue; const d = spot(lx, lz); if (mine && d < .7) continue; const p = who(k); if (!p) return; if (v.shotKilled?.has(`${i}:${k}`)) continue; p.shotVehicle = v; p.shotSection = e.m; p.shotSeat = `${i}:${k}`; aboard++; seated(fig, 0, FLOOR + .57, .03, p.scale, p.seed); fig[F.fL+1] = fig[F.fR+1] = FLOOR + .09; S.pose(p, fig, at); S.draw(p, d); }
+    psE = e; psC = c; psS = s; psJolt = v.alarm ? Math.max(0, 1 - (clock - v.alarm.t) / 2.5) * .2 : 0; psRiders = S; psV = v; psI = i;
+    const seats = m.seats;
+    for (let n = 0; n < seats.length; n++) { const lx = seats[n][0], lz = seats[n][1]; k++; if (aboard >= cap[ctx.quality] || rnd(v.seed + i * 61 + k * 2.7) > f * 1.05) continue; const d = passengerSpot(lx, lz); if (mine && d < .7) continue; const p = passengerWho(k); if (!p) return; if (v.shotKilled?.has(`${i}:${k}`)) continue; p.shotVehicle = v; p.shotSection = e.m; p.shotSeat = `${i}:${k}`; aboard++; seated(fig, 0, FLOOR + .57, .03, p.scale, p.seed); fig[F.fL+1] = fig[F.fR+1] = FLOOR + .09; S.pose(p, fig, at); S.draw(p, d); }
     // standing: one hand on the rail, the body giving a little with the ride
-    for (const [lx, lz] of m.stand) { k++; if (aboard >= cap[ctx.quality] || rnd(v.seed + i * 31 + k * 1.9) > (f - .45) * 1.1) continue; const d = spot(lx, lz); if (mine && Math.hypot(at.x - px, at.z - pz) < 1.1) continue; const p = who(k); if (!p) return; if (v.shotKilled?.has(`${i}:${k}`)) continue; p.shotVehicle = v; p.shotSection = e.m; p.shotSeat = `${i}:${k}`; aboard++;
+    const stand = m.stand;
+    for (let n = 0; n < stand.length; n++) { const lx = stand[n][0], lz = stand[n][1]; k++; if (aboard >= cap[ctx.quality] || rnd(v.seed + i * 31 + k * 1.9) > (f - .45) * 1.1) continue; const d = passengerSpot(lx, lz); if (mine && Math.hypot(at.x - px, at.z - pz) < 1.1) continue; const p = passengerWho(k); if (!p) return; if (v.shotKilled?.has(`${i}:${k}`)) continue; p.shotVehicle = v; p.shotSection = e.m; p.shotSeat = `${i}:${k}`; aboard++;
       const y = (lx > 0 ? -1.57 : 1.57) + (p.seed - .5) * 1.6, X = Math.sign(lx) * .42 - lx, h = Math.cos(y) * X + Math.sin(y) * .06 > 0 ? F.hR : F.hL, sway = Math.sin(clock * 1.7 + p.seed * 30) * .012 * Math.min(1, v.v); standing(fig, 0, 0, y, p.scale, FLOOR); fig[F.x] += sway; fig[h] = X; fig[h+1] = 2.27; fig[h+2] = -.06; fig[F.nod] = p.seed > .6 ? .3 : 0; fig[F.turn] = (p.seed * 7 % 1 - .5) * .8; S.pose(p, fig, at); S.draw(p, d); }
   }
 
@@ -360,6 +368,7 @@ export async function add(ctx) {
   }
   stops.arrivals = st => arrivals(st);
   const meshes = new Set(scene.children.filter(o => !before.has(o)));     // everything this layer draws, for measuring
+  before.clear();     // or the set keeps every tile of the start in memory for good
   // For the other layers: is this spot on the path of a bus or tram? (parked cars, props and bins should stay clear)
   const lane = new Set(), LC = 1.5, lk = (x, z) => Math.floor(x / LC) * 20000 + Math.floor(z / LC); for (const r of R) for (let s = 0; s < r.len; s += LC) { r.point(s, A, A.i); lane.add(lk(A.x, A.z)); } A.i = 0;
   const onRoute = (x, z, r = 2) => { for (let a = -r; a <= r + .01; a += LC) for (let b = -r; b <= r + .01; b += LC) if (a*a + b*b <= r*r + 1 && lane.has(lk(x + a, z + b))) return true; return false; };

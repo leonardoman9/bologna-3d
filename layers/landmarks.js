@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { MeshBuilder } from '../lib/meshbuilder.js';
+import { cachedMaterial } from '../lib/mat-cache.js';
 import { runPlaces } from '../lib/places.js';
 import stefano from '../lib/places-stefano.js';
 import maggiore from '../lib/places-maggiore.js';
@@ -16,7 +17,7 @@ const PLACES = [...maggiore, ...ravegnana, ...ordini, ...chiese, ...stefano, ...
 
 const PETRONIO = { 149041143: 44, 149041079: 28, 149041229: 28, 149041238: 19, 149040971: 19, 149040819: 19, 149040735: 25, 149041112: 5, 149041115: 5, 954540942: 60 };
 const C = h => new THREE.Color(h);
-const lam = (c, o = {}) => new THREE.MeshLambertMaterial({ color: c, ...o });
+const lam = (c, o = {}) => cachedMaterial('landmark:' + c + ':' + JSON.stringify(o, Object.keys(o).sort()), () => new THREE.MeshLambertMaterial({ color: c, ...o }));
 
 export async function add(ctx) {
   const { scene, data, geo, uniforms } = ctx, byId = new Map(data.buildings.map(b => [b.id, b]));
@@ -72,5 +73,6 @@ export async function add(ctx) {
   for (const [o, x, z] of groups) o.traverse(m => { if (!m.isMesh) return; m.castShadow = m.receiveShadow = true; const n = m.geometry.attributes.position.count, a = new Float32Array(n * 2); for (let i = 0; i < n; i++) { a[i * 2] = x; a[i * 2 + 1] = z; } m.geometry.setAttribute('aAnchor', new THREE.BufferAttribute(a, 2)); });
 
   const updatePlaces = runPlaces(ctx, PLACES, byId);
-  return (dt) => { lit.emissiveIntensity = uniforms.uNight.value * .45; clock(); updatePlaces(dt); };
+  // The places break by rule where they are hit (lib/breach-curated.js, through ctx.placeItems): nothing to register here.
+  return (dt) => { lit.emissiveIntensity = uniforms.uNight.value * .45; clock(); updatePlaces(dt); ctx.curated?.step(); };
 }

@@ -1,0 +1,86 @@
+{
+  "schema": 1,
+  "version": "0.7.0",
+  "title": "Esperienza condivisibile",
+  "status": "planned",
+  "releasedAt": null,
+  "items": [
+    {
+      "id": "saves-complete-tests",
+      "title": "Salvataggi completi e test automatici dei salvataggi",
+      "area": "salvataggi",
+      "kind": "feature",
+      "blocking": true,
+      "status": "todo",
+      "todo": "Salvataggi rimasti (richiesta del 27/12) / Test automatici dei salvataggi nelle pull request (richiesta del 27/12)",
+      "changelog": "Salvataggi completi per posizione, ora, meteo e scelte, con test automatici",
+      "movedFrom": null
+    },
+    {
+      "id": "ui-loading-identity",
+      "title": "Schermata di caricamento e identità visiva dell'interfaccia",
+      "area": "interfaccia",
+      "kind": "feature",
+      "blocking": true,
+      "status": "todo",
+      "todo": "Schermata di caricamento (richiesta del 27/12) / Identità visiva dell'interfaccia (richiesta del 27/12)",
+      "changelog": "Nuova schermata di caricamento e identità visiva dell'interfaccia",
+      "movedFrom": null
+    },
+    {
+      "id": "browser-touch-compat",
+      "title": "Compatibilità browser e smartphone/tablet",
+      "area": "infrastruttura",
+      "kind": "feature",
+      "blocking": true,
+      "status": "todo",
+      "todo": "Launcher Electron e compatibilità browser — prima release pubblica / Versione per smartphone, sempre da browser",
+      "changelog": "Compatibilità con Firefox e altri browser e gioco completo da smartphone e tablet",
+      "movedFrom": null
+    },
+    {
+      "id": "license-name-package",
+      "title": "Licenza, nome del gioco e presentazione",
+      "area": "pubblicazione",
+      "kind": "feature",
+      "blocking": true,
+      "status": "todo",
+      "todo": "Licenza e donazioni (richiesta del 27/12) / Nuovo nome del gioco e aggiornamento della presentazione",
+      "changelog": "Licenza, nome definitivo e presentazione pronti per la pubblicazione",
+      "movedFrom": null
+    },
+    {
+      "id": "develop-preview-server",
+      "title": "Ambiente develop pubblicato e strumenti di avvio",
+      "area": "infrastruttura",
+      "kind": "feature",
+      "blocking": true,
+      "status": "todo",
+      "todo": "Infrastruttura / Comando unico per avviare tutto / Server Docker automatico",
+      "changelog": "Ambiente develop pubblicato, server Docker e avvio con un solo comando",
+      "movedFrom": null
+    },
+    {
+      "id": "protagonist-firstperson-polish",
+      "title": "Mani, fumo e modello del protagonista in prima persona",
+      "area": "personaggi",
+      "kind": "feature",
+      "blocking": true,
+      "status": "todo",
+      "todo": "Mani quando fuma e modelli del personaggio principale (richiesta del 27/12)",
+      "changelog": "Mani e modello del protagonista più curati in prima e terza persona",
+      "movedFrom": null
+    },
+    {
+      "id": "onboarding",
+      "title": "Onboarding e primo avvio",
+      "area": "interfaccia",
+      "kind": "feature",
+      "blocking": true,
+      "status": "todo",
+      "todo": "Schermata di caricamento / Identità visiva dell'interfaccia / Tutorial di guida dello scooter in Storia / Avviso all'avvio del Gioco Libero",
+      "changelog": "Primo avvio e tutorial più chiari per chi gioca la prima volta",
+      "movedFrom": null
+    }
+  ]
+}

@@ -1,0 +1,86 @@
+{
+  "schema": 1,
+  "version": "0.9.0",
+  "title": "Release candidate",
+  "status": "planned",
+  "releasedAt": null,
+  "items": [
+    {
+      "id": "release-candidate-freeze",
+      "title": "Feature freeze e stabilizzazione per la 1.0",
+      "area": "rilascio",
+      "kind": "fix",
+      "blocking": true,
+      "status": "todo",
+      "todo": "Prossima versione 0.4.3 / verifica finale 1.0.0",
+      "changelog": "Versione 0.9.0: stabilizzazione in vista della 1.0",
+      "movedFrom": null
+    },
+    {
+      "id": "public-beta-playtest",
+      "title": "Beta pubblica per raccogliere segnalazioni",
+      "area": "rilascio",
+      "kind": "feature",
+      "blocking": true,
+      "status": "todo",
+      "todo": "Prossima versione 0.4.3 / verifica finale 1.0.0",
+      "changelog": "Aperta la beta pubblica per provare il gioco e raccogliere segnalazioni",
+      "movedFrom": null
+    },
+    {
+      "id": "changelog-spoiler-check",
+      "title": "Controllo automatico changelog senza spoiler",
+      "area": "rilascio",
+      "kind": "fix",
+      "blocking": true,
+      "status": "todo",
+      "todo": "Changelog senza spoiler delle missioni (richiesta del 27/12)",
+      "changelog": "Controllo automatico per evitare spoiler delle missioni nel changelog",
+      "movedFrom": null
+    },
+    {
+      "id": "tests-ci-release",
+      "title": "Test completi e CI prima della release",
+      "area": "infrastruttura",
+      "kind": "fix",
+      "blocking": true,
+      "status": "todo",
+      "todo": "Test automatici / Test automatici dei salvataggi nelle pull request (richiesta del 27/12)",
+      "changelog": "Test automatici completi in CI prima di ogni release",
+      "movedFrom": null
+    },
+    {
+      "id": "legal-credits-site-https",
+      "title": "Licenza, crediti e sito HTTPS verificati",
+      "area": "pubblicazione",
+      "kind": "fix",
+      "blocking": true,
+      "status": "todo",
+      "todo": "Licenza e donazioni / Crediti e documentazione / Pubblicazione online",
+      "changelog": "Licenza, crediti e sito HTTPS verificati per la pubblicazione",
+      "movedFrom": null
+    },
+    {
+      "id": "release-polish-glitches",
+      "title": "Rifinitura e glitch da chiudere prima della 1.0",
+      "area": "rilascio",
+      "kind": "fix",
+      "blocking": true,
+      "status": "todo",
+      "todo": "Autobus che partono a razzo / Bus che trapassano / Muri invisibili e colonne sospese in tutta la città / Kiss&Ride: uscita sbagliata / Radio del telefono / Stazione: passata finale",
+      "changelog": "Chiusi i glitch visibili prima della 1.0: bus, muri, stazione e comandi",
+      "movedFrom": null
+    },
+    {
+      "id": "perf-final-audit",
+      "title": "Audit finale di prestazioni e memoria",
+      "area": "prestazioni",
+      "kind": "fix",
+      "blocking": true,
+      "status": "todo",
+      "todo": "Prestazioni: 45–60 fps / Circa 6.400 materiali in scena / Caricamento",
+      "changelog": "Audit finale di fps, memoria, materiali condivisi e caricamento",
+      "movedFrom": null
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+name: release-plan
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+jobs:
+  check:
+    name: release-plan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+          TARGET: ${{ github.base_ref || github.ref_name }}
+        run: node tools/release-plan.mjs --check "$BASE" "$HEAD" "$TARGET"

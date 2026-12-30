@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { graffitiAtlas } from '../lib/graffiti-art.js';
 import { muralAtlas } from '../lib/mural-art.js';
 import { openable } from '../lib/openings.js';
+import { prewarm, deferBoot } from '../lib/prewarm.js';
 
 // Walls as footprint edges of real buildings: [from, to] as in the map data, the side they are seen from, and the depth
 // of the wall behind the line a -> b (0: the line is the wall itself).
@@ -73,6 +74,21 @@ export async function add(ctx) {
     };
     return m;
   };
+  // All three materials (and the mural's texture) exist from the start; only the geometry waits for the square to be near.
+  const muralArt = muralAtlas(), muralTex = new THREE.CanvasTexture(muralArt.canvas);
+  muralTex.colorSpace = THREE.SRGBColorSpace; muralTex.anisotropy = Math.min(8, ctx.renderer.capabilities.getMaxAnisotropy());
+  ctx.renderer.initTexture(muralTex);
+  const paintMat = material(true), clothMat = material(false), muralMat = openable(material(false, muralTex));
+  {
+    const g = new THREE.BufferGeometry(), n = 3, pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), uv = new Float32Array(n * 2), glow = new Float32Array(n);
+    for (let i = 0; i < n; i++) { pos[i * 3] = i; nor[i * 3 + 2] = 1; }
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+    g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setAttribute('aGlow', new THREE.BufferAttribute(glow, 1));
+    if (ctx.terrain) g.setAttribute('aGround', new THREE.BufferAttribute(new Float32Array(n), 1));
+    g.setIndex([0, 1, 2]);
+    const kit = new THREE.Group(); for (const m of [paintMat, clothMat, muralMat]) kit.add(new THREE.Mesh(g, m));
+    deferBoot(ctx, 2400, () => prewarm(ctx, kit).finally(() => g.dispose()));
+  }
 
   // The building each wall belongs to: its pieces must stand on the same level floor as the building (lib/terrain.js)
   const near = (p, q) => Math.abs(p[0] - q[0]) < .15 && Math.abs(p[1] - q[1]) < .15;
@@ -170,16 +186,15 @@ export async function add(ctx) {
       const m = new THREE.Mesh(g, mat); m.userData.parts = B.parts; m.receiveShadow = true; m.matrixAutoUpdate = false; scene.add(m); return m;
     };
     // ---- the mural, one panel per wall, and its two banners (their own texture)
-    const art = muralAtlas(), tex = new THREE.CanvasTexture(art.canvas); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = map.anisotropy;
     const mural = buffer();
     const panel = (name, piece, s0, s1, y0, y1, out) => { const w = WALLS[name], f = frame(w.a, w.b, w.see);
-      patch(mural, art.cells[piece], (a, b) => { const [x, z] = f.at(s0 + (s1 - s0) * a, out); return [x, y0 + (y1 - y0) * b, z, f.n[0], f.n[1]]; }, 8, 1, .05, keys[name]); };
+      patch(mural, muralArt.cells[piece], (a, b) => { const [x, z] = f.at(s0 + (s1 - s0) * a, out); return [x, y0 + (y1 - y0) * b, z, f.n[0], f.n[1]]; }, 8, 1, .05, keys[name]); };
     for (const [name, piece] of [['muralL', 'left'], ['muralR', 'right']]) { const w = WALLS[name], L = frame(w.a, w.b, w.see).L; panel(name, piece, 0, L, 0, 3.3, .04); }
     panel('muralL', 'sheet', 6.2, 9, 3.05, 4.45, .09);
     panel('muralR', 'yellow', .25, 1, 3.5, 5.8, .09);
     // openable: while the UniBo Store is open its doorway is cut through the shutter painted here (layers/unibostore.js)
-    const big = mesh(mural, openable(material(false, tex))); big.name = 'mural';
-    const walls = mesh(paint, material(true)), sheets = mesh(cloth, material(false));
+    const big = mesh(mural, muralMat); big.name = 'mural';
+    const walls = mesh(paint, paintMat), sheets = mesh(cloth, clothMat);
     walls.name = 'graffiti'; sheets.name = 'banners';
     return [walls, sheets, big];
   }

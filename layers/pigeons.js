@@ -164,11 +164,11 @@ export async function add(ctx) {
       for (let i = 0; i < MAX_SLOTS; i++) {
         const root = cloneSkeleton(gltf.scene), weigh = twoWeights(root, light, plain);
         root.traverse(o => { if (o.isMesh || o.isSkinnedMesh) { o.frustumCulled = false; o.castShadow = false; o.receiveShadow = false; } });
-        const mixer = new THREE.AnimationMixer(root), actions = {};
-        for (const clip of gltf.animations) actions[clip.name] = mixer.clipAction(clip);
+        const mixer = new THREE.AnimationMixer(root), actions = {}, acts = [];
+        for (const clip of gltf.animations) { const a = mixer.clipAction(clip); actions[clip.name] = a; acts.push(a); }
         root.visible = false;
         rigParent.add(root);
-        slots.push({ root, mixer, actions, clip: null, birdId: -1, idx: i, weigh, close: false, owed: 0 });
+        slots.push({ root, mixer, actions, acts, clip: null, birdId: -1, idx: i, weigh, close: false, owed: 0 });
       }
     } catch (e) {
       console.warn('pigeons: model setup failed, silhouettes only:', e?.message || e);
@@ -192,13 +192,13 @@ export async function add(ctx) {
       tx: 0, tz: 0, landY: 0, land: 'ground', flyKind: 'move', tspeed: 6, cruiseY: 8, takeDur: .35, takeY0: 0,
       landDur: .6, landX0: 0, landZ0: 0, landY0: 0, landX1: 0, landZ1: 0, glide: false, glideT: 0,
       queued: false, qAt: 0, qTx: 0, qTy: 0, qTz: 0, qLand: 'ground', qKind: 'move', qSpeed: 6, qCruise: 8,
-      perch: null, laySide: 1,
+      perch: null, perchObj: { x: 0, y: 0, z: 0 }, laySide: 1,
     });
   }
   const freeStack = [];
   for (let i = MAX - 1; i >= 0; i--) freeStack.push(i);
   const groups = [];
-  const nearBuf = [];
+  const nearBuf = [], moveOut = [0, 0];
 
   // ---- zone groups
   for (const z of ZONES) {
@@ -231,21 +231,23 @@ export async function add(ctx) {
     const bp = collectBuildingPerches(zone.x, zone.z, zone.r * 1.12, rng(hashStr(zone.id) ^ 0x9e3779b9), 24);
     zone.perches = fp.concat(bp);
   }
+  const EMPTY = [];
   function groupPerches(g) {
-    if (g.kind === 'zone') { ensureZonePerches(g.zone); return g.zone.perches || []; }
-    return g.perches || [];
+    if (g.kind === 'zone') { ensureZonePerches(g.zone); return g.zone.perches || EMPTY; }
+    return g.perches || EMPTY;
   }
 
-  // ---- picking spots on the ground
+  // ---- picking spots on the ground (scratch arrays reused so seeking a spot allocates nothing)
+  const spotOut = [0, 0], spotRoads = [], groupOut = [0, 0];
   function freeSpot(x, z, r, rf) {
     for (let i = 0; i < 14; i++) {
       const a = rf() * TAU, d = Math.sqrt(rf()) * r, px = x + Math.cos(a) * d, pz = z + Math.sin(a) * d;
-      if (geo.free(px, pz, .42) && !geo.inBuilding(px, pz)) return [px, pz];
+      if (geo.free(px, pz, .42) && !geo.inBuilding(px, pz)) { spotOut[0] = px; spotOut[1] = pz; return spotOut; }
     }
     return null;
   }
   function streetSpot(x, z, r, rf) {
-    const list = [];
+    const list = spotRoads; list.length = 0;
     for (const q of geo.roads.near(x, z, r)) if (!q.s?.cov) list.push(q);
     if (!list.length) return null;
     for (let i = 0; i < 8; i++) {
@@ -254,7 +256,7 @@ export async function add(ctx) {
       const L = Math.hypot(q.b[0] - q.a[0], q.b[1] - q.a[1]) || 1, nx = -(q.b[1] - q.a[1]) / L, nz = (q.b[0] - q.a[0]) / L;
       const off = (rf() < .5 ? -1 : 1) * (2.7 + rf() * 2.4);
       const px = bx + nx * off, pz = bz + nz * off;
-      if (geo.free(px, pz, .42) && !geo.inBuilding(px, pz) && geo.wallDistance(px, pz, 1.5) > .55) return [px, pz];
+      if (geo.free(px, pz, .42) && !geo.inBuilding(px, pz) && geo.wallDistance(px, pz, 1.5) > .55) { spotOut[0] = px; spotOut[1] = pz; return spotOut; }
     }
     return null;
   }
@@ -265,26 +267,30 @@ export async function add(ctx) {
     if (!p) p = freeSpot(g.x, g.z, g.r * .85, rf);
     if (!p) p = streetSpot(g.x, g.z, g.r * 1.2, rf);
     if (!p) p = geo.nearestFree(g.x, g.z, .42);
-    return p;
+    if (!p) return null;
+    groupOut[0] = p[0]; groupOut[1] = p[1];
+    return groupOut;
   }
 
   // ---- small deterministic groups along the streets around the walker
-  const cellCache = new Map(), EMPTY = [];
+  const cellCache = new Map();
+  const byDist = (a, b) => a.dist - b.dist;
   function cellGroups(ix, iz) {
-    const key = ix + ',' + iz, cached = cellCache.get(key);
+    const ck = ix * 65536 + iz, cached = cellCache.get(ck);
     if (cached) return cached;
     if (ctx.tiles && !ctx.tiles.ready((ix + .5) * CS, (iz + .5) * CS)) return EMPTY;
-    const rf = rng(hash2(ix, iz, 71) || 1), gs = [];
+    const rf = rng(hash2(ix, iz, 71) || 1), gs = [], key = ix + ',' + iz;
     const n = rf() < .25 ? 0 : 1 + Math.floor(rf() * 2.3);
     for (let k = 0; k < n; k++) {
       const bx = (ix + .5) * CS + (rf() - .5) * CS * .8, bz = (iz + .5) * CS + (rf() - .5) * CS * .8;
       const p = streetSpot(bx, bz, 26, rf) || freeSpot(bx, bz, 18, rf) || geo.nearestFree(bx, bz, .42);
-      if (!geo.free(p[0], p[1], .34) || geo.inBuilding(p[0], p[1])) continue;
+      const px = p[0], pz = p[1];
+      if (!geo.free(px, pz, .34) || geo.inBuilding(px, pz)) continue;
       const want = 4 + Math.floor(rf() * 7);
-      gs.push({ key: 'c:' + key + ':' + k, kind: 'local', x: p[0], z: p[1], r: 12, want, birds: [], perches: collectBuildingPerches(p[0], p[1], 26, rf, 6), flockT: 6 + rf() * 13, rng: rf, dist: 0, active: false });
+      gs.push({ key: 'c:' + key + ':' + k, kind: 'local', x: px, z: pz, r: 12, want, birds: [], perches: collectBuildingPerches(px, pz, 26, rf, 6), flockT: 6 + rf() * 13, rng: rf, dist: 0, active: false });
     }
     if (cellCache.size > 320) cellCache.clear();
-    cellCache.set(key, gs);
+    cellCache.set(ck, gs);
     return gs;
   }
   const localList = [];
@@ -299,7 +305,7 @@ export async function add(ctx) {
         g.dist = Math.sqrt(d2); localList.push(g);
       }
     }
-    localList.sort((a, b) => a.dist - b.dist);
+    localList.sort(byDist);
     return localList;
   }
 
@@ -325,10 +331,13 @@ export async function add(ctx) {
       b.x = p.x; b.y = p.y; b.z = p.z; b.perch = p; b.state = 'perch'; b.homeX = p.x; b.homeZ = p.z;
     } else {
       // new street groups prefer a spot that is not right in front of the camera
-      let spot = groupSpot(g);
-      if (!inViewNear(spot[0], spot[1], 22)) { /* fine */ }
-      else for (let k = 0; k < 4; k++) { const q = groupSpot(g); if (!inViewNear(q[0], q[1], 22)) { spot = q; break; } }
-      b.x = b.homeX = spot[0]; b.z = b.homeZ = spot[1];
+      const spot = groupSpot(g);
+      let sx = spot[0], sz = spot[1];
+      if (inViewNear(sx, sz, 22)) for (let k = 0; k < 4; k++) {
+        const q = groupSpot(g), qx = q[0], qz = q[1];
+        if (!inViewNear(qx, qz, 22)) { sx = qx; sz = qz; break; }
+      }
+      b.x = b.homeX = sx; b.z = b.homeZ = sz;
     }
     b.wx = b.x; b.wz = b.z; b.wspeed = .55 + g.rng() * .35;
     b.tx = b.x; b.tz = b.z;
@@ -341,28 +350,32 @@ export async function add(ctx) {
     activeCount--; freeStack.push(b.id);
   }
 
+  const zoneList = [], wantGroups = [], wantCounts = [], wants = new Map();
   function reconcile() {
     const q = clamp(Math.round(ctx.quality ?? 2), 0, 2), d = clamp(Math.round(ctx.density ?? 1), 0, 3);
     nearCfg = LOD[q];
     const cap = Math.max(8, Math.round(SIL_CAP[q] * DENS_MULT[d]));
     const px = ctx.player.x, pz = ctx.player.z;
-    const zl = [];
-    for (const zn of ZONES) { const g = zn.g, dist = Math.hypot(zn.x - px, zn.z - pz); g.dist = dist; g.want = dist < 250 ? Math.max(1, Math.round(zn.flock * PLENTY * (zn.street ? 1 : 2) * DENS_MULT[d]))      /* the squares are packed */ : 0; if (g.want) zl.push(g); }
-    zl.sort((a, b) => a.dist - b.dist);
-    const wants = new Map();
+    zoneList.length = 0;
+    for (let i = 0; i < ZONES.length; i++) { const zn = ZONES[i], g = zn.g, dist = Math.hypot(zn.x - px, zn.z - pz); g.dist = dist; g.want = dist < 250 ? Math.max(1, Math.round(zn.flock * PLENTY * (zn.street ? 1 : 2) * DENS_MULT[d]))      /* the squares are packed */ : 0; if (g.want) zoneList.push(g); }
+    zoneList.sort(byDist);
+    wants.clear(); wantGroups.length = 0; wantCounts.length = 0;
     let used = 0; const zoneCap = Math.floor(cap * .72);
-    for (const g of zl) { const w = Math.min(g.want, zoneCap - used); if (w > 0) { wants.set(g, w); used += w; ensureZonePerches(g.zone); } }
+    for (let i = 0; i < zoneList.length; i++) { const g = zoneList[i], w = Math.min(g.want, zoneCap - used); if (w > 0) { wants.set(g, w); wantGroups.push(g); wantCounts.push(w); used += w; ensureZonePerches(g.zone); } }
     const ll = localGroups(px, pz);
-    for (let i = 0; i < ll.length && used < cap; i++) { const g = ll[i], w = Math.min(g.want, cap - used); if (w > 0) { wants.set(g, w); used += w; } }
+    for (let i = 0; i < ll.length && used < cap; i++) { const g = ll[i], w = Math.min(g.want, cap - used); if (w > 0) { wants.set(g, w); wantGroups.push(g); wantCounts.push(w); used += w; } }
     // release groups nobody wants where we are now
     for (let i = groups.length - 1; i >= 0; i--) {
       const g = groups[i];
       if ((wants.get(g) || 0) <= 0) {
         while (g.birds.length) releaseBird(birds[g.birds.pop()]);
-        g.active = false; groups.splice(i, 1);
+        g.active = false;
+        for (let k = i; k < groups.length - 1; k++) groups[k] = groups[k + 1];
+        groups.pop();
       }
     }
-    for (const [g, w] of wants) {
+    for (let i = 0; i < wantGroups.length; i++) {
+      const g = wantGroups[i], w = wantCounts[i];
       if (!g.active) { g.active = true; groups.push(g); }
       while (g.birds.length > w) releaseBird(birds[g.birds.pop()]);
       while (g.birds.length < w) {
@@ -374,15 +387,15 @@ export async function add(ctx) {
 
   // ---- sounds: real recordings (sounds/CREDITS.txt), loaded once the audio layer is running
   let ac = null, lastFlap = 0, lastCoo = 0;
-  const WINGS = ['pigeon-wings', ...series('pigeon-wings', 5, 2)], COOS = series('pigeon-coo', 5), wing = chooser(WINGS), coo = chooser(COOS);
+  const WINGS = ['pigeon-wings', ...series('pigeon-wings', 5, 2)], COOS = series('pigeon-coo', 5), wing = chooser(WINGS), coo = chooser(COOS), ALL_CLIPS = [...WINGS, ...COOS];
   function initAudio() {
     if (ac) return; const a = ctx.audio;
     if (!a?.context || a.state !== 'running' || !a.enabled || !a.output) return;
     ac = a.context;
-    for (const k of [...WINGS, ...COOS]) load(ac, k);
+    for (let i = 0; i < ALL_CLIPS.length; i++) load(ac, ALL_CLIPS[i]);
   }
   function playClip(k, gain, rate) {
-    const buf = buffers[k]; if (!buf) return;
+    const buf = buffers[k]; if (!buf) { load(ac, k); return; }      // dropped by the sound bank's cache: fetch it again
     const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = buf; s.playbackRate.value = rate; g.gain.value = gain;
     s.connect(g).connect(ctx.audio.bus?.('sfx') || ctx.audio.output); s.start();
   }
@@ -439,28 +452,37 @@ export async function add(ctx) {
     return top;
   }
   // is there a facade just ahead, higher than the bird?
-  const wallAhead = (b, fx, fz) => { for (const d of [1.5, 4]) { const h = geo.inBuilding(b.x + fx * d, b.z + fz * d); if (h && b.y < (h.h || 0) + .8) return h.h; } return 0; };
+  const WALL_D = [1.5, 4];
+  const wallAhead = (b, fx, fz) => {
+    for (let i = 0; i < WALL_D.length; i++) { const d = WALL_D[i], h = geo.inBuilding(b.x + fx * d, b.z + fz * d); if (h && b.y < (h.h || 0) + .8) return h.h; }
+    return 0;
+  };
   function startFlight(b, tx, ty, tz, land, kind, speed, cruiseY) {
     b.queued = false; b.state = 'takeoff'; b.t = 0; b.takeDur = .28 + rnd() * .22; b.takeY0 = b.y;
     b.tx = tx; b.tz = tz; b.landY = ty; b.land = land; b.flyKind = kind; b.tspeed = speed;
     const top = pathTop(b.x, b.z, tx, tz); if (top) cruiseY = Math.max(cruiseY, top + 2.5);      // over the roofs, not at the walls
-    b.cruiseY = Math.max(cruiseY, b.y > 2 ? b.y + .4 : 0); b.perch = land === 'perch' ? { x: tx, y: ty, z: tz } : null;
+    b.cruiseY = Math.max(cruiseY, b.y > 2 ? b.y + .4 : 0);
+    if (land === 'perch') { const p = b.perchObj; p.x = tx; p.y = ty; p.z = tz; b.perch = p; } else b.perch = null;
     b.glide = false; b.glideT = .6 + rnd() * 1.1; b.roll = 0;
     flapSfx(b.x, b.z, nearVol(b.x, b.z, 24) * (kind === 'flee' ? 1 : .7));
   }
+  const FLEE_TURNS = [0, .5, -.5, 1, -1, 1.6, -1.6, 2.4, -2.4], fleeOut = [0, 0];
   function fleeTarget(b, tx, tz) {
     let ax = b.x - tx, az = b.z - tz; const d = Math.hypot(ax, az);
     if (d < .01) { const a = rnd() * TAU; ax = Math.cos(a); az = Math.sin(a); } else { ax /= d; az /= d; }
     const sp = (rnd() - .5) * 1.5, cs = Math.cos(sp), sn = Math.sin(sp), dx = ax * cs - az * sn, dz = ax * sn + az * cs;
     const dist = 22 + rnd() * 26;
     // away from whoever frightened it, but along open air: the first heading with no building across it
-    for (const turn of [0, .5, -.5, 1, -1, 1.6, -1.6, 2.4, -2.4]) for (const far of [dist, dist * .5]) {
-      const c = Math.cos(turn), s = Math.sin(turn), X = b.x + (dx * c - dz * s) * far, Z = b.z + (dx * s + dz * c) * far;
-      if (geo.free(X, Z, .4) && !pathTop(b.x, b.z, X, Z)) return [X, Z];
+    for (let i = 0; i < FLEE_TURNS.length; i++) {
+      const turn = FLEE_TURNS[i], c = Math.cos(turn), s = Math.sin(turn);
+      for (let j = 0; j < 2; j++) {
+        const far = j ? dist * .5 : dist, X = b.x + (dx * c - dz * s) * far, Z = b.z + (dx * s + dz * c) * far;
+        if (geo.free(X, Z, .4) && !pathTop(b.x, b.z, X, Z)) { fleeOut[0] = X; fleeOut[1] = Z; return fleeOut; }
+      }
     }
     let px = b.x + dx * dist, pz = b.z + dz * dist;
     if (!geo.free(px, pz, .4) || geo.inBuilding(px, pz)) { const f = geo.nearestFree(px, pz, .4); px = f[0]; pz = f[1]; }
-    return [px, pz];
+    fleeOut[0] = px; fleeOut[1] = pz; return fleeOut;
   }
   function queueFlee(b, tx, tz, delay) {
     if (!b.active || b.queued) return;
@@ -522,7 +544,7 @@ export async function add(ctx) {
             else {
               b.yaw = turnTo(b.yaw, Math.atan2(-dx, -dz), dt * 7);
               const step = Math.min(d, b.wspeed * dt), nx = b.x + dx / d * step, nz = b.z + dz / d * step;
-              const r = geo.move(b.x, b.z, nx - b.x, nz - b.z, .2), moved = Math.hypot(r[0] - b.x, r[1] - b.z);
+              const r = geo.move(b.x, b.z, nx - b.x, nz - b.z, .2, undefined, moveOut), moved = Math.hypot(r[0] - b.x, r[1] - b.z);
               if (moved < step * .35) { b.act = 'idle'; b.actT = .5 + rnd() * 1.2; }
               else { b.x = r[0]; b.z = r[1]; }
             }
@@ -620,9 +642,10 @@ export async function add(ctx) {
           const g = b.group;
           const spot = g ? groupSpot(g) : null;
           if (!spot) { b.waitT = 2; break; }
-          const d = Math.hypot(spot[0] - ctx.camera.position.x, spot[1] - ctx.camera.position.z);
+          const sx = spot[0], sz = spot[1];
+          const d = Math.hypot(sx - ctx.camera.position.x, sz - ctx.camera.position.z);
           if (d < 16) { b.waitT = 1.2; break; }                        // never pop back into view
-          b.x = b.homeX = spot[0]; b.z = b.homeZ = spot[1]; b.y = 0; b.state = 'ground'; b.act = 'idle'; b.actT = .4 + rnd() * 1.6;
+          b.x = b.homeX = sx; b.z = b.homeZ = sz; b.y = 0; b.state = 'ground'; b.act = 'idle'; b.actT = .4 + rnd() * 1.6;
           b.fade = 0; b.perch = null; b.queued = false; b.yaw = rnd() * TAU; b.roll = 0; b.pitch = 0;
           stats.respawned++;
         }
@@ -708,12 +731,12 @@ export async function add(ctx) {
         b.qSpeed = 5.6 + rnd() * 1.6; b.qCruise = Math.max(p.y + 2.4, 7.5 + rnd() * 3.5);
       }
     } else {
-      const base = groupSpot(g);
+      const base = groupSpot(g), bx = base[0], bz = base[1];
       for (let k = 0; k < g.birds.length; k++) {
         const b = birds[g.birds[k]]; if (!b.active || b.queued) continue;
         if (b.state !== 'ground' && b.state !== 'perch') continue;
-        let px = base[0], pz = base[1];
-        if (k > 0) { const a = rnd() * TAU, d = .9 + rnd() * 2.8; const tx = base[0] + Math.cos(a) * d, tz = base[1] + Math.sin(a) * d; if (geo.free(tx, tz, .35) && !geo.inBuilding(tx, tz)) { px = tx; pz = tz; } }
+        let px = bx, pz = bz;
+        if (k > 0) { const a = rnd() * TAU, d = .9 + rnd() * 2.8; const tx = bx + Math.cos(a) * d, tz = bz + Math.sin(a) * d; if (geo.free(tx, tz, .35) && !geo.inBuilding(tx, tz)) { px = tx; pz = tz; } }
         b.queued = true; b.qAt = simT + k * .08 + rnd() * .25; b.qTx = px; b.qTz = pz; b.qTy = 0; b.qLand = 'ground'; b.qKind = 'move';
         b.qSpeed = 5.4 + rnd() * 1.8; b.qCruise = 6.8 + rnd() * 3.5;
       }
@@ -753,8 +776,8 @@ export async function add(ctx) {
       }
     }
     // a bird keeps the body it has (its movement does not start again when another comes nearer)
-    for (const slot of slots) {
-      const id = slot.birdId; if (id < 0) continue;
+    for (let s = 0; s < slots.length; s++) {
+      const slot = slots[s], id = slot.birdId; if (id < 0) continue;
       let rank = 0; while (rank < n && topId[rank] !== id) rank++;
       if (rank < n) { slot.close = rank < FULL && topScore[rank] < CLOSE * CLOSE; continue; }
       if (birds[id].slot === slot.idx) birds[id].slot = -1; slot.birdId = -1; slot.root.visible = false;
@@ -764,8 +787,8 @@ export async function add(ctx) {
       const b = birds[topId[rank]]; if (b.slot >= 0 && slots[b.slot]?.birdId === b.id) continue;
       while (free < slots.length && slots[free].birdId >= 0) free++;
       const slot = slots[free]; if (!slot) break;
-      slot.birdId = b.id; b.slot = free; slot.clip = null; slot.close = rank < FULL && topScore[rank] < CLOSE * CLOSE;
-      for (const k in slot.actions) slot.actions[k].stop();
+      slot.birdId = b.id; b.slot = free; slot.clip = null; slot.owed = 0; slot.close = rank < FULL && topScore[rank] < CLOSE * CLOSE;
+      for (let k = 0; k < slot.acts.length; k++) slot.acts[k].stop();
     }
   }
   function setSlotClip(slot, name, ts) {
@@ -796,7 +819,7 @@ export async function add(ctx) {
   const ahead = new THREE.Vector3();
   function updateSlots(dt) {
     // what is behind the camera or beside the view is not drawn
-    const c = ctx.camera, cam = c.position; c.getWorldDirection(ahead);
+    const c = ctx.camera, cam = c.position; // direction was computed before the simulation loop
     const wide = Math.cos(Math.min(1.5, Math.atan(Math.tan(c.fov * Math.PI / 360) * Math.hypot(1, c.aspect)) + .08));
     for (let s = 0; s < slots.length; s++) {
       const slot = slots[s], id = slot.birdId;
@@ -816,11 +839,11 @@ export async function add(ctx) {
       slot.root.position.set(b.x, y, b.z);
       slot.root.rotation.set(pitch, b.yaw + Math.PI, roll, 'YXZ');
       slot.root.scale.set(sc, sc, sc);
-      const [name, ts] = clipFor(b);
-      setSlotClip(slot, name, ts);
+      const clip = clipFor(b);
+      setSlotClip(slot, clip[0], clip[1]);
       slot.owed += dt; if (!slot.root.visible || !slot.close && (frame + s & 1)) continue;      // farther ones move every other frame
       slot.mixer.update(slot.owed); slot.owed = 0;
-      slot.root.updateMatrixWorld(true);
+      // The renderer updates scene and skeleton world matrices before drawing.
     }
   }
 

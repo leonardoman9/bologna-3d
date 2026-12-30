@@ -178,19 +178,19 @@ Si gioca con appuntamenti, giri per la città, cose semplici e tanto dialogo. Og
 
 ## Gare clandestine
 
-Da un’uscita con i coinquilini si sblocca il giro delle gare, con la sua meccanica di gioco. In una missione corri contro qualcuno che di notte gareggia e di giorno fa il tassista.
+Da un’uscita con i coinquilini si sblocca il giro delle gare, con la sua meccanica di gioco. In una missione corri contro un tassista bulgaro che di notte gareggia.
 
 ## Taxi
 
-Dopo che lo hai battuto, il tassista nota che guidi bene e ti propone di entrare nel suo mondo: un lavoro pulito, a differenza delle consegne di pizze e simili. Accetti perché, come sempre, ti servono soldi. Poi scopri che entrare è molto più difficile di quanto sembrava, e ti scontri con la lobby dei tassisti.
+Dopo che lo hai battuto, il tassista bulgaro nota che guidi bene e ti propone di entrare nel suo mondo: un lavoro pulito, a differenza delle consegne di pizze e simili. Accetti perché, come sempre, ti servono soldi. Poi scopri che entrare è molto più difficile di quanto sembrava, e ti scontri con la lobby dei tassisti.
 
 ## La polizia
 
-Gianluca, l’agente che in Pizza Mafia era d’accordo con Marco sa chi sei, è potente e ti minaccia. Torna come antagonista in una linea sui problemi della polizia, sul modello di un Tenpenny di *GTA: San Andreas*. È la linea che sblocca altre armi, fra cui un mitra.
+Gianluca, l’agente che in Pizza Mafia era d’accordo con Marco sa chi sei, è potente e ti minaccia. Torna come antagonista in una linea sui problemi della polizia, sul modello di un Tenpenny di *GTA: San Andreas*. È la linea che sblocca altre armi, fra cui un mitra. Dalla stessa rete può venire il bazooka della manifestazione: sono poliziotti infiltrati nella frangia violenta del collettivo a metterlo a disposizione, e sul percorso della polizia il protagonista può aiutare a organizzare la cosa senza sapere il bersaglio finale (`polizia/descrizione-generale.md`).
 
 ## Barabba e il collettivo
 
-Barabba ti introduce a un collettivo di sinistra radicale, pro Palestina e rivoluzionario. Potrebbe essere lui a vederti mentre consegni le pizze per la propaganda di Tepore: ci parla con te, prova a farti capire cosa stai facendo davvero e poi a portarti dalla sua parte. La linea serve a mostrare le ipocrisie e la disorganizzazione interna dei collettivi di quel genere.
+Barabba ti introduce a un collettivo di sinistra radicale, pro Palestina e rivoluzionario. Potrebbe essere lui a vederti mentre consegni le pizze per la propaganda di Tepore: ci parla con te, prova a farti capire cosa stai facendo davvero e poi a portarti dalla sua parte. La linea serve a mostrare le ipocrisie e la disorganizzazione interna dei collettivi di quel genere. Barabba fa parte del collettivo radicale, non di quello moderato: il collettivo moderato è un altro, è collegato a Làbas e sostiene leggermente Tepore.
 
 ## Elezioni comunali
 
@@ -203,6 +203,8 @@ Il sindaco in carica, di centro, è **Tepore**, che si ricandida, che si incontr
 **Prima si deve decidere su cosa è la manifestazione:** se includere le questioni LGBT (e qui c’è Eva), quali collettivi la organizzano, quali sono accettati e quali no, quali cause sostenere, se prendersela con il sindaco o con quali candidati, se portare in piazza il problema dei taxi.
 
 **Poi la piazza:** il collettivo e il popolo si scontrano con la polizia. Il lato da cui vivi la giornata non si sceglie lì: lo hanno deciso le tue scelte precedenti, che ti hanno spostato verso il collettivo o verso la polizia. Davanti puoi trovare le persone che hai lasciato. Il giocatore deve intuire prima dove sta andando.
+
+**Il bazooka (idea del 28/12):** è un’arma militare, quindi non può nascere dai collettivi. Nella frangia più violenta del collettivo ci sono poliziotti infiltrati da tempo, che lo mettono a disposizione «per affrontare la polizia». Non tutti nel collettivo lo sanno: può essere un segreto di una cella ristretta del collettivo radicale, o spuntare solo in manifestazione, o essere affidato al protagonista sul percorso più estremo; sul percorso della polizia il protagonista aiuta a organizzare la cosa senza sapere il bersaglio finale. Il collettivo moderato è un altro, collegato a Làbas e vicino a Tepore. Durante la manifestazione qualcuno lo usa per abbattere le Due Torri: l’attentato è pilotato da dietro e serve a far incolpare le frange violente. Chi lo procura, chi lo accetta e chi spara si decideranno scrivendo la quest. Ogni percorso mostra solo il pezzo di verità che il personaggio può conoscere. Per la missione della polizia o per l’indagine sul crollo è riservato il titolo **«Indagine su un cittadino al di sopra di ogni sospetto»**.
 
 ## Il finale: la caduta delle Due Torri
 

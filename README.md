@@ -26,6 +26,8 @@ Si apre su `http://127.0.0.1:8017/`. Per usare un'altra porta:
 PORT=8150 python3 tools/serve.py
 ```
 
+**Log e rapporti di bug:** `python3 tools/serve.py -v` scrive una riga per richiesta (stato, byte, durata), errori, richieste lente (oltre 500 ms) e un riepilogo con Ctrl+C; `-vv` aggiunge file, header principali, cambiamenti della copia e statistiche ogni 30 secondi; `-vvv` tutti gli header, le connessioni e le tracce degli errori. I log vanno su stderr (`2> server.log` per salvarli). Con `-v` o più, il tasto **U** nel gioco salva il rapporto in `reports/<data-ora>/` (`report.json` e `shot.jpg`), tramite `POST /__report`. Senza opzioni il server resta muto. Prova: `node test/serve-log.mjs`.
+
 Su macOS si può anche fare doppio clic su `start.command`.
 
 > **Nota:** aprire `index.html` direttamente con `file://` non funziona (i moduli ES e i `fetch` dei dati richiedono un server HTTP).
@@ -57,7 +59,34 @@ Il primo caricamento scarica i dati locali (`data/`); non serve alcuna connessio
 
 Con il telefono aperto le frecce e `Invio` navigano nel telefono; `W` `A` `S` `D` continuano a muovere il personaggio o il veicolo. L’app **Musica** legge file audio personali e cartelle con sottocartelle direttamente dal dispositivo. Nei browser che supportano il collegamento alle cartelle salva solo il riferimento e può chiedere di nuovo il permesso; negli altri occorre riselezionare i file a ogni visita. I brani importati prima di questa modifica rimangono nel browser finché non vengono rimossi; può riprodurli in ordine casuale anche a telefono chiuso. Finché un brano è selezionato il personaggio indossa auricolari con filo. Dal banner: `4` precedente, `5` pausa/riprendi, `6` successivo, `-`/`+` volume, `0` ferma e chiude. **Parvenza** mostra la festa di Piazza Scaravilli quando è in corso (23:00–05:00) e permette di impostare il navigatore.
 
-Nel menu **Esc** ci sono **Impostazioni**, **Comandi**, Crediti, Changelog, «Vai a» e il salvataggio. **Impostazioni** è diviso in Grafica (qualità, Bologna Cinematic, risoluzione con i pixel veri, Nitida veloce, dimensione interfaccia), Audio (audio generale e volumi separati per effetti/ambiente, veicoli, musica e radio, in percentuale), Comandi (collegamento al menu dei comandi) e Gioco (densità di veicoli e persone Bassa / Media / Alta / Elevata, modalità navigatore, mappa, e in Gioco Libero/Debug ora e meteo). Tutte le scelte sono salvate in `localStorage`; **Ripristina predefiniti** chiede conferma e riporta subito ogni sezione ai valori iniziali. Il changelog nel menu mostra gli ultimi 5 aggiornamenti, con il link alle release GitHub per tutti gli altri.
+Nel menu **Esc** ci sono **Impostazioni**, **Comandi**, Crediti, Changelog, «Vai a» e il salvataggio. **Impostazioni** è diviso in Grafica (qualità Bassa / Media / Alta / Elevata o Personalizzato, tutte le voci grafiche manuali, densità di veicoli e persone Bassa / Media / Alta / Elevata, risoluzione con i pixel veri, Nitida veloce, risoluzione dinamica — spenta di default: se accesa adatta da sola la risoluzione di disegno tra il 55% e il 100% per tenere i 60 fps, ingrandendo con Nitida veloce quando l’occlusione ambientale è attiva —, dimensione interfaccia), Audio (audio generale e volumi separati per effetti/ambiente, veicoli, musica e radio, in percentuale), Comandi (collegamento al menu dei comandi) e Gioco (modalità navigatore, mappa, e in Gioco Libero/Debug ora e meteo). Tutte le scelte sono salvate in `localStorage`; **Ripristina predefiniti** chiede conferma e riporta subito ogni sezione ai valori iniziali. Il changelog nel menu mostra gli ultimi 5 aggiornamenti, con il link alle release GitHub per tutti gli altri.
+
+**Densità di veicoli e persone** (`lib/density.js`, salvata in `localStorage['bologna-density']`): la scala è più leggera di prima e il livello predefinito **Elevata** corrisponde alla vecchia «Bassa»: a qualità normale circa 230 pedoni dinamici più quelli scriptati e 52 auto in strada, 90 persone sotto la stazione e 40 in superficie.
+
+**Grafica — preset** (`lib/gfx-settings.js`, salvati in `localStorage['bologna-gfx']`, con migrazione dai vecchi `bologna-quality` e `bologna-cinematic`):
+
+| Voce | Bassa | Media | Alta | Elevata |
+| --- | --- | --- | --- | --- |
+| Qualità dei layer (`quality`) | 0 | 1 | 2 | 2 |
+| Occlusione ambientale e glow (`ao`, passaggio fine-pass) | Off | Off | On | On |
+| Riflessi (`reflections`) | Off | Off | Off | On |
+| Bologna Cinematic (`cinematic`) | Off | Off | Off | On |
+| Superfici PBR (`pbr`) | Off | Off | On | On |
+| Dettagli facciate (`detail`) | Off | Off | On | On |
+| Ombre (`shadows`) | Spente | Normali | Normali | Dettagliate |
+| Vegetazione ed erba (`vegetation`) | Poca | Media | Piena | Piena |
+| Pioggia e neve (`particles`) | Poche | Medie | Medie | Molte |
+| Nuvole (`clouds`) | Leggere | Medie | Dettagliate | Dettagliate |
+| Distanza visuale massima (`viewDistance`) | 200 m | 330 m | 450 m | 600 m |
+| Nebbia (`fog`) | Normale | Normale | Normale | Normale |
+
+**Alta** è il compromesso equilibrato: passaggio fine-pass con occlusione ambientale e glow, superfici PBR, dettagli facciate e nuvole piene, ma senza riflessi cubemap e senza ACES/graduazione (ombre normali, pioggia e neve medie). **Elevata** aggiunge riflessi, Bologna Cinematic, ombre ravvicinate, pioggia e neve piene e la distanza massima.
+
+**Superfici PBR (KTX2).** Quando la voce `pbr` è accesa, `lib/surfaces.js` carica gli array compressi `textures/pbr/surfaces_a.ktx2` (colore sRGB e altezza) e `surfaces_b.ktx2` (normale, ruvidità e occlusione) con `KTX2Loader` locale e il transcoder Basis Universal in `vendor/ktx2/` (nessun CDN); occupano circa un quarto della memoria delle texture RGBA8 con mipmap. Se il browser non ha WebAssembly, Worker o una texture compresa supportata, oppure se un file o `means.json` manca/è errato, il gioco ripiega senza errori in console sulle WebP originali in `textures/pbr/`. Con `pbr` spenta (Bassa, Media) i file KTX2 non vengono richiesti.
+
+**Voci manuali** (ognuna si applica e si salva subito; se una voce non corrisponde più al preset, la qualità mostra «Personalizzato»): Qualità grafica (Bassa / Media / Alta / Elevata), Occlusione ambientale e glow (On / Off), Riflessi (On / Off), Bologna Cinematic (On / Off; accendendolo si accende anche l’occlusione ambientale se serve), Superfici PBR (On / Off), Dettagli facciate (On / Off), Ombre (Spente / Normali / Dettagliate), Vegetazione ed erba (Poca / Media / Piena), Pioggia e neve (Poche / Medie / Molte), Nuvole (Leggere / Medie / Dettagliate), Distanza visuale (200 / 330 / 450 / 600 m), Nebbia (Leggera / Normale / Densa).
+
+**Distanza adattiva e nebbia.** La distanza visuale è un massimo: a piedi in città il raggio dei dettagli è circa il 62% del valore scelto (i palazzi coprono) e sale fino al 100% in alto (`ctx.viewHigh`, colline) o in volo. `ctx.gfx.viewDistance()` / `effectiveDetail()` danno il raggio effettivo, usato dai tile di dettaglio (`layers/stream.js`), dalle facciate (`layers/buildings.js`), da alberi ed erba (`layers/trees.js`, `layers/grass.js`), dai lampioni (`layers/effects.js`) e da `lib/far-cull.js`. A livello strada la nebbia arriva piena al bordo dei tile di dettaglio (distanza effettiva più 260 m, regolata da Nebbia), così il passaggio alla città semplificata non si vede; in alto e in volo la foschia resta ampia per la vista aperta. Il meteo (Nebbia, Temporale, Pioggia) può solo stringere la nebbia, mai allargarla oltre quella della distanza visuale. Le impostazioni grafiche non cambiano mai da sole: adattiva è solo la distanza dei dettagli (resa), non il preset né la risoluzione.
 
 **Ora e Meteo**, in Gioco Libero e debug (Esc → Impostazioni): Auto (ciclo lento, default), Sereno, Poco nuvoloso, Coperto, Pioggia, Temporale, Nebbia, Neve (solo da menu). Il meteo attuale si legge anche sul telefono; per le prove si può aprire `?weather=storm`.
 
@@ -75,7 +104,7 @@ lib/                       librerie condivise (geometria, terreno, veicoli, pers
 data/                      dati della città, del terreno, del traffico e dei pedoni
 sounds/                    campioni audio reali + CREDITS.txt
 models/                    modelli 3D locali (pigeon.glb; crediti in CREDITS.md)
-vendor/                    Three.js e controlli (MIT), Rapier (Apache 2.0)
+vendor/                    Three.js e controlli (MIT), Rapier (Apache 2.0), Basis Universal per KTX2 (Apache 2.0)
 CREDITS.md                 crediti di modelli e asset (licenze CC BY 4.0 ecc.)
 tools/                     server locale e script di generazione/aggiornamento dei dati
 CONTRACT.md                interfacce condivise tra i layer
@@ -143,6 +172,14 @@ node test/run.mjs
 
 Serve Node 22 o più recente, Python 3 e Google Chrome (altro percorso: variabile `CHROME`); niente pacchetti da installare. Avvia un server suo su una porta libera, carica il gioco in Chrome senza finestra e controlla: caricamento, layer presenti, console senza errori né avvisi e le funzioni principali (camminare, calci, mezzi, mappa, armi). Stampa `ok` / `NO` per ogni voce ed esce con 1 se qualcosa non va. Con `URL=http://127.0.0.1:8017/ node test/run.mjs` usa un server già acceso. `test/chrome.mjs` è il piccolo pilota di Chrome, riusabile per prove mirate (`open`, `evaluate`, `until`).
 
+`node test/prestazioni.mjs` è il controllo delle prestazioni in Chrome senza finestra: carica il gioco in prova, ferma il giocatore in Piazza Maggiore alle 11, lascia assestare la scena e misura per circa 7 secondi draw call e triangoli per frame, heap JS, allocazioni e GC, fps e console. Stampa `ok` / `NO` con limiti larghi anti-regressione (non obiettivi) ed esce con 1 se qualcosa non va; accetta `URL=` come `run.mjs` e `SECS=` / `WARM=` per i secondi di misura e di assestamento.
+
+`node tools/perf.mjs <etichetta> [chrome|open:<App>] [scenario,…]` misura in una finestra Chrome vera (o in un altro browser con `open:`) fps, 1% low, mediana, p95/p99, scatti oltre 22/33/50/250 ms, CPU per layer, GPU per frame (una query `EXT_disjoint_timer_query_webgl2` isolata per frame, oppure `null` se il timer non è affidabile), draw call, triangoli e memoria; `EXTRA='&secs=12&gfx=media&dynres=1&fine=0&res=50'` aggiunge parametri all'URL. La telemetria `ctx.perf` (`&trace` o debug), se attiva, viene sospesa durante ogni misura e riaccesa dopo, così non altera i numeri. `node tools/bench-ab.mjs --a <cartellaA> --b <cartellaB> --scenarios maggiore,guida --reps 5 --secs 30` esegue lo stesso confronto A/B alternato (mediane, min–max, variazioni percentuali, JSON in `piani/perf/`); `node tools/bench-ab.mjs --help` per le opzioni (`--extra`, `--a-extra`, `--b-extra`, `--warm`, `--density`, `--headless`).
+
+`node tools/perf-confronta.mjs piani/perf/prima.json piani/perf/dopo.json` confronta due file di `tools/perf.mjs` e stampa per ogni scenario le differenze di fps, p95, CPU totale e layer principali, draw call, triangoli, heap, allocazioni e GC; scenari o valori mancanti compaiono come tali. È uno strumento di lettura, non un test.
+
+Per i lavori sulle prestazioni c'è la skill `.claude/skills/ottimizza/SKILL.md` (`/ottimizza <testo>`): regole, strumenti di misura e procedura PRIMA/DOPO.
+
 ### I testi delle missioni (dialoghi, messaggi, obiettivi)
 
 Sono in `lib/story/testi/`, un file Markdown per missione (`01-studenti.md`). Si modificano a mano: ogni testo è una riga
@@ -202,6 +239,8 @@ node tools/patch-vie.mjs data          # Zamboni, Pratello, San Vitale, Petroni:
 ```
 
 Dopo ogni ricostruzione di `build-city`, ripetere `build-props`, `build-transit`, `build-roadgraph` e le patch. Dettagli in `NOTES.md`.
+
+Le texture PBR compresse (`textures/pbr/surfaces_a.ktx2`, `surfaces_b.ktx2` e `means.json`) si rigenerano dalle WebP con `node tools/build-textures-ktx2.mjs` (servono `ffmpeg` e `basisu` di Basis Universal; non servono al gioco).
 
 ### 5. Convenzioni
 

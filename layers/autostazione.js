@@ -84,7 +84,7 @@ export async function add(ctx) {
   const lift = mesh => { const g = mesh.geometry, n = g.attributes.position.count; g.setAttribute('aGround', new THREE.BufferAttribute(new Float32Array(n).fill(level), 1)); return mesh; };
   const still = mesh => { lift(mesh); mesh.matrixAutoUpdate = false; return mesh; };
   // ---- masonry, in groups that are hidden with distance
-  const outside = placeMaterial(uniforms); outside.side = THREE.DoubleSide;
+  const outside = placeMaterial(uniforms, { side: THREE.DoubleSide });
   const inside = placeMaterial(uniforms), compile = inside.onBeforeCompile; inside.side = THREE.DoubleSide;
   inside.onBeforeCompile = s => { compile(s); s.fragmentShader = s.fragmentShader.replace('gGlow * uNight;', 'gGlow * uNight + diffuseColor.rgb * (.14 + .34 * uNight);'); };
   inside.customProgramCacheKey = () => 'autostazione-inside';

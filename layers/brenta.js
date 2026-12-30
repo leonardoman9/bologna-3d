@@ -4,6 +4,7 @@
 // Gusto) without any map entry, POI, map highlight or changelog line.
 import * as P from '../lib/brenta-plan.js';
 import { makeAtlas, buildBrenta, makeVenues } from '../lib/brenta-model.js';
+import { surfacesFromRecords } from '../lib/breach-geometry.js';
 
 export async function add(ctx) {
   const prev = ctx.sift;
@@ -21,6 +22,12 @@ export async function add(ctx) {
   const built = buildBrenta(ctx, atlas);
   // collision records for the custom buildings (the generic ones were filtered out of the tiles)
   ctx.geo.add?.(built.records, [], []);
+  // register the wall faces produced by buildBrenta (patios/interiors remain their own untouched meshes)
+  const geo = ctx.breachGeometry || ctx.breach?.store?.geometry || null;
+  if (geo && built.houses) for (const h of built.houses) {
+    const meshes = []; h.group.traverse(o => { if (o.isMesh) meshes.push(o); });
+    surfacesFromRecords(geo, [h.record], meshes, { role: 'facade' });
+  }
   // interiors: no registerVisitable / ctx.luoghi entries survive (makeVenues strips them immediately)
   const inside = makeVenues(ctx, atlas, built.venues);
   const pendingLights = [...(built.lights || []), ...(inside.lights || [])], updates = inside.updates || [];

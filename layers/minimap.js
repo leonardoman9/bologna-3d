@@ -7,6 +7,7 @@ import { uiScale } from '../lib/ui-scale.js';
 import { legStyle, beside } from '../lib/navigation-data.js';
 import { Sprites, STREET } from '../lib/map-sprites.js';
 import { enterable } from '../lib/visitabili.js';
+import { createMinimapGate } from '../lib/minimap-key.js';
 export async function add(ctx) {
   const css = document.createElement('style');
   css.textContent = `#minimap { position: fixed; left: 16px; bottom: calc(44px + env(safe-area-inset-bottom)); width: 188px; height: 188px; border-radius: 50%; overflow: hidden; z-index: 2; pointer-events: none; box-shadow: 0 3px 16px #2b1d1650, inset 0 0 0 2px #fffaf1cc; background: #e7dcc8; }
@@ -22,8 +23,8 @@ export async function add(ctx) {
   box.append(cv); document.body.append(box);
   const info = document.createElement('div'); info.id = 'minimap-info'; info.hidden = true; document.body.append(info);
   const g = cv.getContext('2d');
-  let W = 0, H = 0, DPR = 1; const S = new Sprites(), bcv = document.createElement('canvas'), b = bcv.getContext('2d'), base = { ok: false, x: 0, z: 0, k: 1, key: '' };
-  const resize = () => { const r = box.getBoundingClientRect(); const px = Math.min(2, devicePixelRatio || 1); DPR = px * uiScale(); W = Math.max(1, Math.round(r.width * px)); H = Math.max(1, Math.round(r.height * px)); if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; } };
+  let W = 0, H = 0, DPR = 1, baseVer = 0; const S = new Sprites(), bcv = document.createElement('canvas'), b = bcv.getContext('2d'), base = { ok: false, x: 0, z: 0, k: 1, key: '' };
+  const resize = () => { const r = box.getBoundingClientRect(); const px = Math.min(2, devicePixelRatio || 1); DPR = px * uiScale(); W = Math.max(1, Math.round(r.width * px)); H = Math.max(1, Math.round(r.height * px)); if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; } baseVer++; };
   addEventListener('resize', () => { resize(); S.reset(DPR); base.ok = false; });
 
   // Cached vector paths per tile (world coordinates in metres): buildings, squares, streets and street-name anchors.
@@ -44,7 +45,7 @@ export async function add(ctx) {
   const WALK = 155, RIDE = 210, SPARE = 65, EXT = RIDE + SPARE;                       // metres shown on foot and in a vehicle; extra strip painted around
   function around(x, z) { const out = []; for (const [key, t] of ctx.tiles.subs) { const [i, j] = key.split(',').map(Number); if (Math.abs((i + .5) * TILE - x) < EXT + TILE / 2 && Math.abs((j + .5) * TILE - z) < EXT + TILE / 2) out.push([key, t]); } return out; }
   function paint(px, pz, tiles, key) {       // the city, north up
-    const k = W / 2 / WALK * 1.15, size = Math.ceil(EXT * 2 * k); if (bcv.width !== size) bcv.width = bcv.height = size; Object.assign(base, { ok: true, x: px, z: pz, k, key });
+    const k = W / 2 / WALK * 1.15, size = Math.ceil(EXT * 2 * k); if (bcv.width !== size) bcv.width = bcv.height = size; Object.assign(base, { ok: true, x: px, z: pz, k, key }); baseVer++;
     b.setTransform(1, 0, 0, 1, 0, 0); b.fillStyle = '#e7dcc8'; b.fillRect(0, 0, size, size); b.setTransform(k, 0, 0, k, size / 2 - px * k, size / 2 - pz * k); b.lineJoin = b.lineCap = 'round';
     const paths = tiles.map(([key, t]) => pathsFor(key, t));
     // squares, buildings, then roads with a darker casing so the carriageway stands out clearly
@@ -68,8 +69,10 @@ export async function add(ctx) {
   }
   let slow = 1, range = WALK, tiles = [], shown = null;
   // Points of interest selected in the menu, with the same little signs as the big map (no names)
-  let poiLists = new Map(), poiAt = 0;
-  function poisFor(c) { const now = performance.now(); if (now - poiAt > 1000) { poiLists = new Map(); poiAt = now; } let l = poiLists.get(c.id); if (!l) { try { l = (typeof c.list === 'function' ? c.list() : c.list) || []; } catch { l = []; } poiLists.set(c.id, l); } return l; }
+  let poiLists = new Map(), poiVersion = 0, poiAt = 0, poiOrder = null, poiCats = null, usedX = [], usedY = [], coneGrad = null, coneR = 0;
+  function poisFor(c) { const now = performance.now(); if (now - poiAt > 1000) { poiLists = new Map(); poiAt = now; poiVersion++; } let l = poiLists.get(c.id); if (!l) { try { l = (typeof c.list === 'function' ? c.list() : c.list) || []; } catch { l = []; } poiLists.set(c.id, l); poiVersion++; } return l; }
+  const sortedCats = cats => { if (poiOrder && poiCats === cats && poiOrder.length === cats.length) return poiOrder; poiCats = cats; poiOrder = [...cats].sort((a, b) => (a.level ?? -1) - (b.level ?? -1)); return poiOrder; };
+  const gate = createMinimapGate(); let spriteMiss = false;
   return dt => {
     const walk = ctx.mode === 'walk'; if (walk !== shown) { shown = walk; box.style.display = walk ? '' : 'none'; info.hidden = true; slow = 1; if (walk) { resize(); if (S.ss < DPR * 1.5) S.reset(DPR); } } info.classList.toggle('on-map', !walk);
     slow += dt; const often = slow > .25; if (often) slow = 0;
@@ -86,16 +89,36 @@ export async function add(ctx) {
     if (often || !base.ok) tiles = around(px, pz);
     const far = Math.max(Math.abs(px - base.x), Math.abs(pz - base.z)) > 45; if (often || far || !base.ok) { if (far) tiles = around(px, pz); const key = tiles.map(t => t[0]).join('|'); if (far || !base.ok || (key !== base.key && often)) paint(px, pz, tiles, key); }
     if (often) choose(tiles, px, pz, R / goal, R);
+    // Exact-state redraw gate: everything the canvas below reads is recorded; while any street name is fading or
+    // flipping, or a sprite is still waiting for its drawing budget, draw every frame as before. No marker can stay stale.
+    const nav = ctx.nav, way = nav?.goalRoute?.points, pts = nav?.route?.points, other = nav?.transit, wp = nav?.waypoint;
+    const ent = enterable(ctx), cats = ctx.poi?.cats ? sortedCats(ctx.poi.cats) : null, marks = ctx.missions?.markers;
+    if (cats && ctx.poi?.active?.size) for (let ci = 0; ci < cats.length; ci++) { const cat = cats[ci]; if (!cat.always && !cat.own && ctx.poi.active.has(cat.id)) poisFor(cat); }
+    let anim = false;
+    for (let ni = 0; ni < names.length; ni++) { const l = names[ni], ux = l.dx * c - l.dz * s; const flip = l.flip === null ? ux < 0 : l.flip, wrong = ux * (flip ? -1 : 1) < -.3; if (l.a !== (l.on && !wrong ? 1 : 0) || wrong && l.a <= 0) { anim = true; break; } }
+    gate.begin();
+    gate.num(W); gate.num(H); gate.num(DPR); gate.num(baseVer); gate.ref(base.key); gate.num(base.ok ? 1 : 0);
+    gate.num(px); gate.num(pz); gate.num(c); gate.num(s); gate.num(range); gate.num(k); gate.num(goal); gate.ref(ctx.driver || null);
+    gate.ref(nav?.route || null); gate.ref(nav?.goalRoute || null); gate.ref(way || null); gate.ref(pts || null); gate.ref(other || null); gate.ref(wp || null); if (wp) { gate.num(wp.x); gate.num(wp.z); } gate.ref(ent);
+    gate.ref(cats || null); gate.num(cats ? cats.length : 0); gate.num(ctx.poi?.active?.size ?? 0);
+    if (cats) for (let ci = 0; ci < cats.length; ci++) { const cat = cats[ci], act = !cat.always && !cat.own && !!ctx.poi?.active?.has(cat.id); gate.ref(cat); gate.ref(cat.icon || ''); gate.ref(cat.color || ''); gate.ref(cat.glyph || ''); gate.num(cat.always ? 1 : 0); gate.num(cat.own ? 1 : 0); gate.num(act ? 1 : 0); gate.ref(cat.id); if (act) { const l = poisFor(cat); gate.ref(l); gate.num(l.length); } }
+    gate.num(poiVersion);
+    gate.num(marks ? marks.length : 0); if (marks) for (let mi = 0; mi < marks.length; mi++) { const m = marks[mi]; gate.ref(m); gate.num(m.x); gate.num(m.z); gate.ref(m.kind); gate.ref(m.label || ''); }
+    gate.num(names.length); for (let ni = 0; ni < names.length; ni++) { const l = names[ni], ux = l.dx * c - l.dz * s; const flip = l.flip === null ? ux < 0 : l.flip, wrong = ux * (flip ? -1 : 1) < -.3; gate.ref(l.src); gate.ref(l.text); gate.num(l.x); gate.num(l.z); gate.num(l.dx); gate.num(l.dz); gate.num(l.on ? 1 : 0); gate.num(l.a); gate.num(l.flip === null ? -1 : l.flip ? 1 : 0); gate.num(wrong ? 1 : 0); }
+    const tl = ctx.transit?.list;
+    if (tl) for (let vi = 0; vi < tl.length; vi++) { const v = tl[vi], q = v.sec[0]; if (Math.hypot(q.x - px, q.z - pz) > range - 4) continue; gate.ref(v); gate.num(q.x); gate.num(q.z); gate.num(v.r.type.tram ? (v.r.line.ref === 'Verde' ? 1 : 0) : 2); }
+    const pending = anim || spriteMiss;
+    const changed = gate.changed(); if (!pending && !changed) return;
     g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.fillStyle = '#e7dcc8'; g.fillRect(0, 0, W, H);      // the box itself cuts the circle
+    spriteMiss = false;
     // World -> screen: slide the player to the centre, turn so that the gaze points up
     const world = () => g.setTransform(k * c, k * s, -k * s, k * c, R - k * (c * px - s * pz), R - k * (s * px + c * pz));
     world(); const half = bcv.width / 2 / base.k; g.drawImage(bcv, base.x - half, base.z - half, half * 2, half * 2);
-    const nav = ctx.nav, way = nav?.goalRoute?.points; if (way?.length) {      // to what is followed
+    if (way?.length) {      // to what is followed
       if (wayOf !== way) { wayOf = way; wayPath = new Path2D(); for (let i = 0; i < way.length; i++) i ? wayPath.lineTo(way[i][0], way[i][1]) : wayPath.moveTo(way[i][0], way[i][1]); }
       g.lineJoin = g.lineCap = 'round'; g.setLineDash([]); g.strokeStyle = '#fff8ee'; g.lineWidth = 9 / k; g.stroke(wayPath); g.strokeStyle = '#e8590c'; g.lineWidth = 5.8 / k; g.stroke(wayPath);
     }
-    const pts = nav?.route?.points; if (pts?.length) {
-      const other = nav.transit;
+    if (pts?.length) {
       // the sideways shift is in screen pixels, so the paths are made again when the zoom has changed enough
       if (routeOf !== pts || otherOf !== other || other && Math.abs(k / scaleOf - 1) > .05) { routeOf = pts; otherOf = other; scaleOf = k;
         routePath = [[other, 1], [nav.route, other ? -1 : 0]].flatMap(([route, side]) => (route?.legs || []).map(l => { const path = new Path2D(); (side ? beside(l.points, side * 3.4 / k) : l.points).forEach((p, i) => i ? path.lineTo(p[0], p[1]) : path.moveTo(p[0], p[1])); return { path, look: legStyle(l.mode, route.legs.length, side > 0) }; })); }
@@ -104,33 +127,35 @@ export async function add(ctx) {
       for (const { path, look } of routePath) { g.setLineDash(look.dash.map(v => v * DPR / k)); g.strokeStyle = look.colour; g.lineWidth = 5.8 / k; g.stroke(path); }
       g.setLineDash([]);
     }
-    if (nav?.waypoint) { const w = nav.waypoint; g.beginPath(); g.arc(w.x, w.z, 5.5 / k, 0, Math.PI * 2); g.fillStyle = '#e03a2f'; g.fill(); g.lineWidth = 2 / k; g.strokeStyle = '#fff8ee'; g.stroke(); }
+    if (wp) { g.beginPath(); g.arc(wp.x, wp.z, 5.5 / k, 0, Math.PI * 2); g.fillStyle = '#e03a2f'; g.fill(); g.lineWidth = 2 / k; g.strokeStyle = '#fff8ee'; g.stroke(); }
     // places one can walk into: the same amber building as on the big map
-    g.beginPath(); for (const e of enterable(ctx)) { if (Math.hypot(e.poly[0][0] - px, e.poly[0][1] - pz) > range + 140) continue; e.poly.forEach((q, i) => i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])); g.closePath(); }
+    g.beginPath(); for (const e of ent) { if (Math.hypot(e.poly[0][0] - px, e.poly[0][1] - pz) > range + 140) continue; e.poly.forEach((q, i) => i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])); g.closePath(); }
     g.fillStyle = 'rgba(255,170,40,.6)'; g.fill(); g.lineWidth = 1.6 * DPR / k; g.strokeStyle = '#e8590c'; g.stroke();
     // buses and trams around the player
-    if (ctx.transit?.list) for (const v of ctx.transit.list) { const e = v.sec[0]; if (Math.hypot(e.x - px, e.z - pz) > range - 4) continue;
+    if (tl) for (let vi = 0; vi < tl.length; vi++) { const v = tl[vi], e = v.sec[0]; if (Math.hypot(e.x - px, e.z - pz) > range - 4) continue;
       const tram = v.r.type.tram; g.fillStyle = tram ? (v.r.line.ref === 'Verde' ? '#2f8f46' : '#c8202a') : '#c07a22';
       g.beginPath(); g.arc(e.x, e.z, tram ? 4.2 : 3.2, 0, Math.PI * 2); g.fill(); g.lineWidth = 1; g.strokeStyle = '#fff8ee'; g.stroke(); }
     // street names lie along their street but are never upside down: past the vertical they fade, turn round and come back
     S.frame(2); for (const l of names) {
-      const ux = l.dx * c - l.dz * s, uy = l.dx * s + l.dz * c; if (l.flip === null) l.flip = ux < 0; const q = l.flip ? -1 : 1, wrong = ux * q < -.3, spr = S.get(STYLE, l.text); if (!spr) continue;
+      const ux = l.dx * c - l.dz * s, uy = l.dx * s + l.dz * c; if (l.flip === null) l.flip = ux < 0; const q = l.flip ? -1 : 1, wrong = ux * q < -.3, spr = S.get(STYLE, l.text); if (!spr) { spriteMiss = true; continue; }
       l.a = l.on && !wrong ? Math.min(1, l.a + dt / .2) : Math.max(0, l.a - dt / .15); if (wrong && l.a <= 0) l.flip = !l.flip; if (l.a <= 0) continue;
       const x = (l.x - px) * k, y = (l.z - pz) * k; g.globalAlpha = l.a; g.setTransform(ux * q * DPR, uy * q * DPR, -uy * q * DPR, ux * q * DPR, R + x * c - y * s, R + x * s + y * c); g.drawImage(spr.c, spr.x, spr.y, spr.w, spr.h);
     }
     // the signs of the places, upright and apart from one another: stops give way to everything else
-    if (ctx.poi?.active?.size) { const used = [], gap = 12 * DPR;
-      for (const cat of [...ctx.poi.cats].sort((a, b) => (a.level ?? -1) - (b.level ?? -1))) { if (cat.always || cat.own || !ctx.poi.active.has(cat.id)) continue;
-        const spr = S.get(cat.icon || 'sign:' + cat.glyph, '', cat.color || '#a8432a'); if (!spr) continue; const f = DPR * (cat.icon && !cat.icon.startsWith('sign:') ? .55 : .5);
-        for (const e of poisFor(cat)) for (const q of (cat.split && e.parts ? e.parts : [e])) { const x = (q.x - px) * k, y = (q.z - pz) * k, X = R + x * c - y * s, Y = R + x * s + y * c;
-          if (Math.hypot(X - R, Y - R) > R - 8 * DPR || used.some(u => Math.abs(u[0] - X) < gap && Math.abs(u[1] - Y) < gap)) continue; used.push([X, Y]);
-          g.globalAlpha = 1; g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(spr.c, X + spr.x * f, Y + spr.y * f, spr.w * f, spr.h * f); } } }
+    if (cats && ctx.poi?.active?.size) { let used = 0; const gap = 12 * DPR;
+      for (let ci = 0; ci < cats.length; ci++) { const cat = cats[ci]; if (cat.always || cat.own || !ctx.poi.active.has(cat.id)) continue;
+        const spr = S.get(cat.icon || 'sign:' + cat.glyph, '', cat.color || '#a8432a'); if (!spr) { spriteMiss = true; continue; } const f = DPR * (cat.icon && !cat.icon.startsWith('sign:') ? .55 : .5), list = poisFor(cat);
+        for (let ei = 0; ei < list.length; ei++) { const e = list[ei], items = cat.split && e.parts ? e.parts : [e]; for (let qi = 0; qi < items.length; qi++) { const q = items[qi], x = (q.x - px) * k, y = (q.z - pz) * k, X = R + x * c - y * s, Y = R + x * s + y * c;
+          if (Math.hypot(X - R, Y - R) > R - 8 * DPR) continue;
+          let clash = false; for (let ui = 0; ui < used; ui++) if (Math.abs(usedX[ui] - X) < gap && Math.abs(usedY[ui] - Y) < gap) { clash = true; break; } if (clash) continue; usedX[used] = X; usedY[used] = Y; used++;
+          g.globalAlpha = 1; g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(spr.c, X + spr.x * f, Y + spr.y * f, spr.w * f, spr.h * f); } } } }
     // the missions: on the rim when farther than the circle shows
-    const marks = ctx.missions?.markers; if (marks) for (let i = 0; i < marks.length; i++) { const m = marks[i]; if (m.kind !== 'goal' && ctx.poi?.active?.has('missioni') === false) continue; const x = (m.x - px) * k, y = (m.z - pz) * k; let X = x * c - y * s, Y = x * s + y * c; const d = Math.hypot(X, Y), edge = R - 9 * DPR; if (d > edge) { X *= edge / d; Y *= edge / d; }
+    if (marks) for (let i = 0; i < marks.length; i++) { const m = marks[i]; if (m.kind !== 'goal' && ctx.poi?.active?.has('missioni') === false) continue; const x = (m.x - px) * k, y = (m.z - pz) * k; let X = x * c - y * s, Y = x * s + y * c; const d = Math.hypot(X, Y), edge = R - 9 * DPR; if (d > edge) { X *= edge / d; Y *= edge / d; }
       const q = m.kind === 'offer' ? .7 : 1; g.setTransform(q, 0, 0, q, R + X, R + Y); g.globalAlpha = m.kind === 'offer' ? .8 : 1; g.beginPath(); g.moveTo(0, -7 * DPR); g.lineTo(6 * DPR, 0); g.lineTo(0, 7 * DPR); g.lineTo(-6 * DPR, 0); g.closePath(); g.fillStyle = m.kind === 'goal' ? '#e8590c' : '#ffb020'; g.fill(); g.lineWidth = 2 * DPR; g.strokeStyle = '#fff8ee'; g.stroke(); }
     // the player: always in the centre, always pointing up
     g.globalAlpha = 1; g.setTransform(1, 0, 0, 1, R, R);
-    const cone = g.createRadialGradient(0, 0, 2, 0, 0, R * .55); cone.addColorStop(0, '#a8432a55'); cone.addColorStop(1, '#a8432a00'); g.fillStyle = cone; g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, R * .55, -Math.PI / 2 - .48, -Math.PI / 2 + .48); g.closePath(); g.fill();
+    if (coneR !== R) { coneR = R; coneGrad = g.createRadialGradient(0, 0, 2, 0, 0, R * .55); coneGrad.addColorStop(0, '#a8432a55'); coneGrad.addColorStop(1, '#a8432a00'); }
+    g.fillStyle = coneGrad; g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, R * .55, -Math.PI / 2 - .48, -Math.PI / 2 + .48); g.closePath(); g.fill();
     const size = Math.max(6, R * .095); g.beginPath(); g.moveTo(0, -size * 1.25); g.lineTo(size * .82, size * .9); g.lineTo(0, size * .48); g.lineTo(-size * .82, size * .9); g.closePath(); g.fillStyle = '#a8432a'; g.strokeStyle = '#fff8ee'; g.lineWidth = Math.max(1.2, DPR * 1.1); g.lineJoin = 'miter'; g.fill(); g.stroke();
     // soft inner rim, and north where it really is
     g.strokeStyle = '#2b1d1630'; g.lineWidth = 2 * DPR; g.beginPath(); g.arc(0, 0, R - DPR, 0, Math.PI * 2); g.stroke();

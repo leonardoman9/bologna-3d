@@ -1,0 +1,154 @@
+{
+  "schema": 1,
+  "version": "post-1.0",
+  "title": "Dopo la 1.0: con la community",
+  "status": "planned",
+  "releasedAt": null,
+  "items": [
+    {
+      "id": "community-characters-animations",
+      "title": "Personaggi e animazioni da asset online + procedurali",
+      "area": "personaggi",
+      "kind": "feature",
+      "blocking": false,
+      "status": "todo",
+      "todo": "Personaggi e animazioni da asset online + procedurali (richiesta del 29/12)",
+      "changelog": "Personaggi e animazioni più ricchi, anche con il contributo della comunità",
+      "movedFrom": null
+    },
+    {
+      "id": "community-interiors",
+      "title": "Interni: qualità e varietà con asset online + procedurali",
+      "area": "interni",
+      "kind": "feature",
+      "blocking": false,
+      "status": "todo",
+      "todo": "Interni: qualità e varietà con asset online + procedurali (richiesta del 29/12)",
+      "changelog": "Più interni visitabili e rifiniti, anche con il contributo della comunità",
+      "movedFrom": null
+    },
+    {
+      "id": "community-contributions",
+      "title": "Contributi della comunità open source",
+      "area": "comunità",
+      "kind": "feature",
+      "blocking": false,
+      "status": "todo",
+      "todo": "Contributi della comunità open source (richiesta del 29/12)",
+      "changelog": "Aperti i contributi della comunità per asset, animazioni e interni",
+      "movedFrom": null
+    },
+    {
+      "id": "post-police-questura",
+      "title": "Polizia, questura, missione 7 (La polizia ringrazia) e finale di Pizza Mafia",
+      "area": "storia",
+      "kind": "feature",
+      "blocking": false,
+      "status": "todo",
+      "todo": "Polizia (richiesta del 27/12)",
+      "changelog": "Polizia, questura e missione 7 di Pizza Mafia",
+      "movedFrom": null,
+      "note": "Missione 7 e finale esclusi dalla 1.0.0 per scelta dell'autore: restano in post-1.0."
+    },
+    {
+      "id": "post-other-questlines",
+      "title": "Altre questline secondarie",
+      "area": "storia",
+      "kind": "feature",
+      "blocking": false,
+      "status": "todo",
+      "todo": "La fidanzata / Elezioni comunali / Coinquilini: messaggi per la spesa / Subquest dei goliardi",
+      "changelog": "Altre questline secondarie",
+      "movedFrom": null
+    },
+    {
+      "id": "post-electron-launcher",
+      "title": "Launcher desktop Electron",
+      "area": "pubblicazione",
+      "kind": "feature",
+      "blocking": false,
+      "status": "todo",
+      "todo": "Launcher Electron e compatibilità browser — prima release pubblica",
+      "changelog": "Launcher desktop Electron",
+      "movedFrom": null
+    },
+    {
+      "id": "post-ridebolo-side-mission",
+      "title": "Missione secondaria RideBolo",
+      "area": "storia",
+      "kind": "feature",
+      "blocking": false,
+      "status": "todo",
+      "todo": "Missione secondaria RideBolo (richiesta del 27/12)",
+      "changelog": "Missione secondaria RideBolo",
+      "movedFrom": null
+    },
+    {
+      "id": "post-newspapers-lore",
+      "title": "Giornali e racconto del mondo",
+      "area": "storia",
+      "kind": "feature",
+      "blocking": false,
+      "status": "todo",
+      "todo": "Giornali e racconto del mondo (richiesta del 27/12)",
+      "changelog": "Giornali che raccontano la città e la storia",
+      "movedFrom": null
+    },
+    {
+      "id": "post-weapons-wheel",
+      "title": "Rosa completa delle armi",
+      "area": "meccaniche",
+      "kind": "feature",
+      "blocking": false,
+      "status": "todo",
+      "todo": "Rosa completa delle armi",
+      "changelog": "Rosa completa delle armi nella ruota",
+      "movedFrom": null
+    },
+    {
+      "id": "post-fun-extras",
+      "title": "Extra e veicoli speciali (treno ghepardo, trivella, copisterie)",
+      "area": "gameplay",
+      "kind": "feature",
+      "blocking": false,
+      "status": "todo",
+      "todo": "Evento speciale: treno ghepardo / Copisterie-armeria / Veicolo trivella",
+      "changelog": "Extra e veicoli speciali",
+      "movedFrom": null
+    },
+    {
+      "id": "post-extra-places",
+      "title": "Altri luoghi e quartieri",
+      "area": "luoghi",
+      "kind": "feature",
+      "blocking": false,
+      "status": "todo",
+      "todo": "Supermercati e negozi / Piazza Verdi e largo Respighi / Facoltà di Ingegneria / Porte delle mura / San Luca / Sale studio e biblioteche / Navigli di Bologna / Cassero / Labas / Dumbo",
+      "changelog": "Altri luoghi e quartieri di Bologna",
+      "movedFrom": null
+    },
+    {
+      "id": "post-engine-refactor",
+      "title": "Refactoring del motore (solo su richiesta)",
+      "area": "motore",
+      "kind": "fix",
+      "blocking": false,
+      "status": "todo",
+      "todo": "Refactoring del motore (scritto il 24/12 — NON iniziare finché non lo chiede Leonardo)",
+      "changelog": "Refactoring interno del motore",
+      "movedFrom": null,
+      "note": "Nel TODO è segnato: non iniziare finché non lo chiede l'autore."
+    },
+    {
+      "id": "bar-burraco-tornei",
+      "title": "Bar con burraco contro NPC e tornei",
+      "area": "gameplay",
+      "kind": "feature",
+      "blocking": false,
+      "status": "todo",
+      "todo": "Bar con burraco contro NPC e tornei (richiesta del 29/12)",
+      "changelog": "Un bar dove giocare a burraco contro gli NPC e partecipare ai tornei",
+      "movedFrom": null
+    }
+  ]
+}

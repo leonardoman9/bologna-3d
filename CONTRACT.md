@@ -46,6 +46,19 @@ one written for a single place: `registerProp` / `carveProps` (`lib/indoor.js`),
 glass (`lib/panes.js`), walls (`lib/breach.js`). Only what holds something up stays whole: there are no protected
 zones, memorials break like everything else.
 
+## Destruction can be switched off (`lib/damage-switch.js`)
+Whatever takes structure away or marks it (walls, floors, slabs, the street, towers, hand-made places, columns, balconies)
+asks `destructionOn()` and, when it is off, answers as if there were nothing there to take. A new way of breaking the
+city must ask too. Props, glass, signs, awnings and pipes still break; blasts, injuries, fire and vehicle damage are the same.
+
+## What is seen is what stops (breaches, `test/breach-ghost.mjs`)
+
+Drawing and collision of a broken wall come from the same openings of the same surface; anything that makes one must keep these:
+- Collision keeps every part the drawing keeps, however thin the outline cuts it (`solidIntervals` reads the wall in strips and drops none for being low).
+- A partition is drawn with the holes of the surfaces on its own line only, each clipped (never squashed) to that surface's ends. Only an outside wall takes holes from the facade standing further out.
+- Damage only takes collision away: never outside the heights of the wall of the map it replaces, and no new wall on a face of a house of the map where the map has none (arcades, passages).
+- A broken edge (brick section, rim) exists only where drawn material is left next to it, a few centimetres outside its hole.
+
 ## Levels (below the street, or cut into it)
 
 Heights here are metres over the local ground (0: the street), the layers' flat coordinates.
@@ -102,7 +115,7 @@ A person is still drawn as `OUTFITS[p.outfit]` moved by the 15 bones of `lib/peo
 
 ## Weapons and craters
 - A weapon is one module plus one entry in `ARMOURY` (`layers/weapons.js`): `{ id, name, ammo, owned(), create(ctx) → { ready, fire(), update(dt, up) } }` (see `lib/weapon-bazooka.js`). `ctx.weapons`: `current`, `armed`, `drawn`, `fire()`, `reload()`, `select(id)`, `cycle(step)`. The Magnum has six rounds and 200 in all, as has the bazooka (no infinite ammunition in this pre pre alpha); switching weapons or occupying the hands cancels a reload.
-- `ctx.craters.make(x, z, radius)` digs the street (`lib/craters.js`); it refuses protected places, buildings, interiors, bridges and raised paving. A material that draws ground must go through `ctx.craters.holes(material)` or it covers the holes.
+- `ctx.craters.make(x, z, radius)` digs the street and the floors indoors (`lib/craters.js`): a room broken open (`geo.holes`) or a place one walks into (`geo.walkIn`), at the height of its own floor, raised ones too, as wide as walls and columns allow. It refuses protected places, closed buildings, porticoes and passages, bridges, raised paving outdoors and floors below the street (places with storeys of their own). A material that draws ground must go through `ctx.craters.holes(material)` or it covers the holes; indoor floors are cut by the craters themselves (plain flat meshes, within a few centimetres of the floor). The slab under a house (`kind: 'ground'`) is never holed. Loose props over a crater fall into it; indoor craters are filled again with the mending (`ctx.menders`) or when the room is walled up.
 - `ctx.fire.blast(x, z, { own, source, power, height })` and `ctx.fire.scar(...)` for the soot on a wall that does not open.
 
 ## Mappa
@@ -278,6 +291,17 @@ lists them in the journal. A note is data, listed in `NOTES` of `lib/story/index
 first is found, then «Note n di m». What has been found is in the missions' save (`notes`): exported, imported, cleared with
 it. The words are the author's, in the mission's Markdown file. Draw the thing where it can be seen and looked at; one not
 yet available stays in sight without the E action (nothing appears out of nowhere).
+
+## Hand-made places break by rule (`lib/breach-curated.js`, test/breach-curated.mjs)
+
+- Everything a layer adds to the scene, and every near mesh of `ctx.placeItems`, is broken as drawn: a blow takes a ragged volume out of the triangles where it lands and closes it with thick dark masonry. The collision of the place is not changed, so what is seen stays what stops. Work is done only when something is struck; a mesh is indexed the first time a blow comes near.
+- Adding a place needs nothing. Declare only: a real interior to be seen through the hole (`ctx.handMade`), a layer of people or vehicles (`EXEMPT`, with the reason), a layer that only dresses houses of the map (`DRESSING`: its drawing is cut, the house behind breaks as usual).
+- A house of the map with something hand-made inside, or reached by a real interior (`curated.sealed(building)`) is never opened into generated rooms: rockets, cars and shockwaves go through `store.shut` (`layers/breach.js`), which cuts its drawing instead. Where `ctx.handMade` says the true inside is behind the wall, it opens as before.
+- Only dwellings are lived in: buildings of kind `gate`, `wall`, `church`, `tower` and `roof` (`MASONRY`, `lib/breach-spaces.js`) never get generated rooms, floors or furniture, and are sealed like the above. The position of a blow reaches `store.shut` in `event.hit` (test/breach-inside.mjs).
+- What is generated stays inside the outline: a floor plan is cut with `clipPolygon`, which parts courtyards and notches into separate pieces.
+- Towers are left to `lib/towers.js`.
+- A wall cut by holes loses what cannot stand: tongues narrower than .32 m and pieces holding to nothing (`lib/breach-crumble.js`, holes of kind `crumb`).
+- Standing above the street one is stopped by the walls of that height (`perchedStep`, `lib/treads.js`).
 
 ## Not covered by the engine yet
 Each of these needs its own work before a mission that uses it (most can be tried first as a `custom` objective):

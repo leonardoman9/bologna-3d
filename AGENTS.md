@@ -10,6 +10,7 @@ All'inizio di **ogni** sessione, prima di modificare qualsiasi cosa, leggi in qu
 2. **`README.md`** — come lanciare il progetto, comandi, struttura, come sviluppare, test e rigenerare i dati.
 3. **`NOTES.md`** — coordinate, formato dei dati, terrain, preferenze del proprietario.
 4. **`CONTRACT.md`** — interfacce condivise tra i layer, eventi, budget di prestazioni e stile.
+5. **`ROADMAP.md`** — piano delle release future (generato da `piani/release/*.json`): cosa deve entrare in 0.5.0, 0.6.0, 1.0.0 e cosa resta `post-1.0`.
 
 ## 2. Come agire con il TODO
 
@@ -62,6 +63,8 @@ git add -A && git commit -m "Versione X.Y.Z" && git push
 gh pr create --base main --head develop
 ```
 
+**Titolo obbligatorio.** Ogni release dalla 0.4.3 ha un titolo di 2–4 parole che dice a cosa serve, senza spoiler di missioni: `--release` prende il `title` del piano (`piani/release/<versione>.json`) oppure `--title "…"`, e senza rifiuta. Compare in `CHANGELOG.json`, nel menu del gioco, in `ROADMAP.md` e nella release GitHub; va messo anche nel titolo della PR `develop` → `main`.
+
 Quando la versione arriva in `main`, la GitHub Action `release` crea da sola il tag `vX.Y.Z` e la release con lo stesso testo: non si fanno a mano.
 
 **Numerazione (obbligatoria): [Semantic Versioning](https://semver.org/lang/it/), `MAJOR.MINOR.PATCH`.** Si sceglie guardando tutto ciò che la versione porta in `main`:
@@ -75,6 +78,74 @@ Il menu del gioco mostra `CHANGELOG.json`.
 
 **Controlli.** In un clone nuovo: `git config core.hooksPath .githooks`. L'hook e la GitHub Action `changelog` bloccano o segnalano: verso `develop` senza righe nuove; verso `main` senza una versione nuova o con righe ancora in `CHANGELOG-next.json`.
 
+**Ricontrollo di `develop` (obbligatorio).** A ogni push su `develop` (push diretto o merge di una PR) il ramo `develop` va ricontrollato: fare `git fetch`, verificare che il commit/modifica sia effettivamente su `origin/develop`, che `CHANGELOG-next.json` e `TODO.md` siano coerenti e aggiornati, che non siano state sovrascritte modifiche altrui e che non ci siano conflitti o errori di merge. Solo dopo questo controllo il lavoro si considera concluso.
+
+### Piano delle release future (release-plan)
+
+- **File:** `piani/release/*.json` è il piano machine-readable delle release; **`ROADMAP.md`** è generato con `node tools/release-plan.mjs render` e non si modifica a mano. La release **in corso (0.4.3)** ha il suo piano in `piani/release/0.4.3.json` per le voci ancora aperte o aggiunte in corsa (es. Spec Kit); le righe già in `CHANGELOG-next.json` restano lì e `prepare 0.4.3` le unisce. Dettagli e priorità di ogni release restano anche in `TODO.md`.
+- **Stato al 29/12 (leggi sempre `ROADMAP.md` e `TODO.md` per l'aggiornato):**
+  - **0.4.3, in corso su `develop`**: PR #143/#144/#142 + merge `opt/crowd-lod`, `wip/split-density`, `fix/stability-candidate`; da pubblicare solo dopo verifica dal vivo (distruttibilità e 14 problemi aperti, salto dopo i razzi, crateri, crowd LOD A/B, split-density), test completi e changelog/versione. Nel piano 0.4.3 sono tracciate le voci bloccanti ancora aperte, tra cui `dev-speckit-skills` (Spec Kit per i task più difficili). Dettagli in `TODO.md` in cima.
+  - **0.5.0 — Fondamenta visive** (pianificata, tutte bloccanti `todo`): `vehicles-models-lod` (più veicoli e LOD compressi dai modelli veri), `gfx-lighting` (illuminazione dinamica completa), `gfx-reflections-rain` (riflessi, superfici bagnate, pioggia), `gfx-postproduction` (post-produzione cinematografica completa). Ordine consigliato: veicoli/LOD → illuminazione → riflessi/pioggia → post-produzione.
+  - **0.6.0 — Città più ricca**: asset autoriali/procedurali, densità e varietà, auto leggere/LOD, marciapiedi e parcheggi, fori/vetro, audio città, benzinai (viali + via Riva Reno), alcuni musicisti/eventi, vegetazione/vento.
+  - **0.7.0 — Esperienza condivisibile**: salvataggi completi e test, caricamento/identità UI, browser/touch, Steam Deck/controller, licenza/nome/presentazione, ambiente develop/avvio, mani e protagonista in prima persona, onboarding.
+  - **0.8.0 — Preparazione storia**: Viale Angelo Masini, cartelli del sottopasso, percorsi missioni con mezzi, cast/uffici/oggetti, dialoghi/testi dell'autore, dormire a casa in via Belmeloro.
+  - **0.9.0 — Release candidate**: freeze e stabilizzazione, beta pubblica, changelog senza spoiler, test/CI, licenza/crediti/sito HTTPS, glitch visibili, audit finale prestazioni/memoria.
+  - **1.0.0 — Traguardo 1.0**: gate finale, Prologo, seconda missione, Pizza Mafia 1–6 e secondaria Silvia; la missione 7 (La polizia ringrazia) e il finale restano in `post-1.0` con polizia e questura, per scelta dell'autore. Si arriva solo dopo le release precedenti.
+  - **post-1.0 — con la community** (`blocking: false`): personaggi/animazioni, interni, contributi comunità, missione 7/finale, altre questline, RideBolo, giornali, rosa armi, extra, altri luoghi, launcher Electron, refactoring motore (solo su richiesta). Non sono dipendenze per la 1.0.0.
+- **Skill `/release-plan`** (`.claude/skills/release-plan/SKILL.md` + comando `.opencode/commands/release-plan.md`): l'agente, su richiesta dell'autore, aggiunge voci (`add`), le segna finite (`done` con la riga changelog), le sposta alla release dopo (`move`, mai cancellarle), prepara una release (`prepare <versione>`, che unisce `CHANGELOG-next.json` alle righe delle voci `done`, scrive `CHANGELOG.json` e marca il piano `released`) e controlla (`check`). `node tools/release-plan.mjs --help` elenca i comandi; `node test/release-plan.mjs` prova il tool.
+- **Skill `/todo`** (`.claude/skills/todo/SKILL.md`): scrive i dettagli tecnici in `TODO.md`; se la richiesta appartiene a una release pianificata, collega la voce al piano con `/release-plan` senza duplicare i dettagli nel JSON. **L'autore non usa il terminale:** parla in italiano con `/todo ...` e `/release-plan ...`; i comandi li esegue l'agente, che aggiorna file e `ROADMAP.md` e riferisce il risultato.
+- **Regole:** una voce `done` deve essere già unita in `develop` e verificata e deve avere il campo `changelog` (riga per chi gioca, in italiano, senza spoiler di missioni); i piani già `released` non si modificano; una voce non si cancella mai, si sposta con `move <id> <versione> --reason "..."` (resta visibile nel diff e nella release dopo); le voci `post-1.0` non bloccano le release normali.
+- **Controlli automatici:** `.githooks/pre-push` e la GitHub Action `.github/workflows/release-plan.yml` eseguono `node tools/release-plan.mjs --check <base> <head> develop|main`; su GitHub i branch `develop` e `main` hanno protezione con check obbligatori `release-plan` e `check` (strict). In un clone nuovo serve `git config core.hooksPath .githooks`. Su `develop` vengono rifiutati piani rilasciati modificati, voci sparite senza spostamento e `ROADMAP.md` non aggiornato; su `main` una release >= 0.4.3 senza piano `released`, con voci bloccanti aperte, righe changelog mancanti o piani precedenti non rilasciati/annullati. Se un push su `develop` tocca solo piano/TODO/documentazione, il hook del changelog richiede comunque una riga nuova in `CHANGELOG-next.json` (es. `--fix "Aggiornato il piano delle release"`).
+
+### Debug: scatola nera e telemetria (da usare prima di indovinare)
+
+Tre fonti diverse; si sceglie in base al bug:
+
+| Problema | Strumento |
+|---|---|
+| muri invisibili o attraversabili, fori, oggetti sbagliati, errori visti giocando | scatola nera (tasto **U**) |
+| scatti, fps bassi, memoria, draw call | telemetria (`ctx.perf`) |
+| file mancanti o non aggiornati, richieste fallite o lente, ricarica che non avviene | log del server (`-v`, `-vv`, `-vvv`) |
+
+#### 1. Scatola nera (`lib/blackbox.js`)
+
+Attiva da sola sul server locale (`127.0.0.1` o `localhost`). L’autore è sul posto del bug e preme **U**; compare un avviso con dove è finito il rapporto e il numero di discordanze. Con il server avviato con `-v` va in `reports/<data-ora>/` (`report.json` e `shot.jpg`, ignorati da git); altrimenti viene scaricato come `bug-bologna-<n>.json` (di solito in `~/Downloads`, foto dentro il JSON). Per leggere l’ultimo: `ls -t reports | head -1`.
+
+Campi di `report.json`:
+
+- `quando`, `indirizzo` (percorso e parametri, es. `?zona=`), `ramo`.
+- `giocatore`: `x`, `z`, `pavimento`, `salto`, `direzione` (gradi, 0 nord, 90 est), `inclinazione`.
+- `modo` (`walk`, `fly`…), `guida` (veicolo o stanza che muove il giocatore), `sotto` (sotto il piano strada), `interno`.
+- `attorno`: entro 6 m, 36 direzioni a 0,35, 1,1 e 1,7 m: numero di `muri`, `pali` e `triangoli` guardati e le `discordanze`. Ognuna ha `tipo` («solido ma non disegnato» o «disegnato ma attraversabile»), `direzione`, `altezza`, `solidoA` e `disegnatoA` (metri), `disegnato` (nome della mesh o del materiale) e `solido`: per un muro estremi `a`/`b`, altezze `da`/`a_`, `superficie` (se viene dai fori), `tipo` del muro e `casa`; per un palo posizione, `raggio`, `albero`.
+- `fori`: contatori dei fori (`ctx.breach.stats`); `registro`: contatori del registro dei danni (commit riusciti, doppi, scaduti, falliti, invalidati).
+- `eventi`: ultimi 200, con i secondi dall’avvio: tutti gli eventi del bus (urti, incidenti, vetri, oggetti spostati, rotti o caduti, appigli persi, persone colpite, clacson…; lo stesso nome al massimo ogni 0,1 s) più `foro-luogo`, `sfondamento-luogo` e `danno-muro` (posizione, superficie, fonte, `applicato`, `motivo` del rifiuto).
+- `errori`: ultimi 40 tra `console.error`, `console.warn`, eccezioni e promesse rifiutate (ci finiscono anche avvisi innocui).
+- `screenshot` / `shot.jpg`: ciò che vedeva il giocatore, largo al massimo 1280 px.
+
+In console o con `tools/vivo.mjs`: `bologna.blackbox.report()` (scrive il rapporto), `.around()` (solo il confronto solido/disegnato, senza scrivere), `.events`, `.errors`.
+
+**Limiti:** registra solo dal caricamento in poi (non gli errori di avvio); il confronto guarda entro 6 m, non vede pixel scartati dagli shader né veicoli e persone animate. Vetri e ringhiere possono dare falsi allarmi: una discordanza è un indizio, si riproduce nel gioco prima di correggere. Foto e JSON restano sul computer: non vanno nel repo né in servizi esterni.
+
+#### 2. Telemetria delle prestazioni (`lib/perf-recorder.js`)
+
+Si attiva in `/play/debug/` o aggiungendo `?trace`; nel gioco normale non registra nulla. Guida completa: `piani/telemetria.md`.
+
+- **A ogni frame:** tempo e fps, draw call, triangoli, geometrie, texture, programmi shader, heap JS; posizione, direzione, quota; ora, qualità, densità, modalità, veicolo, interno, pioggia/neve/bagnato; persone, veicoli, incendi; ms di CPU di ogni layer. Ultimi 16.384 frame, più gli aggregati per secondo di tutta la sessione.
+- **Scatti:** il momento, la via, i layer più costosi e gli eventi nel secondo prima e dopo. Gli errori dei layer con fase, posizione e superficie.
+- **Comandi:** `bologna.perf.mark('prima')`, `.live`, `.spikes`, `.summary()`, `.export()`, `.download()`; `start()`, `stop()`, `clear()`.
+- **Rapporto:** `node tools/perf-report.mjs <file.json> [--top N] [--slow N] [--json]`: fps medio, p95, p99 e 1% low, frame sopra 22 e 33 ms, classifica dei layer, scatti per causa, via e contesto, frame più lenti.
+- **Non misura** tempo GPU, pause del GC o compilazione shader: per quelli Chrome DevTools Performance (i `mark` compaiono come `game:*`). Il verdetto resta `tools/perf.mjs`.
+
+#### 3. Log del server (`tools/serve.py`)
+
+Su stderr, con ora e secondi dall’avvio; `2> server.log` per salvarli. Senza opzioni è muto.
+
+- `-v`: cartella, ramo, commit e porta; per richiesta metodo, percorso, stato, byte, durata, con `ERRORE` (≥ 400) e `LENTA` (oltre 500 ms); rapporti di bug salvati; errori del server; riepilogo con Ctrl+C (richieste, byte, errori, lente, stati). `/__dev` e `/__texts` solo quando cambiano.
+- `-vv`: anche file sul disco con peso e data, header principali di richiesta e risposta, tutte le `/__dev` e `/__texts`, cambiamenti della copia servita, statistiche ogni 30 secondi.
+- `-vvv`: anche tutti gli header, apertura e chiusura delle connessioni col thread, tracce complete degli errori.
+
+Vede solo le richieste, non ciò che succede nel gioco. Se dice «Port is busy» c’è già un server acceso e quello nuovo non parte. Prova: `node test/serve-log.mjs`.
+
 ### Provare in fretta (mentre si lavora)
 
 - **Browser sempre aperto:** `node tools/vivo.mjs [--zona stazione] [--shot foto.jpg] 'return bologna.player'` (o un file `.js`, corpo di una funzione async con `b` e `sleep`). Il gioco si carica una volta; i comandi dopo rispondono in mezzo secondo; se il codice cambia si ricarica da sé. Ognuno il suo, per copia del progetto; a fine lavoro `node tools/vivo.mjs stop`.
@@ -84,11 +155,12 @@ Il menu del gioco mostra `CHANGELOG.json`.
 
 ## 4. Regole del progetto
 
-- **Skill del progetto:** stanno tutte in `.claude/skills/` (`decora-via`, `ricreare-interni`, `auto-veicoli`, `graffiti`, `crea-arma`, `questline`): valgono per ogni agente, si leggono prima del lavoro che coprono.
+- **Skill del progetto:** stanno tutte in `.claude/skills/` (`decora-via`, `ricreare-interni`, `auto-veicoli`, `graffiti`, `crea-arma`, `questline`, `todo`, `release-plan`, `ottimizza`, `speckit-*`): valgono per ogni agente, si leggono prima del lavoro che coprono.
 - **Dialoghi delle missioni:** si scrivono nel Markdown della missione (`lib/story/testi/`, blocchi `## Dialogo: <id>`) con la sintassi definita in **`DIALOGHI.md`** nella radice: battute `personaggio: testo` in ordine di file, scelte Markdown con i rami indentati (i rami si ricongiungono togliendo il rientro), `[fine]`/`[stop]`, `[se ...]`/`[set ...]`, `tu: testo` per il giocatore. L’inquadratura cambia da sola quando cambia il personaggio. Le battute le scrive sempre l’autore (skill `questline`); sul server locale il file viene riletto in tempo reale, senza ricaricare la pagina.
 - **Ricreare una via:** si segue la skill `.claude/skills/decora-via/SKILL.md`: prima il piano in `piani/`, approvato dall'utente, poi il codice.
 - **Tutto come la strada (principio dell'utente):** in ogni interno, esistente o futuro, si corre e si salta come fuori, e props e arredi sono fisici: se ci vai addosso veloce si muovono. Niente finti oggetti statici intoccabili né muri invisibili. Si usa `lib/indoor.js` (vedi `CONTRACT.md`, “Everything is like the street”).
 - **Tutto si rompe, ovunque, con la stessa fisica (principio dell'utente):** ogni oggetto di ogni luogo del mondo, esistente o futuro, fuori, dentro e sottoterra, è il più possibile distruttibile, senza bug (niente pezzi sospesi, muri invisibili o cadute nel vuoto). Si usano i sistemi comuni, mai una fisica scritta per un luogo solo: `registerProp` e `carveProps` (`lib/indoor.js`), arredi di strada (`layers/streetlife.js`), vetri (`lib/panes.js`), sfondamenti (`lib/breach.js`). Resta intatto solo ciò che regge altro: non esistono zone protette, anche i memoriali si rompono come il resto.
+- **Aggiungere un luogo: si rompe da sé.** Ciò che un layer o un file `lib/places-*.js` disegna si rompe dove è colpito (`lib/breach-curated.js`), senza registrare niente: dietro il foro c'è muro spesso e buio. Non si aggiungono stanze generate dentro un luogo fatto a mano. Da fare solo se: il luogo ha un interno vero che si deve vedere dal foro (`ctx.handMade.push((x, z, y) => ...)`); il layer contiene persone, veicoli o oggetti in mano (voce con il motivo in `EXEMPT`); il layer veste soltanto case della mappa, come insegne e vetrine (`DRESSING`). Geometrie con più materiali trasparenti o `ShaderMaterial` non vengono tagliate; una mesh sotto i 2 m di lato è un oggetto, non un muro. Un luogo nuovo passa `node test/breach-curated.mjs`.
 - **Crediti obbligatori:** ogni modello, suono, texture, animazione o libreria che entra nel repo va documentato nello stesso commit, con autore, fonte (URL), licenza e modifiche fatte: in `CREDITS.md` (suoni anche in `sounds/CREDITS.txt`, modelli in `models/CREDITS.txt`), nel pannello Crediti del gioco (`layers/controls.js`) se la licenza chiede l'attribuzione, e il file di licenza in `vendor/` per le librerie. Solo licenze che permettono la redistribuzione (CC0, CC BY, MIT, Apache, pubblico dominio); se la licenza non è chiara, non si usa.
 - **Nessuna dipendenza esterna**: solo Three.js in `vendor/`, librerie locali e campioni in `sounds/`; niente CDN o asset remoti a runtime. Unica eccezione, voluta dal proprietario: i meme dell'app «Scroll», che stanno nel suo repo `italypilled-memes` (GitHub Pages) e si caricano solo aprendo l'app; e le radio di `lib/radio-stations.js` (app «Radio» e autoradio: quelle di Bologna più Onda Rossa, Onda d’Urto e Sherwood), ascoltate dai loro server solo mentre suonano.
 - **Insegne e cartelli** (regola dell'utente, 26/12/2026): mai testo piatto su fondo piatto; ogni insegna ha carattere, colori, fondo, cornice e disegni propri, copiati dallo stile vero (poi nome storpiato). Vedi `.claude/skills/decora-via/SKILL.md` e `lib/quadrilatero-sign.js`.
@@ -120,6 +192,25 @@ Il menu del gioco mostra `CHANGELOG.json`.
   - i piedi stanno sul pavimento disegnato (né dentro né sospesi), veicoli compresi;
   - **in spalla:** su ogni scala e piano si prende una persona, si cammina nei due sensi, la si posa e la si lancia: nessuno stato deve lasciare il giocatore fermo o con le mani occupate. Una stanza che muove il giocatore con pavimenti suoi (`driver.kind: 'walk'`) li dichiara in `driver.floors()` (vedi `CONTRACT.md`); le persone non sono veicoli: ogni collisione con `ctx.movers` sotto terra esclude `kind === 'ped'`;
   - **da sotto si vede sopra:** dai piedi di ogni uscita all'aperto (in prima e terza persona) non ci devono essere buchi bianchi o neri né cose che compaiono salendo. Per la stazione la scala va in `P.STAIRS` con `surf` o `street` (`seesUp` in `lib/binari-plan.js` fa il resto); `node test/run.mjs` e `node test/piani.mjs` provano tutte le scale.
+
+### Per non introdurre bug nuovi (dalla distruttibilità, 29/12)
+
+- **Una sola fonte per ciò che si vede e ciò che è solido:** disegno e collisione derivano dagli stessi dati (dettagli in `CONTRACT.md`).
+- **Si corregge la regola, non il caso:** di ogni bug ci si chiede dove altro può succedere e si chiude nel punto comune.
+- **Le cose nuove funzionano da sole:** un luogo aggiunto domani eredita distruzione e collisioni senza registrazioni a mano; le eccezioni si dichiarano.
+- **Ciò che si genera in automatico sa cosa c'è già:** niente stanze o pareti inventate dentro i luoghi fatti a mano o nell'aria dei portici.
+- **Niente resta sospeso:** ciò che perde l'appoggio o è troppo sottile cade.
+- **Vale da ogni lato e a ogni distanza:** dentro e fuori, vicino e lontano, di sbieco, su ogni piano.
+- **Un test verde non basta:** si prova anche nel gioco vero, sui casi difficili (colpi ripetuti, portici, edifici curati).
+- **Le prestazioni si contano subito:** ciò che si aggiunge a ogni scoppio si accumula.
+- **I lavori grossi si consegnano a pezzi piccoli**, così si capisce quale ha rotto cosa.
+
+### Spec Kit e ruoli degli agenti
+
+- **Flusso Spec Kit** (`/speckit-specify` → `-plan` → `-tasks` → `-implement`): solo per refactor, sistemi nuovi e lavori su più moduli; il resto passa da `TODO.md`. Specifica e piano li approva l'autore prima del codice. Principi in `.specify/memory/constitution.md`.
+- **Prima di ogni task, anche piccolo:** valutare quali modelli usare, come dividere il lavoro e quale workflow seguire (diretto o Spec Kit), e dirlo prima di cominciare.
+- **Mai roba generata da IA tra gli asset:** niente modelli 3D, veicoli, musica o suoni generati da IA. Si preferisce sempre un autore umano: si cercano modelli, suoni o progetti con licenza che permette il riuso prima di farne di nuovi.
+- **Chi fa cosa:** Claude per i lavori complicati, le cose 3D e la creazione di luoghi (con la skill adatta); GPT Astra come revisore e per le analisi profonde; DeepSeek su OpenCode (consigliato) come esecutore di task semplici, o lunghi ma ben definiti, anche divisi tra subagent.
 
 ## 5. Cosa non fare
 

@@ -24,6 +24,7 @@ export async function add(ctx) {
       if (![-1, 0, 1].every(k => geo.free(x + ax * k * t.hl * .85, z + az * k * t.hl * .85, t.hw))) continue;
       const v = traffic.make(type, x, z, a); v.mode = 3; v.driver = false; v.flags = 0; if (M) { v.model = model; v.hl = v.m.hl = M.length / 2; v.hw = v.m.hw = M.width / 2; } traffic.reg(v, true); traffic.drop(v, true);
       made.push(v); while (made.length > EXTRA) { const old = made.shift(); if (old === traffic.driving?.v) { made.push(old); continue; } const i = traffic.dropped.indexOf(old); if (i >= 0) { traffic.dropped.splice(i, 1); traffic.reg(old, false); } }
+      ctx.perf?.mark?.('spawn', { type: t.n });
       return true;
     }
     return false;
