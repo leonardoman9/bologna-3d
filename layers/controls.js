@@ -983,13 +983,13 @@ export async function add(ctx) {
         // the thing climbed may have been blown away mid-climb: cancel and fall
         if (vault && !climbValid(ctx, vault)) { vault = null; perched = false; rise = Math.min(rise, 0); }
         else if (at.done) { lift = vault.top; perched = !vault.hop; vault = null; } }
-      else if (!drop && (perched || rise || lift)) {
+      else if (perched || rise || lift) {      // the dropkick falls like any jump
         // one landing rule for street, slabs, heaps, crater rims and vehicles: stop at the first support under the feet
         const sup = supportUnder(x, z, lift);
         if (perched && sup < lift - .08 && rise <= 0) perched = false;
         lift += rise * dt; rise -= 12.5 * dt;
         const next = supportUnder(x, z, lift);
-        landState.lift = lift; landState.rise = rise; landState.perched = perched; landState.vault = vault; landState.drop = drop;
+        landState.lift = lift; landState.rise = rise; landState.perched = perched; landState.vault = vault; landState.drop = null;
         landOn(landState, next, 0);
         lift = landState.lift; rise = landState.rise; perched = landState.perched;
         if (lift <= 0 && rise <= 0) { lift = 0; rise = 0; perched = false; }

@@ -1463,6 +1463,9 @@ Piano approvato in `piani/stazione-centrale.md`: blocchi pubblicabili, ognuno co
 ### Ottimizzazione di base prima della 0.5.0 (richiesta del 30/12)
 
 - [~] **Primo giro di ottimizzazione** (spec e registro in `specs/003-ottimizzazione-base/`): blocchi in guida introdotti dalla 0.4.3 (fino a 1,4 s), allocazioni per fotogramma, pezzi di città che restavano in memoria. File: `layers/buildings.js`, `lib/breach-geometry.js`, `lib/breach-store.js`, `lib/breach-curated.js`, `lib/places.js`, `layers/stream.js`, `layers/transit.js`, `test/stream-memory.mjs`. Contro la 0.4.2 (M4, Elevata): Maggiore 35→37 fps, Verdi notte 37→41, guida 45→44, razzi 22→33.
+- [~] **Calcio volante che non ricadeva** (`layers/controls.js`, segnalato con U il 30/12): la gravità era saltata durante il volo.
+- [~] **Sala Borsa: blocchi di 1 s dopo ogni danno** (`layers/salaborsa.js`): telai ricontrollati solo per danni vicini e un raggio per passo.
+- [ ] **Dalla telemetria del 30/12 (analisi di GPT Astra)**: compilazione tardiva di shader (fino a 1,4 s), ricostruzione dopo i razzi (fino a 400 ms), `mend`, popolazione del traffico, loop audio dei motori.
 - [~] **Registrazione dei muri a fette anche dopo un colpo** (`layers/buildings.js`, `lib/breach-store.js`, `test/breach-spread.mjs`): negli edifici niente più blocchi oltre 50 ms in guida dopo tre colpi. Se si spara mentre una cella è a metà, resta un piccolo scatto.
 - [~] **Matrici degli oggetti nascosti non ricalcolate** (`lib/matrix-sleep.js`): circa 12.400 oggetti su 16.400 erano spenti e si aggiornavano lo stesso. Chi legge la `matrixWorld` di un oggetto nascosto chiama prima `updateWorldMatrix` (vedi `CONTRACT.md`).
 - [ ] **Traguardo 45 fps fissi non raggiunto** (37–44): in città il processore costa 15 ms e la grafica oltre 40 ms per fotogramma secondo il contatore. Proposte da approvare in `specs/003-ottimizzazione-base/tasks.md`.
