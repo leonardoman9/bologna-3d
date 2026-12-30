@@ -102,6 +102,12 @@ Ottimizzazione, prima della 0.5.0 (deciso dall'autore il 30/12). Traguardo: 60 f
 - [ ] **Caricamento della città fuori dal filo principale dove possibile** (`perf-workers`) — prestazioni · fix · bloccante · todo
   - TODO: 60 fps sul MacBook Air M4 (richiesta del 30/12)
   - Changelog: Caricamento della città più fluido
+- [ ] **Loghi delle radio nella ruota** (`radio-wheel-logos`) — città · feature · bloccante · todo
+  - TODO: Loghi nella ruota delle radio (richiesta del 30/12)
+  - Changelog: Nella ruota delle radio ogni stazione mostra il suo logo
+- [ ] **Scegliere la voce centrale delle ruote col controller** (`pad-wheel-centre`) — rilascio · fix · bloccante · todo
+  - TODO: Scelta al centro delle ruote col controller (bug, richiesta del 30/12)
+  - Changelog: Col controller si può scegliere la voce al centro delle ruote delle radio e delle armi
 
 ## 0.5.0 — Fondamenta visive `planned`
 

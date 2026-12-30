@@ -906,6 +906,13 @@ Scelte del proprietario (27/12):
 
 - [x] **Radio di Bologna**: app radio con solo radio bolognesi.
 
+### Loghi nella ruota delle radio (richiesta del 30/12)
+
+- [ ] **Nella ruota ogni radio mostra il suo logo con il nome sotto**, tutto leggibile e ben dentro la ruota.
+  - Il logo si carica dal sito della radio (nessun file nel repo), con una targhetta nostra se non arriva; eccezione da scrivere in `AGENTS.md` e riga nei Crediti («i loghi appartengono alle rispettive radio»).
+  - **File da guardare:** `lib/radio-stations.js` e il modulo della ruota.
+  - **Criteri di accettazione:** foto a schermo da computer, telefono e Steam Deck senza sovrapposizioni; senza rete si vedono le targhette e la console è pulita.
+
 ## Grafica
 
 ### Strada e marciapiedi (richiesta del 27/12)
@@ -1574,6 +1581,11 @@ Piano approvato in `piani/stazione-centrale.md`: blocchi pubblicabili, ognuno co
 ### Menu: risoluzione nativa (richiesta del 26/12, sostituisce la PR #81)
 
 - [x] Nativa (predefinita con ogni qualità) più 2160p, 1440p, 1080p, 720p quando sono più piccole, coi pixel veri sotto; si aggiornano col ridimensionamento; «Nitida veloce» a parte; 80/65/50% salvati passano alla misura più vicina. File: `layers/controls.js`, `style.css`, `test/run.mjs`. Fps prima e dopo non misurati (misure interrotte su richiesta).
+
+### Scelta al centro delle ruote col controller (bug, richiesta del 30/12)
+
+- [ ] **Col controller si deve poter scegliere la voce al centro** della ruota delle radio e di quella delle armi: oggi non si riesce a selezionarla.
+  - **Criteri di accettazione:** con la levetta a riposo o riportata al centro la voce centrale si evidenzia e si conferma; le altre voci si scelgono come prima; mouse, tastiera e tocco invariati.
 
 ## Prestazioni e motore
 

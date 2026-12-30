@@ -137,6 +137,28 @@
       "todo": "60 fps sul MacBook Air M4 (richiesta del 30/12)",
       "changelog": "Caricamento della città più fluido",
       "movedFrom": null
+    },
+    {
+      "id": "radio-wheel-logos",
+      "title": "Loghi delle radio nella ruota",
+      "area": "città",
+      "kind": "feature",
+      "blocking": true,
+      "status": "todo",
+      "todo": "Loghi nella ruota delle radio (richiesta del 30/12)",
+      "changelog": "Nella ruota delle radio ogni stazione mostra il suo logo",
+      "movedFrom": null
+    },
+    {
+      "id": "pad-wheel-centre",
+      "title": "Scegliere la voce centrale delle ruote col controller",
+      "area": "rilascio",
+      "kind": "fix",
+      "blocking": true,
+      "status": "todo",
+      "todo": "Scelta al centro delle ruote col controller (bug, richiesta del 30/12)",
+      "changelog": "Col controller si può scegliere la voce al centro delle ruote delle radio e delle armi",
+      "movedFrom": null
     }
   ]
 }
