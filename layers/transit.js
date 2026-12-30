@@ -38,7 +38,10 @@ export async function add(ctx) {
   const all = [...NAMES.flatMap(n => [M[n].body, M[n].glass, M[n].far]), leaf, leafGl, joint, wh, panto, rod, shade, beam, sign];
   let raise = 0;      // the step under the vehicle being drawn (lib/treads.js): it is lifted onto it whole
   const bridgeHeight = (x,z) => (geo.roadFloor?.(x,z) || 0) + raise;
-  const stepUnder = v => { let y = 0; for (const e of v.sec) { if (!stepped(geo, e.x, e.z, e.m.hl + .5)) continue; const n = Math.ceil(e.m.hl * 2 / .6); for (let i = 0; i <= n; i++) { const k = (i / n * 2 - 1) * e.m.hl; for (const side of [-.8, 0, .8]) y = Math.max(y, stepTop(geo, e.x + e.dx * k - e.dz * side * e.m.hw, e.z + e.dz * k + e.dx * side * e.m.hw)); } } return y; };
+  // the answer is kept until the vehicle moves (a standing bus asked for some two hundred floors every frame)
+  const stepUnder = (v, far) => { const h = v.sec[0], t = v.sec[v.sec.length - 1], tol = far > 40 ? .25 : .004; if (v.stepKnown && Math.abs(h.x - v.sx0) + Math.abs(h.z - v.sz0) + Math.abs(t.x - v.sx1) + Math.abs(t.z - v.sz1) < tol) return v.stepH;
+    let y = 0, known = true; for (const e of v.sec) { const on = stepped(geo, e.x, e.z, e.m.hl + .5, far > 40); if (on === null) known = false; if (!on) continue; const n = Math.ceil(e.m.hl * 2 / .6); for (let i = 0; i <= n; i++) { const k = (i / n * 2 - 1) * e.m.hl; for (const side of [-.8, 0, .8]) y = Math.max(y, stepTop(geo, e.x + e.dx * k - e.dz * side * e.m.hw, e.z + e.dz * k + e.dx * side * e.m.hw)); } }
+    if (!known) return v.stepH || 0; v.stepKnown = true; v.sx0 = h.x; v.sz0 = h.z; v.sx1 = t.x; v.sz1 = t.z; return v.stepH = y; };
   for (const p of all) { const put = p.put; p.put = function(x, y, z, yaw, sx, sy, sz) { return put.call(this, x, y + bridgeHeight(x, z), z, yaw, sx, sy, sz); }; }
   const putSign = (x, y, z, yaw, w, h, i, numberOnly) => { const n = sign.put(x, y, z, yaw, w, h, 1); if (n < 0) return; const a = signUv.array; a[n*4] = (i & 1) / 2; a[n*4+1] = 1 - ((i >> 1) + 1) / rows; a[n*4+2] = numberOnly ? 112/1024 : .5; a[n*4+3] = 1 / rows; };
 
@@ -248,7 +251,7 @@ export async function add(ctx) {
   const Q = { near: [45, 85, 135], doors: [30, 60, 110] };
   function draw(v) {
     const r = v.r, T = r.type, e0 = v.sec[0], cam = camera.position, mine = ride && ride.v === v, i0 = v.sec.length >> 1; v.d = Math.hypot(v.sec[i0].x - cam.x, v.sec[i0].z - cam.z); const D3 = Math.hypot(v.d, cam.y); v.near = D3 < Q.near[ctx.quality]; const inside = mine || v === manual.v && manual.first; if (!mine && v !== manual.v && !inView(v.sec[i0].x, v.sec[i0].z, T.len * .6 + 1)) return; if (D3 > 1500) return;
-    raise = stepUnder(v);
+    raise = stepUnder(v, v.d);
     const side = T.tram ? net.stops[r.stops[v.next].id].side : 1, close = D3 < Q.doors[ctx.quality], night = ctx.uniforms.uNight.value;
     for (let i = 0; i < v.sec.length; i++) { const e = v.sec[i], q = T.sec[i], m = M[q.m], yaw = q.flip ? e.yaw + Math.PI : e.yaw, len = q.b - q.a; if (D3 < 420) shade.put(e.x, .015, e.z, e.yaw, T.w * 1.55, 1, len * 1.16);
       if (!v.near) { m.far.put(e.x, 0, e.z, yaw); continue; } fill(m.hurt, m.body.put(e.x, 0, e.z, yaw), e); m.glass.put(e.x, 0, e.z, yaw); if (inside) line(m.body.m.geometry, e.x, 0, e.z, yaw, 1, 1, 1); if (q.m === 'pan') { let on = false; for (const w of r.wire) if (w < v.s - 17) on = !on; const y = on && !v.dead ? 1 : .32; panto.put(e.x, 3.35 * (1 - y), e.z, yaw, 1, y, 1); }

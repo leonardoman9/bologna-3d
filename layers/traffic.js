@@ -166,7 +166,7 @@ export async function add(ctx) {
     if (v !== driving.v && !(v.flags & ON.DRIVER) && v.flags) v.flags &= ~(ON.LIGHTS | ON.BRAKE);      // nobody at the wheel: lamps off
     const lod = v.nearLod ? 0 : 1;
     // on steps (lib/treads.js) the body is lifted and tipped on top of what the road and the springs give it
-    treads(ctx.geo, v, frame);
+    treads(ctx.geo, v, frame, d);
     // the ground under a vehicle: asked once, and by the parked ones only now and then
     if (!v.slot || v.fl === undefined || ((frames + ++asked) & 15) === 0) v.fl = ctx.geo.vfloor(v,x,z);
     const fl = v.fl, y0 = v.y, p0 = v.pitch, r0 = v.rollS, lifted = v.stepY || v.stepP || v.stepR; if (lifted) { v.y = (y0 || 0) + v.stepY; v.pitch = (p0 || 0) + v.stepP; v.rollS = (r0 || 0) + v.stepR; }
