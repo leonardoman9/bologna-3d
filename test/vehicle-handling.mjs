@@ -19,13 +19,14 @@ function begin(n, kmh) {
   const t = TYPES.find(q => q.n === n), v = { t, type: TYPES.indexOf(t), hw: t.hw, hl: t.hl, x: 0, z: 0, yaw: 0, y: 0, vx: 0, vz: -kmh / 3.6, w: 0, r: 0, u: kmh / 3.6, spin: 0, steer: 0, roll: 0, nod: 0, heave: 0, dmg: 0, missing: 0, mode: 2, claims: [], q: [], flags: 0, driver: false };
   v.m = { x: 0, z: 0, yaw: 0, hw: t.hw, hl: t.hl, vx: 0, vz: v.vz, kind: t.kind, ref: 'player' }; v.seen = { vx: 0, vz: v.vz };
   const D = T.driving = Object.assign(Object.create(Driving.prototype), { ctx, traffic: T, v, walls: [], posts: [], mov: [], pads: {}, board: {}, stunts: { shaky: () => false, air: false }, slopeF: 0, slopeR: 0, gas: 0, bite: 0, drift: 0, slip: 0, cut: 0, ped: 0, rollV: 0, nodV: 0, heaveV: 0, acc: 0, hiT: 0, hiSteer: 0, gear: 1, rev: 0, bump: 0, w: 0 });
-  D.offRoad = () => false; return { v, D };
+  D.offRoad = () => false; if (ctx.vehicles) for (const r of [...ctx.vehicles.rigs]) ctx.vehicles.leave(r); return { v, D };
 }
 const dt = 1 / (+process.env.FPS || 60);
 function frame({ v, D }, x, y, brake = false) {
   const i = { x, y, brake }; T.now += dt;
   if (D.move) D.move(v, dt, i); else { let left = dt; while (left > 1e-5) { const h = Math.min(1 / 120, left); left -= h; D.sub(v, h, i); } }
   D.springs(dt, v); if (!D.move) { if (sprung(v)) D.jolts(v); tumble(v, dt, ctx); }
+  const d = v.yaw - (v.yaw0 ?? 0); v.yaw0 = v.yaw; v.turned = (v.turned || 0) + Math.atan2(Math.sin(d), Math.cos(d));      // the heading itself may jump by a whole turn
   T.sync(v);
 }
 const speed = v => Math.hypot(v.vx, v.vz), lean = v => Math.acos(Math.max(-1, Math.min(1, v.tip?.up ?? 1))) * 180 / Math.PI, out = {};
@@ -34,9 +35,9 @@ for (const n of ['mini', 'hatch', 'saloon', 'suv', 'ferraresi', 'van', 'lorry'])
   { const c = begin(n, 0); let t = 0; while (t < 30 && !(q.to50 && q.to80)) { frame(c, 0, 1); t += dt; if (!q.to50 && speed(c.v) > 50 / 3.6) q.to50 = t; if (!q.to80 && speed(c.v) > 80 / 3.6) q.to80 = t; if (80 / 3.6 > max * .9 && q.to50) break; } }
   for (const k of [50, 90]) { if (k / 3.6 > max * .95) continue; const c = begin(n, k); let t = 0; while (t < 15 && speed(c.v) > .3) { frame(c, 0, -1); t += dt; } q['stop' + k] = Math.hypot(c.v.x, c.v.z); }
   // a steady bend at full lock: the radius, after two seconds to settle, with the speed held
-  for (const k of [15, 30, 50, 90]) { if (k / 3.6 > max * .9) continue; const c = begin(n, k); for (let t = 0; t < 2; t += dt) frame(c, 1, speed(c.v) * 3.6 < k ? .8 : 0); const yaw0 = c.v.yaw; let far = 0; for (let t = 0; t < 1.5; t += dt) { frame(c, 1, speed(c.v) * 3.6 < k ? .8 : 0); far += speed(c.v) * dt; } q['bend' + k] = far / Math.abs(c.v.yaw - yaw0); q.lean = Math.max(q.lean || 0, lean(c.v)); }
-  { const c = begin(n, 60); let t = 0, end; { const e = begin(n, 60); for (let s = 0; s < 1.5; s += dt) frame(e, .6, .5); end = Math.abs(e.v.r); T.driving = c.D; } while (t < 3 && Math.abs(c.v.r) < end * .8) { frame(c, .6, .5); t += dt; } q.answer = t; }      // time to turn in
-  { const c = begin(n, 70); for (let t = 0; t < .8; t += dt) frame(c, 1, 0, true); for (let t = 0; t < 1; t += dt) frame(c, 0, .5); q.handYaw = c.v.yaw * 180 / Math.PI; q.handSpeed = speed(c.v) * 3.6; }
+  for (const k of [15, 30, 50, 90]) { if (k / 3.6 > max * .9) continue; const c = begin(n, k); for (let t = 0; t < 2; t += dt) frame(c, 1, speed(c.v) * 3.6 < k ? .8 : 0); const yaw0 = c.v.turned; let far = 0; for (let t = 0; t < 1.5; t += dt) { frame(c, 1, speed(c.v) * 3.6 < k ? .8 : 0); far += speed(c.v) * dt; } q['bend' + k] = far / Math.abs(c.v.turned - yaw0); q.lean = Math.max(q.lean || 0, lean(c.v)); }
+  { const c = begin(n, 60); let t = 0, end; { const e = begin(n, 60); for (let s = 0; s < 1.5; s += dt) frame(e, .6, .5); end = Math.abs(e.v.r); T.driving = c.D; if (e.v.rig) ctx.vehicles.leave(e.v.rig); } while (t < 3 && Math.abs(c.v.r) < end * .8) { frame(c, .6, .5); t += dt; } q.answer = t; }      // time to turn in
+  { const c = begin(n, 70); for (let t = 0; t < .8; t += dt) frame(c, 1, 0, true); for (let t = 0; t < 1; t += dt) frame(c, 0, .5); q.handYaw = c.v.turned * 180 / Math.PI; q.handSpeed = speed(c.v) * 3.6; }
   { const c = begin(n, 90 / 3.6 > max * .95 ? 70 : 90); let worst = 0; for (let t = 0; t < 6; t += dt) { frame(c, t % 1.6 < .8 ? 1 : -1, .8); worst = Math.max(worst, lean(c.v)); } q.slalomSpeed = speed(c.v) * 3.6; q.slalomLean = worst; }
   { const c = begin(n, 40); for (let t = 0; t < 5; t += dt) frame(c, 0, 0); q.coast = Math.hypot(c.v.x, c.v.z); q.drift = Math.abs(c.v.x); }
   { const c = begin(n, 0); for (let t = 0; t < 8; t += dt) frame(c, 0, 0); q.still = Math.hypot(c.v.x, c.v.z); }
