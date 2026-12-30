@@ -1505,6 +1505,10 @@ Piano approvato in `piani/stazione-centrale.md`: blocchi pubblicabili, ognuno co
   - **Prove:** confronto screenshot e triangoli/draw call/memoria prima/dopo in Piazza Maggiore, in guida e in parcheggio; `tools/perf.mjs`/`tools/bench-ab.mjs`; controllare tutte le soglie LOD in movimento e da fermo.
   - **Dipendenze / decisioni aperte:** collegato a «Migliorare il parco auto e moto» e «Auto leggere/LOD traffico»; decidere quali categorie restano procedurali (bici, monopattini, mezzi speciali) e quanti LOD/che budget di triangoli usare.
 
+### Scaletta decisa dall'autore per la 0.5.0 (30/12 sera)
+
+- [ ] In quest'ordine: 1) **ribaltamento con la fisica**, dopo l'analisi di GPT Astra (realistico come GTA 5); 2) togliere la deformazione dell'abitacolo; 3) occhi all'altezza giusta; 4) **illuminazione dinamica completa**: misura prima, ricerca di Claude 5.6 e Astra 6.3, sunto, revisione dei due, messa in opera, stessa misura dopo; 5) controllo di tutti i veicoli; 6) se resta tempo, riflessi, superfici bagnate e pioggia con lo stesso metodo. Le misure si fanno con Chrome e Zen chiusi e il Mac fermo.
+
 ### Controllo di tutti i veicoli, uno per uno (richiesta del 30/12, nella 0.5.0)
 
 - [ ] **Ogni veicolo, vecchio e nuovo, va provato e corretto** (di notte, col Mac libero). Per ciascuno, con foto guardate davvero:
