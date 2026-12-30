@@ -239,6 +239,7 @@ Ottimizzazione, prima della 0.5.0 (deciso dall'autore il 30/12). Traguardo: 60 f
 - [ ] **Richiesta di vie dalla home del sito** (`richiesta-di-vie-dalla-home-del-sito`) — rilascio · feature · bloccante · todo
   - TODO: Richiesta di vie dalla home del sito (richiesta del 30/12, nella 0.7.0)
   - Changelog: Dal sito si può chiedere quale via vedere rifatta
+  - Nota: Si fa insieme alla landing page, con «Licenza e presentazione» (autore, 30/12).
 
 ## 0.8.0 — Preparazione storia `planned`
 

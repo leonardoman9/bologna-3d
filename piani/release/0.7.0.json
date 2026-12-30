@@ -115,7 +115,8 @@
       "status": "todo",
       "todo": "Richiesta di vie dalla home del sito (richiesta del 30/12, nella 0.7.0)",
       "changelog": "Dal sito si può chiedere quale via vedere rifatta",
-      "movedFrom": null
+      "movedFrom": null,
+      "note": "Si fa insieme alla landing page, con «Licenza e presentazione» (autore, 30/12)."
     }
   ]
 }
