@@ -92,6 +92,39 @@
       "todo": "Varie droghe e collasso (richiesta del 30/12, nella 0.8.0)",
       "changelog": "Chi esagera crolla e si risveglia più povero",
       "movedFrom": null
+    },
+    {
+      "id": "prova-cambiare-i-vestiti-del-protagonista",
+      "title": "Prova: cambiare i vestiti del protagonista",
+      "area": "personaggi",
+      "kind": "feature",
+      "blocking": true,
+      "status": "todo",
+      "todo": "Casa tua: stanze, letto e guardaroba (richiesta del 30/12, nella 0.8.0)",
+      "changelog": "Il protagonista può cambiare vestiti",
+      "movedFrom": null
+    },
+    {
+      "id": "casa-tua-in-via-belmeloro",
+      "title": "Casa tua in via Belmeloro",
+      "area": "storia",
+      "kind": "feature",
+      "blocking": true,
+      "status": "todo",
+      "todo": "Casa tua: stanze, letto e guardaroba (richiesta del 30/12, nella 0.8.0)",
+      "changelog": "La casa del protagonista, con la sua stanza, la zona comune e le stanze dei coinquilini",
+      "movedFrom": null
+    },
+    {
+      "id": "guardaroba-con-i-vestiti-comprati",
+      "title": "Guardaroba con i vestiti comprati",
+      "area": "meccaniche",
+      "kind": "feature",
+      "blocking": true,
+      "status": "todo",
+      "todo": "Casa tua: stanze, letto e guardaroba (richiesta del 30/12, nella 0.8.0)",
+      "changelog": "Nel guardaroba di casa si indossano i vestiti comprati",
+      "movedFrom": null
     }
   ]
 }

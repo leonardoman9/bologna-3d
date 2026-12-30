@@ -280,6 +280,15 @@ Rilasciata il 2026-12-30.
 - [ ] **Collasso se si esagera** (`collasso-se-si-esagera`) — meccaniche · feature · bloccante · todo
   - TODO: Varie droghe e collasso (richiesta del 30/12, nella 0.8.0)
   - Changelog: Chi esagera crolla e si risveglia più povero
+- [ ] **Prova: cambiare i vestiti del protagonista** (`prova-cambiare-i-vestiti-del-protagonista`) — personaggi · feature · bloccante · todo
+  - TODO: Casa tua: stanze, letto e guardaroba (richiesta del 30/12, nella 0.8.0)
+  - Changelog: Il protagonista può cambiare vestiti
+- [ ] **Casa tua in via Belmeloro** (`casa-tua-in-via-belmeloro`) — storia · feature · bloccante · todo
+  - TODO: Casa tua: stanze, letto e guardaroba (richiesta del 30/12, nella 0.8.0)
+  - Changelog: La casa del protagonista, con la sua stanza, la zona comune e le stanze dei coinquilini
+- [ ] **Guardaroba con i vestiti comprati** (`guardaroba-con-i-vestiti-comprati`) — meccaniche · feature · bloccante · todo
+  - TODO: Casa tua: stanze, letto e guardaroba (richiesta del 30/12, nella 0.8.0)
+  - Changelog: Nel guardaroba di casa si indossano i vestiti comprati
 
 ## 0.9.0 — Release candidate `planned`
 

@@ -304,6 +304,26 @@ La 0.4.2 è pubblicata su `main` (menu Impostazioni, Missioni e Comandi; changel
   - **Criteri di accettazione:** esagerando si collassa sempre, con preavviso; al risveglio si è sobri, in un posto sicuro, con i soldi tolti; nessuna missione rimane bloccata.
   - **Decisioni aperte:** dove ci si risveglia (casa o Sant’Orsola), quanto costa, soglie.
 
+### Casa tua: stanze, letto e guardaroba (richiesta del 30/12, nella 0.8.0)
+
+- [ ] **Prima di tutto: provare se i vestiti si possono cambiare davvero.** Da una prima lettura del codice (non ancora provata) **si può**: il disegno dei personaggi sa già dare un altro colore a maglia e pantaloni (`lib/people-shader.js`) e le braccia in prima persona hanno il colore della manica a parte (`lib/fp-kit.js`).
+  - **Cosa fare:** una prova piccola sul protagonista: felpa e maglietta dell’UniBo Store indossate, viste in prima persona (maniche, corpo guardando in basso) e in foto.
+  - **Cosa è facile, cosa no:** colori facili; **scritte e stemmi** sul petto da costruire (lavoro medio); **forme diverse** (cappuccio, maniche corte) solo cambiando tutto il modello, col rischio che cambi anche la faccia.
+  - **Criteri di accettazione:** foto prima e dopo approvate dall’autore; i vestiti restano uguali in prima persona, in foto, in auto e sui mezzi; fotogrammi invariati. Se non convince, il guardaroba si ripensa.
+
+- [ ] **Casa tua in via Belmeloro**: la tua stanza, la zona comune e le stanze dei coinquilini, un interno vero in cui si entra.
+
+  - **Obiettivi:** nella tua stanza il **letto** (vedi «Dormire a casa») e il **guardaroba**; zona comune vissuta; stanze dei coinquilini riconoscibili, una per persona.
+  - **Cosa fare:** piano in `piani/` approvato prima del codice (skill `ricreare-interni`); si usa `lib/indoor.js` (si corre, si salta, gli arredi si muovono e si rompono).
+  - **Criticità:** un interno solo, leggero e caricato quando serve; niente stanze generate sopra quelle vere; le porte e le scale secondo `CONTRACT.md`; i coinquilini e le loro battute li scrive l’autore `[DA SCRIVERE: dall’autore]`.
+  - **File da guardare:** `lib/indoor.js`, `layers/unibostore.js` (`MERCH`), `layers/tobacco.js` (zaino), `layers/firstperson.js`, `lib/mission-save.js`.
+  - **Criteri di accettazione:** si entra dalla strada, ci sono le tre zone; `node test/run.mjs` e `node test/piani.mjs` verdi; console pulita.
+  - **Decisioni aperte:** il civico e il piano; quanti coinquilini e com’è ogni stanza.
+
+- [ ] **Guardaroba: indossare i vestiti comprati** (per esempio le felpe e le magliette dell’UniBo Store), dopo la prova qui sopra.
+  - **Criteri di accettazione:** si vede l’elenco di ciò che si possiede, si indossa e si toglie, la scelta resta salvata (anche nel file di salvataggio); senza acquisti il guardaroba lo dice.
+  - Vedi anche «Prologo: arrivo alla stazione, casa in via Belmeloro e coinquilini».
+
 ## Meccaniche (fisica, distruzione, combattimento, armi)
 
 ### Stanze generate, interni e razzi dopo la prova del 30/12 (nella 0.5.0)
