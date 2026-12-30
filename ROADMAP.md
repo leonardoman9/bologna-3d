@@ -135,6 +135,9 @@ Ottimizzazione, prima della 0.5.0 (deciso dall'autore il 30/12). Traguardo: 60 f
 - [ ] **Rifare l'aspetto della neve** (`snow-fix`) — grafica · fix · bloccante · todo
   - TODO: Nebbia, frequenze del meteo e neve (richiesta del 30/12)
   - Changelog: La neve ha un aspetto nuovo
+- [ ] **Con l'auto si passa sopra chi è a terra** (`runover-under-car`) — veicoli · fix · bloccante · todo
+  - TODO: Andare sopra le persone con l'auto (bug, richiesta del 30/12)
+  - Changelog: Chi viene investito finisce sotto l'auto, che ci passa sopra invece di trascinarlo
 
 ## 0.6.0 — Città più ricca `planned`
 

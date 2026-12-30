@@ -114,6 +114,17 @@
       "todo": "Nebbia, frequenze del meteo e neve (richiesta del 30/12)",
       "changelog": "La neve ha un aspetto nuovo",
       "movedFrom": null
+    },
+    {
+      "id": "runover-under-car",
+      "title": "Con l'auto si passa sopra chi è a terra",
+      "area": "veicoli",
+      "kind": "fix",
+      "blocking": true,
+      "status": "todo",
+      "todo": "Andare sopra le persone con l'auto (bug, richiesta del 30/12)",
+      "changelog": "Chi viene investito finisce sotto l'auto, che ci passa sopra invece di trascinarlo",
+      "movedFrom": null
     }
   ]
 }

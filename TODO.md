@@ -1498,6 +1498,20 @@ Piano approvato in `piani/stazione-centrale.md`: blocchi pubblicabili, ognuno co
     - nessuno attraversa muri o auto, console pulita, fps non peggiori di prima.
   - **Decisioni aperte:** quali azioni prima; eventuali frasi dette dai passanti (le scrive solo l'autore).
 
+### Andare sopra le persone con l'auto (bug, richiesta del 30/12)
+
+- [ ] **Chi è a terra finisce sotto l'auto e le ruote gli passano sopra**: oggi si può investire, ma il corpo viene spinto e trascinato e non si riesce mai a passargli sopra.
+  - **Causa vista nel codice** (`lib/ragdoll.js`, `world()`, da confermare nel gioco): per il corpo il veicolo è una scatola **piena fino a terra** (alta circa 0,9 m davanti), senza spazio sotto; quindi può solo essere spinto fuori o salire sopra, e sale solo sopra i 5 m/s.
+  - **Cosa fare:** dare al veicolo uno spazio libero sotto la scocca e rendere solide le ruote; chi è già a terra resta a terra e l'auto ci passa sopra, anche piano, con il sobbalzo (`bumpOver` in `lib/driving.js` c'è già) e il danno.
+  - **Criticità e cose da non rompere:** all'impatto a velocità il corpo deve ancora poter salire sul cofano; niente corpi incastrati, che vibrano o attraversano la strada; bus, tram, moto e bici hanno altezze e ruote diverse; i bambini si scansano sempre e non vengono investiti; sangue, vita e persone portate in spalla invariati; sotterranei e piani diversi.
+  - **File da guardare:** `lib/ragdoll.js`, `lib/people-phys.js`, `layers/people.js`, `lib/driving.js`, `lib/vehicle-hit.js`.
+  - **Criteri di accettazione:**
+    - una persona a terra, passandoci sopra piano, resta dov'è e l'auto sobbalza a ogni asse;
+    - a velocità alta il primo urto la butta giù o sul cofano, come ora;
+    - dopo il passaggio il corpo è a terra, fermo, non trascinato per metri;
+    - console pulita, `node test/run.mjs` verde.
+  - **Prove:** a mano in Piazza Maggiore e in via Indipendenza, piano e veloce, con auto, bus e moto.
+
 ## Interfaccia e telefono
 
 ### Rinnovamento dei menu
