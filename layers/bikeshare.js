@@ -9,6 +9,7 @@ import { clear as clearBox } from '../lib/unstick.js';
 import { propData } from '../lib/props-data.js';
 import { merge } from '../lib/merge.js';
 import { deferBoot } from '../lib/prewarm.js';
+import { Fallers, part } from '../lib/fallers.js';
 const BRAND = '#d81f3a';
 // Scattered e-bikes away from the docks: neighbourhood name, centre x/z, how many and the radius searched.
 const ZONES = [
@@ -72,17 +73,29 @@ export async function add(ctx) {
   for (let i=0;i<colors.length;i+=4) colors.set([1,1,1,0],i);
   bikeGeo.setAttribute('iV',new THREE.InstancedBufferAttribute(colors,4));
   const loc = (st, lx, lz) => { const c = Math.cos(st.yaw), s = Math.sin(st.yaw); return [st.x + lx * c + lz * s, st.z - lx * s + lz * c]; };
+  // the docks and the totem snap off like every other pole of the street (lib/fallers.js)
+  const fallers = new Fallers(ctx, 12), docks = new Map(), M4 = new THREE.Matrix4(), inv = new THREE.Matrix4();
+  function dock(st, post, mesh, k, parts, mass, need) { post.snap = { need }; docks.set(post, { st, mesh, k, parts, mass }); }
+  ctx.bus?.on('crash', e => {
+    const q = docks.get(e.post); if (!q) return; docks.delete(e.post); e.post.off = true; const { st, mesh, k } = q, many = Array.isArray(mesh); st.group.updateMatrixWorld(true); inv.copy(st.group.matrixWorld).invert();
+    const home = inv.clone(), at = new THREE.Matrix4(); if (many) at.copy(mesh[0].matrixWorld); else { mesh.getMatrixAt(k, at); at.premultiply(st.group.matrixWorld); }
+    const half = many ? 1.05 : .29, up = new THREE.Matrix4().makeTranslation(0, half, 0); at.multiply(new THREE.Matrix4().makeTranslation(0, -half, 0));
+    if (many) for (const o of mesh) o.matrixAutoUpdate = false;
+    fallers.drop({ matrix: at }, q.parts, q.mass, e, rec => { M4.fromArray(rec.m).premultiply(home);
+      if (!many) { mesh.setMatrixAt(k, M4.multiply(up)); mesh.instanceMatrix.needsUpdate = true; } else { mesh[1].matrix.copy(M4); mesh[0].matrix.copy(M4).multiply(up); for (const o of mesh) o.matrixWorldNeedsUpdate = true; } }, () => ctx.audio?.play?.('crash', .3, { x: e.x, z: e.z }));
+    ctx.audio?.play?.('snap', .6, { x: e.x, z: e.z }); ctx.bus.emit('propbreak', { x: e.x, z: e.z, type: 'pole', speed: e.speed });
+  });
   function build(st) {
     const L = (st.cap - 1) * .72, g = new THREE.Group(); g.position.set(st.x, 0, st.z); g.rotation.y = st.yaw; scene.add(g); st.group = g;
     const base = new THREE.Mesh(new THREE.BoxGeometry(L + 1.0, .05, 1.15), matBase); base.position.y = .025; base.receiveShadow = true; g.add(base);
     const posts = new THREE.InstancedMesh(new THREE.BoxGeometry(.09, .58, .14), matPost, st.cap), d = new THREE.Object3D();
-    for (let k = 0; k < st.cap; k++) { d.position.set((k - (st.cap - 1) / 2) * .72, .31, -.58); d.updateMatrix(); posts.setMatrixAt(k, d.matrix); const [px, pz] = loc(st, (k - (st.cap - 1) / 2) * .72, -.58); geo.addPost(px, pz, .15); }
+    for (let k = 0; k < st.cap; k++) { d.position.set((k - (st.cap - 1) / 2) * .72, .31, -.58); d.updateMatrix(); posts.setMatrixAt(k, d.matrix); const [px, pz] = loc(st, (k - (st.cap - 1) / 2) * .72, -.58); dock(st, geo.addPost(px, pz, .15), posts, k, [part(-.045, 0, -.07, .045, .58, .07)], 26, 3200); }
     posts.instanceMatrix.needsUpdate = true; posts.frustumCulled = false; g.add(posts);
     // totem with the station name and the RideBolo sign
     const tx = -L / 2 - .62, tz = -.42, totem = new THREE.Mesh(new THREE.BoxGeometry(.56, 2.1, .14), matTotem); totem.position.set(tx, 1.05, tz); g.add(totem);
     const tex = totemTexture(st.name), sm = new THREE.MeshBasicMaterial({ map: tex });
     const sign = new THREE.Mesh(totemPlane, sm); sign.position.set(tx, 0, tz); g.add(sign);
-    const [px, pz] = loc(st, tx, tz); geo.addPost(px, pz, .32);
+    const [px, pz] = loc(st, tx, tz); dock(st, geo.addPost(px, pz, .32), [totem, sign], 0, [part(-.28, 0, -.07, .28, 2.1, .07)], 70, 4200);
     // Docked fleet: the same RideMovi-style e-bike model used by the bikes out on the street.
     st.models = new THREE.InstancedMesh(bikeGeo, bikeMat, st.cap);
     st.models.frustumCulled = false; st.models.receiveShadow = true; g.add(st.models);
@@ -363,6 +376,7 @@ export async function add(ctx) {
     if (rented && current() === rented) { const v = rented; const used = Math.hypot(v.vx, v.vz) * dt * .02; v.battery = Math.max(0, (v.battery ?? 100) - used); }   // battery lasts a long ride, then pedal assist fades
     // station models only near the camera
     const cam = ctx.camera.position; for (const st of stations) { const near = Math.hypot(st.x - cam.x, st.z - cam.z) < 190; if (st.group.visible !== near) st.group.visible = near; }
+    fallers.step(Math.min(dt, .05));
 
   };
 }
