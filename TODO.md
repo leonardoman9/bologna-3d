@@ -1509,6 +1509,7 @@ Piano approvato in `piani/stazione-centrale.md`: blocchi pubblicabili, ognuno co
 ### 60 fps sul MacBook Air M4 (richiesta del 30/12)
 
 - [ ] **60 fps ovunque, anche in guida e dopo aver sparato, garantiti a 1080 di risoluzione e tentati a 1440** (16,7 ms a fotogramma; scatti sotto i 50 ms solo nelle esplosioni). Tutto si può riconsiderare; le rinunce visibili le sceglie l'autore con fps e foto prima/dopo.
+  - Scelte dell'autore (30/12): va bene **disegnare con meno dettaglio pedoni, veicoli e palazzi lontani** e **ridurre di default la distanza visibile**; mostrare comunque fps e foto prima/dopo.
   - Fasi: laboratorio di misura con prove a sottrazione, analisi in parallelo, interventi invisibili, poi strutturali (specifiche in `specs/004-60fps/`), poi il preset «60 fps».
   - Partenza (telemetria vera del 30/12): 24 fps medi, processore 20 ms a piedi e 39 in guida.
 
