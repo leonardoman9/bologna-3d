@@ -1500,6 +1500,11 @@ Piano approvato in `piani/stazione-centrale.md`: blocchi pubblicabili, ognuno co
 
 - [ ] Usare una skill di ricerca (per esempio una skill di ricerca sul web/design o `deep-research`) per studiare e definire uno **stile identificativo e riconoscibile del gioco**, poi applicarlo a tutta l’interfaccia: palette, tipografia, bottoni, icone, cornici, pannelli, animazioni e suoni UI, coerenti con Bologna e col tono del gioco. Deve coprire HUD, menu, telefono, diario e missioni, mappa e minimappa, notifiche, crediti, avvisi e tutorial, restando leggibile e usabile con mouse, tastiera e touch e con la dimensione interfaccia. Prima documentare la ricerca e le linee guida, poi modificare il codice. File principali: `style.css`, `layers/controls.js`, `layers/phone.js`, `lib/mission-ui.js`, `lib/notify.js`, `lib/tutorial-modal.js`, `lib/ui-scale.js`, `layers/minimap.js`.
 
+- [ ] **Rivedere tutto ciò che è grafico e di interfaccia, con una regola che lo tenga coerente** (richiesta del 30/12, release 0.7.0): HUD, avvisi, menu, mappa, minimappa, telefono, inventario, diario, dialoghi, pagina iniziale, caricamento, touch, controller, cartelli e insegne. Astra scrive `piani/ui-review/ANALISI.md` (elenco con gravità e fatica) e `DESIGN.md`, collegato in `AGENTS.md`.
+  - **Metodo:** identità da cose vere di Bologna; pochi token (colori, caratteri, spaziature); 2–3 proposte sulla stessa schermata, sceglie l'autore; pagina campionario; controllo automatico di colori e caratteri fuori elenco. Niente estetica generica da IA.
+  - **Criteri di accettazione:** `DESIGN.md` approvato dall'autore; i problemi ad alta gravità dell'analisi risolti; nessun nome in inglese nell'interfaccia; console pulita e fps invariati.
+  - **Visti nelle foto, da verificare:** in «Vai a» nomi in inglese («Two Towers», «Whole city», «Neptune»); con la mappa aperta `Esc` sembra aprire il menu invece di chiuderla.
+
 ### Menu: risoluzione nativa (richiesta del 26/12, sostituisce la PR #81)
 
 - [x] Nativa (predefinita con ogni qualità) più 2160p, 1440p, 1080p, 720p quando sono più piccole, coi pixel veri sotto; si aggiornano col ridimensionamento; «Nitida veloce» a parte; 80/65/50% salvati passano alla misura più vicina. File: `layers/controls.js`, `style.css`, `test/run.mjs`. Fps prima e dopo non misurati (misure interrotte su richiesta).

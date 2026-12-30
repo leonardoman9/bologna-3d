@@ -81,6 +81,17 @@
       "todo": "Schermata di caricamento / Identità visiva dell'interfaccia / Tutorial di guida dello scooter in Storia / Avviso all'avvio del Gioco Libero",
       "changelog": "Primo avvio e tutorial più chiari per chi gioca la prima volta",
       "movedFrom": null
+    },
+    {
+      "id": "ui-review",
+      "title": "Revisione completa di grafica e interfaccia secondo DESIGN.md",
+      "area": "grafica",
+      "kind": "fix",
+      "blocking": true,
+      "status": "todo",
+      "todo": "Identità visiva dell’interfaccia (richiesta del 27/12)",
+      "changelog": "Interfaccia rivista e resa più coerente in tutto il gioco",
+      "movedFrom": null
     }
   ]
 }

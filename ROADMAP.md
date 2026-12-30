@@ -189,6 +189,9 @@ Ottimizzazione, prima della 0.5.0 (deciso dall'autore il 30/12). Traguardo: 60 f
 - [ ] **Onboarding e primo avvio** (`onboarding`) — interfaccia · feature · bloccante · todo
   - TODO: Schermata di caricamento / Identità visiva dell'interfaccia / Tutorial di guida dello scooter in Storia / Avviso all'avvio del Gioco Libero
   - Changelog: Primo avvio e tutorial più chiari per chi gioca la prima volta
+- [ ] **Revisione completa di grafica e interfaccia secondo DESIGN.md** (`ui-review`) — grafica · fix · bloccante · todo
+  - TODO: Identità visiva dell’interfaccia (richiesta del 27/12)
+  - Changelog: Interfaccia rivista e resa più coerente in tutto il gioco
 
 ## 0.8.0 — Preparazione storia `planned`
 
