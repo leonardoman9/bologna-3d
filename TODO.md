@@ -1474,6 +1474,18 @@ Piano approvato in `piani/stazione-centrale.md`: blocchi pubblicabili, ognuno co
   - **Criteri di accettazione:** con una persona dietro, la retromarcia sposta l'auto entro un secondo; lo stesso in avanti; a velocità bassa nessuno viene attraversato; console pulita.
   - Vedi anche «Andare sopra le persone con l'auto».
 
+### Traffico di tutti i giorni: quanto passa e dove si inceppa (richiesta del 30/12, nella 0.6.0)
+
+- [ ] **Controllare come si comportano i veicoli quando il giocatore non fa niente**: se ne passano abbastanza, se si bloccano, se si formano code che non si sciolgono, se si compenetrano; poi correggere la regola che sbaglia, non il singolo incrocio.
+
+  - **Obiettivi:** strade mai deserte né intasate; nessun veicolo fermo senza motivo; code che si sciolgono; i bus non attraversano niente.
+  - **Cosa fare:** prima si misura. In alcuni punti fissi (incroci grandi, viali, centro, ZTL, di giorno e di notte, a ogni densità) si sta fermi qualche minuto e si registrano: veicoli passati al minuto, tempo fermo più lungo, lunghezza delle code, sovrapposizioni, veicoli rimossi perché incastrati (`stats` in `lib/vehicles-ai.js`). Si parte da `node test/traffico.mjs`, che oggi prova solo strada bloccata e spari.
+  - **Criticità:** resta noto l’**ingorgo a catena agli incroci grandi** (voce «Code, ostacoli e panico nel traffico»); niente comparse o sparizioni a vista (`seen`); densità e minimi in `lib/density.js`; il costo per fotogramma non deve salire.
+  - **File da guardare:** `lib/vehicles-ai.js`, `lib/traffic-react.js`, `lib/density.js`, `lib/roadgraph.js`, `lib/signals.js`, `layers/traffic.js`, `layers/transit.js`, `test/traffico-page.js`.
+  - **Criteri di accettazione:** una tabella prima e dopo per i punti fissi; in 5 minuti nessun veicolo fermo più di un ciclo di semaforo senza un ostacolo vero, nessuna coda che cresce senza fine, nessuna sovrapposizione; `node test/traffico.mjs` e `node test/run.mjs` verdi.
+  - **Decisioni aperte:** quante auto si vogliono vedere passare in centro e sui viali.
+  - Vedi anche «Bus che trapassano» e «Densità e varietà urbana».
+
 ## Personaggi e animali
 
 ### Animazioni dei clienti seduti nei locali

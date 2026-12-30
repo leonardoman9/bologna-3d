@@ -204,6 +204,9 @@ Ottimizzazione, prima della 0.5.0 (deciso dall'autore il 30/12). Traguardo: 60 f
 - [ ] **Comportamento degli NPC: vita quotidiana, paura, fuga e ripari** (`npc-behaviour`) — personaggi · feature · bloccante · todo
   - TODO: Comportamento degli NPC: vita quotidiana e paura (richiesta del 30/12)
   - Changelog: I passanti fanno più cose e, quando hanno paura, reagiscono, scappano e si riparano
+- [ ] **Traffico di tutti i giorni senza blocchi né code infinite** (`traffico-di-tutti-i-giorni-senza-blocchi-ne-code`) — veicoli · fix · bloccante · todo
+  - TODO: Traffico di tutti i giorni: quanto passa e dove si inceppa (richiesta del 30/12, nella 0.6.0)
+  - Changelog: Il traffico scorre meglio, con meno veicoli bloccati e meno code
 
 ## 0.7.0 — Esperienza condivisibile `planned`
 

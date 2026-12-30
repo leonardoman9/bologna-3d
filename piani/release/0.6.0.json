@@ -128,6 +128,17 @@
       "todo": "Comportamento degli NPC: vita quotidiana e paura (richiesta del 30/12)",
       "changelog": "I passanti fanno più cose e, quando hanno paura, reagiscono, scappano e si riparano",
       "movedFrom": null
+    },
+    {
+      "id": "traffico-di-tutti-i-giorni-senza-blocchi-ne-code",
+      "title": "Traffico di tutti i giorni senza blocchi né code infinite",
+      "area": "veicoli",
+      "kind": "fix",
+      "blocking": true,
+      "status": "todo",
+      "todo": "Traffico di tutti i giorni: quanto passa e dove si inceppa (richiesta del 30/12, nella 0.6.0)",
+      "changelog": "Il traffico scorre meglio, con meno veicoli bloccati e meno code",
+      "movedFrom": null
     }
   ]
 }
