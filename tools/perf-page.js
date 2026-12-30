@@ -108,14 +108,50 @@ async function measure(each) {      // each(dt): what the scenario does while be
 
 // name: where to stand [x, z, yaw], hour, and what happens there
 const route = (x0, z0, x1, z1, speed) => { let d = 0; const L = Math.hypot(x1 - x0, z1 - z0), yaw = Math.atan2(-(x1 - x0), -(z1 - z0)); return dt => { d = (d + speed * dt) % L; b.placePlayer(x0 + (x1 - x0) * d / L, z0 + (z1 - z0) * d / L, yaw); }; };
+// At the wheel of a car taken from the traffic, with the keys a player presses: it follows the line between two points at
+// `speed` m/s, and is put back on it when it ends up stuck or off the road (`resets`, reported: a lot of them spoil a run).
+function drive(x0, z0, x1, z1, speed, blasts) {
+  const L = Math.hypot(x1 - x0, z1 - z0), ux = (x1 - x0) / L, uz = (z1 - z0) / L, way = Math.atan2(-ux, -uz), held = new Set();
+  const press = (code, on) => { if (held.has(code) === on) return; on ? held.add(code) : held.delete(code); dispatchEvent(new KeyboardEvent(on ? 'keydown' : 'keyup', { code, key: code === 'Space' ? ' ' : code.slice(3).toLowerCase(), bubbles: true })); };
+  const place = (v, d) => { v.x = x0 + ux * d; v.z = z0 + uz * d; v.yaw = way; v.vx = v.vz = v.r = v.u = 0; };
+  let v = null, resets = 0, metres = 0;
+  return {
+    before: async () => {
+      const D = b.traffic.driving, P = b.player; resets = metres = 0;
+      v = [...b.traffic.cars].filter(c => !c.t.two && !c.burnt && c.hl < 2.6).sort((a, c) => Math.hypot(a.x - P.x, a.z - P.z) - Math.hypot(c.x - P.x, c.z - P.z))[0];
+      if (!v) throw new Error('perf: nessuna auto da guidare');
+      place(v, 8); D.enter(v);
+      for (let i = 0; i < 100 && D.board.active; i++) { D.board.skip(); await sleep(100); }
+      place(v, 8); await sleep(1500);
+    },
+    each: () => { let slow = 0, t = 0; return dt => {
+      const D = b.traffic.driving; if (D.v !== v) return;
+      metres += Math.hypot(v.vx, v.vz) * dt;
+      const d = (v.x - x0) * ux + (v.z - z0) * uz, side = (v.x - x0) * -uz + (v.z - z0) * ux, sp = Math.hypot(v.vx, v.vz);
+      slow = sp < 1.5 ? slow + dt : 0;
+      if (slow > 2 || Math.abs(side) > 7 || d > L - 30) { resets++; slow = 0; place(v, d > L - 30 ? 8 : Math.max(8, d + 6)); }
+      // aim at a point of the line 14 m ahead
+      const k = Math.min(L, d + 14), turn = Math.atan2(Math.sin(Math.atan2(-(x0 + ux * k - v.x), -(z0 + uz * k - v.z)) - v.yaw), Math.cos(Math.atan2(-(x0 + ux * k - v.x), -(z0 + uz * k - v.z)) - v.yaw));
+      press('KeyA', turn > .06); press('KeyD', turn < -.06); press('KeyW', sp < speed);
+      if (blasts && (t += dt) > 1.5) { t = 0; b.fire?.blast(v.x - Math.sin(v.yaw) * 30, v.z - Math.cos(v.yaw) * 30, { power: 1.3 }); }
+    }; },
+    after: () => { for (const c of [...held]) press(c, false); b.traffic.driving.leave(); return { resets, metres: Math.round(metres) }; },
+  };
+}
 const SCENARIOS = {
   maggiore: { at: [10, 40, 0], hour: 11 },
+  // a real drive up via Indipendenza while things blow up ahead: the hardest moment of a real session
+  guidasparo: { at: [-37, -120, -.21], hour: 11, ...drive(-37, -120, 139, -950, 12, true) },
   verdinotte: { at: [590, -262, -1.072], hour: 22 },
   molinesera: { at: [345,-487,-2.11], hour:22 },
   mira: {at:[10,40,0],hour:11,before:async()=>{b.weapons.select('magnum'); await sleep(900); R.domElement.dispatchEvent(new MouseEvent('mousedown',{button:2,buttons:2,bubbles:true}));}},
   spari: {at:[10,40,0],hour:11,before:async()=>{b.weapons.select('magnum'); await sleep(900);},each:()=>{let t=0;return dt=>{if((t+=dt)>.65){t=0;if(!b.weapons.fire())b.weapons.reload();}};}},
   razzi: {at:[10,40,0],hour:11,before:async()=>{b.weapons.select('bazooka'); await sleep(900);},each:()=>{let t=0;return dt=>{if((t+=dt)>1.5){t=0;b.weapons.fire();}};}},
   guida: { at: [-300, -250, -1.57], hour: 17, each: () => route(-300, -250, 420, -300, 17) },
+  // the places of the author's own session of 30/12: the corner of Ugo Bassi on foot, the drive up via Indipendenza, the station
+  indipendenza: { at: [-52, -143, -1.57], hour: 11 },
+  indiguida: { at: [-37, -120, -.21], hour: 11, ...drive(-37, -120, 139, -950, 12) },
+  stazione: { at: [-12, -1364, 0], hour: 11 },
   traffico: { at: [-300, -250, 0], hour: 17.5, before: async () => { const P = b.player, v = [...b.traffic.cars].sort((a, c) => Math.hypot(a.x - P.x, a.z - P.z) - Math.hypot(c.x - P.x, c.z - P.z))[0]; if (v) b.placePlayer(v.x + Math.sin(v.yaw + .5) * 5.5, v.z + Math.cos(v.yaw + .5) * 5.5, v.yaw + .5); await sleep(2500); } },
   pioggia: { at: [314, -510.5, -2.186], hour: 21.5, weather: 'rain' },
   follascoppio: {at:[10,40,0],hour:11,each:()=>{let t=0,k=0;return dt=>{if((t+=dt)>1.3){t=0;const z=-40-(k++%3)*8;b.fire?.blast(10,z,{power:1.3});}};}},
@@ -133,6 +169,7 @@ while (!b.farReady || b.bootDone === false) await sleep(300);      // (old build
 await sleep(4000);
 // experiments, to find what the frame rate hangs on: &fine=0 (without «Elevata»), &res=50 (percent of the screen's pixels)
 if (q.get('fine') === '0') b.setFine?.(false);
+if (q.get('rows')) { R.setPixelRatio((+q.get('rows') + .5) / innerHeight); dispatchEvent(new Event('resize')); R.setPixelRatio((+q.get('rows') + .5) / innerHeight); }
 if (q.get('res')) { R.setPixelRatio(devicePixelRatio * q.get('res') / 100); dispatchEvent(new Event('resize')); }
 if (q.get('density') !== null) { const d = Math.max(0, Math.min(3, Math.round(+q.get('density')))); if (Number.isFinite(d)) { b.density = d; try { localStorage.setItem('bologna-density', String(d)); } catch {} } }
 if (q.get('traffic') !== null) { const d = Math.max(0, Math.min(3, Math.round(+q.get('traffic')))); if (Number.isFinite(d)) { b.trafficDensity = d; try { localStorage.setItem('bologna-traffic', String(d)); } catch {} } }
@@ -141,7 +178,7 @@ for (const [name, s] of Object.entries(SCENARIOS)) {
   b.weather?.set?.(s.weather || 'clear'); b.setTime(s.hour); b.placePlayer(...s.at); await sleep(WARM * 1000);
   await s.before?.(); b.setTime(s.hour);
   out.ratio = R.getPixelRatio(); out.fine = b.fine; out.density = b.density; out.trafficDensity = b.trafficDensity; out.quality = b.quality;
-  const m = await measure(s.each?.()); m.light = b.people?.lightStats ? {...b.people.lightStats} : null; m.indoor = !!b.indoor; m.dyn = b.dynRes ? +b.dynRes.scale.toFixed(3) : null; out.scenarios[name] = m;
+  const m = await measure(s.each?.()); m.light = b.people?.lightStats ? {...b.people.lightStats} : null; m.indoor = !!b.indoor; m.dyn = b.dynRes ? +b.dynRes.scale.toFixed(3) : null; Object.assign(m, s.after?.()); out.scenarios[name] = m;
   await post({ progress: name, m });
   if (name === "mira" || name === "spari" || name === "razzi") { dispatchEvent(new MouseEvent("mouseup",{button:2})); b.weapons.select("hands"); }
 }

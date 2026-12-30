@@ -106,6 +106,7 @@ export async function add(ctx) {
           <div class="menu-field"><span title="Righe disegnate (la larghezza segue la forma della finestra): meno è più veloce, più sfocato">Risoluzione</span><div id="menu-res" class="seg" role="group" aria-label="Risoluzione"><button type="button" data-r="0"></button><button type="button" data-r="2160"></button><button type="button" data-r="1440"></button><button type="button" data-r="1080"></button><button type="button" data-r="720"></button></div></div>
           <div class="menu-field"><span title="Più veloce: disegna al 70% e ingrandisce tenendo i bordi nitidi">Nitida veloce</span><div id="menu-sharp" class="seg" role="group" aria-label="Nitida veloce"><button type="button" data-r="-70" title="Più veloce: disegna al 70% e ingrandisce tenendo i bordi nitidi"></button></div></div>
           <div class="menu-field"><span title="Scelta esplicita: quando il gioco non tiene i 60 fps abbassa da solo la risoluzione di disegno (fino al 55%) e la rialza appena c’è margine; con l’occlusione ambientale attiva ingrandisce con Nitida veloce">Risoluzione dinamica</span><div id="menu-dynres" class="seg" role="group" aria-label="Risoluzione dinamica"><button type="button" data-dyn="1">On</button><button type="button" data-dyn="0">Off</button></div></div>
+          <div class="menu-field"><span title="Solo mentre guidi: disegna all’85%, senza i dettagli delle facciate e con la vista un po’ più corta. A piedi torna tutto come prima. Accesa di partenza">Guida fluida</span><div id="menu-fluid" class="seg" role="group" aria-label="Guida fluida"><button type="button" data-fluid="1">On</button><button type="button" data-fluid="0">Off</button></div></div>
           <div class="menu-field"><span title="Legenda, mappa, scritte, finestre: tutto ciò che sta sopra la città">Dimensione interfaccia</span><div id="menu-ui" class="seg" role="group" aria-label="Dimensione interfaccia">${STEPS.map(v => `<button type="button" data-u="${v}">${v}%</button>`).join('')}</div></div>
           <p class="menu-hint">Preset e voci singole cambiano e si salvano subito; se una voce non corrisponde più al preset compare «Personalizzato». La distanza visuale è adattiva: in strada tra i palazzi si accorcia da sola (la nebbia nasconde il taglio), in alto o in volo si allunga fino al massimo scelto. Con «Risoluzione dinamica» accesa, la risoluzione si adatta da sola per tenere i 60 fps, restando tra il 55% e il 100% di quella scelta. Su schermi piccoli la dimensione dell’interfaccia si riduce da sola per restare dentro lo schermo.</p>
         </section>
@@ -163,7 +164,7 @@ export async function add(ctx) {
         <p><b>Braccia Magnum</b>: “<a href="https://sketchfab.com/3d-models/fps-pistol-animations-0d7a343dcb6f401197a73c91aee93f6d" target="_blank" rel="noopener">FPS pistol animations</a>” di Cransh, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>; texture, materiali e posa adattati.</p>
         <p><b>Molotov</b>: “<a href="https://poly.pizza/m/jsmWZYqVlM" target="_blank" rel="noopener">Molotov</a>” di CreativeTrio, <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener">CC0 1.0</a>; lancio adattato da “<a href="https://anim.gameasset.net/a/a-person-throws-molotov-cocktail-aggressively" target="_blank" rel="noopener">A Person Throws Molotov Cocktail Aggressively</a>” (gameasset.net, CC0 1.0).</p>
         <p><b>Suoni</b>: registrazioni da freesound.org (CC0 e CC BY), autori elencati in <a href="sounds/CREDITS.txt" target="_blank" rel="noopener">sounds/CREDITS.txt</a>; canto gregoriano di pubblico dominio (Internet Archive).</p>
-        <p><b>Radio</b> (telefono e veicoli), in diretta dai loro server: <a href="https://www.radiocittafujiko.it/" target="_blank" rel="noopener">Radio Città Fujiko</a>, <a href="https://www.radiosanluchino.it/" target="_blank" rel="noopener">Radio San Luchino</a>, <a href="https://neuradio.it/" target="_blank" rel="noopener">Neu Radio</a>, <a href="https://www.ondarossa.info/" target="_blank" rel="noopener">Radio Onda Rossa</a>, <a href="https://www.radiondadurto.org/" target="_blank" rel="noopener">Radio Onda d’Urto</a>, <a href="https://www.sherwood.it/" target="_blank" rel="noopener">Radio Sherwood</a>.</p>
+        <p><b>Radio</b> (telefono e veicoli), in diretta dai loro server: <a href="https://www.radiocittafujiko.it/" target="_blank" rel="noopener">Radio Città Fujiko</a>, <a href="https://www.radiosanluchino.it/" target="_blank" rel="noopener">Radio San Luchino</a>, <a href="https://neuradio.it/" target="_blank" rel="noopener">Neu Radio</a>, <a href="https://www.ondarossa.info/" target="_blank" rel="noopener">Radio Onda Rossa</a>, <a href="https://www.radiondadurto.org/" target="_blank" rel="noopener">Radio Onda d’Urto</a>, <a href="https://www.sherwood.it/" target="_blank" rel="noopener">Radio Sherwood</a>. I loghi nella ruota delle radio appartengono alle rispettive radio e si caricano dai loro siti.</p>
         <p><b>Musica techno</b> (Piazza Scaravilli e casse in strada; estratti tagliati e livellati): “Terror and torture”, “What went wrong in Roswell”, “Fireeee” di Volvo Motorboys (<a href="https://archive.org/details/onmp120" target="_blank" rel="noopener">ON-Mix</a>, <a href="https://creativecommons.org/licenses/by/3.0/nl/" target="_blank" rel="noopener">CC BY 3.0 NL</a>) · “Tetotas” di F5 (<a href="https://archive.org/details/onmp194" target="_blank" rel="noopener">ON-Mix</a>), “OUT” di Woopekken on Babbochjas (<a href="https://archive.org/details/onmp171" target="_blank" rel="noopener">ON-Mix</a>), “Sklave” di Spoiled Egg (<a href="https://archive.org/details/onmp179" target="_blank" rel="noopener">ON-Mix</a>), <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a> · “Abducted 1” di Raszia (<a href="https://archive.org/details/ZIMMER080" target="_blank" rel="noopener">Zimmer</a>, <a href="https://creativecommons.org/licenses/by/3.0/de/" target="_blank" rel="noopener">CC BY 3.0 DE</a>).</p>
         <p><b>Suoni CC BY</b> (tagliati, in mono e livellati): “spring accordion_180312.wav” di miastodzwiekow, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, freesound.org/s/149254 · “accordion street musician 01 121205_00.wav” di klankbeeld, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, freesound.org/s/172314 · “Urban Arrow Ebike drive” di Eelke, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, freesound.org/s/523601 · “Electric bicycle in forest 0108 PM 250304_1053” di klankbeeld, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, freesound.org/s/791973 · “Electric bicycle in forest 0109 PM 250304_1053” di klankbeeld, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, freesound.org/s/791978 · “Motorcycle riding on Plymouth st.” di j.choi03, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, freesound.org/s/868514 · “street violinist Rade Jovanovic Vrcinac.wav” di Tomlija, <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>, freesound.org/s/98263 · “26.07.19- Street Ambiance - Street Violinist, Traffic, Birdsongs, and Pedestrians” di Valerie-Vivegnis, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, freesound.org/s/864399.</p>
         <p><b>Graffiti</b> ritagliati da fotografie di Wikimedia Commons (prospettiva, muro tolto, luce): “<a href="https://commons.wikimedia.org/wiki/File:Graffiti_BZ_NORD.jpg" target="_blank" rel="noopener">Graffiti BZ NORD</a>” di Bartleby08, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> · “Bombs” di Vitoria F Silva (CC0) e “Garage door graffiti-vandalism” di Francki (pubblico dominio).</p>
@@ -569,11 +570,18 @@ export async function add(ctx) {
   let applied = 0, dyn = 1, dynApplied = 1;      // applied: the base pixel ratio of the chosen resolution (not the dynamic factor); dynApplied: the dynamic factor in use
   let dynOn = false; try { const q = new URLSearchParams(location.search).get('dynres'); dynOn = q !== null ? q === '1' : localStorage.getItem('bologna-dynres') === '1'; } catch {}
   const dynRes = createDynRes({ target: 60, min: .55 });      // explicit choice, off unless the player turns it on
+  // «Guida fluida», on unless the player turns it off (the author's choice, every quality): only at the wheel, fewer pixels (85%), and elsewhere (ctx.fluidDrive) no facade trim
+  // and a shorter view (the near shadows stay: without them the car's own shadow trailed behind). On foot everything is as chosen.
+  let fluidOn = true; try { const q = new URLSearchParams(location.search).get('guidafluida'); fluidOn = q !== null ? q === '1' : localStorage.getItem('bologna-guida-fluida') !== '0'; } catch {}
+  const DRIVE_SCALE = .85, atWheel = () => fluidOn && !!ctx.traffic?.driving?.v;
+  let fluid = false;      // in force now
+  ctx.fluidDrive = { get on() { return fluidOn; }, get active() { return fluid; } };
+  function setFluid(on) { fluidOn = !!on; try { localStorage.setItem('bologna-guida-fluida', fluidOn ? '1' : '0'); } catch {} }
   const resQ = () => ctx.fine ? 3 : ctx.quality;      // 3 = post pass on (fine-pass target and FSR path); otherwise layers' 0..2
   // The chosen resolution and quality, times the dynamic factor when on: with the post pass on the city is drawn at the
   // smaller size and lib/fine-pass.js enlarges it with FSR1 (lib/upscale.js); without it the canvas ratio is lowered.
   function applyResolution(q, notify = true) {
-    const base = ratio(shown(), q), s = dynOn ? dyn : 1;
+    const base = ratio(shown(), q), s = (dynOn ? dyn : 1) * (fluid ? DRIVE_SCALE : 1);
     applied = base; dynApplied = s;
     if (q === 3) { ctx.upscale = (shown() === SHARP ? -SHARP / 100 : 1) * s; renderer.setPixelRatio(base); }
     else { ctx.upscale = 1; renderer.setPixelRatio(base * s); }
@@ -581,7 +589,7 @@ export async function add(ctx) {
   }
   // a step of the dynamic factor alone: the chosen base resolution does not change and no window resize is fired
   function applyDyn(q) {
-    const s = dynOn ? dyn : 1;
+    const s = (dynOn ? dyn : 1) * (fluid ? DRIVE_SCALE : 1);
     if (q === 3) ctx.upscale = (shown() === SHARP ? -SHARP / 100 : 1) * s;
     else renderer.setPixelRatio(ratio(shown(), q) * s);
     if (s !== dynApplied) { dynApplied = s; ctx.perf?.mark?.('dynres', { scale: s, quality: q }); }
@@ -666,6 +674,7 @@ export async function add(ctx) {
     $menu('#menu-gfx-custom').hidden = preset !== 'custom';
     menu.querySelectorAll('[data-g]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.gv === encodeGfxValue(vals[b.dataset.g]))));
     menu.querySelectorAll('#menu-dynres [data-dyn]').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.dyn === '1') === dynOn)));
+    menu.querySelectorAll('#menu-fluid [data-fluid]').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.fluid === '1') === fluidOn)));
     labelRes();
     menu.querySelectorAll('#menu-density [data-d]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.d === ctx.density)));
     const td = Math.max(0, Math.min(3, Math.round(Number(ctx.trafficDensity ?? ctx.density ?? 3) || 0)));
@@ -681,6 +690,7 @@ export async function add(ctx) {
     ctx.gfx?.reset();
     setRes(0);
     setDynRes(false);
+    setFluid(true);
     setUiScale(100); pressUi();
     setDensity(3); setTrafficDensity(3);
     try { localStorage.removeItem('bologna-density'); localStorage.removeItem('bologna-traffic'); } catch {}
@@ -781,6 +791,7 @@ export async function add(ctx) {
     else if (b.id === 'menu-reset-no') { $menu('#menu-reset-confirm').hidden = true; const rb = $menu('#menu-reset-settings'); rb.hidden = false; rb.focus({ preventScroll: true }); }
     else if (b.id === 'menu-reset-yes') resetSettings();
     else if (b.dataset.r !== undefined) { setRes(+b.dataset.r); syncMenu(); }
+    else if (b.dataset.fluid !== undefined) { setFluid(b.dataset.fluid === '1'); syncMenu(); }
     else if (b.dataset.dyn !== undefined) { setDynRes(b.dataset.dyn === '1'); syncMenu(); }
     else if (b.id === 'menu-sound') { if (ctx.audio?.setEnabled) ctx.audio.setEnabled(!ctx.audio.enabled); else document.getElementById('audio-toggle')?.click(); syncMenu(); }
     else if (b.dataset.q !== undefined) { ctx.gfx.setPreset(Q_PRESET[+b.dataset.q] || 'elevata'); syncMenu(); }
@@ -822,6 +833,7 @@ export async function add(ctx) {
     if (photo) { e.preventDefault(); e.stopPropagation(); leavePhoto(); return; }
     const panel = document.getElementById('mission-talk')?.hidden === false || document.getElementById('journal')?.hidden === false || document.getElementById('note')?.hidden === false || document.getElementById('tobacco-panel')?.hidden === false || document.getElementById('verdi-panel')?.hidden === false || document.getElementById('shop-panel')?.hidden === false || document.getElementById('phone')?.hidden === false || document.getElementById('dealer-panel')?.hidden === false || document.getElementById('bar-panel')?.hidden === false || document.getElementById('rave-bar')?.hidden === false || document.getElementById('caffe-panel')?.hidden === false || document.getElementById('cinema-bar')?.hidden === false || document.getElementById('sit-menu')?.hidden === false || document.getElementById('sit-paper')?.hidden === false || document.getElementById('sb-bar')?.hidden === false;
     if (panel) return;                                   // the bag, shop or phone closes itself on Esc
+    if (ctx.wheels?.some(w => w.open)) return;           // and so does the radio or weapon wheel
     e.preventDefault();
     if (menuOpen) {
       if (!$menu('#menu-leave-confirm').hidden) { $menu('#menu-leave-confirm').hidden = true; $menu('#menu-home').focus({ preventScroll: true }); }
@@ -933,6 +945,7 @@ export async function add(ctx) {
   return dt => {
     // dynamic resolution: only when the player turned it on, and only while the game really runs (the menu pauses it)
     if (dt > 0 && dynOn && dynRes.frame(dt * 1000)) { dyn = dynRes.scale; applyDyn(resQ()); }
+    if (atWheel() !== fluid) { fluid = !fluid; applyDyn(resQ()); ctx.shadowsDirty = true; }
     // no aiming dot aboard anything, driven or ridden
     const noDot = !(ctx.mode === 'walk' && playing() && (!ctx.driver || ctx.driver.kind === 'walk' && !ctx.driver.seated)); if (dot.hidden !== noDot) dot.hidden = noDot;
     if (photo) { stepPhoto(); return; }
@@ -983,13 +996,13 @@ export async function add(ctx) {
         // the thing climbed may have been blown away mid-climb: cancel and fall
         if (vault && !climbValid(ctx, vault)) { vault = null; perched = false; rise = Math.min(rise, 0); }
         else if (at.done) { lift = vault.top; perched = !vault.hop; vault = null; } }
-      else if (!drop && (perched || rise || lift)) {
+      else if (perched || rise || lift) {      // the dropkick falls like any jump
         // one landing rule for street, slabs, heaps, crater rims and vehicles: stop at the first support under the feet
         const sup = supportUnder(x, z, lift);
         if (perched && sup < lift - .08 && rise <= 0) perched = false;
         lift += rise * dt; rise -= 12.5 * dt;
         const next = supportUnder(x, z, lift);
-        landState.lift = lift; landState.rise = rise; landState.perched = perched; landState.vault = vault; landState.drop = drop;
+        landState.lift = lift; landState.rise = rise; landState.perched = perched; landState.vault = vault; landState.drop = null;
         landOn(landState, next, 0);
         lift = landState.lift; rise = landState.rise; perched = landState.perched;
         if (lift <= 0 && rise <= 0) { lift = 0; rise = 0; perched = false; }

@@ -62,6 +62,37 @@ Rilasciata il 2026-12-30.
   - Changelog: Si può giocare con un controller e con Steam Deck, con i suggerimenti dei tasti a schermo
   - Nota: Implementato e unito in develop il 30/12: esce con la prossima versione
 
+## 0.4.4 — Città più fluida `released`
+
+Ottimizzazione, prima della 0.5.0 (deciso dall'autore il 30/12). Traguardo: 60 fps a 1080 sul MacBook Air M4, 1440 solo tentati; se non si raggiunge, decide l'autore se pubblicare con i numeri scritti.
+
+Rilasciata il 2026-12-30.
+
+- [x] **Spezzare i picchi di edifici, cose lontane, traffico e gente** (`perf-spikes`) — prestazioni · fix · bloccante · done
+  - TODO: 60 fps sul MacBook Air M4 (richiesta del 30/12)
+  - Changelog: Meno scatti mentre si cammina e si guida: la città, il traffico e la folla si preparano un po’ alla volta
+- [x] **Niente blocchi da shader preparati sul momento** (`perf-shaders`) — prestazioni · fix · bloccante · done
+  - TODO: 60 fps sul MacBook Air M4 (richiesta del 30/12)
+  - Changelog: Meno blocchi la prima volta che succede qualcosa di nuovo
+- [x] **Scatti dopo i razzi: muri ricostruiti e città che si ripara** (`perf-destruction`) — prestazioni · fix · bloccante · done
+  - TODO: 60 fps sul MacBook Air M4 (richiesta del 30/12)
+  - Changelog: Meno scatti dopo i razzi e negli incidenti, quando i muri si rompono e si riparano
+- [x] **Audio dei motori senza blocchi** (`perf-audio`) — prestazioni · fix · bloccante · done
+  - TODO: 60 fps sul MacBook Air M4 (richiesta del 30/12)
+  - Changelog: Nessun blocco quando parte l’audio di un motore
+- [x] **Prova vera guidando e sparando, e misura obbligatoria a ogni release** (`perf-release-bench`) — rilascio · fix · bloccante · done
+  - TODO: Misura delle prestazioni a ogni release (richiesta del 30/12, concordata)
+  - Changelog: Le prestazioni del gioco vengono misurate e registrate a ogni versione
+- [x] **Non disegnare ciò che è nascosto dietro i palazzi (occlusion culling, prima una prova)** (`perf-occlusion`) — prestazioni · fix · bloccante · done
+  - TODO: 60 fps sul MacBook Air M4 (richiesta del 30/12)
+  - Changelog: Molti più fotogrammi al secondo: ciò che sta nascosto dietro i palazzi non viene più disegnato
+- [x] **Loghi delle radio nella ruota** (`radio-wheel-logos`) — città · feature · bloccante · done
+  - TODO: Loghi nella ruota delle radio (richiesta del 30/12)
+  - Changelog: Le radio si riconoscono dal logo: nella ruota, nell’app del telefono e nel riquadro che compare quando cambi stazione
+- [x] **Scegliere la voce centrale delle ruote col controller** (`pad-wheel-centre`) — rilascio · fix · bloccante · done
+  - TODO: Scelta al centro delle ruote col controller (bug, richiesta del 30/12)
+  - Changelog: Col controller si può scegliere la voce al centro delle ruote delle radio e delle armi
+
 ## 0.5.0 — Fondamenta visive `planned`
 
 - [ ] **Più veicoli e LOD compressi dai modelli veri** (`vehicles-models-lod`) — veicoli · feature · bloccante · todo
@@ -88,6 +119,56 @@ Rilasciata il 2026-12-30.
 - [ ] **Distensione del FOV ad alta velocità in auto** (`gfx-speed-fov`) — grafica · feature · bloccante · todo
   - TODO: Distensione del FOV ad alta velocità in auto (richiesta del 30/12)
   - Changelog: In auto ad alta velocità il campo visivo si allarga e dà più senso di velocità
+- [ ] **Nebbia atmosferica con aloni delle luci e nuove frequenze del meteo** (`gfx-fog-weather`) — grafica · feature · bloccante · todo
+  - TODO: Nebbia, frequenze del meteo e neve (richiesta del 30/12)
+  - Changelog: Nebbia più fitta e atmosferica, con le luci che si diffondono, e meteo più vario
+- [ ] **Rifare l'aspetto della neve** (`snow-fix`) — grafica · fix · bloccante · todo
+  - TODO: Nebbia, frequenze del meteo e neve (richiesta del 30/12)
+  - Changelog: La neve ha un aspetto nuovo
+- [ ] **Con l'auto si passa sopra chi è a terra** (`runover-under-car`) — veicoli · fix · bloccante · todo
+  - TODO: Andare sopra le persone con l'auto (bug, richiesta del 30/12)
+  - Changelog: Chi viene investito finisce sotto l'auto, che ci passa sopra invece di trascinarlo
+- [ ] **Revisione del sistema ragdoll (Claude e Astra)** (`ragdoll-review`) — personaggi · fix · bloccante · todo
+  - TODO: Revisione del sistema ragdoll con Claude e Astra (richiesta del 30/12)
+  - Changelog: Le persone cadono e reagiscono agli urti in modo più credibile
+- [ ] **Chi è a bordo segue l'auto quando si inclina o si cappotta** (`occupants-follow-vehicle`) — veicoli · fix · bloccante · todo
+  - TODO: Chi è a bordo segue l'inclinazione del mezzo (bug, richiesta del 30/12)
+  - Changelog: Guidatori e passeggeri restano seduti al loro posto anche quando l'auto si inclina o si ribalta
+- [ ] **Auto e luci visibili anche in lontananza** (`auto-e-luci-visibili-anche-in-lontananza`) — veicoli · feature · bloccante · todo
+  - TODO: Traffico e luci in lontananza (richiesta del 30/12, per la 0.5.0)
+  - Changelog: Si vedono auto e luci muoversi anche in lontananza
+- [ ] **Prima persona migliore in ogni veicolo, con uno standard comune** (`prima-persona-migliore-in-ogni-veicolo-con-uno-s`) — veicoli · feature · bloccante · todo
+  - TODO: Prima persona in ogni veicolo, con uno standard (richiesta del 30/12, nella 0.5.0)
+  - Changelog: Visuale in prima persona rivista e uniforme in tutti i veicoli
+- [ ] **La retromarcia parte anche con una persona dietro** (`la-retromarcia-parte-anche-con-una-persona-dietr`) — veicoli · fix · bloccante · todo
+  - TODO: La retromarcia non parte con una persona dietro (bug, richiesta del 30/12, nella 0.5.0)
+  - Changelog: L'auto non resta più bloccata da una persona appoggiata al paraurti
+- [ ] **Le stanze generate non invadono i portici e non hanno fessure** (`le-stanze-generate-non-invadono-i-portici-e-non-`) — città · fix · bloccante · todo
+  - TODO: Stanze generate, interni e razzi dopo la prova del 30/12 (nella 0.5.0)
+  - Changelog: Sparando nei portici non compaiono più stanze davanti alle colonne
+- [ ] **Meno scatti negli interni e con molti razzi insieme** (`meno-scatti-negli-interni-e-con-molti-razzi-insi`) — prestazioni · fix · bloccante · todo
+  - TODO: Stanze generate, interni e razzi dopo la prova del 30/12 (nella 0.5.0)
+  - Changelog: Meno scatti negli interni distrutti e con molte esplosioni insieme
+- [ ] **Alleggerire il disegno senza cambiarlo (ombra vicina, città nascosta, gente fuori vista)** (`perf-draw`) — prestazioni · fix · bloccante · todo · spostata da 0.4.4
+  - TODO: 60 fps sul MacBook Air M4 (richiesta del 30/12)
+  - Changelog: La città si disegna più in fretta
+  - Nota: Non finita nella 0.4.4 (autore, 30/12)
+- [ ] **Meno dettaglio in lontananza e distanza visibile più corta di default** (`perf-far-detail`) — grafica · fix · bloccante · todo · spostata da 0.4.4
+  - TODO: 60 fps sul MacBook Air M4 (richiesta del 30/12)
+  - Changelog: Pedoni, veicoli e palazzi lontani più leggeri e distanza visibile più corta, per andare più veloci
+  - Nota: Non finita nella 0.4.4 (autore, 30/12)
+- [ ] **Misurare la memoria durante una partita lunga** (`perf-memory`) — prestazioni · fix · bloccante · todo · spostata da 0.4.4
+  - TODO: 60 fps sul MacBook Air M4 (richiesta del 30/12)
+  - Changelog: Controllata la memoria usata nelle partite lunghe
+  - Nota: Non finita nella 0.4.4 (autore, 30/12)
+- [ ] **Gente e auto lontane simulate più di rado** (`perf-sim-lod`) — prestazioni · fix · bloccante · todo · spostata da 0.4.4
+  - TODO: 60 fps sul MacBook Air M4 (richiesta del 30/12)
+  - Changelog: Meno lavoro per persone e veicoli lontani
+  - Nota: Non finita nella 0.4.4 (autore, 30/12)
+- [ ] **Caricamento della città fuori dal filo principale dove possibile** (`perf-workers`) — prestazioni · fix · bloccante · todo · spostata da 0.4.4
+  - TODO: 60 fps sul MacBook Air M4 (richiesta del 30/12)
+  - Changelog: Caricamento della città più fluido
+  - Nota: Non finita nella 0.4.4 (autore, 30/12)
 
 ## 0.6.0 — Città più ricca `planned`
 
@@ -124,6 +205,15 @@ Rilasciata il 2026-12-30.
   - TODO: Passata di ottimizzazione dopo le fondamenta visive (richiesta del 29/12)
   - Changelog: Meno scatti e meno memoria, soprattutto durante la distruzione
   - Nota: Dopo le fondamenta visive (0.5.0): ottimizzare una sola volta con i nuovi effetti grafici
+- [ ] **Comportamento degli NPC: vita quotidiana, paura, fuga e ripari** (`npc-behaviour`) — personaggi · feature · bloccante · todo
+  - TODO: Comportamento degli NPC: vita quotidiana e paura (richiesta del 30/12)
+  - Changelog: I passanti fanno più cose e, quando hanno paura, reagiscono, scappano e si riparano
+- [ ] **Traffico di tutti i giorni senza blocchi né code infinite** (`traffico-di-tutti-i-giorni-senza-blocchi-ne-code`) — veicoli · fix · bloccante · todo
+  - TODO: Traffico di tutti i giorni: quanto passa e dove si inceppa (richiesta del 30/12, nella 0.6.0)
+  - Changelog: Il traffico scorre meglio, con meno veicoli bloccati e meno code
+- [ ] **Salvare la canzone che passa in radio** (`salvare-la-canzone-che-passa-in-radio`) — interfaccia · feature · bloccante · todo
+  - TODO: Tracce salvate dalla radio (richiesta del 30/12, nella 0.6.0)
+  - Changelog: Dal telefono si salva la canzone che passa in radio e la si ritrova tra le tracce salvate
 
 ## 0.7.0 — Esperienza condivisibile `planned`
 
@@ -136,9 +226,10 @@ Rilasciata il 2026-12-30.
 - [ ] **Compatibilità browser e smartphone/tablet** (`browser-touch-compat`) — infrastruttura · feature · bloccante · todo
   - TODO: Launcher Electron e compatibilità browser — prima release pubblica / Versione per smartphone, sempre da browser
   - Changelog: Compatibilità con Firefox e altri browser e gioco completo da smartphone e tablet
-- [ ] **Licenza, nome del gioco e presentazione** (`license-name-package`) — pubblicazione · feature · bloccante · todo
+- [ ] **Licenza e presentazione** (`license-name-package`) — pubblicazione · feature · bloccante · todo
   - TODO: Licenza e donazioni (richiesta del 27/12) / Nuovo nome del gioco e aggiornamento della presentazione
   - Changelog: Licenza, nome definitivo e presentazione pronti per la pubblicazione
+  - Nota: Il nome del gioco si decide alla fine, con la 1.0.0 (autore, 30/12): voce a parte.
 - [ ] **Ambiente develop pubblicato e strumenti di avvio** (`develop-preview-server`) — infrastruttura · feature · bloccante · todo
   - TODO: Infrastruttura / Comando unico per avviare tutto / Server Docker automatico
   - Changelog: Ambiente develop pubblicato, server Docker e avvio con un solo comando
@@ -148,6 +239,17 @@ Rilasciata il 2026-12-30.
 - [ ] **Onboarding e primo avvio** (`onboarding`) — interfaccia · feature · bloccante · todo
   - TODO: Schermata di caricamento / Identità visiva dell'interfaccia / Tutorial di guida dello scooter in Storia / Avviso all'avvio del Gioco Libero
   - Changelog: Primo avvio e tutorial più chiari per chi gioca la prima volta
+- [ ] **Revisione completa di grafica e interfaccia secondo DESIGN.md** (`ui-review`) — grafica · fix · bloccante · todo
+  - TODO: Identità visiva dell’interfaccia (richiesta del 27/12)
+  - Changelog: Interfaccia rivista e resa più coerente in tutto il gioco
+  - Nota: Decisioni dell’autore rimandate a questo lavoro (30/12): titolo del gioco a schermo, schermata di caricamento, stile delle icone, legenda dei comandi.
+- [ ] **Nuova app Fotocamera sul telefono** (`nuova-app-fotocamera-sul-telefono`) — interfaccia · feature · bloccante · todo
+  - TODO: Rifare l’app Fotocamera del telefono (richiesta del 30/12, nella 0.7.0)
+  - Changelog: La fotocamera del telefono è un’app vera, con mirino, zoom, filtri e selfie
+- [ ] **Richiesta di vie dalla home del sito** (`richiesta-di-vie-dalla-home-del-sito`) — rilascio · feature · bloccante · todo
+  - TODO: Richiesta di vie dalla home del sito (richiesta del 30/12, nella 0.7.0)
+  - Changelog: Dal sito si può chiedere quale via vedere rifatta
+  - Nota: Si fa insieme alla landing page, con «Licenza e presentazione» (autore, 30/12).
 
 ## 0.8.0 — Preparazione storia `planned`
 
@@ -169,6 +271,12 @@ Rilasciata il 2026-12-30.
 - [ ] **Dormire a casa in via Belmeloro** (`story-home-sleep`) — storia · feature · bloccante · todo
   - TODO: Dormire a casa (richiesta del 27/12)
   - Changelog: Si può dormire a casa per far passare il tempo
+- [ ] **Varie droghe: ketamina, cocaina e LSD** (`varie-droghe-ketamina-cocaina-e-lsd`) — meccaniche · feature · bloccante · todo
+  - TODO: Varie droghe e collasso (richiesta del 30/12, nella 0.8.0)
+  - Changelog: Nuove sostanze, ognuna con i suoi effetti e le sue conseguenze
+- [ ] **Collasso se si esagera** (`collasso-se-si-esagera`) — meccaniche · feature · bloccante · todo
+  - TODO: Varie droghe e collasso (richiesta del 30/12, nella 0.8.0)
+  - Changelog: Chi esagera crolla e si risveglia più povero
 
 ## 0.9.0 — Release candidate `planned`
 
@@ -229,6 +337,9 @@ La questline Pizza Mafia in 1.0.0 include le missioni 1–6 e la secondaria di S
 - [ ] **Pizza Mafia — secondaria: Tutta la vita davanti** (`story-pizza-mafia-silvia`) — storia · feature · bloccante · todo
   - TODO: Questline Pizza Mafia: cosa manca (richiesta del 27/12) / quest/pizza-mafia/secondaria-silvia-cerca-lavoro
   - Changelog: Aggiunta missione Tutta la vita davanti
+- [ ] **Nome del gioco e identità definitiva** (`nome-del-gioco-e-identita-definitiva`) — rilascio · feature · bloccante · todo
+  - TODO: Nuovo nome del gioco e aggiornamento della presentazione
+  - Changelog: Il gioco ha il suo nome definitivo
 
 ## post-1.0 — Dopo la 1.0: con la community `planned`
 
@@ -275,3 +386,7 @@ Da fare con calma, quando ci sarà la community: non bloccano le release precede
 - [ ] **Bar con burraco contro NPC e tornei** (`bar-burraco-tornei`) — gameplay · feature · non bloccante · todo
   - TODO: Bar con burraco contro NPC e tornei (richiesta del 29/12)
   - Changelog: Un bar dove giocare a burraco contro gli NPC e partecipare ai tornei
+- [ ] **Isolati lontani fusi e semplificati (HLOD)** (`perf-hlod`) — prestazioni · fix · bloccante · todo · spostata da 0.4.4
+  - TODO: 60 fps sul MacBook Air M4 (richiesta del 30/12)
+  - Changelog: La città lontana è disegnata in modo più leggero
+  - Nota: Scartata dalla 0.4.4: il disegno nascosto è già tolto, gli isolati fusi non servono ora (autore, 30/12)

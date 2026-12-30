@@ -5,4 +5,5 @@ while read -r local_ref local_sha remote_ref remote_sha; do
   target="${remote_ref#refs/heads/}"
   node tools/changelog.mjs --check "$remote_sha" "$local_sha" "$target" || exit 1
   node tools/release-plan.mjs --check "$remote_sha" "$local_sha" "$target" || exit 1
+  [ "$target" = main ] && { node tools/release-perf.mjs check || exit 1; }
 done

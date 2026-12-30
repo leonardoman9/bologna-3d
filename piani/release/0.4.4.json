@@ -1,0 +1,98 @@
+{
+  "schema": 1,
+  "version": "0.4.4",
+  "title": "Città più fluida",
+  "status": "released",
+  "releasedAt": "2026-12-30",
+  "note": "Ottimizzazione, prima della 0.5.0 (deciso dall'autore il 30/12). Traguardo: 60 fps a 1080 sul MacBook Air M4, 1440 solo tentati; se non si raggiunge, decide l'autore se pubblicare con i numeri scritti.",
+  "items": [
+    {
+      "id": "perf-spikes",
+      "title": "Spezzare i picchi di edifici, cose lontane, traffico e gente",
+      "area": "prestazioni",
+      "kind": "fix",
+      "blocking": true,
+      "status": "done",
+      "todo": "60 fps sul MacBook Air M4 (richiesta del 30/12)",
+      "changelog": "Meno scatti mentre si cammina e si guida: la città, il traffico e la folla si preparano un po’ alla volta",
+      "movedFrom": null
+    },
+    {
+      "id": "perf-shaders",
+      "title": "Niente blocchi da shader preparati sul momento",
+      "area": "prestazioni",
+      "kind": "fix",
+      "blocking": true,
+      "status": "done",
+      "todo": "60 fps sul MacBook Air M4 (richiesta del 30/12)",
+      "changelog": "Meno blocchi la prima volta che succede qualcosa di nuovo",
+      "movedFrom": null
+    },
+    {
+      "id": "perf-destruction",
+      "title": "Scatti dopo i razzi: muri ricostruiti e città che si ripara",
+      "area": "prestazioni",
+      "kind": "fix",
+      "blocking": true,
+      "status": "done",
+      "todo": "60 fps sul MacBook Air M4 (richiesta del 30/12)",
+      "changelog": "Meno scatti dopo i razzi e negli incidenti, quando i muri si rompono e si riparano",
+      "movedFrom": null
+    },
+    {
+      "id": "perf-audio",
+      "title": "Audio dei motori senza blocchi",
+      "area": "prestazioni",
+      "kind": "fix",
+      "blocking": true,
+      "status": "done",
+      "todo": "60 fps sul MacBook Air M4 (richiesta del 30/12)",
+      "changelog": "Nessun blocco quando parte l’audio di un motore",
+      "movedFrom": null
+    },
+    {
+      "id": "perf-release-bench",
+      "title": "Prova vera guidando e sparando, e misura obbligatoria a ogni release",
+      "area": "rilascio",
+      "kind": "fix",
+      "blocking": true,
+      "status": "done",
+      "todo": "Misura delle prestazioni a ogni release (richiesta del 30/12, concordata)",
+      "changelog": "Le prestazioni del gioco vengono misurate e registrate a ogni versione",
+      "movedFrom": null
+    },
+    {
+      "id": "perf-occlusion",
+      "title": "Non disegnare ciò che è nascosto dietro i palazzi (occlusion culling, prima una prova)",
+      "area": "prestazioni",
+      "kind": "fix",
+      "blocking": true,
+      "status": "done",
+      "todo": "60 fps sul MacBook Air M4 (richiesta del 30/12)",
+      "changelog": "Molti più fotogrammi al secondo: ciò che sta nascosto dietro i palazzi non viene più disegnato",
+      "movedFrom": null
+    },
+    {
+      "id": "radio-wheel-logos",
+      "title": "Loghi delle radio nella ruota",
+      "area": "città",
+      "kind": "feature",
+      "blocking": true,
+      "status": "done",
+      "todo": "Loghi nella ruota delle radio (richiesta del 30/12)",
+      "changelog": "Le radio si riconoscono dal logo: nella ruota, nell’app del telefono e nel riquadro che compare quando cambi stazione",
+      "movedFrom": null
+    },
+    {
+      "id": "pad-wheel-centre",
+      "title": "Scegliere la voce centrale delle ruote col controller",
+      "area": "rilascio",
+      "kind": "fix",
+      "blocking": true,
+      "status": "done",
+      "todo": "Scelta al centro delle ruote col controller (bug, richiesta del 30/12)",
+      "changelog": "Col controller si può scegliere la voce al centro delle ruote delle radio e delle armi",
+      "movedFrom": null
+    }
+  ]
+}

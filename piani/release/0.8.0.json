@@ -70,6 +70,28 @@
       "todo": "Dormire a casa (richiesta del 27/12)",
       "changelog": "Si può dormire a casa per far passare il tempo",
       "movedFrom": null
+    },
+    {
+      "id": "varie-droghe-ketamina-cocaina-e-lsd",
+      "title": "Varie droghe: ketamina, cocaina e LSD",
+      "area": "meccaniche",
+      "kind": "feature",
+      "blocking": true,
+      "status": "todo",
+      "todo": "Varie droghe e collasso (richiesta del 30/12, nella 0.8.0)",
+      "changelog": "Nuove sostanze, ognuna con i suoi effetti e le sue conseguenze",
+      "movedFrom": null
+    },
+    {
+      "id": "collasso-se-si-esagera",
+      "title": "Collasso se si esagera",
+      "area": "meccaniche",
+      "kind": "feature",
+      "blocking": true,
+      "status": "todo",
+      "todo": "Varie droghe e collasso (richiesta del 30/12, nella 0.8.0)",
+      "changelog": "Chi esagera crolla e si risveglia più povero",
+      "movedFrom": null
     }
   ]
 }

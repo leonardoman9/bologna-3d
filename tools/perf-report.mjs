@@ -515,6 +515,8 @@ if (summary.activeFps !== null) line(`  fps durante gioco attivo: ${fmt(summary.
 line(`  fps: medio ${fmt(fpsStats.avg)} · mediana ${fmt(fpsStats.median)} · p95 ${fmt(fpsStats.p95)} · p99 ${fmt(fpsStats.p99)} · max ${fmt(fpsStats.max)} · 1% low ${fmt(fpsStats.low1)}`);
 line(`  dt: mediana ${fmtMs(dtStats.median)} · p95 ${fmtMs(dtStats.p95)} · p99 ${fmtMs(dtStats.p99)} · max ${fmtMs(dtStats.max)}`);
 line(`  frame lenti: >22 ms ${framesOver22} · >33 ms ${framesOver33}`);
+const gpuVals = series('gpu').sort((a, b) => a - b);
+line(gpuVals.length ? `  scheda grafica: mediana ${fmt(quantile(gpuVals, .5))} ms · p95 ${fmt(quantile(gpuVals, .95))} ms · ${gpuVals.length} frame misurati (per confronti: sulle GPU Apple può superare la durata del frame)` : '  scheda grafica: non misurata');
 line(`  heap: min ${heap ? fmt(heap.min) : 'n/d'} MB · medio ${heap ? fmt(heap.avg) : 'n/d'} MB · picco ${heap ? fmt(heap.max) : 'n/d'} MB`);
 line(`  draw call: medio ${calls ? fmt(calls.avg, 0) : 'n/d'} · max ${calls ? fmt(calls.max, 0) : 'n/d'}`);
 line(`  triangoli: medio ${tris ? fmtTris(tris.avg) : 'n/d'} · max ${tris ? fmtTris(tris.max) : 'n/d'}`);

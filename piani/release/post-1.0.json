@@ -149,6 +149,18 @@
       "todo": "Bar con burraco contro NPC e tornei (richiesta del 29/12)",
       "changelog": "Un bar dove giocare a burraco contro gli NPC e partecipare ai tornei",
       "movedFrom": null
+    },
+    {
+      "id": "perf-hlod",
+      "title": "Isolati lontani fusi e semplificati (HLOD)",
+      "area": "prestazioni",
+      "kind": "fix",
+      "blocking": true,
+      "status": "todo",
+      "todo": "60 fps sul MacBook Air M4 (richiesta del 30/12)",
+      "changelog": "La città lontana è disegnata in modo più leggero",
+      "movedFrom": "0.4.4",
+      "note": "Scartata dalla 0.4.4: il disegno nascosto è già tolto, gli isolati fusi non servono ora (autore, 30/12)"
     }
   ]
 }

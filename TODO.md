@@ -71,6 +71,7 @@ La 0.4.2 è pubblicata su `main` (menu Impostazioni, Missioni e Comandi; changel
 ### Correzioni rapide prima della release (richiesta del 27/12, pubblicate nella 0.4.2)
 
 - [ ] **Mani quando fuma e modelli del personaggio principale** (richiesta del 27/12): sistemare le mani mentre si fuma (sigaretta, canna) e rivedere in generale tutti i modelli del personaggio principale, in prima e terza persona (braccia, mani, corpo, oggetti in mano). File principali: `lib/fp-kit.js`, `lib/fp-fight.js`, `lib/fp-rig.js`, `lib/held-consumable.js`, `layers/firstperson.js`, `layers/tobacco.js`.
+  - **Ampliata il 30/12 (nella 0.7.0): rifare tutte le mani in prima persona, in ogni caso:** a mani vuote, pugni, ogni arma e ricarica, sigaretta e canna, cibo e bevande, telefono, oggetti e persone presi, volante, manubrio e comandi dei mezzi, appigli. Si parte da un elenco dei casi con una foto ciascuno; una sola mano (modello, pelle, maniche) per tutti; niente dita che attraversano gli oggetti; il modello si cerca prima tra quelli pubblici con licenza adatta, mai generato da IA. Accettazione: foto prima e dopo di tutti i casi approvate dall’autore, `node test/run.mjs` verde, console pulita. Vedi anche «Prima persona in ogni veicolo, con uno standard».
 - [x] Nei titoli delle missioni di film compare l’anno: «Il posto (1961)» (diario, avvisi, mappa, HUD, pannello debug). `lib/missions.js` (`titleOf`), `lib/story/studenti.js` (`filmYear`), `layers/missions.js`, `lib/debug-panel.js`. Pubblicato nella 0.4.2.
 - [x] Tolta «Foto» dai comandi rapidi e la modalità foto non si apre più con K (resta l’app Foto sul telefono). `layers/controls.js`. Pubblicato nella 0.4.2.
 - [x] Le risposte ai messaggi arrivano dopo 3–5 secondi, non all’istante, con «sta scrivendo…» nella chat e nella lista; l’avviso non resta in coda dietro altre notifiche. `lib/messages.js`, `lib/missions.js`, `lib/mission-save.js`, `lib/phone-messages.js`, `lib/notify.js`. Pubblicato nella 0.4.2.
@@ -160,6 +161,20 @@ La 0.4.2 è pubblicata su `main` (menu Impostazioni, Missioni e Comandi; changel
   - **Criteri di accettazione:** lista approvata dall’autore; per ogni voce screenshot prima/dopo e nessuna regressione >3% fps / >5% p95 a parità di densità; `test/run.mjs` e test grafici verdi; console pulita; crediti aggiornati se entrano asset.
   - **Prove:** confronto visivo e `tools/perf.mjs`/`bench-ab` su `archleo`, `tools/vivo.mjs`, `node test/run.mjs`, `node test/gfx.mjs`.
   - **Decisioni aperte:** quali migliorie esattamente, quanto ambiziose (obiettivo qualità visiva GTA V 2013 o più), se vanno tutte nella stessa release o spostare la versione; serve la scelta dell’autore prima di implementare.
+
+### Nebbia, frequenze del meteo e neve (richiesta del 30/12)
+
+- [ ] **Una nebbia bella e atmosferica, e più frequente**: più fitta e più vicina, con aloni e fasci attorno a lampioni, insegne, fari e vetrine. Oggi il preset è in `lib/weather-state.js` (`far: 150`) e nel ciclo automatico la nebbia capita di rado.
+  - **Meteo:** rivedere quanto spesso e quanto a lungo capita ogni condizione (`NEXT`, `DURATION`); oggi la neve non esce mai da sola, solo dal menu.
+  - **Criticità:** niente luci vere in più né passaggi pesanti a schermo intero (budget 0.4.4); deve funzionare di giorno e di notte, su tutte le qualità, non entrare negli interni né sotto terra, e non nascondere gli oggetti di gioco vicini.
+  - **File da guardare:** `lib/weather-state.js`, `lib/weather.js`, `layers/sky.js`, `lib/lights.js`, `lib/fine-pass.js`.
+  - **Criteri di accettazione:** foto prima/dopo di giorno e di notte approvate dall'autore; aloni visibili attorno alle luci; nuove percentuali del meteo approvate; fps non peggiori nella stessa scena; console pulita.
+  - **Indicazione dell'autore (30/12):** a Bologna c'è molta più nebbia, quindi deve capitare molto più spesso.
+  - **Decisioni aperte:** quanto fitta; le percentuali esatte (proposta: nebbia 15–20%, soprattutto mattina, sera e notte); neve anche nel ciclo automatico o solo dal menu.
+- [ ] **Rifare l'aspetto della neve** (30/12: non c'è un difetto singolo, va rivista e in parte rifatta): fiocchi che cadono, manto a terra, sui tetti e sugli oggetti, bordi, luce e colore.
+  - **File da guardare:** `lib/weather-fall.js`, `lib/weather-surface.js`, `lib/weather-state.js`.
+  - **Criteri di accettazione:** foto prima/dopo di giorno e di notte approvate dall'autore; niente neve negli interni o sotto i portici; fps non peggiori; console pulita.
+  - **Deciso il 30/12:** la nebbia passa al 15–20% del tempo (oggi 4%).
 
 ## Da fare per prima
 
@@ -271,7 +286,33 @@ La 0.4.2 è pubblicata su `main` (menu Impostazioni, Missioni e Comandi; changel
 - [x] **Locali chiusi**: non ci si siede e non si prende niente attraverso porte e muri (`lib/reach.js`, `lib/sit.js`, `layers/carry.js`).
 - [x] **Musica sul telefono, tasti**: `4` precedente, `5` play/pausa, `6` successivo, `-` e `+` volume (`lib/phone-music-ui.js`).
 
+### Varie droghe e collasso (richiesta del 30/12, nella 0.8.0)
+
+- [ ] **Ketamina, cocaina e LSD**, oltre a canne e alcol, ognuna con effetti visibili e conseguenze nel gioco, raccontate come in un videogioco di satira.
+
+  - **Obiettivi:** ognuna si riconosce da ciò che si vede, si sente e da come rispondono i comandi (proposte del 27/12: cocaina veloci e nervosi poi un calo, costa molto; ketamina mondo lontano e comandi in ritardo, si può cadere; LSD colori, forme e città che cambiano); si sommano tra loro e con ciò che c’è già; passano col tempo.
+  - **Cosa fare:** estendere `lib/high.js` e l’inventario di `layers/tobacco.js`; guida alterata come in `lib/driving.js`; si parte da `/speckit-specify`, approvato dall’autore.
+  - **Criticità:** **nessuna istruzione che valga nella realtà** (niente dosi, preparazione, acquisto vero); mai con personaggi di età 0; effetti senza lampi fastidiosi, con un’opzione per attenuarli; avviso sui contenuti per la pubblicazione (negozi e siti lo chiedono); effetti grafici senza far calare i fotogrammi.
+  - **Criteri di accettazione:** ciascuna ha il suo effetto, finisce e tutto torna normale; si salva e si ricarica senza restare alterati per errore; console pulita.
+  - **Decisioni aperte:** come si ottengono (27/12: nella questline dei coinquilini) e quanto costano; dialoghi `[DA SCRIVERE: dall’autore]`.
+
+- [ ] **Collasso se si esagera**: troppa roba, anche mescolata, e il protagonista crolla.
+
+  - **Obiettivi:** segnali prima (vista, respiro, comandi); poi si cade, schermo nero, ci si risveglia altrove con un costo.
+  - **Cosa fare:** un solo «livello» che tiene conto di quantità e miscugli in `lib/high.js`; coerente con «Perdere e recuperare» (non si muore, si paga).
+  - **Criticità:** crollo mentre si guida, in volo, in acqua, sotto terra, con una persona in spalla o durante una missione: non deve bloccare il gioco né far perdere progressi.
+  - **Criteri di accettazione:** esagerando si collassa sempre, con preavviso; al risveglio si è sobri, in un posto sicuro, con i soldi tolti; nessuna missione rimane bloccata.
+  - **Decisioni aperte:** dove ci si risveglia (casa o Sant’Orsola), quanto costa, soglie.
+
 ## Meccaniche (fisica, distruzione, combattimento, armi)
+
+### Stanze generate, interni e razzi dopo la prova del 30/12 (nella 0.5.0)
+
+- [ ] **Una stanza generata non invade il portico**: sparando al muro in fondo a un portico compaiono pareti, pavimento e mobili sotto gli archi, anche davanti alle colonne. Uguale nella 0.4.3. Si rifà da -395,42 -476,23 (via Guglielmo Marconi), bazooka verso nord-ovest sul muro a -402,7 -480,2.
+- [ ] **Dentro le stanze generate niente fessure nere, bordi staccati o pezzi sospesi**: viste in zona 112 -150 (fessure fra una parete e l'altra, un bordo scuro ondulato staccato dal foro, fili e travetti in aria). Rapporti `20261230-1934*` e `-193502` sulla macchina dell'autore.
+- [ ] **Meno scatti negli interni e con molti razzi insieme**: a fine 0.4.4 i razzi sono più stabili ma con tanto caos si scende ancora; negli interni i fotogrammi oltre 100 ms sono quasi quelli di prima. Si misura con `node tools/stutter.mjs razzi,interni`. Da guardare i casi 4–7 dell'analisi di Astra del 30/12 (fronti, solai tagliati a ogni faccia nuova, superfici ricostruite tre volte al ricarico, `store.near` nel disegno delle stanze).
+  - **Criteri di accettazione:** nessuna stanza fuori dal muro nel caso sopra; nessuna fessura o pezzo sospeso; in `tools/stutter.mjs` meno fotogrammi oltre 100 ms negli interni, confrontati nella stessa sessione.
+
 
 ### Distruttibilità unificata — stato completo al 29/12 (prossimo task per Claude/Astra)
 - [~] **Seconda revisione della candidata** (29/12, base `ae10986`, `verify-destruction-fixes`). Sei contributi separati per geometria e collisioni, auto, onda e crateri, bordi delle brecce, interni, detriti e stabilità. Vedi `piani/report-problemi-distruttibilita-astra.md` e `piani/distr-v2.md`. Integrati i sei contributi in stage, commit 8131f44 (layers/breach.js, lib/breach-geometry.js, test/breach-car.mjs e moduli nei commit precedenti). Superate 33 suite offline. Da verificare in gioco con Leonardo, poi test/run.mjs prima della pubblicazione.
@@ -386,6 +427,7 @@ Collaudo di Leonardo sulla 8151 (`fix/distr-v3-final`). Parte di `verify-destruc
   - **Decisioni aperte:** immagini di riferimento dell'autore per il livello di sporco.
   - **Vedi anche:** «Estetica dei danni» qui sopra e «Ciò che rompi diventa le macerie».
 - [ ] **Blocco intermittente, da tenere d'occhio**: due prove automatiche si sono piantate (CPU oltre il 100%, pagina senza risposta). Secondo Leonardo forse perché stava provando il gioco nello stesso momento; causa non verificata. Da ripetere a macchina scarica; se si ripresenta, fermare il debugger e prendere lo stack.
+- **Segnalazione del 30/12 (muri interni fatti male):** dopo il bazooka, dentro un palazzo a x 895, z -529 (guardando a sud): solai sottili sospesi, grandi piani inclinati beige e bordi a scalini. Rapporto locale `reports/20261230-143753/`.
 
 ### Presa e lancio caricato della Molotov
 
@@ -796,7 +838,7 @@ Scelte del proprietario (27/12):
   - Proposte da approvare: a vita zero ci si risveglia al Sant’Orsola (conto e pizze perse); l’arresto porta in questura; la vita si vede solo quando si è feriti, si recupera mangiando o dormendo a casa (da sola solo a metà).
   - Da decidere: se la violenza per strada porta soldi; quando la polizia insegue.
   - (Deciso il 27/12) A schermo solo soldi, vita e ricercato; «verso chi pendi» resta nascosto; con Eva e gli altri contano le scelte, senza barre; la vita si cura **solo mangiando**; niente fame né stanchezza. Il caffè piace (effetto a tempo).
-  - **Droghe** (27/12, in futuro): oltre a canne e alcol, ketamina, cocaina e LSD, ognuna con effetti e conseguenze diversi nel gioco; si sbloccano nella questline dei coinquilini. Raccontate come in un videogioco di satira, senza istruzioni che valgano nella realtà; mai con personaggi di età 0.
+  - **Droghe** (27/12; dettagliate in «Varie droghe e collasso»): oltre a canne e alcol, ketamina, cocaina e LSD, ognuna con effetti e conseguenze diversi nel gioco; si sbloccano nella questline dei coinquilini. Raccontate come in un videogioco di satira, senza istruzioni che valgano nella realtà; mai con personaggi di età 0.
     - Proposte da approvare. Caffè: si corre più a lungo. Canne: tutto rallenta, guida peggiore. Alcol: andatura che ondeggia, guida pessima. Cocaina: veloci e sicuri di sé, mira e sterzo nervosi, poi un calo; costa moltissimo (l’affitto si allontana). Ketamina: mondo lontano e ovattato, comandi in ritardo, si può cadere. LSD: colori, forme e città che cambiano per un po’, senza vantaggi; spazio per una missione visionaria. Con la polizia: multa e sequestro.
 
 - [ ] **Schema e infrastruttura missioni** (in futuro; da fare prima di scrivere missioni):
@@ -892,6 +934,24 @@ Scelte del proprietario (27/12):
 
 - [x] **Radio di Bologna**: app radio con solo radio bolognesi.
 
+### Loghi nella ruota delle radio (richiesta del 30/12)
+
+- [x] **Nella ruota ogni radio mostra il suo logo con il nome sotto**, tutto leggibile e ben dentro la ruota.
+  - Il logo si carica dal sito della radio (nessun file nel repo), con una targhetta nostra se non arriva; eccezione scritta in `AGENTS.md` e riga nei Crediti («i loghi appartengono alle rispettive radio»).
+  - **File da guardare:** `lib/radio-stations.js` e il modulo della ruota.
+  - **Criteri di accettazione:** foto a schermo da computer, telefono e Steam Deck senza sovrapposizioni; senza rete si vedono le targhette e la console è pulita.
+
+### Tracce salvate dalla radio (richiesta del 30/12, nella 0.6.0)
+
+- [ ] **Salvare la canzone che sta passando in radio**: con una stazione che dice cosa trasmette (l’«RDS»: oggi Radio Città Fujiko e Neu Radio), dall’app Radio del telefono si salva il brano; lo si ritrova in «Tracce salvate», nella stessa app.
+
+  - **Obiettivi:** pulsante «Salva traccia» accanto al titolo in onda, solo quando il titolo c’è; elenco «Tracce salvate» con titolo, stazione, data e ora; si può togliere una traccia; lo stesso brano non si salva due volte.
+  - **Cosa fare:** il titolo viene già da `onAir()` (`lib/radio-stations.js`); l’elenco si salva con `saveKey` (Storia, Gioco Libero e Debug separati) ed entra anche in «Esporta/Importa salvataggio» (`lib/mission-save.js`).
+  - **Criticità:** il titolo arriva in ritardo o sbagliato e può essere il nome di un programma: si salva quello mostrato; si salva solo testo, mai audio; nessuna richiesta di rete oltre a quelle di oggi; l’app non deve chiedere il titolo quando è chiusa; lista con un tetto.
+  - **File da guardare:** `lib/radio-stations.js`, `layers/phone.js`, `lib/phone-music-ui.js`, `lib/mission-save.js`, `lib/game-mode.js`.
+  - **Criteri di accettazione:** con Fujiko in onda si salva il brano e resta dopo aver ricaricato la pagina; compare nel file esportato e torna con l’importazione; con San Luchino il pulsante non c’è; console pulita.
+  - **Decisioni aperte:** se serve anche un tasto rapido mentre si guida o dalla ruota delle radio; se offrire un link per cercare il brano fuori dal gioco.
+
 ## Grafica
 
 ### Strada e marciapiedi (richiesta del 27/12)
@@ -905,7 +965,17 @@ Scelte del proprietario (27/12):
 
 ### Vetro e rotture (richiesta del 27/12)
 
-- [ ] Rendere più realistico il vetro, e la sua rottura, in ogni tipo di vetro: finestrini di auto e treni, parabrezza, vetrine, porte a vetri, finestre, pensiline, lucernari (riflessi e trasparenza; crepe dal punto colpito, schegge e frammenti, comportamento diverso tra temperato e stratificato, suono).
+- [ ] **Rifare tutti i vetri, da come si vedono a come si rompono** (dettagliata il 30/12, nella 0.6.0): finestre, vetrine, porte a vetri, pensiline, lucernari, finestrini e parabrezza di auto, bus e treni. Oggi le vetrine dipinte sui muri ricevono solo un adesivo di buco nero, i vetri veri (`lib/panes.js`) spariscono interi con poche schegge, e riflessi e trasparenza sono poveri.
+
+  - **Aspetto:** riflessi di cielo e strada, trasparenza che cambia con l’angolo, un po’ di sporco e cornici; di notte la luce da dentro.
+  - **Rottura e fisica:** crepe che partono dal punto colpito e crescono coi colpi; vetro **temperato** (finestrini, pensiline: tanti dadini) diverso dallo **stratificato** (parabrezza, vetrine: resta appeso a ragnatela); schegge che cadono, rimbalzano e restano a terra; denti di vetro sul telaio; suono diverso per tipo e grandezza.
+  - **Giocatore:** pugno, calcio, armi, esplosioni, urti di persone, oggetti e veicoli; attraversando una vetrata di corsa o lanciati si passa e si rompe; **rotto il vetro si passa davvero**, senza muri invisibili; camminando sui cocci si sente; chi è vicino reagisce.
+  - **Cosa fare:** è un sistema che tocca più moduli: si parte da `/speckit-specify`, con specifica e piano approvati dall’autore prima del codice. Prima si censiscono tutti i tipi di vetro e come si rompono oggi.
+  - **Criticità:** una sola regola comune per tutti i vetri (anche quelli di un luogo aggiunto domani); ciò che si vede e ciò che è solido dagli stessi dati; vetri rotti che tornano interi solo lontano e non visti (`layers/mend.js`); poche superfici trasparenti grandi, niente `discard` in più, riflessi senza ridisegnare la scena, schegge con un tetto.
+  - **File da guardare:** `lib/panes.js`, `lib/openings.js`, `lib/breach-geometry.js`, `lib/debris-pieces.js`, `layers/controls.js` (pugni), `lib/model-cars.js`, `lib/bus-damage.js`, `lib/transit-fixed.js`, `lib/env-light.js`, `lib/indoor.js`.
+  - **Criteri di accettazione:** per ogni tipo di vetro: si crepa, si rompe e lascia cocci; da un vetro rotto passano giocatore, persone e proiettili; nessuna lastra o scheggia sospesa; riflessi visibili di giorno e di notte approvati dall’autore su foto; `node test/run.mjs` verde, console pulita, fps non peggiori nella stessa scena.
+  - **Decisioni aperte:** se anticiparla nella 0.5.0 (con riflessi e pioggia); se attraversare un vetro ferisce.
+  - Vedi anche «Fori e danni dei proiettili» e «Riflessi e superfici bagnate, pioggia».
 
 ### Sangue realistico (richiesta del 27/12)
 
@@ -1047,6 +1117,36 @@ Scelte del proprietario (27/12):
     - Test automatico nuovo o esistente per la curva FOV (soglia, tetto, ritorno) verde; `node test/run.mjs`, `node test/gfx.mjs`, `node test/dynres.mjs` verdi.
   - **Prove:** `tools/vivo.mjs` in auto (Piazza Maggiore, tangenziale/lunga strada, di giorno/notte, pioggia) misurando `camera.fov` a 0, 30, 50, 80, 130 km/h e in frenata; confronto screenshot in prima e terza persona; prova con moto/bici e in modalità foto; `node test/run.mjs`, `test/gfx.mjs`, `test/dynres.mjs`; `tools/perf.mjs` prima/dopo.
   - **Dipendenze / decisioni aperte:** da coordinare con «Post-produzione cinematografica completa» (0.5.0) per l'eventuale motion blur/velocità; decidere se l'effetto vale solo per le auto o anche moto/bus, se aggiungere un'interruttore nelle impostazioni degli effetti visivi (default acceso) e i valori esatti di soglia, massimo e curva (da tarare a occhio con l'autore; l'effetto attuale è già in `lib/driving.js`).
+
+### Tecniche di resa grafica: cielo, acqua, luce e colore (richiesta del 30/12)
+
+- [ ] **Coprire l'elenco di tecniche chiesto dall'autore senza rifare ciò che c'è**: molte esistono già e vanno migliorate dentro le voci pianificate per la 0.5.0, poche sono nuove.
+
+  | Tecnica | Oggi | Dove si fa |
+  |---|---|---|
+  | Cielo HDRI | cielo procedurale con ciclo giorno/notte (`layers/sky.js`), nessuna immagine HDRI | «Illuminazione dinamica completa» |
+  | Environment map | c'è: il cielo sfocato si riflette su vernici e vetri (`lib/env-light.js`) | «Riflessi, superfici bagnate e pioggia» |
+  | Shader dell'acqua | c'è per il Nettuno (`layers/fountain.js`) e i canali (`layers/streets.js`) | «Riflessi, superfici bagnate e pioggia», «Canali di Via Reno» |
+  | Riflessi planari | non ci sono | «Riflessi, superfici bagnate e pioggia» (pozzanghere e acqua) |
+  | Texture e normal map | ci sono per muri, tetti e strade in «Elevata» (`textures/pbr/`) | «Migliorare la grafica generale» |
+  | Ombre morbide | ombre PCF, più una mappa ravvicinata (`lib/near-shadow.js`) | «Illuminazione dinamica completa» |
+  | Ambient occlusion | c'è, a metà risoluzione (`lib/fine-pass.js`) | «Post-produzione cinematografica completa» |
+  | Particelle | pioggia, neve, fuoco e detriti | «Riflessi, superfici bagnate e pioggia», «Resa di distruzione» |
+  | Luce volumetrica | non c'è (solo da valutare) | **nuova**: «Illuminazione dinamica completa» |
+  | Color grading | c'è: ACES e preset per ora e meteo (`lib/grade.js`) | «Post-produzione cinematografica completa» |
+  | Path tracing | non c'è | **nuova**: vedi sotto |
+
+  - **Obiettivi:** luce volumetrica (raggi del sole tra portici e vie, coni dei lampioni con nebbia e pioggia); riflessi planari nelle pozzanghere o nell'acqua; cielo più ricco; ombre dai bordi più morbidi.
+  - **Criticità e cose da non rompere:** i 45 fps non sono ancora raggiunti (vedi «Ottimizzazione di base prima della 0.5.0»). I riflessi planari ridisegnano la scena una seconda volta. Niente passaggi a schermo intero o luci con ombra senza misura. Ogni effetto pesante si può spegnere, e le impostazioni non cambiano da sole. Un HDRI scaricato deve avere licenza libera e va nei crediti, e va conciliato con il ciclo giorno/notte.
+  - **File da guardare:** `layers/sky.js`, `lib/env-light.js`, `lib/fine-pass.js`, `lib/grade.js`, `lib/near-shadow.js`, `layers/fountain.js`, `layers/streets.js`, `lib/gfx-settings.js`.
+  - **Criteri di accettazione:**
+    - ogni tecnica nuova si vede in un confronto prima/dopo a parità di inquadratura, ora e meteo;
+    - si può spegnere dal menu Grafica;
+    - con l'effetto spento gli fps sono quelli di prima;
+    - console pulita e `node test/run.mjs` verde.
+  - **Decisioni aperte:**
+    - **Path tracing:** in tempo reale su questa città, a 45 fps su un MacBook Air, non è realistico. Si può al più valutare per la sola modalità foto, ad immagine ferma, ed è un lavoro grosso (libreria o motore a parte). Serve la scelta dell'autore: foto, oppure si scarta.
+    - L'autore decide l'ordine e la release. Per i sistemi nuovi (volumetrica, riflessi planari, path tracing) si parte da `/speckit-specify`.
 
 ## Luoghi ed edifici
 
@@ -1295,6 +1395,22 @@ Piano approvato in `piani/stazione-centrale.md`: blocchi pubblicabili, ognuno co
   - **Prove:** `node test/burraco.mjs`; `node test/run.mjs`, `node test/piani.mjs`; `tools/vivo.mjs` nel bar scelto (partita intera, torneo, uscita con Esc, sedia/tavolo urtati, panico); prova touch e ridimensionamento; screenshot del tavolo e della HUD; `tools/perf.mjs` nel locale.
   - **Dipendenze / decisioni aperte:** quale bar (riusare il Bar Maurizio col suo poster del torneo o crearne uno nuovo reale/verosimile, seguendo `decora-via`/`ricreare-interni` con piano approvato prima del codice); variante esatta del burraco e numero di giocatori (assumo 4 in 2 squadre), durata delle partite, se le carte sono fisiche sul tavolo o HUD, regole del torneo (a eliminazione o a punti, a che ora) e premi (soldi/consumazione), se salvare progressi e tornei; battute di barista/giocatori: [DA SCRIVERE: frasi brevi per iscrizione e commenti al tavolo, se servono]. Voce nel piano **post-1.0** come funzionalità non bloccante.
 
+### Interni «backrooms» dietro i muri rotti (idea del 30/12)
+
+- [ ] **Far diventare voluta l'assurdità delle stanze generate**: oggi rompendo un palazzo si entra in stanze che provano a sembrare case vere e hanno poco senso (`lib/breach-room.js`, `lib/breach-space-rooms.js`, `lib/breach-spaces.js`). L'idea è uno spazio in stile backrooms, in **versione originale bolognese**: retrobottega e corridoi che si ripetono, intonaco ocra, cotto, portici che non finiscono, neon che ronzano. Si fa **dopo i 60 fps**.
+
+  - **Obiettivi:** dal foro si capisce subito di essere finiti in un posto strano; ci si cammina e ci si perde; si torna fuori da dove si è entrati.
+  - **Criticità e cose da non rompere:** tutto resta fisico e rompibile come fuori; si riusano le stanze e i solai esistenti e i loro fori; nessuna luce vera in più (neon dipinti); pochi materiali e moduli ripetuti, gli fps non devono scendere; niente testi, immagini o suoni copiati da giochi o video altrui, niente asset generati da IA, crediti per ciò che si scarica; i luoghi fatti a mano restano come sono.
+  - **Criteri di accettazione:**
+    - rompendo un palazzo generico compare l'interno nuovo, visto bene dal foro, di giorno e di notte;
+    - niente stanze che escono dal palazzo né pareti nell'aria (salvo lo spazio separato, se scelto);
+    - razzi, fuoco e crolli funzionano dentro come fuori;
+    - fps non peggiori di oggi nella stessa scena, console pulita, `node test/run.mjs` e le prove sui fori verdi.
+  - **Decisioni aperte (dell'autore):**
+    - **dentro il perimetro** del palazzo (lavoro piccolo) o **spazio infinito separato** oltre il foro (sistema nuovo, parte da `/speckit-specify`);
+    - **ovunque** o **raro** (di solito una stanza normale, ogni tanto le backrooms);
+    - nome e carattere dello spazio.
+
 ## Veicoli e traffico
 
 ### Evento speciale: treno ghepardo
@@ -1343,6 +1459,62 @@ Piano approvato in `piani/stazione-centrale.md`: blocchi pubblicabili, ognuno co
   - **Criteri di accettazione:** almeno N nuovi veicoli reali in traffico/parcheggio/menu Z con LOD1/LOD2 compressi ricavati dal modello vero; nessun veicolo comune in strada usa più un sostituto procedurale dove esiste il modello vero; passaggio LOD senza pop visibile a 24/55 m e in parcheggio; crediti completi; `node test/traffic-lod.mjs`, `node test/placement-traffic.mjs`, `node test/run.mjs`, `node test/piani.mjs` verdi; nessuna regressione di fps/draw call/memoria/boot oltre i budget; console pulita.
   - **Prove:** confronto screenshot e triangoli/draw call/memoria prima/dopo in Piazza Maggiore, in guida e in parcheggio; `tools/perf.mjs`/`tools/bench-ab.mjs`; controllare tutte le soglie LOD in movimento e da fermo.
   - **Dipendenze / decisioni aperte:** collegato a «Migliorare il parco auto e moto» e «Auto leggere/LOD traffico»; decidere quali categorie restano procedurali (bici, monopattini, mezzi speciali) e quanti LOD/che budget di triangoli usare.
+
+### Chi è a bordo segue l'inclinazione del mezzo (bug, richiesta del 30/12)
+
+- [ ] **Persone e protagonista restano attaccati al sedile anche se l'auto si inclina o si cappotta**: oggi l'auto si mette di traverso e chi è dentro resta dritto rispetto al terreno.
+  - **Indizio nel codice (da confermare):** l'auto usa beccheggio e rollio (`lib/vehicles.js`, `lib/model-cars.js`), mentre la posa di chi guida (`lib/riders.js`) riceve solo posizione, direzione e un piccolo rollio.
+  - **Cosa fare:** dare a chi è a bordo la stessa trasformazione completa del mezzo; vale per guidatori, passeggeri, moto, bici, bus e per la visuale in prima persona dall'abitacolo.
+  - **Criticità e cose da non rompere:** salire e scendere, estrarre qualcuno, colpire chi è a bordo, moto che cadono (il pilota si stacca come ora), rampe e salite, niente allocazioni per frame.
+  - **File da guardare:** `lib/riders.js`, `layers/traffic.js`, `lib/vehicles.js`, `lib/model-cars.js`, `lib/driving.js`.
+  - **Criteri di accettazione:** con l'auto sul fianco o capovolta, guidatore e passeggeri restano al loro posto dentro l'abitacolo, in terza e in prima persona; sulle rampe non sporgono; console pulita.
+
+### Traffico e luci in lontananza (richiesta del 30/12, per la 0.5.0)
+
+- [ ] **Vedere auto e luci anche lontano, come in Cyberpunk 2077**: oltre la zona dove il traffico è simulato le strade sono vuote e di notte spente. Si aggiunge un «traffico lontano» finto: sagome e coppie di fari (bianchi davanti, rossi dietro) che scorrono lungo le strade, senza fisica né guida vera.
+
+  - **Obiettivi:** dall’alto, in volo e in fondo ai viali si vedono auto in movimento e, di notte, file di fari e finestre/lampioni che continuano in lontananza; avvicinandosi il finto lascia il posto al traffico vero senza comparse o sparizioni visibili.
+  - **Cosa fare:** punti e sagome a istanze mossi lungo il grafo stradale (`lib/roadgraph.js`), in pochissimi disegni; dissolvenza tra finto e vero alla distanza di `layers/traffic.js`; densità legata a «Densità veicoli» e all’ora.
+  - **Criticità:** niente luci vere (solo aloni), niente ombre né collisioni, nessuna allocazione per frame, sensi unici rispettati, niente finte auto dove la strada è chiusa, distrutta o sotto terra; con la nebbia e con «Guida fluida» deve restare coerente.
+  - **File da guardare:** `layers/traffic.js`, `lib/vehicles-ai.js`, `lib/roadgraph.js`, `lib/model-cars.js`, `lib/lights.js`, `lib/gfx-settings.js`.
+  - **Criteri di accettazione:** di notte da una torre e da un viale dritto si vedono i fari muoversi oltre il traffico vero; nessuna auto finta compare o sparisce davanti agli occhi; in guida e in Piazza Maggiore gli fps calano al massimo del 2–3%; console pulita.
+  - **Ordine (deciso il 30/12):** prima i fari di notte (tanto effetto, poco lavoro), poi le sagome di giorno. Finestre e lampioni lontani ci sono già (`layers/buildings.js`, `layers/effects.js`): si controllano dall’alto e si ritoccano solo se serve.
+  - **Decisioni aperte:** quanto lontano arrivare.
+
+### Prima persona in ogni veicolo, con uno standard (richiesta del 30/12, nella 0.5.0)
+
+- [ ] **Migliorare la prima persona in ogni veicolo e fissare uno standard uguale per tutti**: oggi modelli scaricati, abitacoli procedurali, due ruote, bus e tram hanno occhi, interni e strumenti fatti in modi diversi, e la qualità cambia da un veicolo all'altro. Si scrive lo standard, si controlla ogni veicolo e si correggono quelli che non lo rispettano.
+
+  - **Obiettivi:** in ogni auto, furgone, camion, moto, scooter, bici, cargo, monopattino, bus e tram si vede bene la strada, con cruscotto o manubrio, mani e strumenti al loro posto.
+  - **Cosa fare:** scrivere lo standard in `.claude/skills/auto-veicoli/SKILL.md` (altezza e posizione degli occhi, quanta strada e orizzonte liberi, campo visivo, volante e mani, strumenti funzionanti, specchietti, notte, sguardo intorno), partendo dal criterio che c'è già; una prova che fotografa e misura **tutti** i modelli (da fermo, in curva, di notte); correggere nel punto comune prima che modello per modello.
+  - **Criticità e cose da non rompere:** un modello scaricato usa il proprio interno, mai sopra l'abitacolo procedurale; il tetto si alza solo per chi guida; niente disegni in più che pesino in guida (la 0.4.4 punta a 60 fps).
+  - **File da guardare:** `layers/firstperson.js`, `lib/fp-cockpit.js`, `lib/fp-kit.js`, `lib/model-cars.js` (`prepare`), `lib/vehicles.js`, `lib/driving.js`, `lib/transit-driving.js`.
+  - **Criteri di accettazione:** lo standard è scritto nella skill; la prova passa su ogni modello, anche nella metà città con z > 0; le foto di tutti i veicoli sono approvate dall'autore; console pulita e fps in guida non peggiorati.
+  - **Decisioni aperte:** scegliere i due o tre veicoli che per l'autore oggi sono il riferimento «fatto bene»; specchietti veri o finti.
+  - Vedi anche «Veicoli: prima persona che si veda bene in ogni veicolo» (ancora aperta) e «Sistemare la prima persona».
+
+### La retromarcia non parte con una persona dietro (bug, richiesta del 30/12, nella 0.5.0)
+
+- [ ] **Una persona appoggiata al paraurti non deve bloccare l'auto come un muro**: con qualcuno esattamente dietro, premendo la retromarcia l'auto resta ferma. Causa letta nel codice (`lib/driving.js`, riga dei pedoni nelle collisioni): sotto i 2,2 m/s il contatto con una persona riporta indietro l'auto e azzera la velocità, a ogni fotogramma, quindi da fermi non si arriva mai alla velocità che la investe. Vale anche in avanti.
+
+  - **Obiettivi:** l'auto parte; la persona viene spinta, si sposta o cade, secondo il peso del veicolo (con bici e monopattino può ancora fermare).
+  - **Cosa fare:** dare alla persona un peso nel contatto lento (spinta e passo di lato o caduta, riusando `dodge` e `hitByVehicle` di `layers/people.js`) invece di correggere solo l'auto.
+  - **Criticità e cose da non rompere:** a passo d'uomo non si deve attraversare la folla; persone a terra, sedute o immortali; bus e tram.
+  - **File da guardare:** `lib/driving.js`, `layers/people.js`, `lib/vehicle-hit.js` (stessa regola per le auto sbandate).
+  - **Criteri di accettazione:** con una persona dietro, la retromarcia sposta l'auto entro un secondo; lo stesso in avanti; a velocità bassa nessuno viene attraversato; console pulita.
+  - Vedi anche «Andare sopra le persone con l'auto».
+
+### Traffico di tutti i giorni: quanto passa e dove si inceppa (richiesta del 30/12, nella 0.6.0)
+
+- [ ] **Controllare come si comportano i veicoli quando il giocatore non fa niente**: se ne passano abbastanza, se si bloccano, se si formano code che non si sciolgono, se si compenetrano; poi correggere la regola che sbaglia, non il singolo incrocio.
+
+  - **Obiettivi:** strade mai deserte né intasate; nessun veicolo fermo senza motivo; code che si sciolgono; i bus non attraversano niente.
+  - **Cosa fare:** prima si misura. In alcuni punti fissi (incroci grandi, viali, centro, ZTL, di giorno e di notte, a ogni densità) si sta fermi qualche minuto e si registrano: veicoli passati al minuto, tempo fermo più lungo, lunghezza delle code, sovrapposizioni, veicoli rimossi perché incastrati (`stats` in `lib/vehicles-ai.js`). Si parte da `node test/traffico.mjs`, che oggi prova solo strada bloccata e spari.
+  - **Criticità:** resta noto l’**ingorgo a catena agli incroci grandi** (voce «Code, ostacoli e panico nel traffico»); niente comparse o sparizioni a vista (`seen`); densità e minimi in `lib/density.js`; il costo per fotogramma non deve salire.
+  - **File da guardare:** `lib/vehicles-ai.js`, `lib/traffic-react.js`, `lib/density.js`, `lib/roadgraph.js`, `lib/signals.js`, `layers/traffic.js`, `layers/transit.js`, `test/traffico-page.js`.
+  - **Criteri di accettazione:** una tabella prima e dopo per i punti fissi; in 5 minuti nessun veicolo fermo più di un ciclo di semaforo senza un ostacolo vero, nessuna coda che cresce senza fine, nessuna sovrapposizione; `node test/traffico.mjs` e `node test/run.mjs` verdi.
+  - **Decisioni aperte:** quante auto si vogliono vedere passare in centro e sui viali.
+  - Vedi anche «Bus che trapassano» e «Densità e varietà urbana».
 
 ## Personaggi e animali
 
@@ -1420,6 +1592,48 @@ Piano approvato in `piani/stazione-centrale.md`: blocchi pubblicabili, ognuno co
   - **Prove:** `node test/limbs.mjs` (soglie, zone, tetto pezzi, riciclo, ripristino, protezione bambini), `node test/run.mjs`, `test/crowd-lod.mjs`, `test/people-lod.mjs`, `test/piani.mjs`; `tools/vivo.mjs` a Piazza Maggiore con bazooka, Magnum, auto ed esplosione di giorno e di notte; prova in un sottopasso e in treno; prendere/lanciare un pezzo e trasportare un corpo mutilato; `tools/perf.mjs` con 5–10 corpi mutilati; screenshot prima/dopo.
   - **Dipendenze / decisioni aperte:** assumo che gli arti si stacchino solo con colpi forti/letali e che i bambini e i protetti restino interi; da decidere se un vivo può perdere un arto e restare in piedi o muore dissanguato, se gli NPC scriptati/di missione possono essere mutilati, se serve un interruttore/intensità «Sangue» nel menu (spento = niente arti staccati, sangue normale) e quanto esplicito spingere lo splatter; da coordinare con «Protezioni in un solo file», «Personaggi e animazioni da asset online + procedurali» e con «Estetica dei danni». Collegato al piano 0.5.0 «Fondamenta visive».
 
+### Comportamento degli NPC: vita quotidiana e paura (richiesta del 30/12)
+
+- [ ] **Far sembrare vivi i passanti, quando è tutto calmo e quando hanno paura**: oggi camminano, stanno fermi e nel panico scappano, si rannicchiano o restano impietriti. Servono più azioni a riposo, una paura più credibile con la fuga e il nascondersi, e animazioni varie.
+
+  - **A riposo:** parlare in gruppo, guardare il telefono, fumare, appoggiarsi a un muro o sedersi, guardare vetrine e monumenti, salutarsi; diverso per ora del giorno e luogo.
+  - **Paura:** reazioni diverse a spari, scoppi, crolli, incendi e auto addosso: scappare lontano dal pericolo, urlare, chinarsi, chiamare qualcuno; poi calmarsi e tornare a ciò che si faceva.
+  - **Nascondersi:** dietro auto, colonne, portici, angoli e dentro i portoni, scegliendo il riparo rispetto a dove sta il pericolo.
+  - **Animazioni:** da mocap o raccolte con licenza ridistribuibile (mai generate da IA), con crediti.
+  - **Criticità e cose da non rompere:** prestazioni (molti passanti: azioni ricche solo da vicino, niente allocazioni per frame), folla leggera e LOD, persone portate in spalla o colpite, niente comparse o sparizioni a vista, chi è sotto terra resta sul suo piano, chi è scriptato torna al suo posto, i bambini non vengono mai travolti dai comportamenti.
+  - **Vedi anche:** «Panico dei pedoni», «Fuga dagli spari», «NPC reattivi in tutte le piazze», animazioni di ballo ed emote, «Più audio delle persone».
+  - **File da guardare:** `layers/people.js`, `lib/people-pose.js`, `lib/crowd-nav.js`, `lib/people-props.js`, `lib/people-phys.js`, `tools/bake-wall-step.mjs`.
+  - **Cosa fare:** è un lavoro su più moduli, si parte da `/speckit-specify` (specifica in `specs/`, approvata dall'autore).
+  - **Criteri di accettazione:**
+    - in un minuto fermi in una piazza si vedono almeno cinque azioni diverse;
+    - dopo uno sparo i passanti vicini reagiscono in modi diversi, qualcuno si ripara e il riparo sta dalla parte giusta;
+    - finita la minaccia tornano alla normalità;
+    - nessuno attraversa muri o auto, console pulita, fps non peggiori di prima.
+  - **Decisioni aperte:** quali azioni prima; eventuali frasi dette dai passanti (le scrive solo l'autore).
+
+### Andare sopra le persone con l'auto (bug, richiesta del 30/12)
+
+- [ ] **Chi è a terra finisce sotto l'auto e le ruote gli passano sopra**: oggi si può investire, ma il corpo viene spinto e trascinato e non si riesce mai a passargli sopra.
+  - **Causa vista nel codice** (`lib/ragdoll.js`, `world()`, da confermare nel gioco): per il corpo il veicolo è una scatola **piena fino a terra** (alta circa 0,9 m davanti), senza spazio sotto; quindi può solo essere spinto fuori o salire sopra, e sale solo sopra i 5 m/s.
+  - **Cosa fare:** dare al veicolo uno spazio libero sotto la scocca e rendere solide le ruote; chi è già a terra resta a terra e l'auto ci passa sopra, anche piano, con il sobbalzo (`bumpOver` in `lib/driving.js` c'è già) e il danno.
+  - **Criticità e cose da non rompere:** all'impatto a velocità il corpo deve ancora poter salire sul cofano; niente corpi incastrati, che vibrano o attraversano la strada; bus, tram, moto e bici hanno altezze e ruote diverse; i bambini si scansano sempre e non vengono investiti; sangue, vita e persone portate in spalla invariati; sotterranei e piani diversi.
+  - **File da guardare:** `lib/ragdoll.js`, `lib/people-phys.js`, `layers/people.js`, `lib/driving.js`, `lib/vehicle-hit.js`.
+  - **Criteri di accettazione:**
+    - una persona a terra, passandoci sopra piano, resta dov'è e l'auto sobbalza a ogni asse;
+    - a velocità alta il primo urto la butta giù o sul cofano, come ora;
+    - dopo il passaggio il corpo è a terra, fermo, non trascinato per metri;
+    - console pulita, `node test/run.mjs` verde.
+  - **Prove:** a mano in Piazza Maggiore e in via Indipendenza, piano e veloce, con auto, bus e moto.
+
+### Revisione del sistema ragdoll con Claude e Astra (richiesta del 30/12)
+
+- [ ] **Una revisione a fondo di come cadono e si muovono i corpi**, fatta da Claude e da GPT Astra, ciascuno per conto suo, poi confrontata. Prima si guarda e si propone, il codice si cambia dopo.
+  - **Cosa guardare:** cadute, urti con veicoli (vedi «Andare sopra le persone con l'auto»), muri, scale e piani, colpi, scoppi, persone portate in spalla, rialzarsi, limiti delle giunture, arti che si staccano, costo per fotogramma.
+  - **Cosa esce:** un elenco di problemi in ordine di gravità, con come riprodurli, e una proposta (ritocchi o rifacimento; in quel caso si parte da `/speckit-specify`).
+  - **File da guardare:** `lib/ragdoll.js`, `lib/people-phys.js`, `lib/hit-react.js`, `layers/people.js`, `lib/physics.js`.
+  - **Criteri di accettazione:** elenco approvato dall'autore; ogni problema riprodotto nel gioco o segnato come non confermato.
+  - **Quando:** prima dei lavori su arti staccati e comportamento degli NPC, che si appoggiano ai ragdoll.
+
 ## Interfaccia e telefono
 
 ### Rinnovamento dei menu
@@ -1452,18 +1666,75 @@ Piano approvato in `piani/stazione-centrale.md`: blocchi pubblicabili, ognuno co
 
 ### Identità visiva dell’interfaccia (richiesta del 27/12)
 
+Decisioni dell’autore del 30/12: le quattro scelte di `piani/ui-review/ANALISI.md` si prendono quando si fa la UI in generale; il nome del gioco si decide alla fine, con la 1.0.0.
+
 - [ ] Usare una skill di ricerca (per esempio una skill di ricerca sul web/design o `deep-research`) per studiare e definire uno **stile identificativo e riconoscibile del gioco**, poi applicarlo a tutta l’interfaccia: palette, tipografia, bottoni, icone, cornici, pannelli, animazioni e suoni UI, coerenti con Bologna e col tono del gioco. Deve coprire HUD, menu, telefono, diario e missioni, mappa e minimappa, notifiche, crediti, avvisi e tutorial, restando leggibile e usabile con mouse, tastiera e touch e con la dimensione interfaccia. Prima documentare la ricerca e le linee guida, poi modificare il codice. File principali: `style.css`, `layers/controls.js`, `layers/phone.js`, `lib/mission-ui.js`, `lib/notify.js`, `lib/tutorial-modal.js`, `lib/ui-scale.js`, `layers/minimap.js`.
+
+- [ ] **Rivedere tutto ciò che è grafico e di interfaccia, con una regola che lo tenga coerente** (richiesta del 30/12, release 0.7.0): HUD, avvisi, menu, mappa, minimappa, telefono, inventario, diario, dialoghi, pagina iniziale, caricamento, touch, controller, cartelli e insegne. Astra scrive `piani/ui-review/ANALISI.md` (elenco con gravità e fatica) e `DESIGN.md`, collegato in `AGENTS.md`.
+  - **Metodo:** identità da cose vere di Bologna; pochi token (colori, caratteri, spaziature); 2–3 proposte sulla stessa schermata, sceglie l'autore; pagina campionario; controllo automatico di colori e caratteri fuori elenco. Niente estetica generica da IA.
+  - **Criteri di accettazione:** `DESIGN.md` approvato dall'autore; i problemi ad alta gravità dell'analisi risolti; nessun nome in inglese nell'interfaccia; console pulita e fps invariati.
+  - **Visti nelle foto, da verificare:** in «Vai a» nomi in inglese («Two Towers», «Whole city», «Neptune»); con la mappa aperta `Esc` sembra aprire il menu invece di chiuderla.
+- Analisi di Astra del 30/12 (46 rilievi, dieci priorità) in `piani/ui-review/ANALISI.md`; regole in `DESIGN.md`, con quattro proposte che l'autore deve approvare.
 
 ### Menu: risoluzione nativa (richiesta del 26/12, sostituisce la PR #81)
 
 - [x] Nativa (predefinita con ogni qualità) più 2160p, 1440p, 1080p, 720p quando sono più piccole, coi pixel veri sotto; si aggiornano col ridimensionamento; «Nitida veloce» a parte; 80/65/50% salvati passano alla misura più vicina. File: `layers/controls.js`, `style.css`, `test/run.mjs`. Fps prima e dopo non misurati (misure interrotte su richiesta).
 
+### Scelta al centro delle ruote col controller (bug, richiesta del 30/12)
+
+Segnata fatta dall’autore il 30/12: la prova col controller vero si fa sulla versione pubblicata.
+
+- [x] **Col controller si deve poter scegliere la voce al centro** della ruota delle radio e di quella delle armi: oggi non si riesce a selezionarla.
+  - **Criteri di accettazione:** con la levetta a riposo o riportata al centro la voce centrale si evidenzia e si conferma; le altre voci si scelgono come prima; mouse, tastiera e tocco invariati.
+- [ ] Visto lavorandoci: chiudendo una ruota con **B** si apre anche il menu del gioco (gestore di Esc in `layers/controls.js`); probabile anche con Esc da tastiera, da provare.
+
+### Ora e meteo scelti nella modalità foto (richiesta del 30/12)
+
+- [ ] **Nella modalità foto si possono cambiare ora del giorno, meteo e il resto dell’atmosfera**, solo per la foto: chiudendola tornano quelli di prima e il gioco non cambia.
+
+  - **Obiettivi:** comandi per ora, pioggia, neve, cielo e nebbia mentre si inquadra (app «Foto» del telefono), con effetto immediato.
+  - **Criticità:** non salvare la scelta, non muovere l’orologio delle missioni, ripristinare anche se si esce con Esc o si viene interrotti; cursori usabili anche col controller.
+  - **File da guardare:** `layers/controls.js`, `layers/sky.js`, i layer del meteo.
+  - **Criteri di accettazione:** cambio ora e meteo, scatto, chiudo: tutto è come prima; console pulita.
+  - **Decisioni aperte:** quali altre regolazioni (profondità di campo). Si fa nella 0.7.0 insieme a «Rifare l’app Fotocamera del telefono».
+
+### Rifare l’app Fotocamera del telefono (richiesta del 30/12, nella 0.7.0)
+
+- [ ] **La modalità foto diventa una vera app Fotocamera del telefono**: oggi l’app «Foto» chiude il telefono e apre la modalità foto del gioco (pannello con cursori, filtri, «Prima persona / Estesa»). Deve sembrare l’app di uno smartphone: si inquadra da un mirino, si scatta col pulsante tondo, si rivede l’ultimo scatto.
+
+  - **Obiettivi:** mirino a schermo da app fotocamera (cornice del telefono, pulsante di scatto, miniatura dell’ultima foto); zoom con scatti rapidi (es. 0,5× 1× 2×) e rotella o pizzico; filtri scelti a strisce con anteprima; fotocamera **selfie** (il protagonista inquadrato col telefono a braccio teso); **modalità estesa** migliorata.
+  - **Niente in mano mentre si inquadra:** armi, mani, sigaretta, cibo e oggetti tenuti non si vedono, né in prima persona né sulla figura; chiusa l’app tornano com’erano.
+  - **Criticità e cose da non rompere:** galleria e salvataggio delle foto (`lib/photo-store.js`); foto da dentro un veicolo, portando qualcuno in spalla, in volo o scivolando; `ctx.photo.state.mode === 'ext'` letto da `layers/firstperson.js` (auricolari, corpo); `body.photo-mode` nasconde l’interfaccia; la tastiera, il tocco e il controller; niente pointer lock su Firefox/Zen; loghi e nomi secondo `DESIGN.md`.
+  - **File da guardare:** `layers/controls.js` (modalità foto), `layers/phone.js` (app e galleria), `lib/held-phone.js`, `lib/photo-store.js`, `layers/firstperson.js`, `lib/weapons` e `layers/food.js`, `layers/tobacco.js` per ciò che sta in mano.
+  - **Criteri di accettazione:** dal telefono si apre il mirino senza passare da un pannello di cursori; zoom, filtro, selfie ed estesa si scelgono da lì; con un’arma o una sigaretta in mano la foto non le mostra; la foto salvata è uguale a ciò che si vede nel mirino (zoom e filtro compresi); Esc chiude e tutto torna come prima; console pulita e `node test/run.mjs` senza errori.
+  - **Prove:** a mano con mouse, controller e tocco, in prima persona, in auto, con arma in mano e col cibo.
+  - **Decisioni aperte:** cosa esattamente non va oggi nella modalità estesa; quali filtri tenere o aggiungere; se l’app sta dentro lo schermo del telefono o occupa tutto lo schermo (proposta: a tutto schermo con comandi da app, in verticale non serve).
+  - Vedi anche «Ora e meteo scelti nella modalità foto», che va fatta insieme.
+
 ## Prestazioni e motore
+
+### 60 fps sul MacBook Air M4 (richiesta del 30/12)
+
+- [ ] **60 fps ovunque, anche in guida e dopo aver sparato, garantiti a 1080 di risoluzione e tentati a 1440** (16,7 ms a fotogramma; scatti sotto i 50 ms solo nelle esplosioni). Tutto si può riconsiderare; le rinunce visibili le sceglie l'autore con fps e foto prima/dopo.
+  - Scelte dell'autore (30/12): va bene **disegnare con meno dettaglio pedoni, veicoli e palazzi lontani** e **ridurre di default la distanza visibile**; mostrare comunque fps e foto prima/dopo.
+  - Fasi: laboratorio di misura con prove a sottrazione, analisi in parallelo, interventi invisibili, poi strutturali (specifiche in `specs/004-60fps/`), poi il preset «60 fps».
+  - Partenza (telemetria vera del 30/12): 24 fps medi, processore 20 ms a piedi e 39 in guida.
+  - **Release:** è la **0.4.4 «Città più fluida»** (deciso il 30/12), prima della 0.5.0. Dentro anche: blocchi da shader, scatti dopo i razzi, audio dei motori, memoria (almeno misurata). Il tempo di caricamento resta fuori. La persona in spalla sulle scale non è in questa release.
+  - **Trovato il 30/12:** gli scatti nascono da fotogrammi che sforano di poco i 16,7 ms (lavoro medio 15–16 ms) e quindi durano il doppio.
+  - **Tecniche dagli open world (30/12, richiesta: tutto ciò che è utile, in questa release):** occlusion culling precalcolato, isolati lontani fusi, gente e auto lontane simulate più di rado, caricamento fuori dal filo principale; raggruppamento degli oggetti dentro «alleggerire il disegno». Scartato il disegno guidato dalla GPU (non fattibile in WebGL); la risoluzione ingrandita esiste già («Nitida veloce»).
+  - **Ordine:** 1) picchi; 2) shader, scatti dopo i razzi, audio; 3) prova piccola e misurata di occlusion culling e isolati lontani, poi specifica in `specs/004-60fps/` approvata dall'autore; 4) alleggerire il disegno, simulazione lontana, caricamento; 5) prova vera, memoria e misura per release; 6) distanza e dettaglio lontano, con foto.
+  - **Occlusion culling, da non rompere:** un muro sfondato o un palazzo crollato apre nuove viste.
+  - **Regola per la 0.5.0:** ogni novità grafica deve stare nel tempo per fotogramma, misurato.
 
 ### Ottimizzazione di base prima della 0.5.0 (richiesta del 30/12)
 
 - [~] **Primo giro di ottimizzazione** (spec e registro in `specs/003-ottimizzazione-base/`): blocchi in guida introdotti dalla 0.4.3 (fino a 1,4 s), allocazioni per fotogramma, pezzi di città che restavano in memoria. File: `layers/buildings.js`, `lib/breach-geometry.js`, `lib/breach-store.js`, `lib/breach-curated.js`, `lib/places.js`, `layers/stream.js`, `layers/transit.js`, `test/stream-memory.mjs`. Contro la 0.4.2 (M4, Elevata): Maggiore 35→37 fps, Verdi notte 37→41, guida 45→44, razzi 22→33.
-- [ ] **Dopo il primo colpo la registrazione dei muri torna tutta insieme** (scelta prudente): in guida dopo aver sparato possono tornare blocchi di circa mezzo secondo. Per spezzarla anche allora serve controllare il danno sui pezzi registrati in ritardo.
+- [ ] **Persona in spalla sulle scale sotto terra** (segnalato il 30/12, lo corregge l'autore più avanti): nella prova intera `test/run.mjs` il controllo «su ogni scala, con una persona in spalla» fallisce a volte (due giri su tre: «non si prende», «fermi», «non si libera»), da solo passa. Non è accertato se dipenda dalle modifiche del 30/12 (matrici nascoste, `lib/matrix-sleep.js`).
+- [~] **Calcio volante che non ricadeva** (`layers/controls.js`, segnalato con U il 30/12): la gravità era saltata durante il volo.
+- [~] **Sala Borsa: blocchi di 1 s dopo ogni danno** (`layers/salaborsa.js`): telai ricontrollati solo per danni vicini e un raggio per passo.
+- [ ] **Dalla telemetria del 30/12 (analisi di GPT Astra)**: compilazione tardiva di shader (fino a 1,4 s), ricostruzione dopo i razzi (fino a 400 ms), `mend`, popolazione del traffico, loop audio dei motori.
+- [~] **Registrazione dei muri a fette anche dopo un colpo** (`layers/buildings.js`, `lib/breach-store.js`, `test/breach-spread.mjs`): negli edifici niente più blocchi oltre 50 ms in guida dopo tre colpi. Se si spara mentre una cella è a metà, resta un piccolo scatto.
+- [~] **Matrici degli oggetti nascosti non ricalcolate** (`lib/matrix-sleep.js`): circa 12.400 oggetti su 16.400 erano spenti e si aggiornavano lo stesso. Chi legge la `matrixWorld` di un oggetto nascosto chiama prima `updateWorldMatrix` (vedi `CONTRACT.md`).
 - [ ] **Traguardo 45 fps fissi non raggiunto** (37–44): in città il processore costa 15 ms e la grafica oltre 40 ms per fotogramma secondo il contatore. Proposte da approvare in `specs/003-ottimizzazione-base/tasks.md`.
 - [ ] **In guida il processore lavora il 50% più che nella 0.4.2** (16 contro 11 ms): disegno, persone, traffico. Da capire con la telemetria.
 
@@ -1575,7 +1846,7 @@ Quando farlo: a nessun agente al lavoro sugli stessi file; un passo alla volta, 
     - **WebGPU per l'overhead CPU** (istanziazione, meno bind, possibile compute) e «Auto» grafico che adatta da solo la qualità (da noi vietato per scelta dell'autore); anche loro hanno problemi su Firefox, Linux e grafica integrata.
     - **Traducibile senza WebGPU**: streaming e scaricamento zone (abbiamo già `?zona=` e layer lazy, `layers/stream.js`), texture KTX2/compressione (`vendor/ktx2` c'è già), LOD per veicoli/persone/edifici lontani, atlanti comuni per insegne e dettagli, meno materiali/varianti, e **non** portare fisica/distruzione dove non serve (la città lontana non partecipa alla distruzione).
   - **Idee da riprendere (in ordine di beneficio/sforzo; da aprire come voci figlie solo se l'autore le approva):**
-    1. **Pagina del gioco per chi non sviluppa** (sito statico anche su GitHub Pages): cosa è, come si gioca, FAQ, pagina «prestazioni per browser», press kit con screenshot, devlog, pagina «come usiamo l'AI» (per noi: «niente AI negli asset»), crediti leggibili. Costo basso, effetto alto; si incastra con 0.7.0 (presentazione, sito HTTPS) e 0.9.0. Vedi anche «Nuovo nome del gioco e aggiornamento della presentazione» e «Sito online».
+    1. **Pagina del gioco per chi non sviluppa** (con dentro il riquadro di «Richiesta di vie dalla home del sito») (sito statico anche su GitHub Pages): cosa è, come si gioca, FAQ, pagina «prestazioni per browser», press kit con screenshot, devlog, pagina «come usiamo l'AI» (per noi: «niente AI negli asset»), crediti leggibili. Costo basso, effetto alto; si incastra con 0.7.0 (presentazione, sito HTTPS) e 0.9.0. Vedi anche «Nuovo nome del gioco e aggiornamento della presentazione» e «Sito online».
     2. **Eventi a orario annunciato**: calendario pubblico di eventi ricorrenti con piccoli effetti visivi facili da accendere/spegnere (cappelli, addobbi, luci, musica), senza server (controllo data/ora locale + annuncio sul sito); riusa `layers/natale.js` e `layers/rave.js`. Vedi anche «Eventi casuali nelle piazze e nei luoghi principali» (0.6.0).
     3. **Lavori brevi ripetibili** (taxi, rider, pesca, bottiglie): missioni di 5–10 minuti che danno soldi e riempiono il mondo tra una missione di storia e l'altra; portafoglio e mezzi esistono già, manca il «lavoretto quotidiano». Vedi anche «Pizza Mafia» e la quest del tassista.
     4. **«Trova casa tua» e casa personale**: ricerca indirizzo (anche solo elenco luoghi/POI) e, in 0.8.0, appartamento di via Belmeloro come casa arredabile e base operativa; idea da rubare: appartamenti generati dentro edifici reali per riempire la città. Vedi anche «Prologo: arrivo alla stazione, casa in via Belmeloro e coinquilini» e «Dormire a casa».
@@ -1727,6 +1998,41 @@ Quando farlo: a nessun agente al lavoro sugli stessi file; un passo alla volta, 
     - Per il multiplayer (quando verrà fatto): guida di self-hosting riproducibile (clone, configurazione e avvio del proprio server) e server ufficiale a pagamento separato e chiaramente indicato; nessun blocco del self-hosting; costi e funzionamento documentati.
   - **Prove:** revisione del piano con l'autore; controllo di licenze e crediti di tutti i file (`CREDITS.md`, `models/CREDITS.txt`, `sounds/CREDITS.txt`, licenze in `vendor/`); test del singleplayer da GitHub Pages anche senza login; `node test/run.mjs`, `node test/piani.mjs`; dry-run di self-hosting su macchina pulita (clone, avvio del server, connessione, senza servizi dell'autore); verifica che nessuna chiave o segreto sia nella repo; controllo delle pagine di crowdfunding/donazioni (testi, ricompense, link, commissioni e termini aggiornati).
   - **Dipendenze / decisioni aperte:** scegliere licenza esatta (AGPL-3.0 o altra) e nome del gioco; confermata la combinazione Kickstarter + Ko-fi (29/12), restano da decidere obiettivo economico, durata e ricompense della campagna Kickstarter, se attivare membership o ricompense anche su Ko-fi e quando lanciare la campagna; decidere se il pagamento dei server ufficiali resta un secondo canale o se bastano crowdfunding/donazioni, e in che misura; prezzo e forma del pagamento per i server ufficiali (abbonamento, pass, altro; mai pay-to-win); se e come gestire account, aspetti fiscali e privacy; decidere cosa comprende il multiplayer (solo mondo libero? anche missioni/Storia?), dimensione dei server, moderazione e anti-cheat; quando aprire la repo pubblica (prima del multiplayer) e se usare il dominio attuale o uno nuovo; coordinare con «Contributi della comunità open source», «Licenza e donazioni», «Nuovo nome del gioco e aggiornamento della presentazione», «Launcher Electron e compatibilità browser», «Server Docker automatico», «Ambiente develop pubblicato» e «FUTURO (con il multiplayer): Scroll tra amici». Non ancora collegata a una release del piano (`ROADMAP.md`): il multiplayer/online va pianificato quando l'autore sceglie la versione.
+
+### Guida fluida (richiesta del 30/12)
+
+- [x] **Mentre si guida la grafica si alleggerisce** (85% di risoluzione, niente dettagli delle facciate, vista più corta; le ombre ravvicinate, tolte all’inizio, sono tornate il 30/12: senza, l’ombra dell’auto restava indietro): accesa di partenza a ogni qualità, «Elevata» compresa, e disattivabile in Impostazioni. Provata dall'autore il 30/12 (58,8 fps in guida nella sua telemetria). File: `layers/controls.js`, `lib/gfx-settings.js`, `lib/near-shadow.js`, `layers/buildings.js`.
+
+### Scatti con scoppi, incidenti e interni generati (richiesta del 30/12)
+
+- [ ] **Bazooka, incidenti e interni generabili non devono più far scattare il gioco**: la guida normale è a posto, restano questi casi.
+  - **Dalla telemetria del 30/12 (16:39):** in guida 58,8 fps, a piedi 37. Negli scatti con urti a piedi pesa la distruzione (`breach`, circa 63 ms a scatto); in auto pesano il disegno e il traffico; il peggiore (700 ms) è di disegno in Strada Maggiore.
+  - **Criteri di accettazione:** in una partita con razzi, incidenti e muri sfondati nessun fotogramma oltre 50 ms fuori dall’istante dello scoppio; controllo sulla telemetria di una partita vera.
+  - **File da guardare:** `layers/breach.js`, `lib/breach-geometry.js`, `lib/breach-store.js`, `lib/prewarm.js`, `lib/vehicles-ai.js`.
+
+  - **Fatto il 30/12, primo giro:** finestre di Sala Borsa ricontrollate solo per danni vicini; al colpo si completano solo i muri vicini; shader delle facciate a due facce pronti al caricamento; pareti delle stanze ridisegnate una volta per colpo; detriti e ammaccature più leggeri; più pause nella ricostruzione dei muri. Prova completa passata. Scene ripetibili: `tools/stutter.mjs`.
+  - **Da fare:** il guadagno non è ancora misurato (lo stesso codice oscilla tra 37 e 52 fps in Chrome senza finestra: il Mac si scalda); confronto con pause di raffreddamento e partita dell’autore con la telemetria. Solo dopo, se serve: opzioni visibili (ombre, meno detriti).
+
+### Misura delle prestazioni a ogni release (richiesta del 30/12, concordata)
+
+- [ ] **Ogni release verso `main` si misura e si documenta**: oggi i cali di fps passano inosservati. GitHub non ha la scheda grafica del Mac, quindi si misura sul Mac dell'autore e GitHub controlla solo che la misura ci sia.
+
+  - **Cosa fare:** un comando unico (~10 minuti, da `tools/perf.mjs`) con scene fisse a 1080: fermo in Indipendenza, guida vera, dopo i razzi, Piazza Maggiore; tre giri per scena con pause; fps medi, percentuale di fotogrammi lunghi, blocco peggiore, memoria; `PRESTAZIONI.md` con una riga per release e la differenza dalla precedente; controllo nella PR verso `main` (accanto a `tools/release-plan.mjs --check`) e regola in `AGENTS.md`.
+  - **Soglia:** all'inizio blocca solo un calo netto (oltre il 10% di fps); eccezione solo se l'autore la autorizza, con il motivo scritto. Raggiunti i 60, blocca anche sotto il traguardo.
+  - **Criteri di accettazione:** senza misura, o con misura di un codice diverso da quello pubblicato, la PR verso `main` non passa; due misure dello stesso codice differiscono meno della soglia.
+  - **Dipendenze:** la scena di guida vera con spari, da costruire. Si fa dopo i primi interventi sugli scatti.
+
+### Richiesta di vie dalla home del sito (richiesta del 30/12, nella 0.7.0)
+
+- [ ] **Sulla home del sito chi gioca può chiedere la sua via**: un riquadro tipo «Vuoi la tua via rifatta ad hoc? Scrivila qui» che raccoglie le richieste, per sapere quali vie sono le più volute.
+
+  - **Obiettivi:** un invito visibile ma discreto in `index.html`, sotto le due modalità; si scrive il nome della via e basta; l’autore legge un elenco con quante volte è chiesta ogni via.
+  - **Cosa fare:** il sito è statico (GitHub Pages), quindi serve dove raccogliere. Proposta: un semplice **link** a un modulo esterno senza accesso (es. Google Moduli o Tally), aperto in un’altra scheda; in alternativa una segnalazione GitHub precompilata, che però richiede un account.
+  - **Criticità:** nessuno script o modulo di terzi caricato dalla pagina o dal gioco (regola «nessuna dipendenza esterna»); non chiedere dati personali (niente nome o email); testo che non prometta ogni via: «le più richieste entreranno nelle prossime versioni».
+  - **File da guardare:** `index.html`, `style.css`.
+  - **Criteri di accettazione:** dalla home, anche dal telefono, si invia il nome di una via senza registrarsi; la risposta arriva nell’elenco dell’autore; aprendo la home non parte nessuna richiesta verso il servizio finché non si clicca.
+  - **Decisioni aperte:** quale servizio e con quale account (lo crea l’autore); testo definitivo; se mostrare sul sito la classifica delle vie.
+  - **Quando:** non prima; si fa insieme alla pagina di presentazione del gioco (landing page, voce «Pagina del gioco per chi non sviluppa» nel confronto con Helsinki Online).
 
 ## Storico e voci miste
 

@@ -117,6 +117,39 @@
       "changelog": "Meno scatti e meno memoria, soprattutto durante la distruzione",
       "movedFrom": "0.4.3",
       "note": "Dopo le fondamenta visive (0.5.0): ottimizzare una sola volta con i nuovi effetti grafici"
+    },
+    {
+      "id": "npc-behaviour",
+      "title": "Comportamento degli NPC: vita quotidiana, paura, fuga e ripari",
+      "area": "personaggi",
+      "kind": "feature",
+      "blocking": true,
+      "status": "todo",
+      "todo": "Comportamento degli NPC: vita quotidiana e paura (richiesta del 30/12)",
+      "changelog": "I passanti fanno più cose e, quando hanno paura, reagiscono, scappano e si riparano",
+      "movedFrom": null
+    },
+    {
+      "id": "traffico-di-tutti-i-giorni-senza-blocchi-ne-code",
+      "title": "Traffico di tutti i giorni senza blocchi né code infinite",
+      "area": "veicoli",
+      "kind": "fix",
+      "blocking": true,
+      "status": "todo",
+      "todo": "Traffico di tutti i giorni: quanto passa e dove si inceppa (richiesta del 30/12, nella 0.6.0)",
+      "changelog": "Il traffico scorre meglio, con meno veicoli bloccati e meno code",
+      "movedFrom": null
+    },
+    {
+      "id": "salvare-la-canzone-che-passa-in-radio",
+      "title": "Salvare la canzone che passa in radio",
+      "area": "interfaccia",
+      "kind": "feature",
+      "blocking": true,
+      "status": "todo",
+      "todo": "Tracce salvate dalla radio (richiesta del 30/12, nella 0.6.0)",
+      "changelog": "Dal telefono si salva la canzone che passa in radio e la si ritrova tra le tracce salvate",
+      "movedFrom": null
     }
   ]
 }

@@ -92,6 +92,176 @@
       "todo": "Distensione del FOV ad alta velocità in auto (richiesta del 30/12)",
       "changelog": "In auto ad alta velocità il campo visivo si allarga e dà più senso di velocità",
       "movedFrom": null
+    },
+    {
+      "id": "gfx-fog-weather",
+      "title": "Nebbia atmosferica con aloni delle luci e nuove frequenze del meteo",
+      "area": "grafica",
+      "kind": "feature",
+      "blocking": true,
+      "status": "todo",
+      "todo": "Nebbia, frequenze del meteo e neve (richiesta del 30/12)",
+      "changelog": "Nebbia più fitta e atmosferica, con le luci che si diffondono, e meteo più vario",
+      "movedFrom": null
+    },
+    {
+      "id": "snow-fix",
+      "title": "Rifare l'aspetto della neve",
+      "area": "grafica",
+      "kind": "fix",
+      "blocking": true,
+      "status": "todo",
+      "todo": "Nebbia, frequenze del meteo e neve (richiesta del 30/12)",
+      "changelog": "La neve ha un aspetto nuovo",
+      "movedFrom": null
+    },
+    {
+      "id": "runover-under-car",
+      "title": "Con l'auto si passa sopra chi è a terra",
+      "area": "veicoli",
+      "kind": "fix",
+      "blocking": true,
+      "status": "todo",
+      "todo": "Andare sopra le persone con l'auto (bug, richiesta del 30/12)",
+      "changelog": "Chi viene investito finisce sotto l'auto, che ci passa sopra invece di trascinarlo",
+      "movedFrom": null
+    },
+    {
+      "id": "ragdoll-review",
+      "title": "Revisione del sistema ragdoll (Claude e Astra)",
+      "area": "personaggi",
+      "kind": "fix",
+      "blocking": true,
+      "status": "todo",
+      "todo": "Revisione del sistema ragdoll con Claude e Astra (richiesta del 30/12)",
+      "changelog": "Le persone cadono e reagiscono agli urti in modo più credibile",
+      "movedFrom": null
+    },
+    {
+      "id": "occupants-follow-vehicle",
+      "title": "Chi è a bordo segue l'auto quando si inclina o si cappotta",
+      "area": "veicoli",
+      "kind": "fix",
+      "blocking": true,
+      "status": "todo",
+      "todo": "Chi è a bordo segue l'inclinazione del mezzo (bug, richiesta del 30/12)",
+      "changelog": "Guidatori e passeggeri restano seduti al loro posto anche quando l'auto si inclina o si ribalta",
+      "movedFrom": null
+    },
+    {
+      "id": "auto-e-luci-visibili-anche-in-lontananza",
+      "title": "Auto e luci visibili anche in lontananza",
+      "area": "veicoli",
+      "kind": "feature",
+      "blocking": true,
+      "status": "todo",
+      "todo": "Traffico e luci in lontananza (richiesta del 30/12, per la 0.5.0)",
+      "changelog": "Si vedono auto e luci muoversi anche in lontananza",
+      "movedFrom": null
+    },
+    {
+      "id": "prima-persona-migliore-in-ogni-veicolo-con-uno-s",
+      "title": "Prima persona migliore in ogni veicolo, con uno standard comune",
+      "area": "veicoli",
+      "kind": "feature",
+      "blocking": true,
+      "status": "todo",
+      "todo": "Prima persona in ogni veicolo, con uno standard (richiesta del 30/12, nella 0.5.0)",
+      "changelog": "Visuale in prima persona rivista e uniforme in tutti i veicoli",
+      "movedFrom": null
+    },
+    {
+      "id": "la-retromarcia-parte-anche-con-una-persona-dietr",
+      "title": "La retromarcia parte anche con una persona dietro",
+      "area": "veicoli",
+      "kind": "fix",
+      "blocking": true,
+      "status": "todo",
+      "todo": "La retromarcia non parte con una persona dietro (bug, richiesta del 30/12, nella 0.5.0)",
+      "changelog": "L'auto non resta più bloccata da una persona appoggiata al paraurti",
+      "movedFrom": null
+    },
+    {
+      "id": "le-stanze-generate-non-invadono-i-portici-e-non-",
+      "title": "Le stanze generate non invadono i portici e non hanno fessure",
+      "area": "città",
+      "kind": "fix",
+      "blocking": true,
+      "status": "todo",
+      "todo": "Stanze generate, interni e razzi dopo la prova del 30/12 (nella 0.5.0)",
+      "changelog": "Sparando nei portici non compaiono più stanze davanti alle colonne",
+      "movedFrom": null
+    },
+    {
+      "id": "meno-scatti-negli-interni-e-con-molti-razzi-insi",
+      "title": "Meno scatti negli interni e con molti razzi insieme",
+      "area": "prestazioni",
+      "kind": "fix",
+      "blocking": true,
+      "status": "todo",
+      "todo": "Stanze generate, interni e razzi dopo la prova del 30/12 (nella 0.5.0)",
+      "changelog": "Meno scatti negli interni distrutti e con molte esplosioni insieme",
+      "movedFrom": null
+    },
+    {
+      "id": "perf-draw",
+      "title": "Alleggerire il disegno senza cambiarlo (ombra vicina, città nascosta, gente fuori vista)",
+      "area": "prestazioni",
+      "kind": "fix",
+      "blocking": true,
+      "status": "todo",
+      "todo": "60 fps sul MacBook Air M4 (richiesta del 30/12)",
+      "changelog": "La città si disegna più in fretta",
+      "movedFrom": "0.4.4",
+      "note": "Non finita nella 0.4.4 (autore, 30/12)"
+    },
+    {
+      "id": "perf-far-detail",
+      "title": "Meno dettaglio in lontananza e distanza visibile più corta di default",
+      "area": "grafica",
+      "kind": "fix",
+      "blocking": true,
+      "status": "todo",
+      "todo": "60 fps sul MacBook Air M4 (richiesta del 30/12)",
+      "changelog": "Pedoni, veicoli e palazzi lontani più leggeri e distanza visibile più corta, per andare più veloci",
+      "movedFrom": "0.4.4",
+      "note": "Non finita nella 0.4.4 (autore, 30/12)"
+    },
+    {
+      "id": "perf-memory",
+      "title": "Misurare la memoria durante una partita lunga",
+      "area": "prestazioni",
+      "kind": "fix",
+      "blocking": true,
+      "status": "todo",
+      "todo": "60 fps sul MacBook Air M4 (richiesta del 30/12)",
+      "changelog": "Controllata la memoria usata nelle partite lunghe",
+      "movedFrom": "0.4.4",
+      "note": "Non finita nella 0.4.4 (autore, 30/12)"
+    },
+    {
+      "id": "perf-sim-lod",
+      "title": "Gente e auto lontane simulate più di rado",
+      "area": "prestazioni",
+      "kind": "fix",
+      "blocking": true,
+      "status": "todo",
+      "todo": "60 fps sul MacBook Air M4 (richiesta del 30/12)",
+      "changelog": "Meno lavoro per persone e veicoli lontani",
+      "movedFrom": "0.4.4",
+      "note": "Non finita nella 0.4.4 (autore, 30/12)"
+    },
+    {
+      "id": "perf-workers",
+      "title": "Caricamento della città fuori dal filo principale dove possibile",
+      "area": "prestazioni",
+      "kind": "fix",
+      "blocking": true,
+      "status": "todo",
+      "todo": "60 fps sul MacBook Air M4 (richiesta del 30/12)",
+      "changelog": "Caricamento della città più fluido",
+      "movedFrom": "0.4.4",
+      "note": "Non finita nella 0.4.4 (autore, 30/12)"
     }
   ]
 }

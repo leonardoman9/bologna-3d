@@ -1252,6 +1252,7 @@ export async function add(ctx) {
     const g = new THREE.Group(), tri = attrs => { const geometry = new THREE.BufferGeometry(); for (const [n, s] of attrs) geometry.setAttribute(n, new THREE.Float32BufferAttribute(new Float32Array(s * 3), s)); return geometry; };
     const facade = [['position', 3], ['normal', 3], ['color', 3], ['aUv', 2], ['aInfo', 4], ['aGround', 1]];
     for (const [material, attrs] of [[materials.facade, facade], [materials.damaged, [...facade, ['aDm', 4], ['aQ', 2]]], [materials.inside, [['position', 3], ['normal', 3], ['color', 3], ['aQ', 3], ['aGround', 1]]]]) { const m = new THREE.Mesh(tri(attrs), material); m.receiveShadow = true; g.add(m); }
+    g.add(new THREE.Mesh(tri([['position', 3], ['normal', 3], ['color', 3], ['aQ', 3]]), materials.inside));      // the rooms and walls behind a hole take no shadow: a program of their own
     furniture(); prewarm(ctx, rubble.mesh); prewarm(ctx, g).finally(() => g.traverse(o => o.geometry?.dispose()));
     prewarmShatter(ctx);
   }
@@ -1348,7 +1349,7 @@ export async function add(ctx) {
   // far behind one's back a house is made whole again (layers/mend.js): all its owners are restored together, atomically,
   // only when every one of them is far and out of sight (the store checks each owner and groups shared walls).
   function mend(far, alreadyRestored = null) {
-    const restored = Array.isArray(alreadyRestored) ? alreadyRestored : store.mend(far);
+    const restored = Array.isArray(alreadyRestored) ? alreadyRestored : store.mend(far), had = list.length;
     for (const r of list) {
       const live = liveIds(r);
       if (live.some(id => restored.includes(id)) && live.every(id => restored.includes(id) || !((store.damage(id)?.total || 0) > 0))) removeBreach(r, true);
@@ -1357,7 +1358,8 @@ export async function add(ctx) {
     const orphan = new Set(list.filter(r => !liveIds(r).length && list.every(o => o.building !== r.building || far(o.x, o.z))));
     for (const r of orphan) removeBreach(r, true);
     tryRebindSupports();
-    stats.breaches = list.length; stats.holes = list.filter(o => o.holes).length; ctx.shadowsDirty = true;
+    stats.breaches = list.length; stats.holes = list.filter(o => o.holes).length;
+    if (restored.length || list.length !== had) ctx.shadowsDirty = true;      // called every couple of seconds: nothing gone, nothing to redraw
     return restored;
   }
   (ctx.menders ||= []).push(mend);

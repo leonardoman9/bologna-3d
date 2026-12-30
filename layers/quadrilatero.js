@@ -213,7 +213,8 @@ export async function add(ctx) {
 
   // a blast or a lorry takes the front off with the wall
   const hurt = new Map();
-  function strip(x, y, z, r) { for (const m of meshes) { const a = m.geometry.attributes.position, p = a.array; let hit = false;
+  function strip(x, y, z, r) { for (const m of meshes) { const g = m.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); const S = g.boundingSphere; if (Math.hypot(S.center.x - x, S.center.y - y, S.center.z - z) > S.radius + r) continue;      // a blow far from this mesh: no triangle of it can be within r
+        const a = m.geometry.attributes.position, p = a.array; let hit = false;
       for (let i = 0; i < p.length; i += 9) { const cx = (p[i] + p[i + 3] + p[i + 6]) / 3, cy = (p[i + 1] + p[i + 4] + p[i + 7]) / 3, cz = (p[i + 2] + p[i + 5] + p[i + 8]) / 3; if (Math.hypot(cx - x, cy - y, cz - z) > r) continue;
         if (!hurt.has(a)) hurt.set(a, p.slice()); p.copyWithin(i + 3, i, i + 3); p.copyWithin(i + 6, i, i + 3); hit = true; }
       if (hit) a.needsUpdate = true; } }

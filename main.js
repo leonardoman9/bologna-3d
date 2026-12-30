@@ -8,7 +8,10 @@ import { Tiles } from './lib/tiles.js';
 import { loadTerrain } from './lib/terrain.js';
 import { Movers, Bus } from './lib/shared.js';
 import { cacheUniforms } from './lib/gl-cache.js';
+import { sleepHidden } from './lib/matrix-sleep.js';
 import { farCull } from './lib/far-cull.js';
+import { occlusion } from './lib/occlusion-query.js';
+import { frameBudget } from './lib/frame-budget.js';
 import { breachSwitch } from './lib/breach-switch.js';
 import { onAirCard } from './lib/on-air.js';
 import { texRelease } from './lib/tex-release.js';
@@ -50,6 +53,7 @@ async function start() {
   renderer.setOpaqueSort((a, b) => a.groupOrder - b.groupOrder || a.renderOrder - b.renderOrder || a.z - b.z || a.id - b.id);
 
   const scene = new THREE.Scene();
+  sleepHidden(scene);      // switched-off things do not recompute their matrices every frame
   const camera = new THREE.PerspectiveCamera(62, 1, 0.2, 20000);
 
   progress(0.05, 'Loading the map…');
@@ -163,6 +167,7 @@ async function start() {
       catch (e) { console.warn('deferred task skipped:', e?.message || e); resolve(); }
     }, Math.max(0, ms || 0));
   }));
+  ctx.streamBudget = frameBudget();
   ctx.curated = createCurated(ctx);      // what hand-made layers draw breaks by rule (lib/breach-curated.js)
   const addLayer = async (name, optional, late = false) => {
     if (done.has(name)) return;
@@ -222,6 +227,7 @@ async function start() {
   };
   maybeFinishBoot();
   const cull = guard('far-cull', farCull(ctx)), release = guard('tex-release', texRelease(ctx));
+  ctx.occlusion = occlusion(ctx);      // ?occlusione=no to switch off
   const holeTest = breachSwitch(ctx), breaches = guard('breach-switch', holeTest); ctx.shadersPending = holeTest.pending;
 
   const perf = ctx.perf;
@@ -235,6 +241,7 @@ async function start() {
     if (ctx.mode !== 'fly' && hidden.size) { for (const o of hidden) o.visible = true; hidden.clear(); }
     // stopped with the menu (paused) or with the wheel of radios (frozen): the picture stays as it is
     if (!ctx.frozen && !ctx.paused) {
+      ctx.streamBudget.frame();
       for (const u of updates) {
         u(dt, now / 1000);
         if (ctx.paused) break;      // a tutorial can open from inside a layer update

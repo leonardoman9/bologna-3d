@@ -196,7 +196,8 @@ export async function add(ctx) {
   // A window frame holds on to the wall around it: with the wall gone on two sides it goes too, and comes back mended.
   const ray = new THREE.Raycaster(), from = new THREE.Vector3(), into = new THREE.Vector3(), framed = new Map();
   ray.layers.enableAll(); ray.far = 1;
-  function frames() {
+  // Rays against the whole hall cost milliseconds each: a generator, one ray a step (run by `check` below).
+  function* frames() {
     const wood = hall.children.find(m => m.userData.key === 'wood'); if (!wood?.geometry.index) return;
     const g = wood.geometry, P0 = g.attributes.position, I = g.index; hall.updateMatrixWorld(true);
     const walls = hall.children.filter(m => m !== wood && m.userData.key);
@@ -204,6 +205,7 @@ export async function add(ctx) {
       const y = w.y + P.STEP, x1 = w.w / 2 + .25, y1 = w.h / 2 + .25;
       let holes = 0;
       for (const [dx, dy] of [[-x1, 0], [x1, 0], [0, -y1], [0, y1]]) {
+        yield;
         hall.localToWorld(from.set(w.x + dx, y + dy, w.z - .5)); hall.localToWorld(into.set(w.x + dx, y + dy, w.z + .5)).sub(from).normalize();
         ray.set(from, into); if (!ray.intersectObjects(walls, true).length) holes++;
       }
@@ -222,6 +224,17 @@ export async function add(ctx) {
       }
     }
   }
+  // only damage around the hall can reach its windows (a surface with no known place counts as near). A floor slab has
+  // no ends, only its ground: without looking at it, every floor broken anywhere in the city cast the rays anew.
+  const near2 = (x, z) => Math.hypot(x - P.CENTRE[0], z - P.CENTRE[1]) < 60;
+  const nearHall = ev => !ev?.ids || ev.ids.some(id => { const S = ctx.damageStore.get?.(id); if (!S) return true;
+    if (S.a && S.b) return near2(S.a[0], S.a[1]) || near2(S.b[0], S.b[1]) || near2((S.a[0] + S.b[0]) / 2, (S.a[1] + S.b[1]) / 2);
+    const q = S._bbox; return !q || near2(Math.max(q[0], Math.min(P.CENTRE[0], q[2])), Math.max(q[1], Math.min(P.CENTRE[1], q[3]))); });
+  // and the rays say something new only if the hall's walls were cut or mended since the last time
+  let seen = '';
+  const walls = () => hall.children.filter(m => m.userData.key && m.userData.key !== 'wood').map(m => `${m.geometry.id}.${m.geometry.index?.version}`).join();
+  let checking = null;
+  function check(budget) { const t = performance.now(); do { if (checking.next().done) { checking = null; return; } } while (performance.now() - t < budget); }
   // is any opening in front of the eyes? (the way out on via Ugo Bassi cannot be seen from the hall, nor anything from the excavation)
   function looksOut() {
     if (y < -1) return false;
@@ -433,8 +446,9 @@ export async function add(ctx) {
     if (fronted && ready && !lined) { lined = true; stonework.add(hall.children.filter(m => m.isMesh && m.material && !m.material.transparent), frontWalls(), { band: 1 }); }
     stonework.step();
     // looked at again only after the walls have changed, once the cuts are done
-    if (ready && !watched && ctx.damageStore?.onChange) { watched = true; ctx.damageStore.onChange(() => stale = 1); ctx.damageStore.onRestore?.(() => stale = 1); stale = 1; }
-    if (stale && !stonework.busy && (stale += dt) > 1.6) { stale = 0; frames(); }
+    if (ready && !watched && ctx.damageStore?.onChange) { watched = true; ctx.damageStore.onChange(ev => { if (nearHall(ev)) stale = 1; }); ctx.damageStore.onRestore?.(ids => { if (nearHall({ ids })) stale = 1; }); stale = 1; }
+    if (stale && !stonework.busy && (stale += dt) > 1.6) { stale = 0; const now = walls(); if (now !== seen) { seen = now; checking = frames(); } }
+      if (checking) check(3);
     if (!ready && Math.min(d, d2) < 170) work(d < 12 || d2 < 12 ? 7 : 2.5);
     if (inside && ctx.driver !== driver && ctx.driver?.kind !== 'seat') { inside = false; panel.hidden = true; document.body.classList.remove('in-salaborsa'); setLabel(''); }
     show(inside && walking && indoorsNow());
