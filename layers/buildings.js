@@ -65,6 +65,12 @@ export async function add(ctx) {
   // store.spread: a blast that comes between two slices finishes it before looking for walls (lib/breach-store.js).
   const SLICE = 2;
   const due = since => performance.now() - since > SLICE;
+  // the ground a mesh covers, for store.spread (the slope moves only heights, so before or after levelling is the same)
+  const boxOf = (...meshes) => {
+    const b = [Infinity, Infinity, -Infinity, -Infinity];
+    for (const m of meshes) { const g = m.geometry; if (!g.boundingBox) g.computeBoundingBox(); const q = g.boundingBox; b[0] = Math.min(b[0], q.min.x + m.position.x); b[1] = Math.min(b[1], q.min.z + m.position.z); b[2] = Math.max(b[2], q.max.x + m.position.x); b[3] = Math.max(b[3], q.max.z + m.position.z); }
+    return Number.isFinite(b[0]) ? b : null;
+  };
   // surfacesFromRecords, stopping for a frame between two walls when the slice is over. since: [start of this slice]
   function* surfaces(records, meshes, opts, since) {
     const it = surfaceSteps(geometry, records, meshes, opts);
@@ -74,7 +80,7 @@ export async function add(ctx) {
   // all in the same frame (g.add in layers/stream.js). A tile still being built does it itself.
   function* level(g, o) {
     const T = ctx.terrain; if (!T || g.add === THREE.Group.prototype.add) return;
-    yield* store.spread(T.settleSteps(o)); yield;
+    const ms = []; o.traverse(m => { if (m.isMesh && !m.isInstancedMesh) ms.push(m); }); yield* store.spread(T.settleSteps(o), boxOf(...ms)); yield;
     const flat = []; o.traverse(m => { if (m.isMesh && !m.isInstancedMesh && m.renderOrder < 0) flat.push(m); });
     for (const m of flat) { [m.geometry] = yield* drape(T, m.geometry); m.userData.draped = true; yield; }
   }
@@ -93,7 +99,7 @@ export async function add(ctx) {
     function* flush() {
       if (!B.idx.length) { pending = []; return; }
       const m = mesh(B, ctx.facade), list = pending; g.add(m); pending = []; B = new MeshBuilder();
-      yield* store.spread(registerRanges(m, list));
+      yield* store.spread(registerRanges(m, list), boxOf(m));
     }
     const quad = b => (b.p[0][0][0] % 500 + 500) % 500 < 250 ? ((b.p[0][0][1] % 500 + 500) % 500 < 250 ? 0 : 1) : ((b.p[0][0][1] % 500 + 500) % 500 < 250 ? 2 : 3);
     const sorted = [...t.b].sort((a, b) => quad(a) - quad(b)); let q = 0;
@@ -135,7 +141,7 @@ export async function add(ctx) {
             yield* surfaces([b], [far], { first: rg.at + pr.first, count: pr.count, role: 'facade' }, since);
           }
         }
-      })());
+      })(), boxOf(far));
       for (let i = 0; i < farCells.length; i++) { const c = farCells[i]; c.far = far; c.farShown = true; c.showFar = on => { if (c.farShown === on) return; c.farShown = on; gates[i] ? geo.showGate(gates[i], on) : showRange(G.index, batch.ranges[i], on); }; }
       for (const q of farGeos) q.dispose();
     }
@@ -196,7 +202,7 @@ export async function add(ctx) {
           if (geo) yield* surfaces([fake], [m], { first: p.first, count: p.count, indexCache: shared(), role: 'facade', kind: 3, ownerOf: () => buildingId(p.b), buildingRef: p.b, y0: -1.6, y1: p.b.h }, since);
         }
       }
-      })());
+      })(), boxOf(m));
     }
     if (c.state < 0) return giveUp();
     yield;
@@ -210,7 +216,7 @@ export async function add(ctx) {
         const sup = supportAt(c.list, maps, q.x, q.z, q.y, q.w || 1, q.h || 1, q.b || null); if (!sup) continue;
         geo.registerAttachment({ id: `${sup.surfaceId}:${q.kind}:${Math.round(q.x * 100)},${Math.round(q.y * 100)},${Math.round(q.z * 100)}`, kind: q.kind, surfaceId: sup.surfaceId, owners: sup.owners, supports: sup.supports, mesh: q.mesh, vertexRange: { from: q.from, to: q.to } });
       }
-    })());
+    })(), B.idx.length ? boxOf(G.children[0]) : null);
     if (c.state < 0) return giveUp();
     c.hang = hang;      // a blast while the steps below run strips it already
     yield* level(c.g, G);
@@ -248,7 +254,7 @@ export async function add(ctx) {
         const f = q.faces[0];
         geo.registerAttachment({ id: `${S.id}:${q.kind}:${f.first}`, kind: q.kind, surfaceId: S.id, owners: S.owners || [], supports, faces: [{ mesh: trim, first: f.first, count: f.count }] });
       }
-    })());
+    })(), boxOf(trim));
     if (c.detail !== trim) return;
     trim.userData.held = false; trim.visible = true; for (const o of c.g.children) if (o.userData.srcMesh === trim) o.visible = true;
     if (c.d < 24) ctx.shadowsDirty = true;
@@ -284,13 +290,19 @@ export async function add(ctx) {
     c.far && c.showFar(true);      // holes made meanwhile are already in the far copy (lib/breach-geometry.js, gates)
     c.lamps?.forEach(l => l.remove?.()); c.lamps = null;
   };
+  // Which cell is built first: the one nearest to where one will be in a moment, so that at the wheel the street ahead
+  // comes before the one just left. Standing still it is simply the nearest.
+  let px = NaN, pz = NaN, since = 0; const LEAD = 1.5;      // seconds looked ahead
   const update = dt => {
+    since += dt;
     if ((tick += dt) > .2) { tick = 0; const p = ctx.camera.position, g = ctx.gfx;
-      const R = g ? g.facadeRange() : ctx.quality < 2 ? Math.min(NEAR, 90) : NEAR, detailOn = g ? g.values.detail : !!ctx.fine, DR = g ? g.detailRange() : 45;
+      let ax = 0, az = 0; { const vx = (p.x - px) / since, vz = (p.z - pz) / since; if (Math.hypot(vx, vz) < 60) { ax = vx * LEAD; az = vz * LEAD; } px = p.x; pz = p.z; since = 0; }      // (the first time and after a jump: no lead)
+      const R = g ? g.facadeRange() : ctx.quality < 2 ? Math.min(NEAR, 90) : NEAR, detailOn = (g ? g.values.detail : !!ctx.fine) && !ctx.fluidDrive?.active, DR = g ? g.detailRange() : 45;
       for (const c of cells) { c.d = Math.hypot(Math.max(c.x0 - p.x, 0, p.x - c.x1), p.y > 60 ? p.y - 60 : 0, Math.max(c.z0 - p.z, 0, p.z - c.z1));
+        c.w = Math.hypot(Math.max(c.x0 - p.x - ax, 0, p.x + ax - c.x1), Math.max(c.z0 - p.z - az, 0, p.z + az - c.z1));
         if (c.state === 0 && c.d < R) { c.state = 1; jobs.push({ c, it: fine(c) }); } else if (c.state === 2 && c.d > R + 60) drop(c);
         if (detailOn && c.state === 2 && c.d < DR && !c.detail && !c.detailing) { c.detailing = true; jobs.push({ c, it: detail(c) }); } else if (c.detail && (!detailOn || c.d > DR + 30)) dropDetail(c); }
-      if (jobs.length > 1) { const first = jobs[0]; jobs.sort((a, b) => a.c.d - b.c.d); if (first.on && jobs[0] !== first) { jobs.splice(jobs.indexOf(first), 1); jobs.unshift(first); } } }
+      if (jobs.length > 1) { const first = jobs[0]; jobs.sort((a, b) => a.c.w - b.c.w); if (first.on && jobs[0] !== first) { jobs.splice(jobs.indexOf(first), 1); jobs.unshift(first); } } }
     const budget = ctx.streamBudget; if (!jobs.length || (budget && !budget.open(queue, 2.5))) return;
     const t = performance.now(), ms = budget ? queue.left : 2.5; do { const j = jobs[0]; j.on = true; if (j.c.state < 0) j.it.return(); if (j.c.state < 0 || j.it.next().done) jobs.shift(); } while (jobs.length && performance.now() - t < ms);
     budget?.used(performance.now() - t);

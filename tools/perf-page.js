@@ -110,7 +110,7 @@ async function measure(each) {      // each(dt): what the scenario does while be
 const route = (x0, z0, x1, z1, speed) => { let d = 0; const L = Math.hypot(x1 - x0, z1 - z0), yaw = Math.atan2(-(x1 - x0), -(z1 - z0)); return dt => { d = (d + speed * dt) % L; b.placePlayer(x0 + (x1 - x0) * d / L, z0 + (z1 - z0) * d / L, yaw); }; };
 // At the wheel of a car taken from the traffic, with the keys a player presses: it follows the line between two points at
 // `speed` m/s, and is put back on it when it ends up stuck or off the road (`resets`, reported: a lot of them spoil a run).
-function drive(x0, z0, x1, z1, speed, blasts) {
+function drive(x0, z0, x1, z1, speed, blasts, fluid) {
   const L = Math.hypot(x1 - x0, z1 - z0), ux = (x1 - x0) / L, uz = (z1 - z0) / L, way = Math.atan2(-ux, -uz), held = new Set();
   const press = (code, on) => { if (held.has(code) === on) return; on ? held.add(code) : held.delete(code); dispatchEvent(new KeyboardEvent(on ? 'keydown' : 'keyup', { code, key: code === 'Space' ? ' ' : code.slice(3).toLowerCase(), bubbles: true })); };
   const place = (v, d) => { v.x = x0 + ux * d; v.z = z0 + uz * d; v.yaw = way; v.vx = v.vz = v.r = v.u = 0; };
@@ -118,6 +118,7 @@ function drive(x0, z0, x1, z1, speed, blasts) {
   return {
     before: async () => {
       const D = b.traffic.driving, P = b.player; resets = metres = 0;
+      if (fluid) document.querySelector('#menu-fluid [data-fluid="1"]').click();
       v = [...b.traffic.cars].filter(c => !c.t.two && !c.burnt && c.hl < 2.6).sort((a, c) => Math.hypot(a.x - P.x, a.z - P.z) - Math.hypot(c.x - P.x, c.z - P.z))[0];
       if (!v) throw new Error('perf: nessuna auto da guidare');
       place(v, 8); D.enter(v);
@@ -135,7 +136,7 @@ function drive(x0, z0, x1, z1, speed, blasts) {
       press('KeyA', turn > .06); press('KeyD', turn < -.06); press('KeyW', sp < speed);
       if (blasts && (t += dt) > 1.5) { t = 0; b.fire?.blast(v.x - Math.sin(v.yaw) * 30, v.z - Math.cos(v.yaw) * 30, { power: 1.3 }); }
     }; },
-    after: () => { for (const c of [...held]) press(c, false); b.traffic.driving.leave(); return { resets, metres: Math.round(metres) }; },
+    after: () => { for (const c of [...held]) press(c, false); b.traffic.driving.leave(); if (fluid) document.querySelector('#menu-fluid [data-fluid="0"]').click(); return { resets, metres: Math.round(metres) }; },
   };
 }
 const SCENARIOS = {
@@ -150,6 +151,8 @@ const SCENARIOS = {
   guida: { at: [-300, -250, -1.57], hour: 17, each: () => route(-300, -250, 420, -300, 17) },
   // the places of the author's own session of 30/12: the corner of Ugo Bassi on foot, the drive up via Indipendenza, the station
   indipendenza: { at: [-52, -143, -1.57], hour: 11 },
+  // the same drive with «Guida fluida» on
+  indifluida: { at: [-37, -120, -.21], hour: 11, ...drive(-37, -120, 139, -950, 12, false, true) },
   indiguida: { at: [-37, -120, -.21], hour: 11, ...drive(-37, -120, 139, -950, 12) },
   stazione: { at: [-12, -1364, 0], hour: 11 },
   traffico: { at: [-300, -250, 0], hour: 17.5, before: async () => { const P = b.player, v = [...b.traffic.cars].sort((a, c) => Math.hypot(a.x - P.x, a.z - P.z) - Math.hypot(c.x - P.x, c.z - P.z))[0]; if (v) b.placePlayer(v.x + Math.sin(v.yaw + .5) * 5.5, v.z + Math.cos(v.yaw + .5) * 5.5, v.yaw + .5); await sleep(2500); } },

@@ -106,6 +106,7 @@ export async function add(ctx) {
           <div class="menu-field"><span title="Righe disegnate (la larghezza segue la forma della finestra): meno è più veloce, più sfocato">Risoluzione</span><div id="menu-res" class="seg" role="group" aria-label="Risoluzione"><button type="button" data-r="0"></button><button type="button" data-r="2160"></button><button type="button" data-r="1440"></button><button type="button" data-r="1080"></button><button type="button" data-r="720"></button></div></div>
           <div class="menu-field"><span title="Più veloce: disegna al 70% e ingrandisce tenendo i bordi nitidi">Nitida veloce</span><div id="menu-sharp" class="seg" role="group" aria-label="Nitida veloce"><button type="button" data-r="-70" title="Più veloce: disegna al 70% e ingrandisce tenendo i bordi nitidi"></button></div></div>
           <div class="menu-field"><span title="Scelta esplicita: quando il gioco non tiene i 60 fps abbassa da solo la risoluzione di disegno (fino al 55%) e la rialza appena c’è margine; con l’occlusione ambientale attiva ingrandisce con Nitida veloce">Risoluzione dinamica</span><div id="menu-dynres" class="seg" role="group" aria-label="Risoluzione dinamica"><button type="button" data-dyn="1">On</button><button type="button" data-dyn="0">Off</button></div></div>
+          <div class="menu-field"><span title="Solo mentre guidi: disegna all’85%, senza ombre ravvicinate né dettagli delle facciate e con la vista un po’ più corta. A piedi torna tutto come prima">Guida fluida</span><div id="menu-fluid" class="seg" role="group" aria-label="Guida fluida"><button type="button" data-fluid="1">On</button><button type="button" data-fluid="0">Off</button></div></div>
           <div class="menu-field"><span title="Legenda, mappa, scritte, finestre: tutto ciò che sta sopra la città">Dimensione interfaccia</span><div id="menu-ui" class="seg" role="group" aria-label="Dimensione interfaccia">${STEPS.map(v => `<button type="button" data-u="${v}">${v}%</button>`).join('')}</div></div>
           <p class="menu-hint">Preset e voci singole cambiano e si salvano subito; se una voce non corrisponde più al preset compare «Personalizzato». La distanza visuale è adattiva: in strada tra i palazzi si accorcia da sola (la nebbia nasconde il taglio), in alto o in volo si allunga fino al massimo scelto. Con «Risoluzione dinamica» accesa, la risoluzione si adatta da sola per tenere i 60 fps, restando tra il 55% e il 100% di quella scelta. Su schermi piccoli la dimensione dell’interfaccia si riduce da sola per restare dentro lo schermo.</p>
         </section>
@@ -569,11 +570,18 @@ export async function add(ctx) {
   let applied = 0, dyn = 1, dynApplied = 1;      // applied: the base pixel ratio of the chosen resolution (not the dynamic factor); dynApplied: the dynamic factor in use
   let dynOn = false; try { const q = new URLSearchParams(location.search).get('dynres'); dynOn = q !== null ? q === '1' : localStorage.getItem('bologna-dynres') === '1'; } catch {}
   const dynRes = createDynRes({ target: 60, min: .55 });      // explicit choice, off unless the player turns it on
+  // «Guida fluida», an explicit choice: only at the wheel, fewer pixels (85%), and elsewhere (ctx.fluidDrive) no close-up
+  // shadows, no facade trim and a shorter view. On foot everything is as chosen.
+  let fluidOn = false; try { const q = new URLSearchParams(location.search).get('guidafluida'); fluidOn = q !== null ? q === '1' : localStorage.getItem('bologna-guida-fluida') === '1'; } catch {}
+  const DRIVE_SCALE = .85, atWheel = () => fluidOn && !!ctx.traffic?.driving?.v;
+  let fluid = false;      // in force now
+  ctx.fluidDrive = { get on() { return fluidOn; }, get active() { return fluid; } };
+  function setFluid(on) { fluidOn = !!on; try { localStorage.setItem('bologna-guida-fluida', fluidOn ? '1' : '0'); } catch {} }
   const resQ = () => ctx.fine ? 3 : ctx.quality;      // 3 = post pass on (fine-pass target and FSR path); otherwise layers' 0..2
   // The chosen resolution and quality, times the dynamic factor when on: with the post pass on the city is drawn at the
   // smaller size and lib/fine-pass.js enlarges it with FSR1 (lib/upscale.js); without it the canvas ratio is lowered.
   function applyResolution(q, notify = true) {
-    const base = ratio(shown(), q), s = dynOn ? dyn : 1;
+    const base = ratio(shown(), q), s = (dynOn ? dyn : 1) * (fluid ? DRIVE_SCALE : 1);
     applied = base; dynApplied = s;
     if (q === 3) { ctx.upscale = (shown() === SHARP ? -SHARP / 100 : 1) * s; renderer.setPixelRatio(base); }
     else { ctx.upscale = 1; renderer.setPixelRatio(base * s); }
@@ -581,7 +589,7 @@ export async function add(ctx) {
   }
   // a step of the dynamic factor alone: the chosen base resolution does not change and no window resize is fired
   function applyDyn(q) {
-    const s = dynOn ? dyn : 1;
+    const s = (dynOn ? dyn : 1) * (fluid ? DRIVE_SCALE : 1);
     if (q === 3) ctx.upscale = (shown() === SHARP ? -SHARP / 100 : 1) * s;
     else renderer.setPixelRatio(ratio(shown(), q) * s);
     if (s !== dynApplied) { dynApplied = s; ctx.perf?.mark?.('dynres', { scale: s, quality: q }); }
@@ -666,6 +674,7 @@ export async function add(ctx) {
     $menu('#menu-gfx-custom').hidden = preset !== 'custom';
     menu.querySelectorAll('[data-g]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.gv === encodeGfxValue(vals[b.dataset.g]))));
     menu.querySelectorAll('#menu-dynres [data-dyn]').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.dyn === '1') === dynOn)));
+    menu.querySelectorAll('#menu-fluid [data-fluid]').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.fluid === '1') === fluidOn)));
     labelRes();
     menu.querySelectorAll('#menu-density [data-d]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.d === ctx.density)));
     const td = Math.max(0, Math.min(3, Math.round(Number(ctx.trafficDensity ?? ctx.density ?? 3) || 0)));
@@ -681,6 +690,7 @@ export async function add(ctx) {
     ctx.gfx?.reset();
     setRes(0);
     setDynRes(false);
+    setFluid(false);
     setUiScale(100); pressUi();
     setDensity(3); setTrafficDensity(3);
     try { localStorage.removeItem('bologna-density'); localStorage.removeItem('bologna-traffic'); } catch {}
@@ -781,6 +791,7 @@ export async function add(ctx) {
     else if (b.id === 'menu-reset-no') { $menu('#menu-reset-confirm').hidden = true; const rb = $menu('#menu-reset-settings'); rb.hidden = false; rb.focus({ preventScroll: true }); }
     else if (b.id === 'menu-reset-yes') resetSettings();
     else if (b.dataset.r !== undefined) { setRes(+b.dataset.r); syncMenu(); }
+    else if (b.dataset.fluid !== undefined) { setFluid(b.dataset.fluid === '1'); syncMenu(); }
     else if (b.dataset.dyn !== undefined) { setDynRes(b.dataset.dyn === '1'); syncMenu(); }
     else if (b.id === 'menu-sound') { if (ctx.audio?.setEnabled) ctx.audio.setEnabled(!ctx.audio.enabled); else document.getElementById('audio-toggle')?.click(); syncMenu(); }
     else if (b.dataset.q !== undefined) { ctx.gfx.setPreset(Q_PRESET[+b.dataset.q] || 'elevata'); syncMenu(); }
@@ -934,6 +945,7 @@ export async function add(ctx) {
   return dt => {
     // dynamic resolution: only when the player turned it on, and only while the game really runs (the menu pauses it)
     if (dt > 0 && dynOn && dynRes.frame(dt * 1000)) { dyn = dynRes.scale; applyDyn(resQ()); }
+    if (atWheel() !== fluid) { fluid = !fluid; applyDyn(resQ()); ctx.shadowsDirty = true; }
     // no aiming dot aboard anything, driven or ridden
     const noDot = !(ctx.mode === 'walk' && playing() && (!ctx.driver || ctx.driver.kind === 'walk' && !ctx.driver.seated)); if (dot.hidden !== noDot) dot.hidden = noDot;
     if (photo) { stepPhoto(); return; }

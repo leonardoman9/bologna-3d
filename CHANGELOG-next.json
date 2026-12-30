@@ -1,6 +1,7 @@
 {
   "features": [
-    "Le radio si riconoscono dal logo: nella ruota, nell’app del telefono e nel riquadro che compare quando cambi stazione"
+    "Le radio si riconoscono dal logo: nella ruota, nell’app del telefono e nel riquadro che compare quando cambi stazione",
+    "Nelle impostazioni c’è «Guida fluida»: mentre guidi alleggerisce la grafica"
   ],
   "fixes": [
     "Il calcio volante torna a ricadere a terra: non si resta più sospesi e bloccati",
@@ -17,6 +18,8 @@
     "Anche la targhetta della radio in basso a destra mostra il logo della stazione",
     "Targhetta della radio più ordinata: logo a fianco delle scritte e niente emoji",
     "Chiudendo la ruota delle radio o delle armi (B sul controller, Esc) non si apre più anche il menu",
-    "Le prestazioni in auto si misurano guidando davvero"
+    "Le prestazioni in auto si misurano guidando davvero",
+    "Il traffico prepara le auto davanti a te anche quando vai piano; meno scatti agli scoppi e alle ombre in movimento",
+    "Corretto un errore quando un autobus ne urtava un altro"
   ]
 }

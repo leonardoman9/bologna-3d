@@ -25,3 +25,10 @@ it = store.spread(job(10, 5)); it.next(); it.return();
 store.settle();
 assert.equal(count(), 11, 'a dropped job is not run again');
 console.log('ok   breach-spread');
+
+// a job that says where it stands is left alone by whoever asks far from it
+{ const far = store.spread(job(1000, 3), [10000, -5, 10030, 5]); far.next(); const n = count();
+  store.near(0, 0, 5); assert.equal(count(), n, 'a question far away finishes nothing'); store.near(10018, 0, 1); assert.equal(count(), n + 2, 'one close by finishes it'); }
+{ const hit = store.spread(job(2000, 3), [20000, -5, 20030, 5]); hit.next(); const n = count();
+  store.commit({ hit: { x: 0, z: 0 } }); assert.equal(count(), n); store.commit({ hit: { x: 20004, y: 1, z: 0 } }); assert.ok(count() > n, 'a blow close by finishes it'); }
+console.log('ok   breach-spread by place');
