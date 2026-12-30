@@ -224,8 +224,15 @@ export async function add(ctx) {
       }
     }
   }
-  // only damage around the hall can reach its windows (a surface with no known place counts as near)
-  const nearHall = ev => !ev?.ids || ev.ids.some(id => { const S = ctx.damageStore.get?.(id); return !S?.a || !S.b || [S.a, S.b, [(S.a[0] + S.b[0]) / 2, (S.a[1] + S.b[1]) / 2]].some(([a, b]) => Math.hypot(a - P.CENTRE[0], b - P.CENTRE[1]) < 60); });
+  // only damage around the hall can reach its windows (a surface with no known place counts as near). A floor slab has
+  // no ends, only its ground: without looking at it, every floor broken anywhere in the city cast the rays anew.
+  const near2 = (x, z) => Math.hypot(x - P.CENTRE[0], z - P.CENTRE[1]) < 60;
+  const nearHall = ev => !ev?.ids || ev.ids.some(id => { const S = ctx.damageStore.get?.(id); if (!S) return true;
+    if (S.a && S.b) return near2(S.a[0], S.a[1]) || near2(S.b[0], S.b[1]) || near2((S.a[0] + S.b[0]) / 2, (S.a[1] + S.b[1]) / 2);
+    const q = S._bbox; return !q || near2(Math.max(q[0], Math.min(P.CENTRE[0], q[2])), Math.max(q[1], Math.min(P.CENTRE[1], q[3]))); });
+  // and the rays say something new only if the hall's walls were cut or mended since the last time
+  let seen = '';
+  const walls = () => hall.children.filter(m => m.userData.key && m.userData.key !== 'wood').map(m => `${m.geometry.id}.${m.geometry.index?.version}`).join();
   let checking = null;
   function check(budget) { const t = performance.now(); do { if (checking.next().done) { checking = null; return; } } while (performance.now() - t < budget); }
   // is any opening in front of the eyes? (the way out on via Ugo Bassi cannot be seen from the hall, nor anything from the excavation)
@@ -440,7 +447,7 @@ export async function add(ctx) {
     stonework.step();
     // looked at again only after the walls have changed, once the cuts are done
     if (ready && !watched && ctx.damageStore?.onChange) { watched = true; ctx.damageStore.onChange(ev => { if (nearHall(ev)) stale = 1; }); ctx.damageStore.onRestore?.(ids => { if (nearHall({ ids })) stale = 1; }); stale = 1; }
-    if (stale && !stonework.busy && (stale += dt) > 1.6) { stale = 0; checking = frames(); }
+    if (stale && !stonework.busy && (stale += dt) > 1.6) { stale = 0; const now = walls(); if (now !== seen) { seen = now; checking = frames(); } }
       if (checking) check(3);
     if (!ready && Math.min(d, d2) < 170) work(d < 12 || d2 < 12 ? 7 : 2.5);
     if (inside && ctx.driver !== driver && ctx.driver?.kind !== 'seat') { inside = false; panel.hidden = true; document.body.classList.remove('in-salaborsa'); setLabel(''); }
