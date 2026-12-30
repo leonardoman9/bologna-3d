@@ -1,0 +1,98 @@
+{
+  "schema": 1,
+  "version": "0.4.4",
+  "title": "Città più fluida",
+  "status": "planned",
+  "releasedAt": null,
+  "note": "Ottimizzazione, prima della 0.5.0 (deciso dall'autore il 30/12). Traguardo: 60 fps a 1080 sul MacBook Air M4, 1440 solo tentati; se non si raggiunge, decide l'autore se pubblicare con i numeri scritti.",
+  "items": [
+    {
+      "id": "perf-spikes",
+      "title": "Spezzare i picchi di edifici, cose lontane, traffico e gente",
+      "area": "prestazioni",
+      "kind": "fix",
+      "blocking": true,
+      "status": "todo",
+      "todo": "60 fps sul MacBook Air M4 (richiesta del 30/12)",
+      "changelog": "Meno scatti camminando e guidando: il lavoro pesante è distribuito su più fotogrammi",
+      "movedFrom": null
+    },
+    {
+      "id": "perf-draw",
+      "title": "Alleggerire il disegno senza cambiarlo (ombra vicina, città nascosta, gente fuori vista)",
+      "area": "prestazioni",
+      "kind": "fix",
+      "blocking": true,
+      "status": "todo",
+      "todo": "60 fps sul MacBook Air M4 (richiesta del 30/12)",
+      "changelog": "La città si disegna più in fretta",
+      "movedFrom": null
+    },
+    {
+      "id": "perf-shaders",
+      "title": "Niente blocchi da shader preparati sul momento",
+      "area": "prestazioni",
+      "kind": "fix",
+      "blocking": true,
+      "status": "todo",
+      "todo": "60 fps sul MacBook Air M4 (richiesta del 30/12)",
+      "changelog": "Meno blocchi la prima volta che succede qualcosa di nuovo",
+      "movedFrom": null
+    },
+    {
+      "id": "perf-destruction",
+      "title": "Scatti dopo i razzi: muri ricostruiti e città che si ripara",
+      "area": "prestazioni",
+      "kind": "fix",
+      "blocking": true,
+      "status": "todo",
+      "todo": "60 fps sul MacBook Air M4 (richiesta del 30/12)",
+      "changelog": "Meno scatti dopo le esplosioni",
+      "movedFrom": null
+    },
+    {
+      "id": "perf-audio",
+      "title": "Audio dei motori senza blocchi",
+      "area": "prestazioni",
+      "kind": "fix",
+      "blocking": true,
+      "status": "todo",
+      "todo": "60 fps sul MacBook Air M4 (richiesta del 30/12)",
+      "changelog": "Nessun blocco quando parte l'audio di un motore",
+      "movedFrom": null
+    },
+    {
+      "id": "perf-far-detail",
+      "title": "Meno dettaglio in lontananza e distanza visibile più corta di default",
+      "area": "grafica",
+      "kind": "fix",
+      "blocking": true,
+      "status": "todo",
+      "todo": "60 fps sul MacBook Air M4 (richiesta del 30/12)",
+      "changelog": "Pedoni, veicoli e palazzi lontani più leggeri e distanza visibile più corta, per andare più veloci",
+      "movedFrom": null
+    },
+    {
+      "id": "perf-memory",
+      "title": "Misurare la memoria durante una partita lunga",
+      "area": "prestazioni",
+      "kind": "fix",
+      "blocking": true,
+      "status": "todo",
+      "todo": "60 fps sul MacBook Air M4 (richiesta del 30/12)",
+      "changelog": "Controllata la memoria usata nelle partite lunghe",
+      "movedFrom": null
+    },
+    {
+      "id": "perf-release-bench",
+      "title": "Prova vera guidando e sparando, e misura obbligatoria a ogni release",
+      "area": "rilascio",
+      "kind": "fix",
+      "blocking": true,
+      "status": "todo",
+      "todo": "Misura delle prestazioni a ogni release (richiesta del 30/12, concordata)",
+      "changelog": "Le prestazioni sono misurate e documentate a ogni versione",
+      "movedFrom": null
+    }
+  ]
+}

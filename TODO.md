@@ -1512,6 +1512,9 @@ Piano approvato in `piani/stazione-centrale.md`: blocchi pubblicabili, ognuno co
   - Scelte dell'autore (30/12): va bene **disegnare con meno dettaglio pedoni, veicoli e palazzi lontani** e **ridurre di default la distanza visibile**; mostrare comunque fps e foto prima/dopo.
   - Fasi: laboratorio di misura con prove a sottrazione, analisi in parallelo, interventi invisibili, poi strutturali (specifiche in `specs/004-60fps/`), poi il preset «60 fps».
   - Partenza (telemetria vera del 30/12): 24 fps medi, processore 20 ms a piedi e 39 in guida.
+  - **Release:** è la **0.4.4 «Città più fluida»** (deciso il 30/12), prima della 0.5.0. Dentro anche: blocchi da shader, scatti dopo i razzi, audio dei motori, memoria (almeno misurata). Il tempo di caricamento resta fuori. La persona in spalla sulle scale non è in questa release.
+  - **Trovato il 30/12:** gli scatti nascono da fotogrammi che sforano di poco i 16,7 ms (lavoro medio 15–16 ms) e quindi durano il doppio.
+  - **Regola per la 0.5.0:** ogni novità grafica deve stare nel tempo per fotogramma, misurato.
 
 ### Ottimizzazione di base prima della 0.5.0 (richiesta del 30/12)
 

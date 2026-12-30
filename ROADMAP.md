@@ -62,6 +62,35 @@ Rilasciata il 2026-12-30.
   - Changelog: Si può giocare con un controller e con Steam Deck, con i suggerimenti dei tasti a schermo
   - Nota: Implementato e unito in develop il 30/12: esce con la prossima versione
 
+## 0.4.4 — Città più fluida `planned`
+
+Ottimizzazione, prima della 0.5.0 (deciso dall'autore il 30/12). Traguardo: 60 fps a 1080 sul MacBook Air M4, 1440 solo tentati; se non si raggiunge, decide l'autore se pubblicare con i numeri scritti.
+
+- [ ] **Spezzare i picchi di edifici, cose lontane, traffico e gente** (`perf-spikes`) — prestazioni · fix · bloccante · todo
+  - TODO: 60 fps sul MacBook Air M4 (richiesta del 30/12)
+  - Changelog: Meno scatti camminando e guidando: il lavoro pesante è distribuito su più fotogrammi
+- [ ] **Alleggerire il disegno senza cambiarlo (ombra vicina, città nascosta, gente fuori vista)** (`perf-draw`) — prestazioni · fix · bloccante · todo
+  - TODO: 60 fps sul MacBook Air M4 (richiesta del 30/12)
+  - Changelog: La città si disegna più in fretta
+- [ ] **Niente blocchi da shader preparati sul momento** (`perf-shaders`) — prestazioni · fix · bloccante · todo
+  - TODO: 60 fps sul MacBook Air M4 (richiesta del 30/12)
+  - Changelog: Meno blocchi la prima volta che succede qualcosa di nuovo
+- [ ] **Scatti dopo i razzi: muri ricostruiti e città che si ripara** (`perf-destruction`) — prestazioni · fix · bloccante · todo
+  - TODO: 60 fps sul MacBook Air M4 (richiesta del 30/12)
+  - Changelog: Meno scatti dopo le esplosioni
+- [ ] **Audio dei motori senza blocchi** (`perf-audio`) — prestazioni · fix · bloccante · todo
+  - TODO: 60 fps sul MacBook Air M4 (richiesta del 30/12)
+  - Changelog: Nessun blocco quando parte l'audio di un motore
+- [ ] **Meno dettaglio in lontananza e distanza visibile più corta di default** (`perf-far-detail`) — grafica · fix · bloccante · todo
+  - TODO: 60 fps sul MacBook Air M4 (richiesta del 30/12)
+  - Changelog: Pedoni, veicoli e palazzi lontani più leggeri e distanza visibile più corta, per andare più veloci
+- [ ] **Misurare la memoria durante una partita lunga** (`perf-memory`) — prestazioni · fix · bloccante · todo
+  - TODO: 60 fps sul MacBook Air M4 (richiesta del 30/12)
+  - Changelog: Controllata la memoria usata nelle partite lunghe
+- [ ] **Prova vera guidando e sparando, e misura obbligatoria a ogni release** (`perf-release-bench`) — rilascio · fix · bloccante · todo
+  - TODO: Misura delle prestazioni a ogni release (richiesta del 30/12, concordata)
+  - Changelog: Le prestazioni sono misurate e documentate a ogni versione
+
 ## 0.5.0 — Fondamenta visive `planned`
 
 - [ ] **Più veicoli e LOD compressi dai modelli veri** (`vehicles-models-lod`) — veicoli · feature · bloccante · todo
