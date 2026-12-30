@@ -4,6 +4,7 @@
     "Segnati parkour e dislivelli nelle prossime versioni",
     "Il gioco tornava a non caricarsi dopo la 0.4.5: corretto",
     "Preparato il piano delle nuove auto",
-    "Riordinato il piano delle prossime versioni"
+    "Riordinato il piano delle prossime versioni",
+    "Corretto il controllo che rifiutava ogni invio delle novità"
   ]
 }
