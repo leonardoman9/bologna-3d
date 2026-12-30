@@ -22,6 +22,8 @@
       "Aggiunte le skill Spec Kit per pianificare e verificare i task più difficili"
     ],
     "fixes": [
+      "Guidare dopo aver sparato non si blocca più mentre compaiono i palazzi",
+      "Il gioco lavora meno a ogni fotogramma: non ricalcola più ciò che è nascosto",
       "Guida molto più fluida: spariti i blocchi fino a un secondo e mezzo mentre compaiono i palazzi (finché non si è rotto niente)",
       "Meno scatti ovunque: il gioco spreca molta meno memoria a ogni fotogramma",
       "La memoria non cresce più girando la città: i quartieri lasciati vengono davvero liberati",
