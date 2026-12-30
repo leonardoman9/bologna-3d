@@ -43,21 +43,21 @@ Release in corso su develop: il piano traccia le voci bloccanti ancora aperte, c
 - [x] **PROSSIMA, subito: interruttore della distruzione nelle impostazioni** (`interruttore-della-distruzione-nelle-impostazion`) — interfaccia · feature · bloccante · done
   - TODO: Interruttore della distruzione nelle impostazioni (richiesta del 29/12, per la 0.4.3)
   - Changelog: Nel menu si può spegnere la distruzione
-- [ ] **Priorità top: scoppio a mezz'aria nel portico dei Servi** (`priorita-top-scoppio-a-mezz-aria-nel-portico-dei`) — grafica · fix · bloccante · todo
+- [x] **Priorità top: scoppio a mezz'aria nel portico dei Servi** (`priorita-top-scoppio-a-mezz-aria-nel-portico-dei`) — grafica · fix · bloccante · done
   - TODO: PRIORITÀ TOP della 0.4.3: cose rimaste dal collaudo della sera del 29/12
-  - Changelog: Nel portico dei Servi i razzi non esplodono più a mezz'aria
-- [ ] **Priorità top: fori nei pavimenti interni** (`priorita-top-fori-nei-pavimenti-interni`) — interni · fix · bloccante · todo
+  - Changelog: Nel portico dei Servi e sotto altre arcate i razzi non esplodono più a mezz'aria
+- [x] **Priorità top: fori nei pavimenti interni** (`priorita-top-fori-nei-pavimenti-interni`) — interni · fix · bloccante · done
   - TODO: PRIORITÀ TOP della 0.4.3: cose rimaste dal collaudo della sera del 29/12
-  - Changelog: Anche i pavimenti dentro i palazzi si bucano
-- [ ] **Priorità top: oggetti sospesi dopo lo sfondamento di un muro** (`priorita-top-oggetti-sospesi-dopo-lo-sfondamento`) — interni · fix · bloccante · todo
+  - Changelog: Anche i pavimenti dentro i palazzi si bucano, come la strada
+- [x] **Priorità top: oggetti sospesi dopo lo sfondamento di un muro** (`priorita-top-oggetti-sospesi-dopo-lo-sfondamento`) — interni · fix · bloccante · done
   - TODO: PRIORITÀ TOP della 0.4.3: cose rimaste dal collaudo della sera del 29/12
-  - Changelog: Niente più oggetti sospesi in aria dopo aver sfondato un muro
-- [ ] **Priorità top: gradino nei fori dei muri rientrati** (`priorita-top-gradino-nei-fori-dei-muri-rientrati`) — città · fix · bloccante · todo
+  - Changelog: Mobili ed elettrodomestici non restano più sospesi in aria quando sotto si apre un buco
+- [x] **Priorità top: gradino nei fori dei muri rientrati** (`priorita-top-gradino-nei-fori-dei-muri-rientrati`) — città · fix · bloccante · done
   - TODO: PRIORITÀ TOP della 0.4.3: cose rimaste dal collaudo della sera del 29/12
-  - Changelog: I fori nei muri rientrati si attraversano senza saltare
-- [ ] **Porte e monumenti senza stanze, stanze che non escono dai palazzi** (`porte-senza-stanze`) — meccaniche · fix · bloccante · todo
+  - Changelog: I fori nei muri che si attraversano non lasciano più un gradino da saltare
+- [x] **Porte e monumenti senza stanze, stanze che non escono dai palazzi** (`porte-senza-stanze`) — meccaniche · fix · bloccante · done
   - TODO: PRIORITÀ TOP della 0.4.3: cose rimaste dal collaudo della sera del 29/12
-  - Changelog: Sfondando le porte delle mura non compaiono più stanze, e le stanze non escono più dai palazzi
+  - Changelog: Porte, mura e chiese sfondate mostrano muratura invece di stanze arredate, e le stanze non escono più dai palazzi
 
 ## 0.5.0 — Fondamenta visive `planned`
 

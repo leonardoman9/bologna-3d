@@ -66,6 +66,11 @@
     "Dove un muro è in parte in comune col palazzo vicino, il foro ora lo apre tutto e non resta una parete attraversabile",
     "Aggiunto uno strumento di sviluppo per segnalare i bug dal gioco in locale",
     "Ampliata la documentazione degli strumenti di sviluppo",
-    "In molti palazzi il muro non resta più disegnato dentro il foro fatto da un’esplosione"
+    "In molti palazzi il muro non resta più disegnato dentro il foro fatto da un’esplosione",
+    "Nel portico dei Servi e sotto altre arcate i razzi non esplodono più a mezz'aria",
+    "Anche i pavimenti dentro i palazzi si bucano, come la strada",
+    "Mobili ed elettrodomestici non restano più sospesi in aria quando sotto si apre un buco",
+    "I fori nei muri che si attraversano non lasciano più un gradino da saltare",
+    "Porte, mura e chiese sfondate mostrano muratura invece di stanze arredate, e le stanze non escono più dai palazzi"
   ]
 }

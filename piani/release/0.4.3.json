@@ -133,9 +133,9 @@
       "area": "grafica",
       "kind": "fix",
       "blocking": true,
-      "status": "todo",
+      "status": "done",
       "todo": "PRIORITÀ TOP della 0.4.3: cose rimaste dal collaudo della sera del 29/12",
-      "changelog": "Nel portico dei Servi i razzi non esplodono più a mezz'aria",
+      "changelog": "Nel portico dei Servi e sotto altre arcate i razzi non esplodono più a mezz'aria",
       "movedFrom": null
     },
     {
@@ -144,9 +144,9 @@
       "area": "interni",
       "kind": "fix",
       "blocking": true,
-      "status": "todo",
+      "status": "done",
       "todo": "PRIORITÀ TOP della 0.4.3: cose rimaste dal collaudo della sera del 29/12",
-      "changelog": "Anche i pavimenti dentro i palazzi si bucano",
+      "changelog": "Anche i pavimenti dentro i palazzi si bucano, come la strada",
       "movedFrom": null
     },
     {
@@ -155,9 +155,9 @@
       "area": "interni",
       "kind": "fix",
       "blocking": true,
-      "status": "todo",
+      "status": "done",
       "todo": "PRIORITÀ TOP della 0.4.3: cose rimaste dal collaudo della sera del 29/12",
-      "changelog": "Niente più oggetti sospesi in aria dopo aver sfondato un muro",
+      "changelog": "Mobili ed elettrodomestici non restano più sospesi in aria quando sotto si apre un buco",
       "movedFrom": null
     },
     {
@@ -166,9 +166,9 @@
       "area": "città",
       "kind": "fix",
       "blocking": true,
-      "status": "todo",
+      "status": "done",
       "todo": "PRIORITÀ TOP della 0.4.3: cose rimaste dal collaudo della sera del 29/12",
-      "changelog": "I fori nei muri rientrati si attraversano senza saltare",
+      "changelog": "I fori nei muri che si attraversano non lasciano più un gradino da saltare",
       "movedFrom": null
     },
     {
@@ -177,9 +177,9 @@
       "area": "meccaniche",
       "kind": "fix",
       "blocking": true,
-      "status": "todo",
+      "status": "done",
       "todo": "PRIORITÀ TOP della 0.4.3: cose rimaste dal collaudo della sera del 29/12",
-      "changelog": "Sfondando le porte delle mura non compaiono più stanze, e le stanze non escono più dai palazzi",
+      "changelog": "Porte, mura e chiese sfondate mostrano muratura invece di stanze arredate, e le stanze non escono più dai palazzi",
       "movedFrom": null
     }
   ]
