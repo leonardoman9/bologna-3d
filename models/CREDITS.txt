@@ -91,6 +91,28 @@ cars/postal-van.glb: https://vinish-models.pages.dev/delivery-and-postal-vehicle
 cars/curtainside-truck.glb: https://vinish-models.pages.dev/trucks/curtainside-truck.glb
 cars/box-delivery-truck.glb: https://vinish-characters.pages.dev/premium-work-vehicles/box-delivery-truck.glb
 cars/tipper-dump-truck.glb: https://vinish-characters.pages.dev/premium-work-vehicles/tipper-dump-truck.glb
+The following, also by vinish.dev, CC BY 4.0 (stated in each file's asset.copyright), from https://vinish.dev/free-3d-models/. Changed with
+tools/build-vehicles.mjs (ratio 0.22): lightened, flat colours, invented firms' lettering and pictograms removed, recoloured in the game;
+the camper's raised roof is shut (its canvas removed) and the crane is folded over the bed.
+cars/high-roof-van.glb: "High-Roof Van"
+cars/crew-van.glb: "Crew Van"
+cars/passenger-van.glb: "Passenger Van"
+cars/luton-van.glb: "Luton Box Van"
+cars/refrigerated-van.glb: "Refrigerated Van"
+cars/tradesman-van.glb: "Tradesman Van"
+cars/motorhome.glb: "Motorhome"
+cars/retro-camper.glb: "Retro Camper Van"
+cars/walk-in-parcel-van.glb: "Walk-In Parcel Van"
+cars/electric-delivery-microvan.glb: "Electric Delivery Microvan"
+cars/refrigerated-truck.glb: "Refrigerated Truck"
+cars/garbage-truck.glb: "Garbage Truck"
+cars/flatbed-truck.glb: "Flatbed Truck"
+cars/tanker-truck.glb: "Tanker Truck"
+cars/recovery-truck.glb: "Recovery Truck"
+cars/crane-truck.glb: "Crane Truck"
+cars/tractor-unit.glb: "Tractor Unit"
+cars/logging-truck.glb: "Logging Truck"
+cars/long-nose-truck.glb: "Long-Nose Truck"
 
 people/Male_Adult_04-fists.glb: the arms of the same Microsoft Rocketbox avatar Male_Adult_04 (MIT) with the fingers closed by its finger bones (tools/bake-people.py --fists); the player's hands in a fight.
 
@@ -170,3 +192,4 @@ cars/compact-crossover.glb: "Urban '10 - Low poly model" by Daniel Zhabotinsky (
 cars/sixties-estate.glb: "Sialia SW '68 - Low poly model" by Daniel Zhabotinsky (DanielZhabotinsky), https://sketchfab.com/3d-models/sialia-sw-68-low-poly-model-eea2291a90f04a4b860c9e74be14f2d6
 cars/eighties-estate.glb: "Fairheaven SW '84 - Low poly model" by Daniel Zhabotinsky (DanielZhabotinsky), https://sketchfab.com/3d-models/fairheaven-sw-84-low-poly-model-aa0becb6e854422596cac6b21bf79787
 cars/woodside-estate.glb: "Fairheaven SW '80 - Low poly model" by Daniel Zhabotinsky (DanielZhabotinsky), https://sketchfab.com/3d-models/fairheaven-sw-80-low-poly-model-ff4cf29564094dc7bd18a8c18e988dc4
+cars/kei-truck.glb: "Kei Truck" by grs (sgrosjean), https://sketchfab.com/3d-models/kei-truck-13dc5e2aad2e4d00af57e8d99d7095e9 (also: the door left open is shut, the doors, the back of the bed and the steering wheel made separate parts, the painted plate replaced)
