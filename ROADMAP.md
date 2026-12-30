@@ -236,6 +236,9 @@ Ottimizzazione, prima della 0.5.0 (deciso dall'autore il 30/12). Traguardo: 60 f
 - [ ] **Nuova app Fotocamera sul telefono** (`nuova-app-fotocamera-sul-telefono`) — interfaccia · feature · bloccante · todo
   - TODO: Rifare l’app Fotocamera del telefono (richiesta del 30/12, nella 0.7.0)
   - Changelog: La fotocamera del telefono è un’app vera, con mirino, zoom, filtri e selfie
+- [ ] **Richiesta di vie dalla home del sito** (`richiesta-di-vie-dalla-home-del-sito`) — rilascio · feature · bloccante · todo
+  - TODO: Richiesta di vie dalla home del sito (richiesta del 30/12, nella 0.7.0)
+  - Changelog: Dal sito si può chiedere quale via vedere rifatta
 
 ## 0.8.0 — Preparazione storia `planned`
 

@@ -105,6 +105,17 @@
       "todo": "Rifare l’app Fotocamera del telefono (richiesta del 30/12, nella 0.7.0)",
       "changelog": "La fotocamera del telefono è un’app vera, con mirino, zoom, filtri e selfie",
       "movedFrom": null
+    },
+    {
+      "id": "richiesta-di-vie-dalla-home-del-sito",
+      "title": "Richiesta di vie dalla home del sito",
+      "area": "rilascio",
+      "kind": "feature",
+      "blocking": true,
+      "status": "todo",
+      "todo": "Richiesta di vie dalla home del sito (richiesta del 30/12, nella 0.7.0)",
+      "changelog": "Dal sito si può chiedere quale via vedere rifatta",
+      "movedFrom": null
     }
   ]
 }

@@ -1980,6 +1980,17 @@ Quando farlo: a nessun agente al lavoro sugli stessi file; un passo alla volta, 
   - **Criteri di accettazione:** senza misura, o con misura di un codice diverso da quello pubblicato, la PR verso `main` non passa; due misure dello stesso codice differiscono meno della soglia.
   - **Dipendenze:** la scena di guida vera con spari, da costruire. Si fa dopo i primi interventi sugli scatti.
 
+### Richiesta di vie dalla home del sito (richiesta del 30/12, nella 0.7.0)
+
+- [ ] **Sulla home del sito chi gioca può chiedere la sua via**: un riquadro tipo «Vuoi la tua via rifatta ad hoc? Scrivila qui» che raccoglie le richieste, per sapere quali vie sono le più volute.
+
+  - **Obiettivi:** un invito visibile ma discreto in `index.html`, sotto le due modalità; si scrive il nome della via e basta; l’autore legge un elenco con quante volte è chiesta ogni via.
+  - **Cosa fare:** il sito è statico (GitHub Pages), quindi serve dove raccogliere. Proposta: un semplice **link** a un modulo esterno senza accesso (es. Google Moduli o Tally), aperto in un’altra scheda; in alternativa una segnalazione GitHub precompilata, che però richiede un account.
+  - **Criticità:** nessuno script o modulo di terzi caricato dalla pagina o dal gioco (regola «nessuna dipendenza esterna»); non chiedere dati personali (niente nome o email); testo che non prometta ogni via: «le più richieste entreranno nelle prossime versioni».
+  - **File da guardare:** `index.html`, `style.css`.
+  - **Criteri di accettazione:** dalla home, anche dal telefono, si invia il nome di una via senza registrarsi; la risposta arriva nell’elenco dell’autore; aprendo la home non parte nessuna richiesta verso il servizio finché non si clicca.
+  - **Decisioni aperte:** quale servizio e con quale account (lo crea l’autore); testo definitivo; se mostrare sul sito la classifica delle vie.
+
 ## Storico e voci miste
 
 ### In corso / richieste già fatte in precedenza
