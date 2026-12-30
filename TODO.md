@@ -1429,7 +1429,8 @@ Piano approvato in `piani/stazione-centrale.md`: blocchi pubblicabili, ognuno co
   - **Criticità:** niente luci vere (solo aloni), niente ombre né collisioni, nessuna allocazione per frame, sensi unici rispettati, niente finte auto dove la strada è chiusa, distrutta o sotto terra; con la nebbia e con «Guida fluida» deve restare coerente.
   - **File da guardare:** `layers/traffic.js`, `lib/vehicles-ai.js`, `lib/roadgraph.js`, `lib/model-cars.js`, `lib/lights.js`, `lib/gfx-settings.js`.
   - **Criteri di accettazione:** di notte da una torre e da un viale dritto si vedono i fari muoversi oltre il traffico vero; nessuna auto finta compare o sparisce davanti agli occhi; in guida e in Piazza Maggiore gli fps calano al massimo del 2–3%; console pulita.
-  - **Decisioni aperte:** quanto lontano; solo auto o anche luci ferme (finestre, lampioni) oltre la distanza dei dettagli.
+  - **Ordine (deciso il 30/12):** prima i fari di notte (tanto effetto, poco lavoro), poi le sagome di giorno. Finestre e lampioni lontani ci sono già (`layers/buildings.js`, `layers/effects.js`): si controllano dall’alto e si ritoccano solo se serve.
+  - **Decisioni aperte:** quanto lontano arrivare.
 
 
 ## Personaggi e animali
