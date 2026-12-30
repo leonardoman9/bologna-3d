@@ -67,6 +67,7 @@
     "Aggiunto uno strumento di sviluppo per segnalare i bug dal gioco in locale",
     "Ampliata la documentazione degli strumenti di sviluppo",
     "In molti palazzi il muro non resta più disegnato dentro il foro fatto da un’esplosione",
+    "Anche dopo più colpi nello stesso punto il muro accanto viene tagliato insieme al foro",
     "Nel portico dei Servi e sotto altre arcate i razzi non esplodono più a mezz'aria",
     "Anche i pavimenti dentro i palazzi si bucano, come la strada",
     "Mobili ed elettrodomestici non restano più sospesi in aria quando sotto si apre un buco",
