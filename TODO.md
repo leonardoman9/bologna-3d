@@ -1048,6 +1048,36 @@ Scelte del proprietario (27/12):
   - **Prove:** `tools/vivo.mjs` in auto (Piazza Maggiore, tangenziale/lunga strada, di giorno/notte, pioggia) misurando `camera.fov` a 0, 30, 50, 80, 130 km/h e in frenata; confronto screenshot in prima e terza persona; prova con moto/bici e in modalità foto; `node test/run.mjs`, `test/gfx.mjs`, `test/dynres.mjs`; `tools/perf.mjs` prima/dopo.
   - **Dipendenze / decisioni aperte:** da coordinare con «Post-produzione cinematografica completa» (0.5.0) per l'eventuale motion blur/velocità; decidere se l'effetto vale solo per le auto o anche moto/bus, se aggiungere un'interruttore nelle impostazioni degli effetti visivi (default acceso) e i valori esatti di soglia, massimo e curva (da tarare a occhio con l'autore; l'effetto attuale è già in `lib/driving.js`).
 
+### Tecniche di resa grafica: cielo, acqua, luce e colore (richiesta del 30/12)
+
+- [ ] **Coprire l'elenco di tecniche chiesto dall'autore senza rifare ciò che c'è**: molte esistono già e vanno migliorate dentro le voci pianificate per la 0.5.0, poche sono nuove.
+
+  | Tecnica | Oggi | Dove si fa |
+  |---|---|---|
+  | Cielo HDRI | cielo procedurale con ciclo giorno/notte (`layers/sky.js`), nessuna immagine HDRI | «Illuminazione dinamica completa» |
+  | Environment map | c'è: il cielo sfocato si riflette su vernici e vetri (`lib/env-light.js`) | «Riflessi, superfici bagnate e pioggia» |
+  | Shader dell'acqua | c'è per il Nettuno (`layers/fountain.js`) e i canali (`layers/streets.js`) | «Riflessi, superfici bagnate e pioggia», «Canali di Via Reno» |
+  | Riflessi planari | non ci sono | «Riflessi, superfici bagnate e pioggia» (pozzanghere e acqua) |
+  | Texture e normal map | ci sono per muri, tetti e strade in «Elevata» (`textures/pbr/`) | «Migliorare la grafica generale» |
+  | Ombre morbide | ombre PCF, più una mappa ravvicinata (`lib/near-shadow.js`) | «Illuminazione dinamica completa» |
+  | Ambient occlusion | c'è, a metà risoluzione (`lib/fine-pass.js`) | «Post-produzione cinematografica completa» |
+  | Particelle | pioggia, neve, fuoco e detriti | «Riflessi, superfici bagnate e pioggia», «Resa di distruzione» |
+  | Luce volumetrica | non c'è (solo da valutare) | **nuova**: «Illuminazione dinamica completa» |
+  | Color grading | c'è: ACES e preset per ora e meteo (`lib/grade.js`) | «Post-produzione cinematografica completa» |
+  | Path tracing | non c'è | **nuova**: vedi sotto |
+
+  - **Obiettivi:** luce volumetrica (raggi del sole tra portici e vie, coni dei lampioni con nebbia e pioggia); riflessi planari nelle pozzanghere o nell'acqua; cielo più ricco; ombre dai bordi più morbidi.
+  - **Criticità e cose da non rompere:** i 45 fps non sono ancora raggiunti (vedi «Ottimizzazione di base prima della 0.5.0»). I riflessi planari ridisegnano la scena una seconda volta. Niente passaggi a schermo intero o luci con ombra senza misura. Ogni effetto pesante si può spegnere, e le impostazioni non cambiano da sole. Un HDRI scaricato deve avere licenza libera e va nei crediti, e va conciliato con il ciclo giorno/notte.
+  - **File da guardare:** `layers/sky.js`, `lib/env-light.js`, `lib/fine-pass.js`, `lib/grade.js`, `lib/near-shadow.js`, `layers/fountain.js`, `layers/streets.js`, `lib/gfx-settings.js`.
+  - **Criteri di accettazione:**
+    - ogni tecnica nuova si vede in un confronto prima/dopo a parità di inquadratura, ora e meteo;
+    - si può spegnere dal menu Grafica;
+    - con l'effetto spento gli fps sono quelli di prima;
+    - console pulita e `node test/run.mjs` verde.
+  - **Decisioni aperte:**
+    - **Path tracing:** in tempo reale su questa città, a 45 fps su un MacBook Air, non è realistico. Si può al più valutare per la sola modalità foto, ad immagine ferma, ed è un lavoro grosso (libreria o motore a parte). Serve la scelta dell'autore: foto, oppure si scarta.
+    - L'autore decide l'ordine e la release. Per i sistemi nuovi (volumetrica, riflessi planari, path tracing) si parte da `/speckit-specify`.
+
 ## Luoghi ed edifici
 
 ### Via Calzolari
