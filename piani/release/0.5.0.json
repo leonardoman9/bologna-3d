@@ -92,6 +92,28 @@
       "todo": "Distensione del FOV ad alta velocità in auto (richiesta del 30/12)",
       "changelog": "In auto ad alta velocità il campo visivo si allarga e dà più senso di velocità",
       "movedFrom": null
+    },
+    {
+      "id": "gfx-fog-weather",
+      "title": "Nebbia atmosferica con aloni delle luci e nuove frequenze del meteo",
+      "area": "grafica",
+      "kind": "feature",
+      "blocking": true,
+      "status": "todo",
+      "todo": "Nebbia, frequenze del meteo e neve (richiesta del 30/12)",
+      "changelog": "Nebbia più fitta e atmosferica, con le luci che si diffondono, e meteo più vario",
+      "movedFrom": null
+    },
+    {
+      "id": "snow-fix",
+      "title": "Sistemare la neve",
+      "area": "grafica",
+      "kind": "fix",
+      "blocking": true,
+      "status": "todo",
+      "todo": "Nebbia, frequenze del meteo e neve (richiesta del 30/12)",
+      "changelog": "Corretti i difetti della neve",
+      "movedFrom": null
     }
   ]
 }

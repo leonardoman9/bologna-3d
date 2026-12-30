@@ -161,6 +161,18 @@ La 0.4.2 è pubblicata su `main` (menu Impostazioni, Missioni e Comandi; changel
   - **Prove:** confronto visivo e `tools/perf.mjs`/`bench-ab` su `archleo`, `tools/vivo.mjs`, `node test/run.mjs`, `node test/gfx.mjs`.
   - **Decisioni aperte:** quali migliorie esattamente, quanto ambiziose (obiettivo qualità visiva GTA V 2013 o più), se vanno tutte nella stessa release o spostare la versione; serve la scelta dell’autore prima di implementare.
 
+### Nebbia, frequenze del meteo e neve (richiesta del 30/12)
+
+- [ ] **Una nebbia bella e atmosferica, e più frequente**: più fitta e più vicina, con aloni e fasci attorno a lampioni, insegne, fari e vetrine. Oggi il preset è in `lib/weather-state.js` (`far: 150`) e nel ciclo automatico la nebbia capita di rado.
+  - **Meteo:** rivedere quanto spesso e quanto a lungo capita ogni condizione (`NEXT`, `DURATION`); oggi la neve non esce mai da sola, solo dal menu.
+  - **Criticità:** niente luci vere in più né passaggi pesanti a schermo intero (budget 0.4.4); deve funzionare di giorno e di notte, su tutte le qualità, non entrare negli interni né sotto terra, e non nascondere gli oggetti di gioco vicini.
+  - **File da guardare:** `lib/weather-state.js`, `lib/weather.js`, `layers/sky.js`, `lib/lights.js`, `lib/fine-pass.js`.
+  - **Criteri di accettazione:** foto prima/dopo di giorno e di notte approvate dall'autore; aloni visibili attorno alle luci; nuove percentuali del meteo approvate; fps non peggiori nella stessa scena; console pulita.
+  - **Decisioni aperte:** quanto fitta; quanto spesso ogni meteo; neve anche nel ciclo automatico o solo dal menu.
+- [ ] **Sistemare la neve.** `[DA PRECISARE: cosa non va — caduta, neve a terra, sui tetti, sotto i portici, altro]`
+  - **File da guardare:** `lib/weather-fall.js`, `lib/weather-surface.js`, `lib/weather-state.js`.
+  - **Criteri di accettazione:** i difetti indicati dall'autore non si vedono più, provato camminando e sotto i portici; console pulita.
+
 ## Da fare per prima
 
 ### Viale Angelo Masini (richiesta del 27/12, prima del prologo)

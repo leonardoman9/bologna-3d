@@ -129,6 +129,12 @@ Ottimizzazione, prima della 0.5.0 (deciso dall'autore il 30/12). Traguardo: 60 f
 - [ ] **Distensione del FOV ad alta velocità in auto** (`gfx-speed-fov`) — grafica · feature · bloccante · todo
   - TODO: Distensione del FOV ad alta velocità in auto (richiesta del 30/12)
   - Changelog: In auto ad alta velocità il campo visivo si allarga e dà più senso di velocità
+- [ ] **Nebbia atmosferica con aloni delle luci e nuove frequenze del meteo** (`gfx-fog-weather`) — grafica · feature · bloccante · todo
+  - TODO: Nebbia, frequenze del meteo e neve (richiesta del 30/12)
+  - Changelog: Nebbia più fitta e atmosferica, con le luci che si diffondono, e meteo più vario
+- [ ] **Sistemare la neve** (`snow-fix`) — grafica · fix · bloccante · todo
+  - TODO: Nebbia, frequenze del meteo e neve (richiesta del 30/12)
+  - Changelog: Corretti i difetti della neve
 
 ## 0.6.0 — Città più ricca `planned`
 
