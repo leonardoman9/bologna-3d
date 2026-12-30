@@ -1509,6 +1509,15 @@ Piano approvato in `piani/stazione-centrale.md`: blocchi pubblicabili, ognuno co
 
 - [ ] In quest'ordine: 1) **ribaltamento con la fisica**, realistico come GTA 5: **un corpo rigido unico che comanda sempre** per l'auto guidata e quelle colpite (mondo Rapier dei veicoli), come consiglia GPT Astra (`piani/ribaltamento-astra.md`; confermato dall'autore il 30/12); la guida di oggi si registra prima in numeri e la nuova deve ridarla (±5% circa), altrimenti non si pubblica; 2) togliere la deformazione dell'abitacolo; 3) occhi all'altezza giusta; 4) **illuminazione dinamica completa**: misura prima, ricerca di Claude 5.6 e Astra 6.3, sunto, revisione dei due, messa in opera, stessa misura dopo; 5) **aggiungere i 19 mezzi rimasti**: prima due e-bike, triciclo e i quattro oggetti fisici (robot, carrello postale, portapacchi, carrello a gabbia), poi i 12 autobus e pulmini (linee, fermate, porte, passeggeri); 6) controllo di tutti i veicoli, compresi questi; 7) se resta tempo, riflessi, superfici bagnate e pioggia con lo stesso metodo. Le misure si fanno con Chrome e Zen chiusi e il Mac fermo.
 
+### [ ] Uscire da un'auto ribaltata: animazioni vere (31/12)
+- Richiesta dell'autore: oggi chi esce da un'auto sul fianco o sul tetto fa movimenti sbagliati. Cercare animazioni 3D già fatte (uscire strisciando, alzarsi da terra, calarsi) con licenza che permette di ridistribuirle (CC0, CC BY), da persone vere; mai generate da IA. Mixamo no: vieta di ridistribuire i file.
+- Dove: `lib/boarding.js` (`crawl`, `leave`), `lib/riders.js`. Crediti in `CREDITS.md` nello stesso commit.
+- Prova: uscita dal fianco sinistro, dal destro, dal tetto e su un pendio, in prima e terza persona: nessun corpo dentro la lamiera, mani e piedi che toccano.
+
+### [~] Contro oggetti e scale l'auto non deve impazzire (31/12)
+- Pali, vasi, panchine, cestini e simili si abbattono e l'auto prosegue quasi indisturbata, anche se la fisica direbbe altro (scelta dell'autore). `lib/impact.js`, `lib/vehicle-hit.js`, `layers/streetlife.js`.
+- Scale (sagrato di San Petronio): gradini come ostacoli veri per ruote e carrozzeria, `lib/vehicle-world.js`. Prova: `test/rollover.mjs`.
+
 ### Controllo di tutti i veicoli, uno per uno (richiesta del 30/12, nella 0.5.0)
 
 - [ ] **Ogni veicolo, vecchio e nuovo, va provato e corretto** (di notte, col Mac libero). Per ciascuno, con foto guardate davvero:

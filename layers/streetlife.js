@@ -167,7 +167,7 @@ export async function add(ctx) {
   // energy out of the blow. Returns false if it stays where it is.
   function ram(o, v, m) {
     if (o.state >= 3 || o.hold >= INF || o.state === 1 && !o.armed || !o.M.mass) return false;
-    const c = motion(v, m), C = contact(v, o.x, o.z), H = o.M.box.max.y*o.s, r = Math.min(o.M.r*o.s, .5), vn = c.x*C.nx + c.z*C.nz; if (vn <= 0 || v.t.mass*vn < o.hold || v.air > 0 && v.air + .12 > H) return false;
+    const c = motion(v, m), C = contact(v, o.x, o.z), H = o.M.box.max.y*o.s, r = Math.min(o.M.r*o.s, .5), vn = c.x*C.nx + c.z*C.nz; if (vn <= 0 || v.t.mass*vn < o.hold*(v.rig ? .4 : 1) || v.air > 0 && v.air + .12 > H) return false;
     const mass = o.M.mass, B = o.M.box, hx = (B.max.x-B.min.x)/2, hy = (B.max.y-B.min.y)/2, hz = (B.max.z-B.min.z)/2, I = boxInertia(mass, hx, hy, hz);
     if (o.posts || o.hold > 100) tear(v, m, C.nx, C.nz, C.px, C.pz, o.hold*1.5);
     // the contact is on the face of the prop turned towards the vehicle, at bumper height
@@ -224,7 +224,7 @@ export async function add(ctx) {
     grab(o) { if (o.state !== 0 || !o.M.mass) return null; const b = wake(o, 0); b.pool = phys; o.armed = false; shadowT ||= .3; return b; },
     moved(o, x, z) { rehome(o, x, z); },
     near(x, z, r, list = []) { list.length = 0; around(x, z, r, o => list.push(o)); return list; },     // every record, whatever its state
-    hit(o, vx, vz, power, v) { if (!o || o.state !== 0 || o.hold >= INF || power < o.hold) return false; if (v?.t) return ram(o, v, v.m); const k = Math.min(.95, power / (Math.max(1, o.mass) * Math.max(1, Math.hypot(vx, vz)))); return knock(o, vx*k, vz*k, power); },
+    hit(o, vx, vz, power, v) { if (!o || o.state !== 0 || o.hold >= INF || power < o.hold*(v?.rig ? .4 : 1)) return false; if (v?.t) return ram(o, v, v.m); const k = Math.min(.95, power / (Math.max(1, o.mass) * Math.max(1, Math.hypot(vx, vz)))); return knock(o, vx*k, vz*k, power); },
     // Rack bicycles reserve the existing prop, then hand it to the traffic layer. The reservation survives tile rebakes.
     bikesNear(x, z, r, list = []) { list.length = 0; around(x, z, r, o => { if (o.type === 'bike' && (o.state === 0 || o.state === 2) && !o.burnt) list.push(o); }); return list; },      // fallen ones too
     takeBike(o) { if (!o || o.type !== 'bike' || o.state !== 0 && o.state !== 2) return false; if (o.state === 2) forget(o); o.state = 4; block(o, false); flush(o.M); shadowT ||= .5; return true; },
