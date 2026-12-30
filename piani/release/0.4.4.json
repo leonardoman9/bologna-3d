@@ -100,9 +100,9 @@
       "area": "prestazioni",
       "kind": "fix",
       "blocking": true,
-      "status": "todo",
+      "status": "done",
       "todo": "60 fps sul MacBook Air M4 (richiesta del 30/12)",
-      "changelog": "La città nascosta dietro i palazzi non viene più disegnata",
+      "changelog": "Molti più fotogrammi al secondo: ciò che sta nascosto dietro i palazzi non viene più disegnato",
       "movedFrom": null
     },
     {

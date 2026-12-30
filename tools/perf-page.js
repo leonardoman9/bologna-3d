@@ -137,6 +137,7 @@ while (!b.farReady || b.bootDone === false) await sleep(300);      // (old build
 await sleep(4000);
 // experiments, to find what the frame rate hangs on: &fine=0 (without «Elevata»), &res=50 (percent of the screen's pixels)
 if (q.get('fine') === '0') b.setFine?.(false);
+if (q.get('rows')) { R.setPixelRatio((+q.get('rows') + .5) / innerHeight); dispatchEvent(new Event('resize')); R.setPixelRatio((+q.get('rows') + .5) / innerHeight); }
 if (q.get('res')) { R.setPixelRatio(devicePixelRatio * q.get('res') / 100); dispatchEvent(new Event('resize')); }
 if (q.get('density') !== null) { const d = Math.max(0, Math.min(3, Math.round(+q.get('density')))); if (Number.isFinite(d)) { b.density = d; try { localStorage.setItem('bologna-density', String(d)); } catch {} } }
 if (q.get('traffic') !== null) { const d = Math.max(0, Math.min(3, Math.round(+q.get('traffic')))); if (Number.isFinite(d)) { b.trafficDensity = d; try { localStorage.setItem('bologna-traffic', String(d)); } catch {} } }

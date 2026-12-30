@@ -227,7 +227,7 @@ async function start() {
   };
   maybeFinishBoot();
   const cull = guard('far-cull', farCull(ctx)), release = guard('tex-release', texRelease(ctx));
-  ctx.occlusion = occlusion(ctx);      // a trial, off unless ?occlusione
+  ctx.occlusion = occlusion(ctx);      // ?occlusione=no to switch off
   const holeTest = breachSwitch(ctx), breaches = guard('breach-switch', holeTest); ctx.shadersPending = holeTest.pending;
 
   const perf = ctx.perf;

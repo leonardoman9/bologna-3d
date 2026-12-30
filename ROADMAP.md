@@ -90,9 +90,9 @@ Ottimizzazione, prima della 0.5.0 (deciso dall'autore il 30/12). Traguardo: 60 f
 - [ ] **Prova vera guidando e sparando, e misura obbligatoria a ogni release** (`perf-release-bench`) — rilascio · fix · bloccante · todo
   - TODO: Misura delle prestazioni a ogni release (richiesta del 30/12, concordata)
   - Changelog: Le prestazioni sono misurate e documentate a ogni versione
-- [ ] **Non disegnare ciò che è nascosto dietro i palazzi (occlusion culling, prima una prova)** (`perf-occlusion`) — prestazioni · fix · bloccante · todo
+- [x] **Non disegnare ciò che è nascosto dietro i palazzi (occlusion culling, prima una prova)** (`perf-occlusion`) — prestazioni · fix · bloccante · done
   - TODO: 60 fps sul MacBook Air M4 (richiesta del 30/12)
-  - Changelog: La città nascosta dietro i palazzi non viene più disegnata
+  - Changelog: Molti più fotogrammi al secondo: ciò che sta nascosto dietro i palazzi non viene più disegnato
 - [ ] **Isolati lontani fusi e semplificati (HLOD)** (`perf-hlod`) — prestazioni · fix · bloccante · todo
   - TODO: 60 fps sul MacBook Air M4 (richiesta del 30/12)
   - Changelog: La città lontana è disegnata in modo più leggero
