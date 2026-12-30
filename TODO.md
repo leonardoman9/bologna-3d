@@ -362,6 +362,8 @@ Parte di `verify-destruction-fixes`. Il terreno (crateri, Crescentone) è approv
 
 ### Distruttibilità — esito del collaudo V3 (richiesta del 29/12)
 
+**Collaudo del 30/12 (Leonardo):** verifica dal vivo fatta, fori nei muri a posto, sfarfallio non più visto. Restano aperti i crateri (aspetto).
+
 Collaudo di Leonardo sulla 8151 (`fix/distr-v3-final`). Parte di `verify-destruction-fixes`. Vedi anche «Distruttibilità unificata — stato completo al 29/12».
 
 - [ ] **Rivedere i crateri**: si formano, ma forma e resa non convincono ancora. Nelle prove automatiche in Chrome headless `craters.list` è rimasto vuoto, anche sparando a terra: capire perché lì differisce dal gioco.

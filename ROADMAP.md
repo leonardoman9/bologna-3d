@@ -13,7 +13,7 @@ Release in corso su develop: il piano traccia le voci bloccanti ancora aperte, c
 - [x] **Spec Kit: skill per i task più difficili** (`dev-speckit-skills`) — strumenti · feature · bloccante · done
   - TODO: Spec Kit: skill per i task più difficili (richiesta del 29/12)
   - Changelog: Aggiunte le skill Spec Kit per pianificare e verificare i task più difficili
-- [ ] **Verifica dal vivo e chiusura dei fix di distruttibilità** (`verify-destruction-fixes`) — meccaniche · fix · bloccante · todo
+- [x] **Verifica dal vivo e chiusura dei fix di distruttibilità** (`verify-destruction-fixes`) — meccaniche · fix · bloccante · done
   - TODO: Distruttibilità unificata — stato completo al 29/12 (prossimo task per Claude/Astra)
   - Changelog: Distruttibilità più stabile: muri condivisi e facciate tagliabili, soffitti e pavimenti forati, propagazione dei fori ai piani superiori.
 - [x] **Verifica e decisione folla leggera / LOD pedoni** (`crowd-lod-verify`) — prestazioni · feature · bloccante · done
@@ -25,10 +25,10 @@ Release in corso su develop: il piano traccia le voci bloccanti ancora aperte, c
 - [x] **Titolo obbligatorio per ogni release** (`release-titles`) — rilascio · feature · bloccante · done
   - TODO: Titolo obbligatorio per ogni release (richiesta del 29/12)
   - Changelog: Ogni release ha un titolo che spiega a cosa serve
-- [ ] **Fori nei muri: ogni apertura si vede e si attraversa** (`fori-nei-muri-ogni-apertura-si-vede-e-si-attrave`) — meccaniche · fix · bloccante · todo
+- [x] **Fori nei muri: ogni apertura si vede e si attraversa** (`fori-nei-muri-ogni-apertura-si-vede-e-si-attrave`) — meccaniche · fix · bloccante · done
   - TODO: Distruttibilità — esito del collaudo V3 (richiesta del 29/12)
   - Changelog: I fori nei muri si vedono dove il colpo li apre e si attraversano.
-- [ ] **Meno flickering e texture stabili sparando di sbieco** (`meno-flickering-e-texture-stabili-sparando-di-sb`) — grafica · fix · bloccante · todo
+- [x] **Meno flickering e texture stabili sparando di sbieco** (`meno-flickering-e-texture-stabili-sparando-di-sb`) — grafica · fix · bloccante · done
   - TODO: Distruttibilità — esito del collaudo V3 (richiesta del 29/12)
   - Changelog: Meno sfarfallio e texture più stabili sui muri colpiti di sbieco.
 - [ ] **Revisione dei crateri** (`revisione-dei-crateri`) — meccaniche · fix · bloccante · todo

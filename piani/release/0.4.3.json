@@ -23,7 +23,7 @@
       "area": "meccaniche",
       "kind": "fix",
       "blocking": true,
-      "status": "todo",
+      "status": "done",
       "todo": "Distruttibilità unificata — stato completo al 29/12 (prossimo task per Claude/Astra)",
       "changelog": "Distruttibilità più stabile: muri condivisi e facciate tagliabili, soffitti e pavimenti forati, propagazione dei fori ai piani superiori.",
       "movedFrom": null
@@ -67,7 +67,7 @@
       "area": "meccaniche",
       "kind": "fix",
       "blocking": true,
-      "status": "todo",
+      "status": "done",
       "todo": "Distruttibilità — esito del collaudo V3 (richiesta del 29/12)",
       "changelog": "I fori nei muri si vedono dove il colpo li apre e si attraversano.",
       "movedFrom": null
@@ -78,7 +78,7 @@
       "area": "grafica",
       "kind": "fix",
       "blocking": true,
-      "status": "todo",
+      "status": "done",
       "todo": "Distruttibilità — esito del collaudo V3 (richiesta del 29/12)",
       "changelog": "Meno sfarfallio e texture più stabili sui muri colpiti di sbieco.",
       "movedFrom": null
