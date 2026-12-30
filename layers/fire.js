@@ -10,6 +10,7 @@ import { prewarm, deferBoot } from '../lib/prewarm.js';
 import { Particles, SMOKE, FLAME, SPARK, EMBER } from '../lib/vehicle-fx.js';
 import { blastFX } from '../lib/blast-fx.js';
 import { damageVehicle } from '../lib/vehicle-damage.js';
+import { struck } from '../lib/blow.js';
 import { inPoly } from '../lib/geo.js';
 import { MODE } from '../lib/game-mode.js';
 import { queryDamage, getDamageStore, getDamageSpaces, damageApplied } from '../lib/breach-hit.js';
@@ -244,7 +245,9 @@ export async function add(ctx) {
       const kk = Math.sqrt(Math.max(0, sw.force(d - (m.hl + m.hw) / 2, 'vehicle')));
       if (kk <= .05) continue;
       if (o.slot) o = ctx.traffic?.wake(o); if (!o?.t || o.burnt) continue;
-      const player = o === ctx.traffic?.driving?.v, push = kk * Math.min(7, 9000 / o.t.mass); o.vx += dx / d * push; o.vz += dz / d * push;
+      const player = o === ctx.traffic?.driving?.v, push = kk * Math.min(7, 9000 / o.t.mass), much = push * o.t.mass;
+      struck(o, dx / d * much, dz / d * much, (o.t.h || 1.5) / 2, .5 * much * push);      // the wave presses on the whole flank
+      o.vx += dx / d * push; o.vz += dz / d * push;
       if (!player) ctx.traffic.knock(o, o.vx, o.vz, (R() - .5) * 2.4 * kk);
       // whoever rides a bicycle, a scooter or a motorbike is thrown off it
       if (!player && o.t.two && kk > .1 && o.flags & ON.DRIVER && o.driver !== false) { o.driver = false; o.lost = true; o.flags &= ~ON.DRIVER; ctx.bus.emit('eject', { x: o.x, z: o.z, yaw: o.yaw, vx: dx / d * (5 + 8 * kk), vz: dz / d * (5 + 8 * kk) }); }
