@@ -62,6 +62,8 @@ export async function add(ctx) {
   // Registering the walls of a house as breakable takes milliseconds, and a street has hundreds: the builders stop for a
   // frame every SLICE ms instead of doing them all at once (long freezes while driving).
   const SLICE = 8;
+  // Only while nothing in the city has been hit: between two slices a blast could otherwise miss what is not yet registered.
+  const due = since => !store.touched && performance.now() - since > SLICE;
   ctx.detail.push(function* (t, g, e) {
     const geo = geometry;
     let B = new MeshBuilder(), n = 0; e.cells = new Map(); let pending = []; const paintRanges = new Map();
@@ -71,7 +73,7 @@ export async function add(ctx) {
       for (const p of list) {
         if (!p.count) continue;
         surfacesFromRecords(geo, [p.b], [meshObj], { first: p.first, count: p.count, role: 'facade' });
-        if (performance.now() - since > SLICE) { yield; since = performance.now(); }
+        if (due(since)) { yield; since = performance.now(); }
       }
     }
     function* flush() {
@@ -111,7 +113,7 @@ export async function add(ctx) {
       if (geo) for (let i = 0; i < farCells.length; i++) {
         const c = farCells[i], rg = batch.ranges[i];
         for (const b of c.list) {
-          if (performance.now() - since > SLICE) { yield; since = performance.now(); }
+          if (due(since)) { yield; since = performance.now(); }
           // only this building's own ground-floor paint range: a whole-cell range would let another
           // building's wall plane (different colour/seed) be registered as this facade's face
           const pr = paintRanges.get(b); if (!pr || !pr.count) continue;
@@ -122,7 +124,7 @@ export async function add(ctx) {
       for (const q of farGeos) q.dispose();
     }
     for (const c of e.cells.values()) cells.add(c);
-    const off = e.off; e.off = () => { off?.(); for (const c of e.cells.values()) { cells.delete(c); c.state = -1; dropDetail(c); c.lamps?.forEach(l => l.remove?.()); } };
+    const off = e.off; e.off = () => { off?.(); for (const c of e.cells.values()) { cells.delete(c); c.state = -1; c.giveUp?.(); dropDetail(c); c.lamps?.forEach(l => l.remove?.()); } };
   });
   // Is this spot in front of a wall really open air, or covered by the house next door?
   const free = (x, z, b) => { for (const o of ctx.geo.solid.near(x, z)) if (o !== b && o.h > 2.5 && inPoly(x, z, o.p)) return false; return true; };
@@ -160,10 +162,11 @@ export async function add(ctx) {
     if (c.state < 0) return; const G = new THREE.Group(); yield;
     let maps = new Map();
     // a cell given up half way leaves no wall behind in the damage store
-    const giveUp = () => G.traverse(o => { if (o.isMesh) ctx.breachGeometry?.unregisterMesh?.(o); o.geometry?.dispose(); });
+    const giveUp = () => { c.giveUp = null; G.traverse(o => { if (o.isMesh) ctx.breachGeometry?.unregisterMesh?.(o); o.geometry?.dispose(); }); };
+    const calm = !store.touched; c.giveUp = giveUp;      // the job of an unloaded cell is dropped without running again
     if (B.idx.length) { const m = mesh(B, ctx.facade); G.add(m);
       let since = performance.now();
-      for (const p of pending) { if (performance.now() - since > SLICE) { yield; if (c.state < 0) return giveUp(); since = performance.now(); } if (!p.count) { maps.set(p.b, new Map()); continue; } const map = new Map();
+      for (const p of pending) { if (due(since)) { yield; if (c.state < 0) return giveUp(); if (calm && store.touched) { giveUp(); c.state = 0; return; } since = performance.now(); } if (!p.count) { maps.set(p.b, new Map()); continue; } const map = new Map();
         // the inner walls of a portico lie in the same triangles: one index serves them all (built anew if a cut changed the mesh meanwhile)
         let indexCache = new WeakMap(), drawn = '';
         const shared = () => { const g = m.geometry, now = `${g.id}:${g.attributes.position.version}:${g.index?.version}`; if (now !== drawn) { drawn = now; indexCache = new WeakMap(); } return indexCache; };
@@ -185,7 +188,7 @@ export async function add(ctx) {
     }
     c.hang = hang;
     if (c.state < 0) return giveUp();
-    c.fine = G; c.g.add(G); c.state = 2; c.parts = B.parts; c.mesh = B.idx.length ? G.children[0] : null; c.far && c.showFar(false); if (c.d < 160) ctx.shadowsDirty = true;
+    c.giveUp = null; c.fine = G; c.g.add(G); c.state = 2; c.parts = B.parts; c.mesh = B.idx.length ? G.children[0] : null; c.far && c.showFar(false); if (c.d < 160) ctx.shadowsDirty = true;
     c.lamps = ctx.lights?.add ? lamps.map(([x, y, z]) => ctx.lights.add({ x, y, z, color: '#ffb765', intensity: 1.3, radius: 6, night: true, glow: 1 })).filter(Boolean) : null;
     for (const q of hang) if (fallen.has(keyOf(q))) strip(q);
     ctx.onFine?.(c);      // columns broken earlier stay broken (layers/colonne.js)
@@ -200,7 +203,8 @@ export async function add(ctx) {
     if (geo) {
       const maps = new Map();
       let since = performance.now();
-      for (const r of ranges) { if (performance.now() - since > SLICE) { yield; if (c.detail !== trim) return; since = performance.now(); }
+      const calm = !store.touched;
+      for (const r of ranges) { if (due(since)) { yield; if (c.detail !== trim) return; if (calm && store.touched) return dropDetail(c); since = performance.now(); }
         if (!r.count) { maps.set(r.b, new Map()); continue; } const map = new Map(); surfacesFromRecords(geo, [r.b], [trim], { first: r.first, count: r.count, role: 'facade', onSurface: (rec, ri, i, S) => map.set(`${ri}:${i}`, S) }); maps.set(r.b, map); }
       for (const q of collect) {
         if (!q.faces?.[0]?.count) continue;
