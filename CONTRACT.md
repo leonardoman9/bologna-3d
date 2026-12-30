@@ -115,7 +115,7 @@ A person is still drawn as `OUTFITS[p.outfit]` moved by the 15 bones of `lib/peo
 
 ## Weapons and craters
 - A weapon is one module plus one entry in `ARMOURY` (`layers/weapons.js`): `{ id, name, ammo, owned(), create(ctx) → { ready, fire(), update(dt, up) } }` (see `lib/weapon-bazooka.js`). `ctx.weapons`: `current`, `armed`, `drawn`, `fire()`, `reload()`, `select(id)`, `cycle(step)`. The Magnum has six rounds and 200 in all, as has the bazooka (no infinite ammunition in this pre pre alpha); switching weapons or occupying the hands cancels a reload.
-- `ctx.craters.make(x, z, radius)` digs the street (`lib/craters.js`); it refuses protected places, buildings, interiors, bridges and raised paving. A material that draws ground must go through `ctx.craters.holes(material)` or it covers the holes.
+- `ctx.craters.make(x, z, radius)` digs the street and the floors indoors (`lib/craters.js`): a room broken open (`geo.holes`) or a place one walks into (`geo.walkIn`), at the height of its own floor, raised ones too, as wide as walls and columns allow. It refuses protected places, closed buildings, porticoes and passages, bridges, raised paving outdoors and floors below the street (places with storeys of their own). A material that draws ground must go through `ctx.craters.holes(material)` or it covers the holes; indoor floors are cut by the craters themselves (plain flat meshes, within a few centimetres of the floor). The slab under a house (`kind: 'ground'`) is never holed. Loose props over a crater fall into it; indoor craters are filled again with the mending (`ctx.menders`) or when the room is walled up.
 - `ctx.fire.blast(x, z, { own, source, power, height })` and `ctx.fire.scar(...)` for the soot on a wall that does not open.
 
 ## Mappa

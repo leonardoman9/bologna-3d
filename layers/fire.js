@@ -326,7 +326,7 @@ export async function add(ctx) {
           if (sw.ignoresId(rec.id) || sw.isDirect(rec)) continue;      // already struck by this projectile
           if (item.type === 'slab') {
             const sy0 = Number.isFinite(rec.y0) ? rec.y0 : 0, sy1 = Number.isFinite(rec.y1) ? rec.y1 : 0;
-            if (!rec.polygon) continue;
+            if (!rec.polygon || rec.kind === 'ground') continue;      // the floor of a house is dug, never holed (lib/craters.js)
             // nearest point of the slab polygon to the blast (bounding box clamp when inside, centroid otherwise)
             let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity, sx = 0, sz = 0, n = 0;
             const poly = rec.polygon, pts = Array.isArray(poly[0]) ? (Array.isArray(poly[0][0]) ? poly[0] : poly) : null;

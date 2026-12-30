@@ -1,6 +1,6 @@
 // Offline checks for cumulative craters (lib/craters.js): 0.30 s formation from the current deformation,
 // geometry/floor sync, saturating cumulative depth, lateral extension, fused fields, irregular deterministic noise,
-// slot reuse caps live fields at MAX=24, indoor/upper-level refusal, shared shader mask, no leftover per-frame work.
+// slot reuse caps live fields at MAX=24, closed-building/upper-level refusal, floors indoors, shared shader mask, no leftover per-frame work.
 import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
 const root = new URL('..', import.meta.url);
@@ -111,10 +111,9 @@ check('C4 formation slots are removed and reused cleanly while still forming', (
   return 'forming list bounded by MAX';
 });
 
-check('C5 indoor, raised paving refuse; a low deck is refused while a sidewalk on terrain is dug', () => {
+check('C5 closed building, raised paving refuse; a low deck is refused while a sidewalk on terrain is dug', () => {
   const { craters, geo } = harness();
   geo.building = true; assert.equal(craters.make(0, 0, 2.4), null, 'indoor building'); geo.building = false;
-  geo.inside = true; assert.equal(craters.make(0, 0, 2.4), null, 'walk-in interior'); geo.inside = false;
   geo.road = .2; assert.equal(craters.make(0, 0, 2.4), null, 'raised paving'); geo.road = 0;
   geo.floor0 = .3;
   const h2 = harness(); h2.geo.floor = () => .3;
@@ -329,6 +328,56 @@ check('C13 shader mask is shared and keeps a single discard point', () => {
   assert.ok([...tex.image.data].some(v => v / 255 > .5), 'atlas contains active hole mask readable on GPU');
   for (const s of infos) assert.equal(s.uniforms.tCrater.value, tex, 'materials see the updated shared mask');
   return `atlas ${tex.image.width}x${tex.image.height}`;
+});
+
+
+// ---- indoors: a room broken open or a place one walks into digs like the street, on its own floor
+const { Geo } = await import('../lib/geo.js');
+function indoor({ floor = 0, walk = false, gf, walls = [] } = {}) {
+  const geo = new Geo(), ring = [[-6, -6], [6, -6], [6, 6], [-6, 6]], inRoom = (x, z) => Math.abs(x) < 6 && Math.abs(z) < 6;
+  geo.add([{ p: [ring], w: ['0000'], h: 12, k: 'house', ...(gf ? { gf } : {}) }]);
+  if (floor) geo.floor = (x, z) => inRoom(x, z) ? floor : 0;
+  if (walk) geo.walkIn.push(inRoom); else (geo.holes ||= []).push(inRoom);
+  for (const [a, b] of walls) geo.addWall(a, b);
+  const scene = new THREE.Scene(), restore = [];
+  const ctx = { scene, geo, groundMaterial: new THREE.MeshBasicMaterial(), paintMaterial: new THREE.MeshBasicMaterial(), terrainDepth: new THREE.MeshBasicMaterial(),
+    damageStore: { onRestore(fn) { restore.push(fn); } } };
+  const floorMesh = new THREE.Mesh(new THREE.PlaneGeometry(11, 11).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial());
+  floorMesh.position.y = floor + .065; scene.add(floorMesh);
+  return { geo, scene, ctx, floorMesh, restore, craters: createCraters(ctx) };
+}
+const dig = (g, x = 0, z = 0) => { const c = g.craters.make(x, z, 3.4, { y: g.geo.floor(x, z), kind: 'ground' }); assert.ok(c, 'no crater'); g.craters.update(1); return c; };
+
+check('C14 a room broken open and a walk-in place dig, on a flat and on a raised floor', () => {
+  for (const o of [{}, { walk: true }, { walk: true, floor: 1.2 }]) {
+    const g = indoor(o), base = o.floor || 0, c = dig(g);
+    assert.ok(g.geo.floor(0, 0) < base - .2, 'the floor follows the bowl');
+    assert.ok(g.geo.floor(0, 0, base) < base - .2 && g.geo.floor(0, 0, 3) >= base - 1e-6, 'storeys above are left alone');
+    assert.ok(c.mesh.geometry.attributes.position.getY(0) < base - .2 && c.mesh.geometry.attributes.position.getY(0) > base - 1.2, 'bowl drawn from that floor');
+    assert.ok(g.floorMesh.material.userData.holes, 'what draws the floor is cut by the mask');
+    assert.ok(g.craters.cut(0, base + .065, 0) && !g.craters.cut(0, base + 2, 0) && !g.craters.cut(5, base, 5), 'only the floor under the bowl is gone');
+    assert.ok(g.craters.dug(0, 0, base) < -.2 && g.craters.dug(0, 0, base + 3) === 0, 'loose things fall on that floor only');
+  }
+});
+
+check('C15 porticoes and closed houses stay whole; no bowl under a wall', () => {
+  const g = indoor({ walk: true, gf: { g: [], f: [], q: [[[[-6, -6], [6, -6], [6, 6], [-6, 6]]]], o: [], i: [] } });
+  assert.equal(g.craters.make(0, 0, 3.4), null, 'portico');
+  const shut = indoor(); shut.geo.holes.length = 0; assert.equal(shut.craters.make(0, 0, 3.4), null, 'closed house');
+  const near = indoor({ walls: [[[-6, 1.5], [6, 1.5]]] }), c = dig(near);
+  assert.ok(c.r * 1.18 < 1.5, 'the bowl stops short of the wall, r=' + c.r);
+  assert.equal(indoor({ walls: [[[-6, .5], [6, .5]]] }).craters.make(0, 0, 3.4), null, 'no room at all');
+});
+
+check('C16 floor and hole close together: mending, walling up, the oldest recycled', () => {
+  const g = indoor(); dig(g);
+  for (const fn of g.ctx.menders) fn(() => false); assert.equal(g.craters.list.length, 1, 'near: stays');
+  for (const fn of g.ctx.menders) fn(() => true);
+  assert.equal(g.craters.list.length, 0); assert.equal(g.geo.floor(0, 0), 0); assert.ok(!g.craters.cut(0, .012, 0), 'floor drawn again');
+  dig(g); g.geo.holes.length = 0; for (const fn of g.restore) fn([]); g.craters.update(.1);
+  assert.equal(g.craters.list.length, 0, 'the room is walled up: no hole left in it');
+  const h = indoor(); dig(h); for (let i = 1; i <= 24; i++) h.craters.make(40 + i * 12, 40, 2.4);
+  assert.equal(h.craters.list.length, 24); assert.equal(h.geo.floor(0, 0), 0, 'recycled: floor solid again'); assert.ok(!h.craters.cut(0, .012, 0), 'and drawn again');
 });
 
 const bad = results.filter(x => !x).length;
