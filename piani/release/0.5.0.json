@@ -106,13 +106,13 @@
     },
     {
       "id": "snow-fix",
-      "title": "Sistemare la neve",
+      "title": "Rifare l'aspetto della neve",
       "area": "grafica",
       "kind": "fix",
       "blocking": true,
       "status": "todo",
       "todo": "Nebbia, frequenze del meteo e neve (richiesta del 30/12)",
-      "changelog": "Corretti i difetti della neve",
+      "changelog": "La neve ha un aspetto nuovo",
       "movedFrom": null
     }
   ]

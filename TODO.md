@@ -168,10 +168,11 @@ La 0.4.2 è pubblicata su `main` (menu Impostazioni, Missioni e Comandi; changel
   - **Criticità:** niente luci vere in più né passaggi pesanti a schermo intero (budget 0.4.4); deve funzionare di giorno e di notte, su tutte le qualità, non entrare negli interni né sotto terra, e non nascondere gli oggetti di gioco vicini.
   - **File da guardare:** `lib/weather-state.js`, `lib/weather.js`, `layers/sky.js`, `lib/lights.js`, `lib/fine-pass.js`.
   - **Criteri di accettazione:** foto prima/dopo di giorno e di notte approvate dall'autore; aloni visibili attorno alle luci; nuove percentuali del meteo approvate; fps non peggiori nella stessa scena; console pulita.
-  - **Decisioni aperte:** quanto fitta; quanto spesso ogni meteo; neve anche nel ciclo automatico o solo dal menu.
-- [ ] **Sistemare la neve.** `[DA PRECISARE: cosa non va — caduta, neve a terra, sui tetti, sotto i portici, altro]`
+  - **Indicazione dell'autore (30/12):** a Bologna c'è molta più nebbia, quindi deve capitare molto più spesso.
+  - **Decisioni aperte:** quanto fitta; le percentuali esatte (proposta: nebbia 15–20%, soprattutto mattina, sera e notte); neve anche nel ciclo automatico o solo dal menu.
+- [ ] **Rifare l'aspetto della neve** (30/12: non c'è un difetto singolo, va rivista e in parte rifatta): fiocchi che cadono, manto a terra, sui tetti e sugli oggetti, bordi, luce e colore.
   - **File da guardare:** `lib/weather-fall.js`, `lib/weather-surface.js`, `lib/weather-state.js`.
-  - **Criteri di accettazione:** i difetti indicati dall'autore non si vedono più, provato camminando e sotto i portici; console pulita.
+  - **Criteri di accettazione:** foto prima/dopo di giorno e di notte approvate dall'autore; niente neve negli interni o sotto i portici; fps non peggiori; console pulita.
 
 ## Da fare per prima
 

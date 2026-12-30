@@ -132,9 +132,9 @@ Ottimizzazione, prima della 0.5.0 (deciso dall'autore il 30/12). Traguardo: 60 f
 - [ ] **Nebbia atmosferica con aloni delle luci e nuove frequenze del meteo** (`gfx-fog-weather`) — grafica · feature · bloccante · todo
   - TODO: Nebbia, frequenze del meteo e neve (richiesta del 30/12)
   - Changelog: Nebbia più fitta e atmosferica, con le luci che si diffondono, e meteo più vario
-- [ ] **Sistemare la neve** (`snow-fix`) — grafica · fix · bloccante · todo
+- [ ] **Rifare l'aspetto della neve** (`snow-fix`) — grafica · fix · bloccante · todo
   - TODO: Nebbia, frequenze del meteo e neve (richiesta del 30/12)
-  - Changelog: Corretti i difetti della neve
+  - Changelog: La neve ha un aspetto nuovo
 
 ## 0.6.0 — Città più ricca `planned`
 
