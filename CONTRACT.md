@@ -59,6 +59,13 @@ Drawing and collision of a broken wall come from the same openings of the same s
 - Damage only takes collision away: never outside the heights of the wall of the map it replaces, and no new wall on a face of a house of the map where the map has none (arcades, passages).
 - A broken edge (brick section, rim) exists only where drawn material is left next to it, a few centimetres outside its hole.
 
+## Hidden things sleep (`lib/matrix-sleep.js`, test/matrix-sleep.mjs)
+
+The per-frame matrix walk leaves out the hidden children of the scene (and of the pigeons' holder): their `matrixWorld`
+is refreshed when first seen hidden and then only every 32 walks. Code that reads the `matrixWorld` of something that may
+be hidden, and that may have moved since, calls `updateWorldMatrix` (or `updateMatrixWorld`) on it first. A walk over the
+whole scene that needs the hidden too calls `THREE.Object3D.prototype.updateMatrixWorld.call(scene)`.
+
 ## Levels (below the street, or cut into it)
 
 Heights here are metres over the local ground (0: the street), the layers' flat coordinates.
