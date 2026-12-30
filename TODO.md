@@ -908,8 +908,8 @@ Scelte del proprietario (27/12):
 
 ### Loghi nella ruota delle radio (richiesta del 30/12)
 
-- [ ] **Nella ruota ogni radio mostra il suo logo con il nome sotto**, tutto leggibile e ben dentro la ruota.
-  - Il logo si carica dal sito della radio (nessun file nel repo), con una targhetta nostra se non arriva; eccezione da scrivere in `AGENTS.md` e riga nei Crediti («i loghi appartengono alle rispettive radio»).
+- [x] **Nella ruota ogni radio mostra il suo logo con il nome sotto**, tutto leggibile e ben dentro la ruota.
+  - Il logo si carica dal sito della radio (nessun file nel repo), con una targhetta nostra se non arriva; eccezione scritta in `AGENTS.md` e riga nei Crediti («i loghi appartengono alle rispettive radio»).
   - **File da guardare:** `lib/radio-stations.js` e il modulo della ruota.
   - **Criteri di accettazione:** foto a schermo da computer, telefono e Steam Deck senza sovrapposizioni; senza rete si vedono le targhette e la console è pulita.
 
@@ -1584,7 +1584,9 @@ Piano approvato in `piani/stazione-centrale.md`: blocchi pubblicabili, ognuno co
 
 ### Scelta al centro delle ruote col controller (bug, richiesta del 30/12)
 
-- [ ] **Col controller si deve poter scegliere la voce al centro** della ruota delle radio e di quella delle armi: oggi non si riesce a selezionarla.
+Segnata fatta dall’autore il 30/12: la prova col controller vero si fa sulla versione pubblicata.
+
+- [x] **Col controller si deve poter scegliere la voce al centro** della ruota delle radio e di quella delle armi: oggi non si riesce a selezionarla.
   - **Criteri di accettazione:** con la levetta a riposo o riportata al centro la voce centrale si evidenzia e si conferma; le altre voci si scelgono come prima; mouse, tastiera e tocco invariati.
 - [ ] Visto lavorandoci: chiudendo una ruota con **B** si apre anche il menu del gioco (gestore di Esc in `layers/controls.js`); probabile anche con Esc da tastiera, da provare.
 
