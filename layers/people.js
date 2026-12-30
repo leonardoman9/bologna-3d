@@ -883,10 +883,14 @@ export async function add(ctx) {
     const dx = p.x - fx, dz = p.z - fz;
     return 2 / hotspotWeight(p.x, p.z, hour) + Math.sqrt(dx * dx + dz * dz) / 60 + (hid ? 2 : 0);
   }
+  // the few highest scores of a walk over the crowd, best first (equal scores: the one met first), without allocating
+  const topP = new Array(8), topS = new Float64Array(8);
+  const worst = (n, cap, s) => n < cap || s > topS[cap - 1];
+  function keepTop(p, s, n, cap) { let i = n < cap ? n : cap - 1; while (i > 0 && s > topS[i - 1]) { topP[i] = topP[i - 1]; topS[i] = topS[i - 1]; i--; } topP[i] = p; topS[i] = s; return n < cap ? n + 1 : cap; }
   function refresh() {                                // expected crowd per chunk; one chunk per frame, or all after a jump
     chunkCount.clear();
     for (let i = 0; i < act.length; i++) { const p = act[i]; if (p.crowd && p.placed) { p.chunk = chunkKey(p.x, p.z); chunkCount.set(p.chunk, (chunkCount.get(p.chunk) || 0) + 1); } }
-    let left = fresh > 0 ? 99 : 1; for (let ci = 0; ci < nav.list.length; ci++) { const ch = nav.list[ci]; if (ch.state < 2 || !ch.dirty) continue; ch.sum = 0; for (const n of ch.nodes) { n.d = n.L.length ? dens.at(n.x, n.z, n.old ??= old(n.x, n.z)) * n.w * hotspotWeight(n.x, n.z, hour) : 0; ch.sum += n.d; } ch.dirty = false; if (--left <= 0) break; }
+    let left = fresh > 0 ? 6 : 1; for (let ci = 0; ci < nav.list.length; ci++) { const ch = nav.list[ci]; if (ch.state < 2 || !ch.dirty) continue; ch.sum = 0; for (const n of ch.nodes) { n.d = n.L.length ? dens.at(n.x, n.z, n.old ??= old(n.x, n.z)) * n.w * hotspotWeight(n.x, n.z, hour) : 0; ch.sum += n.d; } ch.dirty = false; if (--left <= 0) break; }
     let s = 0, T = 0; const f = ctx.focus, mvf = speed > 1.2 ? moving : 0;
     for (let ci = 0; ci < nav.list.length; ci++) {
       const ch = nav.list[ci], dx = ch.i*100 + 50 - f.x, dz = ch.j*100 + 50 - f.z, d = Math.hypot(dx, dz);
@@ -1043,27 +1047,28 @@ export async function add(ctx) {
     health.update(dt); blood.update(dt); letBack();
     for (let i = groups.length - 1; i >= 0; i--) { const g = groups[i]; if (g.n < 1) { groups.splice(i, 1); continue; } if ((g.t -= dt) <= 0) { g.t = 2.5 + R() * 6; let k = Math.floor(R() * g.n); g.talker = null; for (const p of act) if (p.group === g && k-- === 0) g.talker = p; for (const p of act) if (p.group === g && p.state === 'sit') p.gest = p === g.talker ? 1 : 2; } if ((g.life -= dt) <= 0) { let L = null; for (const p of act) if (p.group === g && p.state === 'chat') { p.group = null; g.n--; flag(p, PART.drink, 0); rejoin(p); L = p; } if (!L) g.life = 5; } }
     const total = refresh(); if (off) { for (const p of act) if (p.crowd) p.fadeTo = 0; }
-    else { const before = stats.spawned; let tries = fresh > 0 ? 60 : 5 + Math.round(Math.min(12, speed * .55)); while (tries-- > 0 && crowd < want) arrive(total);
+    else { const before = stats.spawned; let tries = fresh > 0 ? 60 : 5 + Math.round(Math.min(12, speed * .55)); const until = performance.now() + (fresh > 0 ? 2.5 : 1); while (tries-- > 0 && crowd < want) { arrive(total); if (performance.now() > until) break; }      // newcomers in small doses, whatever is missing comes next frame
       // Over the wanted crowd, or in crowded quarters far unseen people make room for nearer ones: trim first the
       // low-hotspot, far and hidden ones (never anyone scripted, in a mission, held or on a vehicle), fading out
       // whoever is still in view so nobody pops away, and dropping the hidden ones at once.
       if ((frame & 3) === 0 && act.length) {
         const over = crowd > want * 1.12 + 4, tries = over ? 8 : busy ? 1 : 0, relief = over && crowd > want * 1.45 + 8;
-        for (let k = 0; k < tries && act.length; k++) {
-          let best = null, bs = -Infinity;
+        if (tries) {
+          // one walk over the crowd for the few most disposable; the line of sight (the dear part) only for who would get in
+          let n = 0;
           for (let i = 0; i < act.length; i++) {
             const p = act[i]; if (!removable(p) || !canTrim(p, clock, relief)) continue;
             if (lightTarget && p.lodUntil>clock) continue;
             const dx = p.x - f.x, dz = p.z - f.z, d2 = dx * dx + dz * dz;
             if (!over && d2 <= 7000) continue;
-            const hid = d2 > 900 || hiddenAt(p.x, p.z);
-            if (over && !hid) continue;
-            const s = removalScore(p, f.x, f.z, hid);
-            if (s > bs) { bs = s; best = p; }
+            const s = removalScore(p, f.x, f.z, true);
+            if (!worst(n, tries, s) || over && d2 <= 900 && !hiddenAt(p.x, p.z)) continue;
+            n = keepTop(p, s, n, tries);
           }
-          if (!best) break;
-          if (demoteLight(best)) continue;
-          if (best.fade > .05 && !hiddenAt(best.x, best.z)) { best.fadeTo = 0; best.fadeV = 2.2; } else drop(best);
+          for (let k = 0; k < n; k++) {
+            const best = topP[k]; if (!best.on || demoteLight(best)) continue;
+            if (best.fade > .05 && !hiddenAt(best.x, best.z)) { best.fadeTo = 0; best.fadeV = 2.2; if (relief) break; } else drop(best);
+          }
         }
       }
       if (act.length) { for (let k = 0; k < 3; k++) { const p = act[Math.floor(R() * act.length)]; if (removable(p) && canTrim(p, clock, false) && (p.state === 'walk' || p.state === 'idle') && around(p.x, p.z, 2.5) > CLUMP && hiddenAt(p.x, p.z)) { drop(p); break; } } }
@@ -1075,16 +1080,15 @@ export async function add(ctx) {
         const rx = p.x - f.x, rz = p.z - f.z;
         if (rx * rx + rz * rz > FAR * FAR) drop(p);
       }
-      if (moving > .3 && speed > 4) for (let k = 0; k < 4; k++) {
-        let best = null, bs = -Infinity;
+      if (moving > .3 && speed > 4) {
+        let n = 0;
         for (let i = 0; i < act.length; i++) {
           const p = act[i]; if (!removable(p)) continue;
           const rx = p.x - f.x, rz = p.z - f.z; if (rx * dirX + rz * dirZ >= -28) continue;
-          if (!hiddenAt(p.x, p.z)) continue;
           const s = removalScore(p, f.x, f.z, true);
-          if (s > bs) { bs = s; best = p; }
+          if (worst(n, 4, s) && hiddenAt(p.x, p.z)) n = keepTop(p, s, n, 4);
         }
-        if (!best) break; if (!demoteLight(best)) drop(best); culled++;
+        for (let k = 0; k < n; k++) { const best = topP[k]; if (best.on && !demoteLight(best)) drop(best); }
       }
       const born = stats.spawned - before; if (born && ctx.perf?.mark) ctx.perf.mark('spawn', born); }
     advanceLight(dt, total);
