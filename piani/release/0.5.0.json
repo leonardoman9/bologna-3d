@@ -136,6 +136,17 @@
       "todo": "Revisione del sistema ragdoll con Claude e Astra (richiesta del 30/12)",
       "changelog": "Le persone cadono e reagiscono agli urti in modo più credibile",
       "movedFrom": null
+    },
+    {
+      "id": "occupants-follow-vehicle",
+      "title": "Chi è a bordo segue l'auto quando si inclina o si cappotta",
+      "area": "veicoli",
+      "kind": "fix",
+      "blocking": true,
+      "status": "todo",
+      "todo": "Chi è a bordo segue l'inclinazione del mezzo (bug, richiesta del 30/12)",
+      "changelog": "Guidatori e passeggeri restano seduti al loro posto anche quando l'auto si inclina o si ribalta",
+      "movedFrom": null
     }
   ]
 }

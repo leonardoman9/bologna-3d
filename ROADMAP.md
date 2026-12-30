@@ -141,6 +141,9 @@ Ottimizzazione, prima della 0.5.0 (deciso dall'autore il 30/12). Traguardo: 60 f
 - [ ] **Revisione del sistema ragdoll (Claude e Astra)** (`ragdoll-review`) — personaggi · fix · bloccante · todo
   - TODO: Revisione del sistema ragdoll con Claude e Astra (richiesta del 30/12)
   - Changelog: Le persone cadono e reagiscono agli urti in modo più credibile
+- [ ] **Chi è a bordo segue l'auto quando si inclina o si cappotta** (`occupants-follow-vehicle`) — veicoli · fix · bloccante · todo
+  - TODO: Chi è a bordo segue l'inclinazione del mezzo (bug, richiesta del 30/12)
+  - Changelog: Guidatori e passeggeri restano seduti al loro posto anche quando l'auto si inclina o si ribalta
 
 ## 0.6.0 — Città più ricca `planned`
 

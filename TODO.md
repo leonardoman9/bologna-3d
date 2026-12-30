@@ -1403,6 +1403,15 @@ Piano approvato in `piani/stazione-centrale.md`: blocchi pubblicabili, ognuno co
   - **Prove:** confronto screenshot e triangoli/draw call/memoria prima/dopo in Piazza Maggiore, in guida e in parcheggio; `tools/perf.mjs`/`tools/bench-ab.mjs`; controllare tutte le soglie LOD in movimento e da fermo.
   - **Dipendenze / decisioni aperte:** collegato a «Migliorare il parco auto e moto» e «Auto leggere/LOD traffico»; decidere quali categorie restano procedurali (bici, monopattini, mezzi speciali) e quanti LOD/che budget di triangoli usare.
 
+### Chi è a bordo segue l'inclinazione del mezzo (bug, richiesta del 30/12)
+
+- [ ] **Persone e protagonista restano attaccati al sedile anche se l'auto si inclina o si cappotta**: oggi l'auto si mette di traverso e chi è dentro resta dritto rispetto al terreno.
+  - **Indizio nel codice (da confermare):** l'auto usa beccheggio e rollio (`lib/vehicles.js`, `lib/model-cars.js`), mentre la posa di chi guida (`lib/riders.js`) riceve solo posizione, direzione e un piccolo rollio.
+  - **Cosa fare:** dare a chi è a bordo la stessa trasformazione completa del mezzo; vale per guidatori, passeggeri, moto, bici, bus e per la visuale in prima persona dall'abitacolo.
+  - **Criticità e cose da non rompere:** salire e scendere, estrarre qualcuno, colpire chi è a bordo, moto che cadono (il pilota si stacca come ora), rampe e salite, niente allocazioni per frame.
+  - **File da guardare:** `lib/riders.js`, `layers/traffic.js`, `lib/vehicles.js`, `lib/model-cars.js`, `lib/driving.js`.
+  - **Criteri di accettazione:** con l'auto sul fianco o capovolta, guidatore e passeggeri restano al loro posto dentro l'abitacolo, in terza e in prima persona; sulle rampe non sporgono; console pulita.
+
 ## Personaggi e animali
 
 ### Animazioni dei clienti seduti nei locali
