@@ -1,0 +1,38 @@
+{
+ "version": "0.4.4",
+ "date": "2026-12-30",
+ "commit": "3b9a4f2",
+ "code": "11ddca45f45f7b63b6d3ee4906a9539fb9620c61",
+ "scenes": {
+  "indipendenza": {
+   "fps": 63.4,
+   "long": 4.2,
+   "max": 35.5,
+   "heapMB": 2070
+  },
+  "indiguida": {
+   "fps": 48.3,
+   "long": 5.7,
+   "max": 89.7,
+   "heapMB": 2215
+  },
+  "guidasparo": {
+   "fps": 51.7,
+   "long": 6.1,
+   "max": 184.7,
+   "heapMB": 2147
+  },
+  "razzi": {
+   "fps": 42.3,
+   "long": 5.5,
+   "max": 55.9,
+   "heapMB": 2159
+  },
+  "maggiore": {
+   "fps": 70.8,
+   "long": 0.2,
+   "max": 67.9,
+   "heapMB": 2021
+  }
+ }
+}

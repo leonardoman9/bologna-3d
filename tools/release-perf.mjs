@@ -1,6 +1,6 @@
 // The frame rate of every release, measured and written down. GitHub has no Mac GPU: the measure is taken on the
-// author's Mac (about 10 minutes, the computer left alone) and GitHub only checks that it is there and of this code.
-//   node tools/release-perf.mjs measure <version>     fixed scenes at 1080 rows, 3 rounds; writes piani/perf/release/
+// author's Mac (about 13 minutes, the computer left alone) and GitHub only checks that it is there and of this code.
+//   node tools/release-perf.mjs measure <version>     fixed scenes at 1080 rows, a warm-up and 3 rounds; writes piani/perf/release/
 //   node tools/release-perf.mjs check                 the version on top of CHANGELOG.json is measured, not much slower
 //   node tools/release-perf.mjs accept <version> "why"   the author lets a slower release through, with the reason
 import { execFileSync, spawnSync } from 'node:child_process';
@@ -31,7 +31,7 @@ function render() {
   writeFileSync(join(root, 'PRESTAZIONI.md'), `# Prestazioni per versione
 
 Generato da \`tools/release-perf.mjs\`, non si modifica a mano. Sul Mac dell'autore, a 1080 righe, qualità «Elevata»,
-senza il limite dello schermo, mediana di ${ROUNDS} giri. In ogni casella: **fotogrammi al secondo** (e differenza dalla
+senza il limite dello schermo, mediana di ${ROUNDS} giri dopo uno di riscaldamento. In ogni casella: **fotogrammi al secondo** (e differenza dalla
 versione prima) · fotogrammi oltre 33 ms · blocco peggiore. Una versione più lenta di oltre il ${DROP * 100}% non va in \`main\`.
 
 | Versione | Data | ${Object.values(SCENES).join(' | ')} | Memoria | Eccezione |
@@ -45,13 +45,14 @@ if (cmd === 'measure') {
   if (!version) fail('manca la versione');
   if (git('status', '--porcelain', '--', ...CODE).trim()) fail('ci sono modifiche al gioco non salvate in un commit');
   const runs = [];
-  for (let n = 1; n <= ROUNDS; n++) {
-    if (n > 1) spawnSync('sleep', [String(PAUSE)]);      // the Mac has no fan
-    console.log(`giro ${n} di ${ROUNDS}`);
+  // round 0 only warms the Mac up: it has no fan, and a cold run is a fifth faster than the ones after it
+  for (let n = 0; n <= ROUNDS; n++) {
+    if (n > 0) spawnSync('sleep', [String(PAUSE)]);      // the Mac has no fan
+    console.log(n ? `giro ${n} di ${ROUNDS}` : 'riscaldamento');
     const label = `release-giro-${n}`, out = join(root, `piani/perf/${label}.json`); rmSync(out, { force: true });
     spawnSync('node', ['tools/perf.mjs', label, 'chrome', Object.keys(SCENES).join(',')], { cwd: root, stdio: 'inherit', env: { ...process.env, UNCAPPED: '1', EXTRA: '&rows=1080&secs=15&warm=8' }, timeout: 600000 });
     if (!existsSync(out)) fail(`il giro ${n} non è finito`);
-    runs.push(read(out)); rmSync(out);
+    if (n) runs.push(read(out)); rmSync(out);
   }
   const scenes = {};
   for (const k of Object.keys(SCENES)) {
