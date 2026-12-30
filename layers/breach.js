@@ -1252,6 +1252,7 @@ export async function add(ctx) {
     const g = new THREE.Group(), tri = attrs => { const geometry = new THREE.BufferGeometry(); for (const [n, s] of attrs) geometry.setAttribute(n, new THREE.Float32BufferAttribute(new Float32Array(s * 3), s)); return geometry; };
     const facade = [['position', 3], ['normal', 3], ['color', 3], ['aUv', 2], ['aInfo', 4], ['aGround', 1]];
     for (const [material, attrs] of [[materials.facade, facade], [materials.damaged, [...facade, ['aDm', 4], ['aQ', 2]]], [materials.inside, [['position', 3], ['normal', 3], ['color', 3], ['aQ', 3], ['aGround', 1]]]]) { const m = new THREE.Mesh(tri(attrs), material); m.receiveShadow = true; g.add(m); }
+    g.add(new THREE.Mesh(tri([['position', 3], ['normal', 3], ['color', 3], ['aQ', 3]]), materials.inside));      // the rooms and walls behind a hole take no shadow: a program of their own
     furniture(); prewarm(ctx, rubble.mesh); prewarm(ctx, g).finally(() => g.traverse(o => o.geometry?.dispose()));
     prewarmShatter(ctx);
   }
