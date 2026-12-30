@@ -10,6 +10,7 @@ import { Movers, Bus } from './lib/shared.js';
 import { cacheUniforms } from './lib/gl-cache.js';
 import { sleepHidden } from './lib/matrix-sleep.js';
 import { farCull } from './lib/far-cull.js';
+import { occlusion } from './lib/occlusion-query.js';
 import { frameBudget } from './lib/frame-budget.js';
 import { breachSwitch } from './lib/breach-switch.js';
 import { onAirCard } from './lib/on-air.js';
@@ -226,6 +227,7 @@ async function start() {
   };
   maybeFinishBoot();
   const cull = guard('far-cull', farCull(ctx)), release = guard('tex-release', texRelease(ctx));
+  ctx.occlusion = occlusion(ctx);      // a trial, off unless ?occlusione
   const holeTest = breachSwitch(ctx), breaches = guard('breach-switch', holeTest); ctx.shadersPending = holeTest.pending;
 
   const perf = ctx.perf;
