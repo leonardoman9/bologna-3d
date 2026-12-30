@@ -2,7 +2,7 @@
 
 - [ ] T000 Confronto 0.4.2 → 0.4.3, poi unione della PR 159
 - [ ] T001 Base 0.4.3 e rumore A/A
-- [ ] T010 [R1] Togliere i pezzi scaricati dai registri di `lib/breach-curated.js`
+- [x] T010 [R1] I pezzi scaricati lasciano la memoria (registri dei fori, facce e insegne dei muri, elenco in `layers/transit.js`): da 42/64 trattenuti a 5-7/62, heap 2,03 → 1,82 GB (`test/stream-memory.mjs`). I rimasti stanno in `live` di `main.js`: non toccato
 - [ ] T011 [R2] Altezza delle facciate misurata solo se manca (`lib/breach-geometry.js`)
 - [ ] T012 [R2] Un solo indice dei triangoli per edificio con portico (`layers/buildings.js`)
 - [ ] T013 [R2] Un solo ordinamento in `lib/terrain.js` quando le liste coincidono

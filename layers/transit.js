@@ -368,6 +368,7 @@ export async function add(ctx) {
   }
   stops.arrivals = st => arrivals(st);
   const meshes = new Set(scene.children.filter(o => !before.has(o)));     // everything this layer draws, for measuring
+  before.clear();     // or the set keeps every tile of the start in memory for good
   // For the other layers: is this spot on the path of a bus or tram? (parked cars, props and bins should stay clear)
   const lane = new Set(), LC = 1.5, lk = (x, z) => Math.floor(x / LC) * 20000 + Math.floor(z / LC); for (const r of R) for (let s = 0; s < r.len; s += LC) { r.point(s, A, A.i); lane.add(lk(A.x, A.z)); } A.i = 0;
   const onRoute = (x, z, r = 2) => { for (let a = -r; a <= r + .01; a += LC) for (let b = -r; b <= r + .01; b += LC) if (a*a + b*b <= r*r + 1 && lane.has(lk(x + a, z + b))) return true; return false; };

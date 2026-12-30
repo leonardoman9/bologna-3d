@@ -97,7 +97,7 @@ export async function add(ctx) {
       }
     }
     if (e.off) { const off = e.off; e.off = null; try { off(); } catch (err) { console.warn('tile off:', err?.message || err); } }
-    if (g) { scene.remove(g); enqueueDispose(g); }
+    if (g) { scene.remove(g); ctx.curated?.remove(g); enqueueDispose(g); }
   };
   function* build(k, e) {                    // detailed tile
     if (near.get(k) !== e) return;           // the viewer jumped away before the work began
