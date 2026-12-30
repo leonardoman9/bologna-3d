@@ -4,12 +4,13 @@ import { facadeMaterial, pavingMaterial } from '../lib/facade.js';
 import { openable } from '../lib/openings.js';
 import { inPoly } from '../lib/geo.js';
 import { fallings } from '../lib/falling.js';
-import { heights, buildPortico } from '../lib/portico.js';
+import { heights, porticoSteps } from '../lib/portico.js';
 import { trimBuilding, closed, boardMaterial, boards } from '../lib/portico-trim.js';
-import { detailBuilding } from '../lib/facade-detail.js';
+import { detailSteps } from '../lib/facade-detail.js';
+import { drape } from '../lib/terrain.js';
 import { buildingsFar } from '../lib/far-geo.js';
 import { batchIndexed, showRange } from '../lib/cell-batch.js';
-import { surfacesFromRecords, surfaceFrame, createGeometry } from '../lib/breach-geometry.js';
+import { surfaceSteps, surfaceFrame, createGeometry } from '../lib/breach-geometry.js';
 import { damageStore } from '../lib/breach-store.js';
 import { createSpaces, buildingId } from '../lib/breach-spaces.js';
 import { destructionOn } from '../lib/damage-switch.js';
@@ -62,18 +63,31 @@ export async function add(ctx) {
   // Registering the walls of a house as breakable takes milliseconds, and a street has hundreds: the builders stop for a
   // frame every SLICE ms instead of doing them all at once (long freezes while driving). Each registration runs inside
   // store.spread: a blast that comes between two slices finishes it before looking for walls (lib/breach-store.js).
-  const SLICE = 8;
+  const SLICE = 2;
   const due = since => performance.now() - since > SLICE;
+  // surfacesFromRecords, stopping for a frame between two walls when the slice is over. since: [start of this slice]
+  function* surfaces(records, meshes, opts, since) {
+    const it = surfaceSteps(geometry, records, meshes, opts);
+    while (!it.next().done) if (due(since[0])) { yield; since[0] = performance.now(); }
+  }
+  // Level a piece on the slope before it goes into its finished tile, a little at a time: added as it is, the tile would do it
+  // all in the same frame (g.add in layers/stream.js). A tile still being built does it itself.
+  function* level(g, o) {
+    const T = ctx.terrain; if (!T || g.add === THREE.Group.prototype.add) return;
+    yield* store.spread(T.settleSteps(o)); yield;
+    const flat = []; o.traverse(m => { if (m.isMesh && !m.isInstancedMesh && m.renderOrder < 0) flat.push(m); });
+    for (const m of flat) { [m.geometry] = yield* drape(T, m.geometry); m.userData.draped = true; yield; }
+  }
   ctx.detail.push(function* (t, g, e) {
     const geo = geometry;
     let B = new MeshBuilder(), n = 0; e.cells = new Map(); let pending = []; const paintRanges = new Map();
     function* registerRanges(meshObj, list) {
       if (!geo) return;
-      let since = performance.now();
+      const since = [performance.now()];
       for (const p of list) {
         if (!p.count) continue;
-        surfacesFromRecords(geo, [p.b], [meshObj], { first: p.first, count: p.count, role: 'facade' });
-        if (due(since)) { yield; since = performance.now(); }
+        yield* surfaces([p.b], [meshObj], { first: p.first, count: p.count, role: 'facade' }, since);
+        if (due(since[0])) { yield; since[0] = performance.now(); }
       }
     }
     function* flush() {
@@ -110,15 +124,15 @@ export async function add(ctx) {
       // the ranges are declared before the surfaces, so that holes and derived copies follow the cell's level of detail
       const gates = farCells.map((c, i) => geo?.gateRange?.(far, batch.ranges[i].at, batch.ranges[i].count));
       if (geo) yield* store.spread((function* () {
-        let since = performance.now();
+        const since = [performance.now()];
         for (let i = 0; i < farCells.length; i++) {
           const c = farCells[i], rg = batch.ranges[i];
           for (const b of c.list) {
-            if (due(since)) { yield; since = performance.now(); }
+            if (due(since[0])) { yield; since[0] = performance.now(); }
             // only this building's own ground-floor paint range: a whole-cell range would let another
             // building's wall plane (different colour/seed) be registered as this facade's face
             const pr = paintRanges.get(b); if (!pr || !pr.count) continue;
-            surfacesFromRecords(geo, [b], [far], { first: rg.at + pr.first, count: pr.count, role: 'facade' });
+            yield* surfaces([b], [far], { first: rg.at + pr.first, count: pr.count, role: 'facade' }, since);
           }
         }
       })());
@@ -157,7 +171,7 @@ export async function add(ctx) {
     const B = new MeshBuilder(), floor = new MeshBuilder(), shops = [], anchors = [], lamps = []; let n = 0, pending = []; B.parts = [];
     for (const b of c.list) { const wall = b.col ? own(b.col) : b.gf?.look ? BENTIVOGLIO : wallOf(b.pal ? 4 : b.st, b.r); B.center(b.p[0]); const [, ax, az] = B.marks.at(-1); const start = B.idx.length;
       const hang0 = B.hang?.length || 0, shops0 = shops.length;
-      if (b.gf) { buildPortico(B, floor, b, wall, lamps, shops); yield; } trimBuilding(B, b, wall, shops, free);
+      if (b.gf) { yield* porticoSteps(B, floor, b, wall, lamps, shops); yield; } trimBuilding(B, b, wall, shops, free);
       if (B.hang) for (let k = hang0; k < B.hang.length; k++) B.hang[k].b ||= b;
       for (let k = shops0; k < shops.length; k++) shops[k].b ||= b;
       pending.push({ b, first: start, count: B.idx.length - start }); while (anchors.length < shops.length) anchors.push([ax, az]); if (++n % 3 === 0) yield; }
@@ -168,18 +182,18 @@ export async function add(ctx) {
     c.giveUp = giveUp;      // the job of an unloaded cell is dropped without running again
     if (B.idx.length) { const m = mesh(B, ctx.facade); G.add(m);
       yield* store.spread((function* () {
-      let since = performance.now();
-      for (const p of pending) { if (due(since)) { yield; if (c.state < 0) return; since = performance.now(); } if (!p.count) { maps.set(p.b, new Map()); continue; } const map = new Map();
+      const since = [performance.now()];
+      for (const p of pending) { if (due(since[0])) { yield; since[0] = performance.now(); } if (c.state < 0) return; if (!p.count) { maps.set(p.b, new Map()); continue; } const map = new Map();
         // the inner walls of a portico lie in the same triangles: one index serves them all (built anew if a cut changed the mesh meanwhile)
         let indexCache = new WeakMap(), drawn = '';
         const shared = () => { const g = m.geometry, now = `${g.id}:${g.attributes.position.version}:${g.index?.version}`; if (now !== drawn) { drawn = now; indexCache = new WeakMap(); } return indexCache; };
-        surfacesFromRecords(geo, [p.b], [m], { first: p.first, count: p.count, indexCache: shared(), role: 'facade', onSurface: (rec, ri, i, S) => map.set(`${ri}:${i}`, S) }); maps.set(p.b, map);
+        yield* surfaces([p.b], [m], { first: p.first, count: p.count, indexCache: shared(), role: 'facade', onSurface: (rec, ri, i, S) => map.set(`${ri}:${i}`, S) }, since); maps.set(p.b, map);
         // portico inner walls (gf.i, collider kind 3) are drawn inside this fine mesh, not on the footprint edge:
         // register each one as a facade surface of the real building so a hit cuts the real wall instead of an empty record.
         if (p.b.gf?.i?.length) for (const seg of p.b.gf.i) {
           if (!seg || seg[4] === 3) continue; const [x0, z0, x1, z1] = seg;
           const fake = { ...p.b, p: [[[x0, z0], [x1, z1]]], w: [['0']], y0: -1.6 };
-          if (geo) surfacesFromRecords(geo, [fake], [m], { first: p.first, count: p.count, indexCache: shared(), role: 'facade', kind: 3, ownerOf: () => buildingId(p.b), buildingRef: p.b, y0: -1.6, y1: p.b.h });
+          if (geo) yield* surfaces([fake], [m], { first: p.first, count: p.count, indexCache: shared(), role: 'facade', kind: 3, ownerOf: () => buildingId(p.b), buildingRef: p.b, y0: -1.6, y1: p.b.h }, since);
         }
       }
       })());
@@ -188,13 +202,19 @@ export async function add(ctx) {
     yield;
     if (floor.idx.length) { const m = mesh(floor, paving, false); m.renderOrder = -6; G.add(m); } const hang = (B.hang || []).map(q => Object.assign(q, { mesh: G.children[0] })); if (shops.length) { const m = new THREE.Mesh(boards(shops, anchors), boardMat); m.receiveShadow = true; G.add(m);
       for (const s of shops) if (s.to > s.from) hang.push({ kind: 'board', mesh: m, from: s.from, to: s.to, x: s.F.x(s.u, -.1), z: s.F.z(s.u, -.1), y: s.y, w: s.w, h: .42, d: .08, color: new THREE.Color(0x3a2a20), yaw: Math.atan2(-s.F.u[1], s.F.u[0]), nx: -s.F.v[0], nz: -s.F.v[1] }); }
-    if (geo) for (const q of hang) {
-      if (!q.mesh || q.from == null || q.to == null || q.to <= q.from) continue;
-      const sup = supportAt(c.list, maps, q.x, q.z, q.y, q.w || 1, q.h || 1, q.b || null); if (!sup) continue;
-      geo.registerAttachment({ id: `${sup.surfaceId}:${q.kind}:${Math.round(q.x * 100)},${Math.round(q.y * 100)},${Math.round(q.z * 100)}`, kind: q.kind, surfaceId: sup.surfaceId, owners: sup.owners, supports: sup.supports, mesh: q.mesh, vertexRange: { from: q.from, to: q.to } });
-    }
-    c.hang = hang;
+    if (geo) yield* store.spread((function* () {
+      let since = performance.now();
+      for (const q of hang) {
+        if (!q.mesh || q.from == null || q.to == null || q.to <= q.from) continue;
+        if (due(since)) { yield; if (c.state < 0) return; since = performance.now(); }
+        const sup = supportAt(c.list, maps, q.x, q.z, q.y, q.w || 1, q.h || 1, q.b || null); if (!sup) continue;
+        geo.registerAttachment({ id: `${sup.surfaceId}:${q.kind}:${Math.round(q.x * 100)},${Math.round(q.y * 100)},${Math.round(q.z * 100)}`, kind: q.kind, surfaceId: sup.surfaceId, owners: sup.owners, supports: sup.supports, mesh: q.mesh, vertexRange: { from: q.from, to: q.to } });
+      }
+    })());
     if (c.state < 0) return giveUp();
+    c.hang = hang;      // a blast while the steps below run strips it already
+    yield* level(c.g, G);
+    if (c.state < 0) { c.hang = null; return giveUp(); }
     c.giveUp = null; c.fine = G; c.g.add(G); c.state = 2; c.parts = B.parts; c.mesh = B.idx.length ? G.children[0] : null; c.far && c.showFar(false); if (c.d < 160) ctx.shadowsDirty = true;
     c.lamps = ctx.lights?.add ? lamps.map(([x, y, z]) => ctx.lights.add({ x, y, z, color: '#ffb765', intensity: 1.3, radius: 6, night: true, glow: 1 })).filter(Boolean) : null;
     for (const q of hang) if (fallen.has(keyOf(q))) strip(q);
@@ -204,16 +224,21 @@ export async function add(ctx) {
   function* detail(c) {
     const geo = geometry;
     const B = new MeshBuilder(), collect = [], ranges = []; let n = 0;
-    for (const b of c.list) { const start = B.idx.length; detailBuilding(B, b, b.col ? own(b.col) : b.gf?.look ? BENTIVOGLIO : wallOf(b.pal ? 4 : b.st, b.r), free, collect); ranges.push({ b, first: start, count: B.idx.length - start }); if (++n % 2 === 0) yield; }
+    for (const b of c.list) { const start = B.idx.length; yield* detailSteps(B, b, b.col ? own(b.col) : b.gf?.look ? BENTIVOGLIO : wallOf(b.pal ? 4 : b.st, b.r), free, collect); ranges.push({ b, first: start, count: B.idx.length - start }); if (++n % 2 === 0) yield; }
     if (c.state < 0 || !c.fine || !B.idx.length) { c.detailing = false; return; }
     // held: over walls already holed, registering the trim cuts it, and what is left of it stays hidden with it
-    const trim = c.detail = mesh(B, ctx.facade); trim.visible = false; trim.userData.held = true; c.g.add(trim); c.detailing = false;
+    const trim = c.detail = mesh(B, ctx.facade); trim.visible = false; trim.userData.held = true;      // c.detailing stays true until it is in
+    yield; yield* level(c.g, trim);
+    if (c.detail !== trim) { c.detailing = false; return; }
+    c.g.add(trim); c.detailing = false; yield;
+    if (c.detail !== trim) return;
     if (geo) yield* store.spread((function* () {
       const maps = new Map();
-      let since = performance.now();
-      for (const r of ranges) { if (due(since)) { yield; if (c.detail !== trim) return; since = performance.now(); }
-        if (!r.count) { maps.set(r.b, new Map()); continue; } const map = new Map(); surfacesFromRecords(geo, [r.b], [trim], { first: r.first, count: r.count, role: 'facade', onSurface: (rec, ri, i, S) => map.set(`${ri}:${i}`, S) }); maps.set(r.b, map); }
+      const since = [performance.now()];
+      for (const r of ranges) { if (due(since[0])) { yield; since[0] = performance.now(); } if (c.detail !== trim) return;
+        if (!r.count) { maps.set(r.b, new Map()); continue; } const map = new Map(); yield* surfaces([r.b], [trim], { first: r.first, count: r.count, role: 'facade', onSurface: (rec, ri, i, S) => map.set(`${ri}:${i}`, S) }, since); maps.set(r.b, map); }
       for (const q of collect) {
+        if (due(since[0])) { yield; if (c.detail !== trim) return; since[0] = performance.now(); }
         if (!q.faces?.[0]?.count) continue;
         const S = maps.get(q.b)?.get(`${q.ri}:${q.i}`); if (!S) continue;
         const ring = q.b.p[q.ri], a = ring[q.i], c2 = ring[(q.i + 1) % ring.length], dx = c2[0] - a[0], dz = c2[1] - a[1], L = Math.hypot(dx, dz) || 1, ux = dx / L, uz = dz / L;

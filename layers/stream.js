@@ -110,11 +110,14 @@ export async function add(ctx) {
         for (const part of f(s, g, e)) { yield part; if (!current()) return; }
       }
       if (T) {                             // level the buildings, lay the paving on the slope
-        T.settle(g); yield; if (!current()) return;
-        const flat = []; g.traverse(o => { if (o.isMesh && !o.isInstancedMesh && o.renderOrder < 0) flat.push(o); });
-        for (const o of flat) { [o.geometry] = yield* drape(T, o.geometry); yield; if (!current()) return; }
+        const settle = T.settleSteps(g), store = ctx.breach?.store;
+        for (const _ of store?.spread ? store.spread(settle) : settle) { yield; if (!current()) return; }
+        const flat = []; g.traverse(o => { if (o.isMesh && !o.isInstancedMesh && o.renderOrder < 0 && !o.userData.draped) flat.push(o); });
+        for (const o of flat) { [o.geometry] = yield* drape(T, o.geometry); o.userData.draped = true; yield; if (!current()) return; }
+        // for what layers add from now on, and for what they added while the steps above were running
+        g.add = (...objects) => { for (const o of objects) T.adopt(o); return THREE.Group.prototype.add.apply(g, objects); };
+        for (const o of g.children) T.adopt(o);
       }
-      if (T) g.add = (...objects) => { for (const o of objects) T.adopt(o); return THREE.Group.prototype.add.apply(g, objects); }; // for what layers add from now on
       ok = current();
     } catch (err) {
       const retryMs = failed(k);
