@@ -104,3 +104,16 @@ Le tre auto elettriche sono **scartate**: stesse carrozzerie di citycar, compatt
 
 **Da tenere d'occhio:** 50 modelli in più pesano su download, caricamento e memoria. Caricare solo quando servono
 quelli rari e misurare prima e dopo (avvisando l'autore).
+
+## Avanzamento dell'inserimento
+
+- [x] `everyday-hatchback` (Ace '11) e `nineties-estate` (Audi, senza marchi): `tools/convert-vehicle.mjs` (una ricetta per
+  modello; `ucb(...)` vale per tutte le auto di Zhabotinsky), poi `tools/build-vehicles.mjs 1 models/cars <file>`.
+  Visuale interna (strada / orizzonte): 86% / 91% e 77% / 87%.
+- [ ] Le altre cinque di Zhabotinsky, con la stessa ricetta.
+- [ ] Station wagon generica, pacchetto di 10 auto, Baird Paella, Kei Truck: non hanno un volante separato, che il gioco
+  richiede (occhi, mani, portiere si ricavano da lì): guardare prima che cosa c'è dentro l'abitacolo.
+- Finché le familiari sono poche, chi è `estate` nel traffico prende anche i modelli `saloon` (`dress` in
+  `lib/vehicles-ai.js`): da togliere quando ci sono tutte.
+- Corretto strada facendo in `prepare()`: ogni materiale di una ruota contava come ruota a sé (fino a 48 per auto); i
+  pezzi disegnati per un'auto vicina scendono in media da 27 a 14.

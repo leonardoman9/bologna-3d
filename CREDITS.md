@@ -53,6 +53,8 @@
 
 Thirty-seven cars by [Vinish.Dev](https://vinish.dev/free-3d-models/realistic-cars) (collections «realistic-cars» and «premium-*»), CC BY 4.0. Files and changes listed in models/CREDITS.txt.
 
+Everyday cars from Sketchfab, CC BY 4.0: “Ace '11” by [Daniel Zhabotinsky](https://sketchfab.com/DanielZhabotinsky), “Audi A4 B5.5 Avant” by Tomasoo. Files, sources and changes listed in models/CREDITS.txt.
+
 Twenty-one two-wheelers (scooters, mopeds, motorcycles, bicycles, cargo bikes, kick scooters) by [Vinish.Dev](https://vinish.dev/free-3d-models), CC BY 4.0. Files and changes listed in models/CREDITS.txt.
 
 ## People (models/people/)

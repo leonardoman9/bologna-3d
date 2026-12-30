@@ -158,3 +158,9 @@ Usati in `models/calzolari/` da `lib/calzolari-furnish.js`; le fotografie degli 
   - toilet_ready: https://3dassets.dev/assets/fitted-kitchen-and-bathroom-builder-wc-close-coupled-13e88a96
   - bath_vanity: https://3dassets.dev/assets/fitted-kitchen-and-bathroom-builder-vanity-600-a8f98629
   - shower_tray: https://3dassets.dev/assets/fitted-kitchen-and-bathroom-builder-shower-tray-square-f1ac59e0
+
+Everyday cars from Sketchfab, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Changed (tools/convert-vehicle.mjs,
+then tools/build-vehicles.mjs): badges and real plates removed, pictures turned into flat colours, resized and turned to the
+game's axes, wheels, steering wheel, bonnet and boot split off, compressed.
+cars/everyday-hatchback.glb: "Ace '11 - Low poly model" by Daniel Zhabotinsky (DanielZhabotinsky), https://sketchfab.com/3d-models/ace-11-low-poly-model-055ff8a21b8d4d279debca089e2fafcd
+cars/nineties-estate.glb: "Audi A4 B5.5 Avant" by Tomasoo, https://sketchfab.com/3d-models/audi-a4-b55-avant-2f6aea1435bd4ad093146c019c8e0fb6

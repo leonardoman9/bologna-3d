@@ -11,7 +11,7 @@ export async function open(url, { size = '1440,900', args = [] } = {}) {
   const sock = new WebSocket(ws); await new Promise(r => sock.onopen = r);
   process.on('exit', () => chrome.kill());
   const g = await talk(sock, { url });
-  const close = async () => { sock.close(); chrome.kill(); await new Promise(r => chrome.once('exit', r)); rmSync(dir, { recursive: true, force: true }); };
+  const close = async () => { sock.close(); chrome.kill(); await new Promise(r => chrome.once('exit', r)); rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); };
   return { ...g, close };
 }
 // the debugging protocol over an open socket: a new tab sent to `url`, or the tab `page` already there
