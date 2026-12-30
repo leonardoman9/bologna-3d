@@ -250,6 +250,9 @@ Rilasciata il 2026-12-30.
   - TODO: Richiesta di vie dalla home del sito (richiesta del 30/12, nella 0.7.0)
   - Changelog: Dal sito si può chiedere quale via vedere rifatta
   - Nota: Si fa insieme alla landing page, con «Licenza e presentazione» (autore, 30/12).
+- [ ] **Scheda del luogo e Vai sulla mappa** (`scheda-del-luogo-e-vai-sulla-mappa`) — interfaccia · feature · bloccante · todo
+  - TODO: Scheda del luogo e «Vai» sulla mappa (richiesta del 30/12, nella 0.7.0)
+  - Changelog: Sulla mappa, fermandosi su un luogo si legge cos’è e con «Vai» parte il navigatore
 
 ## 0.8.0 — Preparazione storia `planned`
 

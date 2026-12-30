@@ -117,6 +117,17 @@
       "changelog": "Dal sito si può chiedere quale via vedere rifatta",
       "movedFrom": null,
       "note": "Si fa insieme alla landing page, con «Licenza e presentazione» (autore, 30/12)."
+    },
+    {
+      "id": "scheda-del-luogo-e-vai-sulla-mappa",
+      "title": "Scheda del luogo e Vai sulla mappa",
+      "area": "interfaccia",
+      "kind": "feature",
+      "blocking": true,
+      "status": "todo",
+      "todo": "Scheda del luogo e «Vai» sulla mappa (richiesta del 30/12, nella 0.7.0)",
+      "changelog": "Sulla mappa, fermandosi su un luogo si legge cos’è e con «Vai» parte il navigatore",
+      "movedFrom": null
     }
   ]
 }

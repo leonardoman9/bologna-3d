@@ -1711,6 +1711,17 @@ Segnata fatta dall’autore il 30/12: la prova col controller vero si fa sulla v
   - **Decisioni aperte:** cosa esattamente non va oggi nella modalità estesa; quali filtri tenere o aggiungere; se l’app sta dentro lo schermo del telefono o occupa tutto lo schermo (proposta: a tutto schermo con comandi da app, in verticale non serve).
   - Vedi anche «Ora e meteo scelti nella modalità foto», che va fatta insieme.
 
+### Scheda del luogo e «Vai» sulla mappa (richiesta del 30/12, nella 0.7.0)
+
+- [ ] **Sulla mappa, fermandosi sull’icona di un luogo si legge cos’è e si parte**: dopo circa mezzo secondo sopra l’icona compare una scheda con nome e tipo del luogo e il pulsante «Vai», che avvia il navigatore fin lì.
+
+  - **Obiettivi:** scheda piccola accanto all’icona, che resta mentre ci si sposta sul pulsante e sparisce uscendo; «Vai» traccia la rotta (e sostituisce la destinazione di prima).
+  - **Cosa fare:** riusare le icone della mappa (`layers/maplabels.js`, dati di `layers/poimenu.js`) e `ctx.nav.setWaypoint()` (`layers/navigation.js`).
+  - **Criticità:** senza mouse serve lo stesso: **tocco** con un tap sull’icona, **controller** puntando l’icona; non deve disturbare il trascinamento della mappa né il clic destro che mette o toglie la destinazione; icone vicine: vince la più vicina al puntatore; nessuna ricerca su tutti i luoghi a ogni movimento del mouse; nella Storia non deve permettere teletrasporti.
+  - **File da guardare:** `layers/maplabels.js`, `layers/poimenu.js`, `layers/navigation.js`, `layers/controls.js`, `lib/map-view.js`.
+  - **Criteri di accettazione:** con mouse, tocco e controller si vede la scheda e «Vai» porta la rotta a quel luogo; trascinando la mappa la scheda non compare; `Esc` chiude prima la scheda; console pulita.
+  - **Decisioni aperte:** il tempo di attesa (proposto 0,5 s); se nella scheda mettere anche distanza, orari o la voce «Segui con i mezzi».
+
 ## Prestazioni e motore
 
 ### 60 fps sul MacBook Air M4 (richiesta del 30/12)
