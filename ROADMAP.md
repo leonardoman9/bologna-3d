@@ -159,6 +159,12 @@ Ottimizzazione, prima della 0.5.0 (deciso dall'autore il 30/12). Traguardo: 60 f
 - [ ] **La retromarcia parte anche con una persona dietro** (`la-retromarcia-parte-anche-con-una-persona-dietr`) — veicoli · fix · bloccante · todo
   - TODO: La retromarcia non parte con una persona dietro (bug, richiesta del 30/12, nella 0.5.0)
   - Changelog: L'auto non resta più bloccata da una persona appoggiata al paraurti
+- [ ] **Le stanze generate non invadono i portici e non hanno fessure** (`le-stanze-generate-non-invadono-i-portici-e-non-`) — città · fix · bloccante · todo
+  - TODO: Stanze generate, interni e razzi dopo la prova del 30/12 (nella 0.5.0)
+  - Changelog: Sparando nei portici non compaiono più stanze davanti alle colonne
+- [ ] **Meno scatti negli interni e con molti razzi insieme** (`meno-scatti-negli-interni-e-con-molti-razzi-insi`) — prestazioni · fix · bloccante · todo
+  - TODO: Stanze generate, interni e razzi dopo la prova del 30/12 (nella 0.5.0)
+  - Changelog: Meno scatti negli interni distrutti e con molte esplosioni insieme
 
 ## 0.6.0 — Città più ricca `planned`
 

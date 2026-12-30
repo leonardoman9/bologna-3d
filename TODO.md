@@ -287,6 +287,14 @@ La 0.4.2 è pubblicata su `main` (menu Impostazioni, Missioni e Comandi; changel
 
 ## Meccaniche (fisica, distruzione, combattimento, armi)
 
+### Stanze generate, interni e razzi dopo la prova del 30/12 (nella 0.5.0)
+
+- [ ] **Una stanza generata non invade il portico**: sparando al muro in fondo a un portico compaiono pareti, pavimento e mobili sotto gli archi, anche davanti alle colonne. Uguale nella 0.4.3. Si rifà da -395,42 -476,23 (via Guglielmo Marconi), bazooka verso nord-ovest sul muro a -402,7 -480,2.
+- [ ] **Dentro le stanze generate niente fessure nere, bordi staccati o pezzi sospesi**: viste in zona 112 -150 (fessure fra una parete e l'altra, un bordo scuro ondulato staccato dal foro, fili e travetti in aria). Rapporti `20261230-1934*` e `-193502` sulla macchina dell'autore.
+- [ ] **Meno scatti negli interni e con molti razzi insieme**: a fine 0.4.4 i razzi sono più stabili ma con tanto caos si scende ancora; negli interni i fotogrammi oltre 100 ms sono quasi quelli di prima. Si misura con `node tools/stutter.mjs razzi,interni`. Da guardare i casi 4–7 dell'analisi di Astra del 30/12 (fronti, solai tagliati a ogni faccia nuova, superfici ricostruite tre volte al ricarico, `store.near` nel disegno delle stanze).
+  - **Criteri di accettazione:** nessuna stanza fuori dal muro nel caso sopra; nessuna fessura o pezzo sospeso; in `tools/stutter.mjs` meno fotogrammi oltre 100 ms negli interni, confrontati nella stessa sessione.
+
+
 ### Distruttibilità unificata — stato completo al 29/12 (prossimo task per Claude/Astra)
 - [~] **Seconda revisione della candidata** (29/12, base `ae10986`, `verify-destruction-fixes`). Sei contributi separati per geometria e collisioni, auto, onda e crateri, bordi delle brecce, interni, detriti e stabilità. Vedi `piani/report-problemi-distruttibilita-astra.md` e `piani/distr-v2.md`. Integrati i sei contributi in stage, commit 8131f44 (layers/breach.js, lib/breach-geometry.js, test/breach-car.mjs e moduli nei commit precedenti). Superate 33 suite offline. Da verificare in gioco con Leonardo, poi test/run.mjs prima della pubblicazione.
   - **Via Portanova, 29/12 ore 14.36.30**. A volte dopo spari negli interni si vedono cielo e facciate attraverso più piani. Incarico 5 prioritario, verificare continuità delle stanze sopra e sotto le aperture e pareti perimetrali integre (vedi piano V2).

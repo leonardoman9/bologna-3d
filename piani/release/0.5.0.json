@@ -180,6 +180,28 @@
       "todo": "La retromarcia non parte con una persona dietro (bug, richiesta del 30/12, nella 0.5.0)",
       "changelog": "L'auto non resta più bloccata da una persona appoggiata al paraurti",
       "movedFrom": null
+    },
+    {
+      "id": "le-stanze-generate-non-invadono-i-portici-e-non-",
+      "title": "Le stanze generate non invadono i portici e non hanno fessure",
+      "area": "città",
+      "kind": "fix",
+      "blocking": true,
+      "status": "todo",
+      "todo": "Stanze generate, interni e razzi dopo la prova del 30/12 (nella 0.5.0)",
+      "changelog": "Sparando nei portici non compaiono più stanze davanti alle colonne",
+      "movedFrom": null
+    },
+    {
+      "id": "meno-scatti-negli-interni-e-con-molti-razzi-insi",
+      "title": "Meno scatti negli interni e con molti razzi insieme",
+      "area": "prestazioni",
+      "kind": "fix",
+      "blocking": true,
+      "status": "todo",
+      "todo": "Stanze generate, interni e razzi dopo la prova del 30/12 (nella 0.5.0)",
+      "changelog": "Meno scatti negli interni distrutti e con molte esplosioni insieme",
+      "movedFrom": null
     }
   ]
 }
