@@ -159,6 +159,9 @@ Rilasciata il 2026-12-30.
 - [ ] **Vetri rifatti: aspetto e rotture** (`vetri-rifatti`) — grafica · feature · bloccante · todo
   - TODO: Vetro e rotture (richiesta del 27/12)
   - Changelog: Finestre, vetrine e finestrini che riflettono, si crepano e vanno davvero in pezzi
+- [ ] **Ribaltamenti decisi dalla fisica, non da una formula** (`rollover-physics`) — veicoli · fix · bloccante · todo
+  - TODO: Cappottamenti con la fisica vera (richieste del 27/12 e del 30/12, per la 0.5.0)
+  - Changelog: Le auto si ribaltano solo per effetto dell'urto, del peso e della velocità
 
 ## 0.5.1 — Meno scatti `planned`
 

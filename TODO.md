@@ -1461,9 +1461,13 @@ Piano approvato in `piani/stazione-centrale.md`: blocchi pubblicabili, ognuno co
 
 - [ ] Le auto che scappano o fanno manovra (dopo gli spari, davanti a un ostacolo) sembrano finte: devono guidare con la fisica normale dei veicoli, solo su percorsi improvvisati e alternativi, senza animazioni a parte (richiesta del 27/12, dopo il collaudo). Prima parte in develop (PR #99/#100). Seconda PR (branch auto-in-fuga), dopo il collaudo: chi sente gli spari ha un solo scopo, allontanarsi da chi spara (`lib/flee.js`): accelera, contromano, col rosso, gira attorno agli ostacoli anche sul marciapiede; inversione e retromarcia solo se andando avanti si avvicinerebbe; bici (pedalata più veloce), moto e scooter lo stesso; bus e tram di linea restano sul percorso, saltano le fermate e passano col rosso, o si fermano se gli spari sono davanti (`layers/transit.js`); i bambini non vengono mai toccati. Al massimo 8 mezzi guidano così insieme, entro 130 m. Resta da collaudare. — **Rimandato** (vecchia richiesta non completata; da riprendere in un giro futuro).
 
-### Cappottamenti (richiesta del 27/12)
+### Cappottamenti con la fisica vera (richieste del 27/12 e del 30/12, per la 0.5.0)
 
 - [ ] I ribaltamenti delle auto più realistici e fisici, non cartoneschi e ridicoli: peso e inerzia veri, meno rimbalzi e giravolte, strisciate, lamiere che si ammaccano, vetri, suoni. Restano una conseguenza della fisica, rari e naturali.
+  - **Richiesta del 30/12:** il ribaltamento non deve essere scriptato ma risultare dalla fisica: urto, punto d'impatto, velocità, aderenza, peso e baricentro. Va fatto insieme a «Chi è a bordo segue l'inclinazione del mezzo».
+  - **Oggi (`lib/rollover.js`):** il corpo rigido c'è (cannon-es), ma il colpo che lo fa girare è una formula (`strike`: una quota fissa `GRIP` dell'urto diventa rotazione, più una spinta verso l'alto), e la strisciata è uno smorzamento fisso. Vanno sostituiti da impulsi nel punto d'urto e da attrito vero.
+  - **In prima persona** la visuale resta dentro l'auto anche quando si ribalta: non passa da sola alla terza.
+  - **Criteri di accettazione:** a pari urto conta dove si è colpiti; un'auto bassa si ribalta meno di un furgone; sotto i 40 km/h su strada piana non ci si ribalta; niente salti o giravolte senza causa; l'auto si ferma da sola e chi è a bordo resta dentro.
 
 ### Bus che trapassano (richiesta del 27/12)
 

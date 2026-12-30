@@ -409,6 +409,18 @@ export async function add(ctx) {
     knock(p, vx * .42, vz * .42, speed > 11 ? 1 : 0, big ? { h: 1, spread: 1.2, base: .6, up: .6, max: 7 } : { h: .55, spread: .5, base: .2, up: Math.min(1.1, speed * .07), max: 7 }); if (!p.rag) lift(p, speed);
     health.hurt(p, (speed - 2) * (big ? 14 : 8.5), vx / speed, vz / speed, .7);
   }
+  // A vehicle leaning slowly on somebody: they are pushed along, step aside, and go down if it keeps coming. (nx, nz) points
+  // away from the vehicle, d = how far it is into them. False when they do not give way, and the vehicle has to stop.
+  function nudge(p, nx, nz, d, v) {
+    if (!p.on || p.immortal || p.hidden || p.held || p.alight || p.y > .6 || p.script && !p.reactive) return false;
+    const now = performance.now() / 1000;
+    if (!(now - p.nudgeAt < .4)) p.nudged = now; p.nudgeAt = now;
+    const x = p.x, z = p.z; solids.move(p, nx * (d + .004), nz * (d + .004)); const gave = (p.x - x) * nx + (p.z - z) * nz;
+    if (p.state === 'wall') { p.wallX += p.x - x; p.wallZ += p.z - z; p.tx += p.x - x; p.tz += p.z - z; }
+    else if (p.state !== 'dodge' && now - p.nudged < .05) dodge(p, v.vx || nx, v.vz || nz, v.x, v.z, true);
+    if (p.age !== 0 && (now - p.nudged > .55 || gave < d * .4 && now - p.nudged > .2)) { knock(p, nx * 1.3, nz * 1.3, 0, { h: .9, spread: .7, base: .5, up: .05 }); return true; }
+    return gave > d * .4;
+  }
   // ---- the player's fists. Whoever is in front can be hit: on their feet, sitting, lying down or getting up again.
   const joints = new Float32Array(39), aimAt = { p: null, rider: null, x: 0, y: 0, z: 0, d: 0, down: false };
   // only facades stop a fist: counters, railings and kerbs are low enough to reach over
@@ -1241,7 +1253,7 @@ export async function add(ctx) {
   // For tests: 0 not on a roadway, 1 crossing it, 2 along the edge of a street without pavement, 3 where nobody should be
   const whereRoad = p => { if (nav.road(p.x, p.z) > -.05) return 0; const q = p.lead || p, l = q.link, m = q.prev, n = q.next; if (!l || p.state === 'dodge' || p.state === 'fall' || p.state === 'rejoin') return 1; if (l.x || m?.x || n?.x && q.go) return 1; const e = k => k && (k.a.t === 3 || k.b.t === 3); return e(l) || e(m) || e(n) ? 2 : 3; };
   const health = new Health({ ctx, blood, act, dolls, stats, K, POSE, R, hiddenAt, knock, resume, drop, rejoin, movers, scare, panic, flee, flag, PART, nocrowd: p => { if (p.crowd) { p.crowd = false; crowd--; } } });
-  ctx.people = { lightStats, wakeLight, demoteLight, lightActors: light.actors, lightRaycast: (x,y,z,dx,dy,dz,r) => light.count ? light.raycast(x,y,z,dx,dy,dz,r) : null, promoteLight, around, wake, adopt: promote, boot, blow, spawn, spawnGroup, drop, aimPunch, aimZone, dropkick, hurt: (p, amount, dx, dz, h, how) => health.hurt(p, amount, dx, dz, h, how), blood, whereRoad, punch, hitByVehicle, panic, hold: takeUp, carriedTo, stay, joints: placeJoints, posed, figure, letGo, motion: (p, out) => dolls.motion(p, out), slow: (p, k) => { if (p.rag) dolls.slow(p, k); }, metrics, get count() { return act.length; }, get drawn() { return drawn; }, get want() { return want; }, list: act, nav, view, stats, POSE, flag, PART, knock, update, take, place, pool,
+  ctx.people = { lightStats, wakeLight, demoteLight, lightActors: light.actors, lightRaycast: (x,y,z,dx,dy,dz,r) => light.count ? light.raycast(x,y,z,dx,dy,dz,r) : null, promoteLight, around, wake, adopt: promote, boot, blow, spawn, spawnGroup, drop, aimPunch, aimZone, dropkick, hurt: (p, amount, dx, dz, h, how) => health.hurt(p, amount, dx, dz, h, how), blood, whereRoad, punch, hitByVehicle, nudge, panic, hold: takeUp, carriedTo, stay, joints: placeJoints, posed, figure, letGo, motion: (p, out) => dolls.motion(p, out), slow: (p, k) => { if (p.rag) dolls.slow(p, k); }, metrics, get count() { return act.length; }, get drawn() { return drawn; }, get want() { return want; }, list: act, nav, view, stats, POSE, flag, PART, knock, update, take, place, pool,
     dogsNear: () => props.near(), shotDog: (q, dx, dz) => { if (props.strike(q.g, q.p, dx * 2, dz * 2, 1.6)) { q.g.hits = 3; return true; } return false; },
     audit(opts) { const only = !!opts?.crowdOnly; let walls = 0, posts = 0, road = 0, edge = 0, crossing = 0, stuck = 0, n = 0; for (const p of act) { if (only && !p.crowd) continue; n++; if (geo.inBuilding(p.x, p.z)) walls++; if (!p.seat && nav.post(p.x, p.z, 1) < .05) posts++; const w = whereRoad(p); if (w === 1) crossing++; else if (w === 2) edge++; else if (w === 3) road++; if (p.stuckN > 2) stuck++; } return { n, walls, posts, road, edge, crossing, stuck, want: Math.round(want), tris: Math.round(view.tris), calls: view.calls + props.calls, nodes: nav.nodes }; } };
   // Wake people up behind the loading screen

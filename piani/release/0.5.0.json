@@ -202,6 +202,17 @@
       "todo": "Vetro e rotture (richiesta del 27/12)",
       "changelog": "Finestre, vetrine e finestrini che riflettono, si crepano e vanno davvero in pezzi",
       "movedFrom": null
+    },
+    {
+      "id": "rollover-physics",
+      "title": "Ribaltamenti decisi dalla fisica, non da una formula",
+      "area": "veicoli",
+      "kind": "fix",
+      "blocking": true,
+      "status": "todo",
+      "todo": "Cappottamenti con la fisica vera (richieste del 27/12 e del 30/12, per la 0.5.0)",
+      "changelog": "Le auto si ribaltano solo per effetto dell'urto, del peso e della velocità",
+      "movedFrom": null
     }
   ]
 }
