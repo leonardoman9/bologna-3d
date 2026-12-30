@@ -86,3 +86,19 @@ console.log('ok   layers broken by the drawing rule:', layers.filter(n => !EXEMP
   assert.equal(c.sealed(house), true); assert.equal(c.sealed(plain), false);
   console.log('ok   a house a place has built in stays without generated rooms');
 }
+
+// the floor before and behind a wall is not part of it: however one strikes the wall low down, no slab of it goes
+{
+  const scene = new THREE.Scene(), curated = createCurated({ geo: { height: () => 0 }, scene });
+  const mat = new THREE.MeshBasicMaterial(), add = (g, x, y, z) => { const m = new THREE.Mesh(g, mat); m.position.set(x, y, z); scene.add(m); m.updateMatrixWorld(true); curated.add(m); };
+  const flat = (w, d) => new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2);
+  add(new THREE.PlaneGeometry(6, 3.2), 0, 1.6, 0);                 // the wall, facing +z
+  add(flat(3, 4.6), 0, .065, 2.3); add(flat(3, 4.6), 0, .065, -2.3); // the floor of a room on either side (two triangles each)
+  add(flat(2.2, .3), 0, .5, -.15);                                  // a ledge in the thickness of the wall
+  const h = curated.hit(0, .8, .5, 0, .8, -.5); assert.ok(h && curated.carve(h), 'the wall breaks');
+  scene.updateMatrixWorld(true);
+  const down = (x, z, y) => new THREE.Raycaster(new THREE.Vector3(x, y + .1, z), new THREE.Vector3(0, -1, 0), 0, .2).intersectObjects(scene.children, true).some(q => q.object.name !== 'curated-masonry');
+  for (let x = -1.4; x <= 1.41; x += .4) for (let z = .3; z < 4.5; z += .4) for (const s of [1, -1]) assert.ok(down(x, s * z, .065), `floor gone at ${x.toFixed(1)} ${(s * z).toFixed(1)}`);
+  assert.ok(!down(0, -.15, .5), 'the ledge goes with the wall');
+  console.log('ok   a blow on a wall leaves the floors on both sides whole');
+}
