@@ -43,6 +43,12 @@ check('a blast on the facade holes the partitions within its reach', () => {
   assert.ok(partitions(w).length > 0, 'the plan has partitions');
   assert.ok(shocked(w).length > 0, 'at least one partition is holed');
 });
+check('one sync draws the walls of each room once', () => {
+  const w = world(); blast(w, 1.7);
+  assert.ok(w.rooms.stats.rooms > 1);
+  assert.equal(w.rooms.stats.rebuilt, w.rooms.stats.rooms);
+  for (const r of w.rooms.rooms.values()) assert.equal(r.wallsMesh?.parent, r.group, 'walls drawn');
+});
 check('a small hole leaves the inside alone', () => {
   const w = world(); blast(w, .3);
   assert.equal(shocked(w).length, 0);
@@ -84,4 +90,4 @@ check('the same blast seen again opens nothing new', () => {
   w.spaces.sync([rec.id]);
   assert.deepEqual(holed(w).map(s => s.holes.length), n);
 });
-console.log(`${done}/9`);
+console.log(`${done}/10`);
