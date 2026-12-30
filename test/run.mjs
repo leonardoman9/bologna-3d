@@ -262,10 +262,10 @@ try {
     document.querySelector('#menu-density [data-d="1"]').click(); document.querySelector('#menu-traffic [data-td="1"]').click(); document.querySelector('#menu-navmode [data-n="fast"]').click(); await sleep(100);
     const changed = b.density === 1 && b.trafficDensity === 1 && b.navMode === 'fast' && localStorage.getItem('bologna-density') === '1' && localStorage.getItem('bologna-traffic') === '1';
     document.querySelector('#menu-settings-cmds').click(); await sleep(200);
-    const titles = [...document.querySelectorAll('.cmd-sec h3')].map(e => e.textContent.trim());
-    const cmdOk = titles.join('|') === 'Camminare|Lotta|Armi|Veicoli|Mezzi pubblici|Mappa|Telefono|Zaino e oggetti|Altro';
+    const titles = [...document.querySelectorAll('.cmd-sec:not([data-pad]) h3')].map(e => e.textContent.trim()), pad = document.querySelectorAll('.cmd-sec[data-pad]').length;
+    const cmdOk = pad > 0 && titles.join('|') === 'Camminare|Lotta|Armi|Veicoli|Mezzi pubblici|Mappa|Telefono|Zaino e oggetti|Altro';
     const search = document.querySelector('#cmd-search'); search.value = 'clacson'; search.dispatchEvent(new Event('input', { bubbles: true })); await sleep(100);
-    const filtered = [...document.querySelectorAll('.cmd-row')].filter(e => !e.hidden).length > 0 && [...document.querySelectorAll('.cmd-sec')].filter(e => !e.hidden).length === 2;
+    const filtered = [...document.querySelectorAll('.cmd-row')].filter(e => !e.hidden).length > 0 && [...document.querySelectorAll('.cmd-sec:not([data-pad])')].filter(e => !e.hidden).length === 2;
     search.value = ''; search.dispatchEvent(new Event('input', { bubbles: true }));
     document.querySelector('#menu-cmds-back').click(); await sleep(120); document.querySelector('#menu-settings-btn').click(); await sleep(150);
     document.querySelector('#menu-panel').scrollTop = 99999; document.querySelector('#menu-reset-settings').click(); await sleep(120);
