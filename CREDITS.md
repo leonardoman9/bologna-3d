@@ -63,7 +63,7 @@ Twenty-one two-wheelers (scooters, mopeds, motorcycles, bicycles, cargo bikes, k
 
 **Gestures and mouths in conversations**: talking and listening animations of the Microsoft Rocketbox Avatar Library (`Assets/Animations`: `m_`/`f_gestic_talk_relaxed_01`, `_relaxed_02`, `_neutral_01`, `gestic_listen_neutral_01`) and the jaw weights of its avatars' facial skeleton, MIT License, © 2020 Microsoft, https://github.com/microsoft/Microsoft-Rocketbox (licence text in `models/people/LICENSE.txt`). Changed: the liveliest ten seconds of each talking clip solved for the game's pose angles at 15 frames a second (`tools/bake-talk.py` → `lib/talk-data.js`); of the faces, only how much each vertex follows the jaw (`tools/bake-people.py --mouth` → `models/people/mouth.json`).
 
-Five vans and three trucks by [Vinish.Dev](https://vinish.dev/free-3d-models/vans), CC BY 4.0. Files and changes listed in models/CREDITS.txt.
+Fifteen vans and twelve trucks by [Vinish.Dev](https://vinish.dev/free-3d-models/vans), CC BY 4.0. Files and changes listed in models/CREDITS.txt.
 
 ## Trains
 
