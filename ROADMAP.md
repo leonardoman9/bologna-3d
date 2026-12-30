@@ -31,9 +31,9 @@ Release in corso su develop: il piano traccia le voci bloccanti ancora aperte, c
 - [x] **Meno flickering e texture stabili sparando di sbieco** (`meno-flickering-e-texture-stabili-sparando-di-sb`) — grafica · fix · bloccante · done
   - TODO: Distruttibilità — esito del collaudo V3 (richiesta del 29/12)
   - Changelog: Meno sfarfallio e texture più stabili sui muri colpiti di sbieco.
-- [ ] **Revisione dei crateri** (`revisione-dei-crateri`) — meccaniche · fix · bloccante · todo
+- [x] **Revisione dei crateri** (`revisione-dei-crateri`) — meccaniche · fix · bloccante · done
   - TODO: Distruttibilità — esito del collaudo V3 (richiesta del 29/12)
-  - Changelog: Crateri rivisti nella forma e nell’aspetto.
+  - Changelog: Crateri collaudati, anche dentro i palazzi
 - [x] **Logging esteso del server locale** (`logging-esteso-del-server-locale`) — strumenti · feature · bloccante · done
   - TODO: Logging esteso del server locale (richiesta del 29/12)
   - Changelog: Log estesi del server locale attivabili con -v, -vv e -vvv

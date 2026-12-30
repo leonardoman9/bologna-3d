@@ -89,9 +89,9 @@
       "area": "meccaniche",
       "kind": "fix",
       "blocking": true,
-      "status": "todo",
+      "status": "done",
       "todo": "Distruttibilità — esito del collaudo V3 (richiesta del 29/12)",
-      "changelog": "Crateri rivisti nella forma e nell’aspetto.",
+      "changelog": "Crateri collaudati, anche dentro i palazzi",
       "movedFrom": null
     },
     {
