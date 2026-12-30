@@ -1,5 +1,7 @@
 {
-  "features": [],
+  "features": [
+    "Nella ruota delle radio ogni emittente ha il suo logo con il nome sotto"
+  ],
   "fixes": [
     "Il calcio volante torna a ricadere a terra: non si resta più sospesi e bloccati",
     "Niente più blocchi di un secondo vicino a Sala Borsa dopo aver rotto qualcosa in città",
