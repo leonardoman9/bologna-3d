@@ -227,6 +227,9 @@ Ottimizzazione, prima della 0.5.0 (deciso dall'autore il 30/12). Traguardo: 60 f
   - TODO: Identità visiva dell’interfaccia (richiesta del 27/12)
   - Changelog: Interfaccia rivista e resa più coerente in tutto il gioco
   - Nota: Decisioni dell’autore rimandate a questo lavoro (30/12): titolo del gioco a schermo, schermata di caricamento, stile delle icone, legenda dei comandi.
+- [ ] **Nuova app Fotocamera sul telefono** (`nuova-app-fotocamera-sul-telefono`) — interfaccia · feature · bloccante · todo
+  - TODO: Rifare l’app Fotocamera del telefono (richiesta del 30/12, nella 0.7.0)
+  - Changelog: La fotocamera del telefono è un’app vera, con mirino, zoom, filtri e selfie
 
 ## 0.8.0 — Preparazione storia `planned`
 

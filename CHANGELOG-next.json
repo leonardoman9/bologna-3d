@@ -23,6 +23,9 @@
     "Corretto un errore quando un autobus ne urtava un altro",
     "Aggiornato il piano delle prossime versioni",
     "Meno scatti quando si spara lontano da Sala Borsa",
-    "Meno scatti al primo muro sfondato"
+    "Meno scatti al primo muro sfondato",
+    "Tolto il blocco di diversi secondi tornando vicino a muri rotti",
+    "L’ombra dell’auto non resta più indietro con Guida fluida",
+    "Corretto un errore quando un autobus urtato perdeva un pezzo"
   ]
 }

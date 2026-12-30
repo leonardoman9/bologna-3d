@@ -1636,7 +1636,20 @@ Segnata fatta dall’autore il 30/12: la prova col controller vero si fa sulla v
   - **Criticità:** non salvare la scelta, non muovere l’orologio delle missioni, ripristinare anche se si esce con Esc o si viene interrotti; cursori usabili anche col controller.
   - **File da guardare:** `layers/controls.js`, `layers/sky.js`, i layer del meteo.
   - **Criteri di accettazione:** cambio ora e meteo, scatto, chiudo: tutto è come prima; console pulita.
-  - **Decisioni aperte:** in quale release; quali altre regolazioni (campo visivo, filtri, profondità di campo).
+  - **Decisioni aperte:** quali altre regolazioni (profondità di campo). Si fa nella 0.7.0 insieme a «Rifare l’app Fotocamera del telefono».
+
+### Rifare l’app Fotocamera del telefono (richiesta del 30/12, nella 0.7.0)
+
+- [ ] **La modalità foto diventa una vera app Fotocamera del telefono**: oggi l’app «Foto» chiude il telefono e apre la modalità foto del gioco (pannello con cursori, filtri, «Prima persona / Estesa»). Deve sembrare l’app di uno smartphone: si inquadra da un mirino, si scatta col pulsante tondo, si rivede l’ultimo scatto.
+
+  - **Obiettivi:** mirino a schermo da app fotocamera (cornice del telefono, pulsante di scatto, miniatura dell’ultima foto); zoom con scatti rapidi (es. 0,5× 1× 2×) e rotella o pizzico; filtri scelti a strisce con anteprima; fotocamera **selfie** (il protagonista inquadrato col telefono a braccio teso); **modalità estesa** migliorata.
+  - **Niente in mano mentre si inquadra:** armi, mani, sigaretta, cibo e oggetti tenuti non si vedono, né in prima persona né sulla figura; chiusa l’app tornano com’erano.
+  - **Criticità e cose da non rompere:** galleria e salvataggio delle foto (`lib/photo-store.js`); foto da dentro un veicolo, portando qualcuno in spalla, in volo o scivolando; `ctx.photo.state.mode === 'ext'` letto da `layers/firstperson.js` (auricolari, corpo); `body.photo-mode` nasconde l’interfaccia; la tastiera, il tocco e il controller; niente pointer lock su Firefox/Zen; loghi e nomi secondo `DESIGN.md`.
+  - **File da guardare:** `layers/controls.js` (modalità foto), `layers/phone.js` (app e galleria), `lib/held-phone.js`, `lib/photo-store.js`, `layers/firstperson.js`, `lib/weapons` e `layers/food.js`, `layers/tobacco.js` per ciò che sta in mano.
+  - **Criteri di accettazione:** dal telefono si apre il mirino senza passare da un pannello di cursori; zoom, filtro, selfie ed estesa si scelgono da lì; con un’arma o una sigaretta in mano la foto non le mostra; la foto salvata è uguale a ciò che si vede nel mirino (zoom e filtro compresi); Esc chiude e tutto torna come prima; console pulita e `node test/run.mjs` senza errori.
+  - **Prove:** a mano con mouse, controller e tocco, in prima persona, in auto, con arma in mano e col cibo.
+  - **Decisioni aperte:** cosa esattamente non va oggi nella modalità estesa; quali filtri tenere o aggiungere; se l’app sta dentro lo schermo del telefono o occupa tutto lo schermo (proposta: a tutto schermo con comandi da app, in verticale non serve).
+  - Vedi anche «Ora e meteo scelti nella modalità foto», che va fatta insieme.
 
 ## Prestazioni e motore
 
@@ -1928,7 +1941,7 @@ Quando farlo: a nessun agente al lavoro sugli stessi file; un passo alla volta, 
 
 ### Guida fluida (richiesta del 30/12)
 
-- [x] **Mentre si guida la grafica si alleggerisce** (85% di risoluzione, niente ombre ravvicinate né dettagli delle facciate, vista più corta): accesa di partenza a ogni qualità, «Elevata» compresa, e disattivabile in Impostazioni. Provata dall'autore il 30/12 (58,8 fps in guida nella sua telemetria). File: `layers/controls.js`, `lib/gfx-settings.js`, `lib/near-shadow.js`, `layers/buildings.js`.
+- [x] **Mentre si guida la grafica si alleggerisce** (85% di risoluzione, niente dettagli delle facciate, vista più corta; le ombre ravvicinate, tolte all’inizio, sono tornate il 30/12: senza, l’ombra dell’auto restava indietro): accesa di partenza a ogni qualità, «Elevata» compresa, e disattivabile in Impostazioni. Provata dall'autore il 30/12 (58,8 fps in guida nella sua telemetria). File: `layers/controls.js`, `lib/gfx-settings.js`, `lib/near-shadow.js`, `layers/buildings.js`.
 
 ### Scatti con scoppi, incidenti e interni generati (richiesta del 30/12)
 
