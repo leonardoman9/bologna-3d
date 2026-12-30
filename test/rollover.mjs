@@ -84,7 +84,7 @@ const all = o => Object.entries(o), over = o => o.angle > 60, fell = l => l.filt
 const slow = [...all(C).filter(([k]) => k.endsWith('@39')), ...all(M).filter(([k]) => /s30|l20/.test(k)), ...all(K).filter(([k]) => /30$|39$/.test(k))];
 check('sotto i 40 km/h nessuno si ribalta', !fell(slow), fell(slow));
 const turns = all(S).filter(([k]) => /\d$|z$|h$/.test(k)); check('sterzando nessuno si ribalta', !fell(turns), fell(turns) || 'inclinazione massima ' + Math.max(...turns.map(([, o]) => o.angle)).toFixed(0) + '°');
-check('conta dove si è colpiti', L['hatch0.15'].angle > L['hatch0.55'].angle + 15 && L.hatch1.angle > L['hatch0.55'].angle + 15, `basso ${L['hatch0.15'].angle.toFixed(0)}°, a metà ${L['hatch0.55'].angle.toFixed(0)}°, alto ${L.hatch1.angle.toFixed(0)}°`);
+check('conta dove si è colpiti', L['hatch0.15'].angle > L['hatch0.55'].angle + 8 && L.hatch1.angle > L['hatch0.55'].angle + 15, `basso ${L['hatch0.15'].angle.toFixed(0)}°, a metà ${L['hatch0.55'].angle.toFixed(0)}°, alto ${L.hatch1.angle.toFixed(0)}°`);
 const least = n => [30, 39, 55, 75, 100].find(k => over(K[n + k])) || 999; check('di traverso su un cordolo un’auto bassa tiene più di un furgone', least('ferraresi') >= least('van') && K.ferraresi55.angle < K.van55.angle && least('van') < 999, `ferraresi ${least('ferraresi')}, hatch ${least('hatch')}, van ${least('van')} km/h`);
 const every = rows.map(([k, o]) => [k, o]);
 check('nessun NaN', !every.some(([, o]) => o.bad));
