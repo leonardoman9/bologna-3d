@@ -170,3 +170,4 @@ cars/compact-crossover.glb: "Urban '10 - Low poly model" by Daniel Zhabotinsky (
 cars/sixties-estate.glb: "Sialia SW '68 - Low poly model" by Daniel Zhabotinsky (DanielZhabotinsky), https://sketchfab.com/3d-models/sialia-sw-68-low-poly-model-eea2291a90f04a4b860c9e74be14f2d6
 cars/eighties-estate.glb: "Fairheaven SW '84 - Low poly model" by Daniel Zhabotinsky (DanielZhabotinsky), https://sketchfab.com/3d-models/fairheaven-sw-84-low-poly-model-aa0becb6e854422596cac6b21bf79787
 cars/woodside-estate.glb: "Fairheaven SW '80 - Low poly model" by Daniel Zhabotinsky (DanielZhabotinsky), https://sketchfab.com/3d-models/fairheaven-sw-80-low-poly-model-ff4cf29564094dc7bd18a8c18e988dc4
+cars/kei-truck.glb: "Kei Truck" by grs (sgrosjean), https://sketchfab.com/3d-models/kei-truck-13dc5e2aad2e4d00af57e8d99d7095e9 (also: the door left open is shut, the doors, the back of the bed and the steering wheel made separate parts, the painted plate replaced)

@@ -110,9 +110,12 @@ quelli rari e misurare prima e dopo (avvisando l'autore).
 - [x] `everyday-hatchback` (Ace '11) e `nineties-estate` (Audi, senza marchi): `tools/convert-vehicle.mjs` (una ricetta per
   modello; `ucb(...)` vale per tutte le auto di Zhabotinsky), poi `tools/build-vehicles.mjs 1 models/cars <file>`.
   Visuale interna (strada / orizzonte): 86% / 91% e 77% / 87%.
-- [ ] Le altre cinque di Zhabotinsky, con la stessa ricetta.
-- [ ] Station wagon generica, pacchetto di 10 auto, Baird Paella, Kei Truck: non hanno un volante separato, che il gioco
-  richiede (occhi, mani, portiere si ricavano da lì): guardare prima che cosa c'è dentro l'abitacolo.
+- [x] Le altre di Zhabotinsky, con la stessa ricetta.
+- [x] `kei-truck` (Kei Truck): volante e cruscotto c'erano, uniti alla cabina. La portiera lasciata aperta è chiusa, l'altra è
+  ricavata per simmetria, la sponda di dietro si abbassa. Nell'originale mancano i fanali posteriori.
+- [ ] **Fuori, decide l'autore** (guardati uno per uno dentro l'abitacolo): station wagon generica: sedili e porte, ma niente
+  volante né cruscotto (davanti si vede il vano motore vuoto); Baird Paella: abitacolo vuoto, solo il pavimento; pacchetto di
+  10 auto: al posto dell'interno c'è un piano nero all'altezza dei finestrini, con mezzo cerchio di volante e gli schienali tagliati.
 - Finché le familiari sono poche, chi è `estate` nel traffico prende anche i modelli `saloon` (`dress` in
   `lib/vehicles-ai.js`): da togliere quando ci sono tutte.
 - Corretto strada facendo in `prepare()`: ogni materiale di una ruota contava come ruota a sé (fino a 48 per auto); i

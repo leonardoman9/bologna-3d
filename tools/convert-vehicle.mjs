@@ -12,8 +12,11 @@ const sharp = need('sharp');
 
 // --- the recipes. `is(node, material, at)` says what a triangle is; at = its middle, in the finished car's axes:
 // `ahead`, `up` = the front plate moved by so much, where a bumper hides it
-//   [part of the car, material] · null = left out · material '*' = the colour of the picture there, few tints per part
+//   [part of the car, material, true = whatever its colour, not paint] · null = left out · material '*' = the colour of the picture there, few tints per part
 // `paint` = in this material of the original, which colours of the picture (0-255) are the body's paint; the rest is trim
+// `piece` = the box of the loose piece the triangle belongs to ([lowest corner, highest corner]), `clear` = how much of it one sees through
+// `shut` = { a door left open in the original: the part whose axes it takes when shut }; it then turns about its own origin. The door of
+//   the other side, when it is part of the body, is found as its mirror image and called by the same name with a * after it
 // `fine` = the materials whose triangles are cut smaller where their picture changes colour inside them (lamps, borders)
 const lamp = 'lamp', TRIM = '*';
 const ucb = (file, length, plate, more) => ({ file, length, plate, nose: 'x', ...more, is(n, m) {      // Daniel Zhabotinsky's cars: one way of naming for all
@@ -45,6 +48,18 @@ const RECIPES = {
       if (/hull/.test(m) && z < -1.7 && y > .5 && y < 1 && Math.abs(x) > .4) return ['Body', lamp];
       return ['Body', TRIM];
     } },
+  // one picture for everything, glass included; one door is part of the cab, the other one stood open; the back of the bed drops
+  'kei-truck': { file: 'kei_truck.glb', length: 3.35, plate: 'KEI 660', nose: 'z', shut: { 'Cabin.001': 'Cabin' }, plates: [[.605, 1.658], [.585, -1.7]], paint: { TruckMaterial: ([r, g, b]) => r > 125 && b - r > 3 && b - r < 25 && b - g > 2 }, fine: ['TruckMaterial'], cuts: 6, fineTo: 2e-5,
+    is(n, m, [x, y, z], [r, g, b], piece, clear) {
+      const [a, c] = piece, size = c.map((v, k) => v - a[k]), part = n === 'Cabin.001' ? 'Door_R' : n === 'Cabin.001*' ? 'Door_L' : n === 'Cabin.002' && z < -1.585 && y > .63 && Math.abs(x) < .735 ? 'Tail_Lift' : 'Body';
+      if (a[1] < .02 && size[1] < .65) return ['Wheel_' + (z > 0 ? 'F' : 'R') + (x > 0 ? 'L' : 'R'), TRIM, true];
+      if (a[0] > .1 && size[0] < .4 && a[1] > .95 && c[1] < 1.2 && z > 1.1 && z < 1.45) return ['Steering_Wheel', TRIM, true];
+      if (r > 200 && b < 60) return [part, lamp];
+      if (z > 1.4 && Math.hypot(Math.abs(x) - .462, y - .815) < .08) return [part, 'Lamp_LED', true];
+      if (z > 1.5 && y < .75 && clear > .1 || z > 1.62 && y < .69) return [part, 'Paint_Body'];      // behind the indicators, and the painted plate
+      if (clear > .15) return [part, 'Glass', true];
+      return [part, TRIM];
+    } },
 };
 
 const linear = c => (c /= 255) <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4, dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
@@ -72,11 +87,17 @@ function axle(pts) {
 // the colours of a triangle, looked up at a few points of its picture
 function look({ data, info }, uv) {
   const wrap = (x, s) => Math.min(s - 1, Math.floor((x - Math.floor(x)) * s));
-  return POINTS.map(([a, b]) => { const at = k => uv[0][k] * (1 - a - b) + uv[1][k] * a + uv[2][k] * b, o = (wrap(at(1), info.height) * info.width + wrap(at(0), info.width)) * 4; return [data[o], data[o + 1], data[o + 2]]; });
+  return POINTS.map(([a, b]) => { const at = k => uv[0][k] * (1 - a - b) + uv[1][k] * a + uv[2][k] * b, o = (wrap(at(1), info.height) * info.width + wrap(at(0), info.width)) * 4; return [data[o], data[o + 1], data[o + 2], data[o + 3]]; });
 }
 function quarter(t) {
   const mid = (a, b) => a.map((x, k) => (x + b[k]) / 2), six = l => [...l, mid(l[0], l[1]), mid(l[1], l[2]), mid(l[2], l[0])], P = six(t.pos), N = six(t.nor).map(unit), U = six(t.uvs);
   return [[0, 3, 5], [3, 1, 4], [5, 4, 2], [3, 4, 5]].map(q => { const pos = q.map(i => P[i]), uvs = q.map(i => U[i]); return { ...t, pos, nor: q.map(i => N[i]), uvs, rgbs: look(t.pic, uvs), area: t.area / 4, at: [0, 1, 2].map(k => (pos[0][k] + pos[1][k] + pos[2][k]) / 3) }; });
+}
+// the loose pieces the car is made of: each triangle gets the box its own piece fills
+function loose(tris) {
+  const up = new Map(), find = k => { while (up.get(k) !== k) k = up.get(k); return k; }, keys = tris.map(t => t.pos.map(p => p.map(x => Math.round(x * 2e3)).join())), box = new Map();
+  for (const k of keys) { for (const q of k) if (!up.has(q)) up.set(q, q); up.set(find(k[1]), find(k[0])); up.set(find(k[2]), find(k[0])); }
+  tris.forEach((t, i) => { const k = find(keys[i][0]), b = t.piece = box.get(k) || box.set(k, [[1e9, 1e9, 1e9], [-1e9, -1e9, -1e9]]).get(k); for (const p of t.pos) for (let q = 0; q < 3; q++) { b[0][q] = Math.min(b[0][q], p[q]); b[1][q] = Math.max(b[1][q], p[q]); } });
 }
 // PIECES=1: lists the small loose pieces at the two ends of the car, where badges are, with the box each one fills
 function pieces(tris) {
@@ -94,10 +115,12 @@ for (const [name, R] of Object.entries(RECIPES)) {
   const src = await io.read(path.join(from, R.file)), pictures = new Map();
   for (const t of src.getRoot().listTextures()) pictures.set(t, await sharp(Buffer.from(t.getImage())).ensureAlpha().raw().toBuffer({ resolveWithObject: true }));
   // every triangle, in the car's axes
-  const tris = [], turn = p => R.nose === 'x' ? [-p[2], p[1], p[0]] : R.nose === '-z' ? [-p[0], p[1], -p[2]] : R.nose === '-x' ? [p[2], p[1], -p[0]] : p;
+  const tris = [], hinges = new Map(), turn = p => R.nose === 'x' ? [-p[2], p[1], p[0]] : R.nose === '-z' ? [-p[0], p[1], -p[2]] : R.nose === '-x' ? [p[2], p[1], -p[0]] : p;
   for (const node of src.getRoot().listNodes()) {
     const mesh = node.getMesh(); if (!mesh || R.skip?.(node.getName())) continue;
-    const W = node.getWorldMatrix(), X = [0, 4, 8].map(i => [W[i], W[i + 1], W[i + 2]]), flip = cross(X[0], X[1]).reduce((a, v, k) => a + v * X[2][k], 0) < 0;
+    const own = node.getName() === 'defaultMaterial' ? node.getParentNode() : node, name = own.getName(), like = R.shut?.[name];      // some exporters name the group, not the mesh
+    let W = node.getWorldMatrix(); if (like) { const at = W.slice(12); W = [...src.getRoot().listNodes().find(q => q.getName() === like).listChildren()[0].getWorldMatrix().slice(0, 12), ...at]; hinges.set(name, turn(at.slice(0, 3))); }
+    const X = [0, 4, 8].map(i => [W[i], W[i + 1], W[i + 2]]), flip = cross(X[0], X[1]).reduce((a, v, k) => a + v * X[2][k], 0) < 0;
     const co = [cross(X[1], X[2]), cross(X[2], X[0]), cross(X[0], X[1])], normal = n => { const v = [0, 1, 2].map(k => co[0][k] * n[0] + co[1][k] * n[1] + co[2][k] * n[2]); return unit(turn(flip ? v.map(x => -x) : v)); };
     for (const p of mesh.listPrimitives()) {
       const P = p.getAttribute('POSITION'), N = p.getAttribute('NORMAL'), U = p.getAttribute('TEXCOORD_0'), I = p.getIndices(), mat = p.getMaterial(), pic = U && pictures.get(mat.getBaseColorTexture()), f = mat.getBaseColorFactor(), e = [];
@@ -109,27 +132,33 @@ for (const [name, R] of Object.entries(RECIPES)) {
         if (pic) rgbs.push(...look(pic, v.map(k => U.getElement(k, []))));
         const uvs = pic && v.map(k => U.getElement(k, []));
         const own = f.slice(0, 3).map(x => 255 * (x <= .0031308 ? x * 12.92 : 1.055 * x ** (1 / 2.4) - .055));
-        tris.push({ pos, nor, node: node.getName(), mat: mat.getName(), rgbs: rgbs.length ? rgbs : [own], pic, uvs, area: Math.hypot(...cross(pos[1].map((x, k) => x - pos[0][k]), pos[2].map((x, k) => x - pos[0][k]))) / 2 });
+        tris.push({ pos, nor, node: name, mat: mat.getName(), rgbs: rgbs.length ? rgbs : [own], pic, uvs, area: Math.hypot(...cross(pos[1].map((x, k) => x - pos[0][k]), pos[2].map((x, k) => x - pos[0][k]))) / 2 });
       }
     }
   }
   const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (const t of tris) for (const p of t.pos) for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], p[k]); hi[k] = Math.max(hi[k], p[k]); }
   const s = R.length / (hi[2] - lo[2]), off = [(lo[0] + hi[0]) / 2, lo[1], (lo[2] + hi[2]) / 2];
   for (const t of tris) { t.pos = t.pos.map(p => p.map((x, k) => (x - off[k]) * s)); t.at = [0, 1, 2].map(k => (t.pos[0][k] + t.pos[1][k] + t.pos[2][k]) / 3); t.area *= s * s; }
+  for (const [n, at] of hinges) hinges.set(n, at.map((x, k) => (x - off[k]) * s));
+  for (const [door, body] of Object.entries(R.shut || {})) {
+    const same = tris.filter(t => t.node === door).map(t => t.at), near = (a, b) => Math.abs(a[0] + b[0]) < .004 && Math.abs(a[1] - b[1]) < .004 && Math.abs(a[2] - b[2]) < .004, [x, y, z] = hinges.get(door); hinges.set(door + '*', [-x, y, z]);
+    for (const t of tris) if (t.node === body && same.some(q => near(t.at, q))) t.node = door + '*';
+  }
+  if (R.is.length > 4) loose(tris);
   if (process.env.SHOW) console.log(name, 'size', hi.map((h, k) => ((h - lo[k]) * s).toFixed(2)).join(' × '));
   if (process.env.PIECES) pieces(tris);
   const painted = t => { const is = R.paint?.[t.mat]; return is ? t.rgbs.filter(is).length / t.rgbs.length : 0; };
-  for (let r = 0; r < 2; r++) for (let i = tris.length; i--;) {      // cut in four, so that the edge between two colours stays clean
-    const t = tris[i]; if (!t.uvs || !R.fine?.includes(t.mat) || t.area < 6e-5) continue; const f = painted(t), wide = t.at[2] < -1.7 && t.rgbs.some(c => dist(c, t.rgbs[0]) > 70);
-    if (f > .1 && f < .9 || wide) tris.splice(i, 1, ...quarter(t));
+  for (let r = 0; r < (R.cuts || 2); r++) for (let i = tris.length; i--;) {      // cut in four, so that the edge between two colours stays clean
+    const t = tris[i]; if (!t.uvs || !R.fine?.includes(t.mat) || t.area < (R.fineTo || 6e-5)) continue; const f = painted(t), wide = t.at[2] < -1.7 && t.rgbs.some(c => dist(c, t.rgbs[0]) > 70);
+    if (f > (R.cuts ? 0 : .1) && f < (R.cuts ? 1 : .9) || wide) tris.splice(i, 1, ...quarter(t));
   }
   // what each one is
   const parts = new Map(), plates = [[], []];
   for (const t of tris) {
     t.rgb = [0, 1, 2].map(k => t.rgbs.reduce((a, c) => a + c[k], 0) / t.rgbs.length);
-    const paint = painted(t) > .5, w = R.is(t.node, t.mat, t.at, t.rgb); if (!w) continue;
+    const paint = painted(t) > .5, clear = 1 - t.rgbs.reduce((a, c) => a + (c[3] ?? 255), 0) / t.rgbs.length / 255, w = R.is(t.node, t.mat, t.at, t.rgb, t.piece, clear); if (!w) continue;
     if (w[0] === 'Plate') { plates[t.at[2] > 0 ? 0 : 1].push(t); continue; }
-    let [part, mat] = w; if (paint) mat = 'Paint_Body';
+    let [part, mat] = w; if (paint && !w[2]) mat = 'Paint_Body';
     if (mat === lamp) { const [r, g, b] = t.rgb; mat = r > 60 && g < r * .42 ? t.at[2] > 0 ? 'Lamp_Amber' : 'Lamp_Red' : r > 60 && b < r * .45 ? 'Lamp_Amber' : r + g + b > 210 ? 'Lamp_LED' : TRIM; }
     const p = parts.get(part) || parts.set(part, new Map()).get(part); (p.get(mat) || p.set(mat, []).get(mat)).push(t);
   }
@@ -147,7 +176,7 @@ for (const [name, R] of Object.entries(RECIPES)) {
   const body = doc.createNode('Body'); scene.addChild(body);
   for (const [part, groups] of parts) {
     const all = [...groups.values()].flat(), a = [1e9, 1e9, 1e9], b = [-1e9, -1e9, -1e9]; for (const t of all) for (const p of t.pos) for (let k = 0; k < 3; k++) { a[k] = Math.min(a[k], p[k]); b[k] = Math.max(b[k], p[k]); }
-    const mid = a.map((x, k) => (x + b[k]) / 2), at = part === 'Body' ? [0, 0, 0] : part === 'Bonnet' ? [0, b[1], a[2]] : part === 'Boot' ? [0, b[1], b[2]] : mid;
+    const mid = a.map((x, k) => (x + b[k]) / 2), at = part === 'Body' ? [0, 0, 0] : part === 'Bonnet' ? [0, b[1], a[2]] : part === 'Boot' ? [0, b[1], b[2]] : part === 'Tail_Lift' ? [0, a[1], a[2]] : hinges.get(all[0].node) || mid;
     const back = part === 'Steering_Wheel' ? axle(all.flatMap(t => t.pos)) : 0, mesh = doc.createMesh(part);
     for (const [mat, list] of groups) {
       if (FLAT[mat]) { add(mesh, list, material(mat, FLAT[mat]), at, back); continue; }
