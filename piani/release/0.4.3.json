@@ -95,17 +95,6 @@
       "movedFrom": null
     },
     {
-      "id": "passata-di-ottimizzazione-prima-del-rilascio",
-      "title": "Passata di ottimizzazione prima del rilascio",
-      "area": "prestazioni",
-      "kind": "fix",
-      "blocking": true,
-      "status": "todo",
-      "todo": "Passata di ottimizzazione prima di rilasciare la 0.4.3",
-      "changelog": "Meno scatti e meno memoria, soprattutto durante la distruzione",
-      "movedFrom": null
-    },
-    {
       "id": "logging-esteso-del-server-locale",
       "title": "Logging esteso del server locale",
       "area": "strumenti",

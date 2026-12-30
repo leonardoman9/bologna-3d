@@ -105,6 +105,18 @@
       "todo": "Alberi e vento (richiesta del 27/12): Vegetazione ed erba, miglioramenti grafici; Sistemare il render degli alberi; Vento",
       "changelog": "Alberi, erba e vento più curati e naturali",
       "movedFrom": null
+    },
+    {
+      "id": "passata-di-ottimizzazione-prima-del-rilascio",
+      "title": "Passata di ottimizzazione prima del rilascio",
+      "area": "prestazioni",
+      "kind": "fix",
+      "blocking": true,
+      "status": "todo",
+      "todo": "Passata di ottimizzazione dopo le fondamenta visive (richiesta del 29/12)",
+      "changelog": "Meno scatti e meno memoria, soprattutto durante la distruzione",
+      "movedFrom": "0.4.3",
+      "note": "Dopo le fondamenta visive (0.5.0): ottimizzare una sola volta con i nuovi effetti grafici"
     }
   ]
 }

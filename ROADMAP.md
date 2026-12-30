@@ -34,9 +34,6 @@ Release in corso su develop: il piano traccia le voci bloccanti ancora aperte, c
 - [ ] **Revisione dei crateri** (`revisione-dei-crateri`) — meccaniche · fix · bloccante · todo
   - TODO: Distruttibilità — esito del collaudo V3 (richiesta del 29/12)
   - Changelog: Crateri rivisti nella forma e nell’aspetto.
-- [ ] **Passata di ottimizzazione prima del rilascio** (`passata-di-ottimizzazione-prima-del-rilascio`) — prestazioni · fix · bloccante · todo
-  - TODO: Passata di ottimizzazione prima di rilasciare la 0.4.3
-  - Changelog: Meno scatti e meno memoria, soprattutto durante la distruzione
 - [x] **Logging esteso del server locale** (`logging-esteso-del-server-locale`) — strumenti · feature · bloccante · done
   - TODO: Logging esteso del server locale (richiesta del 29/12)
   - Changelog: Log estesi del server locale attivabili con -v, -vv e -vvv
@@ -83,6 +80,12 @@ Release in corso su develop: il piano traccia le voci bloccanti ancora aperte, c
 - [ ] **Luoghi distrutti più sporchi e realistici** (`luoghi-distrutti-piu-sporchi-e-realistici`) — grafica · feature · bloccante · todo
   - TODO: Distruttibilità — esito del collaudo V3 (richiesta del 29/12)
   - Changelog: I luoghi distrutti sono più sporchi e realistici: fuliggine, polvere, macerie e interni danneggiati
+- [ ] **Arti dei personaggi che si staccano e sangue splatter** (`limbs-splatter`) — personaggi · feature · bloccante · todo
+  - TODO: Arti dei personaggi che si staccano e sangue splatter (richiesta del 29/12)
+  - Changelog: Arti dei personaggi che si staccano e sangue splatter con i colpi più forti
+- [ ] **Distensione del FOV ad alta velocità in auto** (`gfx-speed-fov`) — grafica · feature · bloccante · todo
+  - TODO: Distensione del FOV ad alta velocità in auto (richiesta del 30/12)
+  - Changelog: In auto ad alta velocità il campo visivo si allarga e dà più senso di velocità
 
 ## 0.6.0 — Città più ricca `planned`
 
@@ -115,6 +118,10 @@ Release in corso su develop: il piano traccia le voci bloccanti ancora aperte, c
 - [ ] **Vegetazione, alberi e vento più curati** (`vegetation-polish`) — grafica · feature · bloccante · todo
   - TODO: Alberi e vento (richiesta del 27/12): Vegetazione ed erba, miglioramenti grafici; Sistemare il render degli alberi; Vento
   - Changelog: Alberi, erba e vento più curati e naturali
+- [ ] **Passata di ottimizzazione prima del rilascio** (`passata-di-ottimizzazione-prima-del-rilascio`) — prestazioni · fix · bloccante · todo · spostata da 0.4.3
+  - TODO: Passata di ottimizzazione dopo le fondamenta visive (richiesta del 29/12)
+  - Changelog: Meno scatti e meno memoria, soprattutto durante la distruzione
+  - Nota: Dopo le fondamenta visive (0.5.0): ottimizzare una sola volta con i nuovi effetti grafici
 
 ## 0.7.0 — Esperienza condivisibile `planned`
 
@@ -263,3 +270,6 @@ Da fare con calma, quando ci sarà la community: non bloccano le release precede
   - TODO: Refactoring del motore (scritto il 24/12 — NON iniziare finché non lo chiede Leonardo)
   - Changelog: Refactoring interno del motore
   - Nota: Nel TODO è segnato: non iniziare finché non lo chiede l'autore.
+- [ ] **Bar con burraco contro NPC e tornei** (`bar-burraco-tornei`) — gameplay · feature · non bloccante · todo
+  - TODO: Bar con burraco contro NPC e tornei (richiesta del 29/12)
+  - Changelog: Un bar dove giocare a burraco contro gli NPC e partecipare ai tornei
