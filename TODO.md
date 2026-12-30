@@ -1490,6 +1490,12 @@ Piano approvato in `piani/stazione-centrale.md`: blocchi pubblicabili, ognuno co
 
 ## Prestazioni e motore
 
+### 60 fps sul MacBook Air M4 (richiesta del 30/12)
+
+- [ ] **60 fps ovunque, anche in guida e dopo aver sparato** (16,7 ms a fotogramma; scatti sotto i 50 ms solo nelle esplosioni). Tutto si può riconsiderare; le rinunce visibili le sceglie l'autore con fps e foto prima/dopo.
+  - Fasi: laboratorio di misura con prove a sottrazione, analisi in parallelo, interventi invisibili, poi strutturali (specifiche in `specs/004-60fps/`), poi il preset «60 fps».
+  - Partenza (telemetria vera del 30/12): 24 fps medi, processore 20 ms a piedi e 39 in guida.
+
 ### Ottimizzazione di base prima della 0.5.0 (richiesta del 30/12)
 
 - [~] **Primo giro di ottimizzazione** (spec e registro in `specs/003-ottimizzazione-base/`): blocchi in guida introdotti dalla 0.4.3 (fino a 1,4 s), allocazioni per fotogramma, pezzi di città che restavano in memoria. File: `layers/buildings.js`, `lib/breach-geometry.js`, `lib/breach-store.js`, `lib/breach-curated.js`, `lib/places.js`, `layers/stream.js`, `layers/transit.js`, `test/stream-memory.mjs`. Contro la 0.4.2 (M4, Elevata): Maggiore 35→37 fps, Verdi notte 37→41, guida 45→44, razzi 22→33.
