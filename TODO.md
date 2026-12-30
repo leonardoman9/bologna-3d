@@ -1512,6 +1512,7 @@ Piano approvato in `piani/stazione-centrale.md`: blocchi pubblicabili, ognuno co
   - animazioni: portiere, cofano, bagagliaio, sponde e porte dietro che si aprono e si chiudono del tutto; rottura, ammaccature, pezzi che si staccano, riparazione che riporta tutto a posto;
   - ribaltamento sul fianco e sul tetto, con e senza ruote: nessuna parte del corpo di guidatore e passeggero esce dalla carrozzeria (fondo, muso, tetto, fianchi), anche da dritti;
   - tachimetro e navigatore: appoggiati al cruscotto, leggibili, non sopra o dentro il volante.
+  - specchietti (per l'autore «fanno tutti schifo», 30/12): forma, posizione, attacco alla portiera, vetro che sembri uno specchio e non una lastra grigia o nera; da fuori e dal posto di guida; seguono la portiera che si apre, si staccano e tornano con la riparazione;
   - **Difetti già visti dall'autore:** Camioncino: i piedi escono dal muso (`within` in `lib/riders.js` li porta avanti senza guardare dove finisce la cabina); Furgone a tetto alto e Furgone dei traslochi: tachimetro in mezzo al volante (`dashPanels` in `lib/model-cars.js`; probabile in tutti i furgoni con la stessa cabina); Camper d'epoca: «tutto sballato», da rifare per intero (visuale, cruscotto, corpo).
   - **Va bene per l'autore:** Pulmino; Furgone a tetto alto, tachimetro a parte.
   - **Criteri di accettazione:** una tabella con l'esito di ogni voce per ogni veicolo; difetti corretti nella regola comune quando valgono per più mezzi; prove complete verdi.
