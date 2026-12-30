@@ -1137,7 +1137,8 @@ Scelte del proprietario (27/12):
 
 ### Distensione del FOV ad alta velocità in auto (richiesta del 30/12)
 
-- [ ] **Far «distendere» il campo visivo (FOV) quando si guida molto veloce in auto**: oggi `lib/driving.js` (`camera()`) ha già un accenno di effetto velocità: il FOV parte da 62° (75° in portrait) e somma `+6°` in prima persona, `+min(13, sp * 0.34)` con la velocità avanti e un ulteriore termine se si è sotto sostanze; è lineare, arriva al massimo a circa 137 km/h e si nota poco. Deve diventare un effetto visivo riconoscibile di «distensione» ad alta velocità, legato alla velocità dell'auto e non a un semplice zoom, senza dare nausea né rompere la camera in curva. Voce del piano **0.5.0 «Fondamenta visive»**, area grafica / effetti visivi, in coordinamento con «Post-produzione cinematografica completa».
+- [~] **Far «distendere» il campo visivo (FOV) quando si guida molto veloce in auto**: oggi `lib/driving.js` (`camera()`) ha già un accenno di effetto velocità: il FOV parte da 62° (75° in portrait) e somma `+6°` in prima persona, `+min(13, sp * 0.34)` con la velocità avanti e un ulteriore termine se si è sotto sostanze; è lineare, arriva al massimo a circa 137 km/h e si nota poco. Deve diventare un effetto visivo riconoscibile di «distensione» ad alta velocità, legato alla velocità dell'auto e non a un semplice zoom, senza dare nausea né rompere la camera in curva. Voce del piano **0.5.0 «Fondamenta visive»**, area grafica / effetti visivi, in coordinamento con «Post-produzione cinematografica completa».
+  - **In develop, provato dall'autore il 30/12:** `lib/speed-view.js` (quanto si apre, curvatura, distanza della telecamera), `lib/driving.js`, `lib/fine-pass.js` (`lens`: la curvatura c'è solo con «Occlusione ambientale e glow»). Moto, furgoni e camion come prima.
 
   - **Obiettivi:**
     - In auto, accelerando da fermo il FOV si allarga in modo progressivo e percepibile solo sopra una soglia di velocità (es. autostrada, tangenziale, lunghi rettilinei), con un massimo contenuto; in città a velocità normale resta quasi invariato.
@@ -1506,7 +1507,8 @@ Piano approvato in `piani/stazione-centrale.md`: blocchi pubblicabili, ognuno co
 
 ### Chi è a bordo segue l'inclinazione del mezzo (bug, richiesta del 30/12)
 
-- [ ] **Persone e protagonista restano attaccati al sedile anche se l'auto si inclina o si cappotta**: oggi l'auto si mette di traverso e chi è dentro resta dritto rispetto al terreno.
+- [~] **Persone e protagonista restano attaccati al sedile anche se l'auto si inclina o si cappotta**: oggi l'auto si mette di traverso e chi è dentro resta dritto rispetto al terreno.
+  - **In develop, provato dall'autore il 30/12:** `lib/riders.js` prende posto e inclinazione dalla carrozzeria come è disegnata; bacino e piedi sopra il pianale (`under` in `lib/model-cars.js`); prima persona anche da ribaltati (`over` in `lib/driving.js`).
   - **Indizio nel codice (da confermare):** l'auto usa beccheggio e rollio (`lib/vehicles.js`, `lib/model-cars.js`), mentre la posa di chi guida (`lib/riders.js`) riceve solo posizione, direzione e un piccolo rollio.
   - **Cosa fare:** dare a chi è a bordo la stessa trasformazione completa del mezzo; vale per guidatori, passeggeri, moto, bici, bus e per la visuale in prima persona dall'abitacolo.
   - **Criticità e cose da non rompere:** salire e scendere, estrarre qualcuno, colpire chi è a bordo, moto che cadono (il pilota si stacca come ora), rampe e salite, niente allocazioni per frame.
@@ -1539,7 +1541,8 @@ Piano approvato in `piani/stazione-centrale.md`: blocchi pubblicabili, ognuno co
 
 ### La retromarcia non parte con una persona dietro (bug, richiesta del 30/12, nella 0.5.0)
 
-- [ ] **Una persona appoggiata al paraurti non deve bloccare l'auto come un muro**: con qualcuno esattamente dietro, premendo la retromarcia l'auto resta ferma. Causa letta nel codice (`lib/driving.js`, riga dei pedoni nelle collisioni): sotto i 2,2 m/s il contatto con una persona riporta indietro l'auto e azzera la velocità, a ogni fotogramma, quindi da fermi non si arriva mai alla velocità che la investe. Vale anche in avanti.
+- [~] **Una persona appoggiata al paraurti non deve bloccare l'auto come un muro**: con qualcuno esattamente dietro, premendo la retromarcia l'auto resta ferma. Causa letta nel codice (`lib/driving.js`, riga dei pedoni nelle collisioni): sotto i 2,2 m/s il contatto con una persona riporta indietro l'auto e azzera la velocità, a ogni fotogramma, quindi da fermi non si arriva mai alla velocità che la investe. Vale anche in avanti.
+  - **In develop, provato dall'autore il 30/12:** `nudge` in `layers/people.js`, usata da `lib/driving.js` e `lib/vehicle-hit.js`.
 
   - **Obiettivi:** l'auto parte; la persona viene spinta, si sposta o cade, secondo il peso del veicolo (con bici e monopattino può ancora fermare).
   - **Cosa fare:** dare alla persona un peso nel contatto lento (spinta e passo di lato o caduta, riusando `dodge` e `hitByVehicle` di `layers/people.js`) invece di correggere solo l'auto.
@@ -1657,7 +1660,8 @@ Piano approvato in `piani/stazione-centrale.md`: blocchi pubblicabili, ognuno co
 
 ### Andare sopra le persone con l'auto (bug, richiesta del 30/12)
 
-- [ ] **Chi è a terra finisce sotto l'auto e le ruote gli passano sopra**: oggi si può investire, ma il corpo viene spinto e trascinato e non si riesce mai a passargli sopra.
+- [~] **Chi è a terra finisce sotto l'auto e le ruote gli passano sopra**: oggi si può investire, ma il corpo viene spinto e trascinato e non si riesce mai a passargli sopra.
+  - **In develop, provato dall'autore il 30/12:** `lib/ragdoll.js`: chi è a terra lo è dal primo istante, le ruote lo schiacciano, un sobbalzo per asse. Da 29 a 94 km/h il corpo si sposta al massimo di 70 cm.
   - **Causa vista nel codice** (`lib/ragdoll.js`, `world()`, da confermare nel gioco): per il corpo il veicolo è una scatola **piena fino a terra** (alta circa 0,9 m davanti), senza spazio sotto; quindi può solo essere spinto fuori o salire sopra, e sale solo sopra i 5 m/s.
   - **Cosa fare:** dare al veicolo uno spazio libero sotto la scocca e rendere solide le ruote; chi è già a terra resta a terra e l'auto ci passa sopra, anche piano, con il sobbalzo (`bumpOver` in `lib/driving.js` c'è già) e il danno.
   - **Criticità e cose da non rompere:** all'impatto a velocità il corpo deve ancora poter salire sul cofano; niente corpi incastrati, che vibrano o attraversano la strada; bus, tram, moto e bici hanno altezze e ruote diverse; i bambini si scansano sempre e non vengono investiti; sangue, vita e persone portate in spalla invariati; sotterranei e piani diversi.

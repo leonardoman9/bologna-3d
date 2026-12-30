@@ -1,10 +1,16 @@
 {
   "features": [
+    "Venti nuovi furgoni e camion in città: traslochi, frigo, rifiuti, autocisterna, carro attrezzi, gru, camper e un camioncino giapponese",
     "Due nuove auto di tutti i giorni in strada: un’utilitaria e una familiare anni ’90",
     "Sei auto comuni in più nel traffico: due posti, berlina, SUV compatto e tre familiari",
-    "Navigatore con la mappa sullo schermo al centro del cruscotto, nelle auto che ce l’hanno"
+    "Navigatore con la mappa sullo schermo al centro del cruscotto, nelle auto che ce l’hanno",
+    "Ad alta velocità in auto la visuale si allarga e si curva ai bordi, dentro e fuori dall’abitacolo"
   ],
   "fixes": [
+    "Guidatori e passeggeri restano seduti al loro posto anche quando l’auto si inclina, si ribalta o perde una ruota",
+    "Con l’auto si passa sopra chi è a terra, con un sobbalzo, invece di trascinarlo o farlo volare",
+    "La retromarcia parte anche con una persona dietro: la si spinge, e se si insiste cade",
+    "Ribaltandosi in auto si resta in prima persona",
     "Segnati parkour e dislivelli nelle prossime versioni",
     "Il gioco tornava a non caricarsi dopo la 0.4.5: corretto",
     "Preparato il piano delle nuove auto",
