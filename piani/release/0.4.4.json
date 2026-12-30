@@ -144,9 +144,9 @@
       "area": "città",
       "kind": "feature",
       "blocking": true,
-      "status": "todo",
+      "status": "done",
       "todo": "Loghi nella ruota delle radio (richiesta del 30/12)",
-      "changelog": "Nella ruota delle radio ogni stazione mostra il suo logo",
+      "changelog": "Nella ruota delle radio ogni emittente ha il suo logo con il nome sotto",
       "movedFrom": null
     },
     {
@@ -155,7 +155,7 @@
       "area": "rilascio",
       "kind": "fix",
       "blocking": true,
-      "status": "todo",
+      "status": "done",
       "todo": "Scelta al centro delle ruote col controller (bug, richiesta del 30/12)",
       "changelog": "Col controller si può scegliere la voce al centro delle ruote delle radio e delle armi",
       "movedFrom": null

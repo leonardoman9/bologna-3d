@@ -106,7 +106,7 @@ Di altre città, aggiunte il 26/12/2026: il proprietario dichiara di aver verifi
 - [Radio Onda d’Urto](https://www.radiondadurto.org/) (Brescia), `https://hochimin.urtostream.org:8443/radiondadurto.mp3`
 - [Radio Sherwood](https://www.sherwood.it/) (Padova), `https://radiosherwood.ice.infomaniak.ch/radiosherwood-96.mp3`
 
-**Loghi nella ruota delle radio:** appartengono alle rispettive radio. Non sono copiati nel repository: si caricano dal sito di ciascuna quando si apre la ruota (indirizzi in `lib/radio-stations.js`). Radio Città Fujiko non serve le sue immagini ad altre pagine: al suo posto c’è una targhetta nostra.
+**Loghi nella ruota delle radio:** appartengono alle rispettive radio. Non sono copiati nel repository: si caricano quando si apre la ruota (indirizzi in `lib/radio-stations.js`), dal sito di ciascuna. Quello di Radio Città Fujiko viene da Wikimedia Commons (https://commons.wikimedia.org/wiki/File:Radiocittafujiko.png, CC BY-SA 3.0); il gioco, quando lo mostra, ne rende trasparente lo sfondo e ne ritaglia la scritta in basso.
 
 ## Graffiti (textures/graffiti.webp)
 
