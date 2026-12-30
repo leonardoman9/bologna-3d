@@ -1878,6 +1878,17 @@ Quando farlo: a nessun agente al lavoro sugli stessi file; un passo alla volta, 
   - **Prove:** revisione del piano con l'autore; controllo di licenze e crediti di tutti i file (`CREDITS.md`, `models/CREDITS.txt`, `sounds/CREDITS.txt`, licenze in `vendor/`); test del singleplayer da GitHub Pages anche senza login; `node test/run.mjs`, `node test/piani.mjs`; dry-run di self-hosting su macchina pulita (clone, avvio del server, connessione, senza servizi dell'autore); verifica che nessuna chiave o segreto sia nella repo; controllo delle pagine di crowdfunding/donazioni (testi, ricompense, link, commissioni e termini aggiornati).
   - **Dipendenze / decisioni aperte:** scegliere licenza esatta (AGPL-3.0 o altra) e nome del gioco; confermata la combinazione Kickstarter + Ko-fi (29/12), restano da decidere obiettivo economico, durata e ricompense della campagna Kickstarter, se attivare membership o ricompense anche su Ko-fi e quando lanciare la campagna; decidere se il pagamento dei server ufficiali resta un secondo canale o se bastano crowdfunding/donazioni, e in che misura; prezzo e forma del pagamento per i server ufficiali (abbonamento, pass, altro; mai pay-to-win); se e come gestire account, aspetti fiscali e privacy; decidere cosa comprende il multiplayer (solo mondo libero? anche missioni/Storia?), dimensione dei server, moderazione e anti-cheat; quando aprire la repo pubblica (prima del multiplayer) e se usare il dominio attuale o uno nuovo; coordinare con «Contributi della comunità open source», «Licenza e donazioni», «Nuovo nome del gioco e aggiornamento della presentazione», «Launcher Electron e compatibilità browser», «Server Docker automatico», «Ambiente develop pubblicato» e «FUTURO (con il multiplayer): Scroll tra amici». Non ancora collegata a una release del piano (`ROADMAP.md`): il multiplayer/online va pianificato quando l'autore sceglie la versione.
 
+### Guida fluida (richiesta del 30/12)
+
+- [x] **Mentre si guida la grafica si alleggerisce** (85% di risoluzione, niente ombre ravvicinate né dettagli delle facciate, vista più corta): accesa di partenza a ogni qualità, «Elevata» compresa, e disattivabile in Impostazioni. Provata dall'autore il 30/12 (58,8 fps in guida nella sua telemetria). File: `layers/controls.js`, `lib/gfx-settings.js`, `lib/near-shadow.js`, `layers/buildings.js`.
+
+### Scatti con scoppi, incidenti e interni generati (richiesta del 30/12)
+
+- [ ] **Bazooka, incidenti e interni generabili non devono più far scattare il gioco**: la guida normale è a posto, restano questi casi.
+  - **Dalla telemetria del 30/12 (16:39):** in guida 58,8 fps, a piedi 37. Negli scatti con urti a piedi pesa la distruzione (`breach`, circa 63 ms a scatto); in auto pesano il disegno e il traffico; il peggiore (700 ms) è di disegno in Strada Maggiore.
+  - **Criteri di accettazione:** in una partita con razzi, incidenti e muri sfondati nessun fotogramma oltre 50 ms fuori dall’istante dello scoppio; controllo sulla telemetria di una partita vera.
+  - **File da guardare:** `layers/breach.js`, `lib/breach-geometry.js`, `lib/breach-store.js`, `lib/prewarm.js`, `lib/vehicles-ai.js`.
+
 ### Misura delle prestazioni a ogni release (richiesta del 30/12, concordata)
 
 - [ ] **Ogni release verso `main` si misura e si documenta**: oggi i cali di fps passano inosservati. GitHub non ha la scheda grafica del Mac, quindi si misura sul Mac dell'autore e GitHub controlla solo che la misura ci sia.

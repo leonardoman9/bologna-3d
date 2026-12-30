@@ -275,4 +275,4 @@ L'obiettivo è 45–60 fps e **non è ancora raggiunto**: in Piazza Maggiore un 
 - Il Mac non ha ventola e le misure oscillano: confrontare prima e dopo **nella stessa sessione, alternando più volte**.
 - Per cambi che non devono vedersi: stessa scena ferma (`ctx.frozen`) prima e dopo, e confronto pixel per pixel.
 - Niente strumentazione temporanea nella copia di lavoro servita su `:8017`.
-- Le impostazioni grafiche **non cambiano mai da sole**: una risoluzione automatica, se si farà, è una scelta esplicita del giocatore.
+- Le impostazioni grafiche **non cambiano mai da sole**: una risoluzione automatica, se si farà, è una scelta esplicita del giocatore. Unica eccezione, decisa dall'autore il 30/12: «Guida fluida» è accesa di partenza a ogni qualità, agisce solo mentre si guida e si spegne dalle Impostazioni.

@@ -106,7 +106,7 @@ export async function add(ctx) {
           <div class="menu-field"><span title="Righe disegnate (la larghezza segue la forma della finestra): meno è più veloce, più sfocato">Risoluzione</span><div id="menu-res" class="seg" role="group" aria-label="Risoluzione"><button type="button" data-r="0"></button><button type="button" data-r="2160"></button><button type="button" data-r="1440"></button><button type="button" data-r="1080"></button><button type="button" data-r="720"></button></div></div>
           <div class="menu-field"><span title="Più veloce: disegna al 70% e ingrandisce tenendo i bordi nitidi">Nitida veloce</span><div id="menu-sharp" class="seg" role="group" aria-label="Nitida veloce"><button type="button" data-r="-70" title="Più veloce: disegna al 70% e ingrandisce tenendo i bordi nitidi"></button></div></div>
           <div class="menu-field"><span title="Scelta esplicita: quando il gioco non tiene i 60 fps abbassa da solo la risoluzione di disegno (fino al 55%) e la rialza appena c’è margine; con l’occlusione ambientale attiva ingrandisce con Nitida veloce">Risoluzione dinamica</span><div id="menu-dynres" class="seg" role="group" aria-label="Risoluzione dinamica"><button type="button" data-dyn="1">On</button><button type="button" data-dyn="0">Off</button></div></div>
-          <div class="menu-field"><span title="Solo mentre guidi: disegna all’85%, senza ombre ravvicinate né dettagli delle facciate e con la vista un po’ più corta. A piedi torna tutto come prima">Guida fluida</span><div id="menu-fluid" class="seg" role="group" aria-label="Guida fluida"><button type="button" data-fluid="1">On</button><button type="button" data-fluid="0">Off</button></div></div>
+          <div class="menu-field"><span title="Solo mentre guidi: disegna all’85%, senza ombre ravvicinate né dettagli delle facciate e con la vista un po’ più corta. A piedi torna tutto come prima. Accesa di partenza">Guida fluida</span><div id="menu-fluid" class="seg" role="group" aria-label="Guida fluida"><button type="button" data-fluid="1">On</button><button type="button" data-fluid="0">Off</button></div></div>
           <div class="menu-field"><span title="Legenda, mappa, scritte, finestre: tutto ciò che sta sopra la città">Dimensione interfaccia</span><div id="menu-ui" class="seg" role="group" aria-label="Dimensione interfaccia">${STEPS.map(v => `<button type="button" data-u="${v}">${v}%</button>`).join('')}</div></div>
           <p class="menu-hint">Preset e voci singole cambiano e si salvano subito; se una voce non corrisponde più al preset compare «Personalizzato». La distanza visuale è adattiva: in strada tra i palazzi si accorcia da sola (la nebbia nasconde il taglio), in alto o in volo si allunga fino al massimo scelto. Con «Risoluzione dinamica» accesa, la risoluzione si adatta da sola per tenere i 60 fps, restando tra il 55% e il 100% di quella scelta. Su schermi piccoli la dimensione dell’interfaccia si riduce da sola per restare dentro lo schermo.</p>
         </section>
@@ -570,9 +570,9 @@ export async function add(ctx) {
   let applied = 0, dyn = 1, dynApplied = 1;      // applied: the base pixel ratio of the chosen resolution (not the dynamic factor); dynApplied: the dynamic factor in use
   let dynOn = false; try { const q = new URLSearchParams(location.search).get('dynres'); dynOn = q !== null ? q === '1' : localStorage.getItem('bologna-dynres') === '1'; } catch {}
   const dynRes = createDynRes({ target: 60, min: .55 });      // explicit choice, off unless the player turns it on
-  // «Guida fluida», an explicit choice: only at the wheel, fewer pixels (85%), and elsewhere (ctx.fluidDrive) no close-up
+  // «Guida fluida», on unless the player turns it off (the author's choice, every quality): only at the wheel, fewer pixels (85%), and elsewhere (ctx.fluidDrive) no close-up
   // shadows, no facade trim and a shorter view. On foot everything is as chosen.
-  let fluidOn = false; try { const q = new URLSearchParams(location.search).get('guidafluida'); fluidOn = q !== null ? q === '1' : localStorage.getItem('bologna-guida-fluida') === '1'; } catch {}
+  let fluidOn = true; try { const q = new URLSearchParams(location.search).get('guidafluida'); fluidOn = q !== null ? q === '1' : localStorage.getItem('bologna-guida-fluida') !== '0'; } catch {}
   const DRIVE_SCALE = .85, atWheel = () => fluidOn && !!ctx.traffic?.driving?.v;
   let fluid = false;      // in force now
   ctx.fluidDrive = { get on() { return fluidOn; }, get active() { return fluid; } };
@@ -690,7 +690,7 @@ export async function add(ctx) {
     ctx.gfx?.reset();
     setRes(0);
     setDynRes(false);
-    setFluid(false);
+    setFluid(true);
     setUiScale(100); pressUi();
     setDensity(3); setTrafficDensity(3);
     try { localStorage.removeItem('bologna-density'); localStorage.removeItem('bologna-traffic'); } catch {}
