@@ -78,3 +78,29 @@ modelli nuovi non devono abbassarle.
 - La cartella principale `bologna-3d` è su `develop` ma indietro: fare `git pull` prima di leggerla.
 - `CHANGELOG-next.json` ha righe di sola pianificazione: toglierle prima della prossima release.
 - Il piano accetta solo versioni a tre numeri. Verso `main` GitHub controlla anche la misura delle prestazioni.
+
+## Scelte dell'autore (30/12, ricerca finita: si riparte dall'inserimento)
+
+Originali già scaricati, fuori dal repo: `~/bologna-3d-originali/` (`vinish/`, `sketchfab/`; 50 file).
+
+**Sketchfab (12, CC BY 4.0; autore dal link nella pagina di ogni modello, versione GLB 1k):**
+DanielZhabotinsky: Ace '11, Compact '07, Kiri '10, Urban '10, Sialia SW '68, Fairheaven SW '84 e '80 ·
+aduong278: 1981 Baird Paella · anserkon: Generic USA/EU Station wagon · comrade1280: Generic passenger car pack
+(10 auto in un file, da separare) · sgrosjean: Kei Truck · Tomasoo: Audi A4 B5.5 Avant.
+Vanno tolti stemmi e marchi (le mesh `Carbadges` di Zhabotinsky, gli anelli dell'Audi).
+
+**Vinish (38, CC BY 4.0):** 8 furgoni (tetto alto, doppia cabina, pulmino, artigiano, frigo, traslochi, camper
+d'epoca, autocaravan); 4 consegne (furgone pacchi lungo, furgoncino elettrico, due e-bike); triciclo, robot,
+carrello postale, carrello portapacchi e roll container come **oggetti fisici** (props); 12 tra pulmini e autobus;
+9 camion (motrice, muso lungo, frigo, cassonato, cisterna, gru, legname, rifiuti, carro attrezzi).
+Le tre auto elettriche sono **scartate**: stesse carrozzerie di citycar, compatta e grande SUV già nel gioco.
+
+**Regole dell'autore per l'inserimento**
+- Le varianti **non** aumentano la quantità: il peso nel traffico si decide per categoria (furgoni, consegne,
+  camion, autobus) e le varianti se lo dividono. La città non deve riempirsi di furgoni.
+- Sull'IA: si usano; Vinish dichiara solo di costruire i modelli «in code».
+- Autobus: cercati TPER e pulmini emiliani con licenza libera, non ce ne sono; si usano i Vinish. Oggi gli autobus
+  li disegna il gioco: sostituirli (linee, fermate, porte, passeggeri) è un lavoro a sé, da fare dopo le auto.
+
+**Da tenere d'occhio:** 50 modelli in più pesano su download, caricamento e memoria. Caricare solo quando servono
+quelli rari e misurare prima e dopo (avvisando l'autore).
