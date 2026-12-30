@@ -164,3 +164,9 @@ then tools/build-vehicles.mjs): badges and real plates removed, pictures turned 
 game's axes, wheels, steering wheel, bonnet and boot split off, compressed.
 cars/everyday-hatchback.glb: "Ace '11 - Low poly model" by Daniel Zhabotinsky (DanielZhabotinsky), https://sketchfab.com/3d-models/ace-11-low-poly-model-055ff8a21b8d4d279debca089e2fafcd
 cars/nineties-estate.glb: "Audi A4 B5.5 Avant" by Tomasoo, https://sketchfab.com/3d-models/audi-a4-b55-avant-2f6aea1435bd4ad093146c019c8e0fb6
+cars/tiny-two-seater.glb: "Compact '07 - Low poly model" by Daniel Zhabotinsky (DanielZhabotinsky), https://sketchfab.com/3d-models/compact-07-low-poly-model-25c6874d173a4f6ca63e150bbd505686
+cars/compact-sedan.glb: "Kiri '10 - Low poly model" by Daniel Zhabotinsky (DanielZhabotinsky), https://sketchfab.com/3d-models/kiri-10-low-poly-model-7fd6e15785fa4aa9bfd6e31eb7c97ba6
+cars/compact-crossover.glb: "Urban '10 - Low poly model" by Daniel Zhabotinsky (DanielZhabotinsky), https://sketchfab.com/3d-models/urban-10-low-poly-model-2866efdfa943484391ef8313768e074d
+cars/sixties-estate.glb: "Sialia SW '68 - Low poly model" by Daniel Zhabotinsky (DanielZhabotinsky), https://sketchfab.com/3d-models/sialia-sw-68-low-poly-model-eea2291a90f04a4b860c9e74be14f2d6
+cars/eighties-estate.glb: "Fairheaven SW '84 - Low poly model" by Daniel Zhabotinsky (DanielZhabotinsky), https://sketchfab.com/3d-models/fairheaven-sw-84-low-poly-model-aa0becb6e854422596cac6b21bf79787
+cars/woodside-estate.glb: "Fairheaven SW '80 - Low poly model" by Daniel Zhabotinsky (DanielZhabotinsky), https://sketchfab.com/3d-models/fairheaven-sw-80-low-poly-model-ff4cf29564094dc7bd18a8c18e988dc4

@@ -119,6 +119,10 @@ quelli rari e misurare prima e dopo (avvisando l'autore).
   pezzi disegnati per un'auto vicina scendono in media da 27 a 14.
 - Corretto: strumenti e mani del guidatore seguono la carrozzeria sulle molle (`layers/firstperson.js`); senza `Screens`
   nel file, il quadro si appoggia sul cruscotto vero (`face` in `prepare()`).
-- [ ] **Vano motore vuoto**: tolto il cofano si vede dentro l'abitacolo in tutte le auto controllate, tranne `everyday-hatchback`.
-  Non è l'alleggerimento a toglierlo: negli originali delle auto Vinish (visto `hot-hatchback`) il motore non c'è proprio: serve un
-  modello di motore con licenza libera, uno solo e leggero, comune a tutte.
+- Vano motore vuoto a cofano tolto: **va bene così** (autore, 30/12). Negli originali Vinish il motore non c'è.
+- Inserite altre sei di Zhabotinsky: `tiny-two-seater`, `compact-sedan`, `compact-crossover`, `sixties-estate`,
+  `eighties-estate`, `woodside-estate` (le ultime tre rare nel traffico).
+- Strumenti e navigatore: `dashPanels` in `lib/model-cars.js` li appoggia al cruscotto come è disegnato per chi guida.
+  Il navigatore va sullo schermo centrale del modello; dove manca, si chiede con `nav: true` (solo auto moderne).
+- Occhi di chi guida sotto il bordo del parabrezza nelle auto col tetto (`covered` in `prepare()`): il tetto si alza al massimo
+  del 23% (prima fino a 2,3 volte) e solo a visuale interna attiva, non mentre si sale.

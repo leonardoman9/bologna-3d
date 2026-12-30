@@ -11,11 +11,12 @@ const F = need('@gltf-transform/functions');
 const sharp = need('sharp');
 
 // --- the recipes. `is(node, material, at)` says what a triangle is; at = its middle, in the finished car's axes:
+// `ahead`, `up` = the front plate moved by so much, where a bumper hides it
 //   [part of the car, material] · null = left out · material '*' = the colour of the picture there, few tints per part
 // `paint` = in this material of the original, which colours of the picture (0-255) are the body's paint; the rest is trim
 // `fine` = the materials whose triangles are cut smaller where their picture changes colour inside them (lamps, borders)
 const lamp = 'lamp', TRIM = '*';
-const ucb = (file, length, plate) => ({ file, length, plate, nose: 'x', is(n, m) {      // Daniel Zhabotinsky's cars: one way of naming for all
+const ucb = (file, length, plate, more) => ({ file, length, plate, nose: 'x', ...more, is(n, m) {      // Daniel Zhabotinsky's cars: one way of naming for all
   if (/Badges|Numberplates|_NP_|Suspension|Engine/i.test(n) || /Carbadges|Numberplates/.test(m)) return /Numberplates|_NP_/i.test(n) ? ['Plate'] : null;
   const wheel = n.match(/Wheel\w*?_(FL|FR|RL|RR)/); if (wheel) return ['Wheel_' + wheel[1], TRIM];
   const part = /Steering/.test(n) ? 'Steering_Wheel' : /Hood/.test(n) ? 'Bonnet' : /Trunk/.test(n) ? 'Boot' : 'Body';
@@ -25,6 +26,12 @@ const ucb = (file, length, plate) => ({ file, length, plate, nose: 'x', is(n, m)
 } });
 const RECIPES = {
   'everyday-hatchback': ucb('ace_11_-_low_poly_model.glb', 3.85, 'ACE 11'),
+  'tiny-two-seater': ucb('compact_07_-_low_poly_model.glb', 2.7, 'MINI 07'),
+  'compact-crossover': ucb('urban_10_-_low_poly_model.glb', 4.3, 'URB 10'),
+  'compact-sedan': ucb('kiri_10_-_low_poly_model.glb', 4.45, 'KIRI 10'),
+  'sixties-estate': ucb('sialia_sw_68_-_low_poly_model.glb', 4.25, 'SW 68'),
+  'eighties-estate': ucb('fairheaven_sw_84_-_low_poly_model.glb', 4.95, 'SW 84'),
+  'woodside-estate': ucb('fairheaven_sw_80_-_low_poly_model.glb', 4.95, 'SW 80', { ahead: .07, up: .06 }),
   'nineties-estate': { file: 'audi_a4_b5.5_avant.glb', length: 4.54, plate: 'SW 95', nose: 'z', paint: { 'hull.001': ([r, , b]) => b - r > 14 && b < 90 }, fine: ['hull.001'],
     is(n, m, [x, y, z], rgb) {
       if (/^(rear )?(left|right)_/.test(n)) return ['Wheel_' + (n.startsWith('rear') ? 'R' : 'F') + (/left/.test(n) ? 'L' : 'R'), TRIM];
@@ -153,7 +160,7 @@ for (const [name, R] of Object.entries(RECIPES)) {
   const pm = doc.createMaterial('Plate').setBaseColorTexture(picture).setMetallicFactor(0), mesh = doc.createMesh('Plate');
   for (const i of [0, 1]) {
     let [y, z, tilt = 0] = R.plates?.[i] || []; const sign = i ? -1 : 1;
-    if (y === undefined) { const l = plates[i].flatMap(t => t.pos); if (!l.length) continue; y = (Math.min(...l.map(p => p[1])) + Math.max(...l.map(p => p[1]))) / 2; z = sign * Math.max(...l.map(p => p[2] * sign)); }
+    if (y === undefined) { const l = plates[i].flatMap(t => t.pos); if (!l.length) continue; y = (Math.min(...l.map(p => p[1])) + Math.max(...l.map(p => p[1]))) / 2; z = sign * Math.max(...l.map(p => p[2] * sign)); if (!i) { y += R.up || 0; z += R.ahead || 0; } }
     const w = .23, h = .05, dz = Math.sin(tilt) * h * sign, p = [[-w, -h], [w, -h], [w, h], [-w, h]].map(([x, u]) => [x * sign, y + u * Math.cos(tilt), z + sign * .006 - (u / h) * dz]), n = [0, Math.sin(tilt), sign * Math.cos(tilt)];
     add(mesh, [[0, 1, 2], [0, 2, 3]].map(q => ({ pos: q.map(k => p[k]), nor: [n, n, n] })), pm, [0, 0, 0], 0, [0, 1, 1, 1, 1, 0, 0, 1, 1, 0, 0, 0]);
   }

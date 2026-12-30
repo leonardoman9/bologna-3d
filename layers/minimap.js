@@ -73,6 +73,22 @@ export async function add(ctx) {
   function poisFor(c) { const now = performance.now(); if (now - poiAt > 1000) { poiLists = new Map(); poiAt = now; poiVersion++; } let l = poiLists.get(c.id); if (!l) { try { l = (typeof c.list === 'function' ? c.list() : c.list) || []; } catch { l = []; } poiLists.set(c.id, l); poiVersion++; } return l; }
   const sortedCats = cats => { if (poiOrder && poiCats === cats && poiOrder.length === cats.length) return poiOrder; poiCats = cats; poiOrder = [...cats].sort((a, b) => (a.level ?? -1) - (b.level ?? -1)); return poiOrder; };
   const gate = createMinimapGate(); let spriteMiss = false;
+  // For the navigators of the cars (lib/fp-cockpit.js): the streets and the route alone, heading up, on their own canvas.
+  // The corners reach as far as the painted city does just before it is painted again.
+  ctx.minimap = {
+    draw(g, w, h, yaw) {
+      if (!base.ok) return false; const f = Math.hypot(w, h) / 2 / (EXT - 46), c = Math.cos(yaw), s = Math.sin(yaw), px = ctx.player.x, pz = ctx.player.z, half = bcv.width / 2 / base.k, nav = ctx.nav, u = Math.min(w, h) / 100;
+      g.setTransform(f * c, f * s, -f * s, f * c, w / 2 - f * (c * px - s * pz), h / 2 - f * (s * px + c * pz)); g.drawImage(bcv, base.x - half, base.z - half, half * 2, half * 2);
+      g.lineJoin = g.lineCap = 'round'; const line = (path, colour) => { g.strokeStyle = '#fff8ee'; g.lineWidth = 8 * u / f; g.stroke(path); g.strokeStyle = colour; g.lineWidth = 5 * u / f; g.stroke(path); };
+      // from the car to where the route begins: solid on its own street, dotted across a square or a yard
+      const join = (p, colour) => { const gap = Math.hypot(p[0] - px, p[1] - pz), path = new Path2D(); path.moveTo(px, pz); path.lineTo(p[0], p[1]); if (gap > 14) g.setLineDash([.1, 9 * u / f]); line(path, colour); g.setLineDash([]); };
+      if (nav?.goalRoute?.points?.length) join(nav.goalRoute.points[0], '#e8590c'); if (nav?.route?.points?.length && nav.route.legs?.length) join(nav.route.points[0], legStyle(nav.route.legs[0].mode, nav.route.legs.length, false).colour);
+      if (nav?.goalRoute?.points?.length && wayPath) line(wayPath, '#e8590c');
+      if (nav?.route?.points?.length && routePath) for (const { path, look } of routePath) line(path, look.colour);
+      if (nav?.waypoint) { g.beginPath(); g.arc(nav.waypoint.x, nav.waypoint.z, 5 * u / f, 0, 7); g.fillStyle = '#e03a2f'; g.fill(); }
+      return true;
+    },
+  };
   return dt => {
     const walk = ctx.mode === 'walk'; if (walk !== shown) { shown = walk; box.style.display = walk ? '' : 'none'; info.hidden = true; slow = 1; if (walk) { resize(); if (S.ss < DPR * 1.5) S.reset(DPR); } } info.classList.toggle('on-map', !walk);
     slow += dt; const often = slow > .25; if (often) slow = 0;

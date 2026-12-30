@@ -1,6 +1,8 @@
 {
   "features": [
-    "Due nuove auto di tutti i giorni in strada: un’utilitaria e una familiare anni ’90"
+    "Due nuove auto di tutti i giorni in strada: un’utilitaria e una familiare anni ’90",
+    "Sei auto comuni in più nel traffico: due posti, berlina, SUV compatto e tre familiari",
+    "Navigatore con la mappa sullo schermo al centro del cruscotto, nelle auto che ce l’hanno"
   ],
   "fixes": [
     "Segnati parkour e dislivelli nelle prossime versioni",
@@ -11,6 +13,9 @@
     "Scelti i nuovi veicoli della prossima versione",
     "Le auto viste da vicino pesano la metà da disegnare: le ruote erano contate più volte",
     "Dal posto di guida gli strumenti e le mani non si staccano più dal cruscotto quando l’auto si piega in curva",
-    "Tolto il disegno di vetro rotto che restava sospeso in aria dopo gli incidenti"
+    "Tolto il disegno di vetro rotto che restava sospeso in aria dopo gli incidenti",
+    "Gli strumenti sono appoggiati al cruscotto in ogni auto, non più a mezz’aria",
+    "In prima persona il tetto e i montanti dell’auto non sono più allungati, e si vedono volante e mani",
+    "Le portiere e il cofano si chiudono del tutto dopo essere saliti e dopo la riparazione"
   ]
 }
