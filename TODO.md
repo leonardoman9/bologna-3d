@@ -1466,6 +1466,25 @@ Piano approvato in `piani/stazione-centrale.md`: blocchi pubblicabili, ognuno co
   - **Prove:** `node test/limbs.mjs` (soglie, zone, tetto pezzi, riciclo, ripristino, protezione bambini), `node test/run.mjs`, `test/crowd-lod.mjs`, `test/people-lod.mjs`, `test/piani.mjs`; `tools/vivo.mjs` a Piazza Maggiore con bazooka, Magnum, auto ed esplosione di giorno e di notte; prova in un sottopasso e in treno; prendere/lanciare un pezzo e trasportare un corpo mutilato; `tools/perf.mjs` con 5–10 corpi mutilati; screenshot prima/dopo.
   - **Dipendenze / decisioni aperte:** assumo che gli arti si stacchino solo con colpi forti/letali e che i bambini e i protetti restino interi; da decidere se un vivo può perdere un arto e restare in piedi o muore dissanguato, se gli NPC scriptati/di missione possono essere mutilati, se serve un interruttore/intensità «Sangue» nel menu (spento = niente arti staccati, sangue normale) e quanto esplicito spingere lo splatter; da coordinare con «Protezioni in un solo file», «Personaggi e animazioni da asset online + procedurali» e con «Estetica dei danni». Collegato al piano 0.5.0 «Fondamenta visive».
 
+### Comportamento degli NPC: vita quotidiana e paura (richiesta del 30/12)
+
+- [ ] **Far sembrare vivi i passanti, quando è tutto calmo e quando hanno paura**: oggi camminano, stanno fermi e nel panico scappano, si rannicchiano o restano impietriti. Servono più azioni a riposo, una paura più credibile con la fuga e il nascondersi, e animazioni varie.
+
+  - **A riposo:** parlare in gruppo, guardare il telefono, fumare, appoggiarsi a un muro o sedersi, guardare vetrine e monumenti, salutarsi; diverso per ora del giorno e luogo.
+  - **Paura:** reazioni diverse a spari, scoppi, crolli, incendi e auto addosso: scappare lontano dal pericolo, urlare, chinarsi, chiamare qualcuno; poi calmarsi e tornare a ciò che si faceva.
+  - **Nascondersi:** dietro auto, colonne, portici, angoli e dentro i portoni, scegliendo il riparo rispetto a dove sta il pericolo.
+  - **Animazioni:** da mocap o raccolte con licenza ridistribuibile (mai generate da IA), con crediti.
+  - **Criticità e cose da non rompere:** prestazioni (molti passanti: azioni ricche solo da vicino, niente allocazioni per frame), folla leggera e LOD, persone portate in spalla o colpite, niente comparse o sparizioni a vista, chi è sotto terra resta sul suo piano, chi è scriptato torna al suo posto, i bambini non vengono mai travolti dai comportamenti.
+  - **Vedi anche:** «Panico dei pedoni», «Fuga dagli spari», «NPC reattivi in tutte le piazze», animazioni di ballo ed emote, «Più audio delle persone».
+  - **File da guardare:** `layers/people.js`, `lib/people-pose.js`, `lib/crowd-nav.js`, `lib/people-props.js`, `lib/people-phys.js`, `tools/bake-wall-step.mjs`.
+  - **Cosa fare:** è un lavoro su più moduli, si parte da `/speckit-specify` (specifica in `specs/`, approvata dall'autore).
+  - **Criteri di accettazione:**
+    - in un minuto fermi in una piazza si vedono almeno cinque azioni diverse;
+    - dopo uno sparo i passanti vicini reagiscono in modi diversi, qualcuno si ripara e il riparo sta dalla parte giusta;
+    - finita la minaccia tornano alla normalità;
+    - nessuno attraversa muri o auto, console pulita, fps non peggiori di prima.
+  - **Decisioni aperte:** quali azioni prima; eventuali frasi dette dai passanti (le scrive solo l'autore).
+
 ## Interfaccia e telefono
 
 ### Rinnovamento dei menu

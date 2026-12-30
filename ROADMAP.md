@@ -165,6 +165,9 @@ Ottimizzazione, prima della 0.5.0 (deciso dall'autore il 30/12). Traguardo: 60 f
   - TODO: Passata di ottimizzazione dopo le fondamenta visive (richiesta del 29/12)
   - Changelog: Meno scatti e meno memoria, soprattutto durante la distruzione
   - Nota: Dopo le fondamenta visive (0.5.0): ottimizzare una sola volta con i nuovi effetti grafici
+- [ ] **Comportamento degli NPC: vita quotidiana, paura, fuga e ripari** (`npc-behaviour`) — personaggi · feature · bloccante · todo
+  - TODO: Comportamento degli NPC: vita quotidiana e paura (richiesta del 30/12)
+  - Changelog: I passanti fanno più cose e, quando hanno paura, reagiscono, scappano e si riparano
 
 ## 0.7.0 — Esperienza condivisibile `planned`
 

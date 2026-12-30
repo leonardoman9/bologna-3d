@@ -117,6 +117,17 @@
       "changelog": "Meno scatti e meno memoria, soprattutto durante la distruzione",
       "movedFrom": "0.4.3",
       "note": "Dopo le fondamenta visive (0.5.0): ottimizzare una sola volta con i nuovi effetti grafici"
+    },
+    {
+      "id": "npc-behaviour",
+      "title": "Comportamento degli NPC: vita quotidiana, paura, fuga e ripari",
+      "area": "personaggi",
+      "kind": "feature",
+      "blocking": true,
+      "status": "todo",
+      "todo": "Comportamento degli NPC: vita quotidiana e paura (richiesta del 30/12)",
+      "changelog": "I passanti fanno più cose e, quando hanno paura, reagiscono, scappano e si riparano",
+      "movedFrom": null
     }
   ]
 }
