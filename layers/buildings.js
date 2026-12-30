@@ -157,13 +157,17 @@ export async function add(ctx) {
     if (c.state < 0) return; const G = new THREE.Group(); yield;
     let maps = new Map();
     if (B.idx.length) { const m = mesh(B, ctx.facade); G.add(m);
-      for (const p of pending) { if (!p.count) { maps.set(p.b, new Map()); continue; } const map = new Map(); surfacesFromRecords(geo, [p.b], [m], { first: p.first, count: p.count, role: 'facade', onSurface: (rec, ri, i, S) => map.set(`${ri}:${i}`, S) }); maps.set(p.b, map);
+      for (const p of pending) { if (!p.count) { maps.set(p.b, new Map()); continue; } const map = new Map();
+        // the inner walls of a portico lie in the same triangles: one index serves them all (built anew if a cut changed the mesh meanwhile)
+        let indexCache = new WeakMap(), drawn = '';
+        const shared = () => { const g = m.geometry, now = `${g.id}:${g.attributes.position.version}:${g.index?.version}`; if (now !== drawn) { drawn = now; indexCache = new WeakMap(); } return indexCache; };
+        surfacesFromRecords(geo, [p.b], [m], { first: p.first, count: p.count, indexCache: shared(), role: 'facade', onSurface: (rec, ri, i, S) => map.set(`${ri}:${i}`, S) }); maps.set(p.b, map);
         // portico inner walls (gf.i, collider kind 3) are drawn inside this fine mesh, not on the footprint edge:
         // register each one as a facade surface of the real building so a hit cuts the real wall instead of an empty record.
         if (p.b.gf?.i?.length) for (const seg of p.b.gf.i) {
           if (!seg || seg[4] === 3) continue; const [x0, z0, x1, z1] = seg;
           const fake = { ...p.b, p: [[[x0, z0], [x1, z1]]], w: [['0']], y0: -1.6 };
-          if (geo) surfacesFromRecords(geo, [fake], [m], { first: p.first, count: p.count, role: 'facade', kind: 3, ownerOf: () => buildingId(p.b), buildingRef: p.b, y0: -1.6, y1: p.b.h });
+          if (geo) surfacesFromRecords(geo, [fake], [m], { first: p.first, count: p.count, indexCache: shared(), role: 'facade', kind: 3, ownerOf: () => buildingId(p.b), buildingRef: p.b, y0: -1.6, y1: p.b.h });
         }
       } } yield;
     if (floor.idx.length) { const m = mesh(floor, paving, false); m.renderOrder = -6; G.add(m); } const hang = (B.hang || []).map(q => Object.assign(q, { mesh: G.children[0] })); if (shops.length) { const m = new THREE.Mesh(boards(shops, anchors), boardMat); m.receiveShadow = true; G.add(m);
