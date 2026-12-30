@@ -3,6 +3,7 @@
 //   npm i @gltf-transform/core @gltf-transform/extensions @gltf-transform/functions meshoptimizer sharp   (in a scratch folder)
 //   NODE_PATH=<scratch>/node_modules node tools/build-vehicles.mjs <ratio[,tolerance]> <out folder> <in.glb> ...
 // tolerance scales how far a surface may move (default 1; two wheels, all thin tubes and spokes: 0.4,0.2)
+// Lettering and pictograms (Labels, Decals) go: their pictures would become a plain patch. POSE shuts what a model has raised.
 // ratio 1 = only compress. Below 1 the small parts nobody sees (dampers, bolts, engine) are dropped as well.
 import { createRequire } from 'node:module';
 import path from 'node:path';
@@ -41,11 +42,14 @@ function simplify(doc, ratio, loose) {
   }
 }
 
+// on the road the camper's roof is down and the crane lies over the bed: [part, tilt about x in degrees], a list of what goes
+const POSE = { 'retro-camper': { tilt: { Pop_Top: 0 }, out: /^Canvas/ }, 'crane-truck': { tilt: { Boom_1: 2, Boom_2: -9, Hook: 7 } } };
 for (const file of files) {
-  const doc = await io.read(file), root = doc.getRoot();
+  const doc = await io.read(file), root = doc.getRoot(), pose = POSE[path.basename(file, '.glb')];
+  for (const n of root.listNodes()) if (pose?.tilt[n.getName()] !== undefined) { const a = pose.tilt[n.getName()] * Math.PI / 360; n.setRotation([Math.sin(a), 0, 0, Math.cos(a)]); }
   for (const a of root.listAnimations()) a.dispose();
   for (const n of root.listNodes()) if (/^(Collision|UCX|COL_|Puff_|Beam)|_LOD\d/i.test(n.getName())) { n.listChildren().forEach(c => c.dispose()); n.dispose(); }
-  for (const mesh of root.listMeshes()) for (const p of mesh.listPrimitives()) if (/^(Collision|Halo|Beam_Light|Smoke)/.test(p.getMaterial()?.getName() || '')) p.dispose();
+  for (const mesh of root.listMeshes()) for (const p of mesh.listPrimitives()) if (/^(Collision|Halo|Beam_Light|Smoke|Labels|Decals)/.test(p.getMaterial()?.getName() || '') || pose?.out?.test(p.getMaterial()?.getName() || '')) p.dispose();
   for (const m of root.listMaterials()) {
     const tex = m.getBaseColorTexture(), plate = m.getName() === 'Plate';
     if (tex && !plate) {      // one flat colour: the mean of what is opaque in the picture, times the material's own
