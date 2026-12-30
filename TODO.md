@@ -718,6 +718,23 @@ Collaudo di Leonardo sulla 8151 (`fix/distr-v3-final`). Parte di `verify-destruc
   - **Prove:** dry-run con un asset finto/esterno: licenza, crediti, conversione, LOD, test e PR di prova; revisione di `README.md`/`.github/`; controllo che `develop` resti verde.
   - **Dipendenze / decisioni aperte:** parte quando il progetto diventa open source e dopo la scelta definitiva della licenza (vedi `## Licenza e donazioni`); decidere piattaforma per issue/discussioni e quanto automatizzare il controllo licenze.
 
+### Parkour, salti e dislivelli (richiesta del 30/12)
+
+- [ ] **Scavalcare e salire devono funzionare sempre (correzioni, 0.5.0)**: oggi scavalcamento, salti e passaggi fra piani e altezze sbagliano in più punti (per esempio le recinzioni non si superano).
+
+  - **Cosa fare:** prima l’elenco dei casi, provati camminando (scatola nera con **U** dove succede): muretti, recinzioni, finestre, fori nei muri, scale, soppalchi, tetti, veicoli, sotterranei; poi si corregge la regola comune, non il singolo posto.
+  - **Criticità:** `geo.floor(x, z, y)` e `geo.addStorey` sono l’unica fonte dei piani; non si passano muri né si finisce dentro le cose; con una persona in spalla o un’arma in mano si resta liberi.
+  - **File da guardare:** `lib/parkour.js`, `layers/controls.js`, `lib/geo.js`, `lib/breach-spaces.js`, `lib/indoor.js`.
+  - **Criteri di accettazione:** ogni caso dell’elenco si scavalca o è chiaramente troppo alto; si scende senza bloccarsi o cadere nel vuoto; le recinzioni di via de’ Carracci si superano; `node test/piani.mjs` e `node test/run.mjs` verdi; console pulita.
+  - Vedi anche «Salto + scavalco» (recinzioni) e il salto che a volte smette di funzionare dopo i razzi.
+
+- [ ] **Parkour: salire in alto quando c’è dove aggrapparsi (novità, 0.6.0)**: oggi si sale al massimo di **3 m** sopra dove si è (`REACH` in `lib/parkour.js`), quindi le case restano fuori portata. Si deve poter salire di appiglio in appiglio (veicoli, cassonetti, tettoie, balconi, cornici, tetti).
+
+  - **Cosa fare:** parte da `/speckit-specify`: mosse (scavalco, appiglio, salita, salto tra tetti, discesa), appigli ricavati da ciò che è disegnato, animazioni in prima e terza persona.
+  - **Criticità:** niente dalle zone non disegnate o vuote sopra i tetti; ciò che si rompe sotto i piedi fa cadere; prestazioni (nessun raggio su tutta la scena a ogni fotogramma); controller e touch.
+  - **Criteri di accettazione:** un percorso di prova da strada a tetto e ritorno; senza appigli non si sale; fotogrammi invariati.
+  - **Decisioni aperte:** fin dove si può salire; se cadendo ci si fa male; quanto “realistico” o da videogioco.
+
 ## Autobus che partono a razzo (bug, richiesta del 27/12, non ora)
 
 - [ ] Un autobus fermo troppo a lungo, per recuperare la fermata, riparte a velocità enorme e travolge tutto ciò che trova. Probabile causa: la posizione segue l’orario; deve ripartire a velocità normale, accumulando ritardo.

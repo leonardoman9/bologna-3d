@@ -182,6 +182,9 @@ Rilasciata il 2026-12-30.
 - [ ] **Camminare senza chiudere la finestra** (`camminare-senza-chiudere-la-finestra`) — interfaccia · fix · bloccante · todo
   - TODO: Camminare senza chiudere la finestra (richiesta del 30/12, nella 0.5.0)
   - Changelog: Camminando piano su Mac non si chiude più la finestra per sbaglio
+- [ ] **Scavalcamento, salti e dislivelli corretti** (`scavalcamento-salti-e-dislivelli-corretti`) — meccaniche · fix · bloccante · todo
+  - TODO: Parkour, salti e dislivelli (richiesta del 30/12)
+  - Changelog: Scavalcare, saltare e passare fra piani diversi funziona meglio
 
 ## 0.6.0 — Città più ricca `planned`
 
@@ -227,6 +230,9 @@ Rilasciata il 2026-12-30.
 - [ ] **Salvare la canzone che passa in radio** (`salvare-la-canzone-che-passa-in-radio`) — interfaccia · feature · bloccante · todo
   - TODO: Tracce salvate dalla radio (richiesta del 30/12, nella 0.6.0)
   - Changelog: Dal telefono si salva la canzone che passa in radio e la si ritrova tra le tracce salvate
+- [ ] **Parkour: salire in alto dove c’è appiglio** (`parkour-salire-in-alto-dove-c-e-appiglio`) — meccaniche · feature · bloccante · todo
+  - TODO: Parkour, salti e dislivelli (richiesta del 30/12)
+  - Changelog: Parkour: ci si arrampica più in alto, di appiglio in appiglio
 
 ## 0.7.0 — Esperienza condivisibile `planned`
 
