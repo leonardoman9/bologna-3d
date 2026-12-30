@@ -23,6 +23,7 @@ Nel mondo stanno indirizzi, vetrine e telefono in mano. Sullo schermo azioni, pe
 ## Pezzi comuni
 
 - **Comando** — tasto del dispositivo e verbo italiano. Al tocco almeno 44 × 44 px utili. Tastiera e controller hanno un contorno da 2 px distanziato di 2 px. Distingui la scelta attiva con un segno.
+- **Radio** — dovunque compare il nome di un’emittente (ruota, app Radio, riquadro in alto al cambio di stazione e ogni punto nuovo) c’è anche il suo logo: senza riquadro, con ombra esterna (chiara per i loghi scuri, scura per i chiari), preso con `lib/radio-logo.js`, con 📻 o targhetta di riserva. Quando cambia un punto, controlla gli altri.
 - **Finestra** — titolo e uscita visibili, corpo scorrevole, una sola azione principale. Conferma separata da «Annulla». Restituisci la selezione a chi ha aperto. Esc libera il mouse.
 - **Avviso** — in basso a destra sopra gli strumenti di guida (`lib/notify.js`). Salvataggio in alto al centro. Usa `lib/tutorial-modal.js` solo se serve fermarsi. Accompagna i suoni con un esito visibile.
 - **Mappa** — posizione e meta prima dei luoghi secondari. Lascia libera la freccia. **Telefono** — intestazione e ritorno comuni alle app.

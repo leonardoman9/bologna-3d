@@ -104,7 +104,7 @@ Ottimizzazione, prima della 0.5.0 (deciso dall'autore il 30/12). Traguardo: 60 f
   - Changelog: Caricamento della città più fluido
 - [x] **Loghi delle radio nella ruota** (`radio-wheel-logos`) — città · feature · bloccante · done
   - TODO: Loghi nella ruota delle radio (richiesta del 30/12)
-  - Changelog: Nella ruota delle radio e nell’app Radio del telefono ogni emittente ha il suo logo
+  - Changelog: Le radio si riconoscono dal logo: nella ruota, nell’app del telefono e nel riquadro che compare quando cambi stazione
 - [x] **Scegliere la voce centrale delle ruote col controller** (`pad-wheel-centre`) — rilascio · fix · bloccante · done
   - TODO: Scelta al centro delle ruote col controller (bug, richiesta del 30/12)
   - Changelog: Col controller si può scegliere la voce al centro delle ruote delle radio e delle armi

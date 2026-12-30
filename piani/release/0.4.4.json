@@ -146,7 +146,7 @@
       "blocking": true,
       "status": "done",
       "todo": "Loghi nella ruota delle radio (richiesta del 30/12)",
-      "changelog": "Nella ruota delle radio e nell’app Radio del telefono ogni emittente ha il suo logo",
+      "changelog": "Le radio si riconoscono dal logo: nella ruota, nell’app del telefono e nel riquadro che compare quando cambi stazione",
       "movedFrom": null
     },
     {
