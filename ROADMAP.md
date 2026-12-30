@@ -153,6 +153,9 @@ Ottimizzazione, prima della 0.5.0 (deciso dall'autore il 30/12). Traguardo: 60 f
 - [ ] **Auto e luci visibili anche in lontananza** (`auto-e-luci-visibili-anche-in-lontananza`) — veicoli · feature · bloccante · todo
   - TODO: Traffico e luci in lontananza (richiesta del 30/12, per la 0.5.0)
   - Changelog: Si vedono auto e luci muoversi anche in lontananza
+- [ ] **Prima persona migliore in ogni veicolo, con uno standard comune** (`prima-persona-migliore-in-ogni-veicolo-con-uno-s`) — veicoli · feature · bloccante · todo
+  - TODO: Prima persona in ogni veicolo, con uno standard (richiesta del 30/12, nella 0.5.0)
+  - Changelog: Visuale in prima persona rivista e uniforme in tutti i veicoli
 
 ## 0.6.0 — Città più ricca `planned`
 

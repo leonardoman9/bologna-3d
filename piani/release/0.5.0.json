@@ -158,6 +158,17 @@
       "todo": "Traffico e luci in lontananza (richiesta del 30/12, per la 0.5.0)",
       "changelog": "Si vedono auto e luci muoversi anche in lontananza",
       "movedFrom": null
+    },
+    {
+      "id": "prima-persona-migliore-in-ogni-veicolo-con-uno-s",
+      "title": "Prima persona migliore in ogni veicolo, con uno standard comune",
+      "area": "veicoli",
+      "kind": "feature",
+      "blocking": true,
+      "status": "todo",
+      "todo": "Prima persona in ogni veicolo, con uno standard (richiesta del 30/12, nella 0.5.0)",
+      "changelog": "Visuale in prima persona rivista e uniforme in tutti i veicoli",
+      "movedFrom": null
     }
   ]
 }

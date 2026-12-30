@@ -1433,6 +1433,17 @@ Piano approvato in `piani/stazione-centrale.md`: blocchi pubblicabili, ognuno co
   - **Ordine (deciso il 30/12):** prima i fari di notte (tanto effetto, poco lavoro), poi le sagome di giorno. Finestre e lampioni lontani ci sono già (`layers/buildings.js`, `layers/effects.js`): si controllano dall’alto e si ritoccano solo se serve.
   - **Decisioni aperte:** quanto lontano arrivare.
 
+### Prima persona in ogni veicolo, con uno standard (richiesta del 30/12, nella 0.5.0)
+
+- [ ] **Migliorare la prima persona in ogni veicolo e fissare uno standard uguale per tutti**: oggi modelli scaricati, abitacoli procedurali, due ruote, bus e tram hanno occhi, interni e strumenti fatti in modi diversi, e la qualità cambia da un veicolo all'altro. Si scrive lo standard, si controlla ogni veicolo e si correggono quelli che non lo rispettano.
+
+  - **Obiettivi:** in ogni auto, furgone, camion, moto, scooter, bici, cargo, monopattino, bus e tram si vede bene la strada, con cruscotto o manubrio, mani e strumenti al loro posto.
+  - **Cosa fare:** scrivere lo standard in `.claude/skills/auto-veicoli/SKILL.md` (altezza e posizione degli occhi, quanta strada e orizzonte liberi, campo visivo, volante e mani, strumenti funzionanti, specchietti, notte, sguardo intorno), partendo dal criterio che c'è già; una prova che fotografa e misura **tutti** i modelli (da fermo, in curva, di notte); correggere nel punto comune prima che modello per modello.
+  - **Criticità e cose da non rompere:** un modello scaricato usa il proprio interno, mai sopra l'abitacolo procedurale; il tetto si alza solo per chi guida; niente disegni in più che pesino in guida (la 0.4.4 punta a 60 fps).
+  - **File da guardare:** `layers/firstperson.js`, `lib/fp-cockpit.js`, `lib/fp-kit.js`, `lib/model-cars.js` (`prepare`), `lib/vehicles.js`, `lib/driving.js`, `lib/transit-driving.js`.
+  - **Criteri di accettazione:** lo standard è scritto nella skill; la prova passa su ogni modello, anche nella metà città con z > 0; le foto di tutti i veicoli sono approvate dall'autore; console pulita e fps in guida non peggiorati.
+  - **Decisioni aperte:** scegliere i due o tre veicoli che per l'autore oggi sono il riferimento «fatto bene»; specchietti veri o finti.
+  - Vedi anche «Veicoli: prima persona che si veda bene in ogni veicolo» (ancora aperta) e «Sistemare la prima persona».
 
 ## Personaggi e animali
 
