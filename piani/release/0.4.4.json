@@ -93,6 +93,50 @@
       "todo": "Misura delle prestazioni a ogni release (richiesta del 30/12, concordata)",
       "changelog": "Le prestazioni sono misurate e documentate a ogni versione",
       "movedFrom": null
+    },
+    {
+      "id": "perf-occlusion",
+      "title": "Non disegnare ciò che è nascosto dietro i palazzi (occlusion culling, prima una prova)",
+      "area": "prestazioni",
+      "kind": "fix",
+      "blocking": true,
+      "status": "todo",
+      "todo": "60 fps sul MacBook Air M4 (richiesta del 30/12)",
+      "changelog": "La città nascosta dietro i palazzi non viene più disegnata",
+      "movedFrom": null
+    },
+    {
+      "id": "perf-hlod",
+      "title": "Isolati lontani fusi e semplificati (HLOD)",
+      "area": "prestazioni",
+      "kind": "fix",
+      "blocking": true,
+      "status": "todo",
+      "todo": "60 fps sul MacBook Air M4 (richiesta del 30/12)",
+      "changelog": "La città lontana è disegnata in modo più leggero",
+      "movedFrom": null
+    },
+    {
+      "id": "perf-sim-lod",
+      "title": "Gente e auto lontane simulate più di rado",
+      "area": "prestazioni",
+      "kind": "fix",
+      "blocking": true,
+      "status": "todo",
+      "todo": "60 fps sul MacBook Air M4 (richiesta del 30/12)",
+      "changelog": "Meno lavoro per persone e veicoli lontani",
+      "movedFrom": null
+    },
+    {
+      "id": "perf-workers",
+      "title": "Caricamento della città fuori dal filo principale dove possibile",
+      "area": "prestazioni",
+      "kind": "fix",
+      "blocking": true,
+      "status": "todo",
+      "todo": "60 fps sul MacBook Air M4 (richiesta del 30/12)",
+      "changelog": "Caricamento della città più fluido",
+      "movedFrom": null
     }
   ]
 }

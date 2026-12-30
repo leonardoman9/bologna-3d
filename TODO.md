@@ -1514,6 +1514,9 @@ Piano approvato in `piani/stazione-centrale.md`: blocchi pubblicabili, ognuno co
   - Partenza (telemetria vera del 30/12): 24 fps medi, processore 20 ms a piedi e 39 in guida.
   - **Release:** è la **0.4.4 «Città più fluida»** (deciso il 30/12), prima della 0.5.0. Dentro anche: blocchi da shader, scatti dopo i razzi, audio dei motori, memoria (almeno misurata). Il tempo di caricamento resta fuori. La persona in spalla sulle scale non è in questa release.
   - **Trovato il 30/12:** gli scatti nascono da fotogrammi che sforano di poco i 16,7 ms (lavoro medio 15–16 ms) e quindi durano il doppio.
+  - **Tecniche dagli open world (30/12, richiesta: tutto ciò che è utile, in questa release):** occlusion culling precalcolato, isolati lontani fusi, gente e auto lontane simulate più di rado, caricamento fuori dal filo principale; raggruppamento degli oggetti dentro «alleggerire il disegno». Scartato il disegno guidato dalla GPU (non fattibile in WebGL); la risoluzione ingrandita esiste già («Nitida veloce»).
+  - **Ordine:** 1) picchi; 2) shader, scatti dopo i razzi, audio; 3) prova piccola e misurata di occlusion culling e isolati lontani, poi specifica in `specs/004-60fps/` approvata dall'autore; 4) alleggerire il disegno, simulazione lontana, caricamento; 5) prova vera, memoria e misura per release; 6) distanza e dettaglio lontano, con foto.
+  - **Occlusion culling, da non rompere:** un muro sfondato o un palazzo crollato apre nuove viste.
   - **Regola per la 0.5.0:** ogni novità grafica deve stare nel tempo per fotogramma, misurato.
 
 ### Ottimizzazione di base prima della 0.5.0 (richiesta del 30/12)
