@@ -80,6 +80,10 @@ Il menu del gioco mostra `CHANGELOG.json`.
 
 **Ricontrollo di `develop` (obbligatorio).** A ogni push su `develop` (push diretto o merge di una PR) il ramo `develop` va ricontrollato: fare `git fetch`, verificare che il commit/modifica sia effettivamente su `origin/develop`, che `CHANGELOG-next.json` e `TODO.md` siano coerenti e aggiornati, che non siano state sovrascritte modifiche altrui e che non ci siano conflitti o errori di merge. Solo dopo questo controllo il lavoro si considera concluso.
 
+### Misura delle prestazioni (obbligatoria verso `main`, dalla 0.4.4)
+
+Dopo `--release` e il commit, **prima della PR verso `main`**: `node tools/release-perf.mjs measure <versione>` sul Mac dell'autore (circa 10 minuti, Mac fermo: avvisarlo), poi commit di `PRESTAZIONI.md` e `piani/perf/release/`. La PR non passa se manca la misura, se è di un codice diverso da quello pubblicato o se una scena è più lenta di oltre il 10% della versione prima. L'eccezione la decide solo l'autore: `node tools/release-perf.mjs accept <versione> "motivo"`.
+
 ### Piano delle release future (release-plan)
 
 - **File:** `piani/release/*.json` è il piano machine-readable delle release; **`ROADMAP.md`** è generato con `node tools/release-plan.mjs render` e non si modifica a mano. La release **in corso (0.4.3)** ha il suo piano in `piani/release/0.4.3.json` per le voci ancora aperte o aggiunte in corsa (es. Spec Kit); le righe già in `CHANGELOG-next.json` restano lì e `prepare 0.4.3` le unisce. Dettagli e priorità di ogni release restano anche in `TODO.md`.

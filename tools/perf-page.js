@@ -110,6 +110,8 @@ async function measure(each) {      // each(dt): what the scenario does while be
 const route = (x0, z0, x1, z1, speed) => { let d = 0; const L = Math.hypot(x1 - x0, z1 - z0), yaw = Math.atan2(-(x1 - x0), -(z1 - z0)); return dt => { d = (d + speed * dt) % L; b.placePlayer(x0 + (x1 - x0) * d / L, z0 + (z1 - z0) * d / L, yaw); }; };
 const SCENARIOS = {
   maggiore: { at: [10, 40, 0], hour: 11 },
+  // driving up via Indipendenza while things blow up ahead: the hardest moment of a real session
+  guidasparo: { at: [-37, -120, -.21], hour: 11, each: () => { const go = route(-37, -120, 139, -950, 12); let t = 0; return dt => { go(dt); if ((t += dt) > 1.5) { t = 0; const P = b.player; b.fire?.blast(P.x - 30 * Math.sin(-.21), P.z - 30 * Math.cos(-.21), { power: 1.3 }); } }; } },
   verdinotte: { at: [590, -262, -1.072], hour: 22 },
   molinesera: { at: [345,-487,-2.11], hour:22 },
   mira: {at:[10,40,0],hour:11,before:async()=>{b.weapons.select('magnum'); await sleep(900); R.domElement.dispatchEvent(new MouseEvent('mousedown',{button:2,buttons:2,bubbles:true}));}},
