@@ -1742,6 +1742,16 @@ Segnata fatta dall’autore il 30/12: la prova col controller vero si fa sulla v
   - **Criteri di accettazione:** con mouse, tocco e controller si vede la scheda e «Vai» porta la rotta a quel luogo; trascinando la mappa la scheda non compare; `Esc` chiude prima la scheda; console pulita.
   - **Decisioni aperte:** il tempo di attesa (proposto 0,5 s); se nella scheda mettere anche distanza, orari o la voce «Segui con i mezzi».
 
+### Camminare senza chiudere la finestra (richiesta del 30/12, nella 0.5.0)
+
+- [ ] **Cambiare il tasto per camminare piano**: oggi si cammina tenendo Ctrl, Cmd o Alt (`SLOW` in `layers/controls.js`), e su Mac Cmd + W chiude la finestra (su Windows e Linux lo fa Ctrl + W). Il gioco non può impedirlo: il tasto va cambiato.
+
+  - **Obiettivi:** si cammina senza nessuna combinazione che chiuda o ricarichi la pagina, premendo i tasti in qualsiasi ordine.
+  - **Cosa fare:** togliere Cmd e Ctrl; proposta: **Alt/Opzione** tenuto (accettando i tasti di movimento mentre è premuto, cosa che oggi il gioco scarta) oppure un tasto lettera libero come interruttore. Aggiornare menu Comandi, guida e legenda rapida.
+  - **Criticità:** Maiusc per correre e Blocco Maiuscole restano come sono; controller e touch invariati; su Windows Alt può aprire il menu del browser.
+  - **Criteri di accettazione:** su Mac con Chrome, Safari e Zen si cammina in tutte le direzioni senza chiudere niente; il menu mostra il tasto nuovo; console pulita.
+  - **Decisioni aperte:** quale tasto.
+
 ## Prestazioni e motore
 
 ### 60 fps sul MacBook Air M4 (richiesta del 30/12)

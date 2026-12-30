@@ -169,6 +169,9 @@ Rilasciata il 2026-12-30.
   - TODO: 60 fps sul MacBook Air M4 (richiesta del 30/12)
   - Changelog: Caricamento della città più fluido
   - Nota: Non finita nella 0.4.4 (autore, 30/12)
+- [ ] **Camminare senza chiudere la finestra** (`camminare-senza-chiudere-la-finestra`) — interfaccia · fix · bloccante · todo
+  - TODO: Camminare senza chiudere la finestra (richiesta del 30/12, nella 0.5.0)
+  - Changelog: Camminando piano su Mac non si chiude più la finestra per sbaglio
 
 ## 0.6.0 — Città più ricca `planned`
 
