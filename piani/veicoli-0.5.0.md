@@ -110,9 +110,19 @@ quelli rari e misurare prima e dopo (avvisando l'autore).
 - [x] `everyday-hatchback` (Ace '11) e `nineties-estate` (Audi, senza marchi): `tools/convert-vehicle.mjs` (una ricetta per
   modello; `ucb(...)` vale per tutte le auto di Zhabotinsky), poi `tools/build-vehicles.mjs 1 models/cars <file>`.
   Visuale interna (strada / orizzonte): 86% / 91% e 77% / 87%.
-- [ ] Le altre cinque di Zhabotinsky, con la stessa ricetta.
-- [ ] Station wagon generica, pacchetto di 10 auto, Baird Paella, Kei Truck: non hanno un volante separato, che il gioco
-  richiede (occhi, mani, portiere si ricavano da lì): guardare prima che cosa c'è dentro l'abitacolo.
+- [x] Le altre di Zhabotinsky, con la stessa ricetta.
+- [x] `kei-truck` (Kei Truck): volante e cruscotto c'erano, uniti alla cabina. La portiera lasciata aperta è chiusa, l'altra è
+  ricavata per simmetria, la sponda di dietro si abbassa. Nell'originale mancano i fanali posteriori.
+- [ ] **Fuori, decide l'autore** (guardati uno per uno dentro l'abitacolo): station wagon generica: sedili e porte, ma niente
+  volante né cruscotto (davanti si vede il vano motore vuoto); Baird Paella: abitacolo vuoto, solo il pavimento; pacchetto di
+  10 auto: al posto dell'interno c'è un piano nero all'altezza dei finestrini, con mezzo cerchio di volante e gli schienali tagliati.
+- [x] Vinish: 8 furgoni, furgone dei pacchi e furgoncino elettrico, 9 camion (`tools/build-vehicles.mjs 0.22`). Scritte e
+  pittogrammi tolti; `POSE` abbassa il tetto del camper e ripiega la gru. Pesi divisi per categoria: furgoni 5, consegne 0,9,
+  camion 2,1, come prima; i più rari sono i due camion americani (0,01).
+- [ ] Vinish ancora da fare: e-bike delle consegne, triciclo, oggetti fisici, autobus.
+- Il caricamento prepara tutti i modelli all'avvio, anche i rari: 20 file in più, circa 8,7 MB. Da decidere se caricarli dopo.
+- `panel-van`, inserito prima, ha ancora un rettangolo grigio sulla fiancata (la scritta diventata tinta piatta): l'originale non
+  è nella cartella; ripassandolo con lo strumento di adesso sparisce.
 - Finché le familiari sono poche, chi è `estate` nel traffico prende anche i modelli `saloon` (`dress` in
   `lib/vehicles-ai.js`): da togliere quando ci sono tutte.
 - Corretto strada facendo in `prepare()`: ogni materiale di una ruota contava come ruota a sé (fino a 48 per auto); i
