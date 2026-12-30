@@ -55,6 +55,10 @@ Release in corso su develop: il piano traccia le voci bloccanti ancora aperte, c
 - [ ] **Priorità top: gradino nei fori dei muri rientrati** (`priorita-top-gradino-nei-fori-dei-muri-rientrati`) — città · fix · bloccante · todo
   - TODO: PRIORITÀ TOP della 0.4.3: cose rimaste dal collaudo della sera del 29/12
   - Changelog: I fori nei muri rientrati si attraversano senza saltare
+- [x] **Supporto Steam Deck e controller** (`controller-steam-deck`) — comandi · feature · bloccante · done · spostata da 0.7.0
+  - TODO: Prossimo task: supporto Steam Deck e controller (richiesta del 28/12, nella prossima release)
+  - Changelog: Si può giocare con un controller e con Steam Deck, con i suggerimenti dei tasti a schermo
+  - Nota: Implementato e unito in develop il 30/12: esce con la prossima versione
 
 ## 0.5.0 — Fondamenta visive `planned`
 
@@ -120,9 +124,6 @@ Release in corso su develop: il piano traccia le voci bloccanti ancora aperte, c
 - [ ] **Compatibilità browser e smartphone/tablet** (`browser-touch-compat`) — infrastruttura · feature · bloccante · todo
   - TODO: Launcher Electron e compatibilità browser — prima release pubblica / Versione per smartphone, sempre da browser
   - Changelog: Compatibilità con Firefox e altri browser e gioco completo da smartphone e tablet
-- [ ] **Supporto Steam Deck e controller** (`controller-steam-deck`) — comandi · feature · bloccante · todo
-  - TODO: Prossimo task: supporto Steam Deck e controller (richiesta del 28/12, nella prossima release)
-  - Changelog: Supporto a Steam Deck e controller
 - [ ] **Licenza, nome del gioco e presentazione** (`license-name-package`) — pubblicazione · feature · bloccante · todo
   - TODO: Licenza e donazioni (richiesta del 27/12) / Nuovo nome del gioco e aggiornamento della presentazione
   - Changelog: Licenza, nome definitivo e presentazione pronti per la pubblicazione

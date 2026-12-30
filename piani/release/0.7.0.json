@@ -39,17 +39,6 @@
       "movedFrom": null
     },
     {
-      "id": "controller-steam-deck",
-      "title": "Supporto Steam Deck e controller",
-      "area": "comandi",
-      "kind": "feature",
-      "blocking": true,
-      "status": "todo",
-      "todo": "Prossimo task: supporto Steam Deck e controller (richiesta del 28/12, nella prossima release)",
-      "changelog": "Supporto a Steam Deck e controller",
-      "movedFrom": null
-    },
-    {
       "id": "license-name-package",
       "title": "Licenza, nome del gioco e presentazione",
       "area": "pubblicazione",
