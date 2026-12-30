@@ -399,6 +399,7 @@ Collaudo di Leonardo sulla 8151 (`fix/distr-v3-final`). Parte di `verify-destruc
   - **Decisioni aperte:** immagini di riferimento dell'autore per il livello di sporco.
   - **Vedi anche:** «Estetica dei danni» qui sopra e «Ciò che rompi diventa le macerie».
 - [ ] **Blocco intermittente, da tenere d'occhio**: due prove automatiche si sono piantate (CPU oltre il 100%, pagina senza risposta). Secondo Leonardo forse perché stava provando il gioco nello stesso momento; causa non verificata. Da ripetere a macchina scarica; se si ripresenta, fermare il debugger e prendere lo stack.
+- **Segnalazione del 30/12 (muri interni fatti male):** dopo il bazooka, dentro un palazzo a x 895, z -529 (guardando a sud): solai sottili sospesi, grandi piani inclinati beige e bordi a scalini. Rapporto locale `reports/20261230-143753/`.
 
 ### Presa e lancio caricato della Molotov
 
