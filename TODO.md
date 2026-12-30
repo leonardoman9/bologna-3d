@@ -1325,6 +1325,22 @@ Piano approvato in `piani/stazione-centrale.md`: blocchi pubblicabili, ognuno co
   - **Prove:** `node test/burraco.mjs`; `node test/run.mjs`, `node test/piani.mjs`; `tools/vivo.mjs` nel bar scelto (partita intera, torneo, uscita con Esc, sedia/tavolo urtati, panico); prova touch e ridimensionamento; screenshot del tavolo e della HUD; `tools/perf.mjs` nel locale.
   - **Dipendenze / decisioni aperte:** quale bar (riusare il Bar Maurizio col suo poster del torneo o crearne uno nuovo reale/verosimile, seguendo `decora-via`/`ricreare-interni` con piano approvato prima del codice); variante esatta del burraco e numero di giocatori (assumo 4 in 2 squadre), durata delle partite, se le carte sono fisiche sul tavolo o HUD, regole del torneo (a eliminazione o a punti, a che ora) e premi (soldi/consumazione), se salvare progressi e tornei; battute di barista/giocatori: [DA SCRIVERE: frasi brevi per iscrizione e commenti al tavolo, se servono]. Voce nel piano **post-1.0** come funzionalità non bloccante.
 
+### Interni «backrooms» dietro i muri rotti (idea del 30/12)
+
+- [ ] **Far diventare voluta l'assurdità delle stanze generate**: oggi rompendo un palazzo si entra in stanze che provano a sembrare case vere e hanno poco senso (`lib/breach-room.js`, `lib/breach-space-rooms.js`, `lib/breach-spaces.js`). L'idea è uno spazio in stile backrooms, in **versione originale bolognese**: retrobottega e corridoi che si ripetono, intonaco ocra, cotto, portici che non finiscono, neon che ronzano. Si fa **dopo i 60 fps**.
+
+  - **Obiettivi:** dal foro si capisce subito di essere finiti in un posto strano; ci si cammina e ci si perde; si torna fuori da dove si è entrati.
+  - **Criticità e cose da non rompere:** tutto resta fisico e rompibile come fuori; si riusano le stanze e i solai esistenti e i loro fori; nessuna luce vera in più (neon dipinti); pochi materiali e moduli ripetuti, gli fps non devono scendere; niente testi, immagini o suoni copiati da giochi o video altrui, niente asset generati da IA, crediti per ciò che si scarica; i luoghi fatti a mano restano come sono.
+  - **Criteri di accettazione:**
+    - rompendo un palazzo generico compare l'interno nuovo, visto bene dal foro, di giorno e di notte;
+    - niente stanze che escono dal palazzo né pareti nell'aria (salvo lo spazio separato, se scelto);
+    - razzi, fuoco e crolli funzionano dentro come fuori;
+    - fps non peggiori di oggi nella stessa scena, console pulita, `node test/run.mjs` e le prove sui fori verdi.
+  - **Decisioni aperte (dell'autore):**
+    - **dentro il perimetro** del palazzo (lavoro piccolo) o **spazio infinito separato** oltre il foro (sistema nuovo, parte da `/speckit-specify`);
+    - **ovunque** o **raro** (di solito una stanza normale, ogni tanto le backrooms);
+    - nome e carattere dello spazio.
+
 ## Veicoli e traffico
 
 ### Evento speciale: treno ghepardo
