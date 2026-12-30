@@ -51,13 +51,13 @@
     },
     {
       "id": "impact-glass-damage",
-      "title": "Fori dei proiettili, vetro e rotture",
+      "title": "Fori dei proiettili",
       "area": "grafica",
       "kind": "feature",
       "blocking": true,
       "status": "todo",
-      "todo": "Fori e danni dei proiettili (richiesta del 27/12) / Vetro e rotture (richiesta del 27/12)",
-      "changelog": "Fori dei proiettili e vetri rotti più realistici su muri, auto, finestre e arredi",
+      "todo": "Fori e danni dei proiettili (richiesta del 27/12)",
+      "changelog": "Fori dei proiettili più realistici su muri, auto e arredi",
       "movedFrom": null
     },
     {

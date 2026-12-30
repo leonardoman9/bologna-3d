@@ -191,6 +191,17 @@
       "todo": "Camminare senza chiudere la finestra (richiesta del 30/12, nella 0.5.0)",
       "changelog": "Camminando piano su Mac non si chiude più la finestra per sbaglio",
       "movedFrom": null
+    },
+    {
+      "id": "vetri-rifatti",
+      "title": "Vetri rifatti: aspetto e rotture",
+      "area": "grafica",
+      "kind": "feature",
+      "blocking": true,
+      "status": "todo",
+      "todo": "Vetro e rotture (richiesta del 27/12)",
+      "changelog": "Finestre, vetrine e finestrini che riflettono, si crepano e vanno davvero in pezzi",
+      "movedFrom": null
     }
   ]
 }

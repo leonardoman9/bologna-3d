@@ -156,6 +156,9 @@ Rilasciata il 2026-12-30.
 - [ ] **Camminare senza chiudere la finestra** (`camminare-senza-chiudere-la-finestra`) — interfaccia · fix · bloccante · todo
   - TODO: Camminare senza chiudere la finestra (richiesta del 30/12, nella 0.5.0)
   - Changelog: Camminando piano su Mac non si chiude più la finestra per sbaglio
+- [ ] **Vetri rifatti: aspetto e rotture** (`vetri-rifatti`) — grafica · feature · bloccante · todo
+  - TODO: Vetro e rotture (richiesta del 27/12)
+  - Changelog: Finestre, vetrine e finestrini che riflettono, si crepano e vanno davvero in pezzi
 
 ## 0.5.1 — Meno scatti `planned`
 
@@ -202,9 +205,9 @@ Rilasciata il 2026-12-30.
 - [ ] **Marciapiedi rialzati e auto parcheggiate** (`streets-sidewalks-parking`) — città · feature · bloccante · todo
   - TODO: Strada e marciapiedi (richiesta del 27/12) / Auto parcheggiate
   - Changelog: Marciapiedi rialzati e auto parcheggiate meglio, senza invadere strada o portici
-- [ ] **Fori dei proiettili, vetro e rotture** (`impact-glass-damage`) — grafica · feature · bloccante · todo
-  - TODO: Fori e danni dei proiettili (richiesta del 27/12) / Vetro e rotture (richiesta del 27/12)
-  - Changelog: Fori dei proiettili e vetri rotti più realistici su muri, auto, finestre e arredi
+- [ ] **Fori dei proiettili** (`impact-glass-damage`) — grafica · feature · bloccante · todo
+  - TODO: Fori e danni dei proiettili (richiesta del 27/12)
+  - Changelog: Fori dei proiettili più realistici su muri, auto e arredi
 - [ ] **Audio della città: scooter, voci, stazione e ambiente** (`city-audio`) — audio · feature · bloccante · todo
   - TODO: Suono degli scooter / Voci della gente / Annunci dei treni in stazione / Audio ambientali (richieste del 27/12)
   - Changelog: Suoni più vivi: scooter, voci della gente, annunci in stazione e ambiente

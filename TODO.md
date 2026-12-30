@@ -1002,7 +1002,7 @@ Scelte del proprietario (27/12):
 
 ### Vetro e rotture (richiesta del 27/12)
 
-- [ ] **Rifare tutti i vetri, da come si vedono a come si rompono** (dettagliata il 30/12, nella 0.6.0): finestre, vetrine, porte a vetri, pensiline, lucernari, finestrini e parabrezza di auto, bus e treni. Oggi le vetrine dipinte sui muri ricevono solo un adesivo di buco nero, i vetri veri (`lib/panes.js`) spariscono interi con poche schegge, e riflessi e trasparenza sono poveri.
+- [ ] **Rifare tutti i vetri, da come si vedono a come si rompono** (dettagliata il 30/12; **ultimo lavoro della 0.5.0**, deciso dall’autore): finestre, vetrine, porte a vetri, pensiline, lucernari, finestrini e parabrezza di auto, bus e treni. Oggi le vetrine dipinte sui muri ricevono solo un adesivo di buco nero, i vetri veri (`lib/panes.js`) spariscono interi con poche schegge, e riflessi e trasparenza sono poveri.
 
   - **Aspetto:** riflessi di cielo e strada, trasparenza che cambia con l’angolo, un po’ di sporco e cornici; di notte la luce da dentro.
   - **Rottura e fisica:** crepe che partono dal punto colpito e crescono coi colpi; vetro **temperato** (finestrini, pensiline: tanti dadini) diverso dallo **stratificato** (parabrezza, vetrine: resta appeso a ragnatela); schegge che cadono, rimbalzano e restano a terra; denti di vetro sul telaio; suono diverso per tipo e grandezza.
@@ -1011,7 +1011,8 @@ Scelte del proprietario (27/12):
   - **Criticità:** una sola regola comune per tutti i vetri (anche quelli di un luogo aggiunto domani); ciò che si vede e ciò che è solido dagli stessi dati; vetri rotti che tornano interi solo lontano e non visti (`layers/mend.js`); poche superfici trasparenti grandi, niente `discard` in più, riflessi senza ridisegnare la scena, schegge con un tetto.
   - **File da guardare:** `lib/panes.js`, `lib/openings.js`, `lib/breach-geometry.js`, `lib/debris-pieces.js`, `layers/controls.js` (pugni), `lib/model-cars.js`, `lib/bus-damage.js`, `lib/transit-fixed.js`, `lib/env-light.js`, `lib/indoor.js`.
   - **Criteri di accettazione:** per ogni tipo di vetro: si crepa, si rompe e lascia cocci; da un vetro rotto passano giocatore, persone e proiettili; nessuna lastra o scheggia sospesa; riflessi visibili di giorno e di notte approvati dall’autore su foto; `node test/run.mjs` verde, console pulita, fps non peggiori nella stessa scena.
-  - **Decisioni aperte:** se anticiparla nella 0.5.0 (con riflessi e pioggia); se attraversare un vetro ferisce.
+  - **Già tolto (30/12):** l’adesivo nero con le punte che `layers/destruction.js` metteva sulle finestre urtate e che restava in aria. Resta quello di `lib/panes.js` (pugni).
+  - **Decisioni aperte:** se attraversare un vetro ferisce.
   - Vedi anche «Fori e danni dei proiettili» e «Riflessi e superfici bagnate, pioggia».
 
 ### Sangue realistico (richiesta del 27/12)

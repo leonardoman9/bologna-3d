@@ -117,3 +117,8 @@ quelli rari e misurare prima e dopo (avvisando l'autore).
   `lib/vehicles-ai.js`): da togliere quando ci sono tutte.
 - Corretto strada facendo in `prepare()`: ogni materiale di una ruota contava come ruota a sé (fino a 48 per auto); i
   pezzi disegnati per un'auto vicina scendono in media da 27 a 14.
+- Corretto: strumenti e mani del guidatore seguono la carrozzeria sulle molle (`layers/firstperson.js`); senza `Screens`
+  nel file, il quadro si appoggia sul cruscotto vero (`face` in `prepare()`).
+- [ ] **Vano motore vuoto**: tolto il cofano si vede dentro l'abitacolo in tutte le auto controllate, tranne `everyday-hatchback`.
+  Non è l'alleggerimento a toglierlo: negli originali delle auto Vinish (visto `hot-hatchback`) il motore non c'è proprio: serve un
+  modello di motore con licenza libera, uno solo e leggero, comune a tutte.
