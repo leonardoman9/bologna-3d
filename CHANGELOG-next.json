@@ -15,6 +15,7 @@
     "Col controller si può scegliere la voce al centro delle ruote delle radio e delle armi",
     "Le prestazioni del gioco vengono misurate e registrate a ogni versione",
     "Anche la targhetta della radio in basso a destra mostra il logo della stazione",
-    "Targhetta della radio più ordinata: logo a fianco delle scritte e niente emoji"
+    "Targhetta della radio più ordinata: logo a fianco delle scritte e niente emoji",
+    "Chiudendo la ruota delle radio o delle armi (B sul controller, Esc) non si apre più anche il menu"
   ]
 }

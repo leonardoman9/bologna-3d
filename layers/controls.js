@@ -822,6 +822,7 @@ export async function add(ctx) {
     if (photo) { e.preventDefault(); e.stopPropagation(); leavePhoto(); return; }
     const panel = document.getElementById('mission-talk')?.hidden === false || document.getElementById('journal')?.hidden === false || document.getElementById('note')?.hidden === false || document.getElementById('tobacco-panel')?.hidden === false || document.getElementById('verdi-panel')?.hidden === false || document.getElementById('shop-panel')?.hidden === false || document.getElementById('phone')?.hidden === false || document.getElementById('dealer-panel')?.hidden === false || document.getElementById('bar-panel')?.hidden === false || document.getElementById('rave-bar')?.hidden === false || document.getElementById('caffe-panel')?.hidden === false || document.getElementById('cinema-bar')?.hidden === false || document.getElementById('sit-menu')?.hidden === false || document.getElementById('sit-paper')?.hidden === false || document.getElementById('sb-bar')?.hidden === false;
     if (panel) return;                                   // the bag, shop or phone closes itself on Esc
+    if (ctx.wheels?.some(w => w.open)) return;           // and so does the radio or weapon wheel
     e.preventDefault();
     if (menuOpen) {
       if (!$menu('#menu-leave-confirm').hidden) { $menu('#menu-leave-confirm').hidden = true; $menu('#menu-home').focus({ preventScroll: true }); }
