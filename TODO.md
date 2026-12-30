@@ -1445,6 +1445,17 @@ Piano approvato in `piani/stazione-centrale.md`: blocchi pubblicabili, ognuno co
   - **Decisioni aperte:** scegliere i due o tre veicoli che per l'autore oggi sono il riferimento «fatto bene»; specchietti veri o finti.
   - Vedi anche «Veicoli: prima persona che si veda bene in ogni veicolo» (ancora aperta) e «Sistemare la prima persona».
 
+### La retromarcia non parte con una persona dietro (bug, richiesta del 30/12, nella 0.5.0)
+
+- [ ] **Una persona appoggiata al paraurti non deve bloccare l'auto come un muro**: con qualcuno esattamente dietro, premendo la retromarcia l'auto resta ferma. Causa letta nel codice (`lib/driving.js`, riga dei pedoni nelle collisioni): sotto i 2,2 m/s il contatto con una persona riporta indietro l'auto e azzera la velocità, a ogni fotogramma, quindi da fermi non si arriva mai alla velocità che la investe. Vale anche in avanti.
+
+  - **Obiettivi:** l'auto parte; la persona viene spinta, si sposta o cade, secondo il peso del veicolo (con bici e monopattino può ancora fermare).
+  - **Cosa fare:** dare alla persona un peso nel contatto lento (spinta e passo di lato o caduta, riusando `dodge` e `hitByVehicle` di `layers/people.js`) invece di correggere solo l'auto.
+  - **Criticità e cose da non rompere:** a passo d'uomo non si deve attraversare la folla; persone a terra, sedute o immortali; bus e tram.
+  - **File da guardare:** `lib/driving.js`, `layers/people.js`, `lib/vehicle-hit.js` (stessa regola per le auto sbandate).
+  - **Criteri di accettazione:** con una persona dietro, la retromarcia sposta l'auto entro un secondo; lo stesso in avanti; a velocità bassa nessuno viene attraversato; console pulita.
+  - Vedi anche «Andare sopra le persone con l'auto».
+
 ## Personaggi e animali
 
 ### Animazioni dei clienti seduti nei locali

@@ -156,6 +156,9 @@ Ottimizzazione, prima della 0.5.0 (deciso dall'autore il 30/12). Traguardo: 60 f
 - [ ] **Prima persona migliore in ogni veicolo, con uno standard comune** (`prima-persona-migliore-in-ogni-veicolo-con-uno-s`) — veicoli · feature · bloccante · todo
   - TODO: Prima persona in ogni veicolo, con uno standard (richiesta del 30/12, nella 0.5.0)
   - Changelog: Visuale in prima persona rivista e uniforme in tutti i veicoli
+- [ ] **La retromarcia parte anche con una persona dietro** (`la-retromarcia-parte-anche-con-una-persona-dietr`) — veicoli · fix · bloccante · todo
+  - TODO: La retromarcia non parte con una persona dietro (bug, richiesta del 30/12, nella 0.5.0)
+  - Changelog: L'auto non resta più bloccata da una persona appoggiata al paraurti
 
 ## 0.6.0 — Città più ricca `planned`
 

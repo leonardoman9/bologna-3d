@@ -169,6 +169,17 @@
       "todo": "Prima persona in ogni veicolo, con uno standard (richiesta del 30/12, nella 0.5.0)",
       "changelog": "Visuale in prima persona rivista e uniforme in tutti i veicoli",
       "movedFrom": null
+    },
+    {
+      "id": "la-retromarcia-parte-anche-con-una-persona-dietr",
+      "title": "La retromarcia parte anche con una persona dietro",
+      "area": "veicoli",
+      "kind": "fix",
+      "blocking": true,
+      "status": "todo",
+      "todo": "La retromarcia non parte con una persona dietro (bug, richiesta del 30/12, nella 0.5.0)",
+      "changelog": "L'auto non resta più bloccata da una persona appoggiata al paraurti",
+      "movedFrom": null
     }
   ]
 }
