@@ -1492,13 +1492,14 @@ Piano approvato in `piani/stazione-centrale.md`: blocchi pubblicabili, ognuno co
 
 ### 60 fps sul MacBook Air M4 (richiesta del 30/12)
 
-- [ ] **60 fps ovunque, anche in guida e dopo aver sparato** (16,7 ms a fotogramma; scatti sotto i 50 ms solo nelle esplosioni). Tutto si può riconsiderare; le rinunce visibili le sceglie l'autore con fps e foto prima/dopo.
+- [ ] **60 fps ovunque, anche in guida e dopo aver sparato, garantiti a 1080 di risoluzione e tentati a 1440** (16,7 ms a fotogramma; scatti sotto i 50 ms solo nelle esplosioni). Tutto si può riconsiderare; le rinunce visibili le sceglie l'autore con fps e foto prima/dopo.
   - Fasi: laboratorio di misura con prove a sottrazione, analisi in parallelo, interventi invisibili, poi strutturali (specifiche in `specs/004-60fps/`), poi il preset «60 fps».
   - Partenza (telemetria vera del 30/12): 24 fps medi, processore 20 ms a piedi e 39 in guida.
 
 ### Ottimizzazione di base prima della 0.5.0 (richiesta del 30/12)
 
 - [~] **Primo giro di ottimizzazione** (spec e registro in `specs/003-ottimizzazione-base/`): blocchi in guida introdotti dalla 0.4.3 (fino a 1,4 s), allocazioni per fotogramma, pezzi di città che restavano in memoria. File: `layers/buildings.js`, `lib/breach-geometry.js`, `lib/breach-store.js`, `lib/breach-curated.js`, `lib/places.js`, `layers/stream.js`, `layers/transit.js`, `test/stream-memory.mjs`. Contro la 0.4.2 (M4, Elevata): Maggiore 35→37 fps, Verdi notte 37→41, guida 45→44, razzi 22→33.
+- [ ] **Persona in spalla sulle scale sotto terra** (segnalato il 30/12, lo corregge l'autore più avanti): nella prova intera `test/run.mjs` il controllo «su ogni scala, con una persona in spalla» fallisce a volte (due giri su tre: «non si prende», «fermi», «non si libera»), da solo passa. Non è accertato se dipenda dalle modifiche del 30/12 (matrici nascoste, `lib/matrix-sleep.js`).
 - [~] **Calcio volante che non ricadeva** (`layers/controls.js`, segnalato con U il 30/12): la gravità era saltata durante il volo.
 - [~] **Sala Borsa: blocchi di 1 s dopo ogni danno** (`layers/salaborsa.js`): telai ricontrollati solo per danni vicini e un raggio per passo.
 - [ ] **Dalla telemetria del 30/12 (analisi di GPT Astra)**: compilazione tardiva di shader (fino a 1,4 s), ricostruzione dopo i razzi (fino a 400 ms), `mend`, popolazione del traffico, loop audio dei motori.
