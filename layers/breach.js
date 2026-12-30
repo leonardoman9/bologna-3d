@@ -29,19 +29,9 @@ export async function add(ctx) {
   const { scene, geo } = ctx;
   const store = damageStore(ctx);
   // Behind a hole there is the true inside of a hand-made place, or thick dark masonry: never a generated room in a house
-  // a place has built in (lib/breach-curated.js: sealed). `true` keeps the wall shut.
+  // a place has built in, nor in masonry (lib/breach-curated.js: sealed). A truthy answer keeps the house shut.
   const realBehind = (x, z, nx, nz, up) => !!ctx.handMade?.some(inside => inside(x - nx * 1.2, z - nz * 1.2, up));
-  store.shut = (S, event) => {
-    const b = S.buildingRef, c = ctx.curated; if (!c || !b?.p || !S.a || !S.b) return false;
-    const x = event.x ?? event.point?.x, z = event.z ?? event.point?.z; if (!Number.isFinite(x) || !Number.isFinite(z)) return false;
-    const dx = S.b[0] - S.a[0], dz = S.b[1] - S.a[1], l = Math.hypot(dx, dz) || 1;
-    let nx = -dz / l, nz = dx / l;
-    if (event.dir && nx * event.dir.x + nz * event.dir.z > 0) { nx = -nx; nz = -nz; }
-    const up = Math.max(.5, Math.min(4, event.y ?? 1.2));
-    if (realBehind(x, z, nx, nz, up) || !c.sealed(b)) return false;
-    if (event.blast) c.breakShut(x, up, z, nx, nz);
-    return true;
-  };       // unique owner of damage state, journal and restore (lib/breach-store.js)
+  store.shut = (S, event) => !!ctx.curated && ctx.curated.shut(S, event);       // unique owner of damage state, journal and restore (lib/breach-store.js)
   const spaces = store.spaces || createSpaces(ctx, store);
   store.spaces = spaces; ctx.spaces ||= spaces;   // single spatial model for floors, ledges and solid intervals
   const list = [], stats = { hits: 0, breaches: 0, holes: 0, bricks: 0, ms: 0 };
