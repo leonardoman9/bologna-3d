@@ -204,9 +204,10 @@ Ottimizzazione, prima della 0.5.0 (deciso dall'autore il 30/12). Traguardo: 60 f
 - [ ] **Compatibilità browser e smartphone/tablet** (`browser-touch-compat`) — infrastruttura · feature · bloccante · todo
   - TODO: Launcher Electron e compatibilità browser — prima release pubblica / Versione per smartphone, sempre da browser
   - Changelog: Compatibilità con Firefox e altri browser e gioco completo da smartphone e tablet
-- [ ] **Licenza, nome del gioco e presentazione** (`license-name-package`) — pubblicazione · feature · bloccante · todo
+- [ ] **Licenza e presentazione** (`license-name-package`) — pubblicazione · feature · bloccante · todo
   - TODO: Licenza e donazioni (richiesta del 27/12) / Nuovo nome del gioco e aggiornamento della presentazione
   - Changelog: Licenza, nome definitivo e presentazione pronti per la pubblicazione
+  - Nota: Il nome del gioco si decide alla fine, con la 1.0.0 (autore, 30/12): voce a parte.
 - [ ] **Ambiente develop pubblicato e strumenti di avvio** (`develop-preview-server`) — infrastruttura · feature · bloccante · todo
   - TODO: Infrastruttura / Comando unico per avviare tutto / Server Docker automatico
   - Changelog: Ambiente develop pubblicato, server Docker e avvio con un solo comando
@@ -219,6 +220,7 @@ Ottimizzazione, prima della 0.5.0 (deciso dall'autore il 30/12). Traguardo: 60 f
 - [ ] **Revisione completa di grafica e interfaccia secondo DESIGN.md** (`ui-review`) — grafica · fix · bloccante · todo
   - TODO: Identità visiva dell’interfaccia (richiesta del 27/12)
   - Changelog: Interfaccia rivista e resa più coerente in tutto il gioco
+  - Nota: Decisioni dell’autore rimandate a questo lavoro (30/12): titolo del gioco a schermo, schermata di caricamento, stile delle icone, legenda dei comandi.
 
 ## 0.8.0 — Preparazione storia `planned`
 
@@ -300,6 +302,9 @@ La questline Pizza Mafia in 1.0.0 include le missioni 1–6 e la secondaria di S
 - [ ] **Pizza Mafia — secondaria: Tutta la vita davanti** (`story-pizza-mafia-silvia`) — storia · feature · bloccante · todo
   - TODO: Questline Pizza Mafia: cosa manca (richiesta del 27/12) / quest/pizza-mafia/secondaria-silvia-cerca-lavoro
   - Changelog: Aggiunta missione Tutta la vita davanti
+- [ ] **Nome del gioco e identità definitiva** (`nome-del-gioco-e-identita-definitiva`) — rilascio · feature · bloccante · todo
+  - TODO: Nuovo nome del gioco e aggiornamento della presentazione
+  - Changelog: Il gioco ha il suo nome definitivo
 
 ## post-1.0 — Dopo la 1.0: con la community `planned`
 

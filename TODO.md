@@ -173,6 +173,7 @@ La 0.4.2 è pubblicata su `main` (menu Impostazioni, Missioni e Comandi; changel
 - [ ] **Rifare l'aspetto della neve** (30/12: non c'è un difetto singolo, va rivista e in parte rifatta): fiocchi che cadono, manto a terra, sui tetti e sugli oggetti, bordi, luce e colore.
   - **File da guardare:** `lib/weather-fall.js`, `lib/weather-surface.js`, `lib/weather-state.js`.
   - **Criteri di accettazione:** foto prima/dopo di giorno e di notte approvate dall'autore; niente neve negli interni o sotto i portici; fps non peggiori; console pulita.
+  - **Deciso il 30/12:** la nebbia passa al 15–20% del tempo (oggi 4%).
 
 ## Da fare per prima
 
@@ -1582,6 +1583,8 @@ Piano approvato in `piani/stazione-centrale.md`: blocchi pubblicabili, ognuno co
 - [ ] Cambiare la **schermata di caricamento** del gioco (oggi è solo uno sfondo chiaro con «Bologna», una barra e i messaggi dei layer in inglese): renderla curata e riconoscibile, coerente con lo stile del gioco (vedi «Identità visiva dell’interfaccia»), con titolo/logo, indicatore di avanzamento, messaggi di caricamento in italiano e una buona resa su desktop e telefono. File: `play/index.html`, `play/debug/index.html`, `style.css`, `main.js`.
 
 ### Identità visiva dell’interfaccia (richiesta del 27/12)
+
+Decisioni dell’autore del 30/12: le quattro scelte di `piani/ui-review/ANALISI.md` si prendono quando si fa la UI in generale; il nome del gioco si decide alla fine, con la 1.0.0.
 
 - [ ] Usare una skill di ricerca (per esempio una skill di ricerca sul web/design o `deep-research`) per studiare e definire uno **stile identificativo e riconoscibile del gioco**, poi applicarlo a tutta l’interfaccia: palette, tipografia, bottoni, icone, cornici, pannelli, animazioni e suoni UI, coerenti con Bologna e col tono del gioco. Deve coprire HUD, menu, telefono, diario e missioni, mappa e minimappa, notifiche, crediti, avvisi e tutorial, restando leggibile e usabile con mouse, tastiera e touch e con la dimensione interfaccia. Prima documentare la ricerca e le linee guida, poi modificare il codice. File principali: `style.css`, `layers/controls.js`, `layers/phone.js`, `lib/mission-ui.js`, `lib/notify.js`, `lib/tutorial-modal.js`, `lib/ui-scale.js`, `layers/minimap.js`.
 

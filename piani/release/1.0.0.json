@@ -115,6 +115,17 @@
       "todo": "Questline Pizza Mafia: cosa manca (richiesta del 27/12) / quest/pizza-mafia/secondaria-silvia-cerca-lavoro",
       "changelog": "Aggiunta missione Tutta la vita davanti",
       "movedFrom": null
+    },
+    {
+      "id": "nome-del-gioco-e-identita-definitiva",
+      "title": "Nome del gioco e identità definitiva",
+      "area": "rilascio",
+      "kind": "feature",
+      "blocking": true,
+      "status": "todo",
+      "todo": "Nuovo nome del gioco e aggiornamento della presentazione",
+      "changelog": "Il gioco ha il suo nome definitivo",
+      "movedFrom": null
     }
   ],
   "note": "La questline Pizza Mafia in 1.0.0 include le missioni 1–6 e la secondaria di Silvia; la missione 7 (La polizia ringrazia) e il finale restano in post-1.0 insieme a polizia e questura, per scelta dell'autore."

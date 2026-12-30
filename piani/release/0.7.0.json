@@ -40,14 +40,15 @@
     },
     {
       "id": "license-name-package",
-      "title": "Licenza, nome del gioco e presentazione",
+      "title": "Licenza e presentazione",
       "area": "pubblicazione",
       "kind": "feature",
       "blocking": true,
       "status": "todo",
       "todo": "Licenza e donazioni (richiesta del 27/12) / Nuovo nome del gioco e aggiornamento della presentazione",
       "changelog": "Licenza, nome definitivo e presentazione pronti per la pubblicazione",
-      "movedFrom": null
+      "movedFrom": null,
+      "note": "Il nome del gioco si decide alla fine, con la 1.0.0 (autore, 30/12): voce a parte."
     },
     {
       "id": "develop-preview-server",
@@ -91,7 +92,8 @@
       "status": "todo",
       "todo": "Identità visiva dell’interfaccia (richiesta del 27/12)",
       "changelog": "Interfaccia rivista e resa più coerente in tutto il gioco",
-      "movedFrom": null
+      "movedFrom": null,
+      "note": "Decisioni dell’autore rimandate a questo lavoro (30/12): titolo del gioco a schermo, schermata di caricamento, stile delle icone, legenda dei comandi."
     }
   ]
 }
