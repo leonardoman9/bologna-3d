@@ -138,6 +138,17 @@
       "changelog": "Refactoring interno del motore",
       "movedFrom": null,
       "note": "Nel TODO è segnato: non iniziare finché non lo chiede l'autore."
+    },
+    {
+      "id": "bar-burraco-tornei",
+      "title": "Bar con burraco contro NPC e tornei",
+      "area": "gameplay",
+      "kind": "feature",
+      "blocking": false,
+      "status": "todo",
+      "todo": "Bar con burraco contro NPC e tornei (richiesta del 29/12)",
+      "changelog": "Un bar dove giocare a burraco contro gli NPC e partecipare ai tornei",
+      "movedFrom": null
     }
   ]
 }

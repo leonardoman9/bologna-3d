@@ -70,6 +70,28 @@
       "todo": "Distruttibilità — esito del collaudo V3 (richiesta del 29/12)",
       "changelog": "I luoghi distrutti sono più sporchi e realistici: fuliggine, polvere, macerie e interni danneggiati",
       "movedFrom": null
+    },
+    {
+      "id": "limbs-splatter",
+      "title": "Arti dei personaggi che si staccano e sangue splatter",
+      "area": "personaggi",
+      "kind": "feature",
+      "blocking": true,
+      "status": "todo",
+      "todo": "Arti dei personaggi che si staccano e sangue splatter (richiesta del 29/12)",
+      "changelog": "Arti dei personaggi che si staccano e sangue splatter con i colpi più forti",
+      "movedFrom": null
+    },
+    {
+      "id": "gfx-speed-fov",
+      "title": "Distensione del FOV ad alta velocità in auto",
+      "area": "grafica",
+      "kind": "feature",
+      "blocking": true,
+      "status": "todo",
+      "todo": "Distensione del FOV ad alta velocità in auto (richiesta del 30/12)",
+      "changelog": "In auto ad alta velocità il campo visivo si allarga e dà più senso di velocità",
+      "movedFrom": null
     }
   ]
 }
