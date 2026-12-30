@@ -6,9 +6,11 @@ Le voci si aggiornano nel piano `piani/release/<versione>.json`; quando una voce
 `node tools/release-plan.mjs move <id> <versione>` e resta visibile nella release successiva.
 Le voci `post-1.0` sono quelle da fare con calma quando ci sarà la community e non bloccano la 1.0.0.
 
-## 0.4.3 — Stabilità, verifica e strumenti `planned`
+## 0.4.3 — Stabilità, verifica e strumenti `released`
 
 Release in corso su develop: il piano traccia le voci bloccanti ancora aperte, comprese quelle aggiunte in corsa. Le righe già presenti in CHANGELOG-next.json restano lì e `prepare 0.4.3` le unisce.
+
+Rilasciata il 2026-12-30.
 
 - [x] **Spec Kit: skill per i task più difficili** (`dev-speckit-skills`) — strumenti · feature · bloccante · done
   - TODO: Spec Kit: skill per i task più difficili (richiesta del 29/12)
@@ -33,7 +35,7 @@ Release in corso su develop: il piano traccia le voci bloccanti ancora aperte, c
   - Changelog: Meno sfarfallio e texture più stabili sui muri colpiti di sbieco.
 - [x] **Revisione dei crateri** (`revisione-dei-crateri`) — meccaniche · fix · bloccante · done
   - TODO: Distruttibilità — esito del collaudo V3 (richiesta del 29/12)
-  - Changelog: Crateri collaudati, anche dentro i palazzi
+  - Changelog: Crateri anche sui pavimenti dentro i palazzi
 - [x] **Logging esteso del server locale** (`logging-esteso-del-server-locale`) — strumenti · feature · bloccante · done
   - TODO: Logging esteso del server locale (richiesta del 29/12)
   - Changelog: Log estesi del server locale attivabili con -v, -vv e -vvv

@@ -2,8 +2,8 @@
   "schema": 1,
   "version": "0.4.3",
   "title": "Stabilità, verifica e strumenti",
-  "status": "planned",
-  "releasedAt": null,
+  "status": "released",
+  "releasedAt": "2026-12-30",
   "note": "Release in corso su develop: il piano traccia le voci bloccanti ancora aperte, comprese quelle aggiunte in corsa. Le righe già presenti in CHANGELOG-next.json restano lì e `prepare 0.4.3` le unisce.",
   "items": [
     {
@@ -91,7 +91,7 @@
       "blocking": true,
       "status": "done",
       "todo": "Distruttibilità — esito del collaudo V3 (richiesta del 29/12)",
-      "changelog": "Crateri collaudati, anche dentro i palazzi",
+      "changelog": "Crateri anche sui pavimenti dentro i palazzi",
       "movedFrom": null
     },
     {
