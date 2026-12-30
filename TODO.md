@@ -1628,6 +1628,16 @@ Segnata fatta dall’autore il 30/12: la prova col controller vero si fa sulla v
   - **Criteri di accettazione:** con la levetta a riposo o riportata al centro la voce centrale si evidenzia e si conferma; le altre voci si scelgono come prima; mouse, tastiera e tocco invariati.
 - [ ] Visto lavorandoci: chiudendo una ruota con **B** si apre anche il menu del gioco (gestore di Esc in `layers/controls.js`); probabile anche con Esc da tastiera, da provare.
 
+### Ora e meteo scelti nella modalità foto (richiesta del 30/12)
+
+- [ ] **Nella modalità foto si possono cambiare ora del giorno, meteo e il resto dell’atmosfera**, solo per la foto: chiudendola tornano quelli di prima e il gioco non cambia.
+
+  - **Obiettivi:** comandi per ora, pioggia, neve, cielo e nebbia mentre si inquadra (app «Foto» del telefono), con effetto immediato.
+  - **Criticità:** non salvare la scelta, non muovere l’orologio delle missioni, ripristinare anche se si esce con Esc o si viene interrotti; cursori usabili anche col controller.
+  - **File da guardare:** `layers/controls.js`, `layers/sky.js`, i layer del meteo.
+  - **Criteri di accettazione:** cambio ora e meteo, scatto, chiudo: tutto è come prima; console pulita.
+  - **Decisioni aperte:** in quale release; quali altre regolazioni (campo visivo, filtri, profondità di campo).
+
 ## Prestazioni e motore
 
 ### 60 fps sul MacBook Air M4 (richiesta del 30/12)
