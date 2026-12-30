@@ -182,88 +182,6 @@
       "movedFrom": null
     },
     {
-      "id": "le-stanze-generate-non-invadono-i-portici-e-non-",
-      "title": "Le stanze generate non invadono i portici e non hanno fessure",
-      "area": "città",
-      "kind": "fix",
-      "blocking": true,
-      "status": "todo",
-      "todo": "Stanze generate, interni e razzi dopo la prova del 30/12 (nella 0.5.0)",
-      "changelog": "Sparando nei portici non compaiono più stanze davanti alle colonne",
-      "movedFrom": null
-    },
-    {
-      "id": "meno-scatti-negli-interni-e-con-molti-razzi-insi",
-      "title": "Meno scatti negli interni e con molti razzi insieme",
-      "area": "prestazioni",
-      "kind": "fix",
-      "blocking": true,
-      "status": "todo",
-      "todo": "Stanze generate, interni e razzi dopo la prova del 30/12 (nella 0.5.0)",
-      "changelog": "Meno scatti negli interni distrutti e con molte esplosioni insieme",
-      "movedFrom": null
-    },
-    {
-      "id": "perf-draw",
-      "title": "Alleggerire il disegno senza cambiarlo (ombra vicina, città nascosta, gente fuori vista)",
-      "area": "prestazioni",
-      "kind": "fix",
-      "blocking": true,
-      "status": "todo",
-      "todo": "60 fps sul MacBook Air M4 (richiesta del 30/12)",
-      "changelog": "La città si disegna più in fretta",
-      "movedFrom": "0.4.4",
-      "note": "Non finita nella 0.4.4 (autore, 30/12)"
-    },
-    {
-      "id": "perf-far-detail",
-      "title": "Meno dettaglio in lontananza e distanza visibile più corta di default",
-      "area": "grafica",
-      "kind": "fix",
-      "blocking": true,
-      "status": "todo",
-      "todo": "60 fps sul MacBook Air M4 (richiesta del 30/12)",
-      "changelog": "Pedoni, veicoli e palazzi lontani più leggeri e distanza visibile più corta, per andare più veloci",
-      "movedFrom": "0.4.4",
-      "note": "Non finita nella 0.4.4 (autore, 30/12)"
-    },
-    {
-      "id": "perf-memory",
-      "title": "Misurare la memoria durante una partita lunga",
-      "area": "prestazioni",
-      "kind": "fix",
-      "blocking": true,
-      "status": "todo",
-      "todo": "60 fps sul MacBook Air M4 (richiesta del 30/12)",
-      "changelog": "Controllata la memoria usata nelle partite lunghe",
-      "movedFrom": "0.4.4",
-      "note": "Non finita nella 0.4.4 (autore, 30/12)"
-    },
-    {
-      "id": "perf-sim-lod",
-      "title": "Gente e auto lontane simulate più di rado",
-      "area": "prestazioni",
-      "kind": "fix",
-      "blocking": true,
-      "status": "todo",
-      "todo": "60 fps sul MacBook Air M4 (richiesta del 30/12)",
-      "changelog": "Meno lavoro per persone e veicoli lontani",
-      "movedFrom": "0.4.4",
-      "note": "Non finita nella 0.4.4 (autore, 30/12)"
-    },
-    {
-      "id": "perf-workers",
-      "title": "Caricamento della città fuori dal filo principale dove possibile",
-      "area": "prestazioni",
-      "kind": "fix",
-      "blocking": true,
-      "status": "todo",
-      "todo": "60 fps sul MacBook Air M4 (richiesta del 30/12)",
-      "changelog": "Caricamento della città più fluido",
-      "movedFrom": "0.4.4",
-      "note": "Non finita nella 0.4.4 (autore, 30/12)"
-    },
-    {
       "id": "camminare-senza-chiudere-la-finestra",
       "title": "Camminare senza chiudere la finestra",
       "area": "interfaccia",
@@ -272,17 +190,6 @@
       "status": "todo",
       "todo": "Camminare senza chiudere la finestra (richiesta del 30/12, nella 0.5.0)",
       "changelog": "Camminando piano su Mac non si chiude più la finestra per sbaglio",
-      "movedFrom": null
-    },
-    {
-      "id": "scavalcamento-salti-e-dislivelli-corretti",
-      "title": "Scavalcamento, salti e dislivelli corretti",
-      "area": "meccaniche",
-      "kind": "fix",
-      "blocking": true,
-      "status": "todo",
-      "todo": "Parkour, salti e dislivelli (richiesta del 30/12)",
-      "changelog": "Scavalcare, saltare e passare fra piani diversi funziona meglio",
       "movedFrom": null
     }
   ]

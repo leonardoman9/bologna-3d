@@ -161,6 +161,18 @@
       "todo": "Parkour, salti e dislivelli (richiesta del 30/12)",
       "changelog": "Parkour: ci si arrampica più in alto, di appiglio in appiglio",
       "movedFrom": null
+    },
+    {
+      "id": "scavalcamento-salti-e-dislivelli-corretti",
+      "title": "Scavalcamento, salti e dislivelli corretti",
+      "area": "meccaniche",
+      "kind": "fix",
+      "blocking": true,
+      "status": "todo",
+      "todo": "Parkour, salti e dislivelli (richiesta del 30/12)",
+      "changelog": "Scavalcare, saltare e passare fra piani diversi funziona meglio",
+      "movedFrom": "0.5.0",
+      "note": "Scelta dell'autore del 30/12: prima la grafica"
     }
   ]
 }

@@ -326,7 +326,7 @@ La 0.4.2 è pubblicata su `main` (menu Impostazioni, Missioni e Comandi; changel
 
 ## Meccaniche (fisica, distruzione, combattimento, armi)
 
-### Stanze generate, interni e razzi dopo la prova del 30/12 (nella 0.5.0)
+### Stanze generate, interni e razzi dopo la prova del 30/12 (nella 0.5.1)
 
 - [ ] **Una stanza generata non invade il portico**: sparando al muro in fondo a un portico compaiono pareti, pavimento e mobili sotto gli archi, anche davanti alle colonne. Uguale nella 0.4.3. Si rifà da -395,42 -476,23 (via Guglielmo Marconi), bazooka verso nord-ovest sul muro a -402,7 -480,2.
 - [ ] **Dentro le stanze generate niente fessure nere, bordi staccati o pezzi sospesi**: viste in zona 112 -150 (fessure fra una parete e l'altra, un bordo scuro ondulato staccato dal foro, fili e travetti in aria). Rapporti `20261230-1934*` e `-193502` sulla macchina dell'autore.
@@ -720,7 +720,7 @@ Collaudo di Leonardo sulla 8151 (`fix/distr-v3-final`). Parte di `verify-destruc
 
 ### Parkour, salti e dislivelli (richiesta del 30/12)
 
-- [ ] **Scavalcare e salire devono funzionare sempre (correzioni, 0.5.0)**: oggi scavalcamento, salti e passaggi fra piani e altezze sbagliano in più punti (per esempio le recinzioni non si superano).
+- [ ] **Scavalcare e salire devono funzionare sempre (correzioni, 0.6.0)**: oggi scavalcamento, salti e passaggi fra piani e altezze sbagliano in più punti (per esempio le recinzioni non si superano).
 
   - **Cosa fare:** prima l’elenco dei casi, provati camminando (scatola nera con **U** dove succede): muretti, recinzioni, finestre, fori nei muri, scale, soppalchi, tetti, veicoli, sotterranei; poi si corregge la regola comune, non il singolo posto.
   - **Criticità:** `geo.floor(x, z, y)` e `geo.addStorey` sono l’unica fonte dei piani; non si passano muri né si finisce dentro le cose; con una persona in spalla o un’arma in mano si resta liberi.
@@ -1772,6 +1772,8 @@ Segnata fatta dall’autore il 30/12: la prova col controller vero si fa sulla v
 ## Prestazioni e motore
 
 ### 60 fps sul MacBook Air M4 (richiesta del 30/12)
+
+Le voci di ottimizzazione ancora aperte (`perf-draw`, `perf-far-detail`, `perf-memory`, `perf-sim-lod`, `perf-workers`) e gli scatti negli interni sono nella **0.5.1**, dopo la grafica (deciso il 30/12).
 
 - [ ] **60 fps ovunque, anche in guida e dopo aver sparato, garantiti a 1080 di risoluzione e tentati a 1440** (16,7 ms a fotogramma; scatti sotto i 50 ms solo nelle esplosioni). Tutto si può riconsiderare; le rinunce visibili le sceglie l'autore con fps e foto prima/dopo.
   - Scelte dell'autore (30/12): va bene **disegnare con meno dettaglio pedoni, veicoli e palazzi lontani** e **ridurre di default la distanza visibile**; mostrare comunque fps e foto prima/dopo.

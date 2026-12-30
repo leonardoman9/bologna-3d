@@ -153,38 +153,40 @@ Rilasciata il 2026-12-30.
 - [ ] **La retromarcia parte anche con una persona dietro** (`la-retromarcia-parte-anche-con-una-persona-dietr`) — veicoli · fix · bloccante · todo
   - TODO: La retromarcia non parte con una persona dietro (bug, richiesta del 30/12, nella 0.5.0)
   - Changelog: L'auto non resta più bloccata da una persona appoggiata al paraurti
-- [ ] **Le stanze generate non invadono i portici e non hanno fessure** (`le-stanze-generate-non-invadono-i-portici-e-non-`) — città · fix · bloccante · todo
-  - TODO: Stanze generate, interni e razzi dopo la prova del 30/12 (nella 0.5.0)
-  - Changelog: Sparando nei portici non compaiono più stanze davanti alle colonne
-- [ ] **Meno scatti negli interni e con molti razzi insieme** (`meno-scatti-negli-interni-e-con-molti-razzi-insi`) — prestazioni · fix · bloccante · todo
-  - TODO: Stanze generate, interni e razzi dopo la prova del 30/12 (nella 0.5.0)
-  - Changelog: Meno scatti negli interni distrutti e con molte esplosioni insieme
-- [ ] **Alleggerire il disegno senza cambiarlo (ombra vicina, città nascosta, gente fuori vista)** (`perf-draw`) — prestazioni · fix · bloccante · todo · spostata da 0.4.4
-  - TODO: 60 fps sul MacBook Air M4 (richiesta del 30/12)
-  - Changelog: La città si disegna più in fretta
-  - Nota: Non finita nella 0.4.4 (autore, 30/12)
-- [ ] **Meno dettaglio in lontananza e distanza visibile più corta di default** (`perf-far-detail`) — grafica · fix · bloccante · todo · spostata da 0.4.4
-  - TODO: 60 fps sul MacBook Air M4 (richiesta del 30/12)
-  - Changelog: Pedoni, veicoli e palazzi lontani più leggeri e distanza visibile più corta, per andare più veloci
-  - Nota: Non finita nella 0.4.4 (autore, 30/12)
-- [ ] **Misurare la memoria durante una partita lunga** (`perf-memory`) — prestazioni · fix · bloccante · todo · spostata da 0.4.4
-  - TODO: 60 fps sul MacBook Air M4 (richiesta del 30/12)
-  - Changelog: Controllata la memoria usata nelle partite lunghe
-  - Nota: Non finita nella 0.4.4 (autore, 30/12)
-- [ ] **Gente e auto lontane simulate più di rado** (`perf-sim-lod`) — prestazioni · fix · bloccante · todo · spostata da 0.4.4
-  - TODO: 60 fps sul MacBook Air M4 (richiesta del 30/12)
-  - Changelog: Meno lavoro per persone e veicoli lontani
-  - Nota: Non finita nella 0.4.4 (autore, 30/12)
-- [ ] **Caricamento della città fuori dal filo principale dove possibile** (`perf-workers`) — prestazioni · fix · bloccante · todo · spostata da 0.4.4
-  - TODO: 60 fps sul MacBook Air M4 (richiesta del 30/12)
-  - Changelog: Caricamento della città più fluido
-  - Nota: Non finita nella 0.4.4 (autore, 30/12)
 - [ ] **Camminare senza chiudere la finestra** (`camminare-senza-chiudere-la-finestra`) — interfaccia · fix · bloccante · todo
   - TODO: Camminare senza chiudere la finestra (richiesta del 30/12, nella 0.5.0)
   - Changelog: Camminando piano su Mac non si chiude più la finestra per sbaglio
-- [ ] **Scavalcamento, salti e dislivelli corretti** (`scavalcamento-salti-e-dislivelli-corretti`) — meccaniche · fix · bloccante · todo
-  - TODO: Parkour, salti e dislivelli (richiesta del 30/12)
-  - Changelog: Scavalcare, saltare e passare fra piani diversi funziona meglio
+
+## 0.5.1 — Meno scatti `planned`
+
+- [ ] **Le stanze generate non invadono i portici e non hanno fessure** (`le-stanze-generate-non-invadono-i-portici-e-non-`) — città · fix · bloccante · todo · spostata da 0.5.0
+  - TODO: Stanze generate, interni e razzi dopo la prova del 30/12 (nella 0.5.1)
+  - Changelog: Sparando nei portici non compaiono più stanze davanti alle colonne
+  - Nota: Scelta dell'autore del 30/12: dopo la grafica della 0.5.0
+- [ ] **Meno scatti negli interni e con molti razzi insieme** (`meno-scatti-negli-interni-e-con-molti-razzi-insi`) — prestazioni · fix · bloccante · todo · spostata da 0.5.0
+  - TODO: Stanze generate, interni e razzi dopo la prova del 30/12 (nella 0.5.1)
+  - Changelog: Meno scatti negli interni distrutti e con molte esplosioni insieme
+  - Nota: Scelta dell'autore del 30/12: dopo la grafica della 0.5.0
+- [ ] **Alleggerire il disegno senza cambiarlo (ombra vicina, città nascosta, gente fuori vista)** (`perf-draw`) — prestazioni · fix · bloccante · todo · spostata da 0.5.0
+  - TODO: 60 fps sul MacBook Air M4 (richiesta del 30/12)
+  - Changelog: La città si disegna più in fretta
+  - Nota: Scelta dell'autore del 30/12: dopo la grafica della 0.5.0
+- [ ] **Meno dettaglio in lontananza e distanza visibile più corta di default** (`perf-far-detail`) — grafica · fix · bloccante · todo · spostata da 0.5.0
+  - TODO: 60 fps sul MacBook Air M4 (richiesta del 30/12)
+  - Changelog: Pedoni, veicoli e palazzi lontani più leggeri e distanza visibile più corta, per andare più veloci
+  - Nota: Scelta dell'autore del 30/12: dopo la grafica della 0.5.0
+- [ ] **Misurare la memoria durante una partita lunga** (`perf-memory`) — prestazioni · fix · bloccante · todo · spostata da 0.5.0
+  - TODO: 60 fps sul MacBook Air M4 (richiesta del 30/12)
+  - Changelog: Controllata la memoria usata nelle partite lunghe
+  - Nota: Scelta dell'autore del 30/12: dopo la grafica della 0.5.0
+- [ ] **Gente e auto lontane simulate più di rado** (`perf-sim-lod`) — prestazioni · fix · bloccante · todo · spostata da 0.5.0
+  - TODO: 60 fps sul MacBook Air M4 (richiesta del 30/12)
+  - Changelog: Meno lavoro per persone e veicoli lontani
+  - Nota: Scelta dell'autore del 30/12: dopo la grafica della 0.5.0
+- [ ] **Caricamento della città fuori dal filo principale dove possibile** (`perf-workers`) — prestazioni · fix · bloccante · todo · spostata da 0.5.0
+  - TODO: 60 fps sul MacBook Air M4 (richiesta del 30/12)
+  - Changelog: Caricamento della città più fluido
+  - Nota: Scelta dell'autore del 30/12: dopo la grafica della 0.5.0
 
 ## 0.6.0 — Città più ricca `planned`
 
@@ -233,6 +235,10 @@ Rilasciata il 2026-12-30.
 - [ ] **Parkour: salire in alto dove c’è appiglio** (`parkour-salire-in-alto-dove-c-e-appiglio`) — meccaniche · feature · bloccante · todo
   - TODO: Parkour, salti e dislivelli (richiesta del 30/12)
   - Changelog: Parkour: ci si arrampica più in alto, di appiglio in appiglio
+- [ ] **Scavalcamento, salti e dislivelli corretti** (`scavalcamento-salti-e-dislivelli-corretti`) — meccaniche · fix · bloccante · todo · spostata da 0.5.0
+  - TODO: Parkour, salti e dislivelli (richiesta del 30/12)
+  - Changelog: Scavalcare, saltare e passare fra piani diversi funziona meglio
+  - Nota: Scelta dell'autore del 30/12: prima la grafica
 
 ## 0.7.0 — Esperienza condivisibile `planned`
 
