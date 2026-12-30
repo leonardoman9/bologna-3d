@@ -1512,6 +1512,15 @@ Piano approvato in `piani/stazione-centrale.md`: blocchi pubblicabili, ognuno co
     - console pulita, `node test/run.mjs` verde.
   - **Prove:** a mano in Piazza Maggiore e in via Indipendenza, piano e veloce, con auto, bus e moto.
 
+### Revisione del sistema ragdoll con Claude e Astra (richiesta del 30/12)
+
+- [ ] **Una revisione a fondo di come cadono e si muovono i corpi**, fatta da Claude e da GPT Astra, ciascuno per conto suo, poi confrontata. Prima si guarda e si propone, il codice si cambia dopo.
+  - **Cosa guardare:** cadute, urti con veicoli (vedi «Andare sopra le persone con l'auto»), muri, scale e piani, colpi, scoppi, persone portate in spalla, rialzarsi, limiti delle giunture, arti che si staccano, costo per fotogramma.
+  - **Cosa esce:** un elenco di problemi in ordine di gravità, con come riprodurli, e una proposta (ritocchi o rifacimento; in quel caso si parte da `/speckit-specify`).
+  - **File da guardare:** `lib/ragdoll.js`, `lib/people-phys.js`, `lib/hit-react.js`, `layers/people.js`, `lib/physics.js`.
+  - **Criteri di accettazione:** elenco approvato dall'autore; ogni problema riprodotto nel gioco o segnato come non confermato.
+  - **Quando:** prima dei lavori su arti staccati e comportamento degli NPC, che si appoggiano ai ragdoll.
+
 ## Interfaccia e telefono
 
 ### Rinnovamento dei menu

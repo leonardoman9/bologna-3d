@@ -138,6 +138,9 @@ Ottimizzazione, prima della 0.5.0 (deciso dall'autore il 30/12). Traguardo: 60 f
 - [ ] **Con l'auto si passa sopra chi è a terra** (`runover-under-car`) — veicoli · fix · bloccante · todo
   - TODO: Andare sopra le persone con l'auto (bug, richiesta del 30/12)
   - Changelog: Chi viene investito finisce sotto l'auto, che ci passa sopra invece di trascinarlo
+- [ ] **Revisione del sistema ragdoll (Claude e Astra)** (`ragdoll-review`) — personaggi · fix · bloccante · todo
+  - TODO: Revisione del sistema ragdoll con Claude e Astra (richiesta del 30/12)
+  - Changelog: Le persone cadono e reagiscono agli urti in modo più credibile
 
 ## 0.6.0 — Città più ricca `planned`
 

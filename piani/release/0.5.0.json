@@ -125,6 +125,17 @@
       "todo": "Andare sopra le persone con l'auto (bug, richiesta del 30/12)",
       "changelog": "Chi viene investito finisce sotto l'auto, che ci passa sopra invece di trascinarlo",
       "movedFrom": null
+    },
+    {
+      "id": "ragdoll-review",
+      "title": "Revisione del sistema ragdoll (Claude e Astra)",
+      "area": "personaggi",
+      "kind": "fix",
+      "blocking": true,
+      "status": "todo",
+      "todo": "Revisione del sistema ragdoll con Claude e Astra (richiesta del 30/12)",
+      "changelog": "Le persone cadono e reagiscono agli urti in modo più credibile",
+      "movedFrom": null
     }
   ]
 }
