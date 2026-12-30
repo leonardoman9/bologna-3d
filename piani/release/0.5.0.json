@@ -147,6 +147,17 @@
       "todo": "Chi è a bordo segue l'inclinazione del mezzo (bug, richiesta del 30/12)",
       "changelog": "Guidatori e passeggeri restano seduti al loro posto anche quando l'auto si inclina o si ribalta",
       "movedFrom": null
+    },
+    {
+      "id": "auto-e-luci-visibili-anche-in-lontananza",
+      "title": "Auto e luci visibili anche in lontananza",
+      "area": "veicoli",
+      "kind": "feature",
+      "blocking": true,
+      "status": "todo",
+      "todo": "Traffico e luci in lontananza (richiesta del 30/12, per la 0.5.0)",
+      "changelog": "Si vedono auto e luci muoversi anche in lontananza",
+      "movedFrom": null
     }
   ]
 }

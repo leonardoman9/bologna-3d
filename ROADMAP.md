@@ -150,6 +150,9 @@ Ottimizzazione, prima della 0.5.0 (deciso dall'autore il 30/12). Traguardo: 60 f
 - [ ] **Chi è a bordo segue l'auto quando si inclina o si cappotta** (`occupants-follow-vehicle`) — veicoli · fix · bloccante · todo
   - TODO: Chi è a bordo segue l'inclinazione del mezzo (bug, richiesta del 30/12)
   - Changelog: Guidatori e passeggeri restano seduti al loro posto anche quando l'auto si inclina o si ribalta
+- [ ] **Auto e luci visibili anche in lontananza** (`auto-e-luci-visibili-anche-in-lontananza`) — veicoli · feature · bloccante · todo
+  - TODO: Traffico e luci in lontananza (richiesta del 30/12, per la 0.5.0)
+  - Changelog: Si vedono auto e luci muoversi anche in lontananza
 
 ## 0.6.0 — Città più ricca `planned`
 

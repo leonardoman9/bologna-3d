@@ -1420,6 +1420,18 @@ Piano approvato in `piani/stazione-centrale.md`: blocchi pubblicabili, ognuno co
   - **File da guardare:** `lib/riders.js`, `layers/traffic.js`, `lib/vehicles.js`, `lib/model-cars.js`, `lib/driving.js`.
   - **Criteri di accettazione:** con l'auto sul fianco o capovolta, guidatore e passeggeri restano al loro posto dentro l'abitacolo, in terza e in prima persona; sulle rampe non sporgono; console pulita.
 
+### Traffico e luci in lontananza (richiesta del 30/12, per la 0.5.0)
+
+- [ ] **Vedere auto e luci anche lontano, come in Cyberpunk 2077**: oltre la zona dove il traffico è simulato le strade sono vuote e di notte spente. Si aggiunge un «traffico lontano» finto: sagome e coppie di fari (bianchi davanti, rossi dietro) che scorrono lungo le strade, senza fisica né guida vera.
+
+  - **Obiettivi:** dall’alto, in volo e in fondo ai viali si vedono auto in movimento e, di notte, file di fari e finestre/lampioni che continuano in lontananza; avvicinandosi il finto lascia il posto al traffico vero senza comparse o sparizioni visibili.
+  - **Cosa fare:** punti e sagome a istanze mossi lungo il grafo stradale (`lib/roadgraph.js`), in pochissimi disegni; dissolvenza tra finto e vero alla distanza di `layers/traffic.js`; densità legata a «Densità veicoli» e all’ora.
+  - **Criticità:** niente luci vere (solo aloni), niente ombre né collisioni, nessuna allocazione per frame, sensi unici rispettati, niente finte auto dove la strada è chiusa, distrutta o sotto terra; con la nebbia e con «Guida fluida» deve restare coerente.
+  - **File da guardare:** `layers/traffic.js`, `lib/vehicles-ai.js`, `lib/roadgraph.js`, `lib/model-cars.js`, `lib/lights.js`, `lib/gfx-settings.js`.
+  - **Criteri di accettazione:** di notte da una torre e da un viale dritto si vedono i fari muoversi oltre il traffico vero; nessuna auto finta compare o sparisce davanti agli occhi; in guida e in Piazza Maggiore gli fps calano al massimo del 2–3%; console pulita.
+  - **Decisioni aperte:** quanto lontano; solo auto o anche luci ferme (finestre, lampioni) oltre la distanza dei dettagli.
+
+
 ## Personaggi e animali
 
 ### Animazioni dei clienti seduti nei locali
