@@ -290,7 +290,8 @@ check('W6 props deduped and occluded before scheduling; panes hook notified once
   // deep blast does not call panes
   const h3 = await fireHarness(fakeStore([]), { panes: true });
   h3.ctx.fire.blast(0, 0, { power: 1.7, height: 0, deep: true, id: 'blast-deep', bang: false });
-  assert.equal(h3.calls.panes.length, 0, 'deep blast skips street panes hook');
+  // underground glass breaks too: the hook is told which level, and keeps to it (lib/panes.js, test/glass-blast.mjs)
+  assert.ok(h3.calls.panes.every(e => e.deep === true), 'a deep blast reaches only the glass of its own level');
   return 'prop once; panes once; occlusion before scheduling';
 });
 

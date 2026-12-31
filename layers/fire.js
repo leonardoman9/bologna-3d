@@ -9,6 +9,7 @@ import * as THREE from 'three';
 import { prewarm, deferBoot } from '../lib/prewarm.js';
 import { Particles, SMOKE, FLAME, SPARK, EMBER } from '../lib/vehicle-fx.js';
 import { blastFX } from '../lib/blast-fx.js';
+import { createDamageSkin } from '../lib/damage-skin.js';
 import { damageVehicle } from '../lib/vehicle-damage.js';
 import { struck } from '../lib/blow.js';
 import { inPoly } from '../lib/geo.js';
@@ -47,14 +48,15 @@ export async function add(ctx) {
   const shock = createShockwave(ctx, { radius: RADIUS });
   const { blocked, separated, blockedBefore, sightBlocked } = shock;
   const sepOut = {};
-  // ---- marks left behind: soot on the ground and on walls, one draw call each, oldest overwritten
-  const soot = blotch();
+  // ---- marks left behind: soot on the ground (one draw call, oldest overwritten) and, on whatever is drawn round a
+  // blast, the skin of the damage (lib/damage-skin.js)
+  const soot = blotch(), skin = ctx.damageSkin = createDamageSkin(ctx);
   function decals(n, segments, flat) {
     const g = new THREE.PlaneGeometry(1, 1, segments, segments); if (flat) g.rotateX(-Math.PI / 2);
     const m = new THREE.MeshBasicMaterial({ color: '#070605', alphaMap: soot, transparent: true, opacity: .86, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
     const mesh = new THREE.InstancedMesh(g, m, n); mesh.frustumCulled = false; mesh.layers.enableAll(); mesh.count = 0; mesh.visible = false; mesh.renderOrder = flat ? -4 : 1; scene.add(mesh); mesh.userData.i = 0; return mesh;
   }
-  const marks = decals(48, 8, true), smudges = decals(24, 4, false), dummy = new THREE.Object3D();
+  const marks = decals(48, 8, true), dummy = new THREE.Object3D();
   function place(mesh, x, y, z, yaw, w, h, flat) {
     const i = mesh.userData.i++ % mesh.instanceMatrix.count; dummy.position.set(x, y, z); dummy.rotation.set(0, yaw, 0); dummy.scale.set(w, flat ? 1 : h, flat ? h : 1); dummy.updateMatrix(); mesh.setMatrixAt(i, dummy.matrix);
     mesh.count = Math.max(mesh.count, i + 1); mesh.visible = true; mesh.instanceMatrix.needsUpdate = true;
@@ -63,10 +65,15 @@ export async function add(ctx) {
   function scorch(x, z, size) {
     if (geo.inBuilding(x, z) || ctx.craters?.at(x, z, .3)) return;      // a crater is burnt black by itself
     for (const s of spots) if (Math.hypot(s.x - x, s.z - z) < Math.min(s.size, size) * .3) return;       // already black
-    spots.push({ x, z, size }); if (spots.length > 48) spots.shift();
+    const spot = { x, z, size, i: marks.userData.i % marks.instanceMatrix.count }; spots.push(spot); if (spots.length > 48) spots.shift();
     // steps of paving (the Crescentone) are part of the floor
     place(marks, x, Math.max(geo.floor?.(x, z) || 0, floor(x, z)) + .03, z, R() * 6.28, size, size * (.8 + R() * .3), true);
   }
+  // far behind one's back the street is clean again, like the rest of the damage (layers/mend.js)
+  (ctx.menders ||= []).push(far => {
+    const none = new THREE.Matrix4().makeScale(0, 0, 0);
+    for (let k = spots.length - 1; k >= 0; k--) if (far(spots[k].x, spots[k].z)) { marks.setMatrixAt(spots[k].i, none); marks.instanceMatrix.needsUpdate = true; spots.splice(k, 1); }
+  });
 
   // ---- the explosion seen (lib/blast-fx.js), and the flash in the eyes
   const boom = blastFX(ctx, P);
@@ -397,15 +404,17 @@ export async function add(ctx) {
         } else if (black < 3 && s.kind === 'surface' && s.s.kind !== 'roof' && typeof s.s.kind !== 'number') {
           const L = s.L || 2, wide = Math.min(L, 1.8 + 3.4 * kk), tall = 1.4 + 2.8 * kk, a = clamp((s.u || 0) * L, wide / 2, Math.max(wide / 2, L - wide / 2)) / (L || 1);
           const pa = p2(s.s.a), pb = p2(s.s.b);
-          if (pa && pb) place(smudges, lerp(pa[0], pb[0], a) + s.nx * .05, (s.cy || tall * .4) + .0, lerp(pa[1], pb[1], a) + s.nz * .05, Math.atan2(s.nx, s.nz), wide, tall, false);
+          if (pa && pb) scar(lerp(pa[0], pb[0], a) + s.nx * .05, s.cy || tall * .4, lerp(pa[1], pb[1], a) + s.nz * .05, Math.atan2(s.nx, s.nz), wide, tall);
           black++;
         }
       } else if (ctx.breach?.covers(s.w)) { const momentum = 70000 * kk * kk; if (breached < 2 && momentum > 4200 && sw.claim('legacy-wall', s.w)) { later(.1 + breached * .25, () => { ctx.breach.hit({ wall: s.w, x: s.cx, z: s.cz, nx: s.nx, nz: s.nz, speed: momentum / 1500, mass: 1500, vehicle: null }); stats.walls++; }, true); breached++; } }
       else if (black < 3 && s.w.building.k !== 'roof') { const wide = Math.min(s.L, 1.8 + 3.4 * kk), tall = 1.4 + 2.8 * kk, a = clamp(s.u * s.L, wide / 2, s.L - wide / 2) / s.L;
-        place(smudges, lerp(s.w.a[0], s.w.b[0], a) + s.nx * .05, tall * .4, lerp(s.w.a[1], s.w.b[1], a) + s.nz * .05, Math.atan2(s.nx, s.nz), wide, tall, false); black++; }
+        scar(lerp(s.w.a[0], s.w.b[0], a) + s.nx * .05, tall * .4, lerp(s.w.a[1], s.w.b[1], a) + s.nz * .05, Math.atan2(s.nx, s.nz), wide, tall); black++; }
     }
     // glass panes: hand the same wave to the pane system (it dedupes per pane and level)
-    if (!quiet) ctx.panes?.blast({ x, y: by, z, radius: RADIUS, power, low, deep });
+    // soot on whatever is drawn round the blast
+    if (!quiet) skin.add({ x, y: by, z, r: 2.4 + 1.2 * Math.min(2, power) });
+    if (!quiet) ctx.panes?.blast({ x, y: by, z, radius: RADIUS, power, low, deep, id: baseId });
     if (quiet) { stats.ms = performance.now() - t0; return true; }      // a blow without an explosion (falling masonry): no fire, no flash
     // burning fuel thrown about, the mark on the road, the ring and the flash
     if (height < 3 && !deep) scorch(x, z, 6.5);
@@ -418,10 +427,10 @@ export async function add(ctx) {
   }
 
   // a black wound on a wall that does not open: (x, y, z) its middle, yaw the way it faces
-  const scar = (x, y, z, yaw, w, h) => { place(smudges, x, y, z, yaw, w, h, false); };
+  const scar = (x, y, z, yaw, w, h) => { skin.add({ x, y, z, r: clamp(Math.max(w, h) * .75, .8, 3.6) }); };
 
   // marks on a wall that is no longer there
-  const unscar = gone => { const m = new THREE.Matrix4(), none = new THREE.Matrix4().makeScale(0, 0, 0); for (let i = 0; i < smudges.count; i++) { smudges.getMatrixAt(i, m); if (gone(m.elements[12], m.elements[13], m.elements[14])) smudges.setMatrixAt(i, none); } smudges.instanceMatrix.needsUpdate = true; };
+  const unscar = gone => skin.unscar(gone);
   // Molotov: a pool of burning fuel where the bottle breaks, splashes around it, and what stands close catches
   function molotov(x, z, { floor = 0, deep = false, vehicle = null, power = 1 } = {}) {
     const t0 = performance.now(), inc = incident(); inc.cars = 2; stats.molotovs = (stats.molotovs || 0) + 1;
@@ -494,7 +503,7 @@ export async function add(ctx) {
 
   // shaders are made ready during the boot, spread over time (the shared queue already draws one at a time), so that
   // the first explosion does not stall a frame and bootDone waits for all of them
-  const cold = () => [marks, smudges, P.m, fx.p.m, ...boom.meshes(), ...fx.loose.map(k => k.m)];
+  const cold = () => [marks, P.m, fx.p.m, ...boom.meshes(), ...fx.loose.map(k => k.m)];
   cold().forEach((o, i) => deferBoot(ctx, 900 + i * 120, () => prewarm(ctx, o)));
   let tick = 0, panicT = 0, drawn = [];
   const byDist = (a, b) => a.d - b.d;
@@ -517,6 +526,7 @@ export async function add(ctx) {
     drawn.length = 0; let weight = 0; for (const f of fires) { f.d = Math.hypot(f.x - cam.x, f.z - cam.z); if (f.d < 170) { drawn.push(f); weight += .45 + f.r * .5; } }
     const scale = Math.min(1, FLAMES[q()] / (weight || 1)); for (const f of drawn) emit(f, dt, scale * (f.d > 90 ? .4 : 1));
     boom.update(dt); P.update(dt, ctx.focus, geo.roadFloor);
+    skin.update(dt);
     // night: the nearest fires light the street
     if (ctx.lights) {
       drawn.sort(byDist); boom.fires(drawn); const n = Math.min(drawn.length, [2, 3, 4][q()]);
