@@ -7,7 +7,7 @@ import { BRAKE, Net, crowd, runs } from '../lib/transit-net.js';
 import { DOORH, Pool, bar, bellows, doorLeaf, flat, glassMaterial, pantograph, section, softTexture, vehicleMaterial, wheel } from '../lib/transit-models.js';
 import { People, rnd } from '../lib/transit-people.js';
 import { Stops, WIRE, Wires, platforms, rails } from '../lib/transit-fixed.js';
-import { ManualTransit } from '../lib/transit-driving.js';
+import { ManualTransit, bellowsBox } from '../lib/transit-driving.js';
 import { top as stepTop, stepped } from '../lib/treads.js';
 import { crackMaterial, dentMaterial, dentTransit, fill, fine, slots } from '../lib/bus-damage.js';
 import { realSections } from '../lib/transit-real.js';
@@ -78,8 +78,10 @@ export async function add(ctx) {
       const L = Math.hypot(A.x - B.x, A.z - B.z) || 1, dx = (A.x - B.x) / L, dz = (A.z - B.z) / L, c = (q.a + q.b) / 2 - q.p; e.dx = dx; e.dz = dz; e.ax = A.x; e.az = A.z; e.x = A.x - dx*c; e.z = A.z - dz*c; e.yaw = Math.atan2(-dx, -dz);
       // off the rails each wagon is a body of its own (simulate), not a point on the line
       if (v.off) { const o = v.off[i]; e.x = o.x; e.z = o.z; e.yaw = o.yaw; e.dx = -Math.sin(o.yaw); e.dz = -Math.cos(o.yaw); e.ax = e.x + e.dx*c; e.az = e.z + e.dz*c; }
-      if (T.joints && T.joints[i] !== undefined) { const j = T.joints[i] - q.p; hx = A.x - dx*j; hz = A.z - dz*j; } 
+      if (T.joints && T.joints[i] !== undefined) { const j = T.joints[i] - q.p; hx = A.x - dx*j; hz = A.z - dz*j; }
+      if (v.blend) { const f = v.blend.from[i], k = v.blend.k * v.blend.k * (3 - 2 * v.blend.k); e.x = f[0] + (e.x - f[0]) * k; e.z = f[1] + (e.z - f[1]) * k; e.yaw = f[2] + wrap(e.yaw - f[2]) * k; e.dx = -Math.sin(e.yaw); e.dz = -Math.cos(e.yaw); e.ax = e.x + e.dx*c; e.az = e.z + e.dz*c; }
       const m = e.m; m.x = e.x; m.z = e.z; m.yaw = e.yaw; m.vx = dx * v.v; m.vz = dz * v.v; if (m._k !== undefined) ctx.movers?.update(m); }
+    bellowsBox(v, ctx.movers);
   }
   // a crash or a blast close by: those aboard are thrown about, then the doors open and they run
   function alarm(v, x, z) { if (!v?.r || v.alarm || v === manual.v) return; v.alarm = { x, z, t: clock, out: false }; v.dead = true; v.v = Math.max(v.v, .5); }
@@ -98,7 +100,7 @@ export async function add(ctx) {
   function derail(v, x, z, nx, nz, dv) {
     if (!v?.r || v === manual.v || !(dv > 1.2)) return false;
     if (v.struck === clock) return true; v.struck = clock;      // each wagon is in the list of movers: one blow counts once
-    alarm(v, x, z); v.dead = true; v.abandoned = false; v.manualPose = null;      // one left in the street goes the same way
+    alarm(v, x, z); v.dead = true; v.abandoned = v.pushed = false; v.manualPose = v.slid = v.blend = null;      // one left in the street goes the same way
     if (v.r.type.trolley && !v.dewired && !v.off) lose(v);      // a trolleybus thrown about loses its poles
     if (!v.off) { v.off = v.sec.map(e => ({ x: e.x, z: e.z, yaw: e.yaw, vx: e.dx * v.v, vz: e.dz * v.v, w: 0 })); ctx.audio?.play?.('rubble', 1, { x, z }); }
     // where on the tram it landed: the nearest point of the nearest wagon
@@ -188,25 +190,40 @@ export async function add(ctx) {
   // One coming towards the shooting instead stands where it is, doors shut, until it is over.
   ctx.bus?.on('bang', e => { for (const v of live.values()) { const q = v.sec[0]; if (v.dead || (q.x - e.x) ** 2 + (q.z - e.z) ** 2 > (e.r + v.r.type.len) ** 2) continue; v.scared = clock + 16; v.sx = e.x; v.sz = e.z; } });
   ctx.bus?.on('impact', e => { if (e.deep) return;      // (below the street: not up here)
-     
     const s = Math.hypot(e.vx || 0, e.vz || 0); if (s < 5 || e.by === 'explosion' || e.by === 'wagon') return;
-    for (let vi = 0; vi < list.length; vi++) { const v = list[vi]; let hit = false;
-      for (let si = 0; si < v.sec.length; si++) { const q = v.sec[si], t = v.r.type.sec[si], dx = e.x - q.x, dz = e.z - q.z; if (Math.abs(dx * q.dx + dz * q.dz) < (t.b - t.a) / 2 + 1.2 && Math.abs(-dx * q.dz + dz * q.dx) < v.r.type.w / 2 + 1.2) { hit = true; break; } }
-      if (hit && !derail(v, e.x, e.z, e.vx / s, e.vz / s, s * (e.mass || 1300) / 6000)) alarm(v, e.x, e.z); }
+    // A car (or the player's bus) says `impact` every half metre it covers, long before it touches anything. A bus on tyres is
+    // never thrown by that: it takes the one real blow of the contact (lib/driving.js meets, lib/vehicle-hit.js). A tram has no
+    // other way to leave its rails: one blow for each contact, worth what its tonnes allow
+    const car = !!e.veh || e.by === 'player', reach = car ? .3 : 1.2, m = e.mass || 1300;
+    for (let vi = 0; vi < list.length; vi++) { const v = list[vi]; let hit = false; if (car && (!v.r.type.tram || clock < (v.bumped || 0))) continue;
+      for (let si = 0; si < v.sec.length; si++) { const q = v.sec[si], t = v.r.type.sec[si], dx = e.x - q.x, dz = e.z - q.z; if (Math.abs(dx * q.dx + dz * q.dz) < (t.b - t.a) / 2 + reach && Math.abs(-dx * q.dz + dz * q.dx) < v.r.type.w / 2 + reach) { hit = true; break; } }
+      if (!hit) continue; if (car) v.bumped = clock + .5;
+      if (!derail(v, e.x, e.z, e.vx / s, e.vz / s, car ? s * m / (m + 14000) : s * m / 6000)) alarm(v, e.x, e.z); }
   });
   // Manual driving of a bus or tram: T near a vehicle takes the wheel, E gets out. A bus left off its line stays parked where it was left.
   const releaseTransit = v => {
-    v.off = v.alarm = null; v.abandoned = false; v.dead = false; v.occupied = false; v.manual = false; v.manualPose = null; v.force = 0; v.wait = -1; v.open = 0; v.exchanged = false; v.stuck = 0;
+    v.off = v.alarm = v.slid = v.blend = null; v.pushed = false; v.abandoned = false; v.dead = false; v.occupied = false; v.manual = false; v.manualPose = null; v.force = 0; v.wait = -1; v.open = 0; v.exchanged = false; v.stuck = 0;
     let n = v.r.stops.findIndex(s => s.s > v.s + .5); v.next = n < 0 ? v.r.stops.length - 1 : n;
   };
   const manual = new ManualTransit(ctx, pose, releaseTransit);
+  // A bus somebody pushed, once it has stood a while still on its line and facing the right way, takes up its run again:
+  // eased back onto the line in two seconds (v.blend), never a jump
+  function rejoin(v) {
+    const q = manual.routePosition(v); if (!q || q.d >= 1.8 || q.angle >= .24) return false;
+    const from = v.sec.map(e => [e.x, e.z, e.yaw]); manual.rewire(v); v.s = q.s; releaseTransit(v); v.v = 0; v.blend = { k: 0, from }; pose(v); return true;
+  }
+  function pushed(v, dt) {                    // knocked off its run: passengers get out, then it stands, then maybe goes on
+    if (v.alarm) { v.wait = v.v < .3 ? 30 : -1; v.open = clamp(v.open + (v.wait > 0 ? dt : -dt) / 1.1, 0, 1); if (!v.alarm.out && v.open > .6) escape(v); }
+    if (!v.pushed || v.slid || v.roller) return; if ((v.rest += dt) > 6 && !rejoin(v)) v.rest = 5;
+  }
   manual.driverOf = v => model(v, 0).driver;
   const doorAt = (v, i, d, out) => { const q = v.r.type.sec[i], e = v.sec[i], f = q.flip ? -1 : 1, c = Math.cos(e.yaw), s = Math.sin(e.yaw), lx = d.side * f * (model(v, i).W / 2 + out), lz = d.z * f; D.x = e.x + c*lx + s*lz; D.z = e.z - s*lx + c*lz; D.yaw = e.yaw; D.side = d.side * f; D.along = (q.a + q.b) / 2 + lz; return D; };
   function spawn(r, k, key, t) {
     r.place(t - (late.get(key) || 0), O); r.point(O.s, A); for (const o of list) if (Math.hypot(o.sec[0].x - A.x, o.sec[0].z - A.z) < 16 && Math.abs(wrap(o.sec[0].yaw - r.yaw(O.s))) < .8) return;
     const T = r.type, dead = lost(r, O.s); if (dead) { let n = 0; for (const o of list) if (o.dead && Math.hypot(o.sec[0].x - A.x, o.sec[0].z - A.z) < 80) n++; if (n > 1) return; }   // do not pile up under a fallen line
     const v = { r, k, key, s: O.s, v: O.v, next: O.next, wait: O.at ? O.wait : -1, open: O.at && O.wait > 2 ? 1 : 0, gap: 1e9, gv: 0, red: 1e9, stuck: 0, patience: 14, force: 0, over: 0, near: false, d: 0, tick: key % 12, n: 0, load: 0, seed: key * 13 % 9973, exchanged: !!O.at, sec: T.sec.map((q, i) => ({ i: 0, j: 0, x: 0, z: 0, yaw: 0, dx: 0, dz: 0, ax: 0, az: 0, m: { x: 0, z: 0, yaw: 0, hw: T.w / 2, hl: (q.b - q.a) / 2, vx: 0, vz: 0, kind: T.tram ? 'tram' : 'bus', ref: null } })) };
-    v.load = Math.round(T.cap * crowd(ctx.time) * (.35 + rnd(v.seed) * .6)); pose(v); for (const e of v.sec) { e.m.ref = v; ctx.movers?.add(e.m); } live.set(key, v); list.push(v); if (dead) lose(v, true);
+    v.load = Math.round(T.cap * crowd(ctx.time) * (.35 + rnd(v.seed) * .6)); pose(v); for (const e of v.sec) { e.m.ref = v; ctx.movers?.add(e.m); }
+    const gap = T.sec.length === 2 ? T.sec[1].a - T.sec[0].b : 0; if (gap > 1) { v.joint = { x: 0, z: 0, yaw: 0, hw: T.w / 2 - .05, hl: gap / 2 + .12, vx: 0, vz: 0, kind: 'bus', ref: v }; bellowsBox(v); ctx.movers?.add(v.joint); } live.set(key, v); list.push(v); if (dead) lose(v, true);
   }
   // ---- fallen wires (lib/wires-fall.js): a trolleybus or tram that reaches them loses the line, coasts and stands there
   function lost(r, s) {                      // is the line lying in the street where this one takes its power?
@@ -224,7 +241,7 @@ export async function add(ctx) {
     v.v = Math.max(0, v.v - (near ? 4.5 : 1.1) * dt); if (v.alarm && !v.alarm.out && v.v < .3 && v.open > .6) escape(v); v.s = Math.min(v.r.end, v.s + v.v * dt);
     v.wait = v.v < .05 ? 30 : -1; v.open = clamp(v.open + (v.wait > 0 ? dt : -dt) / 1.1, 0, 1); pose(v);   // once stopped the doors open and stay open
   }
-  function remove(v) { const t = clock - departure(v.r, v.k); late.set(v.key, clamp(t - v.r.time(v.s) - (v.wait > 0 ? v.r.stops[v.next].wait - v.wait : 0), 0, 3000)); if (late.size > 300) late.delete(late.keys().next().value); for (const e of v.sec) ctx.movers?.remove(e.m); live.delete(v.key); const i = list.indexOf(v); list[i] = list[list.length-1]; list.pop(); }
+  function remove(v) { const t = clock - departure(v.r, v.k); late.set(v.key, clamp(t - v.r.time(v.s) - (v.wait > 0 ? v.r.stops[v.next].wait - v.wait : 0), 0, 3000)); if (late.size > 300) late.delete(late.keys().next().value); for (const e of v.sec) ctx.movers?.remove(e.m); if (v.joint) ctx.movers?.remove(v.joint); live.delete(v.key); const i = list.indexOf(v); list[i] = list[list.length-1]; list.pop(); }
   function scan(r, range, fresh) {                  // which trips of this route are near enough to exist?
     const f = ctx.focus, k0 = Math.floor((clock - r.dur - r.phase - 3000) / r.head), k1 = Math.floor((clock + 50 - r.phase) / r.head);
     for (let k = k0; k <= k1; k++) { if (!runs(k, ctx.time, r.id)) continue; const key = r.id * 1000000 + (k % 1000000), t = clock - departure(r, k); if (t - (late.get(key) || 0) >= r.dur || live.has(key)) continue; r.place(t - (late.get(key) || 0), O); r.point(O.s, A); const d = Math.hypot(A.x - f.x, A.z - f.z); if (d < range && (fresh || d > 330 || !inView(A.x, A.z, r.type.len)) && list.length < (low ? 24 : 64)) spawn(r, k, key, t); }
@@ -248,6 +265,7 @@ export async function add(ctx) {
   const queue = []; const setTimeoutish = (s, f) => queue.push([s, f]);      // follows the simulation clock, so a paused tab stays consistent
 
   function drive(v, dt) {
+    if (v.blend) { v.v = 0; if ((v.blend.k += dt / 2) >= 1) v.blend = null; return pose(v); }
     if (v.dead) return coast(v, dt); if (v.tick + dt * 60 > 12 && lost(v.r, v.s)) lose(v);
     const r = v.r, st = r.stops[v.next], ctxStop = net.stops[st.id], last = v.next === r.stops.length - 1;
     const scared = v.scared > clock && !(ride && ride.v === v && ride.want);      // (the player who asked to get off still can)
@@ -440,7 +458,7 @@ export async function add(ctx) {
     camera.updateMatrixWorld(); frustum.setFromProjectionMatrix(pm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
     for (let i = queue.length - 1; i >= 0; i--) if ((queue[i][0] -= dt) <= 0) { const q = queue[i][1]; queue[i] = queue[queue.length-1]; queue.pop(); q(); }
     const jump = Math.hypot(f.x - tick.x, f.z - tick.z) > 60 || !tick; if (jump) for (const r of R) scan(r, range, true); else for (let i = 0; i < 2; i++) scan(R[scanAt = (scanAt + 1) % R.length], range); tick = tick || { x: 0, z: 0 }; tick.x = f.x; tick.z = f.z;
-    for (let i = list.length - 1; i >= 0; i--) { const v = list[i]; if (Math.hypot(v.sec[0].x - f.x, v.sec[0].z - f.z) > range + 80 && ride?.v !== v && manual.v !== v) remove(v); else { v.wheel = ((v.wheel || 0) + v.v * dt / .48) % 6.28318; if (v.roller) { const r = v.roller, e = v.sec[0], m = v.slid, fx = -Math.sin(e.yaw), fz = -Math.cos(e.yaw); r.x = e.x; r.z = e.z; r.yaw = e.yaw; r.vx = m ? fx * m.u - fz * m.w : 0; r.vz = m ? fz * m.u + fx * m.w : 0; tumble(r, dt, ctx); v.roller = r.tip || m ? r : null; } if (v === manual.v || v.abandoned) { if (v.slid && v !== manual.v) manual.coast(v, dt); if (v.abandoned && v.poles) manual.poles(v, dt); continue; } drive(v, dt); if (v.dead && v.poles) manual.poles(v, dt); } }
+    for (let i = list.length - 1; i >= 0; i--) { const v = list[i]; if (Math.hypot(v.sec[0].x - f.x, v.sec[0].z - f.z) > range + 80 && ride?.v !== v && manual.v !== v) remove(v); else { v.wheel = ((v.wheel || 0) + v.v * dt / .48) % 6.28318; if (v.roller) { const r = v.roller, e = v.sec[0], m = v.slid, fx = -Math.sin(e.yaw), fz = -Math.cos(e.yaw); r.x = e.x; r.z = e.z; r.yaw = e.yaw; r.vx = m ? fx * m.u - fz * m.w : 0; r.vz = m ? fz * m.u + fx * m.w : 0; tumble(r, dt, ctx); v.roller = r.tip || m ? r : null; } if (v === manual.v || v.abandoned) { if (v.slid && v !== manual.v) manual.coast(v, dt); if (v.abandoned && v.poles) manual.poles(v, dt); if (v !== manual.v) pushed(v, dt); continue; } drive(v, dt); if (v.dead && v.poles) manual.poles(v, dt); } }
     wires.tick(dt); stops.tick(dt);
     push(); for (const p of all) p.begin(); for (const l of linings) l.userData.used = l.visible = false; people.stand.begin(); people.sit.begin(); aboard = 0; for (const v of list) { const r = v.roller?.tip; if (!r) { draw(v); continue; } for (const p of all) p.from = p.n; draw(v); leanOver(v, r); } ctx.riders?.end();
     if (!high) { people.update(dt, camera.position, seen, ctx.quality); for (const p of people.list) if (!p.h && Math.hypot(p.x - camera.position.x, p.z - camera.position.z) < 60) shade.put(p.x, p.y + .016, p.z, 0, .75, 1, .75); }
