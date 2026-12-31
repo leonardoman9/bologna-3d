@@ -10,7 +10,9 @@
     "Navigatore con la mappa sullo schermo al centro del cruscotto, nelle auto che ce l’hanno",
     "Ad alta velocità in auto la visuale si allarga e si curva ai bordi, dentro e fuori dall’abitacolo",
     "Due bici elettriche e un triciclo per le consegne, robot e carrelli dei corrieri in strada",
-    "Nuova voce grafica «Superfici bagnate» per scegliere quanto è ricco l’asfalto con la pioggia"
+    "Nuova voce grafica «Superfici bagnate» per scegliere quanto è ricco l’asfalto con la pioggia",
+    "Via del Pratello ha veri ciottoli di fiume",
+    "Di notte le finestre accese hanno i telai, tende e una luce diversa in ogni casa"
   ],
   "fixes": [
     "Il pavimento di Piazza Maggiore è di granito anche da vicino: lastre ognuna di una tinta, senza righe fuori posto",
@@ -53,6 +55,9 @@
     "Pioggia più fine e senza i grandi cerchi sui marciapiedi",
     "Un po’ meno lavoro per la scheda grafica nelle viste lunghe",
     "Vicino ai monumenti illuminati di notte mani, armi, persone e veicoli non sono più tagliati in due colori",
-    "Aggiornato il piano delle release"
+    "Aggiornato il piano delle release",
+    "I fari delle altre auto, fermi dietro di te, non schiariscono più la strada come di giorno",
+    "Pozzanghere più morbide: di giorno si vede la pietra, di notte non sono più macchie scure",
+    "Con la pioggia l’interno di autobus e tram resta asciutto"
   ]
 }
