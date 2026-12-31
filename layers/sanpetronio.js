@@ -11,6 +11,7 @@ import { Mesher, makeMaterial, finish, M, D0, NAVE, LINE, pierD } from '../lib/s
 import { textures, paintAtlas, glassAtlas, zodiac } from '../lib/sanpetronio-art.js';
 import { naveAndAisles, frontWall, apse } from '../lib/sanpetronio-arch.js';
 import { SUN_GLSL } from '../lib/interior-light.js';
+import { contact } from '../lib/rooms.js';
 import { chapels } from '../lib/sanpetronio-chapels.js';
 import { choir, deck, MERIDIAN, STEPS, TREAD, RISE, DECK, EDGE } from '../lib/sanpetronio-choir.js';
 import { props } from '../lib/sanpetronio-props.js';
@@ -38,10 +39,10 @@ export async function add(ctx) {
   const g = new THREE.Group(), BASE = geo.height?.(...at(M, 0)) ?? 0; g.name = 'sanpetronio'; g.position.set(PL[0], FLOOR, PL[1]); g.rotation.y = YAW; scene.add(g);
   const tex = textures(), paint = paintAtlas(), glass = glassAtlas(), signs = zodiac();
   const sky = { uDay: { value: new THREE.Color(1, 1, 1) }, uGlass: { value: new THREE.Color(1, 1, 1) },
-    uSun: { value: new THREE.Vector4() }, uPlan: { value: new THREE.Vector4(PL[0], PL[1], CC[0], CC[1]) }, uBase: { value: FLOOR }, glsl: SUN_GLSL };
+    uSun: { value: new THREE.Vector4() }, uPlan: { value: new THREE.Vector4(PL[0], PL[1], CC[0], CC[1]) }, uBase: { value: FLOOR }, glsl: SUN_GLSL, contact };
   const mat = (map, o) => makeMaterial(ctx.uniforms, sky, map, o), plain = mat(null);
   const materials = {
-    plaster: mat(tex.plaster), brick: mat(tex.brick), stone: mat(tex.stone), marble: mat(tex.marble), wood: mat(tex.wood), floor: mat(tex.floor),
+    plaster: mat(tex.plaster), brick: mat(tex.brick), stone: mat(tex.stone), marble: mat(tex.marble, { floor: true }), wood: mat(tex.wood), floor: mat(tex.floor, { floor: true }),
     plain, gold: plain, paint: mat(paint.map, { alphaTest: .5 }), zodiac: mat(signs), glass: mat(glass.map, { emissive: 1 }), flame: plain, spot: mat(null, { opacity: .8 }),
     lattice: mat(ironwork('lattice'), { alphaTest: .4 }), bars: mat(ironwork('bars'), { alphaTest: .4 }),
   };

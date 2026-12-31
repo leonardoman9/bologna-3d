@@ -38,4 +38,19 @@ const near = (W, u, y, d) => { let best = 0, q = Infinity; for (let i = 0; i < W
     check('in cappella il sole entra solo dalla sua finestra', n === 0 || wrong === 0, `${n} punti in cappella, ${wrong} da un'altra`);
     check('dietro il muro della cappella niente sole', sunlit([M - 33, 0, D0 + 9.2], at(9.5)) === null); } }
 
+// ---- C5: the shade under the furniture is painted in San Petronio too, on its floor only and not in «Bassa»
+let drawn = 0;
+globalThis.document = { createElement: () => ({ getContext: () => new Proxy({}, { get: (t, k) => k === 'drawImage' ? () => { drawn++; } : t[k] ?? (() => {}), set: (t, k, v) => (t[k] = v, true) }) }) };
+const Rooms = await import('../lib/rooms.js');
+{ const PL = [46.6, 62.4], PR = [-15.9, 49.3], W = 63.86, cu = (PR[0] - PL[0]) / W, cv = (PR[1] - PL[1]) / W, at = (u, d) => [PL[0] + u * cu + d * cv, PL[1] + u * cv - d * cu];
+  const world = (u, d, lights, props = true) => { const [x, z] = at(u, d), [px, pz] = at(u + 1, d + 1), [qx, qz] = at(u - 2, d);
+    drawn = 0; const ctx = { camera: { position: { x, y: 2.9, z } }, sunDir: { x: 0, y: 1, z: 0 }, gfx: { values: { lights } },
+      geo: { height: () => 0, walls: { near: () => [{ a: [x, z], b: [x + 3, z] }] }, posts: { near: () => [{ x: qx, z: qz, r: 1.85 }] } },
+      indoorProps: { props: props ? [{ at: { x: px, y: 1.6, z: pz }, floor: 1.2, rx: .22, rz: .22, yaw: 0 }] : [] } };
+    Rooms.updateRooms(ctx, 1, 0, 0); return { on: Rooms.contact.roomO.value[3], drawn }; };
+  const inside = world(M, 75, 2);
+  check('in chiesa: ombra sotto arredi e pilastri, non lungo i muri', inside.on > 0 && inside.drawn === 2, `${inside.drawn} impronte`);
+  check('in «Bassa» niente', world(M, 75, 0).on === 0);
+  check('in piazza, davanti alla facciata, niente', world(M, -20, 2).on === 0); }
+
 process.exit(failed ? 1 : 0);
