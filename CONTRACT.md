@@ -309,6 +309,7 @@ yet available stays in sight without the E action (nothing appears out of nowher
 - Only dwellings are lived in: buildings of kind `gate`, `wall`, `church`, `tower` and `roof` (`MASONRY`, `lib/breach-spaces.js`) never get generated rooms, floors or furniture, and are sealed like the above. The position of a blow reaches `store.shut` in `event.hit` (test/breach-inside.mjs).
 - What is generated stays inside the outline: a floor plan is cut with `clipPolygon`, which parts courtyards and notches into separate pieces.
 - Towers are left to `lib/towers.js`.
+- At most 40 holes of hand-made places stand at once: for a new one the oldest out of sight is mended (with those carved from what it left); with all in sight nothing opens. Heaps at the foot of any opening come from `heapAt` (`lib/debris-pieces.js`), tagged so that they go when the hole is mended.
 - A wall cut by holes loses what cannot stand: tongues narrower than .32 m and pieces holding to nothing (`lib/breach-crumble.js`, holes of kind `crumb`).
 - Standing above the street one is stopped by the walls of that height (`perchedStep`, `lib/treads.js`).
 
