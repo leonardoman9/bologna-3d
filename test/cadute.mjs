@@ -94,4 +94,26 @@ for (const [name, vx, vz, hit, car] of [['auto a 50 km/h', 0, -5.9, { h: .55, sp
   check(`braccia, ${name}: destra e sinistra diverse, tutti fermi entro 5 s`, q(D, .5) > 4 && q(T, 1) <= 5 && !bad, `differenza mediana ${q(D, .5).toFixed(0)} gradi, fermi al più in ${q(T, 1).toFixed(2)} s`);
 }
 
+// ---- C4: every vehicle goes over whoever lies in the road
+for (const [kind, hw, hl] of [['car', .9, 2.2], ['bus', 1.25, 6], ['tram', 1.2, 9], ['moto', .4, 1.05], ['bike', .3, .9]]) {
+  const D = [], H = []; let bad = 0, ran = 0; seed = 13;
+  for (const v of [1.5, 3, 8, 14, 26]) for (let n = 0; n < 40; n++) {
+    const m = { kind, x: (Math.random() - .5) * hw * 1.4, z: hl + 3, yaw: 0, hw, hl, vx: 0, vz: -v }, d = new Ragdolls(world(new Geo(), { bus: { emit: () => ran++ } }), [m]), p = person({ pose: n & 1 ? POSE.back : POSE.front });
+    d.start(p, 0, 0, { h: .2, spread: .6, base: 0 }); p.rag.lying = true; const x0 = p.x, z0 = p.z; let h = 0;
+    for (let t = 0; t < (2 * hl + 6) / v + 2; t += 1 / 60) { m.z += m.vz / 60; d.step(p, 1 / 60); h = Math.max(h, p.rag.x[1]); }
+    if (nan(p.rag.x)) bad++; D.push(Math.hypot(p.x - x0, p.z - z0)); H.push(h);
+  }
+  check(`${kind} da 5 a 94 km/h: passa sopra senza trascinare`, q(D, 1) < .7 && q(H, 1) < .5 && !bad, `spostamento mediano ${q(D, .5).toFixed(2)} m, massimo ${q(D, 1).toFixed(2)}, alto al più ${q(H, 1).toFixed(2)}, ${ran} sobbalzi`);
+}
+{ // a standing person hit at 94 km/h: what a vehicle leaves going upwards (mean of the points; the bones add a little)
+  seed = 17;
+  for (const [kind, hw, hl] of [['car', .9, 2.2], ['moto', .4, 1.05], ['bus', 1.25, 6], ['tram', 1.2, 9]]) {
+    const V = [];
+    for (let n = 0; n < 60; n++) { const m = { kind, x: 0, z: hl + .8, yaw: 0, hw, hl, vx: 0, vz: -26 }, d = new Ragdolls(world(), [m]), p = person(); d.start(p, 0, -7, { h: .55, spread: .5, base: .2, up: 1.1 }); let best = 0;
+      for (let t = 0; t < 3; t += 1 / 60) { m.z += m.vz / 60; d.step(p, 1 / 60); let u = 0; for (let i = 1; i < 39; i += 3) u += (p.rag.x[i] - p.rag.o[i]) * 120; best = Math.max(best, u / 13); }
+      V.push(best); }
+    check(`investito in piedi (${kind}, 94 km/h): niente lancio in aria (le ossa aggiungono qualcosa al limite di 3 m/s)`, q(V, .5) < 5 && q(V, 1) < 10, `mediana ${q(V, .5).toFixed(1)}, massimo ${q(V, 1).toFixed(1)} m/s`);
+  }
+}
+
 console.log(failed ? `\n${failed} controlli falliti` : '\ntutto a posto'); process.exit(failed ? 1 : 0);
