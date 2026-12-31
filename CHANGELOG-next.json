@@ -28,7 +28,8 @@
     "Nelle Impostazioni c’è «Sangue»: completo, leggero o no",
     "Scoppi vicini, colpi di Magnum e urti violentissimi possono mutilare chi ne muore (si spegne da «Sangue»)",
     "I pezzi staccati volano, cadono su scale e pavimenti e si urtano coi piedi",
-    "Un colpo forte schizza chi sta subito oltre e la fiancata delle auto"
+    "Un colpo forte schizza chi sta subito oltre e la fiancata delle auto",
+    "I vetri si crepano e si rompono in modo diverso secondo il tipo, lasciano denti sul telaio e cocci che scricchiolano; il parabrezza delle auto si incrina prima di cedere, le pensiline perdono i vetri prima di cadere e attraverso un vetro rotto si passa"
   ],
   "fixes": [
     "Il pavimento di Piazza Maggiore è di granito anche da vicino: lastre ognuna di una tinta, senza righe fuori posto",
@@ -109,6 +110,7 @@
     "Le bruciature non restano più sospese dove il muro si è aperto, e quando i danni si riparano da lontano spariscono anche loro",
     "Il bordo dei fori ha il colore della casa colpita e la fuliggine sfuma, senza più strisce nere nette",
     "Intorno ai fori l’intonaco si scrosta a chiazze irregolari, con il bordo in ombra, senza coprire le finestre",
-    "Sangue più sobrio, e le macchie spariscono con il muro o il terreno che si rompe"
+    "Sangue più sobrio, e le macchie spariscono con il muro o il terreno che si rompe",
+    "La magnum e gli oggetti lanciati adesso rompono i vetri"
   ]
 }
