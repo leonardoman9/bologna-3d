@@ -59,7 +59,7 @@ void main(){ vec3 r=normalize(d); float y=max(r.y,0.); vec2 az=normalize(sun.xz+
  if(wxOver>0.){ vec2 k=textureLod(clouds, r.xz/(1.+r.y)*.5+.5, 0.).rg; float m=mix(.5,k.x*.6+k.y*.4,smoothstep(.0,.25,y));
   vec3 deck=mix(wxHor,wxZen,smoothstep(0.,.5,y))*(.8+.4*m)+sunC*pow(s,9.)*.1*day*(1.-.7*m); c=mix(c,deck,wxOver); }
  c=mix(haze,c,smoothstep(0.,.075,y));                          // meets the haze over the far city without a seam
- c=mix(c,haze,wxFog*(1.-.55*smoothstep(.05,.8,y)));
+ c=mix(c,haze,wxFog*(1.-.35*smoothstep(.35,.95,y)));      // the towers melt into the same grey as the sky behind them
  if(wxFlash>0.) c+=vec3(.55,.6,.8)*wxFlash*(.35+.65*textureLod(clouds, r.xz/(1.+r.y)*.5+.5, 0.).r);
  gl_FragColor=vec4(c,1.);
  #include <colorspace_fragment>

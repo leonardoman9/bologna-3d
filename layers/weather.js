@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { PRESETS, NEXT, DURATION, windUniform } from '../lib/weather-state.js';
+import { PRESETS, DURATION, nextWeather, windUniform } from '../lib/weather-state.js';
 import { surf, patchWeather, Roofs } from '../lib/weather-surface.js';
 import { makeFall } from '../lib/weather-fall.js';
 import { makeWeatherAudio } from '../lib/weather-audio.js';
@@ -20,7 +20,10 @@ export async function add(ctx) {
   const markWeather = name => { if (PRESETS[name] && name !== markedWeather) { markedWeather = name; ctx.perf?.mark?.('weather', { name }); } };
   let wet = 0, puddle = 0, snowCover = 0, flash = 0, nextStrike = 6, strikeT = -1, time = 0, slow = 0, covered = false, lit = '';
   const near = [], grey = new THREE.Color(), DAY = new THREE.Color('#aeb6c0'), DAYZ = new THREE.Color('#77838f'), NIGHT = new THREE.Color('#2c2a31'), NIGHTZ = new THREE.Color('#14161f'),
-    STORM = new THREE.Color('#4c5561'), WHITE = new THREE.Color('#cfd4da'), tmp = new THREE.Color();
+    STORM = new THREE.Color('#4c5561'), WHITE = new THREE.Color('#cfd4da'), tmp = new THREE.Color(),
+    FOG_DAY = new THREE.Color('#bdbbb6'), FOG_NIGHT = NIGHT.clone(), mist = new THREE.Color();
+  FOG_NIGHT.r += .03; FOG_NIGHT.g += .018; FOG_NIGHT.b += .006;      // the lamps of the city stain a night fog amber
+  let inside = 0;      // 0..1: in a room, a hall, a shop or under ground, where the weather's fog does not reach
   const zen = new THREE.Color(), hor = new THREE.Color();
 
   const api = ctx.weather = {
@@ -31,7 +34,7 @@ export async function add(ctx) {
     set(name, instant = false) {
       if (name === 'auto') { mode = 'auto'; hold = instant ? 180 : 20; } else if (PRESETS[name]) { mode = state = name; quick = true; markWeather(name); } else return;
       try { localStorage.setItem(KEY, mode); } catch {}
-      if (instant) { Object.assign(cur, PRESETS[state]); wet = puddle = cur.rain ? 1 : cur.snow ? .3 : 0; snowCover = cur.snow; }
+      if (instant) { Object.assign(cur, PRESETS[state]); wet = puddle = cur.rain ? 1 : cur.snow ? .3 : 0; if (cur.fog > .5 && !cur.rain) wet = .25; snowCover = cur.snow; }
       paintUi();
     },
   };
@@ -69,8 +72,7 @@ export async function add(ctx) {
 
   function cycle(dt) {
     if (mode !== 'auto' || (hold -= dt) > 0) return;
-    const to = NEXT[state]; let sum = 0, pick = 'clear'; for (const k in to) sum += to[k];
-    let r = Math.random() * sum; for (const k in to) if ((r -= to[k]) < 0) { pick = k; break; }
+    const pick = nextWeather(state, ctx.time);
     state = pick; quick = false; const [a, b] = DURATION[pick]; hold = a + Math.random() * (b - a); markWeather(pick); paintUi();
   }
   // every number moves towards the target at a steady pace; a choice from the menu arrives sooner than the cycle
@@ -108,7 +110,8 @@ export async function add(ctx) {
     const P = camera.position, walk = ctx.mode === 'walk', high = walk ? Math.max(0, ctx.player.lift || 0) : P.y;
     const indoor = !!ctx.indoor, rain = indoor ? 0 : api.rain, snow = indoor ? 0 : api.snow;      // inside a hall nothing falls or lies
     // ---- the ground gets wet quickly and dries slowly; snow lies and melts
-    wet = clamp(wet + (rain > .02 ? dt * (.012 + rain * .05) : -dt / 170 * (1 - cur.over * .5)), 0, 1);
+    const damp = cur.fog > .5 && wet < .25 && (ctx.gfx?.values.wet ?? 2) > 0;      // a thick fog leaves the stones damp, no puddles
+    wet = clamp(wet + (rain > .02 ? dt * (.012 + rain * .05) : damp ? dt * .006 : -dt / 170 * (1 - cur.over * .5)), 0, 1);
     puddle = clamp(puddle + (rain > .02 ? dt * rain * .022 : -dt / 300), 0, 1);
     snowCover = clamp(snowCover + (snow > .05 ? dt * snow / 70 : -dt / 90 * (1 + rain * 3)), 0, 1);
     if (snow <= .05 && snowCover > .05) wet = Math.max(wet, Math.min(.8, snowCover * 1.5));      // meltwater
@@ -137,18 +140,21 @@ export async function add(ctx) {
       sky.wxZen.value.copy(DAYZ).lerp(STORM, cur.dark).multiplyScalar(1 - .25 * cur.dark).lerp(NIGHTZ, night);
       if (scene.fog) {
         const k = Math.max(gloom * .9, cur.fog);
-        tmp.copy(sky.wxHor.value); if (cur.fog > .5) tmp.multiplyScalar(1 - .12 * night);
+        // a thick fog has its own colour: a light warm grey by day, taking some of the sunrise or sunset, amber at night
+        tmp.copy(sky.wxHor.value); if (cur.fog > .45) tmp.lerp(mist.copy(FOG_DAY).lerp(sky.hor.value, .35 * (sky.low.value || 0)).lerp(FOG_NIGHT, night), smoothstep(cur.fog, .45, .95));
         scene.fog.color.lerp(tmp, k); scene.fog.color.r += flash * .25; scene.fog.color.g += flash * .27; scene.fog.color.b += flash * .34; sky.haze.value.copy(scene.fog.color);
         // the haze of a clear day is left as sky.js made it (view distance fog); weather only closes in when it is thicker
-        if (cur.far < 4990) { const w = clamp((5000 - cur.far) / 1400, 0, 1), up = walk ? 0 : P.y, far = cur.far + up * 6;
-          if (far < scene.fog.far) { const nearW = (cur.far < 800 ? cur.far * .03 : cur.far * .05) + up * .8;
+        inside = clamp(inside + (indoor || ctx.deep || walk && ctx.geo.indoors(P.x, P.z) ? dt : -dt) * 2.5, 0, 1);
+        if (cur.far < 4990) { const w = clamp((5000 - cur.far) / 1400, 0, 1) * (1 - inside), up = walk ? 0 : P.y, far = cur.far + up * 6;
+          if (far < scene.fog.far) { let nearW = (cur.far < 400 ? cur.far * (.02 + .01 * smoothstep(cur.far, 105, 400)) : cur.far < 800 ? cur.far * .03 : cur.far * .05) + up * .8;
+            if (surf.boxL[0] > 0) nearW = Math.max(nearW, 14);      // aboard a bus or a tram: no haze between one's own seats
             scene.fog.far += (far - scene.fog.far) * w; scene.fog.near += (Math.min(nearW, scene.fog.far * .8) - scene.fog.near) * w; } }
       }
     }
     // reflections in the puddles: the sky as it looks now
     if (sky) { hor.copy(sky.hor.value).lerp(sky.wxHor.value, gloom); zen.copy(sky.zen.value).lerp(sky.wxZen.value, gloom); hor.toArray(surf.hor); zen.toArray(surf.zen); }
     const s = ctx.sunDir; if (s) { surf.sun[0] = s.x; surf.sun[1] = s.y; surf.sun[2] = s.z; surf.sun[3] = Math.max(0, 1 - gloom * 1.2) * (1 - night); }
-    surf.a[3] = time % 1000; surf.b[0] = indoor ? 0 : wet; surf.b[1] = puddle; surf.b[2] = indoor ? 0 : snowCover; surf.b[3] = rain; surf.c[3] = ctx.gfx?.values.wet ?? 2; saloon();
+    surf.a[3] = time % 1000; surf.b[0] = indoor || ctx.deep ? 0 : wet; surf.b[1] = puddle; surf.b[2] = indoor || ctx.deep ? 0 : snowCover; surf.b[3] = rain; surf.c[3] = ctx.gfx?.values.wet ?? 2; saloon();
     // with the clock stopped nobody else refreshes the lights
     const key = moving || flash > 0 || lit !== 'done';
     if ((ctx.clock && (!ctx.clock.playing || ctx.clock.held)) && key) ctx.setTime(ctx.time);
