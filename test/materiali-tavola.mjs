@@ -10,11 +10,13 @@ const THREE = await import('three');
 const { GLTFLoader } = await import('../vendor/GLTFLoader.js');
 const { MeshoptDecoder } = await import('../vendor/meshopt_decoder.module.js');
 const { MeshoptSimplifier } = await import('../vendor/meshopt_simplifier.js');
-const { readSample, bindSample, SAMPLED } = await import('../lib/material-sample.js');
+const { bindSample, SAMPLED } = await import('../lib/material-sample.js');
+const { readFile } = await import('../tools/bake-materials.mjs');
+const { dustOn } = await import('../lib/finish-shader.js');
 const { ModelCars, MODELS } = await import('../lib/model-cars.js');
 const { GEO } = await import('../lib/props-geo.js');
 await MeshoptDecoder.ready; await MeshoptSimplifier.ready;
-const sampleOf = name => { const f = readFileSync(new URL(`models/materiali/${name}.bin`, root)); return readSample(f.buffer.slice(f.byteOffset, f.byteOffset + f.length)); };
+const sampleOf = name => { const f = readFileSync(new URL(`models/materiali/${name}.bin`, root)); return readFile(f); };
 async function load(path) {      // the game's loader, on the file without its pictures
   const glb = readFileSync(new URL(path, root)), n = glb.readUInt32LE(12), j = JSON.parse(glb.subarray(20, 20 + n)), rest = glb.subarray(20 + n);
   delete j.images; delete j.textures; const picture = e => e !== 'EXT_texture_webp' && e !== 'KHR_texture_basisu'; j.extensionsUsed = j.extensionsUsed?.filter(picture); j.extensionsRequired = j.extensionsRequired?.filter(picture);
@@ -35,7 +37,7 @@ function finish(c0, fin, car, w, seen) {
   let c = c0, gloss = 0, mirror = .05; const R = w[2], tall = car[3]; if (kind === 13) c = c.map(v => v * mix(.42, 1, smooth(4, 10, seen))); const mul = k => c = c.map(v => v * k);
   if (kind === 1) { const bumper = step(w[3] - .27, Math.abs(p[2])) * step(p[1], .6 * tall), hood = step(p[2], w[0] + .42) * step(.6 * tall, p[1]), door = step(w[0] + .42, p[2]) * step(p[2], w[1] - .42) * step(p[1], 1.05 * tall);
     mul((1 - .24 * bumper) * (1 + .09 * door - .08 * hood) * (1 + (at(2.6) - .5) * .1 + (n3 - .5) * .05)); gloss = 1 - .7 * bumper; }
-  else if (kind === 2) { mul(.72 + .56 * n3 + (n2 - .5) * .3); gloss = .06; }
+  else if (kind === 2) { mul(1 + (.56 * n3 - .28 + (n2 - .5) * .3) * (1 - .85 * smooth(.04, .2, (c[0] + c[1] + c[2]) / 3))); gloss = .06; }
   else if (kind === 3) { const turn = Math.atan2(p[1], p[2]) * R * 17, groove = smooth(.3, .42, Math.abs(fract(turn + .35 * sin(R * 40)) - .5)); mul((1 - .75 * groove) * (.75 + .5 * n2)); c = mix3(c, road.map(v => v * .8), .3 * dirt * n1); }
   else if (kind === 4) { const r = Math.hypot(p[1], p[2]) / R; mul(1 + 2.2 * (1 - smooth(.012, .03, Math.abs(r - .82)))); c = mix3(c, road.map(v => v * .55), clamp(dirt * .55 * smooth(.55, .8, n1) * smooth(.72, .95, r))); gloss = .08; }
   else if (kind === 12) { mul(.8 + .4 * n3); c = mix3(c, road.map(v => v * .55), clamp(dirt * .55 * smooth(.55, .8, n1) * smooth(.6, .95, Math.hypot(p[1], p[2]) / R))); gloss = .08; }
@@ -48,7 +50,7 @@ function finish(c0, fin, car, w, seen) {
   if (!wheel && kind > 0 && kind < 11) {
     const low = smooth(.66 * tall, .2 * tall, p[1]), spray = Math.max(1 - smooth(.1, .42, Math.abs(p[2] - w[0] - w[2] - .12)), 1 - smooth(.1, .5, Math.abs(p[2] - w[1] - w[2] - .15))) * smooth(.9 * tall, .35 * tall, p[1]);
     const h = Math.max(low, spray * .85) * (.08 + 1.05 * dirt); let d = smooth(.12, 1.05, h + (n1 - .5) * .35 + (n2 - .5) * .22); const spots = smooth(.74, .9, at(130)) * smooth(.1, .6, h);
-    d = clamp(d * .74 + spots * .22) * (kind === 2 ? .65 : 1); c = mix3(c, road.map(v => v * (.88 + .24 * n3)), d); gloss *= 1 - d;
+    d = clamp(d * .74 + spots * .22) * (kind === 2 ? .65 : 1) * car[4]; c = mix3(c, road.map(v => v * (.88 + .24 * n3)), d); gloss *= 1 - d;
   }
   return { c: kind > 0 ? c : c0, gloss, mirror };
 }
@@ -124,7 +126,7 @@ function triangles(out, g, after, { own, at, car, w, shift }) {
 const COLOURS = ['#a81e1e', '#1f3f7a', '#e8e8e4', '#2f5d46', '#8f9498', '#d9a520', '#14161a'];
 async function vehicle(name, n, seed) {
   const g = await load(MODELS[name].file); bindSample(g, name, sampleOf(name));
-  const mc = Object.create(ModelCars.prototype); mc.ctx = { reflect: m => m }; const f = mc.prepare(g.scene, MODELS[name]), w = f.finW.value.toArray(), car = [3 + n, 7, seed, f.finH], paint = new THREE.Color(COLOURS[n % COLOURS.length]);
+  const mc = Object.create(ModelCars.prototype); mc.ctx = { reflect: m => m }; const f = mc.prepare(g.scene, MODELS[name]), w = f.finW.value.toArray(), paint = new THREE.Color(COLOURS[n % COLOURS.length]), car = [3 + n, 7, seed, f.finH, MODELS[name].fixed ? 1 : dustOn(paint)];
   const offset = p => { if (!p.c0) return null; p.g.computeBoundingBox(); return p.c0.clone().sub(p.g.boundingBox.getCenter(new THREE.Vector3())); };
   const list = f.two ? f.lod.flatMap(([parts, at]) => parts.map(p => [p, at])) : [...f.intact.map(p => [p]), ...f.wheels.flatMap(x => x.parts.map(p => [p, x.at])), ...f.cab.wheel.parts.map(p => [p, f.cab.wheel.at])];
   const L = MODELS[name].length / 3.6, mid = [0, .62 * f.finH, 0];
