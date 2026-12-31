@@ -22,6 +22,7 @@ export async function add(ctx) {
   const near = [], grey = new THREE.Color(), DAY = new THREE.Color('#aeb6c0'), DAYZ = new THREE.Color('#77838f'), NIGHT = new THREE.Color('#2c2a31'), NIGHTZ = new THREE.Color('#14161f'),
     STORM = new THREE.Color('#4c5561'), WHITE = new THREE.Color('#cfd4da'), tmp = new THREE.Color(),
     FOG_DAY = new THREE.Color('#bdbbb6'), FOG_NIGHT = new THREE.Color('#121419'), mist = new THREE.Color();
+  const DAMP = .42;      // how wet a thick fog leaves the stones: darker than the milky sky, no puddles
   let inside = 0;      // 0..1: in a room, a hall, a shop or under ground, where the weather's fog does not reach
   const zen = new THREE.Color(), hor = new THREE.Color();
 
@@ -33,7 +34,7 @@ export async function add(ctx) {
     set(name, instant = false) {
       if (name === 'auto') { mode = 'auto'; hold = instant ? 180 : 20; } else if (PRESETS[name]) { mode = state = name; quick = true; markWeather(name); } else return;
       try { localStorage.setItem(KEY, mode); } catch {}
-      if (instant) { Object.assign(cur, PRESETS[state]); wet = puddle = cur.rain ? 1 : cur.snow ? .3 : 0; if (cur.fog > .5 && !cur.rain) wet = .25; snowCover = cur.snow; }
+      if (instant) { Object.assign(cur, PRESETS[state]); wet = puddle = cur.rain ? 1 : cur.snow ? .3 : 0; if (cur.fog > .5 && !cur.rain) wet = DAMP; snowCover = cur.snow; }
       paintUi();
     },
   };
@@ -109,7 +110,7 @@ export async function add(ctx) {
     const P = camera.position, walk = ctx.mode === 'walk', high = walk ? Math.max(0, ctx.player.lift || 0) : P.y;
     const indoor = !!ctx.indoor, rain = indoor ? 0 : api.rain, snow = indoor ? 0 : api.snow;      // inside a hall nothing falls or lies
     // ---- the ground gets wet quickly and dries slowly; snow lies and melts
-    const damp = cur.fog > .5 && wet < .25 && (ctx.gfx?.values.wet ?? 2) > 0;      // a thick fog leaves the stones damp, no puddles
+    const damp = cur.fog > .5 && wet < DAMP && (ctx.gfx?.values.wet ?? 2) > 0;      // a thick fog leaves the stones damp, no puddles
     wet = clamp(wet + (rain > .02 ? dt * (.012 + rain * .05) : damp ? dt * .006 : -dt / 170 * (1 - cur.over * .5)), 0, 1);
     puddle = clamp(puddle + (rain > .02 ? dt * rain * .022 : -dt / 300), 0, 1);
     snowCover = clamp(snowCover + (snow > .05 ? dt * snow / 70 : -dt / 90 * (1 + rain * 3)), 0, 1);
@@ -156,7 +157,7 @@ export async function add(ctx) {
     // reflections in the puddles: the sky as it looks now
     if (sky) { hor.copy(sky.hor.value).lerp(sky.wxHor.value, gloom); zen.copy(sky.zen.value).lerp(sky.wxZen.value, gloom); hor.toArray(surf.hor); zen.toArray(surf.zen); }
     const s = ctx.sunDir; if (s) { surf.sun[0] = s.x; surf.sun[1] = s.y; surf.sun[2] = s.z; surf.sun[3] = Math.max(0, 1 - gloom * 1.2) * (1 - night); }
-    surf.a[3] = time % 1000; surf.b[0] = indoor || ctx.deep ? 0 : wet; surf.b[1] = puddle; surf.b[2] = indoor || ctx.deep ? 0 : snowCover; surf.b[3] = rain; surf.c[3] = ctx.gfx?.values.wet ?? 2; saloon();
+    surf.a[3] = time % 1000; surf.b[0] = indoor || ctx.deep ? 0 : cur.fog > .5 && wet <= DAMP ? wet * (1 - .4 * night) : wet;      // at night a damp sheen would light the stones up again: less of it surf.b[1] = puddle; surf.b[2] = indoor || ctx.deep ? 0 : snowCover; surf.b[3] = rain; surf.c[3] = ctx.gfx?.values.wet ?? 2; saloon();
     // with the clock stopped nobody else refreshes the lights
     const key = moving || flash > 0 || lit !== 'done';
     if ((ctx.clock && (!ctx.clock.playing || ctx.clock.held)) && key) ctx.setTime(ctx.time);
