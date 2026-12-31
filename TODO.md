@@ -1086,6 +1086,7 @@ Scelte del proprietario (27/12):
   - [~] (31/12, piano B 16.5) Gocce più fini e tenui davanti agli occhi, lunghe col vento e chiare in controluce; schizzi più piccoli (≤13 cm), meno opachi, entro 9 m (420 invece di 600).
   - [~] (31/12, piano B 16.6) Voce «Superfici bagnate» (`wet`: Semplici/Normali/Piene, uniform `wxC.w`, nessuno shader ricompilato): Bassa 0, Media 1, Alta ed Elevata 2; tabella in `README.md`.
   - [~] (31/12, piano B 19.1) `lib/fine-pass.js`: oltre 140 m (meno con la nebbia fitta) niente occlusione: saltati i campioni dell’AO e i 16 della sfocatura.
+  - [~] (31/12, revisione) Mani, armi, persone e veicoli tagliati in due colori vicino ai monumenti illuminati: la causa era la soglia netta sulla normale della luce dei monumenti in `lib/lights.js`; ora è sfumata. Non era il bagnato.
 
   - **Obiettivi:**
     - Asfalto e selciato bagnati che riflettono cielo, lampioni, fari, freni, insegne e facciate, con pozzanghere speculari e scie di luce; bagnato che si asciuga lentamente e resta asciutto sotto portici/interni.
