@@ -9,6 +9,7 @@ const put = t => { G.drawImage(b.renderer.domElement, col * w, row * h, w, h); G
 // a picture from (right, up, back) of the vehicle, in its own axes, towards its middle
 const shot = (t, v, at, fov = 40, look = [0, v.t.h * .45, 0]) => { b.frozen = true; const p = cam.position.clone(), q = cam.quaternion.clone(), f = cam.fov, near = cam.near, c = Math.cos(v.yaw), s = Math.sin(v.yaw), y = b.geo.vfloor(v, v.x, v.z), W = a => [v.x + c * a[0] + s * a[2], y + a[1], v.z - s * a[0] + c * a[2]];
   cam.position.set(...W(at)); cam.fov = fov; cam.near = .05; cam.updateProjectionMatrix(); cam.lookAt(...W(look)); cam.updateMatrixWorld(); b.renderer.render(b.scene, cam); put(t); cam.position.copy(p); cam.quaternion.copy(q); cam.fov = f; cam.near = near; cam.updateProjectionMatrix(); b.frozen = false; };
+if (b.tutorial) b.tutorial.show = () => false;      // the first ride on a scooter opens a lesson that stops the whole game
 b.setTime(11); b.weather?.set?.('clear', true); b.placePlayer(X + 6, Z + 3, YAW); T.graph.ensure(X, Z, 400); await sleep(1200);
 // somewhere open, 34 to 44 m off: farther than the change to the light shape
 let FAR = [X, Z + 80]; for (let i = 0, best = 0; i < 48; i++) { const a = i * .131, d = 34 + i % 3 * 5, x = X + Math.sin(a) * d, z = Z + Math.cos(a) * d; if (b.geo.inBuilding(x, z)) continue; const q = b.geo.wallDistance(x, z, 9); if (q > best) { best = q; FAR = [x, z]; } }
@@ -28,7 +29,7 @@ for (const n of list) {
     v.u = two ? 9 : 34; v.vx = -Math.sin(v.yaw) * v.u; v.vz = -Math.cos(v.yaw) * v.u; await frames(3); put('veloce'); v.u = v.vx = v.vz = 0; D.first = false; await frames(2);
     shot('alla guida', v, [-R * .62, 1.8, -R * .55]);
     // thrown over with the driver in it: nobody may stick out of the bodywork
-    const r = !two && b.vehicles?.enter(v); if (r) { const s = Math.sin(v.yaw), k = Math.cos(v.yaw); r.rb.setLinvel({ x: 0, y: 4.5, z: 0 }, true); r.rb.setAngvel({ x: -s * 3.6, y: 0, z: -k * 3.6 }, true); for (let k = 0; k < 40 && (k < 14 || Math.abs(r.rb.linvel().y) > .15); k++) await sleep(100); info.piega = v.tip ? Math.round(Math.acos(Math.max(-1, Math.min(1, v.tip.up))) * 57.3) : 0; shot('ribaltata ' + info.piega, v, [-R * .7, 1.9, -R * .6], 40, [0, .6, 0]); }
+    const r = !two && b.vehicles?.enter(v); if (r) { const s = Math.sin(v.yaw), k = Math.cos(v.yaw); r.rb.setLinvel({ x: 0, y: 4.5, z: 0 }, true); r.rb.setAngvel({ x: -s * 3.6, y: 0, z: -k * 3.6 }, true); for (let k = 0; k < 40 && v.rig === r && (k < 14 || Math.abs(r.rb.linvel().y) > .15); k++) await sleep(100); info.piega = v.tip ? Math.round(Math.acos(Math.max(-1, Math.min(1, v.tip.up))) * 57.3) : 0; shot('ribaltata ' + info.piega, v, [-R * .7, 1.9, -R * .6], 40, [0, .6, 0]); }
     try { D.leave(); } catch {} D.v = null; b.driver = null; D.board.a = null; away(v);
     // the light shape it has from 75 m away, seen from close by
     v = make(n, FAR[0], FAR[1]); await sleep(200); info.leggero = !!v.farAway; shot('da lontano', v, [-R * .75, 1.7, -R * .75]); away(v);
