@@ -90,4 +90,25 @@ check('the same blast seen again opens nothing new', () => {
   w.spaces.sync([rec.id]);
   assert.deepEqual(holed(w).map(s => s.holes.length), n);
 });
-console.log(`${done}/10`);
+check('furniture in three bands: in pieces, scorched, dusty; none lost or doubled, colours shared', () => {
+  const w = world(); blast(w, 2.6);
+  const R = 4.6, x = 7, z = 1.2, cy = 1.6, off = p => Math.hypot(p.x - x, p.z - z, (p.y + .6 - cy) * 1.3);      // as in shock()
+  const kept = [...w.rooms.rooms.values()].flatMap(r => r.things);
+  assert.equal(new Set(kept.map(t => t.mesh)).size, kept.length, 'none twice');
+  assert.equal(kept.length + w.wrecked.length, w.rooms.stats.props, 'none lost: ' + kept.length + ' + ' + w.wrecked.length + ' of ' + w.rooms.stats.props);
+  assert.ok(kept.every(t => off(t.mesh.position) > R * .7), 'the close ones gone');
+  let burnt = 0, dusty = 0, whole = 0; const colours = new Set();
+  for (const t of kept) {
+    const d = off(t.mesh.position), g = t.mesh.geometry;
+    if (d <= R * 1.2) { assert.equal(g.userData.burnt, true); burnt++; }
+    else if (d <= R * 1.8) { assert.equal(g.userData.burnt, false); dusty++; }
+    else { assert.equal(g.userData.burnt, undefined); whole++; }
+    colours.add(g.attributes.color);
+    if (g.userData.burnt !== undefined) assert.notEqual(g.attributes.color, g.userData.clean);
+  }
+  assert.ok(burnt > 0, 'some scorched');
+  const kinds = new Set(kept.map(t => t.mesh.geometry.attributes.position));
+  assert.ok(colours.size <= kinds.size * 3, 'at most clean, burnt and dusty for each kind');
+  console.log('     ', w.rooms.stats.props, 'pieces:', w.wrecked.length, 'wrecked,', burnt, 'scorched,', dusty, 'dusty,', whole, 'whole');
+});
+console.log(`${done}/11`);
