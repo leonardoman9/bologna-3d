@@ -1,3 +1,4 @@
+import './lib/canvas-safe.js';
 import { devTag } from './lib/dev-tag.js';
 import { blackbox } from './lib/blackbox.js';
 import { createCurated } from './lib/breach-curated.js';
