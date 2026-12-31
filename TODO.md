@@ -1954,9 +1954,9 @@ Quando farlo: a nessun agente al lavoro sugli stessi file; un passo alla volta, 
 
 ### Develop e staging su Archleo (richiesta del 31/12, per la 0.5.0)
 
-**PROSSIMO LAVORO DA COMINCIARE** (scelta dell'autore), appena si libera uno dei due aiutanti.
+**Fatto il 31/12, da provare dall'autore:** `bologna.archleo.net` (develop, si aggiorna da solo) e `bologna-staging.archleo.net` (candidata). File: `tools/prove/`, `tools/pubblica-prova.mjs`, `README.md`. Provati: gioco giocabile dal Mac via VPN, copia rotta rifiutata, ritorno alla copia prima, rifiuto dal lato pubblico, altri servizi intatti. **Restano:** HTTPS (Chrome avvisa sui siti `http`), prova da un secondo computer, prova dopo un riavvio di Archleo, un vero push su `develop`, tasto **U** e altre funzioni del server locale sulle copie di prova.
 
-- [ ] **Due copie di prova del gioco sul server Archleo, raggiungibili solo dalla VPN**: oggi per provare una versione non pubblicata bisogna stare sul Mac dove gira `tools/serve.py`. Con due indirizzi fissi l'autore prova da ogni suo computer collegato a Tailscale, mentre GitHub Pages resta la produzione di `main`.
+- [~] **Due copie di prova del gioco sul server Archleo, raggiungibili solo dalla VPN**: oggi per provare una versione non pubblicata bisogna stare sul Mac dove gira `tools/serve.py`. Con due indirizzi fissi l'autore prova da ogni suo computer collegato a Tailscale, mentre GitHub Pages resta la produzione di `main`.
 
   - **Obiettivi:**
     - **develop**: segue da sola il ramo `develop` di GitHub, entro pochi minuti da ogni push;
