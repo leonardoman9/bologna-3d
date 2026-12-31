@@ -56,7 +56,7 @@ assert.ok(ring.every((m, i) => m.geometry === whole[i]), 'the first geometry is 
 console.log('ok   mending puts every pane back');
 
 // a bullet or a thrown thing: the glass it meets first, and not what is behind a wall
-assert.equal(P.along(0, 1.3, 0, 1, 0, 0, 20), true); assert.equal(ring.filter(dead).length, 1);
+assert.equal(P.along(0, 1.3, 0, 1, 0, 0, 20, 3), true); assert.equal(ring.filter(dead).length, 1);
 assert.ok(ring.every((m, i) => !dead(m) || m.geometry.attributes.position === whole[i].attributes.position), 'the vertices are shared, not copied');
 assert.equal(P.along(24, 1.3, 0, 1, 0, 0, 20), false, 'the wall comes first');
 mend(() => true); assert.equal(ring.filter(dead).length, 0);
@@ -72,10 +72,10 @@ console.log('ok   along a line: the first pane, sharing its vertices');
   g.setAttribute('aGround', new THREE.Float32BufferAttribute([0, 0, 0, 0], 1));
   const shop = new THREE.Mesh(g, facade); shop.position.set(60, 0, -3); scene.add(shop); shop.updateMatrixWorld(true);
   const before = scene.children.length; P.blast({ x: 60, y: 1, z: 0 }); run(3);
-  assert.equal(P.count, 1, 'one window, one hole: ' + P.count); assert.equal(scene.children.length, before + 1);
-  const n = scene.children.at(-1).geometry.attributes.normal; assert.ok(n.getZ(0) > .9, 'facing the blast');
+  assert.equal(P.count, 1, 'one window, one hole: ' + P.count); assert.equal(scene.children.length, before, 'in the same mesh as all the others');
+  const hole = scene.children.find(o => o.userData.noPunch && o.userData.loose); assert.ok(hole.visible && hole.geometry.attributes.normal.getZ(0) > .9, 'facing the blast');
   scene.remove(shop); run(.1);
-  assert.equal(P.count, 0, 'no hole left in the air when its wall is gone'); assert.equal(scene.children.length, before - 1);
+  assert.equal(P.count, 0, 'no hole left in the air when its wall is gone'); assert.ok(!hole.visible, 'nothing drawn of it');
   console.log('ok   painted windows, and nothing left hanging');
 }
 
