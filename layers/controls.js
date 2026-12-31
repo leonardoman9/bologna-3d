@@ -18,6 +18,7 @@ import { mountCommands } from '../lib/commands-menu.js';
 import { createDynRes } from '../lib/dynamic-res.js';
 import { installGfx, OPTIONS, encodeGfxValue, parseGfxValue } from '../lib/gfx-settings.js';
 import { destructionOn, setDestruction } from '../lib/damage-switch.js';
+import { goreLevel, setGore } from '../lib/gore.js';
 import { SLOW_KEY, SLOW_LABEL, riding, slowAfterKey, walkSpeed } from '../lib/walk-pace.js';
 import { notify } from '../lib/notify.js';
 const EYE = 1.7, R = .4, PRESET_Q = { bassa: 0, media: 1, alta: 2, elevata: 3 }, Q_PRESET = { 0: 'bassa', 1: 'media', 2: 'alta', 3: 'elevata' };
@@ -127,6 +128,7 @@ export async function add(ctx) {
           <h4 id="set-game">Gioco</h4>
           <div class="menu-field"><span title="Sicura: segue sensi unici, divieti e viabilità. Fretta: la strada più veloce da A a B, anche contromano e senza le altre regole.">Modalità navigatore</span><div id="menu-navmode" class="seg" role="group" aria-label="Modalità navigatore"><button type="button" data-n="safe" title="Segue sensi unici, divieti e viabilità">Sicura</button><button type="button" data-n="fast" title="La strada più veloce, anche contromano e ignorando le altre regole">Fretta</button></div></div>
           <div class="menu-field"><span title="No: muri, strada, torri e monumenti restano interi; arredi, vetri e cartelli si rompono lo stesso">Distruzione</span><div id="menu-destruction" class="seg" role="group" aria-label="Distruzione"><button type="button" data-x="1">Sì</button><button type="button" data-x="0">No</button></div></div>
+          <div class="menu-field"><span title="Leggero: metà sangue e niente arti staccati. No: niente sangue. I bambini non si feriscono in nessun caso">Sangue</span><div id="menu-gore" class="seg" role="group" aria-label="Sangue"><button type="button" data-blood="full">Completo</button><button type="button" data-blood="light">Leggero</button><button type="button" data-blood="off">No</button></div></div>
           <div class="menu-field"><span>Mappa</span><div id="menu-modes" class="seg" role="group" aria-label="Mappa"><button type="button" data-m="fly">Apri la mappa (M)</button></div></div>
           <label class="menu-field menu-slider" id="menu-time-field"><span>Ora del giorno <output id="menu-hour"></output></span><input id="menu-time" type="range" min="5.5" max="23" step="0.05" aria-label="Ora del giorno"></label>
           <div id="settings-weather-slot"></div>
@@ -686,6 +688,7 @@ export async function add(ctx) {
     menu.querySelectorAll('#menu-traffic [data-td]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.td === td)));
     menu.querySelectorAll('#menu-navmode [data-n]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.n === ctx.navMode)));
     menu.querySelectorAll('#menu-destruction [data-x]').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.x === '1') === destructionOn())));
+    menu.querySelectorAll('#menu-gore [data-blood]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.blood === goreLevel())));
   }
   let resetT = 0;
   function resetSettings() {
@@ -701,6 +704,7 @@ export async function add(ctx) {
     try { localStorage.removeItem('bologna-density'); localStorage.removeItem('bologna-traffic'); } catch {}
     setNavMode('safe');
     setDestruction(true);
+    setGore('full');
     if (MODE.tools) ctx.weather?.set?.('auto');
     syncMenu();
     $menu('#menu-reset-confirm').hidden = true; const rb = $menu('#menu-reset-settings'); rb.hidden = false; rb.focus({ preventScroll: true });
@@ -805,6 +809,7 @@ export async function add(ctx) {
     else if (b.dataset.td !== undefined) { setTrafficDensity(+b.dataset.td); syncMenu(); }
     else if (b.dataset.n !== undefined) { setNavMode(b.dataset.n); syncMenu(); }
     else if (b.dataset.x !== undefined) { setDestruction(b.dataset.x === '1'); syncMenu(); }
+    else if (b.dataset.blood !== undefined) { setGore(b.dataset.blood); syncMenu(); }
     else if (b.dataset.m) { closeMenu(); toggleMap(); }
     else if (b.dataset.p !== undefined) { const i = +b.dataset.p; closeMenu(); ctx.goTo(i, 'walk'); if (i === 0) save(null); }
   });
@@ -825,7 +830,7 @@ export async function add(ctx) {
     const i = buttons.indexOf(t); if (i < 0) return;
     const step = e.code === 'ArrowLeft' || e.code === 'ArrowUp' ? -1 : 1;
     const next = buttons[(i + step + buttons.length) % buttons.length];
-    e.preventDefault(); next.focus({ preventScroll: true }); if (next.getAttribute('aria-pressed') !== null || next.dataset.r !== undefined || next.dataset.q !== undefined || next.dataset.g !== undefined || next.dataset.d !== undefined || next.dataset.td !== undefined || next.dataset.n !== undefined || next.dataset.u !== undefined || next.dataset.m !== undefined) next.click();
+    e.preventDefault(); next.focus({ preventScroll: true }); if (next.getAttribute('aria-pressed') !== null || next.dataset.r !== undefined || next.dataset.q !== undefined || next.dataset.g !== undefined || next.dataset.d !== undefined || next.dataset.td !== undefined || next.dataset.blood !== undefined || next.dataset.n !== undefined || next.dataset.u !== undefined || next.dataset.m !== undefined) next.click();
   });
 
   // Caps Lock is a switch: running stays on until it is pressed again

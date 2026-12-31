@@ -29,6 +29,8 @@ import { getTracks } from '../lib/tracks.js';
 import { peopleLimit, movingPeopleMin } from '../lib/density.js';
 import { Blood } from '../lib/blood.js';
 import { Health } from '../lib/people-health.js';
+import { onGore } from '../lib/gore.js';
+import { spared, isChild } from '../lib/protection.js';
 const MAX = 900, RANGE = 150, FAR = 172, HG = 4096, HC = 3;       // rows, crowd radius, removal distance, neighbour hash (walkers per quality and density live in lib/density.js)
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, smooth = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 const wrap = a => { while (a > Math.PI) a -= 6.283185307; while (a < -Math.PI) a += 6.283185307; return a; };
@@ -395,7 +397,7 @@ export async function add(ctx) {
     else p.vx = p.vz = 0;
     shove(p, dt);
   }
-  function knock(p, vx, vz, spin = 0, hit) { if (p.immortal) return; if (p.age === 0) { dodge(p, vx, vz, p.x - vx, p.z - vz); return; }
+  function knock(p, vx, vz, spin = 0, hit) { if (p.immortal) return; if (isChild(p)) { dodge(p, vx, vz, p.x - vx, p.z - vz); return; }
     if (p.state === 'fall' && !(p.up && p.pose[K.drop] < .5) && !(p.dead && !p.rag && !p.held)) return; p.alight = null; p.up = null; p.still = false; p.freeze = p.hideIn = 0; reactions.stop(p); disturb(p); solo(p); const s = Math.hypot(vx, vz), m = Math.min(1, (hit?.max || VMAX) / (s || 1)); p.vx = vx * m; p.vz = vz * m; p.state = 'fall'; p.t = 0; p.spin = spin; p.gest = 0; p.force = s; stats.knocked++; spillFrom(p, vx, vz); p.lie = .35 + R() * .6 + Math.min(.8, s * .05);
     // a ragdoll while there is room for one and near enough to tell; past that the plain posed fall
     if ((p.rag || Math.hypot(p.x - cam.x, p.z - cam.z) < 45) && dolls.start(p, p.vx, p.vz, hit || { h: 1.1, spread: .6, base: .45, up: .6 })) { p.thud = true; p.spin = 0; p.roll = 0; p.fy = undefined; p.walkA = 0; p.y = 0; }
@@ -419,7 +421,7 @@ export async function add(ctx) {
     const x = p.x, z = p.z; solids.move(p, nx * (d + .004), nz * (d + .004)); const gave = (p.x - x) * nx + (p.z - z) * nz;
     if (p.state === 'wall') { p.wallX += p.x - x; p.wallZ += p.z - z; p.tx += p.x - x; p.tz += p.z - z; }
     else if (p.state !== 'dodge' && now - p.nudged < .05) dodge(p, v.vx || nx, v.vz || nz, v.x, v.z, true);
-    if (p.age !== 0 && (now - p.nudged > .55 || gave < d * .4 && now - p.nudged > .2)) { knock(p, nx * 1.3, nz * 1.3, 0, { h: .9, spread: .7, base: .5, up: .05 }); return true; }
+    if (!isChild(p) && (now - p.nudged > .55 || gave < d * .4 && now - p.nudged > .2)) { knock(p, nx * 1.3, nz * 1.3, 0, { h: .9, spread: .7, base: .5, up: .05 }); return true; }
     return gave > d * .4;
   }
   // ---- the player's fists. Whoever is in front can be hit: on their feet, sitting, lying down or getting up again.
@@ -438,7 +440,7 @@ export async function add(ctx) {
     const eye = ctx.camera.position, P = ctx.player, fx = -Math.sin(yaw), fz = -Math.cos(yaw), cp = Math.cos(pitch), dx = fx * cp, dy = Math.sin(pitch), dz = fz * cp, tip = Math.tan(clamp(pitch, -1.45, 1.45));
     let up = null, upScore = 1e9, upY = 0, upD = 0, low = null, lowScore = 1e9, lx = 0, ly = 0, lz = 0, lm = 0;
     for (const p of act) {
-      if (p.hidden || p.held || p.fade < .3 || p.age === 0 || Math.abs(p.x - P.x) > 3 || Math.abs(p.z - P.z) > 3) continue;
+      if (p.hidden || p.held || p.fade < .3 || isChild(p) || Math.abs(p.x - P.x) > 3 || Math.abs(p.z - P.z) > 3) continue;
       const floor = p.fl || 0;
       if (p.state !== 'fall') {
         const ax = p.x - P.x, az = p.z - P.z, d = Math.hypot(ax, az) || .01, dot = (ax * fx + az * fz) / d;
@@ -503,7 +505,7 @@ export async function add(ctx) {
     const P = ctx.player, power = ctx.blowPower || 1, k = 1 + (power - 1) * .5; let hit = 0;      // a wound-up one throws them farther
     const feet = ctx.deep || ctx.driver?.deck ? ctx.camera.position.y - 1.7 : (P.floor || 0) + (P.lift || 0); wake(P.x, P.z, 2.6, feet + 1);
     for (const p of act) {
-      if (hit >= (power > 1.8 ? 4 : 2) || p.immortal || p.hidden || p.held || p.fade < .3 || p.age === 0 || p.state === 'fall' || Math.abs(p.x - P.x) > 2 || Math.abs(p.z - P.z) > 2) continue;
+      if (hit >= (power > 1.8 ? 4 : 2) || spared(p) || p.hidden || p.held || p.fade < .3 || p.state === 'fall' || Math.abs(p.x - P.x) > 2 || Math.abs(p.z - P.z) > 2) continue;
       const ax = p.x - P.x, az = p.z - P.z, d = Math.hypot(ax, az) || .01, high = (p.fl || 0) + p.y - feet;
       if (d > 2 || (ax * ux + az * uz) / d < (d < .7 ? .15 : .6) || high > .9 || high < -2.2 || !p.own?.room && walled(p.x, p.z)) continue;
       hit++; stats.punched++; const damage = 34 * (.85 + R() * .3) * k;
@@ -528,14 +530,14 @@ export async function add(ctx) {
     dropBrolly(p, dx * 2, dz * 2); p.struck = true; p.daze = Math.max(0, (p.daze || 0) - (now - (p.blowAt ?? -99)) * .55); if (now - (p.blowAt ?? -99) > 6) p.need = p.age === 2 || p.hp < 35 ? 2.2 : 3.6 + R() * 1.2; p.blowAt = now;
     p.daze += mv.daze * bonus * (zone === 'head' ? 1.1 : zone === 'legs' ? .8 : 1);
     // wound up all the way: they leave the ground, fly and come down flat
-    if ((ctx.blowPower || 1) >= 2.55 && p.age !== 0) {
+    if ((ctx.blowPower || 1) >= 2.55 && !isChild(p)) {
       p.daze = 0; knock(p, dx * 8.5, dz * 8.5, 0, { h: 1.15, spread: .8, base: .75, up: 4.2, max: 9.5 });
       health.hurt(p, damage, dx, dz, y, 'fist'); p.lie = 3 + R() * 2 + (100 - p.hp) / 35; return; }
     if (p.daze >= p.need || p.hp <= damage * 1.3 || trip) {
       p.daze = 0; const v = (1.3 + mv.push * .9) * (ctx.blowPower || 1);
       knock(p, dx * v, dz * v, 0, { h: y, spread: move === 'lowkick' ? .6 : zone === 'legs' ? .45 : .3, base: move === 'kick' || move === 'teep' ? .3 : move === 'lowkick' ? .35 : .08, up: move === 'uppercut' ? 1.3 : move === 'highkick' ? .55 : .3 });
       health.hurt(p, damage, dx, dz, y, 'fist'); p.lie = .6 + R() * .8 + (100 - p.hp) / 35; return; }
-    health.hurt(p, damage, dx, dz, y, 'fist'); if (p.age === 0 || p.state === 'fall') return;
+    health.hurt(p, damage, dx, dz, y, 'fist'); if (isChild(p) || p.state === 'fall') return;
     if (p.daze < mv.daze * 1.5 || R() < .5) bus.emit('pedhit', { x: p.x, z: p.z, vx: dx, vz: dz, woman: p.woman, age: p.age, fist: true });
     if (!p.react) {
       if (p.state === 'sit') { p.off = !!p.seat; leaveSeat(p); p.group = null; }
@@ -575,7 +577,7 @@ export async function add(ctx) {
     let n = 0;
     wake(x, z, reach + .5, ctx.camera.position.y - .8);
     for (const p of act) {
-      if (p.state !== 'fall' && !p.dead || !p.on || p.held || p.hidden || p.age === 0 || Math.abs(p.x - x) > reach + 1 || Math.abs(p.z - z) > reach + 1) continue;
+      if (p.state !== 'fall' && !p.dead || !p.on || p.held || p.hidden || isChild(p) || Math.abs(p.x - x) > reach + 1 || Math.abs(p.z - z) > reach + 1) continue;
       const dx = p.x - x, dz = p.z - z, d = Math.hypot(dx, dz); if (d > reach + .5 || d > .6 && (dx * ux + dz * uz) / d < .4) continue;
       if (!p.rag && !dolls.start(p, 0, 0, { h: .2, spread: .6, base: 0 })) continue;
       dolls.fling(p, ux * v, up, uz * v); p.state = 'fall'; p.up = null; p.still = false; p.t = 0; p.vx = ux * v; p.vz = uz * v; p.force = v; p.lie = Math.max(p.lie || 0, 1 + R()); p.bootAt = performance.now(); n++;
@@ -1146,7 +1148,7 @@ export async function add(ctx) {
   // by the carrier, not simulated: their ragdoll is kept (it cannot run out when they are let go of) with its points on
   // the pose, so that letting go carries straight on from what is being drawn.
   function takeUp(p) {
-    if (!p.on || p.immortal || p.hidden || p.age === 0 || p.state !== 'fall') return false;
+    if (!p.on || spared(p) || p.hidden || p.state !== 'fall') return false;
     if (!p.rag && !dolls.start(p, 0, 0, { h: .5, spread: .5, base: 0 })) return false;
     p.up = null; p.still = false; p.ghost = null; p.roll = 0; p.fy = undefined; p.vx = p.vz = 0; p.landing = 0; p.rag.lying = true; p.held = true; return true;
   }
@@ -1269,6 +1271,8 @@ export async function add(ctx) {
   // For tests: 0 not on a roadway, 1 crossing it, 2 along the edge of a street without pavement, 3 where nobody should be
   const whereRoad = p => { if (nav.road(p.x, p.z) > -.05) return 0; const q = p.lead || p, l = q.link, m = q.prev, n = q.next; if (!l || p.state === 'dodge' || p.state === 'fall' || p.state === 'rejoin') return 1; if (l.x || m?.x || n?.x && q.go) return 1; const e = k => k && (k.a.t === 3 || k.b.t === 3); return e(l) || e(m) || e(n) ? 2 : 3; };
   const health = new Health({ ctx, blood, act, dolls, stats, K, POSE, R, hiddenAt, knock, resume, drop, rejoin, movers, scare, panic, flee, flag, PART, nocrowd: p => { if (p.crowd) { p.crowd = false; crowd--; } } });
+  // «Sangue: No» washes everybody; the blood on the ground goes by itself (lib/blood.js)
+  onGore(level => { if (level === 'off') for (const p of act) p.row[ROW.blood] = 0; });
   ctx.people = { lightStats, wakeLight, demoteLight, lightActors: light.actors, lightRaycast: (x,y,z,dx,dy,dz,r) => light.count ? light.raycast(x,y,z,dx,dy,dz,r) : null, promoteLight, around, wake, adopt: promote, boot, blow, spawn, spawnGroup, drop, aimPunch, aimZone, dropkick, hurt: (p, amount, dx, dz, h, how) => health.hurt(p, amount, dx, dz, h, how), blood, whereRoad, punch, hitByVehicle, nudge, panic, hold: takeUp, carriedTo, stay, joints: placeJoints, posed, figure, letGo, motion: (p, out) => dolls.motion(p, out), slow: (p, k) => { if (p.rag) dolls.slow(p, k); }, metrics, get count() { return act.length; }, get drawn() { return drawn; }, get want() { return want; }, list: act, nav, view, stats, POSE, flag, PART, knock, update, take, place, pool,
     dogsNear: () => props.near(), shotDog: (q, dx, dz) => { if (props.strike(q.g, q.p, dx * 2, dz * 2, 1.6)) { q.g.hits = 3; return true; } return false; },
     audit(opts) { const only = !!opts?.crowdOnly; let walls = 0, posts = 0, road = 0, edge = 0, crossing = 0, stuck = 0, n = 0; for (const p of act) { if (only && !p.crowd) continue; n++; if (geo.inBuilding(p.x, p.z)) walls++; if (!p.seat && nav.post(p.x, p.z, 1) < .05) posts++; const w = whereRoad(p); if (w === 1) crossing++; else if (w === 2) edge++; else if (w === 3) road++; if (p.stuckN > 2) stuck++; } return { n, walls, posts, road, edge, crossing, stuck, want: Math.round(want), tris: Math.round(view.tris), calls: view.calls + props.calls, nodes: nav.nodes }; } };
