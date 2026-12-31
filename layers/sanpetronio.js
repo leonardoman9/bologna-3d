@@ -40,7 +40,7 @@ export async function add(ctx) {
   const g = new THREE.Group(), BASE = geo.height?.(...at(M, 0)) ?? 0; g.name = 'sanpetronio'; g.position.set(PL[0], FLOOR, PL[1]); g.rotation.y = YAW; scene.add(g);
   const tex = textures(), paint = paintAtlas(), glass = glassAtlas(), signs = zodiac();
   const sky = { uDay: { value: new THREE.Color(1, 1, 1) }, uGlass: { value: new THREE.Color(1, 1, 1) },
-    uSun: { value: new THREE.Vector4() }, uPlan: { value: new THREE.Vector4(PL[0], PL[1], CC[0], CC[1]) }, uBase: { value: FLOOR }, glsl: SUN_GLSL, contact };
+    uSun: { value: new THREE.Vector4() }, uPlan: { value: new THREE.Vector4(PL[0], PL[1], CC[0], CC[1]) }, uBase: { value: FLOOR }, uSide: { value: new THREE.Vector3() }, glsl: SUN_GLSL, contact };
   const mat = (map, o) => makeMaterial(ctx.uniforms, sky, map, o), plain = mat(null);
   const materials = {
     plaster: mat(tex.plaster), brick: mat(tex.brick), stone: mat(tex.stone), marble: mat(tex.marble, { floor: true }), wood: mat(tex.wood), floor: mat(tex.floor, { floor: true }),
@@ -143,6 +143,8 @@ export async function add(ctx) {
       const over = Math.min(1, Math.max(dull, ctx.weather?.now?.over || 0)), s = ctx.sunDir, on = s && ctx.gfx?.values.lights !== 0;
       if (on) sky.uSun.value.set(s.x * CC[0] + s.z * CC[1], s.y, s.x * CC[1] - s.z * CC[0], THREE.MathUtils.smoothstep(s.y, .03, .2) * (1 - over) * (1 - n));
       else sky.uSun.value.w = 0;
+      // and what looks at the windows the sun is on is warmer and lighter, what looks at the others dimmer (at most 20%)
+      sky.uSide.value.set(.20, .17, .12).multiplyScalar(on ? -sky.uSun.value.x * sky.uSun.value.w : 0);
       sunSpot();
       glow.update(n, ctx.gfx?.values.lights !== 0, ctx.curated?.niches);
     }

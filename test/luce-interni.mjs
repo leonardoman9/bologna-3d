@@ -38,6 +38,11 @@ const near = (W, u, y, d) => { let best = 0, q = Infinity; for (let i = 0; i < W
     check('in cappella il sole entra solo dalla sua finestra', n === 0 || wrong === 0, `${n} punti in cappella, ${wrong} da un'altra`);
     check('dietro il muro della cappella niente sole', sunlit([M - 33, 0, D0 + 9.2], at(9.5)) === null); } }
 
+// ---- C3: walls facing opposite ways lean to opposite sides
+{ const wall = (u, nx) => { const W = built(K => K.rect('plain', [u, 2, D0 + 30], [0, 0, 6], [0, 6, 0], '#e9e1cd', [nx, 0, 0], 2)), a = W.g.attributes.aSide; let q = 0; for (let i = 0; i < W.n; i++) q += a.getX(i) / W.n; return q; };
+  const west = wall(M + 9, -1), east = wall(M - 9, 1);      // the west wall of the nave looks east, at the windows on the u-low side
+  check('parete ovest e parete est hanno aSide di segno opposto', west > .45 && east < -.45, `${west.toFixed(2)} / ${east.toFixed(2)}`); }
+
 // ---- C4: at night the light comes from what is drawn alight, and each glow follows its flame
 { const A = await import('../lib/sanpetronio-arch.js'), C = await import('../lib/sanpetronio-chapels.js'), Q = await import('../lib/sanpetronio-choir.js'), { halos } = await import('../lib/sanpetronio-lamps.js');
   const cell = [0, 0, 1, 1], glass = { saint: Array(8).fill(cell), pale: cell, rose: Array(4).fill(cell), clear: cell }, paint = { wall: Array(4).fill(cell), alt: Array(16).fill(cell), apse: cell };
