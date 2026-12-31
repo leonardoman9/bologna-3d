@@ -157,7 +157,7 @@ export async function add(ctx) {
     // reflections in the puddles: the sky as it looks now
     if (sky) { hor.copy(sky.hor.value).lerp(sky.wxHor.value, gloom); zen.copy(sky.zen.value).lerp(sky.wxZen.value, gloom); hor.toArray(surf.hor); zen.toArray(surf.zen); }
     const s = ctx.sunDir; if (s) { surf.sun[0] = s.x; surf.sun[1] = s.y; surf.sun[2] = s.z; surf.sun[3] = Math.max(0, 1 - gloom * 1.2) * (1 - night); }
-    surf.a[3] = time % 1000; surf.b[0] = indoor || ctx.deep ? 0 : wet; surf.b[1] = puddle; surf.b[2] = indoor || ctx.deep ? 0 : snowCover; surf.b[3] = rain; surf.c[3] = ctx.gfx?.values.wet ?? 2; saloon();
+    surf.a[3] = time % 1000; surf.b[0] = indoor || ctx.deep ? 0 : cur.fog > .5 && wet <= DAMP ? wet * (1 - .4 * night) : wet;      // at night a damp sheen would light the stones up again: less of it surf.b[1] = puddle; surf.b[2] = indoor || ctx.deep ? 0 : snowCover; surf.b[3] = rain; surf.c[3] = ctx.gfx?.values.wet ?? 2; saloon();
     // with the clock stopped nobody else refreshes the lights
     const key = moving || flash > 0 || lit !== 'done';
     if ((ctx.clock && (!ctx.clock.playing || ctx.clock.held)) && key) ctx.setTime(ctx.time);
