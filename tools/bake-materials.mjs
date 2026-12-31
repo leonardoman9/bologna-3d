@@ -1,15 +1,19 @@
 // Works out, offline, the colours of the material trial (lib/material-sample.js): for every vertex of three models an ambient
 // occlusion by short rays, cavities and edges from the curvature, a painted-in sky on paint and metal, road dust low down
 // and truer base colours for rubber, chrome and black plastic. The models themselves are not touched.
-//   node tools/bake-materials.mjs [out file]      (no dependencies; same input, same bytes)
-import { readFileSync, writeFileSync } from 'node:fs';
+//   node tools/bake-materials.mjs [out folder] [--force]      one file for each model, one model at a time; a model whose
+//   file, recipe and code have not changed is not worked out again      (no dependencies; same input, same bytes)
+import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import * as THREE from '../vendor/three.module.js';
 import { MeshoptDecoder } from '../vendor/meshopt_decoder.module.js';
-import { NEUTRAL, RECIPE, MAGIC, positionHash } from '../lib/material-sample.js';
+import { NEUTRAL, RECIPE, MAGIC, positionHash, family, SAMPLED, readSample } from '../lib/material-sample.js';
+export { family };
 
 const ROOT = new URL('..', import.meta.url);
-export const SAMPLES = { 'retro-city-car': 'models/cars/retro-city-car.glb', 'sport-motorcycle': 'models/bikes/sport-motorcycle.glb', magnum: 'models/weapons/magnum.glb' };
+const folder = name => name === 'magnum' ? 'weapons' : existsSync(new URL(`models/bikes/${name}.glb`, ROOT)) ? 'bikes' : 'cars';
+export const SAMPLES = Object.fromEntries(SAMPLED.map(name => [name, `models/${folder(name)}/${name}.glb`]));
 
 // ---- reading a GLB: nodes, materials and the decoded vertices, in the order of the file (as GLTFLoader keeps them)
 const SIZE = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 }, KIND = { 5120: Int8Array, 5121: Uint8Array, 5122: Int16Array, 5123: Uint16Array, 5125: Uint32Array, 5126: Float32Array };
@@ -34,7 +38,7 @@ export async function readGlb(path) {
     const d = json.nodes[i], at = parent.clone().multiply(local(d)), chain = [...names, d.name || ''];
     if (d.mesh !== undefined) json.meshes[d.mesh].primitives.forEach((p, prim) => {
       const m = json.materials[p.material];
-      parts.push({ node: i, prim, chain, at, material: m.name.replace(/^(Eb|Mo)_/, ''), clear: m.alphaMode === 'BLEND', color: m.pbrMetallicRoughness?.baseColorFactor || [1, 1, 1, 1], position: accessor(p.attributes.POSITION), normal: accessor(p.attributes.NORMAL), index: accessor(p.indices).array });
+      parts.push({ seq: parts.length, chain, at, material: m.name.replace(/^(Eb|Mo)_/, ''), clear: m.alphaMode === 'BLEND', color: m.pbrMetallicRoughness?.baseColorFactor || [1, 1, 1, 1], position: accessor(p.attributes.POSITION), normal: accessor(p.attributes.NORMAL), index: accessor(p.indices).array });
     });
     for (const c of d.children || []) walk(c, at, chain);
   };
@@ -82,20 +86,8 @@ const SKY = {
   metal: [[-1, .66], [-.4, .8], [-.08, .52], [.08, .76], [.3, 1.33], [1, 1.14]],
   gloss: [[-1, .7], [-.1, .62], [.1, .8], [.35, 1.33], [.7, 1.2], [1, 1.1]],
 };
-// name of the material -> what it is made of
-export function family(name) {
-  if (/^(Lens|Glass|Screen$|Lamp_(LED|Red|Amber)|LED|Bulb|Projector|Mirror$|Plate$|Reflector|Dials)/.test(name)) return null;      // lamps, panes, mirrors, plate: as they are
-  if (/^Paint_/.test(name)) return 'paint';
-  if (/^(Chrome|Alu$|Alloy$|Pedal|Titanium|Lamp_Chrome|Fork_Slide)/.test(name)) return 'chrome';
-  if (/^(Tyre_White)/.test(name)) return 'white';
-  if (/^(Tyre|Tread|Sidewall)/.test(name)) return 'tyre';
-  if (/^(Steel|Disc|Cast|Exhaust|Bolt|Spring|Damper|Anod|Caliper|Fork_Gold|Chain)/.test(name)) return 'metal';
-  if (/^(Alloy_|Frame_|Carbon|Piano|Mirror_Case)/.test(name)) return 'gloss';
-  if (/^(Seat|Carpet|Headliner|Skin|Belt|Speaker|Screen)/.test(name)) return 'inside';
-  return 'black';      // rubber, plastic, seals, arches, the underside
-}
 // truer base colours (linear), for some materials only
-const BASE = [[/^(Tyre|Sidewall)$/, [.032, .031, .031]], [/^Tread/, [.066, .056, .044]], [/^(Rubber|Grip)$/, [.024, .023, .025]], [/^(Plastic|Trim|Wiper)$/, [.03, .032, .037]],
+const BASE = [[/^(Tyre|Sidewall)$/, [.011, .011, .012]], [/^Tread/, [.092, .083, .07]], [/^(Rubber|Grip)$/, [.024, .023, .025]], [/^(Plastic|Trim|Wiper)$/, [.062, .064, .068]],
   [/^(Alloy_Black|Alloy_Dark|Frame_Black)$/, [.05, .056, .066]], [/^Paint_Black$/, [.012, .013, .017]], [/^Chrome$/, [.6, .63, .68]], [/^Alu$/, [.5, .52, .56]], [/^Steel$/, [.24, .26, .3]], [/^Seat_Black$/, [.026, .022, .02]]];
 const AO = { paint: .42, chrome: .5, metal: .55, gloss: .55, tyre: .5, white: .5, black: .6, inside: .3, grip: .6, steelgun: .75 };
 
@@ -131,9 +123,11 @@ export async function bake(model, parts) {
   for (const p of parts) { if (p.clear) continue; for (let t = 0; t < p.index.length; t += 3) for (let k = 0; k < 3; k++) { const a = p.index[t + k] * 3, b = p.index[t + (k + 1) % 3] * 3, ka = p.group + key(p.P, a), kb = p.group + key(p.P, b); if (ka === kb) continue; (near.get(ka) || near.set(ka, new Map()).get(ka)).set(kb, [p.P[b], p.P[b+1], p.P[b+2]]); (near.get(kb) || near.set(kb, new Map()).get(kb)).set(ka, [p.P[a], p.P[a+1], p.P[a+2]]); } }
   const RAYS = 40, far = car ? .42 : .022, lift = car ? .005 : .0006, dirs = [];
   for (let i = 0; i < RAYS; i++) { const r = Math.sqrt((i + .5) / RAYS), a = i * 2.399963; dirs.push([r * Math.cos(a), r * Math.sin(a), Math.sqrt(1 - r * r)]); }      // cosine weighted
+  let high = 0; if (car) for (const p of parts) if (/^Paint_/.test(p.material)) for (let i = 0; i < p.position.count; i++) high = Math.max(high, p.P[i * 3 + 1]);
+  const tall = clamp((high || 1.45) / 1.45, .8, 1.2);
   const cache = new Map(), level = new Map(), out = [];
   for (const p of parts) {
-    let fam = family(p.material); if (p.clear) fam = null;
+    let fam = family(p.material, car && p.wheel); if (p.clear) fam = null;
     if (!car && !p.clear) fam = 'steelgun';      // one material and one picture for the whole revolver: told apart by where it is
     if (!fam) continue;
     const n = p.position.count, bytes = new Uint8Array(n * 3), P = p.P, N = p.N;
@@ -195,17 +189,11 @@ export async function bake(model, parts) {
           light(1 + .04 * grain);
           // the flat sides face neither up nor down: there the horizon is a matter of height
           const side = 1 - smooth(.15, .5, Math.abs(ny));
-          if (world) light(mix(1, curve([[0, .6], [.42, .7], [.62, .82], [.8, 1.3], [.98, 1.02], [1.6, 1]], y), side));
+          if (world) light(mix(1, curve([[0, .6], [.42, .7], [.62, .82], [.8, 1.3], [.98, 1.02], [1.6, 1]], y / tall), side));
         }
         // the shade of the wheel arches
         if (world && f !== 'tyre') for (const h of hubs.values()) if (Math.abs(x - h.c.x) < .3) { const r = Math.hypot(y - h.c.y, z - h.c.z) / h.r; light(mix(.55, 1, smooth(1.08, 1.55, r))); }
         if (f === 'metal' && /^Exhaust/.test(p.material)) { const heat = smooth(-.4, .9, Math.sin(z * 11)); tint(mix(1.15, .8, heat), mix(.95, .85, heat), mix(.75, 1.3, heat)); }
-        // road dust, thickest at the bottom and behind the wheels; on black things it shows as a lighter brown
-        if (world) {
-          const dust = smooth(.72, .2, y + .09 * grain) * (.75 + .25 * blotch(z * 2, x * 2, y * 2));
-          if (f === 'black' || f === 'tyre' || f === 'gloss') tint(mix(1, 1.33, dust), mix(1, 1.18, dust), mix(1, .98, dust));
-          else if (f !== 'inside') tint(mix(1, .8, dust), mix(1, .72, dust), mix(1, .6, dust));
-        }
         if (f === 'inside') { c = c.map(v => Math.max(.78, v)); light(1 + .06 * grain); }
       } else if (f === 'grip') {      // warm and dull against the cold metal
         tint(1.24, .93, .68); light(mix(.86, 1.08, smooth(-.6, .8, ny)) * (1 + .12 * edge + .07 * blotch(x * 30, y * 30, z * 30)));
@@ -217,27 +205,32 @@ export async function bake(model, parts) {
       for (let k = 0; k < 3; k++) bytes[i3 + k] = clamp(Math.round(c[k] * NEUTRAL), FLOOR, 255);
     }
     const base = car && !/^Steering/.test(p.group) ? BASE.find(([re]) => re.test(p.material))?.[1] : undefined;
-    out.push({ node: p.node, prim: p.prim, count: n, hash: positionHash(p.position), ...(base ? { base } : {}), name: p.material, family: fam, bytes });
+    out.push({ seq: p.seq, count: n, hash: positionHash(p.position), ...(base ? { base } : {}), name: p.material, family: fam, bytes });
   }
   return out;
 }
 
-export function writeSample(models) {      // { name: parts of bake() }
-  const index = { models: {} }, chunks = []; let at = 0;
-  for (const [name, parts] of Object.entries(models)) index.models[name] = { parts: parts.map(({ bytes, name: _, family: __, ...p }) => { const offset = at; chunks.push(bytes); at += bytes.length; return { ...p, offset }; }) };
+export function writeSample(name, parts, key) {      // one model's file, from the parts of bake()
+  const chunks = []; let at = 0;
+  const index = { key, models: { [name]: { parts: parts.map(({ bytes, name: _, family: __, ...p }) => { const offset = at; chunks.push(bytes); at += bytes.length; return { ...p, offset }; }) } } };
   let text = JSON.stringify(index); text += ' '.repeat((4 - Buffer.byteLength(text) % 4) % 4);
   const head = Buffer.alloc(12); head.writeUInt32LE(MAGIC, 0); head.writeUInt32LE(RECIPE, 4); head.writeUInt32LE(Buffer.byteLength(text), 8);
   return Buffer.concat([head, Buffer.from(text), ...chunks]);
 }
 
-export async function bakeAll() {
-  const out = {}; for (const [name, file] of Object.entries(SAMPLES)) out[name] = await bake(name, await readGlb(new URL(file, ROOT)));
-  return out;
-}
+// what a file was made from: the model, this tool and the rules it shares with the game
+const code = () => Buffer.concat(['tools/bake-materials.mjs', 'lib/material-sample.js'].map(f => readFileSync(new URL(f, ROOT))));
+export const sourceKey = name => createHash('sha1').update(readFileSync(new URL(SAMPLES[name], ROOT))).update(code()).digest('hex').slice(0, 16);
+export const bakeFile = async name => writeSample(name, await bake(name, await readGlb(new URL(SAMPLES[name], ROOT))), sourceKey(name));
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const t = performance.now(), models = await bakeAll(), file = writeSample(models), to = process.argv[2] || fileURLToPath(new URL('models/materiali-prova.bin', ROOT));
-  writeFileSync(to, file);
-  for (const [name, parts] of Object.entries(models)) console.log(name, parts.length, 'primitives,', parts.reduce((a, p) => a + p.count, 0), 'vertices');
-  console.log(to, (file.length / 1e6).toFixed(3), 'MB,', ((performance.now() - t) / 1000).toFixed(0), 's');
+  const args = process.argv.slice(2), force = args.includes('--force'), to = args.find(a => !a.startsWith('--')) || fileURLToPath(new URL('models/materiali', ROOT));
+  mkdirSync(to, { recursive: true }); let total = 0;
+  for (const name in SAMPLES) {      // one at a time: a model's tree and rays are let go before the next
+    const path = `${to}/${name}.bin`, old = !force && existsSync(path) && readFileSync(path), had = old && readSample(old.buffer.slice(old.byteOffset, old.byteOffset + old.length));
+    if (had?.key === sourceKey(name)) { total += old.length; console.log(name, 'unchanged'); continue; }
+    const t = performance.now(), file = await bakeFile(name); writeFileSync(path, file); total += file.length;
+    console.log(name, (file.length / 1e3).toFixed(0), 'kB,', ((performance.now() - t) / 1000).toFixed(0), 's');
+  }
+  console.log(to, (total / 1e6).toFixed(3), 'MB in all');
 }
