@@ -1,6 +1,9 @@
 {
   "features": [
     "Venti nuovi furgoni e camion in città: traslochi, frigo, rifiuti, autocisterna, carro attrezzi, gru, camper e un camioncino giapponese",
+    "I treni possono deragliare: la carrozza colpita esce per prima, le altre la seguono piegandosi agli agganci, strisciano e si fermano di sbieco o su un fianco; chi è a bordo ne esce, ferito secondo la botta",
+    "Guidando i treni, una curva presa troppo forte fa stridere le ruote e poi deragliare; uno scoppio sul binario lo rompe: chi ha spazio frena e si ferma prima, chi non ne ha esce",
+    "I treni sentono il peso di ciò che urtano: un’auto la scansano appena, camion e autobus li rallentano, e un altro treno fermo si spinge e si va avanti insieme",
     "Autobus, filobus, snodati e minibus nuovi, con porte, sedili e passeggeri veri",
     "Le auto si ribaltano, scivolano e si schiantano con una fisica vera: contano peso, velocità e punto dell’urto",
     "Fari, esplosioni e incendi illuminano davvero strada, muri e persone, con le ombre",
@@ -11,9 +14,7 @@
     "Navigatore con la mappa sullo schermo al centro del cruscotto, nelle auto che ce l’hanno",
     "Ad alta velocità in auto la visuale si allarga e si curva ai bordi, dentro e fuori dall’abitacolo",
     "Due bici elettriche e un triciclo per le consegne, robot e carrelli dei corrieri in strada",
-    "Alla guida si possono accendere e spegnere i fari (tasto L, o Y tenuto sul controller)",
-    "I treni sentono il peso di ciò che urtano: un’auto la scansano appena, camion e autobus li rallentano, e un altro treno fermo si spinge e si va avanti insieme",
-    "I treni possono deragliare: la carrozza colpita esce per prima, le altre la seguono piegandosi agli agganci, strisciano e si fermano di sbieco o su un fianco; chi è a bordo ne esce, ferito secondo la botta"
+    "Alla guida si possono accendere e spegnere i fari (tasto L, o Y tenuto sul controller)"
   ],
   "fixes": [
     "Il pavimento di Piazza Maggiore è di granito anche da vicino: lastre ognuna di una tinta, senza righe fuori posto",
