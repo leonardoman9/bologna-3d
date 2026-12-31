@@ -35,8 +35,8 @@ export async function add(ctx) {
 
   const mist = { value: 0 }, grow = { value: 1.6 }, cap = { value: 260 };      // the haloes spread in fog and rain (less and smaller on the lowest quality)
   const MAX = ctx.touch ? 256 : 1024, moving = new Splats(MAX), resting = new Splats(MAX), movingGlow = glowPoints(MAX, uniforms.uNight, mist, grow, cap); scene.add(movingGlow.mesh);
-  // the lamps of the cars far off, filled by layers/traffic.js on every frame (lib/car-lamps.js); one draw call
-  const carPoints = ctx.carPoints = Object.assign(glowPoints(1400, uniforms.uNight, mist, grow, cap), { mist }); carPoints.mesh.visible = false; scene.add(carPoints.mesh);
+  // the lamps of the cars far off, real (lib/car-lamps.js) and pretend (lib/far-traffic.js), filled by layers/traffic.js; one draw call
+  const carPoints = ctx.carPoints = Object.assign(glowPoints(2048, uniforms.uNight, mist, grow, cap), { mist }); carPoints.mesh.visible = false; scene.add(carPoints.mesh);
 
   // ---- street lamps
   let lamps = [], n = 0, still = null, glow = null, models = null; const cells = new Map(), hx = [], hy = [], hz = [], hk = [], fallen = new Map(), gone = new Set(), fallers = new Fallers(ctx, 20);

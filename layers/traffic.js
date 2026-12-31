@@ -16,6 +16,8 @@ import { heldConsumable } from '../lib/held-consumable.js';
 import { RoadPaint } from '../lib/roadgraph-paint.js';
 import { frontLights, rearLights } from '../lib/vehicle-damage.js';
 import { carLamps } from '../lib/car-lamps.js';
+import { FarTraffic } from '../lib/far-traffic.js';
+import { read as farData } from '../lib/far-data.js';
 import { getTracks } from '../lib/tracks.js';
 import { unstick, occupied } from '../lib/unstick.js';
 // Puts the pieces together: road graph, lights, moving traffic, parked vehicles, driving, and one draw list for all.
@@ -154,6 +156,16 @@ export async function add(ctx) {
   ctx.bus.on('eject', d => { if (ctx.people?.spawn || (ctx.bus.h.get('eject') || []).length > 1) return; fallen ||= figure(); fallen.visible = true; fallen.position.set(d.x, 0, d.z); fallen.rotation.y = d.yaw || 0; fallen.d = { t: 0, vx: d.vx, vz: d.vz }; });
   const moveOut = [0, 0];
   const showFallen = dt => { const d = fallen?.d; if (!d) return; d.t += dt; const p = fallen.position, k = d.t < .35 ? d.t / .35 : d.t < 2.4 ? 1 : Math.max(0, 1 - (d.t - 2.4) / 1.1), s = Math.exp(-d.t * 2.5) * dt; ctx.geo.move(p.x, p.z, d.vx * s, d.vz * s, .3, undefined, moveOut); p.x = moveOut[0]; p.z = moveOut[1]; fallen.rotation.x = -k * 1.5; p.y = k * .16; if (d.t > 3.6) { const w = 1.5 * dt, y = fallen.rotation.y; ctx.geo.move(p.x, p.z, -Math.sin(y) * w, -Math.cos(y) * w, .3, undefined, moveOut); p.x = moveOut[0]; p.z = moveOut[1]; p.y = Math.abs(Math.sin(d.t * 7)) * .03; } if (d.t > 9 && !traffic.seen(p.x, p.z) || d.t > 40) { fallen.visible = false; fallen.d = null; } };
+
+  // ---- the pretend traffic far off (lib/far-traffic.js): not with ?zona=, which has no far city
+  let farCars = null; const farState = { x: 0, z: 0, cx: 0, cz: 0, night: 0, quality: 2, hour: 12, density: 1, radius: 290, open: false, mode: 'walk', beyond: 0 };
+  if (!ctx.zone) fetch(new URL('../data/traffic-far.bin', import.meta.url)).then(r => r.ok ? r.arrayBuffer() : Promise.reject(new Error(r.status))).then(b => { ctx.farTraffic = farCars = new FarTraffic(farData(b), (x, z) => ctx.geo.roadFloor?.(x, z)); }).catch(e => console.warn('far traffic', e.message));
+  const stepFar = (dt, points) => {
+    if (!farCars || !points || !ctx.farReady || ctx.indoor || ctx.deep) return;      // (before the far city stands, the lamps would be seen through it)
+    const s = farState; s.x = ctx.focus.x; s.z = ctx.focus.z; s.cx = cam.position.x; s.cz = cam.position.z; s.night = night; s.quality = ctx.quality ?? 2; s.hour = ctx.time; s.density = trafficMult(ctx);
+    s.radius = traffic.radius; s.mode = ctx.mode; s.open = !!ctx.gfx?.isOpen?.();
+    farCars.update(ctx.paused || traffic.paused ? 0 : Math.min(dt, .05), s, points);
+  };
 
   // ---- drawing
   const fwd = new THREE.Vector3(), lamps = [], lodSel = new TrafficLod(1024), lodV = new Array(1024); let solidT = 0, graphT = 0;
@@ -303,6 +315,7 @@ export async function add(ctx) {
     if (!traffic.paused) traffic.simulate(dt); pushWalker(); showFallen(dt); ownLight(); paint.update();
     cam.getWorldDirection(fwd); const l = Math.hypot(fwd.x, fwd.z) || 1; fwd.x /= l; fwd.z /= l; const hf = Math.atan(Math.tan(cam.fov * Math.PI / 360) * cam.aspect); tight = Math.cos(Math.min(1.5, hf + .12)); if (fwd.y < -.7) tight = -2; night = ctx.uniforms.uNight.value; shade = .52 - night * .15;
     shown = 0; asked = 0; frames++; clock = now; riders.begin(); driving.board.update(dt); fleet.begin(); const far = ctx.carPoints; if (far) far.n = 0;
+    stepFar(dt, far);
     // Level of detail as a deterministic quota over the vehicles inside the frustum (lib/traffic-lod.js): at most the
     // quality cap detailed, two-wheelers at 0.7x, 1.15x exit band, incumbents keep a 15% edge. No self-driven near0 any more.
     const cars = traffic.cars, dropped = traffic.dropped, parkedDrawn = cam.position.y < 750;
