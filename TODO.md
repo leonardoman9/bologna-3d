@@ -1036,6 +1036,7 @@ Scelte del proprietario (27/12):
 
 ### Vetro e rotture (richiesta del 27/12)
 
+- [~] **Gli scoppi rompono i vetri veri** (31/12, passo 1 del piano dei vetri, solo lo scoppio): `layers/fire.js` chiamava `ctx.panes.blast`, che non esisteva. Ora esiste (`lib/panes.js`, raggi in `lib/punch-hit.js`): stessa rottura del pugno, un vetro una volta, solo ciò che lo scoppio raggiunge sul suo piano, al massimo 12 per scoppio e 2 per fotogramma; i fori adesivi spariscono se il muro si apre. Restano fuori finestre alte dipinte, mezzi, magnum e oggetti lanciati. Prova `node test/glass-blast.mjs`; da vedere nel gioco.
 - [ ] **Rifare tutti i vetri, da come si vedono a come si rompono** (dettagliata il 30/12; **ultimo lavoro della 0.5.0**, deciso dall’autore): finestre, vetrine, porte a vetri, pensiline, lucernari, finestrini e parabrezza di auto, bus e treni. Oggi le vetrine dipinte sui muri ricevono solo un adesivo di buco nero, i vetri veri (`lib/panes.js`) spariscono interi con poche schegge, e riflessi e trasparenza sono poveri.
 
   - **Aspetto:** riflessi di cielo e strada, trasparenza che cambia con l’angolo, un po’ di sporco e cornici; di notte la luce da dentro.

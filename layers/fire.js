@@ -405,7 +405,7 @@ export async function add(ctx) {
         place(smudges, lerp(s.w.a[0], s.w.b[0], a) + s.nx * .05, tall * .4, lerp(s.w.a[1], s.w.b[1], a) + s.nz * .05, Math.atan2(s.nx, s.nz), wide, tall, false); black++; }
     }
     // glass panes: hand the same wave to the pane system (it dedupes per pane and level)
-    if (!quiet && !deep && ctx.panes?.blast) ctx.panes.blast({ x, y: by, z, radius: RADIUS, power, high, low, id: baseId, direct });
+    if (!quiet) ctx.panes?.blast({ x, y: by, z, radius: RADIUS, power, low, deep });
     if (quiet) { stats.ms = performance.now() - t0; return true; }      // a blow without an explosion (falling masonry): no fire, no flash
     // burning fuel thrown about, the mark on the road, the ring and the flash
     if (height < 3 && !deep) scorch(x, z, 6.5);
