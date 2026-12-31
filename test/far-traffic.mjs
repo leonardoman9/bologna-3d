@@ -1,6 +1,7 @@
 // node test/far-traffic.mjs — the pretend traffic far off (lib/far-traffic.js) and its data (data/traffic-far.bin), without
 // a browser.
 import { readFileSync } from 'node:fs';
+import { registerHooks } from 'node:module';
 import { read, UNIT } from '../lib/far-data.js';
 import { FarTraffic, CAPS } from '../lib/far-traffic.js';
 
@@ -72,6 +73,47 @@ far.lamps = lamps; state.open = true; state.quality = 3; state.hour = 18.5; stat
 const sinkless = { push() {} }; for (let f = 0; f < 600; f++) far.update(1 / 60, state, sinkless);
 const N = 6000, t0 = performance.now(); for (let f = 0; f < N; f++) far.update(1 / 60, state, sinkless);
 const ms = (performance.now() - t0) / N; check('700 auto costano meno di 0,4 ms a fotogramma', far.count > 600 && ms < .4, `${far.count} auto, ${ms.toFixed(3)} ms`);
+
+// ---- changing hands with the real traffic: the real graph, the real code of lib/vehicles-ai.js and lib/car-lamps.js
+const at = f => new URL('../' + f, import.meta.url).href;
+registerHooks({ resolve: (name, context, next) => name === 'three' ? { url: at('vendor/three.module.js'), shortCircuit: true } : next(name, context) });
+const { Graph } = await import(at('lib/roadgraph.js')), AI = await import(at('lib/vehicles-ai.js')), { carLamps } = await import(at('lib/car-lamps.js')), { TYPES, ON } = await import(at('lib/vehicles.js'));
+const G = new Graph({}); for (const k of JSON.parse(readFileSync(new URL('../data/graph/index.json', import.meta.url)))) G.add(k, JSON.parse(readFileSync(new URL(`../data/graph/${k}.json`, import.meta.url))));
+const ctx = { graph: G, movers: { near: (x, z, r, out) => { out.length = 0; return out; }, add() {}, update() {} }, geo: { inBuilding: () => false, free: () => true } };
+const T = Object.assign(Object.create(AI.Traffic.prototype), { ctx, graph: G, cars: [], metrics: { riders: 0 }, target: 500, stats: { adopted: 0 }, id: 0, now: 0, isShut: () => false, dress() {}, enterPath() {}, release() {}, think() {} });
+
+// a pretend car near enough becomes a real one, where it stands and as it looks
+const hand = new FarTraffic(D, null, random); let tried = 0, made = 0, worst = 0, looks = 0, last = -1e9, soon = 0, frame = 0;
+hand.adopt = c => {
+  if (frame - last < 11) soon++; last = frame; tried++;
+  const x = hand.x[c], z = hand.z[c], v = T.adopt(D.id[hand.edge[c]], x, z, hand.dir[c], hand.lane[c], 14, hand.type[c], hand.seed[c], null); if (!v) return false;
+  made++; worst = Math.max(worst, Math.hypot(v.x - x, v.z - z)); if (v.seed !== hand.seed[c] || Math.sin(v.yaw) * -hand.hx[c] + Math.cos(v.yaw) * -hand.hz[c] < .7) looks++; T.cars.length = 0; return true;
+};
+const walker = { x: -272, z: 831, cx: -272, cz: 831, night: 1, quality: 2, hour: 18.5, density: 2, radius: 290, open: false, mode: 'walk', beyond: 0 };
+for (frame = 0; frame < 60 * 240; frame++) { walker.x = walker.cx = -272 + 600 * Math.sin(frame / 60 * 14 / 600); hand.update(1 / 60, walker, { push() {} }); }
+check('da finta a vera: stesso punto entro 1 m, stesso verso e aspetto', made > 20 && worst < 1 && looks === 0, `${made} passate su ${tried}, scarto ${worst.toFixed(2)} m, ${looks} diverse`);
+check('al massimo una ogni 0,2 s', soon === 0, `${soon}`);
+
+// a real car let go for its distance goes on as a pretend one, with its lamps where they were
+const keep = new FarTraffic(D, null, random), viewer = { ...walker, x: 0, z: 0, cx: 0, cz: 0, density: 0, hour: 3, beyond: 9999 };
+keep.update(1 / 60, viewer, { push() {} });
+const hatch = TYPES.find(t => t.n === 'hatch'), seen = [], keepSink = { push: (x, y, z, s, r) => seen.push({ x, y, z, r }) };
+let off = 0, dimmer = 0, taken = 0, lost = 0;
+for (let n = 0; n < 200; n++) {
+  const i = Math.floor(random() * D.n), e = G.edges.get(D.id[i]), dir = D.lf[i] ? 1 : -1, p = G.lane(e, dir, 0), o = {}; if (p.L < 30) continue; p.at(p.L / 2, o);
+  const v = { x: o.x, z: o.z, yaw: Math.atan2(-o.dx, -o.dz), q: [p], t: hatch, type: TYPES.indexOf(hatch), seed: random(), hw: .9, hl: 2.1, v: 10, mode: 0, flags: ON.DRIVER | ON.LIGHTS, missing: 0 };
+  // the viewer 460 m away, ahead of the car or behind it
+  const way = n % 2 ? 1 : -1; viewer.x = viewer.cx = o.x + o.dx * 460 * way; viewer.z = viewer.cz = o.z + o.dz * 460 * way; keep.px0 = viewer.x; keep.pz0 = viewer.z; keep.R = 1200;
+  seen.length = 0; carLamps({ last: null, models: null, halo() {} }, keepSink, v, v.x, 0, v.z, v.yaw, 460, viewer.cx, viewer.cz, 1); const real = seen.slice();
+  keep.clear(); if (!keep.take(v, 460)) { lost++; continue; } taken++; seen.length = 0; keep.update(0, viewer, keepSink);
+  if (seen.length !== real.length) { dimmer++; continue; }
+  for (const q of real) { const m = seen.reduce((a, b) => Math.hypot(b.x - q.x, b.z - q.z) < Math.hypot(a.x - q.x, a.z - q.z) ? b : a); off = Math.max(off, Math.hypot(m.x - q.x, m.z - q.z)); if (Math.abs(m.r - q.r) > .1) dimmer++; }
+}
+check('da vera a finta: fari entro 1 m, stessa luce', taken > 100 && !lost && off < 1 && dimmer === 0, `${taken} auto, scarto ${off.toFixed(2)} m, ${dimmer} diverse`);
+const stray = { x: 500, z: 0, yaw: 0, q: [{ e: { id: -5 }, dir: 1 }], t: hatch, type: 1, seed: .2, hw: .9, hl: 2, v: 8, mode: 0, flags: 3 };
+viewer.x = viewer.cx = 0; viewer.z = viewer.cz = 0; keep.clear(); keep.px0 = 0; keep.pz0 = 0; keep.R = 1200; keep.take(stray, 500); const kept = keep.count; for (let f = 0; f < 120; f++) keep.update(1 / 60, viewer, { push() {} });
+check('una vera su una strada minore va avanti un momento e si spegne', kept === 1 && keep.count === 0);
+check('sotto la distanza di passaggio o rotta non diventa finta', !keep.take(stray, 300) && !keep.take({ ...stray, mode: 1 }, 500));
 
 console.log(failed ? `${failed} falliti` : 'tutto a posto');
 process.exit(failed ? 1 : 0);
