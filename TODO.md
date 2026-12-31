@@ -70,6 +70,7 @@ La 0.4.2 è pubblicata su `main` (menu Impostazioni, Missioni e Comandi; changel
 
 ### Correzioni rapide prima della release (richiesta del 27/12, pubblicate nella 0.4.2)
 
+- [~] **Mani e corpo del giocatore in ogni scena** (0.5.0, punto 27, richiesta del 31/12: «nelle foto della pioggia son bruttine»): un materiale comune per pelle e maniche (`lib/fp-material.js`) in tutte le prime persone (a piedi, mezzi, pugni, armi, carichi, telefono, cibo, sigaretta, seduti): solo luce della scena (via le emissive), bordo chiaro .32 → .035, grana delle braccia armate 6,5 → 5,2 (limiti .78–1.35), lucido morbido, lampioni e stanze misurati dal suolo locale; sigaretta con test di profondità; jeans dei passanti meno rumorosi (`lib/people-shader.js`). **Da fare:** foto prima/dopo (`prove050/citta/m27-foto.mjs`), poi forma e posa (dita, polsi, bordi) viste nelle foto; approvazione dell'autore.
 - [ ] **Mani quando fuma e modelli del personaggio principale** (richiesta del 27/12): sistemare le mani mentre si fuma (sigaretta, canna) e rivedere in generale tutti i modelli del personaggio principale, in prima e terza persona (braccia, mani, corpo, oggetti in mano). File principali: `lib/fp-kit.js`, `lib/fp-fight.js`, `lib/fp-rig.js`, `lib/held-consumable.js`, `layers/firstperson.js`, `layers/tobacco.js`.
   - **Ampliata il 30/12 (nella 0.7.0): rifare tutte le mani in prima persona, in ogni caso:** a mani vuote, pugni, ogni arma e ricarica, sigaretta e canna, cibo e bevande, telefono, oggetti e persone presi, volante, manubrio e comandi dei mezzi, appigli. Si parte da un elenco dei casi con una foto ciascuno; una sola mano (modello, pelle, maniche) per tutti; niente dita che attraversano gli oggetti; il modello si cerca prima tra quelli pubblici con licenza adatta, mai generato da IA. Accettazione: foto prima e dopo di tutti i casi approvate dall’autore, `node test/run.mjs` verde, console pulita. Vedi anche «Prima persona in ogni veicolo, con uno standard».
 - [x] Nei titoli delle missioni di film compare l’anno: «Il posto (1961)» (diario, avvisi, mappa, HUD, pannello debug). `lib/missions.js` (`titleOf`), `lib/story/studenti.js` (`filmYear`), `layers/missions.js`, `lib/debug-panel.js`. Pubblicato nella 0.4.2.
@@ -132,8 +133,8 @@ La 0.4.2 è pubblicata su `main` (menu Impostazioni, Missioni e Comandi; changel
 
 ### Prossimo task: supporto Steam Deck e controller (richiesta del 28/12, **nella prossima release**)
 
-- [~] **30/12: comandi e suggerimenti uniti in `develop`, non ancora pubblicati** (specifica in `specs/002-controller-steam-deck/`; `lib/gamepad.js`, `lib/pad-ui.js`, `lib/pad-glyphs.js`, `layers/controls.js`, `lib/commands-menu.js`). L’autore ha provato su Steam Deck (modalità desktop, Steam chiuso): funziona; test del progetto saltati per sua scelta. Da verificare la modalità gioco. Fps fuori ambito.
-- [ ] **Giocare bene su Steam Deck e con un controller**: l’autore ha uno Steam Deck e vuole il supporto nella prossima release. Oggi il gioco è pensato soprattutto per mouse+tastiera; deve diventare completamente giocabile con un gamepad (Steam Deck in modalità gioco/Steam Input o controller Xbox/PlayStation collegato), senza rompere mouse/tastiera e Firefox/Zen.
+- [x] **30/12: comandi e suggerimenti, pubblicati** (specifica in `specs/002-controller-steam-deck/`; `lib/gamepad.js`, `lib/pad-ui.js`, `lib/pad-glyphs.js`, `layers/controls.js`, `lib/commands-menu.js`). L’autore ha provato su Steam Deck (modalità desktop, Steam chiuso): funziona; test del progetto saltati per sua scelta. Da verificare la modalità gioco. Fps fuori ambito.
+- [x] **Giocare bene su Steam Deck e con un controller**: l’autore ha uno Steam Deck e vuole il supporto nella prossima release. Oggi il gioco è pensato soprattutto per mouse+tastiera; deve diventare completamente giocabile con un gamepad (Steam Deck in modalità gioco/Steam Input o controller Xbox/PlayStation collegato), senza rompere mouse/tastiera e Firefox/Zen.
 
   - **Obiettivi:**
     - Mappatura completa da controller: movimento e camera (stick sinistro/destro, sensibilità e zona morta), corsa, salto, interazione (`E`), armi e mirino, guida/freno/retro/cambio mezzo, mappa, telefono, missioni/diario, menu e pausa. `Esc`/Start deve sempre chiudere menu o liberare il mouse; mai pointer lock su Firefox/Zen.
@@ -332,6 +333,9 @@ La 0.4.2 è pubblicata su `main` (menu Impostazioni, Missioni e Comandi; changel
   - Vedi anche «Prologo: arrivo alla stazione, casa in via Belmeloro e coinquilini».
 
 ## Meccaniche (fisica, distruzione, combattimento, armi)
+
+### 0.5.0: sedie sui gradini dell’altare
+- [~] Le cose sciolte salgono e scendono i gradini dei pavimenti dichiarati (`lib/indoor.js`, prova in `test/sedie.mjs`).
 
 ### Stanze generate, interni e razzi dopo la prova del 30/12 (nella 0.5.1)
 
@@ -742,6 +746,10 @@ Collaudo di Leonardo sulla 8151 (`fix/distr-v3-final`). Parte di `verify-destruc
   - **Criteri di accettazione:** un percorso di prova da strada a tetto e ritorno; senza appigli non si sale; fotogrammi invariati.
   - **Decisioni aperte:** fin dove si può salire; se cadendo ci si fa male; quanto “realistico” o da videogioco.
 
+### Sedie di San Petronio (collaudo di 52a018b, 31/12)
+
+- [~] Una sedia rovesciata finiva a quota piazza e le auto passavano attraverso le sedie. Ora l’ingombro segue come l’oggetto è girato (`extent`, `lib/indoor.js`), un pavimento dichiarato da un luogo vale anche sopra le solette, e i veicoli in moto sono solidi per gli oggetti (fino a 6 alla volta): le sedie vengono scansate e rovesciate davanti e ai lati. Vale per ogni oggetto di `lib/indoor.js`. Prova senza browser: `node test/sedie.mjs`. **Da provare a mano.** File: `lib/indoor.js`.
+
 ## Autobus che partono a razzo (bug, richiesta del 27/12, non ora)
 
 - [ ] Un autobus fermo troppo a lungo, per recuperare la fermata, riparte a velocità enorme e travolge tutto ciò che trova. Probabile causa: la posizione segue l’orario; deve ripartire a velocità normale, accumulando ritardo.
@@ -998,6 +1006,23 @@ Scelte del proprietario (27/12):
 
 ## Grafica
 
+### Prova dei materiali su quattro soggetti (0.5.0, piano approvato il 31/12)
+
+- [~] **Colori preparati offline** per `retro-city-car`, `sport-motorcycle`, Magnum (con meno bordo e luce propria) e panchina `bench0`: occlusione, cavità, spigoli, cielo dipinto su vernice e metalli, polvere in basso, gomme e cromature con un colore proprio, assi diverse tra loro. Zero disegni, texture, luci e shader di città in più. File: `tools/bake-materials.mjs`, `models/materiali-prova.bin` (0,38 MB), `lib/material-sample.js`, `lib/model-cars.js`, `lib/weapon-magnum.js`, `lib/props-geo.js`, `test/materiali.mjs`, `test/materiali-tavola.mjs`. Prima/dopo: `bologna.materiali(false|true)` (temporaneo). **Da fare:** foto in «Alta» e giudizio dell'autore; misura delle prestazioni; se approvata, portarla nel generatore dei veicoli (punto A) e togliere file laterale e interruttore. Limiti: le sagome lontane e i mezzi parcheggiati prendono solo il colore di base, non l'ombreggiatura; rugosità e riflesso non cambiano.
+
+### Luce in chiesa e negli interni (richiesta del 31/12)
+
+- [~] **Luce in chiesa e negli interni** (31/12, richiesta dell'autore: «Vorrei anche migliore illuminazione/effetti di luce e grafica in chiesa e interni»; piano approvato `29-luce-interni`, ramo `interni-050`). San Petronio: ombre cotte in angoli, imposte delle volte, piedi dei muri e cappelle (C1); macchie di sole dalle finestre vere, colorate dove le vetrate lo sono (C2); ombra morbida sotto sedie, panche e pilastri (C5); di notte la luce viene dalle lampade e candele disegnate, con alone, e le luci di navata senza lampada sono molto attenuate (C4); ciò che guarda le finestre al sole è più caldo (C3); le persone dentro non fanno più ombra solare. Interni: pozze di luce sotto le lampade disegnate in sala del Modernissimo, atrio dell'Autostazione e strada sotto Porta Europa (R1). File: `lib/sanpetronio-kit.js`, `lib/interior-light.js`, `lib/sanpetronio-lamps.js`, `layers/sanpetronio.js`, `lib/sanpetronio-chapels.js`, `lib/sanpetronio-choir.js`, `lib/rooms.js`, `layers/people.js`, `layers/modernissimo.js`, `layers/portaeuropa.js`, `test/luce-interni.mjs`.
+  - **Da fare:** foto prima/dopo e misura di prestazioni (tetto +5% dentro la chiesa); approvazione dell'autore. Non fatti: C6 (raggi visibili, escluso), R2 (finestre vere nelle stanze) e R3 (aloni negli altri interni).
+  - **Limiti:** un foro nuovo non fa entrare sole e una finestra distrutta continua a proiettare; la luce cotta delle lampade resta anche a lampada rotta; i pilastri non fanno ombra al sole nelle navatelle; negozi, caffè, Labàs, Galleria e le altre stanze con lampade irregolari o non disegnate restano a griglia uniforme.
+
+### 0.5.0, collaudo dell’autore: punto 8, luce dei fari
+- [~] Bordo del fascio sfumato a metri, niente luce prima di 1 m davanti ai fari (`lib/lights.js`), gocce illuminate solo fino all’altezza della sorgente (`lib/weather-fall.js`, solo la definizione di `lampAt`). Da vedere nel gioco.
+
+### 0.5.0, punto 12: ombre dei lampioni
+- [~] `lib/lamp-shadows.js` (una mesh a istanze, al massimo 160, spenta in Bassa), `ctx.lampsNear` in `layers/effects.js`, ombra di luna attenuata sotto i lampioni (`lib/people-view.js`). Foto del confronto da rivedere.
+- [~] **Sagome più belle** (31/12, ramo `fix-prove-050`): persone (testa, spalle, braccia, gambe col passo), auto con abitacolo, finestrini e pancia scura, furgoni col cassone, bici e moto sottili, colore caldo, passaggio morbido fra lampioni (`lib/lamp-shadows.js`, `lib/vehicles.js`). Provate senza browser (`node test/lamp-shadows.mjs`) e su tavola disegnata (`tools/ombre-tavola.mjs`, `tools/ombre-eval.mjs`). Da vedere nel gioco: copione `prove050/citta/s12h.js`.
+
 - [~] **Pavimento di Piazza Maggiore sfocato e con righe fuori posto** (31/12, ramo `luci-dinamiche`): lastra per lastra in `lib/places-maggiore.js` (`paving`), grana del granito in `lib/places-kit.js` (`grit`, solo con `w: 9`), seconda grana da vicino per pietra e asfalto in `lib/surfaces.js`. Da misurare con le altre luci prima di pubblicare.
 
 ### Strada e marciapiedi (richiesta del 27/12)
@@ -1209,6 +1234,40 @@ Scelte del proprietario (27/12):
   - **Decisioni aperte:**
     - **Path tracing:** in tempo reale su questa città, a 45 fps su un MacBook Air, non è realistico. Si può al più valutare per la sola modalità foto, ad immagine ferma, ed è un lavoro grosso (libreria o motore a parte). Serve la scelta dell'autore: foto, oppure si scarta.
     - L'autore decide l'ordine e la release. Per i sistemi nuovi (volumetrica, riflessi planari, path tracing) si parte da `/speckit-specify`.
+
+### Albe e tramonti (richiesta del 31/12)
+
+- [ ] **Rendere albe e tramonti particolarmente belli**: oggi il cielo (`layers/sky.js`) sfuma i colori in base alla sola altezza del sole, quindi l'alba è un tramonto al contrario, identica ogni giorno. Le nuvole sono un solo strato e prendono poco colore, non ci sono raggi né velature alte, e la luce calda cambia poco facciate e strade. Devono diventare i momenti più belli della giornata, da fermarsi a guardare.
+
+  - **Obiettivi:**
+    - **Cielo:** passaggio ricco dall'arancio all'orizzonte al rosa, al viola e al blu; dalla parte opposta al sole la fascia rosa con sotto l'ombra blu della terra; sole grande, basso e arrossato, senza bordo netto.
+    - **Nuvole accese:** illuminate da sotto, orlo dorato vicino al sole, rosa e poi viola quando è sceso; qualche velatura alta e sottile che resta accesa per ultima.
+    - **Alba diversa dal tramonto:** più fresca, rosa e limpida, con foschia bassa; il tramonto più caldo e polveroso.
+    - **Ogni giorno diverso:** intensità, tinte e nuvole variano da un giorno all'altro, con alcuni tramonti spettacolari e altri più quieti.
+    - **Città:** luce radente su mattoni, torri e colli, ombre lunghe e azzurrate, vetri che riflettono il cielo acceso; dopo il tramonto un'ora blu in cui si accendono finestre e lampioni.
+  - **Cosa fare:**
+    1. Foto di riferimento di tramonti e albe veri a Bologna (solo da guardare) e tavola di com'è oggi, stesse inquadrature.
+    2. Colori separati per mattina e sera e una variazione del giorno. Oggi l’orologio gira sulle 24 ore e non conta i giorni: serve un contatore, salvato con i progressi.
+    3. Nuvole: colore preso dal sole attraverso lo spessore già calcolato (canale `lit` della mappa), più lo strato alto nella stessa mappa.
+    4. Accordare luce del sole, luce diffusa, foschia lontana e il preset `sunset` di `lib/grade.js`, che oggi vale anche per l'alba.
+    5. Raggi del sole solo per ultimi, se il tempo di disegno lo permette.
+  - **Criticità e cose da non rompere:**
+    - Il cielo copre molto schermo: il lavoro va nella mappa delle nuvole, disegnata a strisce poche volte al secondo, non in ogni pixel. Nessun passaggio a schermo intero, luce, ombra o `discard` nuovi; nessuna allocazione per fotogramma (`setTime` gira a ogni frame).
+    - `u.low`, `u.hor`, `u.opp`, `uNight` e `ctx.lightDir` servono anche a foschia, riflessi (`lib/env-light.js`), meteo e colore finale: cielo, foschia lontana e riflessi devono restare dello stesso colore, senza riga all'orizzonte.
+    - Il sole che passa alla luna sotto l'orizzonte non deve dare scatti di luce o di ombre; le ombre lunghissime non devono tremare.
+    - Con coperto, pioggia, nebbia e neve l'effetto si spegne con gradualità. La pioggia che finisce al tramonto può lasciare uno spiraglio acceso, solo se viene bene.
+    - Deve essere bello anche in Bassa e Media, dove il colore finale non c'è; niente tinte da cartolina o viola fluorescenti.
+  - **File da guardare:** `layers/sky.js`, `lib/grade.js`, `lib/env-light.js`, `lib/fine-pass.js`, `layers/weather.js`, `lib/facade.js` (finestre che si accendono), `lib/gfx-settings.js`.
+  - **Criteri di accettazione:**
+    - Alla stessa inquadratura e alla stessa altezza del sole, alba e tramonto si distinguono a colpo d'occhio.
+    - Cinque giorni di fila danno cinque tramonti diversi; lo stesso giorno ricaricato dà lo stesso.
+    - Facendo scorrere l'ora dalle 19 alle 22 e dalle 5 alle 8 non si vedono scatti, strisce di colore, righe all'orizzonte o cambi improvvisi delle ombre.
+    - Mezzogiorno e notte fonda restano com'erano, confronto pixel per pixel a scena ferma.
+    - Tempo di disegno entro +0,2 ms in Elevata e invariato in Bassa, misurato con `tools/perf.mjs`.
+    - Console pulita; `node test/run.mjs`, `test/gfx.mjs` e `test/shaders.mjs` verdi.
+  - **Prove:** foto prima/dopo da San Luca, colle dell'Osservanza, cima della torre Asinelli, Piazza Maggiore, via Rizzoli verso il sole e un portico, a ore fisse (alba, sole basso, tramonto, ora blu) e con sereno, poche nuvole e coperto. Il giudizio finale è dell'autore.
+  - **Vedi anche:** «Tecniche di resa grafica: cielo, acqua, luce e colore» (raggi del sole), «Illuminazione dinamica completa», «Post-produzione cinematografica completa».
+  - **Deciso dall'autore il 31/12:** nella 0.5.0, da fare subito; questi momenti durano il **doppio** (la luce calda passa da circa 2 minuti e un quarto a 4 e mezzo reali, il sole basso sull'orizzonte da 20 a 40 secondi). L'orologio rallenta con gradualità quando il sole è basso; il resto del giorno e della notte tiene la velocità di oggi, quindi il ciclo si allunga di circa 5 minuti. Chi usa `ctx.clock.minutesPerSecond` (treni, orari) deve seguire il rallentamento.
 
 ## Luoghi ed edifici
 
@@ -1473,7 +1532,34 @@ Piano approvato in `piani/stazione-centrale.md`: blocchi pubblicabili, ognuno co
     - **ovunque** o **raro** (di solito una stanza normale, ogni tanto le backrooms);
     - nome e carattere dello spazio.
 
+### San Petronio: soffitto marrone dopo un danno in città; uscita dall'auto ribaltata fuori dalla chiesa (31/12)
+- [~] Dopo un danno qualsiasi le facciate diventavano a due facce e da dentro si vedeva il tetto del guscio cittadino (19,8 m) sotto le volte: ora in un salone con guscio proprio (`ctx.ownShell`) restano a una faccia. L'uscita strisciando cercava il posto libero «in strada» e finiva a 30 m, fuori: ora usa l'interno. File: `lib/breach-switch.js`, `layers/sanpetronio.js`, `lib/boarding.js`. Da guardare: gli altri saloni curati con volte più alte del guscio.
+
+### 0.5.0, collaudo dell'autore: volte e piccioni di San Petronio (punti 3 e 4)
+
+- [~] **Razzi e volte:** il «muro invisibile» era il blocco piatto della mappa (22 m) sotto la chiesa, che ha volte a 42 m: i colpi partiti da dentro si fermavano lì (e sul tetto esterno, disegnato a 19,8 m, attraverso il controllo delle facce). Ora la basilica si dichiara come sala (`geo.addHall`): da dentro non contano i blocchi della mappa né la pelle esterna girata dall'altra parte. File: `lib/geo.js`, `lib/breach-hit.js`, `lib/breach-curated.js`, `layers/sanpetronio.js`, `test/volte.mjs`.
+- [~] **Piccioni nel tetto:** volano sopra il tetto disegnato (fino a 45 m, 65 m al campanile) e si posano su quello, non sul blocco della mappa. File: `layers/pigeons.js`, stessa dichiarazione.
+- [ ] Da provare nel gioco: `prove050/citta/h3.js` (sonda e razzo), `h4.js` (piccioni). Non controllati gli altri edifici curati disegnati più alti della mappa (torre dell'Arengo, torre dell'orologio): si dichiarano allo stesso modo se si vede lo stesso difetto.
+
+### 0.5.0, collaudo dell'autore: guida in San Petronio (punto 1)
+
+- [~] **«Dondola subito quando curvi dentro la chiesa»:** su un pavimento rialzato la spinta delle gomme veniva data all'altezza della strada (1,2 m più in basso: leva tre volte più lunga, a 10 m/s l'utilitaria si ribaltava: 76° contro 5,6°), e pendenze di arrotondamento accendevano lo stabilizzatore dei gradini anche sul piano. Ora la leva parte da dove stanno le ruote e lo stabilizzatore solo su pendenze vere. Vale per ogni pavimento rialzato. File: `lib/vehicle-world.js`, `test/veicoli-pavimenti.mjs` (angolo e velocità di rollio identici a 3, 6, 10 m/s). Da provare nel gioco.
+
+### 0.5.0, collaudo dell'autore: sedie sugli scalini dell'altare (punto 2)
+
+- [~] **Sedie dentro gli scalini e pile a mezz'aria:** il pavimento dichiarato coincide con quello disegnato (cinque gradini da 22 cm); era la fisica degli oggetti a tenere come pavimento la quota della navata. Corretto in `lib/indoor.js` (commit a2f22ee); ora provato sui gradini veri (`test/sedie.mjs`): prima 9–15 sedie dentro gli scalini fino a 1,11 m, dopo nessuna e nessuna in aria, a 3, 5, 10, 18 m/s. Da provare nel gioco.
+
 ## Veicoli e traffico
+
+- [~] **Parti allentate mosse dal vento (collaudo 31/12, punto 3):** cerniere vere in `lib/loose-parts.js` (aria, frenate, curve, peso, attrito, fermi, strappo oltre una forza), usate da `lib/model-cars.js`; prova `test/cerniere.mjs`. Da provare nel gioco.
+- [~] **Strada davanti in anticipo (collaudo 31/12, punto 2):** niente più taglio secco a 9 m/s (`lib/driving.js`, `lib/tiles.js`, `test/strada.mjs`). Tram e bus hanno ancora il loro taglio.
+
+### 0.5.0, collaudo dell’autore: punti 5 e 7
+- [~] Cartelli di linea appoggiati alla carrozzeria dei bus modellati (`lib/transit-real.js`, `layers/transit.js`). Non seguono le ammaccature.
+- [~] Fari automatici / accesi / spenti: L, Y tenuto, pulsante «Fari» sul tocco in auto e moto (`lib/lamps-switch.js`). Sul tocco i bus non hanno il pulsante.
+
+### 0.5.0, punto 6 e prove 1–9: autobus colpiti e bloccati
+- [~] Il colpo al bus gommato si risolve per massa (`lib/vehicle-hit.js`, `lib/driving.js`), soffietto solido (`lib/transit-driving.js`), ritorno sulla linea, precedenza dopo 12 s e spostamento dopo 20 s (`layers/transit.js`). Da provare ancora: filobus, camion, precedenza fra due bus, stanze accucciate sotto la pioggia (cerchio asciutto fra le ginocchia, `lib/weather-surface.js`).
 
 - [~] **Autobus, mezzi piccoli e controllo di tutti i mezzi** (31/12, ramo `luci-dinamiche`): autobus veri (`lib/transit-real.js`), due e-bike e triciclo (`lib/model-cars.js`), robot e carrelli (`layers/streetlife.js`), forme leggere saldate (`body` in `lib/model-cars.js`), bici lontane dai muri (`clear` in `lib/roadgraph.js`). Foto di ogni mezzo: `node test/veicoli-foto.mjs`. Restano otto autobus rari.
 
@@ -1619,6 +1705,17 @@ Piano approvato in `piani/stazione-centrale.md`: blocchi pubblicabili, ognuno co
   - **Decisioni aperte:** quante auto si vogliono vedere passare in centro e sui viali.
   - Vedi anche «Bus che trapassano» e «Densità e varietà urbana».
 
+### Auto in San Petronio: telecamera e ombra sotto il pavimento (collaudo di 52a018b, 31/12)
+
+- [~] Guidando su un pavimento rialzato (chiesa, Crescentone, portici) la telecamera esterna e l’ombra restavano a quota piazza. Ora chi disegna, illumina o guarda un veicolo prende la quota del suolo da un punto solo (`groundOf`, `lib/treads.js`); il corpo rigido nasce e si spegne alla quota giusta, e la memoria dei gradini si rifà quando un luogo dichiara un pavimento. Prova senza browser: `node test/veicoli-pavimenti.mjs`. File: `lib/{treads,places,vehicle-world,driving,vehicles,riders,held-consumable}.js`, `layers/traffic.js`.
+
+### 0.5.0, collaudo 2: tram guidati e telecamera dei mezzi lunghi (punti 1–4 e 6)
+
+- [~] **Il tram si fermava al primo ostacolo e non ripartiva dietro una bici:** ora vale la massa (37 t): auto, moto, bici e camion vengono spinti fuori dai binari e il tram perde solo ciò che pesano (auto 3,4%, camion 24%), pali e lampioni si abbattono; lo fermano solo un altro tram o un autobus. File: `lib/transit-driving.js`, `test/tram.mjs`. Un muro sui binari non è controllato (i binari non attraversano muri).
+- [~] **Telecamera di tram, snodati, autobus e treni:** una funzione sola (`lib/follow-cam.js`): centrata sul vagone o sulla carrozza in cui si è, a un vagone di distanza, mai dentro case, muri, altri treni e le pensiline dei binari; si avvicina con dolcezza e si alza. Tolto il minimo fisso di 4,8 m dei treni. File: `lib/follow-cam.js`, `lib/transit-driving.js`, `lib/train-drive.js`. Da provare nel gioco (`prove050/citta/t1.js`, `t2.js`).
+- [~] **Fisica e deragliamento dei treni** (piano approvato `prove050/piani/M-treni.md`, fatto a→e): `lib/derail.js` (stessa fisica dei tram, `test/derail.mjs`), soglie e urti per massa in `lib/train-impact.js` (`test/treni-urti.mjs`), deragliamento carrozza per carrozza, rollio, passeggeri, ferite e ripristino oltre 300 m in `lib/train-wreck.js` (`test/treni-deraglio.mjs`), binari rotti in `lib/train-marks.js` e curve guidate (`test/treni-binari.mjs`). Da provare nel gioco e nelle foto (`prove050/citta/t2.js`, `t3.js`). Limiti: il tram guidato non deraglia; carrozze, pensiline e colonne non si rompono nel deragliamento; chi cammina dentro non vede l'inclinazione (è messo fuori quando il treno si ferma); un camion contro un treno fermo non lo fa deragliare.
+- [ ] Punto 5, deragliamento dei treni: prima il piano in `prove050/piani/M-treni.md`, approvato prima del codice.
+
 ## Personaggi e animali
 
 ### Animazioni dei clienti seduti nei locali
@@ -1738,6 +1835,10 @@ Piano approvato in `piani/stazione-centrale.md`: blocchi pubblicabili, ognuno co
   - **Criteri di accettazione:** elenco approvato dall'autore; ogni problema riprodotto nel gioco o segnato come non confermato.
   - **Quando:** prima dei lavori su arti staccati e comportamento degli NPC, che si appoggiano ai ragdoll.
 
+### Errore dei musicisti di strada di notte (collaudo di 52a018b, 31/12)
+
+- [~] Prima delle 9:18 e dopo le 23:30 `layers/buskers.js` dava un `TypeError` ogni 0,3 s (la lista dei nomi dei suonatori di `lib/busker-spots.js` restava al posto dei suonatori), gli altri punti non si aggiornavano più e compariva «Lascia una moneta» senza nessuno. Corretto. File: `layers/buskers.js`.
+
 ## Interfaccia e telefono
 
 ### Rinnovamento dei menu
@@ -1837,6 +1938,10 @@ Segnata fatta dall’autore il 30/12: la prova col controller vero si fa sulla v
   - **Decisioni aperte:** quale tasto.
 
 ## Prestazioni e motore
+
+### [~] 0.5.0: meno domande per l'occlusione, meno scansioni (punti B e C di G-fps)
+
+Nel ramo `fps-050`, un commit per intervento, con interruttori temporanei `ctx.diag.occlusion / scans` (da togliere dopo la misura). File: `lib/occlusion-query.js`, `lib/scene-changes.js`, `lib/far-cull.js`, `lib/breach-switch.js`; prove `test/occlusion-perf.mjs`, `test/scene-scans.mjs`; copione di misura temporaneo `tools/ab-fps050.mjs`. Il punto E (folla) è stato annullato: guadagno di circa 1 µs. Manca la misura dal vivo (Mac fermo, col consenso dell'autore): sotto le soglie del piano l'intervento si annulla.
 
 ### 60 fps sul MacBook Air M4 (richiesta del 30/12)
 
@@ -2014,7 +2119,45 @@ Quando farlo: a nessun agente al lavoro sugli stessi file; un passo alla volta, 
 
 ### Infrastruttura
 
-- [ ] **Ambiente develop pubblicato** (da fare più avanti): mantenere GitHub Pages per la produzione su `main` e valutare Cloudflare Pages per pubblicare automaticamente un ramo `develop` su un sito separato, dove testare le nuove funzionalità prima del merge su `main`. Verificare prima i limiti del piano gratuito, in particolare numero e dimensione dei file, e provare caricamento, audio e prestazioni sul sito pubblicato. Valutare anche le anteprime per singoli rami o pull request.
+- **Ambiente develop pubblicato**: deciso il 31/12, si fa sul server Archleo e non su Cloudflare Pages. Vedi «Develop e staging su Archleo» qui sotto.
+
+### Develop e staging su Archleo (richiesta del 31/12, per la 0.5.0)
+
+**Fatto il 31/12, da provare dall'autore:** `bologna.archleo.net` (develop, si aggiorna da solo) e `bologna-staging.archleo.net` (candidata). File: `tools/prove/`, `tools/pubblica-prova.mjs`, `README.md`. Provati: gioco giocabile dal Mac via VPN, copia rotta rifiutata, ritorno alla copia prima, rifiuto dal lato pubblico, altri servizi intatti. **Restano:** HTTPS (Chrome avvisa sui siti `http`), prova da un secondo computer, prova dopo un riavvio di Archleo, un vero push su `develop`, tasto **U** e altre funzioni del server locale sulle copie di prova.
+
+- [~] **Due copie di prova del gioco sul server Archleo, raggiungibili solo dalla VPN**: oggi per provare una versione non pubblicata bisogna stare sul Mac dove gira `tools/serve.py`. Con due indirizzi fissi l'autore prova da ogni suo computer collegato a Tailscale, mentre GitHub Pages resta la produzione di `main`.
+
+  - **Obiettivi:**
+    - **develop**: segue da sola il ramo `develop` di GitHub, entro pochi minuti da ogni push;
+    - **staging**: mostra la versione candidata scelta (per esempio `fix-prove-050`), **anche se non è su GitHub**, mandata dal Mac con un comando solo;
+    - in gioco si legge sempre quale copia, ramo, commit e data si sta provando;
+    - salvataggi separati tra produzione, develop e staging.
+  - **Cosa fare:**
+    1. Un repository git nudo su Archleo riceve i rami direttamente dal Mac via ssh (per staging) e scarica `develop` da GitHub con un timer di systemd dell'utente (niente porte aperte verso internet, niente segreti in GitHub Actions).
+    2. Ogni versione va in una cartella nuova; il passaggio è uno scambio di collegamento, così nessuno carica una copia a metà. Si tengono le ultime tre, per tornare indietro.
+    3. **Controllo prima dello scambio:** la copia nuova deve caricarsi fino in fondo in Chromium senza errori; se fallisce resta online quella di prima e l'errore si legge nel registro.
+    4. Un contenitore separato serve le due cartelle, in sola lettura, con file compressi e `Cache-Control: no-cache`.
+    5. Un comando `tools/pubblica-prova.mjs` (nuovo): `staging [ramo]`, `stato`, `indietro <ambiente>`. Istruzioni in `README.md`.
+  - **Criticità e cose da non rompere:**
+    - Su Archleo girano Jellyfin, Pi-hole, nginx e il contenitore HTTPS: **non si fermano e non si riavviano**. Ogni modifica alla configurazione di nginx si fa solo col sì dell'autore, dopo una copia e `nginx -t`.
+    - Il contenitore ascolta **solo sull'indirizzo della VPN**, mai su `0.0.0.0`; gli ambienti non devono essere raggiungibili dall'esterno (c'è un altro contenitore pubblico, `public-https-staged-public-https-1`).
+    - I salvataggi (`localStorage`) dipendono dall'indirizzo: due indirizzi diversi li separano da soli. Non usare due cartelle dello stesso indirizzo.
+    - `tools/serve.py` ascolta solo su 127.0.0.1 e il tasto **U**, la targhetta e la prova delle missioni si accendono solo su `127.0.0.1`/`localhost` (`lib/blackbox.js`, `lib/dev-tag.js`, `lib/game-mode.js`, `layers/missions.js`): serve una regola sola «copia di prova», falsa in produzione. Se si accettano i rapporti dalla rete vanno tenuti i limiti di peso e di origine.
+    - Il gioco pesa circa 500 MB con la storia git esclusa solo in parte: solo i file che servono, niente `.git`, `reports/`, `test/`.
+    - Archleo consegna solo i file: gli fps dipendono dal computer su cui si gioca. Mentre fa il controllo di caricamento non deve disturbare Jellyfin (priorità bassa).
+  - **File da guardare:** `tools/serve.py`, `tools/serve_log.py`, `lib/{dev-tag,blackbox,game-mode}.js`, `layers/{missions,controls}.js`, `index.html`, `.github/workflows/`.
+  - **Criteri di accettazione:**
+    - da un secondo computer nella VPN i due indirizzi aprono il gioco e si arriva a giocare, console pulita;
+    - fuori dalla VPN non rispondono;
+    - un push su `develop` compare da solo entro 5 minuti, con il commit giusto scritto in gioco;
+    - `staging` pubblica un ramo locale senza passare da GitHub;
+    - una copia rotta di proposito **non** sostituisce quella buona;
+    - tornare alla versione prima richiede meno di un minuto;
+    - dopo un riavvio di Archleo ripartono da soli; Jellyfin e gli altri servizi restano come prima;
+    - su GitHub Pages nulla cambia (niente tasto U né targhetta).
+  - **Prove:** `curl` dalla VPN e da fuori, caricamento completo in Chrome dal Mac e da un altro computer, prova della copia rotta, `node test/run.mjs` per le parti del gioco toccate.
+  - **Decisioni aperte:** nomi degli indirizzi (proposta: `develop.archleo.net` e `staging.archleo.net`, senza HTTPS o col certificato già in uso, da verificare); se i rapporti del tasto U si salvano su Archleo o si scaricano (proposta: si scaricano).
+  - **Vedi anche:** «Comando unico per avviare tutto» e «Server Docker automatico», che restano nella 0.7.0.
 
 ### Comando unico per avviare tutto (richiesta del 27/12)
 

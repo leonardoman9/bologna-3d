@@ -215,6 +215,10 @@ export async function add(ctx) {
 
   // ---- per frame: which car is drawn how
   const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), Q2 = new THREE.Quaternion(), P = new THREE.Vector3(), ONE = new THREE.Vector3(1, 1, 1), UP = new THREE.Vector3(0, 1, 0), X = new THREE.Vector3(1, 0, 0);
+  // a car off the rails on its flank turns about the edge it lies on, not the middle of the floor
+  const tipped = (c, y) => { const up = y - c.base, s = Math.sign(c.roll), k = s * c.hw * (1 - Math.cos(c.roll)) + up * Math.sin(c.roll);
+    return P.set(c.x + Math.sin(c.turn) * k, c.base + up * Math.cos(c.roll) + c.hw * Math.abs(Math.sin(c.roll)), c.z + Math.cos(c.turn) * k); };
+  const at3 = (c, y) => c.wreck && c.roll ? tipped(c, y) : P.set(c.x, y, c.z);
   const put = (mesh, k, c, open) => { mesh.setMatrixAt(k, M); if (open !== undefined) { const a = mesh.geometry.attributes.iOpen.array; a[k * 2] = c.side < 0 ? open : 0; a[k * 2 + 1] = c.side > 0 ? open : 0; } };
   function draw(p) {
     const near = [30, 45, 70, 110][ctx.quality] ?? 70, mine = drive.run ?? aboard.inside?.coach?.run ?? ctx.sit?.current?.seat.of?.c.run;
@@ -225,13 +229,13 @@ export async function add(ctx) {
       if (c.hidden || c.ghost || d > 1500) continue;      // (ghost: the car whose cab the player is looking out of)
       const far = d >= near && c.run !== mine, e = far ? c.farKind : c.nearKind, y = far ? c.floor : c.base;
       Q.setFromAxisAngle(UP, c.turn); if (c.roll) Q.multiply(Q2.setFromAxisAngle(X, c.roll));
-      M.compose(P.set(c.x, y, c.z), Q, ONE);
+      M.compose(at3(c, y), Q, ONE);
       if (far || c.liv === 'aln') { for (const m of e.body) put(m, e.k, c); e.k++; continue; }
       const open = c.walkable ? c.open1 ?? 1 : 0;
       for (const m of e.body) put(m, e.k, c, open);
       // see-through only close to: seen from further the windows are dark glass, which costs much less
       if (d < 30 || c.run === mine) { if (e.see) put(e.see, e.ks++, c, open); } else if (e.dark) put(e.dark, e.kd++, c, open);
-      if (e.extra) { M.compose(P.set(c.x, c.floor, c.z), Q, ONE); put(e.extra, e.k, c); }
+      if (e.extra) { M.compose(at3(c, c.floor), Q, ONE); put(e.extra, e.k, c); }
       e.k++;
     }
     const show = (m, n) => { if (!m) return; m.count = n; m.visible = n > 0; if (!n) return; m.instanceMatrix.needsUpdate = true; m.boundingSphere = null; if (m.geometry.attributes.iOpen) m.geometry.attributes.iOpen.needsUpdate = true; };

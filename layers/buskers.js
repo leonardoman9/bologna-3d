@@ -66,7 +66,8 @@ export async function add(ctx) {
   const spots = SPOTS.map((def, i) => {
     let { x, z } = def; if (!geo.free(x, z, 2)) [x, z] = geo.nearestFree(x, z, 2);
     const fx = -Math.sin(def.yaw), fz = -Math.cos(def.yaw), rx = -fz, rz = fx;
-    const s = { ...def, i, x, z, at: (f, r) => [x + fx * f + rx * r, z + fz * f + rz * r], folk: null, buffer: null, src: null, coins: 0, clap: 0 };
+    // players and audience stay null until fill(): the spread must not leave the spot's list of names in their place
+    const s = { ...def, players: null, audience: null, i, x, z, at: (f, r) => [x + fx * f + rx * r, z + fz * f + rz * r], folk: null, buffer: null, src: null, coins: 0, clap: 0 };
     zones.push([x, z], s.at(2.5, 0)); (geo.navPosts ||= []).push({ x: s.at(1.4, 0)[0], z: s.at(1.4, 0)[1], r: 2.6 });
     // the open case with its coins, and a small battery amplifier: loose things like any other
     const gear = (parts, f, r, mass, turn = 0) => { const g = new THREE.Group(), m = solid(parts); g.add(m); const [px, pz] = s.at(f, r); g.position.set(px, 0, pz); g.rotation.y = def.yaw + turn; scene.add(g); registerProp(ctx, g, { mass }); return g; };
@@ -142,8 +143,8 @@ export async function add(ctx) {
     for (const s of spots) {
       if (!s.folk) continue;
       const beat = 60 / TUNES[s.tune].bpm, t = s.src ? ac.currentTime - s.from : clock;
-      for (const m of s.players) {
-        const p = m.a.person, o = m.inst.object; if (!p?.on) { o.visible = false; continue; }
+      for (const m of s.players || []) {
+        const p = m.a?.person, o = m.inst.object; if (!p?.on) { o.visible = false; continue; }
         // somebody knocked down or running away puts the instrument down where they were playing
         if (p.home) { const [x, z] = s.at(.2, m.kind === 'cajon' ? -1.15 : .7); o.position.set(x, m.inst.down, z); o.rotation.y = s.yaw; o.visible = true; continue; }
         const k = p.scale || 1; o.visible = true; o.scale.setScalar(k); o.rotation.y = p.yaw;
@@ -152,7 +153,7 @@ export async function add(ctx) {
         if (s.d < 45) { move(p, m.kind, t, beat); p.idle = p.base; m.inst.play(t, beat); }
       }
       s.clap = Math.max(0, s.clap - dt);
-      for (const l of s.audience) {
+      for (const l of s.audience || []) {
         const p = l.a.person; if (!p?.on || p.home || p.state !== 'script') continue;
         if (s.clap > 0) { p.base = clapPose; p.base[K.aLt] = -.55 + .18 * Math.sin(clock * 16 + p.id); p.base[K.aRt] = .55 - .18 * Math.sin(clock * 16 + p.id); continue; }
         if (p.base === clapPose) l.t = 0;
@@ -161,5 +162,5 @@ export async function add(ctx) {
       }
     }
   };
-  function playersDown(s) { return s.players.every(m => !m.a.person?.on || m.a.person.home); }
+  function playersDown(s) { return (s.players || []).every(m => !m.a?.person?.on || m.a.person.home); }
 }

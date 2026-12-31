@@ -1,0 +1,7 @@
+[Unit]
+Description=Bologna in 3D: looks for a new develop
+[Timer]
+OnBootSec=3min
+OnUnitInactiveSec=3min
+[Install]
+WantedBy=timers.target

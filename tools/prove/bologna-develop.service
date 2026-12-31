@@ -1,0 +1,5 @@
+[Unit]
+Description=Bologna in 3D: test copy of develop
+[Service]
+Type=oneshot
+ExecStart=%h/bologna-prove/pubblica.sh develop

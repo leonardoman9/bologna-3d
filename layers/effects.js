@@ -5,6 +5,7 @@ import { lampModels, glowPoints } from '../lib/lights-models.js';
 import { Fallers, part } from '../lib/fallers.js';
 import { wetStreaks } from '../lib/wet-streaks.js';
 import { mistHalos } from '../lib/mist-halos.js';
+import { lampShadows } from '../lib/lamp-shadows.js';
 // Night in the city: street lamps (posts, lit streets, glitter from afar), the shared lights of other layers, the clock.
 const WARM = [1, .73, .44], SODIUM = [1, .44, .12], STRIDE = 7, CELL = 250;
 // per lamp type: head distance from the post along the arm, brightness, reach
@@ -51,6 +52,9 @@ export async function add(ctx) {
     for (const [x, y, z, R, k] of AREAS) still.push(x, y, z, R, k, k * .74, k * .47);
     still.upload(); glow.upload(); scene.add(glow.mesh); models = lampModels(scene, uniforms.uNight);
   }
+  // the shadows the lamps that are standing throw under people and vehicles (lib/lamp-shadows.js)
+  const reachOf = Float32Array.from({ length: n }, (_, i) => TYPE[lamps[i * STRIDE] & 7].R);
+  const shadows = n ? lampShadows(ctx, { n, x: hx, y: hy, z: hz, R: reachOf, alive: i => !gone.has(i) && !fallen.has(i) }) : null; ctx.lampsNear = shadows?.near; ctx.lampShadows = shadows;
   // Light spilling out of the lit porticoes onto the pavement, one soft patch every second arch, computed as tiles load
   const spill = new Splats(6000), spills = new Map(), posts = new Set(); let spillStale = false;
   function porticoes(k, t) {
@@ -118,6 +122,7 @@ export async function add(ctx) {
     if ((on > 0 || day) && (had || moving.n)) { had = moving.n > 0; moving.upload(); paintNear(renderer, moving); }
   };
   return dt => {
+    shadows?.update(Math.min(dt, .05));
     if (fallers.live.length) { fallers.step(Math.min(dt, .05)); if (!fallers.live.length) ctx.shadowsDirty = true; }
     const night = uniforms.uNight.value, on = THREE.MathUtils.smoothstep(night, .3, .75), p = ctx.focus;
     const up = ctx.mode === 'walk' ? 0 : camera.position.y; field.a[3] = on * STREET * (1 + Math.min(1.6, up / 700)); field.b[3] = on * 1;   // seen from high up the pools shrink to nothing, so they get brighter

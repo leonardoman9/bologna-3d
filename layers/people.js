@@ -1018,7 +1018,8 @@ export async function add(ctx) {
       if (p.prop === 'dog' && d < 90) { p.dogDistance = d; p.dogVisible = see; dogOwners.push(p); }
       if (!see || d > FAR + 25) continue; drawn++;
       if (geo.floor && !p.held && (d < 40 || p.fl === undefined || ((frame + p.id) & 7) === 0)) rise(p, d < 40 ? dt : dt * 8); r[ROW.floor] = p.fl || 0; r[0] = p.x - ox; r[1] = p.y + (p.fl || 0); r[2] = p.z - oz; r[3] = p.yaw; r[4] = p.phase; r[5] = p.walkA; r[6] = p.C || .6; r[10] = p.run || 0; r[11] = Math.min(p.fade, high ? 1 : smooth(FAR + 6, FAR - 14, d)); if (geo.height && (p.held || ((frame + p.id) & 7) === 0)) ground(p);
-      const lod = p.actor ? 0 : p.lodT; (p.deep ? under : view).draw(p.id, p.outfit, lod, !p.deep && sun && d < 55); if (p.prop && p.prop !== 'dog') props.put(p, d, dt); }
+      if (d < 55 && (p.hall === undefined || ((frame + p.id) & 7) === 0)) p.hall = !!geo.hallAt?.(p.x, p.z, p.y + (p.fl || 0));      // under a roof (San Petronio) the sun throws no shadow
+      const lod = p.actor ? 0 : p.lodT; (p.deep ? under : view).draw(p.id, p.outfit, lod, !p.deep && sun && d < 55 && !p.hall); if (p.prop && p.prop !== 'dog') props.put(p, d, dt); }
     props.flee(dt); dogOwners.sort(nearestDog); for (const p of dogOwners) props.put(p, p.dogDistance, dt, p.dogVisible);
     props.dogHits();
     spill.update(dt); for (const it of spill.items) if (it.age > 90) { spill.remove(it); break; }

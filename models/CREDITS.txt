@@ -202,3 +202,6 @@ cars/sixties-estate.glb: "Sialia SW '68 - Low poly model" by Daniel Zhabotinsky 
 cars/eighties-estate.glb: "Fairheaven SW '84 - Low poly model" by Daniel Zhabotinsky (DanielZhabotinsky), https://sketchfab.com/3d-models/fairheaven-sw-84-low-poly-model-aa0becb6e854422596cac6b21bf79787
 cars/woodside-estate.glb: "Fairheaven SW '80 - Low poly model" by Daniel Zhabotinsky (DanielZhabotinsky), https://sketchfab.com/3d-models/fairheaven-sw-80-low-poly-model-ff4cf29564094dc7bd18a8c18e988dc4
 cars/kei-truck.glb: "Kei Truck" by grs (sgrosjean), https://sketchfab.com/3d-models/kei-truck-13dc5e2aad2e4d00af57e8d99d7095e9 (also: the door left open is shut, the doors, the back of the bed and the steering wheel made separate parts, the painted plate replaced)
+
+models/materiali-prova.bin: per-vertex colour factors worked out by tools/bake-materials.mjs from retro-city-car.glb,
+sport-motorcycle.glb and magnum.glb (same authors and licences as those models; the model files are not changed).

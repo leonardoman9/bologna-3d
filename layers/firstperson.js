@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { V, makeArm, makeLeg, makeTrunk, makePhone } from '../lib/fp-kit.js';
 import { carCockpit, modelCockpit, twoCockpit, transitCockpit } from '../lib/fp-cockpit.js';
 import { makeSitBody } from '../lib/sit-body.js';
+import { ground } from '../lib/fp-material.js';
 
 const EYE = 1.7;
 // the slide's points (lib/slide.js), hips over the origin: set on the body so that the shoulders are behind the eyes, as standing
@@ -68,7 +69,7 @@ export async function add(ctx) {
   let k = 0, side = 1, shown = null, seatedOn = false, clock = 0;
 
   return dt => {
-    clock += dt;
+    clock += dt; ground.value = H(camera.position.x, camera.position.z);
     const open = !!ctx.phone?.isOpen, walk = ctx.mode === 'walk';
     k = walk ? Math.max(0, Math.min(1, k + (open ? dt : -dt) / .38)) : 0;
     const right = !!ctx.food?.held || !!ctx.tobacco?.smoking;

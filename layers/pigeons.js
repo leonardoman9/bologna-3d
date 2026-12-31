@@ -221,7 +221,8 @@ export async function add(ctx) {
       const e = Math.floor(rf() * m), a = ring[e], c = ring[(e + 1) % m], t = .25 + rf() * .5;
       const px = a[0] + (c[0] - a[0]) * t, pz = a[1] + (c[1] - a[1]) * t;
       if (Math.hypot(px - cx, pz - cz) > r * 1.12) continue;
-      out.push({ x: px, z: pz, y: b.h + .06 });
+      // where a hand-made place draws a higher roof than the map's block (geo.addHall) one perches on that, not inside it
+      const y = Math.max(b.h, geo.roofTop(px, pz)); if (y <= 60) out.push({ x: px, z: pz, y: y + .06 });
     }
     return out;
   }
@@ -446,16 +447,18 @@ export async function add(ctx) {
   }
 
   // ---- flight and behaviour
+  // how high what stands here reaches: the map's building, or the roof a hand-made place draws over it
+  const highAt = (x, z) => Math.max(geo.inBuilding(x, z)?.h || 0, geo.roofTop(x, z));
   // the highest building a straight flight would meet, 0 if the way is open
   function pathTop(x0, z0, x1, z1) {
     const n = Math.min(60, Math.ceil(Math.hypot(x1 - x0, z1 - z0) / 1.5)); let top = 0;
-    for (let i = 1; i <= n; i++) { const b = geo.inBuilding(x0 + (x1 - x0) * i / n, z0 + (z1 - z0) * i / n); if (b && (b.h || 0) > top) top = b.h; }
+    for (let i = 1; i <= n; i++) { const h = highAt(x0 + (x1 - x0) * i / n, z0 + (z1 - z0) * i / n); if (h > top) top = h; }
     return top;
   }
   // is there a facade just ahead, higher than the bird?
   const WALL_D = [1.5, 4];
   const wallAhead = (b, fx, fz) => {
-    for (let i = 0; i < WALL_D.length; i++) { const d = WALL_D[i], h = geo.inBuilding(b.x + fx * d, b.z + fz * d); if (h && b.y < (h.h || 0) + .8) return h.h; }
+    for (let i = 0; i < WALL_D.length; i++) { const d = WALL_D[i], h = highAt(b.x + fx * d, b.z + fz * d); if (h && b.y < h + .8) return h; }
     return 0;
   };
   function startFlight(b, tx, ty, tz, land, kind, speed, cruiseY) {
@@ -591,8 +594,8 @@ export async function add(ctx) {
         if (!wall) { b.x += fx * sp * dt; b.z += fz * sp * dt; } else b.y += 7 * dt;
         // descend smoothly towards the landing spot instead of holding cruise height until the end
         let ty = Math.min(b.cruiseY, b.landY + 2.4 + Math.min(dist, 30) * .2);
-        const bl = geo.inBuilding(b.x, b.z);
-        if (bl && b.y < (bl.h || 0) + 1.6) ty = Math.max(ty, (bl.h || 0) + 2.4);
+        const bl = highAt(b.x, b.z);
+        if (bl && b.y < bl + 1.6) ty = Math.max(ty, bl + 2.4);
         if (wall) ty = Math.max(ty, wall + 2.4);
         b.y += (ty - b.y) * Math.min(1, dt * 1.9);
         b.roll += (-dy * .38 - b.roll) * Math.min(1, dt * 4);
@@ -617,8 +620,8 @@ export async function add(ctx) {
       case 'hit': {
         b.t += dt; b.vy -= 9.8 * dt;
         const nx = b.x + b.vx * dt, nz = b.z + b.vz * dt;
-        const bl = geo.inBuilding(nx, nz);
-        if (bl ? b.y < (bl.h || 0) + .5 : (b.y < 1.5 && geo.wallDistance(nx, nz, 1.4) < .2)) { b.vx *= -.35; b.vz *= -.35; b.spin *= -.5; }
+        const bl = highAt(nx, nz);
+        if (bl ? b.y < bl + .5 : (b.y < 1.5 && geo.wallDistance(nx, nz, 1.4) < .2)) { b.vx *= -.35; b.vz *= -.35; b.spin *= -.5; }
         else { b.x = nx; b.z = nz; }
         b.y += b.vy * dt; b.yaw += b.spin * dt; b.spin *= Math.max(0, 1 - dt * .9);
         if (b.y <= .04) {
@@ -937,6 +940,7 @@ export async function add(ctx) {
       else if (b.state === 'takeoff' || b.state === 'fly' || b.state === 'land') d.flying++;
       else if (b.state === 'dead') d.dead++; else if (b.state === 'wait') d.waiting++;
       if (b.slot >= 0 && slots[b.slot]?.birdId === b.id) d.skinned++;
+      if (geo.hallAt(b.x, b.z, b.y + .3)) d.inHall = (d.inHall || 0) + 1;      // inside a hall or through its roof: should never happen
     }
     d.silhouettes = silG.count + silF.count;
     for (const zn of ZONES) { const g = zn.g; let n = 0, p = 0; for (const id of g.birds) { const b = birds[id]; if (b.active) { n++; if (b.state === 'perch') p++; } } d.zones.push({ id: zn.id, name: zn.name, count: n, perched: p, dist: Math.round(g.dist), perches: (zn.perches || []).length }); }

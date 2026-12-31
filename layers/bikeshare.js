@@ -10,7 +10,7 @@ import { propData } from '../lib/props-data.js';
 import { merge } from '../lib/merge.js';
 import { deferBoot } from '../lib/prewarm.js';
 import { Fallers, part } from '../lib/fallers.js';
-const BRAND = '#d81f3a';
+const BRAND = '#d81f3a', FACING = 0;      // FACING: the way the drawn bicycle points, from the station's own
 // Scattered e-bikes away from the docks: neighbourhood name, centre x/z, how many and the radius searched.
 const ZONES = [
   ['Piazza Maggiore', 110, -40, 3, 95], ['Via Indipendenza', -10, -360, 2, 90], ['Via Ugo Bassi', -170, -180, 2, 75],
@@ -86,10 +86,11 @@ export async function add(ctx) {
     ctx.audio?.play?.('snap', .6, { x: e.x, z: e.z }); ctx.bus.emit('propbreak', { x: e.x, z: e.z, type: 'pole', speed: e.speed });
   });
   function build(st) {
+    st.posts = []; st.docked = Array.from({ length: st.cap }, (_, k) => k < st.bikes ? docked(st, k) : null); st.away = [];
     const L = (st.cap - 1) * .72, g = new THREE.Group(); g.position.set(st.x, 0, st.z); g.rotation.y = st.yaw; scene.add(g); st.group = g;
     const base = new THREE.Mesh(new THREE.BoxGeometry(L + 1.0, .05, 1.15), matBase); base.position.y = .025; base.receiveShadow = true; g.add(base);
     const posts = new THREE.InstancedMesh(new THREE.BoxGeometry(.09, .58, .14), matPost, st.cap), d = new THREE.Object3D();
-    for (let k = 0; k < st.cap; k++) { d.position.set((k - (st.cap - 1) / 2) * .72, .31, -.58); d.updateMatrix(); posts.setMatrixAt(k, d.matrix); const [px, pz] = loc(st, (k - (st.cap - 1) / 2) * .72, -.58); dock(st, geo.addPost(px, pz, .15), posts, k, [part(-.045, 0, -.07, .045, .58, .07)], 26, 3200); }
+    for (let k = 0; k < st.cap; k++) { d.position.set((k - (st.cap - 1) / 2) * .72, .31, -.58); d.updateMatrix(); posts.setMatrixAt(k, d.matrix); const [px, pz] = loc(st, (k - (st.cap - 1) / 2) * .72, -.58); dock(st, st.posts[k] = geo.addPost(px, pz, .15), posts, k, [part(-.045, 0, -.07, .045, .58, .07)], 26, 3200); }
     posts.instanceMatrix.needsUpdate = true; posts.frustumCulled = false; g.add(posts);
     // totem with the station name and the RideBolo sign
     const tx = -L / 2 - .62, tz = -.42, totem = new THREE.Mesh(new THREE.BoxGeometry(.56, 2.1, .14), matTotem); totem.position.set(tx, 1.05, tz); g.add(totem);
@@ -99,14 +100,33 @@ export async function add(ctx) {
     // Docked fleet: the same RideMovi-style e-bike model used by the bikes out on the street.
     st.models = new THREE.InstancedMesh(bikeGeo, bikeMat, st.cap);
     st.models.frustumCulled = false; st.models.receiveShadow = true; g.add(st.models);
-    st.models.count = 0; st.shown = -1;
+    st.models.count = 0;
     g.visible = false;
   }
+  // A docked bicycle is a parked vehicle like any other (layers/traffic.js, `slot`): solid for whoever walks or drives near
+  // it, and at the first blow it leaves the drawing of the station and becomes a real one, with its physics.
+  function docked(st, k) {
+    const [x, z] = loc(st, (k - (st.cap - 1) / 2) * .72, 0), t = TYPES[T.ebike], p = { slot: true, type: T.ebike, t, x, z, yaw: st.yaw + FACING, hw: t.hw, hl: t.hl, col: frame, look: 8, steer: 0, roll: 0, driver: false, gone: false, active: true, on: false };
+    p.m = { x, z, yaw: p.yaw, hw: t.hw, hl: t.hl, vx: 0, vz: 0, kind: t.kind, ref: p };
+    p.woken = v => { v.battery = 100; v.rb = st.id; v.keepParkedBike = true; lift(st, k); st.away.push({ k, v }); syncStation(st); ctx.poi?.refresh?.(); };
+    return p;
+  }
+  // dock k is empty; put one back into the first empty dock
+  function lift(st, k) { const p = st.docked[k]; if (!p) return; p.gone = true; if (p.on) { p.on = false; ctx.movers.remove(p.m); } st.docked[k] = null; st.bikes--; }
+  function putBack(st) { const k = st.docked.indexOf(null); if (k < 0) return; st.docked[k] = docked(st, k); st.bikes++; }
+  // near the player the docked ones take part in collisions. The post of a dock is inside the wheel of its bicycle: it is
+  // solid only while the dock is empty and what stood there has gone.
+  function solidNear(st, on) {
+    for (let k = 0; k < st.cap; k++) {
+      const p = st.docked[k], post = st.posts[k]; if (p && p.on !== on) { p.on = on; on ? ctx.movers.add(p.m) : ctx.movers.remove(p.m); }
+      if (!docks.has(post)) continue; let busy = !!p; for (let i = st.away.length - 1; i >= 0; i--) { const a = st.away[i]; if (a.k !== k) continue; if (a.v.dead || Math.hypot(a.v.x - post.x, a.v.z - post.z) > 1.3) st.away.splice(i, 1); else busy = true; }
+      post.off = busy;
+    }
+  }
   function syncStation(st) {
-    const n = Math.max(0, Math.min(st.cap, st.bikes)); if (n === st.shown) return; st.shown = n;
-    const d = new THREE.Object3D(), L = (st.cap - 1) * .72;
-    for (let k=0;k<n;k++) { d.position.set(-L/2+k*.72,0,0);d.updateMatrix();st.models.setMatrixAt(k,d.matrix); }
-    st.models.count=n; st.models.instanceMatrix.needsUpdate=true;
+    const d = new THREE.Object3D(), L = (st.cap - 1) * .72; let n = 0;
+    for (let k = 0; k < st.cap; k++) if (st.docked[k]) { d.position.set(-L/2 + k*.72, 0, 0); d.updateMatrix(); st.models.setMatrixAt(n++, d.matrix); }
+    st.models.count = n; st.models.instanceMatrix.needsUpdate = true;
   }
   // Distance from a point to the edge of the nearest carriageway (negative = in the middle of the road)
   const CARW = { motorway: 13, trunk: 11, primary: 9.5, secondary: 9, tertiary: 8.5, unclassified: 6, residential: 6, busway: 5 };
@@ -310,11 +330,12 @@ export async function add(ctx) {
   function nearest(x, z) { let best = null, bd = 1e9; for (const st of stations) { const d = Math.hypot(st.x - x, st.z - z); if (d < bd) { bd = d; best = st; } } return best ? { st: best, d: bd } : null; }
   function rent(st) {
     const driving = ctx.traffic?.driving; if (!driving || st.bikes < 1 || ctx.driver) return;
-    const slot = st.bikes - 1, lx = -(st.cap - 1) / 2 * .72 + slot * .72;
+    const P = ctx.player; let slot = -1, far = 1e9; for (let k = 0; k < st.cap; k++) { const p = st.docked[k], d = p ? Math.hypot(p.x - P.x, p.z - P.z) : 1e9; if (d < far) { far = d; slot = k; } }      // the one in front of the player
+    const lx = -(st.cap - 1) / 2 * .72 + slot * .72;
     let [x, z] = loc(st, lx, 1.05); if (!geo.free(x, z, .45)) [x, z] = geo.nearestFree(x, z, .45);
     if (!geo.free(x, z, .3) || Math.hypot(x-st.x, z-st.z) > 8) { say("Non c’è spazio per prendere la bici in sicurezza."); return; }
     const bike = ctx.traffic.make(T.ebike, x, z, st.yaw + Math.PI, 0); bike.col = frame; bike.battery = 100; bike.look = 8; bike.mode = 3; bike.driver = false; bike.flags = 0; bike.rb = st.id;
-    bike.keepParkedBike = true; st.bikes--; syncStation(st); ctx.poi?.refresh?.();
+    bike.keepParkedBike = true; lift(st, slot); syncStation(st); ctx.poi?.refresh?.();
     driving.enter(bike);
     ctx.audio?.play?.('door', .5, { x, z }); say(`<b>RideBolo</b> · e-bike presa a ${st.name}. Pedalata assistita: più veloce delle bici normali! <b>W</b> accelera, <b>S</b> frena · <b>E</b> per lasciarla.`);
   }
@@ -328,7 +349,7 @@ export async function add(ctx) {
     const n = nearest(v.x, v.z);
     if (n && n.d <= 5 && n.st.bikes < n.st.cap) {                     // left right by a dock: it goes back into the station and recharges there
       try { ctx.traffic.drop(v, false); ctx.traffic.kill(v); } catch {}
-      n.st.bikes = Math.min(n.st.cap, n.st.bikes + 1); syncStation(n.st); ctx.poi?.refresh?.();
+      putBack(n.st); syncStation(n.st); ctx.poi?.refresh?.();
       say(`<b>RideBolo</b> · e-bike restituita a <b>${n.st.name}</b>: si ricarica in stazione.`);
     } else {                                  // left anywhere else: it stays exactly there, with the charge it has left
       say(`<b>RideBolo</b> · e-bike lasciata qui${n ? ` (${Math.round(n.d)} m dalla stazione più vicina)` : ''} · carica ${Math.round(v.battery ?? 100)}%. Resta dove l'hai lasciata.`);
@@ -372,10 +393,12 @@ export async function add(ctx) {
     }
     // status chip while cycling a RideBolo e-bike (docked or left around town)
     let show = false; if (rented && current() === rented) { const n = nearest(rented.x, rented.z), near = n && n.d <= 5 && n.st.bikes < n.st.cap; const bat = rented.battery ?? 100, dead = bat < .5, low = !dead && bat < 15; status.innerHTML = `<b>RideBolo</b> · ${dead ? '🪫 batteria scarica 0%<br><b>Motore spento:</b> pedali solo tu, la bici è pesante' : `e-bike ⚡ ${Math.round(bat)}%${low ? ' · assistenza ridotta' : ''}`}<br>${near ? `<b>E</b> lascia qui: torna in stazione (${n.st.name})` : dead ? `<b>W</b> pedala · <b>Shift</b> a colpetti: scatto · <b>E</b> lascia` : `${low ? 'Assistenza ridotta' : 'Pedalata assistita'} · <b>W</b> accelera · <b>E</b> lascia (resta qui)`}`; show = true; if (dead && flatSaid !== rented) { flatSaid = rented; say('<b>RideBolo</b> · batteria scarica: l’assistenza si è spenta. Ora va solo a pedali.'); } }
+    // the delivery riders' e-bikes have a motor and a battery too (lib/driving.js): the same chip, with the charge as it goes down
+    if (!show && dv?.t?.electric && dv.battery !== undefined) { const bat = dv.battery, k = bat < .5 ? 0 : Math.max(1, Math.round(bat)); if (status.charge !== k) { status.charge = k; status.innerHTML = `<b>E-bike delle consegne</b> · ${k ? `⚡ ${k}%${bat < 15 ? ' · assistenza ridotta' : ''}` : '🪫 batteria scarica 0%<br><b>Motore spento:</b> pedali solo tu'}`; } show = true; } else status.charge = undefined;
     if (status.hidden === show) status.hidden = !show;
     if (rented && current() === rented) { const v = rented; const used = Math.hypot(v.vx, v.vz) * dt * .02; v.battery = Math.max(0, (v.battery ?? 100) - used); }   // battery lasts a long ride, then pedal assist fades
     // station models only near the camera
-    const cam = ctx.camera.position; for (const st of stations) { const near = Math.hypot(st.x - cam.x, st.z - cam.z) < 190; if (st.group.visible !== near) st.group.visible = near; }
+    const cam = ctx.camera.position; for (const st of stations) { const near = Math.hypot(st.x - cam.x, st.z - cam.z) < 190; if (st.group.visible !== near) st.group.visible = near; const close = ctx.mode === 'walk' && near && Math.hypot(st.x - cam.x, st.z - cam.z) < 75; if (close || st.close) { st.close = close; solidNear(st, close); } }
     fallers.step(Math.min(dt, .05));
 
   };

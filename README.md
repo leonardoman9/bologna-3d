@@ -36,6 +36,23 @@ Il primo caricamento scarica i dati locali (`data/`); non serve alcuna connessio
 
 ---
 
+## Copie di prova (Archleo, solo dalla VPN)
+
+| Indirizzo | Cosa contiene |
+|---|---|
+| http://bologna.archleo.net | il ramo `develop` di GitHub, aggiornato da solo ogni tre minuti |
+| http://bologna-staging.archleo.net | la versione candidata scelta, anche se non è su GitHub |
+
+In alto al centro si legge copia, ramo, commit e data. I salvataggi sono separati fra le due copie e dal gioco pubblico. Chrome può avvisare che il sito non è sicuro, perché è `http`: si sceglie «Continua».
+
+```sh
+node tools/pubblica-prova.mjs staging [ramo]      # manda il ramo su staging (circa due minuti)
+node tools/pubblica-prova.mjs indietro staging    # torna alla copia prima (anche develop)
+node tools/pubblica-prova.mjs stato
+```
+
+Una copia va online solo dopo essersi caricata fino in fondo in un browser, senza errori; altrimenti resta quella di prima. Tutto sta in `tools/prove/`, e su Archleo in `~/bologna-prove`: un contenitore senza porte esposte dietro l'nginx di casa (`~/server/jellyfin/nginx/templates/bologna.conf.template`) e il timer `bologna-develop.timer`. Registro: `journalctl --user -u bologna-develop`.
+
 ## Comandi principali
 
 | Azione | Tasto / comando |
