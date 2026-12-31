@@ -116,4 +116,28 @@ for (const [kind, hw, hl] of [['car', .9, 2.2], ['bus', 1.25, 6], ['tram', 1.2, 
   }
 }
 
+// ---- C5: when many go down
+{
+  for (const [quality, max] of [[0, 10], [1, 14], [2, 18]]) { const ctx = world(); ctx.quality = quality; const d = new Ragdolls(ctx, []); let n = 0; for (let i = 0; i < 30; i++) if (d.start(person({ x: i * 3 }), 0, -5, BLAST)) n++; check(`qualità ${quality}: al più ${max} corpi`, n === max && d.n === max && d.list.length === max); }
+  const ctx = world(); ctx.quality = 0; const d = new Ragdolls(ctx, []), P = [], left = []; d.onFull = p => { left.push(p); d.settle(p); };
+  for (let i = 0; i < 10; i++) { const p = person({ x: i * 3 }); d.start(p, 0, -5, BLAST); P.push(p); }
+  P.forEach((p, i) => { p.rag.quiet = 0; p.rag.x[1] = .1; }); P[2].rag.quiet = .15; P[5].rag.quiet = .3; P[7].rag.quiet = .4; P[7].held = true; P[8].rag.quiet = .5; P[8].rag.x[1] = 1.4;
+  const taken = d.start(person({ x: 90 }), 0, -5, BLAST);
+  check('il posto si prende al più quieto a terra, mai a chi è in spalla o in aria', taken && left.length === 1 && left[0] === P[5] && !P[5].rag && P[7].rag && P[8].rag && d.n === 10);
+  P[2].rag.quiet = 0; d.list.at(-1).rag.quiet = 0;
+  check('se nessuno è quieto, niente posto', !d.start(person(), 0, -5, BLAST) && d.n === 10);
+  const spread = V => Math.max(...V.flatMap(v => [v[K.aLo], v[K.aRo]]));
+  check('pose fisse: braccia raccolte, quattro diverse per caso', [POSE.flails, POSE.backs, POSE.fronts].every(V => V.length === 4 && spread(V) <= .51 && new Set(V.map(v => v.join())).size === 4));
+}
+{ // 18 bodies on a stair: the time of a frame, and no memory piling up
+  const geo = stepped((x, z) => Math.max(0, Math.min(40, Math.floor((6 - z) / .3))) * .16), d = new Ragdolls(world(geo), []), P = [];
+  for (let i = 0; i < 18; i++) { const p = person({ x: i * .8 - 7, fl: geo.floor(0, 0) }); d.start(p, 0, -2.5, BLAST); P.push(p); }
+  const again = p => { d.jab(p, p.rag.x[0], p.rag.x[1], p.rag.x[2], 1, 2, -1, 1); };
+  const run = n => { for (let f = 0; f < n; f++) for (const p of P) { if (f % 90 === 0) again(p); d.step(p, 1 / 60); } };
+  run(600); globalThis.gc?.(); const m0 = process.memoryUsage().heapUsed, asked = d.asked, t0 = performance.now(); run(1200); const ms = (performance.now() - t0) / 1200;
+  run(8200); globalThis.gc?.(); const grown = (process.memoryUsage().heapUsed - m0) / 1e6;
+  check('18 corpi su una scala: meno di 0,3 ms per fotogramma', ms < .3, `${ms.toFixed(3)} ms, ${((d.asked - asked) / 9400).toFixed(0)} richieste di pavimento`);
+  check('memoria stabile dopo 10.000 fotogrammi', grown < 8, `${grown.toFixed(1)} MB${globalThis.gc ? '' : ' (senza --expose-gc)'}`);
+}
+
 console.log(failed ? `\n${failed} controlli falliti` : '\ntutto a posto'); process.exit(failed ? 1 : 0);

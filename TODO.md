@@ -1845,6 +1845,8 @@ Piano approvato in `piani/stazione-centrale.md`: blocchi pubblicabili, ognuno co
     - [~] C2, il pavimento sotto ogni punto del corpo, all'altezza del punto (cache per corpo: si richiede solo se il punto si è mosso): scale, parapetti, aperture; a riposo il pavimento del corpo è quello sotto il bacino; chi cade sotto la strada resta a quel piano.
     - [~] C3, braccia credibili: spalla al massimo a 80° dal busto e richiamo leggero (mezzo secondo, metà per chi muore di colpo) verso un angolo di riposo personale di 15–55°, diverso a destra e a sinistra.
     - [~] C4, anche tram, moto e bici passano sopra chi è a terra (tram: 35 cm di spazio; due ruote: fascia di ±12 cm), un sobbalzo per asse, e nessun mezzo dà più di 3 m/s verso l'alto. Chiude quel che restava di «Andare sopra le persone con l'auto».
+    - [~] C5, quando cadono in tanti: 10/14/18 corpi per qualità, il posto si prende dal più quieto a terra, oltre 45 m basta la posa fissa; pose fisse con le braccia raccolte e quattro varianti.
+    - Da fare: guardare le foto (`prove050/citta/cadute1.js`), provare nel gioco, revisione separata di GPT Astra.
 
 ### Errore dei musicisti di strada di notte (collaudo di 52a018b, 31/12)
 

@@ -397,8 +397,8 @@ export async function add(ctx) {
   }
   function knock(p, vx, vz, spin = 0, hit) { if (p.immortal) return; if (p.age === 0) { dodge(p, vx, vz, p.x - vx, p.z - vz); return; }
     if (p.state === 'fall' && !(p.up && p.pose[K.drop] < .5) && !(p.dead && !p.rag && !p.held)) return; p.alight = null; p.up = null; p.still = false; p.freeze = p.hideIn = 0; reactions.stop(p); disturb(p); solo(p); const s = Math.hypot(vx, vz), m = Math.min(1, (hit?.max || VMAX) / (s || 1)); p.vx = vx * m; p.vz = vz * m; p.state = 'fall'; p.t = 0; p.spin = spin; p.gest = 0; p.force = s; stats.knocked++; spillFrom(p, vx, vz); p.lie = .35 + R() * .6 + Math.min(.8, s * .05);
-    // a ragdoll while there is room for one; past that the plain posed fall
-    if (dolls.start(p, p.vx, p.vz, hit || { h: 1.1, spread: .6, base: .45, up: .6 })) { p.thud = true; p.spin = 0; p.roll = 0; p.fy = undefined; p.walkA = 0; p.y = 0; }
+    // a ragdoll while there is room for one and near enough to tell; past that the plain posed fall
+    if (Math.hypot(p.x - cam.x, p.z - cam.z) < 45 && dolls.start(p, p.vx, p.vz, hit || { h: 1.1, spread: .6, base: .45, up: .6 })) { p.thud = true; p.spin = 0; p.roll = 0; p.fy = undefined; p.walkA = 0; p.y = 0; }
     if (s > 3 && !p.dead) bus.emit('pedhit', { x: p.x, z: p.z, vx, vz, woman: p.woman, age: p.age });
     if (s > .5) { const y0 = p.yaw, c = (-Math.sin(y0) * vx - Math.cos(y0) * vz) / s; p.onBack = c < -.15 || c < .3 && R() < .5; p.fallYaw = yawTo(p.onBack ? -vx : vx, p.onBack ? -vz : vz); if (spin) p.fallYaw = yawTo(vx, vz) + (Math.cos(yawTo(vx, vz) + Math.PI / 2 - y0) > 0 ? 1 : -1) * Math.PI / 2; } else p.fallYaw = undefined; }      // the body turns as it goes down, it does not snap round
   function hitByVehicle(p, vx, vz) {
@@ -791,7 +791,7 @@ export async function add(ctx) {
     s = Math.hypot(p.vx, p.vz); if ((s > .8 || p.y > .05) && p.t < 1) p.t = Math.min(p.t, .8);       // nobody starts getting up while still moving
     p.sp = 0; p.walkA = Math.max(0, p.walkA - dt*4); p.blend = p.t < .3 ? 6.5 : p.t < .7 ? 9 : 4.5; if (p.fallYaw !== undefined && p.t < 1.2) { const e = wrap(p.fallYaw - p.yaw); p.yaw = wrap(p.yaw + e * Math.min(1, dt * 7)); }
     if (p.spin && s > .7 && p.t > .25) { p.roll = (p.roll || 0) + s * dt / .24; } else if (p.roll) { const e = Math.ceil(p.roll / 6.2832 - .08) * 6.2832; p.roll += (e - p.roll) * Math.min(1, dt*6); if (Math.abs(e - p.roll) < .02) p.roll = 0; }
-    p.base = p.t < (p.y > .05 ? .5 : .16) ? POSE.flail : p.spin && p.roll && s > .7 ? POSE.rolling : p.t < .7 + p.lie ? (p.onBack ? POSE.back : POSE.front) : p.t < 1.7 + p.lie ? POSE.ground : p.t < 2.6 + p.lie ? POSE.crouch : POSE.stand; if (p.t > .35 + p.lie * .5) p.spin = 0;
+    const v = p.seed * 97 & 3; p.base = p.t < (p.y > .05 ? .5 : .16) ? POSE.flails[v] : p.spin && p.roll && s > .7 ? POSE.rolling : p.t < .7 + p.lie ? (p.onBack ? POSE.backs[v] : POSE.fronts[v]) : p.t < 1.7 + p.lie ? POSE.ground : p.t < 2.6 + p.lie ? POSE.crouch : POSE.stand; if (p.t > .35 + p.lie * .5) p.spin = 0;
     if (p.t > 3.5 + p.lie || p.quick && p.t > 2.75 + p.lie) recovered(p);
   }
   // the ragdoll has come to rest: the body is handed over to the lying pose, on the floor it ended up on
@@ -806,13 +806,14 @@ export async function add(ctx) {
   function below(p) {
     p.own = fallen; p.place = 'fell'; p.deep = true; p.was = null; p.touched = clock; if (p.crowd) { p.crowd = false; crowd--; } if (!owned.includes(p)) owned.push(p);
   }
+  dolls.onFull = landed;      // (no room for one more body: the stillest is left as it lies)
   // The dead do not get up: they come to rest and stay, and are still pushed about by whatever runs into them.
   function lieDead(p, dt) {
     p.sp = 0; p.walkA = Math.max(0, p.walkA - dt * 4); p.roll = 0;
     if (!p.still) {
       p.t += dt; const s0 = Math.hypot(p.vx, p.vz), k = air(p) ? 1 : s0 > 0 ? Math.max(0, s0 - 1.3 * G * dt) / s0 : 0; p.vx *= k; p.vz *= k; shove(p, dt);
       if (air(p)) { p.fy = (p.fy ?? 1) - G * dt; p.y = Math.max(0, p.y + p.fy * dt); if (!p.y) p.fy = undefined; }
-      p.base = p.t < .2 ? POSE.flail : p.onBack ? POSE.back : POSE.front; p.blend = 6;
+      const v = p.seed * 97 & 3; p.base = p.t < .2 ? POSE.flails[v] : p.onBack ? POSE.backs[v] : POSE.fronts[v]; p.blend = 6;
       if (p.t > 1.8 && s0 < .2 && !air(p)) p.still = true; return;
     }
     p.vx = p.vz = 0;
