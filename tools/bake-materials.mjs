@@ -6,7 +6,8 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import * as THREE from '../vendor/three.module.js';
 import { MeshoptDecoder } from '../vendor/meshopt_decoder.module.js';
-import { NEUTRAL, RECIPE, MAGIC, positionHash } from '../lib/material-sample.js';
+import { NEUTRAL, RECIPE, MAGIC, positionHash, family } from '../lib/material-sample.js';
+export { family };
 
 const ROOT = new URL('..', import.meta.url);
 export const SAMPLES = { 'retro-city-car': 'models/cars/retro-city-car.glb', 'sport-motorcycle': 'models/bikes/sport-motorcycle.glb', magnum: 'models/weapons/magnum.glb' };
@@ -82,20 +83,8 @@ const SKY = {
   metal: [[-1, .66], [-.4, .8], [-.08, .52], [.08, .76], [.3, 1.33], [1, 1.14]],
   gloss: [[-1, .7], [-.1, .62], [.1, .8], [.35, 1.33], [.7, 1.2], [1, 1.1]],
 };
-// name of the material -> what it is made of
-export function family(name) {
-  if (/^(Lens|Glass|Screen$|Lamp_(LED|Red|Amber)|LED|Bulb|Projector|Mirror$|Plate$|Reflector|Dials)/.test(name)) return null;      // lamps, panes, mirrors, plate: as they are
-  if (/^Paint_/.test(name)) return 'paint';
-  if (/^(Chrome|Alu$|Alloy$|Pedal|Titanium|Lamp_Chrome|Fork_Slide)/.test(name)) return 'chrome';
-  if (/^(Tyre_White)/.test(name)) return 'white';
-  if (/^(Tyre|Tread|Sidewall)/.test(name)) return 'tyre';
-  if (/^(Steel|Disc|Cast|Exhaust|Bolt|Spring|Damper|Anod|Caliper|Fork_Gold|Chain)/.test(name)) return 'metal';
-  if (/^(Alloy_|Frame_|Carbon|Piano|Mirror_Case)/.test(name)) return 'gloss';
-  if (/^(Seat|Carpet|Headliner|Skin|Belt|Speaker|Screen)/.test(name)) return 'inside';
-  return 'black';      // rubber, plastic, seals, arches, the underside
-}
 // truer base colours (linear), for some materials only
-const BASE = [[/^(Tyre|Sidewall)$/, [.032, .031, .031]], [/^Tread/, [.066, .056, .044]], [/^(Rubber|Grip)$/, [.024, .023, .025]], [/^(Plastic|Trim|Wiper)$/, [.03, .032, .037]],
+const BASE = [[/^(Tyre|Sidewall)$/, [.011, .011, .012]], [/^Tread/, [.092, .083, .07]], [/^(Rubber|Grip)$/, [.024, .023, .025]], [/^(Plastic|Trim|Wiper)$/, [.062, .064, .068]],
   [/^(Alloy_Black|Alloy_Dark|Frame_Black)$/, [.05, .056, .066]], [/^Paint_Black$/, [.012, .013, .017]], [/^Chrome$/, [.6, .63, .68]], [/^Alu$/, [.5, .52, .56]], [/^Steel$/, [.24, .26, .3]], [/^Seat_Black$/, [.026, .022, .02]]];
 const AO = { paint: .42, chrome: .5, metal: .55, gloss: .55, tyre: .5, white: .5, black: .6, inside: .3, grip: .6, steelgun: .75 };
 
@@ -200,12 +189,6 @@ export async function bake(model, parts) {
         // the shade of the wheel arches
         if (world && f !== 'tyre') for (const h of hubs.values()) if (Math.abs(x - h.c.x) < .3) { const r = Math.hypot(y - h.c.y, z - h.c.z) / h.r; light(mix(.55, 1, smooth(1.08, 1.55, r))); }
         if (f === 'metal' && /^Exhaust/.test(p.material)) { const heat = smooth(-.4, .9, Math.sin(z * 11)); tint(mix(1.15, .8, heat), mix(.95, .85, heat), mix(.75, 1.3, heat)); }
-        // road dust, thickest at the bottom and behind the wheels; on black things it shows as a lighter brown
-        if (world) {
-          const dust = smooth(.72, .2, y + .09 * grain) * (.75 + .25 * blotch(z * 2, x * 2, y * 2));
-          if (f === 'black' || f === 'tyre' || f === 'gloss') tint(mix(1, 1.33, dust), mix(1, 1.18, dust), mix(1, .98, dust));
-          else if (f !== 'inside') tint(mix(1, .8, dust), mix(1, .72, dust), mix(1, .6, dust));
-        }
         if (f === 'inside') { c = c.map(v => Math.max(.78, v)); light(1 + .06 * grain); }
       } else if (f === 'grip') {      // warm and dull against the cold metal
         tint(1.24, .93, .68); light(mix(.86, 1.08, smooth(-.6, .8, ny)) * (1 + .12 * edge + .07 * blotch(x * 30, y * 30, z * 30)));
