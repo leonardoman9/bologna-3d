@@ -146,3 +146,44 @@ console.log('ok   soot longer upwards; no discard');
   for (const f of restore) f(['w1']); assert.equal(skin.records.length, 0, 'a house put back is clean');
   console.log('ok   holes of the registry: the plaster comes off round them, and a restored house is clean');
 }
+
+// ---- the dust on the floor
+{
+  skin.clear();
+  for (const o of [front, behind]) scene.remove(o);
+  let shape = () => 0, pits = [], walls = [];
+  ctx.geo.floor = (x, z, y = 0) => shape(x, z, y);
+  ctx.geo.walls = { near: () => new Set(walls) };
+  ctx.craters = { list: [], broken: (x, z, m = 0) => pits.some(q => Math.hypot(x - q[0], z - q[1]) < q[2] + m) };
+  const dust = r => { const P = skin.mesh.geometry.attributes.position, F = skin.mesh.geometry.attributes.aFace, out = [];
+    for (let i = r.carpetFrom; i < r.carpetTo; i++) { const k = r.slot * TRIS * 3 + i; assert.equal(F.getW(k), -512); out.push(new THREE.Vector3().fromBufferAttribute(P, k)); } return out; };
+  const onFloor = (r, what) => { const v = dust(r); for (let i = 0; i < v.length; i += 6) { const mx = (v[i].x + v[i + 2].x) / 2, mz = (v[i].z + v[i + 2].z) / 2; for (let j = i; j < i + 6; j++) assert.ok(Math.abs(v[j].y - .03 - shape(v[j].x, v[j].z, v[i].y)) < .12, `${what}: nothing hangs at ${v[j].x.toFixed(2)},${v[j].z.toFixed(2)}: ${v[j].y}`); assert.ok(Math.abs(v[i].y - .03 - shape(mx, mz, v[i].y)) < .13, what + ': cell on its floor'); } return v; };
+  const lay = (p = { x: 0, y: .5, z: 0, r: 3 }) => { skin.clear(); const r = skin.add(p); settle(); return r; };
+
+  let r = lay(); let v = onFloor(r, 'flat');
+  assert.ok(v.length / 3 > 60 && v.length / 3 <= 392, 'triangles ' + v.length / 3);
+  assert.ok(v.every(p => Math.abs(p.y - .03) < 1e-6 && Math.hypot(p.x, p.z) < 3.4));
+  console.log('ok   dust on a flat floor:', v.length / 3, 'triangles');
+  shape = x => x > 1 ? .15 : 0; r = lay(); v = onFloor(r, 'kerb');
+  assert.ok(v.some(p => p.y > .15) && v.some(p => p.y < .05), 'both sides of a kerb');
+  shape = x => x > .5 ? Math.floor((x - .5) / .28 + 1) * .17 : 0; r = lay(); onFloor(r, 'stair');
+  console.log('ok   kerb and stair: no cell hangs over a step');
+  shape = () => 0; pits = [[1.5, 0, .8]]; r = lay(); assert.ok(dust(r).every(p => Math.hypot(p.x - 1.5, p.z) > .65), 'not over a crater');
+  // a crater dug afterwards: laid again round it
+  pits = []; r = lay(); pits = [[-1, 0, .8]]; ctx.craters.list.push({ impacts: 1 }); skin.update(.016); assert.ok(dust(r).every(p => Math.hypot(p.x + 1, p.z) > .65), 'blanked at once'); settle(); assert.ok(dust(r).length && dust(r).every(p => Math.hypot(p.x + 1, p.z) > .65));
+  pits = []; ctx.craters.list.length = 0;
+  console.log('ok   no dust over a crater, dug before or after');
+  walls = [{ a: [-5, 1], b: [5, 1] }]; r = lay(); v = dust(r); assert.ok(v.length && v.every(p => p.z <= 1.3), 'not past a wall');
+  walls = [];
+  shape = () => -4; r = lay({ x: 0, y: -3.5, z: 0, r: 3 }); v = dust(r); assert.ok(v.length && v.every(p => Math.abs(p.y + 3.97) < 1e-6), 'under the street');
+  r = lay({ x: 0, y: 8, z: 0, r: 3 }); assert.equal(dust(r).length, 0, 'nothing far under a blow up in the air');
+  console.log('ok   walls stop it; below the street; none from high up');
+  // the floor opens afterwards: what lay on it goes down with it, or away
+  shape = () => 3; r = lay({ x: 0, y: 3.5, z: 0, r: 3 }); assert.ok(dust(r).every(p => Math.abs(p.y - 3.03) < 1e-6));
+  shape = x => x > 0 ? 0 : 3;
+  for (let i = 0; i < 3; i++) skin.update(.6); settle(); onFloor(r, 'opened slab'); assert.ok(dust(r).every(p => p.x <= .01 || p.y < .1), 'none left up there');
+  console.log('ok   a floor that opens takes its dust with it');
+  ctx.quality = 0; shape = () => 0; r = lay(); assert.ok(dust(r).every(p => Math.hypot(p.x, p.z) < 2.2), 'Bassa: half the reach'); ctx.quality = 2;
+  skin.clear(); assert.ok(skin.mesh.geometry.attributes.position.array.every(x => x === 0), 'clean after');
+  console.log('ok   Bassa lays less; all cleared');
+}

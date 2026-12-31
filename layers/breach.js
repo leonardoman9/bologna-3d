@@ -7,7 +7,7 @@
 // Nothing runs and nothing is drawn until a wall is hit.
 import * as THREE from 'three';
 import { prewarm } from '../lib/prewarm.js';
-import { Pieces, chipPile } from '../lib/debris-pieces.js';
+import { Pieces, chipPile, heapAt } from '../lib/debris-pieces.js';
 import { facadeMaterial } from '../lib/facade.js';
 import { inPoly } from '../lib/geo.js';
 import { Wall, damagedMaterial, brickColour, THICK, h2 } from '../lib/breach-wall.js';
@@ -75,7 +75,9 @@ export async function add(ctx) {
         x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); z0 = Math.min(z0, q[1]); z1 = Math.max(z1, q[1]);
       }
       if (!Number.isFinite(x0)) continue;
-      rubble.wakeWhere((x0 + x1) / 2, (z0 + z1) / 2, Math.hypot(x1 - x0, z1 - z0) / 2 + 1.2, slab.y1);
+      const r = Math.hypot(x1 - x0, z1 - z0) / 2 + 1.2;
+      rubble.wakeWhere((x0 + x1) / 2, (z0 + z1) / 2, r, slab.y1);
+      ctx.chips?.wakeWhere((x0 + x1) / 2, (z0 + z1) / 2, r, slab.y1);      // the chips lying on it fall too
     }
   }
   spaces.onSlabChange(ev => { if (ev?.slab) { spaceRooms.syncSlab(ev.slab); wakeSlabDebris(ev.slab, ev.polygon || null); } });
@@ -179,10 +181,12 @@ export async function add(ctx) {
           if (s2) s2.life = 240 + rand() * 120;
         }
       }
+      // and the cloud that pours out of it (lib/blast-fx.js)
+      if (surface.kind !== 'interior') ctx.fire?.effects?.cloud?.(wx + nx * (surface.thickness || .42) * .5, cy, wz + nz * (surface.thickness || .42) * .5, nx, nz);
       // the chips that gather at the foot of the wall, on the side of the street
       { let u0 = Infinity, u1 = -Infinity; for (const q of front || []) { if (q[0] < u0) u0 = q[0]; if (q[0] > u1) u1 = q[0]; }
         if (u1 > u0) { const um = (u0 + u1) / 2, th = Number.isFinite(surface.thickness) && surface.thickness > 0 ? surface.thickness : .42;
-          heap(A[0] + tx * um, A[1] + tz * um, tx, tz, nx, nz, (u1 - u0) / 2, th / 2 + .08, surfTag); } }
+          heapAt(ctx, A[0] + tx * um, A[1] + tz * um, tx, tz, nx, nz, (u1 - u0) / 2, th / 2 + .08, surfTag, false, Math.max(.3, cy)); } }
       // dust along the contour (same puff recipe as the legacy blow), cheap and bounded
       const fx = ctx.fx;
       if (fx?.smoke) for (let i = 0; i < Math.min(14, 4 + Math.round(perim * 1.2)); i++) {
@@ -787,19 +791,6 @@ export async function add(ctx) {
     const s = rubble.add(x, q.y, z, Math.atan2(r.nx, r.nz) + (rand() - .5) * 1.5, w, h, d, mass, color, -r.nx * push + r.tx * side, rand() * 1.4, -r.nz * push + r.tz * side, kind === 'glass' ? 'ceramic' : kind === 'cloth' ? 'cloth' : 'stone', tagOfBuilding(r.building));
     if (s) s.life = kind === 'brick' || kind === 'cloth' ? 900 + rand() * 300 : 240 + rand() * 120; stats.bricks++; return false;
   }
-  // a heap of loose chips at the foot of a hole: they only lie there (no physics), more of them on a quicker computer.
-  // (x, z) is on the wall, (tx, tz) runs along it, (ox, oz) points out of it; from: how far from that line the face is
-  function heap(x, z, tx, tz, ox, oz, half, from, tag, inside = false) {
-    const chips = chipPile(ctx);
-    for (let i = 0, n = [8, 18, 32][ctx.quality] ?? 32; i < n; i++) {
-      const along = (rand() + rand() - 1) * (half + .25), out = from + rand() * rand() * .9, px = x + tx * along + ox * out, pz = z + tz * along + oz * out;
-      if (!inside && geo.inBuilding?.(px, pz)) continue;
-      const size = .35 + rand() * rand() * 1.2;
-      color.copy(brickColour(rand())); if (i % 3 === 0) color.setHex(0xc4a98a); color.lerp(DUSTY, rand() * .7);
-      chips.rest(px, (geo.floor(px, pz, .3) || 0) + size * .03, pz, size, color, tag);
-    }
-    chips.bound();
-  }
   // a few of the list, spread over the next frames
   function fall(r, kind, points, max, force, extra = {}) {
     const y0 = (u) => r.ground(u, height), n = Math.min(max, points.length);
@@ -1212,8 +1203,8 @@ export async function add(ctx) {
     const force = Math.min(4, e.speed * .22), peeled = r.loss.reduce((a, b) => a + Math.min(1, b), 0) - lossBefore;
     const colour = sampleColour(r);
     if (out.bricks.length) { fall(r, 'brick', out.bricks, big ? 70 : 48, force);
-      const hx = r.px(u, 0), hz = r.pz(u, 0); heap(hx, hz, r.tx, r.tz, r.nx, r.nz, rx, .08, tagOfBuilding(r.building));
-      if (r.room.mesh) heap(hx, hz, r.tx, r.tz, -r.nx, -r.nz, rx, THICK + .1, tagOfBuilding(r.building), true); }
+      const hx = r.px(u, 0), hz = r.pz(u, 0); ctx.fire?.effects?.cloud?.(hx, y - r.ground(u, height), hz, r.nx, r.nz); heapAt(ctx, hx, hz, r.tx, r.tz, r.nx, r.nz, rx, .08, tagOfBuilding(r.building));
+      if (r.room.mesh) heapAt(ctx, hx, hz, r.tx, r.tz, -r.nx, -r.nz, rx, THICK + .1, tagOfBuilding(r.building), true); }
     if (out.glass.length) { fall(r, 'glass', out.glass, 18, force + 1); ctx.audio?.play?.('glass', .7, { x: e.x, z: e.z }); }
     if (peeled > 4) fall(r, 'plaster', [[u - rx * .5, y], [u, y + ry * .5], [u + rx * .5, y], [u, y - ry * .3]], Math.min(14, Math.round(3 + peeled / 40)), force, { colour });
     for (const h of r.hang) { if (h.done || !h.mesh.parent) continue; const a = Math.max(h.u0, r.lo), b = Math.min(h.u1, r.hi); let n = 0, gone = 0;
@@ -1406,6 +1397,7 @@ export async function add(ctx) {
       }
     }
     try { rubble.update(dt); } catch (err) { reportError('rubble', err, null); }
+    if (ctx.chips?.awake) try { ctx.chips.update(dt); } catch (err) { reportError('chips', err, null); }      // only while some are falling
     for (let i = puffs.length - 1; i >= 0; i--) {
       const q = puffs[i];
       if (!q || q.at > clock) continue;

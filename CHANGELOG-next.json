@@ -29,7 +29,9 @@
     "Scoppi vicini, colpi di Magnum e urti violentissimi possono mutilare chi ne muore (si spegne da «Sangue»)",
     "I pezzi staccati volano, cadono su scale e pavimenti e si urtano coi piedi",
     "Un colpo forte schizza chi sta subito oltre e la fiancata delle auto",
-    "I vetri si crepano e si rompono in modo diverso secondo il tipo, lasciano denti sul telaio e cocci che scricchiolano; il parabrezza delle auto si incrina prima di cedere, le pensiline perdono i vetri prima di cadere e attraverso un vetro rotto si passa"
+    "I vetri si crepano e si rompono in modo diverso secondo il tipo, lasciano denti sul telaio e cocci che scricchiolano; il parabrezza delle auto si incrina prima di cedere, le pensiline perdono i vetri prima di cadere e attraverso un vetro rotto si passa",
+    "Dove scoppia qualcosa resta il segno: polvere e calcinacci a terra, cumuli di mattoni ai piedi di ogni foro, nuvole di polvere che escono dai muri aperti e, nelle stanze, mobili bruciacchiati, scaraventati e coperti di polvere",
+    "I fori nei luoghi fatti a mano hanno bordi irregolari e mattoni che sporgono, e intorno ai crateri restano raggi di terra e schegge chiare"
   ],
   "fixes": [
     "Il pavimento di Piazza Maggiore è di granito anche da vicino: lastre ognuna di una tinta, senza righe fuori posto",
@@ -111,6 +113,8 @@
     "Il bordo dei fori ha il colore della casa colpita e la fuliggine sfuma, senza più strisce nere nette",
     "Intorno ai fori l’intonaco si scrosta a chiazze irregolari, con il bordo in ombra, senza coprire le finestre",
     "Sangue più sobrio, e le macchie spariscono con il muro o il terreno che si rompe",
-    "La magnum e gli oggetti lanciati adesso rompono i vetri"
+    "La magnum e gli oggetti lanciati adesso rompono i vetri",
+    "Le schegge ferme non restano più in aria quando il pavimento sotto si apre",
+    "I mobili e l’arredo di strada vicini a uno scoppio non restano più come nuovi"
   ]
 }
