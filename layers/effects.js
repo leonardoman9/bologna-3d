@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { at, local } from '../lib/bridge-plan.js';
 import { field, Splats, paintFar, paintStill, paintNear, lightList } from '../lib/lights.js';
-import { lampModels, glowPoints } from '../lib/lights-models.js';
+import { lampModels, glowPoints, CAR_LOOK } from '../lib/lights-models.js';
 import { Fallers, part } from '../lib/fallers.js';
 import { wetStreaks } from '../lib/wet-streaks.js';
 import { mistHalos } from '../lib/mist-halos.js';
@@ -36,7 +36,7 @@ export async function add(ctx) {
   const mist = { value: 0 }, grow = { value: 1.6 }, cap = { value: 260 };      // the haloes spread in fog and rain (less and smaller on the lowest quality)
   const MAX = ctx.touch ? 256 : 1024, moving = new Splats(MAX), resting = new Splats(MAX), movingGlow = glowPoints(MAX, uniforms.uNight, mist, grow, cap); scene.add(movingGlow.mesh);
   // the lamps of the cars far off, real (lib/car-lamps.js) and pretend (lib/far-traffic.js), filled by layers/traffic.js; one draw call
-  const carPoints = ctx.carPoints = Object.assign(glowPoints(2048, uniforms.uNight, mist, grow, cap), { mist }); carPoints.mesh.visible = false; scene.add(carPoints.mesh);
+  const carPoints = ctx.carPoints = Object.assign(glowPoints(2048, uniforms.uNight, mist, grow, cap, CAR_LOOK), { mist }); carPoints.mesh.visible = false; scene.add(carPoints.mesh);
 
   // ---- street lamps
   let lamps = [], n = 0, still = null, glow = null, models = null; const cells = new Map(), hx = [], hy = [], hz = [], hk = [], fallen = new Map(), gone = new Set(), fallers = new Fallers(ctx, 20);
