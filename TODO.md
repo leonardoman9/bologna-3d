@@ -1950,7 +1950,45 @@ Quando farlo: a nessun agente al lavoro sugli stessi file; un passo alla volta, 
 
 ### Infrastruttura
 
-- [ ] **Ambiente develop pubblicato** (da fare più avanti): mantenere GitHub Pages per la produzione su `main` e valutare Cloudflare Pages per pubblicare automaticamente un ramo `develop` su un sito separato, dove testare le nuove funzionalità prima del merge su `main`. Verificare prima i limiti del piano gratuito, in particolare numero e dimensione dei file, e provare caricamento, audio e prestazioni sul sito pubblicato. Valutare anche le anteprime per singoli rami o pull request.
+- **Ambiente develop pubblicato**: deciso il 31/12, si fa sul server Archleo e non su Cloudflare Pages. Vedi «Develop e staging su Archleo» qui sotto.
+
+### Develop e staging su Archleo (richiesta del 31/12, per la 0.5.0)
+
+**PROSSIMO LAVORO DA COMINCIARE** (scelta dell'autore), appena si libera uno dei due aiutanti.
+
+- [ ] **Due copie di prova del gioco sul server Archleo, raggiungibili solo dalla VPN**: oggi per provare una versione non pubblicata bisogna stare sul Mac dove gira `tools/serve.py`. Con due indirizzi fissi l'autore prova da ogni suo computer collegato a Tailscale, mentre GitHub Pages resta la produzione di `main`.
+
+  - **Obiettivi:**
+    - **develop**: segue da sola il ramo `develop` di GitHub, entro pochi minuti da ogni push;
+    - **staging**: mostra la versione candidata scelta (per esempio `fix-prove-050`), **anche se non è su GitHub**, mandata dal Mac con un comando solo;
+    - in gioco si legge sempre quale copia, ramo, commit e data si sta provando;
+    - salvataggi separati tra produzione, develop e staging.
+  - **Cosa fare:**
+    1. Un repository git nudo su Archleo riceve i rami direttamente dal Mac via ssh (per staging) e scarica `develop` da GitHub con un timer di systemd dell'utente (niente porte aperte verso internet, niente segreti in GitHub Actions).
+    2. Ogni versione va in una cartella nuova; il passaggio è uno scambio di collegamento, così nessuno carica una copia a metà. Si tengono le ultime tre, per tornare indietro.
+    3. **Controllo prima dello scambio:** la copia nuova deve caricarsi fino in fondo in Chromium senza errori; se fallisce resta online quella di prima e l'errore si legge nel registro.
+    4. Un contenitore separato serve le due cartelle, in sola lettura, con file compressi e `Cache-Control: no-cache`.
+    5. Un comando `tools/pubblica-prova.mjs` (nuovo): `staging [ramo]`, `stato`, `indietro <ambiente>`. Istruzioni in `README.md`.
+  - **Criticità e cose da non rompere:**
+    - Su Archleo girano Jellyfin, Pi-hole, nginx e il contenitore HTTPS: **non si fermano e non si riavviano**. Ogni modifica alla configurazione di nginx si fa solo col sì dell'autore, dopo una copia e `nginx -t`.
+    - Il contenitore ascolta **solo sull'indirizzo della VPN**, mai su `0.0.0.0`; gli ambienti non devono essere raggiungibili dall'esterno (c'è un altro contenitore pubblico, `public-https-staged-public-https-1`).
+    - I salvataggi (`localStorage`) dipendono dall'indirizzo: due indirizzi diversi li separano da soli. Non usare due cartelle dello stesso indirizzo.
+    - `tools/serve.py` ascolta solo su 127.0.0.1 e il tasto **U**, la targhetta e la prova delle missioni si accendono solo su `127.0.0.1`/`localhost` (`lib/blackbox.js`, `lib/dev-tag.js`, `lib/game-mode.js`, `layers/missions.js`): serve una regola sola «copia di prova», falsa in produzione. Se si accettano i rapporti dalla rete vanno tenuti i limiti di peso e di origine.
+    - Il gioco pesa circa 500 MB con la storia git esclusa solo in parte: solo i file che servono, niente `.git`, `reports/`, `test/`.
+    - Archleo consegna solo i file: gli fps dipendono dal computer su cui si gioca. Mentre fa il controllo di caricamento non deve disturbare Jellyfin (priorità bassa).
+  - **File da guardare:** `tools/serve.py`, `tools/serve_log.py`, `lib/{dev-tag,blackbox,game-mode}.js`, `layers/{missions,controls}.js`, `index.html`, `.github/workflows/`.
+  - **Criteri di accettazione:**
+    - da un secondo computer nella VPN i due indirizzi aprono il gioco e si arriva a giocare, console pulita;
+    - fuori dalla VPN non rispondono;
+    - un push su `develop` compare da solo entro 5 minuti, con il commit giusto scritto in gioco;
+    - `staging` pubblica un ramo locale senza passare da GitHub;
+    - una copia rotta di proposito **non** sostituisce quella buona;
+    - tornare alla versione prima richiede meno di un minuto;
+    - dopo un riavvio di Archleo ripartono da soli; Jellyfin e gli altri servizi restano come prima;
+    - su GitHub Pages nulla cambia (niente tasto U né targhetta).
+  - **Prove:** `curl` dalla VPN e da fuori, caricamento completo in Chrome dal Mac e da un altro computer, prova della copia rotta, `node test/run.mjs` per le parti del gioco toccate.
+  - **Decisioni aperte:** nomi degli indirizzi (proposta: `develop.archleo.net` e `staging.archleo.net`, senza HTTPS o col certificato già in uso, da verificare); se i rapporti del tasto U si salvano su Archleo o si scaricano (proposta: si scaricano).
+  - **Vedi anche:** «Comando unico per avviare tutto» e «Server Docker automatico», che restano nella 0.7.0.
 
 ### Comando unico per avviare tutto (richiesta del 27/12)
 

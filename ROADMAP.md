@@ -159,6 +159,9 @@ Rilasciata il 2026-12-30.
 - [ ] **Vetri rifatti: aspetto e rotture** (`vetri-rifatti`) — grafica · feature · bloccante · todo
   - TODO: Vetro e rotture (richiesta del 27/12)
   - Changelog: Finestre, vetrine e finestrini che riflettono, si crepano e vanno davvero in pezzi
+- [ ] **Develop e staging su Archleo** (`ambienti-archleo`) — infrastruttura · feature · bloccante · todo
+  - TODO: Develop e staging su Archleo
+  - Changelog: Copie di prova del gioco per lo sviluppo, separate da quella pubblica
 
 ## 0.5.1 — Meno scatti `planned`
 

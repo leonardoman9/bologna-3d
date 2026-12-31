@@ -202,6 +202,17 @@
       "todo": "Vetro e rotture (richiesta del 27/12)",
       "changelog": "Finestre, vetrine e finestrini che riflettono, si crepano e vanno davvero in pezzi",
       "movedFrom": null
+    },
+    {
+      "id": "ambienti-archleo",
+      "title": "Develop e staging su Archleo",
+      "area": "infrastruttura",
+      "kind": "feature",
+      "blocking": true,
+      "status": "todo",
+      "todo": "Develop e staging su Archleo",
+      "changelog": "Copie di prova del gioco per lo sviluppo, separate da quella pubblica",
+      "movedFrom": null
     }
   ]
 }
