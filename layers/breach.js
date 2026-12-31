@@ -181,6 +181,8 @@ export async function add(ctx) {
           if (s2) s2.life = 240 + rand() * 120;
         }
       }
+      // and the cloud that pours out of it (lib/blast-fx.js)
+      if (surface.kind !== 'interior') ctx.fire?.effects?.cloud?.(wx + nx * (surface.thickness || .42) * .5, cy, wz + nz * (surface.thickness || .42) * .5, nx, nz);
       // the chips that gather at the foot of the wall, on the side of the street
       { let u0 = Infinity, u1 = -Infinity; for (const q of front || []) { if (q[0] < u0) u0 = q[0]; if (q[0] > u1) u1 = q[0]; }
         if (u1 > u0) { const um = (u0 + u1) / 2, th = Number.isFinite(surface.thickness) && surface.thickness > 0 ? surface.thickness : .42;
@@ -1201,7 +1203,7 @@ export async function add(ctx) {
     const force = Math.min(4, e.speed * .22), peeled = r.loss.reduce((a, b) => a + Math.min(1, b), 0) - lossBefore;
     const colour = sampleColour(r);
     if (out.bricks.length) { fall(r, 'brick', out.bricks, big ? 70 : 48, force);
-      const hx = r.px(u, 0), hz = r.pz(u, 0); heapAt(ctx, hx, hz, r.tx, r.tz, r.nx, r.nz, rx, .08, tagOfBuilding(r.building));
+      const hx = r.px(u, 0), hz = r.pz(u, 0); ctx.fire?.effects?.cloud?.(hx, y - r.ground(u, height), hz, r.nx, r.nz); heapAt(ctx, hx, hz, r.tx, r.tz, r.nx, r.nz, rx, .08, tagOfBuilding(r.building));
       if (r.room.mesh) heapAt(ctx, hx, hz, r.tx, r.tz, -r.nx, -r.nz, rx, THICK + .1, tagOfBuilding(r.building), true); }
     if (out.glass.length) { fall(r, 'glass', out.glass, 18, force + 1); ctx.audio?.play?.('glass', .7, { x: e.x, z: e.z }); }
     if (peeled > 4) fall(r, 'plaster', [[u - rx * .5, y], [u, y + ry * .5], [u + rx * .5, y], [u, y - ry * .3]], Math.min(14, Math.round(3 + peeled / 40)), force, { colour });
