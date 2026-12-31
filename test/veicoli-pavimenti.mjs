@@ -46,4 +46,21 @@ for (const [name, a] of [['sul fianco', Math.PI / 2], ['sul tetto', Math.PI]]) {
   const body = () => v.rig ? v.rig.p.y : null, r = W.enter(v); for (let t = 0; t < 3; t += DT) { T.now += DT; W.advance(T, DT); if (v.mode === 1) T.slide(v, DT); } const up = v.tip.y, lo = body();
   if (v.rig) W.leave(v.rig); treads.pose(geo, v, DT); const rest = (v.stepY || 0) + (v.tip?.y || 0); check(`${name}: non sprofonda, e a riposo resta dov’era`, up > TOP - .05 && Math.abs(rest - up) < .05, `corpo ${lo?.toFixed(2)} m, tip.y ${up.toFixed(2)}, a riposo ${rest.toFixed(2)}`);
   W.enter(v); check(`${name}: ridiventa corpo alla stessa altezza`, Math.abs(v.tip.y - up) < .06, v.tip.y.toFixed(2)); }
+// ---- steering on the raised floor rolls the car as on the street: same commands at 3, 6 and 10 m/s, on the road and on a
+// wide deck 1.2 m up
+geo.addFloor([0, 0], [1, 0], 200, 800, -300, 300, () => TOP);
+function swerve(n, x, speed) {
+  clear(); const v = car(n, x, 100, 0); v.mode = 2; v.vz = -speed; treads.pose(geo, v, DT); W.enter(v); T.driving = { v, hurt() {}, crash() {} };
+  let steer = 0, angle = 0, rate = 0, was = 0, t = 0;
+  const control = h => { const fx = -Math.sin(v.yaw), fz = -Math.cos(v.yaw), turn = speed * Math.tan(steer) / v.t.wb, r = v.r, dr = (turn - r) * Math.min(1, h * 10);
+    let dx = fx * speed - v.vx, dz = fz * speed - v.vz; const d = Math.hypot(dx, dz), most = 9 * h; if (d > most) { dx *= most / d; dz *= most / d; } v.rig.drive(dx, dz, dr); };
+  for (; t < 4.5; t += DT) { steer = t < 1 ? 0 : t < 2.2 ? .2 : t < 3.4 ? -.2 : 0; T.now += DT; W.advance(T, DT, control);
+    const a = v.tip.a; if (t > 1) { angle = Math.max(angle, Math.abs(a)); rate = Math.max(rate, Math.abs(a - was) / DT); } was = a; }
+  T.driving = null; return { angle: angle * 57.3, rate: rate * 57.3 };
+}
+for (const n of ['hatch', 'suv', 'van']) for (const speed of [3, 6, 10]) {
+  const road = swerve(n, 0, speed), deck = swerve(n, 500, speed), off = (a, b) => Math.abs(b - a) / Math.max(a, .2);
+  check(`${n} a ${speed} m/s: rollio sul pavimento rialzato come in strada`, off(road.angle, deck.angle) <= .1 && off(road.rate, deck.rate) <= .1,
+    `angolo ${road.angle.toFixed(2)}° in strada, ${deck.angle.toFixed(2)}° sul pavimento; velocità ${road.rate.toFixed(1)} e ${deck.rate.toFixed(1)}°/s`);
+}
 say(failed ? `${failed} prove non passate` : 'tutto a posto'); process.exit(failed ? 1 : 0);

@@ -1476,6 +1476,10 @@ Piano approvato in `piani/stazione-centrale.md`: blocchi pubblicabili, ognuno co
 - [~] **Piccioni nel tetto:** volano sopra il tetto disegnato (fino a 45 m, 65 m al campanile) e si posano su quello, non sul blocco della mappa. File: `layers/pigeons.js`, stessa dichiarazione.
 - [ ] Da provare nel gioco: `prove050/citta/h3.js` (sonda e razzo), `h4.js` (piccioni). Non controllati gli altri edifici curati disegnati più alti della mappa (torre dell'Arengo, torre dell'orologio): si dichiarano allo stesso modo se si vede lo stesso difetto.
 
+### 0.5.0, collaudo dell'autore: guida in San Petronio (punto 1)
+
+- [~] **«Dondola subito quando curvi dentro la chiesa»:** su un pavimento rialzato la spinta delle gomme veniva data all'altezza della strada (1,2 m più in basso: leva tre volte più lunga, a 10 m/s l'utilitaria si ribaltava: 76° contro 5,6°), e pendenze di arrotondamento accendevano lo stabilizzatore dei gradini anche sul piano. Ora la leva parte da dove stanno le ruote e lo stabilizzatore solo su pendenze vere. Vale per ogni pavimento rialzato. File: `lib/vehicle-world.js`, `test/veicoli-pavimenti.mjs` (angolo e velocità di rollio identici a 3, 6, 10 m/s). Da provare nel gioco.
+
 ## Veicoli e traffico
 
 ### 0.5.0, collaudo dell’autore: punti 5 e 7
