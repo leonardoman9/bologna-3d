@@ -67,6 +67,13 @@ const bloodied = () => blood.count + blood.live + blood.spurting;
   check('schizzi: al più tre adulti davanti, mai un bambino né chi sta dietro', red === 3 && kid.row[ROW.blood] === 0 && back.row[ROW.blood] === 0 && spots.length === 1, `${red} macchiati`);
   for (const q of [p, ...grown, kid, back]) people.drop(q); ctx.vehiclePunch = undefined; blood.clear();
 }
+{ // a maimed body on the shoulder: taken, put down, thrown
+  const p = spawn(0, -12); p.hurtAt = -9; people.hurt(p, 170, .3, -1, 1, 'explosion'); step(6); const cut = p.cut, J = new Float32Array(39);
+  const lift = () => { const ok = people.hold(p); p.y = 10; people.joints(p, J); p.y = 0; people.posed(p, J); step(.3); return ok; };
+  const a = lift(); people.letGo(p, 0, 0, 0); step(6); const b = lift(); people.letGo(p, 0, 2, -4); step(6);
+  check('un corpo mutilato si prende, si posa, si lancia e resta com\'era', a && b && !p.held && !p.rag && p.cut === cut && p.row[ROW.stride] === -cut);
+  people.drop(p); people.limbs.clear(); blood.clear();
+}
 // ---- the pieces
 const limbs = people.limbs, on = () => limbs.list.filter(q => q.on);
 const gap = q => Math.max(q.x[1] - q.r - q.floor[0], q.x[4] - q.r - q.floor[1]), sunk = q => Math.min(q.x[1] - q.r - q.floor[0], q.x[4] - q.r - q.floor[1]);
