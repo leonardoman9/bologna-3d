@@ -127,7 +127,8 @@ void main(){ vec3 r=normalize(d); float y=max(r.y,0.); vec2 az=normalize(sun.xz+
     sun.intensity = moonlit ? .62 * smoothstep(-e, .03, .2) * smoothstep(moon.y, .06, .3) : 3.7 * smoothstep(e, -.02, .2);
     ctx.lightDir.copy(moonlit ? moon : dir); ctx.lightDir.y = Math.max(ctx.lightDir.y, .05); ctx.lightDir.normalize();
     hemi.color.copy(NIGHT_UP).lerp(dusk.copy(DUSK_UP).lerp(DUSK_UP_AM, am ? clearness() : 0), low * .8).lerp(DAY_UP, day);
-    if (w > 0) hemi.color.lerp(BLUE_UP, .45 * low * w * look[half].q);      // warm sun, bluish shadows hemi.groundColor.copy(NIGHT_LO).lerp(DAY_LO, day); hemi.intensity = 1.3 + .95 * day + .95 * low * (1 - day);
+    if (w > 0) hemi.color.lerp(BLUE_UP, .45 * low * w * look[half].q);      // warm sun, bluish shadows
+    hemi.groundColor.copy(NIGHT_LO).lerp(DAY_LO, day); hemi.intensity = 1.3 + .95 * day + .95 * low * (1 - day);
     if (ctx.fine) { sun.intensity *= 1.18; hemi.intensity *= 1 - .24 * day; }      // post pass (Alta/Elevata): less flat, the sun models the walls
     renderer.toneMappingExposure = (1.05 + .12 * night) * (ctx.fine && ctx.cinematic && ctx.gradeExposure || 1);
     ctx.weatherLight?.(sun, hemi);
