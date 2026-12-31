@@ -124,7 +124,7 @@ export async function bake(model, parts) {
   const RAYS = 40, far = car ? .42 : .022, lift = car ? .005 : .0006, dirs = [];
   for (let i = 0; i < RAYS; i++) { const r = Math.sqrt((i + .5) / RAYS), a = i * 2.399963; dirs.push([r * Math.cos(a), r * Math.sin(a), Math.sqrt(1 - r * r)]); }      // cosine weighted
   let high = 0; if (car) for (const p of parts) if (/^Paint_/.test(p.material)) for (let i = 0; i < p.position.count; i++) high = Math.max(high, p.P[i * 3 + 1]);
-  const tall = clamp((high || 1.45) / 1.45, .8, 1.5);
+  const tall = clamp((high || 1.45) / 1.45, .8, 1.2);
   const cache = new Map(), level = new Map(), out = [];
   for (const p of parts) {
     let fam = family(p.material, car && p.wheel); if (p.clear) fam = null;
