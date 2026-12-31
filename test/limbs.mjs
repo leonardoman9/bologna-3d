@@ -1,0 +1,69 @@
+// node test/limbs.mjs — blood and severed limbs without a browser: the setting, the protection of children, the marks, the
+// pieces. It does not see what is drawn.
+import { scene } from './folla-scene.mjs';
+const { setGore, LOOK } = await import('../lib/gore.js'), { ROW } = await import('../lib/people-shader.js');
+let failed = 0; const check = (name, ok, note = '') => { if (!ok) failed++; console.log(`${ok ? 'ok  ' : 'NO  '} ${name}${note ? ` (${note})` : ''}`); };
+let seed = 3; Math.random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+const S = await scene(), { geo, people, step, ctx } = S, blood = people.blood;
+const spawn = (x, z, age = 1) => { const h = people.spawn({ x, z, age }); h.release(); step(.05); return h.person; };      // (released: an ordinary passer-by)
+const bloodied = () => blood.count + blood.live + blood.spurting;
+
+{ // the marks: only what changed is sent
+  blood.clear(); blood.mark(1, 0, 1, .3); step(.02);
+  const r = blood.marks.instanceMatrix.updateRanges, floats = r.reduce((a, q) => a + q.count, 0);
+  check('al via una macchia si manda un blocco, non tutto l\'elenco', r.length >= 1 && floats <= 2 * 32 * 16, `${floats} numeri su ${blood.max * 16}`);
+  blood.marks.instanceMatrix.updateRanges.length = 0; blood.pool(3, 0, 3, .05); step(.3);
+  check('una pozza che cresce manda solo il suo blocco', blood.marks.instanceMatrix.updateRanges.reduce((a, q) => a + q.count, 0) <= 32 * 16);
+}
+{ // a wall and a floor that open take their marks with them
+  blood.clear();
+  const surfaces = { w: { a: [0, 0], b: [4, 0], thickness: .4 }, s: { y1: 0 } }, holes = { w: [{ polygon: [[1, .5], [2, .5], [2, 2], [1, 2]] }], s: [{ polygon: [[9, 9], [11, 9], [11, 11], [9, 11]] }] };
+  let tell; ctx.breach = { store: { onChange: f => (tell = f, () => {}), get: id => surfaces[id], openings: id => holes[id] } }; step(.05);
+  const wall = (x, y) => { blood.splash({ x, y, z: 0, vx: 0, vy: 0, vz: -1, nx: 0, nz: 1, fl: 0 }, .08); };
+  wall(1.5, 1.2); wall(3.2, 1.2); blood.mark(10, 0, 10, .3); blood.mark(14, 0, 10, .3); const n = blood.count;
+  tell({ type: 'commit', ids: ['w', 's'] }); step(.05);
+  const left = blood.list.filter(q => q.on).map(q => q.x.toFixed(1));
+  check('muro o pavimento aperto: spariscono solo le macchie lì sopra', n === 4 && blood.count === 2 && left.includes('3.2') && left.includes('14.0'), `restano ${left.join(', ')}`);
+  ctx.breach = undefined;
+  blood.clear(); blood.mark(20, 0, 20, .3); blood.mark(26, 0, 20, .3); ctx.craters = { list: [{ x: 20, z: 20, r: 1.5, base: 0, impacts: 1 }] }; step(.05);
+  check('cratere: le macchie nel buco spariscono', blood.count === 1); ctx.craters = undefined;
+}
+{ // the setting
+  const hit = level => { setGore(level); blood.clear(); seed = 11; const p = spawn(30, 0); people.hurt(p, 60, 1, 0); step(.4); const r = { p, n: bloodied(), stain: p.row[ROW.blood], hp: p.hp }; people.drop(p); return r; };
+  const full = hit('full'), light = hit('light'), off = hit('off');
+  check('«Leggero» è circa la metà di «Completo»', light.n < full.n * .7 && light.n > full.n * .25 && Math.abs(light.stain / full.stain - .5) < .05, `${full.n} e ${light.n}; vestiti ${full.stain.toFixed(2)} e ${light.stain.toFixed(2)}`);
+  check('«No»: niente sangue, ferite uguali', off.n === 0 && off.stain === 0 && off.hp === full.hp);
+  setGore('full'); const p = spawn(30, 0); for (let i = 0; i < 20; i++) { p.hurtAt = -9; people.hurt(p, 30, 1, 0); }
+  check('i vestiti si fermano al limite', Math.abs(p.row[ROW.blood] - LOOK.clothes) < 1e-6, p.row[ROW.blood].toFixed(2));
+  step(1); const before = bloodied(); setGore('off'); step(.1);
+  check('spento a metà: ciò che c\'è sparisce', before > 0 && bloodied() === 0 && p.row[ROW.blood] === 0); setGore('full'); people.drop(p);
+}
+// ---- children: ten thousand blows of every kind, at every level
+{
+  blood.clear(); let blows = 0, bad = 0;
+  const kids = []; for (let i = 0; i < 6; i++) kids.push(spawn(40 + i * 1.5, 0, 0));
+  const P = ctx.player;
+  for (const level of ['full', 'light', 'off']) {
+    setGore(level);
+    for (let n = 0; n < 3400; n++) {
+      const p = kids[n % kids.length], a = Math.random() * 6.28, dx = Math.cos(a), dz = Math.sin(a), amount = 5 + Math.random() * 250; p.hurtAt = -9;
+      switch (n % 9) {
+        case 0: people.hurt(p, amount, dx, dz, Math.random() * 1.8, 'explosion'); break;
+        case 1: people.hurt(p, amount, dx, dz, 1.7, 'bullet'); break;
+        case 2: people.hurt(p, amount, dx, dz, 1, ['fist', 'fire', 'glass', 'tram', 'train', 'fast'][n % 6]); break;
+        case 3: people.knock(p, dx * 9, dz * 9, 0, { h: 1, spread: 1, base: .5, up: 1 }); break;
+        case 4: people.hitByVehicle(p, dx * 30, dz * 30); break;
+        case 5: people.blow(p, 1.6, dx, dz, amount); break;
+        case 6: ctx.bus.emit('runover', { person: p, vx: dx * 30, vz: dz * 30 }); break;
+        case 7: P.x = p.x - dx; P.z = p.z - dz; people.punch(Math.atan2(-dx, -dz), 0, n & 1 ? 'highkick' : 'cross'); people.dropkick(dx, dz); break;
+        case 8: ctx.bus.emit('impact', { x: p.x, z: p.z, vx: dx * 20, vz: dz * 20, r: 2, by: 'explosion' }); break;
+      }
+      blows++; if (n % 40 === 0) step(1 / 60);
+      for (const q of kids) if (q.hp !== 100 || q.dead || q.rag || q.state === 'fall' || q.row[ROW.blood] !== 0 || q.cut) bad++;
+    }
+  }
+  setGore('full'); step(1);
+  check(`bambini: ${blows} colpi di ogni tipo ai tre livelli, niente ferite, cadute, sangue, macchie o pezzi`, blows >= 10000 && bad === 0 && bloodied() === 0, `${bad} violazioni, sangue ${bloodied()}`);
+  for (const p of kids) people.drop(p);
+}
+console.log(failed ? `\n${failed} controlli falliti` : '\ntutto a posto'); process.exit(failed ? 1 : 0);
