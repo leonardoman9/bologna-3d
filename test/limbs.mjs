@@ -1,7 +1,7 @@
 // node test/limbs.mjs — blood and severed limbs without a browser: the setting, the protection of children, the marks, the
 // pieces. It does not see what is drawn.
 import { scene } from './folla-scene.mjs';
-const { setGore, LOOK } = await import('../lib/gore.js'), { ROW } = await import('../lib/people-shader.js');
+const { setGore, LOOK } = await import('../lib/gore.js'), { pieces, HEAD, ARM_L, ARM_R, LEG_L, LEG_R } = await import('../lib/limbs.js'), { ROW } = await import('../lib/people-shader.js');
 let failed = 0; const check = (name, ok, note = '') => { if (!ok) failed++; console.log(`${ok ? 'ok  ' : 'NO  '} ${name}${note ? ` (${note})` : ''}`); };
 let seed = 3; Math.random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
 const S = await scene(), { geo, people, step, ctx } = S, blood = people.blood;
@@ -37,6 +37,27 @@ const bloodied = () => blood.count + blood.live + blood.spurting;
   check('i vestiti si fermano al limite', Math.abs(p.row[ROW.blood] - LOOK.clothes) < 1e-6, p.row[ROW.blood].toFixed(2));
   step(1); const before = bloodied(); setGore('off'); step(.1);
   check('spento a metà: ciò che c\'è sparisce', before > 0 && bloodied() === 0 && p.row[ROW.blood] === 0); setGore('full'); people.drop(p);
+}
+{ // which blow takes what off, and from whom
+  blood.clear();
+  const many = (amount, how, h = 1, o = {}) => { let none = 0, one = 0, two = 0, heads = 0, legs = 0, wrong = 0; for (let n = 0; n < 200; n++) { const p = spawn(-40, 20, o.age ?? 1); o.before?.(p); p.hurtAt = -9; const alive = () => !p.dead && p.cut; people.hurt(p, amount, 1, 0, h, how); if (alive()) wrong++; const k = pieces(p.cut || 0); if (k === 0) none++; else if (k === 1) one++; else two++; if (p.cut & HEAD) heads++; if (p.cut & (LEG_L | LEG_R)) legs++; if (k > 2) wrong++; people.drop(p); } return { none, one, two, heads, legs, wrong }; };
+  const near = many(130, 'explosion'), point = many(160, 'explosion'), far = many(110, 'explosion');
+  check('scoppio vicino: un arto; da 150 in su due; lontano niente', near.one === 200 && point.two === 200 && far.none === 200 && near.wrong + point.wrong === 0 && near.heads < 30, `teste ${near.heads}/200`);
+  const head = many(110, 'bullet', 1.7), chest = many(110, 'bullet', 1.1);
+  check('Magnum: la testa circa una volta su due, al petto niente', head.heads > 70 && head.heads < 130 && chest.none === 200, `${head.heads}/200`);
+  const tram = many(300, 'tram'), fast = many(300, 'fast');
+  check('tram o oltre 90 km/h: una gamba circa una volta su tre', tram.legs > 40 && tram.legs < 95 && fast.legs > 40 && fast.legs < 95 && tram.two === 0, `${tram.legs} e ${fast.legs}/200`);
+  let any = 0; for (const how of ['fist', 'fire', 'glass', undefined]) any += 200 - many(300, how, 1.7).none;
+  check('pugni, fuoco, oggetti e urti normali: niente, mai', any === 0);
+  check('chi è vivo non perde niente', many(60, 'bullet', 1.7).none === 200);
+  check('chi serve alla storia resta intero', many(300, 'explosion', 1, { before: p => p.talkName = 'Nina' }).none === 200);
+  for (const level of ['light', 'off']) { setGore(level); check(`«${level}»: nessun pezzo`, many(300, 'explosion').none === 200); } setGore('full');
+  const p = spawn(0, -10); for (let i = 0; i < 6; i++) { p.hurtAt = -9; people.hurt(p, 300, 1, 0, 1, 'explosion'); }
+  check('anche con sei scoppi, al più due pezzi', pieces(p.cut) === 2); step(3); const after = bloodied();
+  check('il moncone dà i suoi fiotti e smette', p.spurts === 0 && after > 0);
+  const cut = p.cut; step(12); check('il corpo resta mutilato e fermo, con le braccia al loro posto nel disegno', p.cut === cut && p.row[ROW.stride] === -cut && !p.rag, `stride ${p.row[ROW.stride]}`);
+  setGore('light'); step(.1); check('abbassato a «Leggero», tornano interi', !p.cut); setGore('full'); people.drop(p);
+  const q = spawn(-40, 28); check('chi riusa il posto torna intero', !q.cut); people.drop(q);
 }
 // ---- children: ten thousand blows of every kind, at every level
 {
