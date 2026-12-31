@@ -21,7 +21,7 @@ export async function add(ctx) {
   let wet = 0, puddle = 0, snowCover = 0, flash = 0, nextStrike = 6, strikeT = -1, time = 0, slow = 0, covered = false, lit = '';
   const near = [], grey = new THREE.Color(), DAY = new THREE.Color('#aeb6c0'), DAYZ = new THREE.Color('#77838f'), NIGHT = new THREE.Color('#2c2a31'), NIGHTZ = new THREE.Color('#14161f'),
     STORM = new THREE.Color('#4c5561'), WHITE = new THREE.Color('#cfd4da'), tmp = new THREE.Color(),
-    FOG_DAY = new THREE.Color('#bdbbb6'), FOG_NIGHT = new THREE.Color('#121824'), mist = new THREE.Color();
+    FOG_DAY = new THREE.Color('#bdbbb6'), FOG_NIGHT = new THREE.Color('#121419'), mist = new THREE.Color();
   let inside = 0;      // 0..1: in a room, a hall, a shop or under ground, where the weather's fog does not reach
   const zen = new THREE.Color(), hor = new THREE.Color();
 
@@ -137,7 +137,7 @@ export async function add(ctx) {
       sky.wxCover.value = cur.cover; sky.wxOver.value = gloom; sky.wxFog.value = cur.fog; sky.wxFlash.value = flash;
       grey.copy(DAY).lerp(STORM, cur.dark).lerp(WHITE, snow * .5); sky.wxHor.value.copy(grey).lerp(NIGHT, night);
       sky.wxZen.value.copy(DAYZ).lerp(STORM, cur.dark).multiplyScalar(1 - .25 * cur.dark).lerp(NIGHTZ, night);
-      const shut = smoothstep(cur.fog, .45, .95) * night; sky.wxHor.value.lerp(FOG_NIGHT, shut); sky.wxZen.value.lerp(FOG_NIGHT, shut * .7);
+      const shut = smoothstep(cur.fog, .45, .95) * night; sky.wxHor.value.lerp(FOG_NIGHT, shut); sky.wxZen.value.lerp(FOG_NIGHT, shut);
       if (scene.fog) {
         const k = Math.max(gloom * .9, cur.fog);
         // a thick fog has its own colour: a light warm grey by day, taking some of the sunrise or sunset,
@@ -148,6 +148,7 @@ export async function add(ctx) {
         inside = clamp(inside + (indoor || ctx.deep || walk && ctx.geo.indoors(P.x, P.z) ? dt : -dt) * 2.5, 0, 1);
         if (cur.far < 4990) { const w = clamp((5000 - cur.far) / 1400, 0, 1) * (1 - inside), up = walk ? 0 : P.y, far = cur.far + up * 6;
           if (far < scene.fog.far) { let nearW = (cur.far < 400 ? cur.far * (.02 + .01 * smoothstep(cur.far, 105, 400)) : cur.far < 800 ? cur.far * .03 : cur.far * .05) + up * .8;
+            nearW += (-18 - nearW) * smoothstep(cur.fog, .45, .95) * night;      // at night the veil starts at one's feet: the far paving goes into the dark
             if (surf.boxL[0] > 0) nearW = Math.max(nearW, 14);      // aboard a bus or a tram: no haze between one's own seats
             scene.fog.far += (far - scene.fog.far) * w; scene.fog.near += (Math.min(nearW, scene.fog.far * .8) - scene.fog.near) * w; } }
       }
