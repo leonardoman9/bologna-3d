@@ -326,6 +326,9 @@ La 0.4.2 è pubblicata su `main` (menu Impostazioni, Missioni e Comandi; changel
 
 ## Meccaniche (fisica, distruzione, combattimento, armi)
 
+### 0.5.0: sedie sui gradini dell’altare
+- [~] Le cose sciolte salgono e scendono i gradini dei pavimenti dichiarati (`lib/indoor.js`, prova in `test/sedie.mjs`).
+
 ### Stanze generate, interni e razzi dopo la prova del 30/12 (nella 0.5.1)
 
 - [ ] **Una stanza generata non invade il portico**: sparando al muro in fondo a un portico compaiono pareti, pavimento e mobili sotto gli archi, anche davanti alle colonne. Uguale nella 0.4.3. Si rifà da -395,42 -476,23 (via Guglielmo Marconi), bazooka verso nord-ovest sul muro a -402,7 -480,2.
@@ -995,6 +998,12 @@ Scelte del proprietario (27/12):
 
 ## Grafica
 
+### 0.5.0, collaudo dell’autore: punto 8, luce dei fari
+- [~] Bordo del fascio sfumato a metri, niente luce prima di 1 m davanti ai fari (`lib/lights.js`), gocce illuminate solo fino all’altezza della sorgente (`lib/weather-fall.js`, solo la definizione di `lampAt`). Da vedere nel gioco.
+
+### 0.5.0, punto 12: ombre dei lampioni
+- [~] `lib/lamp-shadows.js` (una mesh a istanze, al massimo 160, spenta in Bassa), `ctx.lampsNear` in `layers/effects.js`, ombra di luna attenuata sotto i lampioni (`lib/people-view.js`). Foto del confronto da rivedere.
+
 - [~] **Pavimento di Piazza Maggiore sfocato e con righe fuori posto** (31/12, ramo `luci-dinamiche`): lastra per lastra in `lib/places-maggiore.js` (`paving`), grana del granito in `lib/places-kit.js` (`grit`, solo con `w: 9`), seconda grana da vicino per pietra e asfalto in `lib/surfaces.js`. Da misurare con le altre luci prima di pubblicare.
 
 ### Strada e marciapiedi (richiesta del 27/12)
@@ -1471,7 +1480,28 @@ Piano approvato in `piani/stazione-centrale.md`: blocchi pubblicabili, ognuno co
 ### San Petronio: soffitto marrone dopo un danno in città; uscita dall'auto ribaltata fuori dalla chiesa (31/12)
 - [~] Dopo un danno qualsiasi le facciate diventavano a due facce e da dentro si vedeva il tetto del guscio cittadino (19,8 m) sotto le volte: ora in un salone con guscio proprio (`ctx.ownShell`) restano a una faccia. L'uscita strisciando cercava il posto libero «in strada» e finiva a 30 m, fuori: ora usa l'interno. File: `lib/breach-switch.js`, `layers/sanpetronio.js`, `lib/boarding.js`. Da guardare: gli altri saloni curati con volte più alte del guscio.
 
+### 0.5.0, collaudo dell'autore: volte e piccioni di San Petronio (punti 3 e 4)
+
+- [~] **Razzi e volte:** il «muro invisibile» era il blocco piatto della mappa (22 m) sotto la chiesa, che ha volte a 42 m: i colpi partiti da dentro si fermavano lì (e sul tetto esterno, disegnato a 19,8 m, attraverso il controllo delle facce). Ora la basilica si dichiara come sala (`geo.addHall`): da dentro non contano i blocchi della mappa né la pelle esterna girata dall'altra parte. File: `lib/geo.js`, `lib/breach-hit.js`, `lib/breach-curated.js`, `layers/sanpetronio.js`, `test/volte.mjs`.
+- [~] **Piccioni nel tetto:** volano sopra il tetto disegnato (fino a 45 m, 65 m al campanile) e si posano su quello, non sul blocco della mappa. File: `layers/pigeons.js`, stessa dichiarazione.
+- [ ] Da provare nel gioco: `prove050/citta/h3.js` (sonda e razzo), `h4.js` (piccioni). Non controllati gli altri edifici curati disegnati più alti della mappa (torre dell'Arengo, torre dell'orologio): si dichiarano allo stesso modo se si vede lo stesso difetto.
+
+### 0.5.0, collaudo dell'autore: guida in San Petronio (punto 1)
+
+- [~] **«Dondola subito quando curvi dentro la chiesa»:** su un pavimento rialzato la spinta delle gomme veniva data all'altezza della strada (1,2 m più in basso: leva tre volte più lunga, a 10 m/s l'utilitaria si ribaltava: 76° contro 5,6°), e pendenze di arrotondamento accendevano lo stabilizzatore dei gradini anche sul piano. Ora la leva parte da dove stanno le ruote e lo stabilizzatore solo su pendenze vere. Vale per ogni pavimento rialzato. File: `lib/vehicle-world.js`, `test/veicoli-pavimenti.mjs` (angolo e velocità di rollio identici a 3, 6, 10 m/s). Da provare nel gioco.
+
+### 0.5.0, collaudo dell'autore: sedie sugli scalini dell'altare (punto 2)
+
+- [~] **Sedie dentro gli scalini e pile a mezz'aria:** il pavimento dichiarato coincide con quello disegnato (cinque gradini da 22 cm); era la fisica degli oggetti a tenere come pavimento la quota della navata. Corretto in `lib/indoor.js` (commit a2f22ee); ora provato sui gradini veri (`test/sedie.mjs`): prima 9–15 sedie dentro gli scalini fino a 1,11 m, dopo nessuna e nessuna in aria, a 3, 5, 10, 18 m/s. Da provare nel gioco.
+
 ## Veicoli e traffico
+
+### 0.5.0, collaudo dell’autore: punti 5 e 7
+- [~] Cartelli di linea appoggiati alla carrozzeria dei bus modellati (`lib/transit-real.js`, `layers/transit.js`). Non seguono le ammaccature.
+- [~] Fari automatici / accesi / spenti: L, Y tenuto, pulsante «Fari» sul tocco in auto e moto (`lib/lamps-switch.js`). Sul tocco i bus non hanno il pulsante.
+
+### 0.5.0, punto 6 e prove 1–9: autobus colpiti e bloccati
+- [~] Il colpo al bus gommato si risolve per massa (`lib/vehicle-hit.js`, `lib/driving.js`), soffietto solido (`lib/transit-driving.js`), ritorno sulla linea, precedenza dopo 12 s e spostamento dopo 20 s (`layers/transit.js`). Da provare ancora: filobus, camion, precedenza fra due bus, stanze accucciate sotto la pioggia (cerchio asciutto fra le ginocchia, `lib/weather-surface.js`).
 
 - [~] **Autobus, mezzi piccoli e controllo di tutti i mezzi** (31/12, ramo `luci-dinamiche`): autobus veri (`lib/transit-real.js`), due e-bike e triciclo (`lib/model-cars.js`), robot e carrelli (`layers/streetlife.js`), forme leggere saldate (`body` in `lib/model-cars.js`), bici lontane dai muri (`clear` in `lib/roadgraph.js`). Foto di ogni mezzo: `node test/veicoli-foto.mjs`. Restano otto autobus rari.
 

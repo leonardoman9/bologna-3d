@@ -12,7 +12,9 @@
     "Due bici elettriche e un triciclo per le consegne, robot e carrelli dei corrieri in strada",
     "Nuova voce grafica «Superfici bagnate» per scegliere quanto è ricco l’asfalto con la pioggia",
     "Via del Pratello ha veri ciottoli di fiume",
-    "Di notte le finestre accese hanno i telai, tende e una luce diversa in ogni casa"
+    "Di notte le finestre accese hanno i telai, tende e una luce diversa in ogni casa",
+    "Di notte i lampioni proiettano le ombre di persone e veicoli, che si allungano allontanandosi",
+    "Alla guida si possono accendere e spegnere i fari (tasto L, o Y tenuto sul controller)"
   ],
   "fixes": [
     "Il pavimento di Piazza Maggiore è di granito anche da vicino: lastre ognuna di una tinta, senza righe fuori posto",
@@ -58,6 +60,16 @@
     "Aggiornato il piano delle release",
     "I fari delle altre auto, fermi dietro di te, non schiariscono più la strada come di giorno",
     "Pozzanghere più morbide: di giorno si vede la pietra, di notte non sono più macchie scure",
-    "Con la pioggia l’interno di autobus e tram resta asciutto"
+    "Con la pioggia l’interno di autobus e tram resta asciutto",
+    "Gli autobus colpiti di fianco reagiscono secondo il loro peso, restano uniti e tornano sulla loro linea",
+    "Gli autobus non restano più bloccati per sempre: danno la precedenza o girano attorno all’ostacolo",
+    "Alla guida di snodati, tram e treni la visuale esterna inquadra tutto il mezzo",
+    "Le bici elettriche delle consegne mostrano la carica",
+    "Le sedie spinte sui gradini dell’altare ci salgono sopra invece di finirci dentro",
+    "Il numero e la destinazione degli autobus stanno sulla carrozzeria, non più staccati davanti",
+    "La luce dei fari ha i bordi morbidi, parte davanti all’auto senza illuminarne il sotto e la carrozzeria, e non accende più la pioggia sopra il fascio",
+    "In San Petronio i razzi arrivano fino alle volte e le colpiscono: prima si fermavano a mezz’aria",
+    "I piccioni non attraversano più il tetto di San Petronio",
+    "Guidando in San Petronio (e su ogni pavimento rialzato) l’auto non dondola e non si ribalta più in curva"
   ]
 }
