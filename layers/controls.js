@@ -18,6 +18,8 @@ import { mountCommands } from '../lib/commands-menu.js';
 import { createDynRes } from '../lib/dynamic-res.js';
 import { installGfx, OPTIONS, encodeGfxValue, parseGfxValue } from '../lib/gfx-settings.js';
 import { destructionOn, setDestruction } from '../lib/damage-switch.js';
+import { SLOW_KEY, SLOW_LABEL, riding, slowAfterKey, walkSpeed } from '../lib/walk-pace.js';
+import { notify } from '../lib/notify.js';
 const EYE = 1.7, R = .4, PRESET_Q = { bassa: 0, media: 1, alta: 2, elevata: 3 }, Q_PRESET = { 0: 'bassa', 1: 'media', 2: 'alta', 3: 'elevata' };
 // walk: stand at [x, z] looking at [x, y, z]; fly: camera and target
 const PLACES = [
@@ -42,7 +44,7 @@ export async function add(ctx) {
       pause(true);
       release();
       drawBack(); fight.cancel(); clearTimeout(holdT);
-      joy.x = joy.y = 0; slowKey = false;
+      joy.x = joy.y = 0;
       for (const id of ptr.keys()) if (cv.hasPointerCapture?.(id)) cv.releasePointerCapture(id);
       ptr.clear(); down = null;
       $('#stick').classList.remove('on'); $('#stick i').style.transform = '';
@@ -827,10 +829,16 @@ export async function add(ctx) {
   });
 
   // Caps Lock is a switch: running stays on until it is pressed again
-  let run = 0, slowKey = false;            // lift = height above the ground, rise = upward speed
-  const SLOW = new Set(['ControlLeft', 'ControlRight', 'MetaLeft', 'MetaRight', 'AltLeft', 'AltRight']);
-  for (const n of ['keydown', 'keyup', 'pointermove', 'pointerdown']) addEventListener(n, e => { if (e.getModifierState) run = e.getModifierState('CapsLock') ? 1 : 0; if (SLOW.has(e.code)) slowKey = e.type === 'keydown'; }, true);
-  addEventListener('keyup', e => { if (SLOW.has(e.code)) slowKey = false; }); addEventListener('blur', () => { slowKey = false; });
+  let run = 0, slowWalk = false;           // lift = height above the ground, rise = upward speed
+  for (const n of ['keydown', 'keyup', 'pointermove', 'pointerdown']) addEventListener(n, e => { if (e.getModifierState) run = e.getModifierState('CapsLock') ? 1 : 0; }, true);
+  // what is being read or chosen: the pace does not change under it (the phone is not one: one walks with it open)
+  const PANELS = ['mission-talk', 'journal', 'note', 'tobacco-panel', 'verdi-panel', 'shop-panel', 'dealer-panel', 'bar-panel', 'rave-bar', 'caffe-panel', 'cinema-bar', 'sit-menu', 'sit-paper', 'sb-bar', 'gel-panel', 'station-bar', 'calzolari-lift-panel'];
+  const slowKeyDown = e => {
+    const next = slowAfterKey(slowWalk, e.code, { mode: ctx.mode, driver: ctx.driver, repeat: e.repeat, typing: isTyping(e.target), menu: menuOpen, photo: !!photo, paused: !!ctx.paused,
+      wheel: !!ctx.wheels?.some(w => w.open), panel: PANELS.some(id => document.getElementById(id)?.hidden === false) });
+    if (next === slowWalk) return;
+    slowWalk = next; notify({ key: 'pace', stay: 1800, icon: SLOW_LABEL, color: '#a8432a', title: next ? 'Passo lento' : 'Passo normale' });
+  };
   addEventListener('keydown', e => {
     if (e.code !== 'Escape') return;
     if (photo) { e.preventDefault(); e.stopPropagation(); leavePhoto(); return; }
@@ -848,8 +856,9 @@ export async function add(ctx) {
     if (phoneLook && (e.code.startsWith('Arrow') || e.code === 'Enter')) return;
     if (menuOpen || isTyping(e.target) || e.metaKey || e.ctrlKey || e.altKey) return; if (e.code.startsWith('Arrow') && e.target === $menu('#menu-time')) return; keys.add(e.code);
     // the phone keeps the game running: its keys still walk, run and drive, but never type into focused phone buttons
-    if (ctx.mode === 'walk' && (playing() || phoneLook) && /^(Key[WASDFMEQT]|Shift|Digit|Space|Quote|Slash)/.test(e.code)) e.preventDefault();   // no browser shortcuts while playing
+    if (ctx.mode === 'walk' && (playing() || phoneLook) && (e.code === SLOW_KEY || /^(Key[WASDFMEQT]|Shift|Digit|Space|Quote|Slash)/.test(e.code))) e.preventDefault();   // no browser shortcuts while playing
     if (!e.repeat) { if (e.code === 'KeyM') { toggleMap(); return; }
+      slowKeyDown(e); if (e.code === SLOW_KEY) return;
       if (e.code === 'Space' && ctx.mode === 'walk' && (phoneLook || e.target.tagName !== 'BUTTON')) {
         // one place decides the jump; debug records every refusal with the full motion state and support quota
         const floorNow = geo.floor?.(x, z) ?? 0, supportNow = Math.max(ctx.spaces?.floor ? ctx.spaces.floor(x, z, lift) : 0, supportAt(ctx, x, z, lift, .55));
@@ -871,7 +880,8 @@ export async function add(ctx) {
       if (ctx.driver) { if (/^(Shift|Space|KeyE|KeyC)/.test(e.code)) { ctx.driver.key?.(e.code); e.preventDefault?.(); e.stopImmediatePropagation?.(); } return; }
       if (e.code === 'KeyF') { toggleMap(); return; } if (e.code === 'Enter' && pin && e.target.tagName !== 'BUTTON') startAt(pin.x, pin.z); }
     if (e.code.startsWith('Arrow')) e.preventDefault(); });
-  addEventListener('keyup', e => keys.delete(e.code)); addEventListener('blur', () => keys.clear());
+  // with Cmd held a Mac browser never says that a letter was let go: what is still down comes back with the key's own repeat
+  addEventListener('keyup', e => { if (e.code === 'MetaLeft' || e.code === 'MetaRight') keys.clear(); else keys.delete(e.code); }); addEventListener('blur', () => keys.clear());
   document.addEventListener('focusin', e => { if (isTyping(e.target)) { keys.clear(); joy.x = joy.y = 0; } });   // typing in a field must not move the player
   const turn = (dx, dy, k) => { yaw -= dx * k; pitch = Math.max(-1.45, Math.min(1.45, pitch - dy * k)); };
   const ptr = new Map();                         // walk-mode pointers: thumbstick or look
@@ -956,13 +966,14 @@ export async function add(ctx) {
     const sx = on('KeyD', 'ArrowRight') - on('KeyA', 'ArrowLeft') + joy.x + pad.x, sz = on('KeyS', 'ArrowDown') - on('KeyW', 'ArrowUp') + joy.y + pad.y;
     const P = ctx.player; input.x = Math.max(-1, Math.min(1, sx)); input.y = Math.max(-1, Math.min(1, -sz)); input.run = !!run || pad.run; input.brake = !!on('Space'); input.yaw = yaw; input.pitch = pitch;
     findAction(dt); animatePunch(dt);
+    if (slowWalk && riding(ctx.driver)) slowWalk = false;      // boarding or sitting down ends the slow walk
     if (!afoot()) { standUp(); vault = null; if (perched) { perched = false; lift = 0; } }
     duck += ((Slide.moving(slide) ? .98 : crouched ? .68 : 0) - duck) * Math.min(1, dt * 10); if (duck < .002) duck = 0; if (drop) duck = drop.duck; ctx.player.duck = duck;
     if (ctx.mode !== 'fly' && ctx.driver) {  // someone else moves the player (car, bus, tram) and may place the camera
       if (soft && mouse) turn(edge(mouse[0], innerWidth) * 2.2 * dt, edge(mouse[1], innerHeight) * 1.1 * dt, 1);
       // rooms that walk you on their own floors (driver.kind 'walk') run and jump exactly as the street does
       const indoors = ctx.driver.kind === 'walk';
-      if (indoors) { const running = (!!run || pad.run || keys.has('ShiftLeft') || keys.has('ShiftRight')) && !ctx.carry?.noRun, air = rise !== 0 || lift > 0; input.run = running; input.speed = (crouched && !air ? 2.2 : slowKey ? 1.8 : running ? 9.5 : 5.2) * (ctx.high?.pace ?? 1) * (ctx.carry?.pace ?? 1);
+      if (indoors) { const running = (!!run || pad.run || keys.has('ShiftLeft') || keys.has('ShiftRight')) && !ctx.carry?.noRun, air = rise !== 0 || lift > 0; input.run = running; input.speed = walkSpeed(crouched, air, slowWalk, running) * (ctx.high?.pace ?? 1) * (ctx.carry?.pace ?? 1);
         pace = sx || sz ? input.speed : 0;
         if (!air) momentum = null;
         // sliding, or flying on tucked: the room's own driver is told to go that way, at that speed
@@ -980,7 +991,7 @@ export async function add(ctx) {
     if (ctx.mode === 'walk') {
       const x0 = x, z0 = z;
       if (soft && mouse) turn(edge(mouse[0], innerWidth) * 2.2 * dt, edge(mouse[1], innerHeight) * 1.1 * dt, 1);
-      const l = Math.max(1, Math.hypot(sx, sz)), s = Math.sin(yaw), c = Math.cos(yaw), air = airborne(); const running = (!!run || pad.run || keys.has('ShiftLeft') || keys.has('ShiftRight')) && !ctx.carry?.noRun; const want = (crouched && !air ? 2.2 : slowKey ? 1.8 : running ? 9.5 : 5.2) * (ctx.high?.pace ?? 1) * (ctx.carry?.pace ?? 1); let sp = want * dt / l;
+      const l = Math.max(1, Math.hypot(sx, sz)), s = Math.sin(yaw), c = Math.cos(yaw), air = airborne(); const running = (!!run || pad.run || keys.has('ShiftLeft') || keys.has('ShiftRight')) && !ctx.carry?.noRun; const want = walkSpeed(crouched, air, slowWalk, running) * (ctx.high?.pace ?? 1) * (ctx.carry?.pace ?? 1); let sp = want * dt / l;
       pace = sx || sz ? want : 0;
       const up = (ux, uz) => T ? ((H(x + ux * 2, z + uz * 2) + (geo.floor?.(x + ux * 2, z + uz * 2) || 0)) - (H(x, z) + (geo.floor?.(x,z) || 0))) / 2 : 0;
       if (sx || sz) { const u = up((sx * c + sz * s) / l, (sz * c - sx * s) / l); sp /= 1 + (u > 0 ? 1.8 * u : -.35 * Math.max(-.4, u) * .5); }      // climbing is slower

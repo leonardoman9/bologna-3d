@@ -1928,13 +1928,14 @@ Segnata fatta dall’autore il 30/12: la prova col controller vero si fa sulla v
 
 ### Camminare senza chiudere la finestra (richiesta del 30/12, nella 0.5.0)
 
-- [ ] **Cambiare il tasto per camminare piano**: oggi si cammina tenendo Ctrl, Cmd o Alt (`SLOW` in `layers/controls.js`), e su Mac Cmd + W chiude la finestra (su Windows e Linux lo fa Ctrl + W). Il gioco non può impedirlo: il tasto va cambiato.
+- [~] **Cambiare il tasto per camminare piano**: oggi si cammina tenendo Ctrl, Cmd o Alt (`SLOW` in `layers/controls.js`), e su Mac Cmd + W chiude la finestra (su Windows e Linux lo fa Ctrl + W). Il gioco non può impedirlo: il tasto va cambiato.
 
   - **Obiettivi:** si cammina senza nessuna combinazione che chiuda o ricarichi la pagina, premendo i tasti in qualsiasi ordine.
   - **Cosa fare:** togliere Cmd e Ctrl; proposta: **Alt/Opzione** tenuto (accettando i tasti di movimento mentre è premuto, cosa che oggi il gioco scarta) oppure un tasto lettera libero come interruttore. Aggiornare menu Comandi, guida e legenda rapida.
   - **Criticità:** Maiusc per correre e Blocco Maiuscole restano come sono; controller e touch invariati; su Windows Alt può aprire il menu del browser.
   - **Criteri di accettazione:** su Mac con Chrome, Safari e Zen si cammina in tutte le direzioni senza chiudere niente; il menu mostra il tasto nuovo; console pulita.
   - **Decisioni aperte:** quale tasto.
+  - **Fatto (31/12, ramo `luci-050`):** **Y** è un interruttore del passo lento (avviso «Passo lento» / «Passo normale»); Maiusc corre e lo spegne; salire su un veicolo o sedersi lo spegne; Ctrl, Cmd e Alt non fanno più niente a piedi; al rilascio di Cmd si svuotano i tasti. Tasto in un posto solo: `lib/walk-pace.js`. File: `layers/controls.js`, `lib/{walk-pace,commands-menu,notify}.js`, `README.md`, `test/passo-lento.mjs`. Da provare a mano nel browser (Chrome, Safari, Zen).
 
 ## Prestazioni e motore
 

@@ -58,7 +58,7 @@ Una copia va online solo dopo essersi caricata fino in fondo in un browser, senz
 | Azione | Tasto / comando |
 | --- | --- |
 | Camminare | `W` `A` `S` `D` (o stick sinistro su touch) |
-| Correre / andare piano | `Shift` (o `Caps Lock` come interruttore) / `Ctrl` o `⌘` |
+| Correre / andare piano | `Shift` (o `Caps Lock` come interruttore) / `Y` (un tocco accende, un altro spegne) |
 | Saltare | `Space` |
 | Pugno e calcio | `Q` o clic (pulsante Punch su touch). Premuto di seguito fa la combinazione: diretto sinistro, diretto destro, gancio, montante, calcio. Guardando in basso si colpisce chi è a terra. Il suono cambia con ciò che si colpisce; i veicoli si ammaccano, vetri e fari si crepano e poi si rompono, moto e bici cadono, le auto suonano l’allarme o il conducente reagisce |
 | Interagire (negozi, portali, mezzi, oggetti) | `E` (o tap sul pulsante azione) |
