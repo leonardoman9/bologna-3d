@@ -18,6 +18,7 @@ const INF = 1e9, T = {
   bench: [90, 1500, 150, 200, [-.55, 0, .28], [.55, 0, .28]], bin: [22, 320, 130, 120, [0, 0, .24]], bollard: [220, 9000, 120, 300, [0, 0, .09]], rack: [40, 2600, 95, 260], bike: [14, 60, 110, 260], recycle: [170, 1700, 190, 160, [-.3, 0, .55], [.3, 0, .55]],
   post: [60, 1500, 90, 12, [0, 0, .22]], fountain: [150, 3600, 110, 24, [0, 0, .24]], planter: [95, 1200, 140, 160, [-.25, 0, .28], [.25, 0, .28]], table: [9, 40, 110, 260], chair: [4, 12, 85, 420], parasol: [13, 60, 160, 160], menu: [6, 15, 80, 60], crate: [9, 40, 90, 140], flowers: [7, 40, 90, 160], box: [2, 6, 90, 90], cone: [2, 6, 110, 60], barrier: [12, 45, 120, 40],
   sign: [26, 900, 170, 260, [0, .03, .05]], flagpole: [140, 5200, 200, 24, [0, 0, .1]], poster: [80, 2200, 180, 30, [-1, 0, .1], [1, 0, .1], [0, 0, .1]], kiosk: [2500, INF, 260, 8, [-.9, 0, .95], [0, 0, 1], [.9, 0, .95]], stall: [130, 1500, 230, 110, [-1.1, -.3, .5], [0, -.3, .5], [1.1, -.3, .5]], fence: [25, 1100, 130, 260, [-.7, 0, .12], [0, 0, .12], [.7, 0, .12]],
+  robot: [38, 70, 90, 12], mailcart: [24, 60, 90, 16], handtruck: [26, 55, 90, 20], rollcage: [70, 190, 100, 20],
   slide: [300, 4200, 180, 14, [0, .9, .5]], swing: [200, 3600, 180, 14, [-1.45, 0, .1], [1.45, 0, .1]], spring: [60, 900, 110, 20, [0, 0, .25]], carousel: [250, 3600, 160, 10, [0, 0, .8]], statue: [9000, INF, 420, 3], pool: [9000, INF, 220, 4], shrub: [0, INF, 105, 700], hedge: [0, INF, 120, 520] };
 // How each type behaves as a rigid body: collider parts (see lib/physics.js; default one box), bounce, friction
 const B = (x, y, z, w, h, d, m) => [0, x, y, z, w/2, h/2, d/2, m], C = (x, y, z, r, h, m) => [1, x, y, z, r, h/2, 0, m];
@@ -34,6 +35,7 @@ const BODY = {
   flagpole: { shapes: [C(0, .1, 0, .2, .2, .25), C(0, 4.5, 0, .06, 9, .7), B(.62, 8.2, 0, 1.2, .8, .05, .05)], restitution: .2 },
   bin: { shape: 'cylinder', restitution: .3, friction: .55 }, bollard: { shape: 'cylinder', restitution: .2 }, fountain: { shape: 'cylinder', restitution: .15 }, post: { restitution: .2 },
   sign: { shapes: [C(0, 1.2, .03, .04, 2.4, .6), B(0, 2.45, .03, .62, .6, .06, .4)], restitution: .35, calm: .9 },
+  robot: { restitution: .2, friction: .5 }, mailcart: { restitution: .15, friction: .4 }, handtruck: { restitution: .2, friction: .5 }, rollcage: { restitution: .15, friction: .3 },
   cone: { shapes: [B(0, .02, 0, .36, .04, .36, .5), C(0, .33, 0, .08, .58, .5)], restitution: .45 },
   box: { restitution: .12, friction: .85 }, crate: { restitution: .2 }, recycle: { restitution: .12, friction: .8 }, planter: { restitution: .1, friction: .9 } };
 const hex = l => l.map(h => new THREE.Color(h)), CLOTH = hex(['#b5432c', '#e8dcc0', '#2f6149', '#26415f', '#e9e4da', '#8c2f39']), BIKE = hex(['#b8231d', '#1f4e79', '#222222', '#e6e2d8', '#2f6b46', '#c9861e', '#6d6f72', '#7a2b4d']), BINS = hex(['#2f66b0', '#e0b21f', '#2f7d3b', '#7a4a26', '#8b9093']), BLOOM = hex(['#d8315b', '#f2c335', '#e9e3f0', '#c7488f', '#e2622b', '#7a4fb0']), AWN = hex(['#b5382a', '#2f6b4a', '#d99a2b', '#2d5a86', '#b5382a', '#6b7f3a']);
@@ -65,6 +67,25 @@ export async function add(ctx) {
       dirty = true;
     }
   }
+  // ---- what the couriers leave about: carts beside the cardboard boxes of the shops, a delivery robot by a bin now and then.
+  // They come with their models, after the start; the places read before that wait in `errands`
+  const CARTS = { mailcart: 'postal-push-cart', handtruck: 'parcel-hand-truck', rollcage: 'roll-cage-parcel-trolley', robot: 'sidewalk-delivery-robot' }, errands = [];
+  let carts = false;
+  function errand(type, x, z, yaw) {
+    const h = hash(z, x); let kind = null;
+    if (type === 'box') { if (h < .34) kind = ['mailcart', 'handtruck', 'rollcage'][Math.floor(h / .34 * 3)]; } else if (type === 'bin' && h < .03) kind = 'robot';
+    if (!kind) return; if (!carts) { errands.push([kind, x, z, yaw]); return; }
+    leave(kind, x, z, yaw);
+  }
+  function leave(kind, x, z, yaw) {
+    for (let i = 0; i < 4; i++) { const a = yaw + i * Math.PI / 2, X = x + Math.cos(a) * 1.05, Z = z - Math.sin(a) * 1.05;
+      if (tracks.blocked(X, Z, .5) || !clear(geo, X, Z, yaw, { hw: .5, hl: .5 })) continue; record(kind, X, Z, yaw + (hash(X, Z) - .5) * .8, 0); return; }
+  }
+  async function realCarts() {
+    const cars = ctx.carModels; if (!cars) return; const m = new THREE.MeshLambertMaterial({ vertexColors: true });
+    for (const kind in CARTS) { const g = await cars.thing(`models/props-delivery/${CARTS[kind]}.glb`); add1(kind, 'x', g, m); byType[kind].x.model = CARTS[kind]; }
+    carts = true; for (const e of errands) leave(...e); errands.length = 0; dirty = true;
+  }
   // the model of one place: always the same one for it
   function dress(o) {
     const all = [...bikeModels.values()].flat(); if (!all.length || o.state === 1 || o.state >= 3 || o.state === 2) return;
@@ -75,7 +96,7 @@ export async function add(ctx) {
     let P; while ((P = pd.get(k)) === undefined) yield 1; if (!P) return; const [ti, tj] = k.split(',').map(Number), ox = ti*SUB, oz = tj*SUB; let n = 0;
     for (const type in P.p) { const a = P.p[type]; if (!T[type]) continue; for (let i = 0; i < a.length; i += 4) {
       const x = ox+a[i]/100, z = oz+a[i+1]/100; if (tracks.blocked(x, z, .3)) continue;
-      record(type, x, z, a[i+2]/57.2958, a[i+3]); if (++n % 250 === 0) yield; } }
+      record(type, x, z, a[i+2]/57.2958, a[i+3]); if (type === 'box' || type === 'bin') errand(type, x, z, a[i+2]/57.2958); if (++n % 250 === 0) yield; } }
     dirty = true;
   }
   function record(type, x, z, yaw, v) {
@@ -91,7 +112,7 @@ export async function add(ctx) {
   // ---- instances: refilled when the player has moved a few metres
   let dirty = true, fx = 1e9, fz = 1e9;
   // furniture placed by the layers of particular places (before this one): it is the street's own from here on
-  deferBoot(ctx, 1500, realBikes);
+  deferBoot(ctx, 1500, realBikes); deferBoot(ctx, 1800, realCarts);
   for (const q of ctx.propSeeds || []) { const o = record(q.type, q.x, q.z, q.yaw, q.v || 0); q.placed?.(o); }
   function write(M, i, o) {
     const e = M.mesh.instanceMatrix.array, j = i*16; if (o.m) e.set(o.m, j); else { const sy = o.type === 'pool' ? 1 : o.s; e[j] = o.cos; e[j+1] = 0; e[j+2] = -o.sin; e[j+3] = 0; e[j+4] = 0; e[j+5] = sy; e[j+6] = 0; e[j+7] = 0; e[j+8] = o.sin; e[j+9] = 0; e[j+10] = o.cos; e[j+11] = 0; e[j+12] = o.x; e[j+13] = o.fl; e[j+14] = o.z; e[j+15] = 1; }

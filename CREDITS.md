@@ -55,7 +55,7 @@ Thirty-seven cars by [Vinish.Dev](https://vinish.dev/free-3d-models/realistic-ca
 
 Everyday cars from Sketchfab, CC BY 4.0: “Ace '11”, “Compact '07”, “Kiri '10”, “Urban '10”, “Sialia SW '68”, “Fairheaven SW '84”, “Fairheaven SW '80” by [Daniel Zhabotinsky](https://sketchfab.com/DanielZhabotinsky), “Audi A4 B5.5 Avant” by Tomasoo, “[Kei Truck](https://sketchfab.com/3d-models/kei-truck-13dc5e2aad2e4d00af57e8d99d7095e9)” by grs ([sgrosjean](https://sketchfab.com/sgrosjean)). Files, sources and changes listed in models/CREDITS.txt.
 
-Twenty-one two-wheelers (scooters, mopeds, motorcycles, bicycles, cargo bikes, kick scooters) by [Vinish.Dev](https://vinish.dev/free-3d-models), CC BY 4.0. Files and changes listed in models/CREDITS.txt.
+Twenty-four small vehicles (scooters, mopeds, motorcycles, bicycles, cargo bikes, a cargo trike, kick scooters), three delivery carts, a delivery robot and four buses by [Vinish.Dev](https://vinish.dev/free-3d-models), CC BY 4.0. Files and changes listed in models/CREDITS.txt.
 
 ## People (models/people/)
 

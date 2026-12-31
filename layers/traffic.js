@@ -170,6 +170,7 @@ export async function add(ctx) {
     // the ground under a vehicle: asked once, and by the parked ones only now and then
     if (!v.slot || v.fl === undefined || ((frames + ++asked) & 15) === 0) v.fl = ctx.geo.vfloor(v,x,z);
     const fl = v.fl, y0 = v.y, p0 = v.pitch, r0 = v.rollS, lifted = v.stepY || v.stepP || v.stepR; if (lifted) { v.y = (y0 || 0) + v.stepY; v.pitch = (p0 || 0) + v.stepP; v.rollS = (r0 || 0) + v.stepR; }
+    if (v.model && MODELS[v.model]?.upright) v.roll = 0;      // on three wheels one does not lean
     fleet.put(v, lod, x, (v.y || 0) + fl, z, yaw); if (v.act) v.act(d); else if ((v.flags & ON.DRIVER || !v.t.two && v.shotHealth?.driver <= 0) && !v.slot) { riders.put(v, d, clock); if (!v.t.two && d < 34 && v.look % 4 === 1 && v !== driving.v) riders.passenger(v, d, clock); }
     if (d < 40 && !v.t.two && v.shotHealth && clock - (v.lastShotBleed || 0) > .8) {
       v.lastShotBleed = clock;
@@ -242,7 +243,7 @@ export async function add(ctx) {
       if (v.mode === 0 && (v.v > .5 || Math.hypot(v.vx, v.vz) > .25)) moving++;
       const r = roadNear(v.x, v.z, 16), on = !!r && r.d <= r.w / 2 + 2.5;
       if (on) { onRoad++; if (r.k >= 7) main++; if (isMotor) { motorOnRoad++; if (r.k >= 7) motorMain++; } }
-      if (ctx.geo.inBuilding(v.x, v.z)) { inBuilding++; if (isMotor) motorInBuilding++; }
+      if (!v.hid && ctx.geo.inBuilding(v.x, v.z)) { inBuilding++; (out.inside ||= []).push([v.t.kind, v.key, +v.x.toFixed(1), +v.z.toFixed(1), +(v.v || 0).toFixed(1), v.mode, v.onRing ? 'ring' : '', v.over ? 'over' : '', +(v.age || 0).toFixed(1)].join(' ')); if (isMotor) motorInBuilding++; }
       if (auditInFrustum(v.x, v.z)) inView++;
     }
     out.motor = motor; out.bikes = bikes; out.riders = riders;

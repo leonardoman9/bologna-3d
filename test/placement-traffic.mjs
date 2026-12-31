@@ -74,7 +74,7 @@ try {
     check(`${tag}: menu e localStorage impostano la densità`, r.menuOk && r.saved === String(r.d), `densità ${r.saved}`);
     check(`${tag}: campi audit presenti`, fields.every(k => k in a), fields.filter(k => !(k in a)).join(','));
     check(`${tag}: auto attive coerenti con la scala veicoli`, r.d === 3 ? a.count >= ELEVATA_MIN && a.count <= ELEVATA_MAX : a.count <= 100, r.d === 3 ? `${a.count} tra ${ELEVATA_MIN} e ${ELEVATA_MAX}` : `${a.count}, limite 100`);
-    check(`${tag}: nessuna auto dentro edifici`, a.inBuilding === 0, `${a.inBuilding}`);
+    check(`${tag}: nessuna auto dentro edifici`, a.inBuilding === 0, `${a.inBuilding}${a.inside ? ': ' + a.inside.join(' | ') : ''}`);
     check(`${tag}: auto a motore fuori strada quasi zero`, a.motorOffRoad <= Math.max(1, Math.ceil(a.motor * OFF_ROAD_SHARE)), `${a.motorOffRoad}/${a.motor}`);
     check(`${tag}: parcheggiate plausibili`, a.parked > 0 && a.parkedBad <= Math.max(2, Math.ceil(a.parked * PARKED_BAD_SHARE)), `cattive ${a.parkedBad}/${a.parked}`);
     check(`${tag}: parcheggiate lungo i bordi`, a.parked > 0 && a.parkedOnEdge >= Math.max(1, Math.floor(a.parked * .2)), `bordo ${a.parkedOnEdge}/${a.parked}`);
