@@ -311,6 +311,32 @@ await check('V8 fade shrinks around the local support point, never pulling the p
   return `rest=${rest.toFixed(2)} midFadeY=${y.toFixed(2)}`;
 });
 
+await check('V9 chips lying on a slab that opens fall to the floor below; the pool never passes its cap; only one house is cleared', async () => {
+  const { heapAt, chipPile } = await import('../lib/debris-pieces.js');
+  const scene = new THREE.Scene(), store = makeStore(), ctx = baseCtx(scene, store);
+  const c = chipPile(ctx), col = new THREE.Color(1, 1, 1);
+  const a = c.rest(2, 3.21, 2, .5, col, 'house'), b = c.rest(5, .41, 5, .5, col, 'other');
+  assert.equal(c.awake, 0, 'lying: nothing to tick');
+  store.openSlab('slab-up', [[1, 1], [3, 1], [3, 3], [1, 3]]);
+  c.wakeWhere(2, 2, 2.5, 3.2); assert.ok(c.awake > 0 && !a.still && b.still, 'the one up there wakes, the one far below does not');
+  for (let i = 0; i < 180; i++) c.update(1 / 60);
+  assert.ok(Math.abs(a.y - .415) < .02, 'on the floor below: ' + a.y); assert.ok(a.still && c.awake === 0, 'lying again');
+  for (let i = 0; i < 3000; i++) c.rest(1 + (i % 7) * .1, .41, 1, .4, col, 'house');
+  assert.equal(c.live, c.max[2]); assert.ok(c.mesh.count <= c.max[2]);
+  c.clearWhere(tag => tag === 'house'); assert.ok(c.slots.every(q => !q.on || q.tag === 'other'));
+  // a full pool gives up what is behind the eyes first
+  c.clearWhere(() => true);
+  const cam = ctx.camera; cam.position.set(0, 1.7, 0); cam.lookAt(0, 1.7, -10); cam.updateMatrixWorld(true);
+  let back = null;
+  for (let i = 0; i < c.max[2]; i++) { const q = c.rest(0, 0, i === 500 ? 30 : -10, .4, col, i); if (i === 500) back = q; }
+  assert.equal(c.rest(0, 0, -5, .4, col, 'new'), back, 'the one behind is taken');
+  ctx.geo.floor = () => 0; c.clearWhere(() => true);
+  const laid = heapAt(ctx, 0, 0, 1, 0, 0, 1, 1.2, .1, 'h', false, 1);
+  const tall = c.slots.filter(q => q.on).map(q => q.y + .045 * q.size);
+  assert.ok(laid >= 40 && laid <= 55 && Math.max(...tall) < .14, `heap of ${laid}, top ${Math.max(...tall).toFixed(3)}`);
+  return `laid=${laid}`;
+});
+
 const bad = results.filter(x => !x).length;
 console.log(`\n${results.length - bad}/${results.length} checks passed`);
 process.exit(bad ? 1 : 0);
