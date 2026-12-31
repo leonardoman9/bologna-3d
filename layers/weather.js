@@ -28,7 +28,7 @@ export async function add(ctx) {
 
   const api = ctx.weather = {
     presets: PRESETS, get mode() { return mode; }, get state() { return state; }, get rain() { return cur.rain * smoothstep(cur.over, .4, .9); }, get snow() { return cur.snow * smoothstep(cur.over, .4, .9); },
-    get wet() { return wet; }, get snowCover() { return snowCover; }, grip: 1, now: cur, roofs, fall, audio, brollies,
+    get wet() { return wet; }, get snowCover() { return snowCover; }, get inside() { return inside; }, grip: 1, now: cur, roofs, fall, audio, brollies,
     covered: (x, z) => roofs.at(x, z) > 1.5,
     // name: a preset or 'auto'. instant: jump there, wet ground and lying snow included (tests, saved choice)
     set(name, instant = false) {

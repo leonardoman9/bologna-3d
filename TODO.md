@@ -1111,6 +1111,8 @@ Scelte del proprietario (27/12):
 ### Post-produzione cinematografica completa (richiesta del 29/12)
 
 - [ ] **Post-produzione cinematografica completa**: oggi `lib/fine-pass.js` fa già AO a metà risoluzione, glow e contrasto, `lib/grade.js` applica ACES e i preset giorno/tramonto/notte/nuvoloso/pioggia con vignetta e grana, `lib/upscale.js` gestisce «Nitida veloce»; mancano un vero pacchetto HDR/bloom, profondità di campo, motion blur, lens flare/ghost, aberrazione, auto-esposizione e trattamenti dedicati a cutscene/foto/azioni.
+  - [~] (31/12, piano B 19.2) In Elevata (colore «Bologna Cinematic») preset per nebbia e neve; con pioggia, nebbia e neve l'alone parte morbido e i bianchi pieni tengono un po' di forma; di notte con pioggia o nebbia le luci sbavano di più; a sereno invariato (`lib/grade.js`, `lib/fine-pass.js`).
+  - [~] (31/12, piano B 19.4) Cursore «Sfocatura» in modalità Foto: profondità di campo con fuoco al centro dell'inquadratura, solo con il passaggio di post-produzione (Alta/Elevata); lo shader si crea solo la prima volta che si usa. Bassa e Media (19.3), motion blur ed effetti dell'obiettivo non fatti (`lib/fine-pass.js`, `layers/controls.js`).
 
   - **Obiettivi:**
     - Bloom/HDR selettivo su lampioni, insegne, fari, fuochi, esplosioni e vetri, senza alone su UI né su superfici opache.
