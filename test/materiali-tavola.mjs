@@ -46,7 +46,7 @@ function finish(c0, fin, car, w) {
   else if (kind === 10) mul(.65 + .7 * n3);
   if (!wheel && kind > 0 && kind < 11) {
     const tall = w[3] > 1.3 ? 1 : .68, low = smooth(.66 * tall, .2 * tall, p[1]), spray = Math.max(1 - smooth(.1, .42, Math.abs(p[2] - w[0] - w[2] - .12)), 1 - smooth(.1, .5, Math.abs(p[2] - w[1] - w[2] - .15))) * smooth(.9 * tall, .35 * tall, p[1]);
-    const h = Math.max(low, spray * .85) * (.4 + .7 * dirt); let d = smooth(.12, 1.05, h + (n1 - .5) * .35 + (n2 - .5) * .22); const spots = smooth(.74, .9, at(130)) * smooth(.1, .6, h);
+    const h = Math.max(low, spray * .85) * (.08 + 1.05 * dirt); let d = smooth(.12, 1.05, h + (n1 - .5) * .35 + (n2 - .5) * .22); const spots = smooth(.74, .9, at(130)) * smooth(.1, .6, h);
     d = clamp(d * .74 + spots * .22); c = mix3(c, road.map(v => v * (.88 + .24 * n3)), d); gloss *= 1 - d;
   }
   return { c, gloss, mirror };

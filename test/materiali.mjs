@@ -14,6 +14,7 @@ const { readSample, bindSample, switchMaterials, NEUTRAL } = await import('../li
 const { bakeAll, writeSample, family, SAMPLES, FLOOR } = await import('../tools/bake-materials.mjs');
 const { ModelCars, MODELS } = await import('../lib/model-cars.js');
 const { GEO } = await import('../lib/props-geo.js');
+const { dirtAmount } = await import('../lib/model-cars.js');
 const { detailHands } = await import('../lib/hand-detail.js');
 await MeshoptDecoder.ready; await MeshoptSimplifier.ready;
 
@@ -90,5 +91,9 @@ await check('the hands: nails found on the fingers, only skin changes, the old c
   mesh.geometry.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.scene.updateMatrixWorld(true);
   const painted = detailHands(mesh), c0 = mesh.geometry.attributes.color0;
   assert.ok(painted > 60 && painted < 900, 'nail vertices ' + painted); assert.ok(Math.abs(c0.getX(0) - skin.r) < 1e-6); return `${painted} nail vertices of ${n}`;
+});
+await check('dirt: about half the vehicles nearly clean, a third lightly dusty, a few very dirty', () => {
+  let clean = 0, light = 0, heavy = 0; for (let i = 0; i < 4000; i++) { const a = dirtAmount((i + .5) / 4000); if (a <= .1) clean++; else if (a <= .5) light++; else heavy++; }
+  assert.ok(Math.abs(clean / 4000 - .5) < .03 && Math.abs(light / 4000 - .35) < .03 && Math.abs(heavy / 4000 - .15) < .03, `${clean} ${light} ${heavy}`); return `${clean / 40}% ${light / 40}% ${heavy / 40}%`;
 });
 process.exit(bad ? 1 : 0);
