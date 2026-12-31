@@ -1668,6 +1668,7 @@ Piano approvato in `piani/stazione-centrale.md`: blocchi pubblicabili, ognuno co
   - **Criteri di accettazione:** di notte da una torre e da un viale dritto si vedono i fari muoversi oltre il traffico vero; nessuna auto finta compare o sparisce davanti agli occhi; in guida e in Piazza Maggiore gli fps calano al massimo del 2–3%; console pulita.
   - **Ordine (deciso il 30/12):** prima i fari di notte (tanto effetto, poco lavoro), poi le sagome di giorno. Finestre e lampioni lontani ci sono già (`layers/buildings.js`, `layers/effects.js`): si controllano dall’alto e si ritoccano solo se serve.
   - **Decisioni aperte:** quanto lontano arrivare.
+  - **[~] Passo 1 del piano (31/12, ramo `luci-050`): fari e stop delle auto vere a ogni distanza.** Anche i modelli scaricati hanno gli aloni; da 220 a 300 m l’alone passa per gradi a un punto luce, che arriva fin dove vive il traffico (un disegno in più, di notte). Gli aloni si attenuano nella nebbia come i lampioni. File: `lib/car-lamps.js`, `layers/{traffic,effects}.js`, `lib/vehicles.js`, `test/car-lamps.mjs`. Non visto nel browser. Restano i passi 2–6 (traffico lontano finto).
 
 ### Prima persona in ogni veicolo, con uno standard (richiesta del 30/12, nella 0.5.0)
 

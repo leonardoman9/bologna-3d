@@ -15,6 +15,7 @@ import { Riders } from '../lib/riders.js';
 import { heldConsumable } from '../lib/held-consumable.js';
 import { RoadPaint } from '../lib/roadgraph-paint.js';
 import { frontLights, rearLights } from '../lib/vehicle-damage.js';
+import { carLamps } from '../lib/car-lamps.js';
 import { getTracks } from '../lib/tracks.js';
 import { unstick, occupied } from '../lib/unstick.js';
 // Puts the pieces together: road graph, lights, moving traffic, parked vehicles, driving, and one draw list for all.
@@ -200,16 +201,16 @@ export async function add(ctx) {
     return k;
   };
   const glow = (v, x, z, yaw, d, y) => {        // lamps at night: halos on the lenses, a pool of light on the road ahead of the closer ones
-    if (!(v.flags & (ON.LIGHTS | ON.BRAKE))) return; const real = shine(v, x, y, z, yaw, d); if (!fleet.last) return; const s = Math.sin(yaw), c = Math.cos(yaw), t = v.t, f = v.flags, one = t.head.length < 2;
+    if (!(v.flags & (ON.LIGHTS | ON.BRAKE))) return; const real = shine(v, x, y, z, yaw, d); if (v.driver === false && v !== driving.v) return; const s = Math.sin(yaw), c = Math.cos(yaw), t = v.t, f = v.flags, one = t.head.length < 2;
     // the pool starts at the lamps and follows the road (the terrain shader drapes it); a broken lamp takes its half with it
-    if (f & ON.LIGHTS && d < 130 && t.kind !== 'bike' && Math.abs(v.rollS || 0) < .6) {
+    if (fleet.last && f & ON.LIGHTS && d < 130 && t.kind !== 'bike' && Math.abs(v.rollS || 0) < .6) {
       const l = !one && frontLights(v, -1), r = !one && frontLights(v, 1), half = one ? frontLights(v) : l !== r;
       if (l || r || half) { const nose = -t.head[0][2], len = 6.5, side = one || !half ? 0 : (r ? 1 : -1) * t.head[1][0], ahead = nose + len - .2;
         fleet.quad(fleet.beam, x - s * ahead + c * side, .04 + ctx.geo.vfloor(v,x,z) + groundOf(ctx.geo, v), z - c * ahead - s * side, yaw, t.two ? 1.5 : half ? 2 : 3, len, (1 - real) * night * (t.two ? .26 : .3)); }
     }
-    const p = cam.position, toward = ((p.x - x) * -s + (p.z - z) * -c) / (d || 1), size = Math.min(1, .3 + d * .008); if (d > 260) return;
-    if (f & ON.LIGHTS && toward > -.1) for (let i = 0; i < t.head.length; i++) { const q = t.head[i]; if (frontLights(v, Math.sign(q[0]))) { fleet.lamp(q, -.03, at); fleet.halo(at[0], at[1], at[2], size * (t.two ? .5 : .85), 1, .9, .7, night * Math.min(1, toward * 1.4 + .15) * .8); } }
-    if (toward < .1) for (let i = 0; i < t.tail.length; i++) { const q = t.tail[i]; if (rearLights(v, Math.sign(q[0]))) { fleet.lamp(q, .03, at); fleet.halo(at[0], at[1], at[2], size * (t.two ? .4 : .6), 1, .07, .04, night * (f & ON.BRAKE ? .95 : .4)); } }
+    // lenses at every distance, for the light shapes and for the downloaded models (lib/car-lamps.js)
+    const inside = v === driving.v && driving.first && !fleet.last;      // from the wheel of a model its own halos would show through the dashboard
+    if (!inside && (fleet.last || v.model && fleet.models.ready?.has(v.model))) carLamps(fleet, ctx.carPoints, v, x, y, z, yaw, d, cam.position.x, cam.position.z, night, ctx.carPoints?.mist.value);
   };
   let clock = 0, shown = 0, frames = 0, asked = 0, shade = .5, night = 0, tight = 0;
   // The player's own headlamps also light walls and people: a beam (no halo, the lenses have theirs) from the nose
@@ -301,7 +302,7 @@ export async function add(ctx) {
     if ((solidT -= dt) < 0) { solidT = .3; listSolid(); }
     if (!traffic.paused) traffic.simulate(dt); pushWalker(); showFallen(dt); ownLight(); paint.update();
     cam.getWorldDirection(fwd); const l = Math.hypot(fwd.x, fwd.z) || 1; fwd.x /= l; fwd.z /= l; const hf = Math.atan(Math.tan(cam.fov * Math.PI / 360) * cam.aspect); tight = Math.cos(Math.min(1.5, hf + .12)); if (fwd.y < -.7) tight = -2; night = ctx.uniforms.uNight.value; shade = .52 - night * .15;
-    shown = 0; asked = 0; frames++; clock = now; riders.begin(); driving.board.update(dt); fleet.begin();
+    shown = 0; asked = 0; frames++; clock = now; riders.begin(); driving.board.update(dt); fleet.begin(); const far = ctx.carPoints; if (far) far.n = 0;
     // Level of detail as a deterministic quota over the vehicles inside the frustum (lib/traffic-lod.js): at most the
     // quality cap detailed, two-wheelers at 0.7x, 1.15x exit band, incumbents keep a 15% edge. No self-driven near0 any more.
     const cars = traffic.cars, dropped = traffic.dropped, parkedDrawn = cam.position.y < 750;
@@ -316,7 +317,7 @@ export async function add(ctx) {
     for (let i = 0; i < dropped.length; i++) { const v = dropped[i]; draw(v, v.x, v.z, v.yaw); }
     if (driving.v) draw(driving.v, driving.v.x, driving.v.z, driving.v.yaw);
     if (parkedDrawn) for (let i = 0; i < parked.length; i++) { const p = parked[i]; if (!p.gone) draw(p, p.x, p.z, p.yaw); }
-    fleet.end(); riders.end();
+    fleet.end(); riders.end(); if (far) { far.upload(); far.mesh.visible = far.n > 0; }
     ctx.vehiclePunch?.update();      // alarms and the marks of fists, on the vehicles just moved
   };
 }
