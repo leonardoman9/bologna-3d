@@ -998,6 +998,9 @@ Scelte del proprietario (27/12):
 
 ## Grafica
 
+### 0.5.0, collaudo dell’autore: punto 8, luce dei fari
+- [~] Bordo del fascio sfumato a metri, niente luce prima di 1 m davanti ai fari (`lib/lights.js`), gocce illuminate solo fino all’altezza della sorgente (`lib/weather-fall.js`, solo la definizione di `lampAt`). Da vedere nel gioco.
+
 ### 0.5.0, punto 12: ombre dei lampioni
 - [~] `lib/lamp-shadows.js` (una mesh a istanze, al massimo 160, spenta in Bassa), `ctx.lampsNear` in `layers/effects.js`, ombra di luna attenuata sotto i lampioni (`lib/people-view.js`). Foto del confronto da rivedere.
 
