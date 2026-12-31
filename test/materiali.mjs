@@ -14,6 +14,7 @@ const { readSample, bindSample, switchMaterials, NEUTRAL } = await import('../li
 const { bakeAll, writeSample, family, SAMPLES, FLOOR } = await import('../tools/bake-materials.mjs');
 const { ModelCars, MODELS } = await import('../lib/model-cars.js');
 const { GEO } = await import('../lib/props-geo.js');
+const { detailHands } = await import('../lib/hand-detail.js');
 await MeshoptDecoder.ready; await MeshoptSimplifier.ready;
 
 let bad = 0; const check = async (name, fn) => { try { const note = await fn(); console.log('ok  ', name, note ?? ''); } catch (e) { bad++; console.log('NO  ', name, e.message); } };
@@ -48,13 +49,14 @@ await check('no file, a broken one or one that does not fit: nothing is touched'
 for (const name of ['retro-city-car', 'sport-motorcycle']) await check(`${name}: same shapes with and without the colours, doors and far shapes included`, async () => {
   const a = await built(name, null), b = await built(name, sample), A = meshes(a.f), B = meshes(b.f);
   assert.equal(A.length, B.length);
-  A.forEach((p, i) => { const q = B[i]; assert.equal(p.key, q.key); assert.deepEqual(q.g.attributes.position.array, p.g.attributes.position.array); assert.ok(!p.g.attributes.color0);
+  A.forEach((p, i) => { const q = B[i], qg = q.bare || q.g; assert.equal(p.key, q.key); assert.deepEqual(qg.attributes.position.array, p.g.attributes.position.array); assert.ok(!p.g.attributes.color0 && !p.g.attributes.aFin);
+    if (p.key === 'body') { assert.ok(q.m.userData.finish && q.g.attributes.aFin.count === q.g.attributes.position.count && !p.m.userData.finish); }
     if (p.key === 'paint') { assert.ok(!p.m.vertexColors && !p.g.attributes.color); assert.ok(q.m.vertexColors && q.m.userData.finishPaint && q.g.attributes.color); }
-    else if (p.g.attributes.color && p.key !== 'mirror') assert.deepEqual(q.g.attributes.color0.array, p.g.attributes.color.array, 'the colours of before are kept, ' + p.key); });
+    else if (p.g.attributes.color && p.key !== 'mirror') assert.deepEqual(qg.attributes.color0.array, p.g.attributes.color.array, 'the colours of before are kept, ' + p.key); });
   if (!a.f.two) {
     const cut = f => [...f.body, ...Object.values(f.movable).flatMap(m => m.parts)];
     const C = cut(a.f), D = cut(b.f); assert.equal(C.length, D.length);
-    D.forEach((p, i) => { assert.equal(p.g.index.count, C[i].g.index.count); if (p.key === 'body' || p.key === 'paint') assert.equal(p.g.attributes.color.count, p.g.attributes.position.count); });
+    D.forEach((p, i) => { assert.equal(p.key, C[i].key); assert.ok(p.key === 'body' ? p.g.index.count >= C[i].g.index.count : p.g.index.count === C[i].g.index.count, `${i} ${p.key} ${C[i].g.index.count} -> ${p.g.index.count}`); if (p.key === 'body' || p.key === 'paint') assert.equal(p.g.attributes.color.count, p.g.attributes.position.count); });
     assert.ok(b.f.movable.doorL.parts.length && b.f.movable.doorR.parts.length);
   }
   const faces = mc => Object.values(mc.far[name]).concat(mc.distant[name]).reduce((s, x) => s + x.b.mesh.getGeometryRangeAt(x.id).count / 3, 0), x = faces(a.mc), y = faces(b.mc);
@@ -72,10 +74,21 @@ await check('colours within limits: never below the floor, never above 4/3, the 
   for (const name of ['retro-city-car', 'sport-motorcycle']) { const v = []; for (const p of baked[name]) if (family(p.name) === 'paint') for (let i = 0; i < p.bytes.length; i += 3) v.push(p.bytes[i] / NEUTRAL); v.sort((a, b) => a - b); const q = t => v[Math.floor(t * (v.length - 1))]; assert.ok(q(.5) > .5 && q(.9) > 1, `${name} paint median ${q(.5).toFixed(2)} p90 ${q(.9).toFixed(2)}`); notes.push(`${name} paint median ${q(.5).toFixed(2)} (inner faces too), p90 ${q(.9).toFixed(2)}`); }
   return notes.join('; ');
 });
-await check('the bench: boards of different tones, the flat colours kept, no vertex more', () => {
-  for (const [key, boxes] of [['bench0', 11], ['bench2', 6]]) {
+await check('the bench: boards of different tones, screws, the flat colours kept', () => {
+  for (const [key, boxes] of [['bench0', 25], ['bench2', 14]]) {
     const g = GEO[key](), c = g.attributes.color, c0 = g.attributes.color0; assert.equal(g.attributes.position.count, boxes * 24); assert.equal(c0.count, c.count);
     assert.ok(c.array.every(v => v >= 0 && v <= 1)); const tops = new Set(); for (let i = 0; i < c.count; i++) if (g.attributes.normal.getY(i) > .5 && g.attributes.position.getY(i) < .5 && g.attributes.position.getY(i) > .43) tops.add(c.getX(i).toFixed(2)); assert.ok(tops.size >= 4, 'tones ' + tops.size);
   }
+});
+globalThis.ProgressEvent ||= class { constructor(type) { this.type = type; } };
+await check('the hands: nails found on the fingers, only skin changes, the old colours kept', async () => {
+  const dir = new URL('models/weapons/fps-arms/', root), j = JSON.parse(readFileSync(new URL('scene.gltf', dir)));
+  j.buffers[0].uri = 'data:application/octet-stream;base64,' + readFileSync(new URL(j.buffers[0].uri, dir)).toString('base64');
+  delete j.images; delete j.textures; delete j.samplers; for (const m of j.materials) { delete m.pbrMetallicRoughness?.baseColorTexture; delete m.normalTexture; delete m.pbrMetallicRoughness?.metallicRoughnessTexture; delete m.occlusionTexture; delete m.emissiveTexture; }
+  const g = await new GLTFLoader().parseAsync(JSON.stringify(j), ''); let mesh; g.scene.traverse(o => { if (o.isSkinnedMesh && o.name === 'Object_9') mesh = o; });
+  const n = mesh.geometry.attributes.position.count, skin = new THREE.Color('#b98666'), col = new Float32Array(n * 3); for (let i = 0; i < n; i++) skin.toArray(col, i * 3);
+  mesh.geometry.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.scene.updateMatrixWorld(true);
+  const painted = detailHands(mesh), c0 = mesh.geometry.attributes.color0;
+  assert.ok(painted > 60 && painted < 900, 'nail vertices ' + painted); assert.ok(Math.abs(c0.getX(0) - skin.r) < 1e-6); return `${painted} nail vertices of ${n}`;
 });
 process.exit(bad ? 1 : 0);
