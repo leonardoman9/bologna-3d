@@ -999,6 +999,10 @@ Scelte del proprietario (27/12):
 
 ## Grafica
 
+- [~] **Luce in chiesa e negli interni** (31/12, richiesta dell'autore: «Vorrei anche migliore illuminazione/effetti di luce e grafica in chiesa e interni»; piano approvato `29-luce-interni`, ramo `interni-050`). San Petronio: ombre cotte in angoli, imposte delle volte, piedi dei muri e cappelle (C1); macchie di sole dalle finestre vere, colorate dove le vetrate lo sono (C2); ombra morbida sotto sedie, panche e pilastri (C5); di notte la luce viene dalle lampade e candele disegnate, con alone, e le luci di navata senza lampada sono molto attenuate (C4); ciò che guarda le finestre al sole è più caldo (C3); le persone dentro non fanno più ombra solare. Interni: pozze di luce sotto le lampade disegnate in sala del Modernissimo, atrio dell'Autostazione e strada sotto Porta Europa (R1). File: `lib/sanpetronio-kit.js`, `lib/interior-light.js`, `lib/sanpetronio-lamps.js`, `layers/sanpetronio.js`, `lib/sanpetronio-chapels.js`, `lib/sanpetronio-choir.js`, `lib/rooms.js`, `layers/people.js`, `layers/modernissimo.js`, `layers/portaeuropa.js`, `test/luce-interni.mjs`.
+  - **Da fare:** foto prima/dopo e misura di prestazioni (tetto +5% dentro la chiesa); approvazione dell'autore. Non fatti: C6 (raggi visibili, escluso), R2 (finestre vere nelle stanze) e R3 (aloni negli altri interni).
+  - **Limiti:** un foro nuovo non fa entrare sole e una finestra distrutta continua a proiettare; la luce cotta delle lampade resta anche a lampada rotta; i pilastri non fanno ombra al sole nelle navatelle; negozi, caffè, Labàs, Galleria e le altre stanze con lampade irregolari o non disegnate restano a griglia uniforme.
+
 ### 0.5.0, collaudo dell’autore: punto 8, luce dei fari
 - [~] Bordo del fascio sfumato a metri, niente luce prima di 1 m davanti ai fari (`lib/lights.js`), gocce illuminate solo fino all’altezza della sorgente (`lib/weather-fall.js`, solo la definizione di `lampAt`). Da vedere nel gioco.
 
