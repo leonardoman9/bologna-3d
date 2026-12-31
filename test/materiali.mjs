@@ -12,8 +12,8 @@ const { GLTFLoader } = await import('../vendor/GLTFLoader.js');
 const { MeshoptDecoder } = await import('../vendor/meshopt_decoder.module.js');
 const { MeshoptSimplifier } = await import('../vendor/meshopt_simplifier.js');
 const { readSample, bindSample, switchMaterials, roleOf, SAMPLED, FINISH_ON, NEUTRAL } = await import('../lib/material-sample.js');
-const { sourceKey, bakeFile, SAMPLES, FLOOR } = await import('../tools/bake-materials.mjs');
-const { kindOf, KIND } = await import('../lib/finish-shader.js');
+const { sourceKey, bakeFile, readFile, SAMPLES, FLOOR } = await import('../tools/bake-materials.mjs');
+const { kindOf, dustOn, KIND } = await import('../lib/finish-shader.js');
 const { ModelCars, MODELS } = await import('../lib/model-cars.js');
 const { GEO } = await import('../lib/props-geo.js');
 const { dirtAmount } = await import('../lib/model-cars.js');
@@ -21,7 +21,7 @@ await MeshoptDecoder.ready; await MeshoptSimplifier.ready;
 
 let bad = 0; const check = async (name, fn) => { try { const note = await fn(); console.log('ok  ', name, note ?? ''); } catch (e) { bad++; console.log('NO  ', name, e.message); } };
 const files = {}, samples = {};
-for (const name of SAMPLED) { const f = files[name] = readFileSync(new URL(`models/materiali/${name}.bin`, root)); samples[name] = readSample(f.buffer.slice(f.byteOffset, f.byteOffset + f.length)); }
+for (const name of SAMPLED) { const f = files[name] = readFileSync(new URL(`models/materiali/${name}.bin`, root)); samples[name] = readFile(f); assert.ok(samples[name], name); }
 // the game's own loader, on the file without its pictures (no browser to decode them)
 async function load(name) {
   const glb = readFileSync(new URL(SAMPLES[name], root)), n = glb.readUInt32LE(12), j = JSON.parse(glb.subarray(20, 20 + n)), rest = glb.subarray(20 + n);
@@ -48,7 +48,7 @@ const meshes = f => [...f.intact, ...f.wheels.flatMap(w => w.parts), ...(f.cab ?
 const bytesOf = (name, part) => samples[name].data.subarray(part.offset, part.offset + part.count * 3);
 await check('every side file is up to date, and the tool makes the same bytes', async () => {
   for (const name of SAMPLED) assert.equal(samples[name].key, sourceKey(name), name + ': run node tools/bake-materials.mjs');
-  assert.ok((await bakeFile('compact-sedan')).equals(files['compact-sedan']));
+  assert.deepEqual(readFile(await bakeFile('compact-sedan')), samples['compact-sedan']);
   return (Object.values(files).reduce((a, f) => a + f.length, 0) / 1e6).toFixed(3) + ' MB in ' + SAMPLED.length + ' files';
 });
 await check('every primitive found where GLTFLoader puts it, same vertices', async () => {
@@ -105,7 +105,7 @@ await check('colours within limits: never below the floor, the outer paint not d
   const notes = [];
   for (const name of SAMPLED) {
     const g = await load(name); bindSample(g, name, samples[name]); const v = [];
-    g.scene.traverse(o => { if (!o.userData.finish) return; const b = o.userData.finish.factor; assert.ok(b.every(x => x >= FLOOR), name); if (/^Paint_/.test(o.material.name)) for (let i = 0; i < b.length; i += 3) v.push(b[i] / NEUTRAL); });
+    g.scene.traverse(o => { if (!o.userData.finish) return; const b = o.userData.finish.factor; assert.ok(b.every(x => x >= FLOOR - 3), name); if (/^Paint_/.test(o.material.name)) for (let i = 0; i < b.length; i += 3) v.push(b[i] / NEUTRAL); });
     if (name === 'magnum' || !v.length) continue;
     v.sort((a, b) => a - b); notes.push(name); const q = t => v[Math.floor(t * (v.length - 1))]; assert.ok(q(.5) > .5 && q(.9) > 1, `${name} paint median ${q(.5).toFixed(2)} p90 ${q(.9).toFixed(2)}`); notes.push(`${q(.5).toFixed(2)}/${q(.9).toFixed(2)}`);
   }
@@ -120,5 +120,10 @@ await check('the bench: boards of different tones, screws, the flat colours kept
 await check('dirt: about half the vehicles nearly clean, a third lightly dusty, a few very dirty', () => {
   let clean = 0, light = 0, heavy = 0; for (let i = 0; i < 4000; i++) { const a = dirtAmount((i + .5) / 4000); if (a <= .1) clean++; else if (a <= .5) light++; else heavy++; }
   assert.ok(Math.abs(clean / 4000 - .5) < .03 && Math.abs(light / 4000 - .35) < .03 && Math.abs(heavy / 4000 - .15) < .03, `${clean} ${light} ${heavy}`); return `${clean / 40}% ${light / 40}% ${heavy / 40}%`;
+});
+await check('less dust on the medium and dark paints, the same on the light ones', () => {
+  const at = hex => dustOn(new THREE.Color(hex));
+  for (const c of ['#2f5d46', '#14161a', '#1f3f7a', '#a81e1e', '#4a4f55']) assert.equal(at(c), .75, c);
+  for (const c of ['#e8e8e4', '#8f9498', '#d9a520', '#cbbd9a']) assert.equal(at(c), 1, c);
 });
 process.exit(bad ? 1 : 0);

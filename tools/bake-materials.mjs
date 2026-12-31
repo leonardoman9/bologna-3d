@@ -8,7 +8,8 @@ import { createHash } from 'node:crypto';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import * as THREE from '../vendor/three.module.js';
 import { MeshoptDecoder } from '../vendor/meshopt_decoder.module.js';
-import { NEUTRAL, RECIPE, MAGIC, positionHash, family, SAMPLED, readSample } from '../lib/material-sample.js';
+import { NEUTRAL, RECIPE, MAGIC, positionHash, family, packColours, SAMPLED, readSample } from '../lib/material-sample.js';
+import { gzipSync, gunzipSync } from 'node:zlib';
 export { family };
 
 const ROOT = new URL('..', import.meta.url);
@@ -215,9 +216,11 @@ export function writeSample(name, parts, key) {      // one model's file, from t
   const index = { key, models: { [name]: { parts: parts.map(({ bytes, name: _, family: __, ...p }) => { const offset = at; chunks.push(bytes); at += bytes.length; return { ...p, offset }; }) } } };
   let text = JSON.stringify(index); text += ' '.repeat((4 - Buffer.byteLength(text) % 4) % 4);
   const head = Buffer.alloc(12); head.writeUInt32LE(MAGIC, 0); head.writeUInt32LE(RECIPE, 4); head.writeUInt32LE(Buffer.byteLength(text), 8);
-  return Buffer.concat([head, Buffer.from(text), ...chunks]);
+  return gzipSync(Buffer.concat([head, Buffer.from(text), packColours(Buffer.concat(chunks))]), { level: 9 });
 }
 
+// a file as the game reads it, for the cache and the test
+export const readFile = f => { try { const b = gunzipSync(f); return readSample(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); } catch { return null; } };
 // what a file was made from: the model, this tool and the rules it shares with the game
 const code = () => Buffer.concat(['tools/bake-materials.mjs', 'lib/material-sample.js'].map(f => readFileSync(new URL(f, ROOT))));
 export const sourceKey = name => createHash('sha1').update(readFileSync(new URL(SAMPLES[name], ROOT))).update(code()).digest('hex').slice(0, 16);
@@ -227,7 +230,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const args = process.argv.slice(2), force = args.includes('--force'), to = args.find(a => !a.startsWith('--')) || fileURLToPath(new URL('models/materiali', ROOT));
   mkdirSync(to, { recursive: true }); let total = 0;
   for (const name in SAMPLES) {      // one at a time: a model's tree and rays are let go before the next
-    const path = `${to}/${name}.bin`, old = !force && existsSync(path) && readFileSync(path), had = old && readSample(old.buffer.slice(old.byteOffset, old.byteOffset + old.length));
+    const path = `${to}/${name}.bin`, old = !force && existsSync(path) && readFileSync(path), had = old && readFile(old);
     if (had?.key === sourceKey(name)) { total += old.length; console.log(name, 'unchanged'); continue; }
     const t = performance.now(), file = await bakeFile(name); writeFileSync(path, file); total += file.length;
     console.log(name, (file.length / 1e3).toFixed(0), 'kB,', ((performance.now() - t) / 1000).toFixed(0), 's');
