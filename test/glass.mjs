@@ -46,3 +46,25 @@ for (const [kind, w, h] of [['tempered', .9, 2.2], ['laminated', 2.4, 2], ['comm
   for (let i = 0; i < out.length; i += 9) { assert.ok(out[i] >= -1e-6 && out[i] <= 2 && out[i + 1] >= 0 && out[i + 1] <= 2, 'cut to the pane'); assert.ok(out[i + 3] > 0 && out[i + 3] < .5 && out[i + 4] > .5 && out[i + 4] < 1, 'within its square of the picture'); }
   console.log('ok   the web stays within the pane and within its picture');
 }
+
+// ---- rotto si passa: the walls on a real pane go only where nothing else is drawn
+{
+  const W = world(), walls = [];
+  const wall = (x0, x1) => { const q = { a: [x0, 0], b: [x1, 0], off: false }; walls.push(q); return q; };
+  W.ctx.geo.walls = { near: () => walls };
+  W.pane(0, 2.4, 2.4); const door = wall(-1.2, 1.2), wide = wall(-3, 3), behind = { a: [-1.2, -2], b: [1.2, -2], off: false }; walls.push(behind);
+  W.P.along(0, 1.2, 2, 0, 0, -1, 4, 3);
+  assert.equal(door.off, true, 'the wall on the pane opens'); assert.equal(wide.off, false, 'a longer wall stays'); assert.equal(behind.off, false);
+  W.ctx.menders.at(-1)(() => true); assert.equal(door.off, false, 'mended');
+  // a sill under the pane: the wall stays
+  const V = world(), list = [{ a: [-1, 0], b: [1, 0], off: false }]; V.ctx.geo.walls = { near: () => list };
+  V.pane(0, 2, 1.6); const sill = new THREE.Mesh(new THREE.BoxGeometry(2.2, .6, .1), new THREE.MeshLambertMaterial()); sill.position.set(0, .3, 0); V.scene.add(sill); sill.updateMatrixWorld(true);
+  V.P.along(0, 1.2, 2, 0, 0, -1, 4, 3); assert.equal(V.P.count, 1); assert.equal(list[0].off, false, 'something still drawn at the knee');
+  console.log('ok   broken, one goes through; a sill or a longer wall keeps its wall; mended');
+}
+{
+  const W = world(), walls = [{ a: [-1.2, 0], b: [1.2, 0], off: false }]; W.ctx.geo.walls = { near: () => walls }; W.ctx.mode = 'walk'; W.pane(0, 2.4, 2.4);
+  const P = W.ctx.player = { x: 0, z: 1.2, floor: 0, speed: 0 }, go = (speed, frames) => { for (let i = 0; i < frames; i++) { const z = Math.max(.35, P.z - speed / 60); P.speed = (P.z - z) * 60; P.z = z; W.P.update(1 / 60); } };
+  go(3, 60); assert.equal(W.P.count, 0, 'walking into it does nothing'); P.z = 1.6; W.P.update(1 / 60); go(7, 30); assert.equal(W.P.count, 1); assert.equal(walls[0].off, true);
+  console.log('ok   at a run the glass gives way');
+}
