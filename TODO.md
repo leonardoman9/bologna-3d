@@ -326,6 +326,9 @@ La 0.4.2 è pubblicata su `main` (menu Impostazioni, Missioni e Comandi; changel
 
 ## Meccaniche (fisica, distruzione, combattimento, armi)
 
+### 0.5.0: sedie sui gradini dell’altare
+- [~] Le cose sciolte salgono e scendono i gradini dei pavimenti dichiarati (`lib/indoor.js`, prova in `test/sedie.mjs`).
+
 ### Stanze generate, interni e razzi dopo la prova del 30/12 (nella 0.5.1)
 
 - [ ] **Una stanza generata non invade il portico**: sparando al muro in fondo a un portico compaiono pareti, pavimento e mobili sotto gli archi, anche davanti alle colonne. Uguale nella 0.4.3. Si rifà da -395,42 -476,23 (via Guglielmo Marconi), bazooka verso nord-ovest sul muro a -402,7 -480,2.
@@ -995,6 +998,9 @@ Scelte del proprietario (27/12):
 
 ## Grafica
 
+### 0.5.0, punto 12: ombre dei lampioni
+- [~] `lib/lamp-shadows.js` (una mesh a istanze, al massimo 160, spenta in Bassa), `ctx.lampsNear` in `layers/effects.js`, ombra di luna attenuata sotto i lampioni (`lib/people-view.js`). Foto del confronto da rivedere.
+
 - [~] **Pavimento di Piazza Maggiore sfocato e con righe fuori posto** (31/12, ramo `luci-dinamiche`): lastra per lastra in `lib/places-maggiore.js` (`paving`), grana del granito in `lib/places-kit.js` (`grit`, solo con `w: 9`), seconda grana da vicino per pietra e asfalto in `lib/surfaces.js`. Da misurare con le altre luci prima di pubblicare.
 
 ### Strada e marciapiedi (richiesta del 27/12)
@@ -1462,6 +1468,9 @@ Piano approvato in `piani/stazione-centrale.md`: blocchi pubblicabili, ognuno co
 - [~] Dopo un danno qualsiasi le facciate diventavano a due facce e da dentro si vedeva il tetto del guscio cittadino (19,8 m) sotto le volte: ora in un salone con guscio proprio (`ctx.ownShell`) restano a una faccia. L'uscita strisciando cercava il posto libero «in strada» e finiva a 30 m, fuori: ora usa l'interno. File: `lib/breach-switch.js`, `layers/sanpetronio.js`, `lib/boarding.js`. Da guardare: gli altri saloni curati con volte più alte del guscio.
 
 ## Veicoli e traffico
+
+### 0.5.0, punto 6 e prove 1–9: autobus colpiti e bloccati
+- [~] Il colpo al bus gommato si risolve per massa (`lib/vehicle-hit.js`, `lib/driving.js`), soffietto solido (`lib/transit-driving.js`), ritorno sulla linea, precedenza dopo 12 s e spostamento dopo 20 s (`layers/transit.js`). Da provare ancora: filobus, camion, precedenza fra due bus, stanze accucciate sotto la pioggia (cerchio asciutto fra le ginocchia, `lib/weather-surface.js`).
 
 - [~] **Autobus, mezzi piccoli e controllo di tutti i mezzi** (31/12, ramo `luci-dinamiche`): autobus veri (`lib/transit-real.js`), due e-bike e triciclo (`lib/model-cars.js`), robot e carrelli (`layers/streetlife.js`), forme leggere saldate (`body` in `lib/model-cars.js`), bici lontane dai muri (`clear` in `lib/roadgraph.js`). Foto di ogni mezzo: `node test/veicoli-foto.mjs`. Restano otto autobus rari.
 
