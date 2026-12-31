@@ -74,9 +74,8 @@ float h2(vec2 p){ p = fract(p*vec2(123.34,456.21)); p += dot(p,p+45.32); return 
 float n2(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y); }
 vec3 slabs(vec3 c, vec2 p, vec2 sz, float amt){ float row=floor(p.y/sz.y); vec2 q=vec2(p.x/sz.x+.5*mod(row,2.),p.y/sz.y), f=abs(fract(q)-.5), w=fwidth(p)/sz;
   float fade=clamp(1.3-max(w.x,w.y)*2.2,0.,1.); vec2 j=smoothstep(.5-.018/sz-w,vec2(.5),f); float t=h2(floor(q));
-  float joint=max(j.x,j.y), bevel=joint*(2.-joint);      // a rounded edge: the stone starts to fall before the joint does
-  sfBump=fade*((vec2(t,fract(t*7.31))-.5).x*(q.x-floor(q.x)-.5)*.006 + (fract(t*7.31)-.5)*(fract(q.y)-.5)*.006 - .0035*joint - .0015*bevel);      // each slab sits a little askew, the joints are sunk
-  return c*(1.+fade*((t-.5)*amt + (t>.93?-.16:0.) - joint*(sfOn>.5?.29:.34))); }
+  sfBump=fade*((vec2(t,fract(t*7.31))-.5).x*(q.x-floor(q.x)-.5)*.006 + (fract(t*7.31)-.5)*(fract(q.y)-.5)*.006 - .005*max(j.x,j.y));      // each slab sits a little askew, the joints are sunk
+  return c*(1.+fade*((t-.5)*amt + (t>.93?-.16:0.) - max(j.x,j.y)*.34)); }
 vec3 pebbles(vec3 c, vec2 p, float sz){ vec2 q=p/sz, i=floor(q), f=fract(q); if(max(fwidth(q.x),fwidth(q.y))>.78) return c*.86; float d=9., id=0.; for(int y=-1;y<2;y++) for(int x=-1;x<2;x++){ vec2 g=vec2(float(x),float(y)); float h=h2(i+g); vec2 o=g+.5+(vec2(h,fract(h*57.))-.5)*.55-f; float e=dot(o,o); if(e<d){ d=e; id=fract(h*91.); } }
   float w=max(fwidth(q.x),fwidth(q.y)), fade=clamp(1.4-w*1.8,0.,1.); sfBump=fade*sz*.16*smoothstep(.52,.08,d); return c*mix(.86,(.62+.5*smoothstep(.42,.05,d))*(.78+.44*id),fade); }
 float crack(vec2 p){ vec2 q=p*.55+vec2(n2(p*1.3)+n2(p*6.)*.25,n2(p*1.3+7.)+n2(p*6.+3.)*.25)*.8; float w=fwidth(p.x)+fwidth(p.y), v=n2(q)-.5, d=abs(v)/max(fwidth(v),1e-5)*w; return smoothstep(.016+w*.7,.004,d)*smoothstep(.55,.75,n2(p*.09+31.))*clamp(1.2-w*9.,0.,1.); }`)
@@ -107,10 +106,10 @@ float crack(vec2 p){ vec2 q=p*.55+vec2(n2(p*1.3)+n2(p*6.)*.25,n2(p*1.3+7.)+n2(p*
   else if(k>27.5) { float y=vU.y; c=mix(mix(vec3(.19,.15,.095),vec3(.13,.16,.06),smoothstep(.45,.75,n2(vP*2.3))),vec3(.055,.06,.035),smoothstep(-.22,.05,y))*(.85+.3*sm); }      // park bank: earth and weeds, dark where it is wet
   else if(k>26.5) { float y=vU.y, w=fwidth(vU.y)+.004, j=abs(fract(vU.x/.95)-.5); c=vec3(.43,.40,.355)*(.86+.28*h2(vec2(floor(vU.x/.95),3.)))*(1.-.35*smoothstep(.485-fwidth(vU.x),.5,j));      // canal coping: lengths of stone
     c*=1.-.45*smoothstep(-.07-w,-.07,y)*smoothstep(-.02+w,-.02,y); c=mix(c,vec3(.07,.075,.05)*(.8+.5*sm),smoothstep(-.03-w,-.03+w,y)); }
-  else if(k>25.5) { float y=-vU.y, w=fwidth(vU.y)+.004; vec3 red=slabs(vec3(.33,.16,.115),q,vec2(.55,.34),.3); float rb=sfBump; c=slabs(vec3(.285,.27,.25),q,vec2(.8,.42),.22);      // Via delle Moline, past Capo di Lucca: grey slabs, a gutter, red porphyry with the bike dashes
-    if(own){ float side=smoothstep(.35-w,.35+w,y); c=mix(c,red,side); sfBump=mix(sfBump,rb,side); float g=smoothstep(.07+w,.07,abs(y-.35)); c=mix(c,vec3(.075,.07,.065)*(.7+.6*step(.5,fract(vU.x*9.))),g); float dash=smoothstep(.06+w,.06,abs(y-1.15))*step(fract(vU.x/1.6),.45); c=mix(c,vec3(.62,.6,.55),dash*.85); } }
+  else if(k>25.5) { float y=-vU.y, w=fwidth(vU.y)+.004; vec3 red=slabs(vec3(.33,.16,.115),q,vec2(.55,.34),.3); c=slabs(vec3(.285,.27,.25),q,vec2(.8,.42),.22);      // Via delle Moline, past Capo di Lucca: grey slabs, a gutter, red porphyry with the bike dashes
+    if(own){ float side=smoothstep(.35-w,.35+w,y); c=mix(c,red,side); float g=smoothstep(.07+w,.07,abs(y-.35)); c=mix(c,vec3(.075,.07,.065)*(.7+.6*step(.5,fract(vU.x*9.))),g); float dash=smoothstep(.06+w,.06,abs(y-1.15))*step(fract(vU.x/1.6),.45); c=mix(c,vec3(.62,.6,.55),dash*.85); } }
   else if(k>24.5) { float e=own?vU.z-abs(vU.y):9., w=fwidth(vU.y)+.004; c=slabs(vec3(.155,.145,.14),q,vec2(.13,.11),.6);      // and its first stretch: dark setts between bands of red porphyry
-    if(own){ float sb=sfBump, mk=smoothstep(1.0+w,1.0-w,e); c=mix(c,slabs(vec3(.34,.17,.12),q,vec2(.34,.22),.35),mk); sfBump=mix(sb,sfBump,mk); } }
+    if(own) c=mix(c,slabs(vec3(.34,.17,.12),q,vec2(.34,.22),.35),smoothstep(1.0+w,1.0-w,e)); }
   else if(k>23.5) { c=slabs(vec3(.285,.262,.245),q,vec2(.14,.115),.55); }
   else if(k>22.5) { float x=abs(vU.y), w=fwidth(vU.y), edge=own?vU.z-x:9.;      // Via del Pratello: river cobbles with two granite wheel strips and stone sides
     if(sfOn>.5) c=vec3(.335,.300,.262)*.86; else c=pebbles(vec3(.335,.300,.262),r,.14); float strip=smoothstep(.30+w,.30-w,abs(x-.78)), side=smoothstep(.85+w,.85-w,edge);
