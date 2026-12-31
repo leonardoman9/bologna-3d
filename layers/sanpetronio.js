@@ -12,6 +12,7 @@ import { textures, paintAtlas, glassAtlas, zodiac } from '../lib/sanpetronio-art
 import { naveAndAisles, frontWall, apse } from '../lib/sanpetronio-arch.js';
 import { SUN_GLSL } from '../lib/interior-light.js';
 import { contact } from '../lib/rooms.js';
+import { halos } from '../lib/sanpetronio-lamps.js';
 import { chapels } from '../lib/sanpetronio-chapels.js';
 import { choir, deck, MERIDIAN, STEPS, TREAD, RISE, DECK, EDGE } from '../lib/sanpetronio-choir.js';
 import { props } from '../lib/sanpetronio-props.js';
@@ -70,6 +71,7 @@ export async function add(ctx) {
 
   // the same ground level under everything, so the floor of so large a building does not follow the terrain cells
   g.updateWorldMatrix(true, true); for (const m of meshes) addGround(m, BASE);
+  const glow = halos(K.flames, meshes, BASE); g.add(glow.mesh); glow.mesh.updateMatrixWorld(true);
   const sitters = {}, furniture = props(ctx, g, indoor, BASE, plain, sitters);
 
   // ---- floor heights and collisions
@@ -142,6 +144,7 @@ export async function add(ctx) {
       if (on) sky.uSun.value.set(s.x * CC[0] + s.z * CC[1], s.y, s.x * CC[1] - s.z * CC[0], THREE.MathUtils.smoothstep(s.y, .03, .2) * (1 - over) * (1 - n));
       else sky.uSun.value.w = 0;
       sunSpot();
+      glow.update(n, ctx.gfx?.values.lights !== 0, ctx.curated?.niches);
     }
     folk(dt, p.y < 60 && (inside ? true : cd <= 0 && Math.hypot(cu - M, cd) < 90), p.y < 60 && cu > -110 && cu < W + 110 && cd > -110 && cd < D + 110);
     // choir level follows how far inside the church the listener is

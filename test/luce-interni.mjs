@@ -38,6 +38,24 @@ const near = (W, u, y, d) => { let best = 0, q = Infinity; for (let i = 0; i < W
     check('in cappella il sole entra solo dalla sua finestra', n === 0 || wrong === 0, `${n} punti in cappella, ${wrong} da un'altra`);
     check('dietro il muro della cappella niente sole', sunlit([M - 33, 0, D0 + 9.2], at(9.5)) === null); } }
 
+// ---- C4: at night the light comes from what is drawn alight, and each glow follows its flame
+{ const A = await import('../lib/sanpetronio-arch.js'), C = await import('../lib/sanpetronio-chapels.js'), Q = await import('../lib/sanpetronio-choir.js'), { halos } = await import('../lib/sanpetronio-lamps.js');
+  const cell = [0, 0, 1, 1], glass = { saint: Array(8).fill(cell), pale: cell, rose: Array(4).fill(cell), clear: cell }, paint = { wall: Array(4).fill(cell), alt: Array(16).fill(cell), apse: cell };
+  const K = new Mesher(); C.chapels(K, glass, paint, () => {}); Q.choir(K, { wall() {}, post() {}, zodiacUV: () => [0, 1] });
+  const lit = Kit.lights(K.flames).night.filter(l => l[3] >= 2 && !(Math.abs(l[0] - M + 9.3) < .1 && l[1] === 1.4));      // (the votive stands are loose furniture)
+  const far = lit.filter(l => !K.flames.some(f => Math.hypot(f[0] - l[0], f[1] - l[1], f[2] - l[2]) < 1.5));
+  check('ogni luce notturna forte ha una fiamma disegnata entro 1,5 m', lit.length >= 45 && !far.length, `${lit.length} luci, ${far.length} senza fiamma, ${K.flames.length} fiamme`);
+  const g = new THREE.Group(), meshes = finish(K, { plain: new THREE.MeshBasicMaterial() }, g), h = halos(K.flames, meshes, 0), m = new THREE.Matrix4(), size = i => { h.mesh.getMatrixAt(i, m); return Math.hypot(m.elements[0], m.elements[1], m.elements[2]); };
+  check('ogni alone ha i triangoli della sua fiamma', h.own.every(l => l.length >= 4), `al minimo ${Math.min(...h.own.map(l => l.length))}`);
+  const holes = []; h.update(1, true, holes);
+  // as a blow does it (lib/breach-curated.js, cut): the triangles are left with no area
+  const gone = h.own[0].map(([g, t]) => { const I = g.index.array, was = [I[t + 1], I[t + 2]]; I[t + 1] = I[t + 2] = I[t]; return [I, t, was]; });
+  holes.push({}); h.update(1, true, holes);
+  check('sparita la fiamma sparisce il suo alone, gli altri restano', size(0) === 0 && size(1) > 0);
+  for (const [I, t, was] of gone) [I[t + 1], I[t + 2]] = was; holes.pop(); h.update(1, true, holes);
+  check('riparato il muro l’alone torna', size(0) > 0);
+  h.update(1, false, holes); check('in «Bassa» niente aloni', h.mesh.visible === false); }
+
 // ---- C5: the shade under the furniture is painted in San Petronio too, on its floor only and not in «Bassa»
 let drawn = 0;
 globalThis.document = { createElement: () => ({ getContext: () => new Proxy({}, { get: (t, k) => k === 'drawImage' ? () => { drawn++; } : t[k] ?? (() => {}), set: (t, k, v) => (t[k] = v, true) }) }) };
