@@ -735,6 +735,10 @@ Collaudo di Leonardo sulla 8151 (`fix/distr-v3-final`). Parte di `verify-destruc
   - **Criteri di accettazione:** un percorso di prova da strada a tetto e ritorno; senza appigli non si sale; fotogrammi invariati.
   - **Decisioni aperte:** fin dove si può salire; se cadendo ci si fa male; quanto “realistico” o da videogioco.
 
+### Sedie di San Petronio (collaudo di 52a018b, 31/12)
+
+- [~] Una sedia rovesciata finiva a quota piazza e le auto passavano attraverso le sedie. Ora l’ingombro segue come l’oggetto è girato (`extent`, `lib/indoor.js`), un pavimento dichiarato da un luogo vale anche sopra le solette, e i veicoli in moto sono solidi per gli oggetti (fino a 6 alla volta): le sedie vengono scansate e rovesciate davanti e ai lati. Vale per ogni oggetto di `lib/indoor.js`. Prova senza browser: `node test/sedie.mjs`. **Da provare a mano.** File: `lib/indoor.js`.
+
 ## Autobus che partono a razzo (bug, richiesta del 27/12, non ora)
 
 - [ ] Un autobus fermo troppo a lungo, per recuperare la fermata, riparte a velocità enorme e travolge tutto ciò che trova. Probabile causa: la posizione segue l’orario; deve ripartire a velocità normale, accumulando ritardo.
