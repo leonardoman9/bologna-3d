@@ -10,6 +10,7 @@ import { addGround } from '../lib/interior.js';
 import { Mesher, makeMaterial, finish, M, D0, NAVE, LINE, pierD } from '../lib/sanpetronio-kit.js';
 import { textures, paintAtlas, glassAtlas, zodiac } from '../lib/sanpetronio-art.js';
 import { naveAndAisles, frontWall, apse } from '../lib/sanpetronio-arch.js';
+import { SUN_GLSL } from '../lib/interior-light.js';
 import { chapels } from '../lib/sanpetronio-chapels.js';
 import { choir, deck, MERIDIAN, STEPS, TREAD, RISE, DECK, EDGE } from '../lib/sanpetronio-choir.js';
 import { props } from '../lib/sanpetronio-props.js';
@@ -36,7 +37,8 @@ export async function add(ctx) {
   const { scene, geo } = ctx, breathe = () => new Promise(r => setTimeout(r, 0));
   const g = new THREE.Group(), BASE = geo.height?.(...at(M, 0)) ?? 0; g.name = 'sanpetronio'; g.position.set(PL[0], FLOOR, PL[1]); g.rotation.y = YAW; scene.add(g);
   const tex = textures(), paint = paintAtlas(), glass = glassAtlas(), signs = zodiac();
-  const sky = { uDay: { value: new THREE.Color(1, 1, 1) }, uGlass: { value: new THREE.Color(1, 1, 1) } };
+  const sky = { uDay: { value: new THREE.Color(1, 1, 1) }, uGlass: { value: new THREE.Color(1, 1, 1) },
+    uSun: { value: new THREE.Vector4() }, uPlan: { value: new THREE.Vector4(PL[0], PL[1], CC[0], CC[1]) }, uBase: { value: FLOOR }, glsl: SUN_GLSL };
   const mat = (map, o) => makeMaterial(ctx.uniforms, sky, map, o), plain = mat(null);
   const materials = {
     plaster: mat(tex.plaster), brick: mat(tex.brick), stone: mat(tex.stone), marble: mat(tex.marble), wood: mat(tex.wood), floor: mat(tex.floor),
@@ -134,6 +136,10 @@ export async function add(ctx) {
       const up = ctx.sunDir?.y ?? 1, low = 1 - THREE.MathUtils.smoothstep(up, .08, .5), dull = Math.min(1, (ctx.weather?.rain || 0) + (ctx.weather?.snow || 0));
       day.setRGB(1, 1, 1).lerp(WARM, low).lerp(DULL, dull); sky.uDay.value.copy(day);
       const n = ctx.uniforms.uNight.value; sky.uGlass.value.copy(day).multiplyScalar(1 - .955 * n); sky.uGlass.value.b += .022 * n;
+      // the sun through the windows: none at night, under cloud, or with the dynamic lights off («Bassa»)
+      const over = Math.min(1, Math.max(dull, ctx.weather?.now?.over || 0)), s = ctx.sunDir, on = s && ctx.gfx?.values.lights !== 0;
+      if (on) sky.uSun.value.set(s.x * CC[0] + s.z * CC[1], s.y, s.x * CC[1] - s.z * CC[0], THREE.MathUtils.smoothstep(s.y, .03, .2) * (1 - over) * (1 - n));
+      else sky.uSun.value.w = 0;
       sunSpot();
     }
     folk(dt, p.y < 60 && (inside ? true : cd <= 0 && Math.hypot(cu - M, cd) < 90), p.y < 60 && cu > -110 && cu < W + 110 && cd > -110 && cd < D + 110);

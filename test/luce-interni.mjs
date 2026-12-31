@@ -19,4 +19,23 @@ const near = (W, u, y, d) => { let best = 0, q = Infinity; for (let i = 0; i < W
   let max = 0; for (const u of [M, M + 9.6, M + 29]) { const V = built(K => K.rect('plain', [u, 6, D0 + 4], [0, 0, 8], [0, 28, 0], '#ffffff', [-1, 0, 0], 1)); for (let i = 0; i < V.n; i++) max = Math.max(max, ...V.col(i)); }
   check('nessun valore sopra .95', max <= .95, max.toFixed(3)); }
 
+// ---- C2: the sun comes in only through the openings on its side
+{ const { sunlit, toFrame, CHAPEL_WIN } = await import('../lib/interior-light.js'), { NAVE, LINE } = Kit;
+  const PL = [46.6, 62.4], PR = [-15.9, 49.3], W = 63.86, cu = (PR[0] - PL[0]) / W, cv = (PR[1] - PL[1]) / W;
+  const LAT = 44.494 * Math.PI / 180, DEC = 18 * Math.PI / 180;      // the sun of layers/sky.js
+  const at = t => { const h = (t - 13.2) * Math.PI / 12, v = { x: -Math.cos(DEC) * Math.sin(h), y: Math.sin(LAT) * Math.sin(DEC) + Math.cos(LAT) * Math.cos(DEC) * Math.cos(h), z: Math.sin(LAT) * Math.cos(DEC) * Math.cos(h) - Math.cos(LAT) * Math.sin(DEC) };
+    return toFrame(v, cu, cv); };
+  const sweep = s => { const hits = []; for (let u = 3; u < 61; u += .5) for (let d = 3; d < 110; d += .5) { const h = sunlit([u, 0, d], s); if (h) hits.push({ u, d, ...h }); } return hits; };
+  const morning = sweep(at(9.5)), evening = sweep(at(17));
+  check('alle 9.5 solo finestre a est (u basso), e ce ne sono', morning.length > 100 && morning.every(h => h.side === -1), `${morning.length} punti di pavimento`);
+  check('alle 17 solo finestre a ovest, e ce ne sono', evening.length > 100 && evening.every(h => h.side === 1), `${evening.length} punti`);
+  check('le macchie arrivano in navata e nelle navatelle', morning.some(h => Math.abs(h.u - M) < NAVE) && morning.some(h => Math.abs(h.u - M) > NAVE && Math.abs(h.u - M) < LINE));
+  check('dalle cappelle, anche vetri colorati', morning.some(h => h.kind === 'chapel' && h.coloured));
+  check('di notte nessuna', sweep(at(23)).length === 0 && sweep(at(2)).length === 0);
+  // behind the wall of a chapel: a point in the chapel next to the one whose window the ray would take
+  { const s = at(9.5), h = morning.find(h => h.kind === 'chapel' && h.u < M - LINE - 1); let wrong = 0, n = 0;
+    for (const q of morning.filter(q => q.u < M - LINE)) { n++; const t = (M - CHAPEL_WIN.out - q.u) / s[0], dh = q.d + t * s[2]; if (Math.floor((q.d - D0) / 9.2) !== Math.floor((dh - D0) / 9.2)) wrong++; }
+    check('in cappella il sole entra solo dalla sua finestra', n === 0 || wrong === 0, `${n} punti in cappella, ${wrong} da un'altra`);
+    check('dietro il muro della cappella niente sole', sunlit([M - 33, 0, D0 + 9.2], at(9.5)) === null); } }
+
 process.exit(failed ? 1 : 0);
