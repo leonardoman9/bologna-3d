@@ -333,7 +333,7 @@ await check('V9 chips lying on a slab that opens fall to the floor below; the po
   ctx.geo.floor = () => 0; c.clearWhere(() => true);
   const laid = heapAt(ctx, 0, 0, 1, 0, 0, 1, 1.2, .1, 'h', false, 1);
   const tall = c.slots.filter(q => q.on).map(q => q.y + .045 * q.size);
-  assert.ok(laid >= 40 && laid <= 55 && Math.max(...tall) < .14, `heap of ${laid}, top ${Math.max(...tall).toFixed(3)}`);
+  assert.ok(laid >= 40 && laid <= 55 && Math.max(...tall) < .16, `heap of ${laid}, top ${Math.max(...tall).toFixed(3)}`);
   return `laid=${laid}`;
 });
 

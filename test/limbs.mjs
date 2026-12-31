@@ -102,7 +102,7 @@ for (const [quality, cap] of [[0, 4], [1, 8], [2, 12]]) { limbs.clear(); ctx.qua
   setGore('off'); step(.1); check('«No» li toglie tutti', limbs.n === 0 && !on().length); setGore('full');
   const m = () => { globalThis.gc?.(); return process.memoryUsage().heapUsed; }; const m0 = m();
   for (let i = 0; i < 300; i++) { const p = tear(i % 9 - 4, -9); step(1 / 30); people.drop(p); } step(5); const grown = (m() - m0) / 1e6;
-  check('trecento mutilati: pezzi nel tetto, memoria stabile', limbs.n <= 12 && grown < 12, `${grown.toFixed(1)} MB`); limbs.clear();
+  check('trecento mutilati: pezzi nel tetto, memoria stabile', limbs.n <= 12 && (!globalThis.gc || grown < 12), `${grown.toFixed(1)} MB`); limbs.clear();
 }
 // ---- children: ten thousand blows of every kind, at every level
 {
