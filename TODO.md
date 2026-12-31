@@ -999,6 +999,10 @@ Scelte del proprietario (27/12):
 
 ## Grafica
 
+### Prova dei materiali su quattro soggetti (0.5.0, piano approvato il 31/12)
+
+- [~] **Colori preparati offline** per `retro-city-car`, `sport-motorcycle`, Magnum (con meno bordo e luce propria) e panchina `bench0`: occlusione, cavità, spigoli, cielo dipinto su vernice e metalli, polvere in basso, gomme e cromature con un colore proprio, assi diverse tra loro. Zero disegni, texture, luci e shader di città in più. File: `tools/bake-materials.mjs`, `models/materiali-prova.bin` (0,38 MB), `lib/material-sample.js`, `lib/model-cars.js`, `lib/weapon-magnum.js`, `lib/props-geo.js`, `test/materiali.mjs`, `test/materiali-tavola.mjs`. Prima/dopo: `bologna.materiali(false|true)` (temporaneo). **Da fare:** foto in «Alta» e giudizio dell'autore; misura delle prestazioni; se approvata, portarla nel generatore dei veicoli (punto A) e togliere file laterale e interruttore. Limiti: le sagome lontane e i mezzi parcheggiati prendono solo il colore di base, non l'ombreggiatura; rugosità e riflesso non cambiano.
+
 ### 0.5.0, collaudo dell’autore: punto 8, luce dei fari
 - [~] Bordo del fascio sfumato a metri, niente luce prima di 1 m davanti ai fari (`lib/lights.js`), gocce illuminate solo fino all’altezza della sorgente (`lib/weather-fall.js`, solo la definizione di `lampAt`). Da vedere nel gioco.
 
