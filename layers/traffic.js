@@ -210,7 +210,7 @@ export async function add(ctx) {
     }
     // lenses at every distance, for the light shapes and for the downloaded models (lib/car-lamps.js)
     const inside = v === driving.v && driving.first && !fleet.last;      // from the wheel of a model its own halos would show through the dashboard
-    if (!inside && (fleet.last || v.model && fleet.models.ready?.has(v.model))) carLamps(fleet, ctx.carPoints, v, x, y, z, yaw, d, cam.position.x, cam.position.z, night, ctx.carPoints?.mist.value);
+    if (!inside && (fleet.last || v.model && fleet.models.ready?.has(v.model))) carLamps(fleet, ctx.carPoints, v, x, y, z, yaw, d, cam.position.x, cam.position.z, night, ctx.carPoints?.mist.value, ctx.halos, frame);
   };
   let clock = 0, shown = 0, frames = 0, asked = 0, shade = .5, night = 0, tight = 0;
   // The player's own headlamps also light walls and people: a beam (no halo, the lenses have theirs) from the nose
