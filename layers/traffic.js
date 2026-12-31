@@ -158,7 +158,8 @@ export async function add(ctx) {
   const showFallen = dt => { const d = fallen?.d; if (!d) return; d.t += dt; const p = fallen.position, k = d.t < .35 ? d.t / .35 : d.t < 2.4 ? 1 : Math.max(0, 1 - (d.t - 2.4) / 1.1), s = Math.exp(-d.t * 2.5) * dt; ctx.geo.move(p.x, p.z, d.vx * s, d.vz * s, .3, undefined, moveOut); p.x = moveOut[0]; p.z = moveOut[1]; fallen.rotation.x = -k * 1.5; p.y = k * .16; if (d.t > 3.6) { const w = 1.5 * dt, y = fallen.rotation.y; ctx.geo.move(p.x, p.z, -Math.sin(y) * w, -Math.cos(y) * w, .3, undefined, moveOut); p.x = moveOut[0]; p.z = moveOut[1]; p.y = Math.abs(Math.sin(d.t * 7)) * .03; } if (d.t > 9 && !traffic.seen(p.x, p.z) || d.t > 40) { fallen.visible = false; fallen.d = null; } };
 
   // ---- the pretend traffic far off (lib/far-traffic.js): not with ?zona=, which has no far city
-  let farCars = null; const farState = { x: 0, z: 0, cx: 0, cz: 0, night: 0, quality: 2, hour: 12, density: 1, radius: 290, open: false, mode: 'walk', beyond: 0 };
+  let farCars = null; const farState = { x: 0, z: 0, cx: 0, cz: 0, night: 0, quality: 2, hour: 12, density: 1, radius: 290, open: false, mode: 'walk', beyond: 0, fog: 0, reach: 1e9 };
+  ctx.bus.on('bang', e => farCars?.bang(e.x, e.z));
   // the two change hands: a far car that comes near is made real, a real one let go for its distance goes on as a far one
   const look = { model: null, paint: null, col: null, taxi: false };
   const adopt = c => {
@@ -172,6 +173,7 @@ export async function add(ctx) {
     if (!farCars || !points || !ctx.farReady || ctx.indoor || ctx.deep) return;      // (before the far city stands, the lamps would be seen through it)
     const s = farState; s.x = ctx.focus.x; s.z = ctx.focus.z; s.cx = cam.position.x; s.cz = cam.position.z; s.night = night; s.quality = ctx.quality ?? 2; s.hour = ctx.time; s.density = trafficMult(ctx);
     s.radius = traffic.radius; s.mode = ctx.mode; s.open = !!ctx.gfx?.isOpen?.();
+    const W = ctx.weather?.now; s.fog = W?.fog || 0; s.reach = W?.far || 1e9;
     if ((beyondT -= dt) < 0) { beyondT = 1; const H = s.radius + 130, cars = traffic.cars; let n = 0; for (let i = 0; i < cars.length; i++) { const v = cars[i]; if (!v.t.two && (v.x - s.x) ** 2 + (v.z - s.z) ** 2 > H * H) n++; } s.beyond = n; }      // the real ones out there count
     farCars.update(ctx.paused || traffic.paused ? 0 : Math.min(dt, .05), s, points);
   };

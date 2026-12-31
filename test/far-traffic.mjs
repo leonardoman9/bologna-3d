@@ -74,6 +74,25 @@ const sinkless = { push() {} }; for (let f = 0; f < 600; f++) far.update(1 / 60,
 const N = 6000, t0 = performance.now(); for (let f = 0; f < N; f++) far.update(1 / 60, state, sinkless);
 const ms = (performance.now() - t0) / N; check('700 auto costano meno di 0,4 ms a fotogramma', far.count > 600 && ms < .4, `${far.count} auto, ${ms.toFixed(3)} ms`);
 
+// ---- weather and blasts
+const bad2 = { x: -272, z: 831, cx: -272, cz: 831, night: 1, quality: 2, hour: 18.5, density: 2, radius: 290, open: false, mode: 'walk', beyond: 0, fog: 0, reach: 1e9 };
+const sky = new FarTraffic(D, null, random); let sum = 0, pushed = 0, farthest = 0;
+const meter = { push: (x, y, z, s, r) => { sum += r; pushed++; farthest = Math.max(farthest, Math.hypot(x - bad2.x, z - bad2.z)); } };
+const frames = seconds => { for (let f = 0; f < seconds * 60; f++) { sum = pushed = farthest = 0; sky.update(1 / 60, bad2, meter); } };
+frames(5); const clearSum = sum, clearCount = sky.count; bad2.fog = .5; frames(1 / 60);
+check('mezza nebbia: circa metà luce', Math.abs(sum / clearSum - .5) < .08, (sum / clearSum).toFixed(2));
+bad2.fog = 1; frames(1);
+check('nebbia fitta: nessuna auto, niente da calcolare né da disegnare', sky.count === 0 && pushed === 0);
+bad2.fog = .25; bad2.reach = 750; frames(20);
+check('neve: nessuna luce oltre quanto si vede', pushed > 0 && farthest < 753, `${farthest.toFixed(0)} m su ${clearCount} auto`);
+bad2.fog = 0; bad2.reach = 1e9; frames(20);
+let target = -1; for (let c = 0; c < sky.edge.length && target < 0; c++) if (sky.edge[c] >= 0 && Math.hypot(sky.x[c] - bad2.x, sky.z[c] - bad2.z) > 600) target = c;
+const bx = sky.x[target], bz = sky.z[target], inside = () => { let n = 0; for (let c = 0; c < sky.edge.length; c++) if (sky.edge[c] >= 0 && Math.hypot(sky.x[c] - bx, sky.z[c] - bz) < 100) n++; return n; };
+const was = inside(); sky.bang(bx, bz); frames(2);
+check('uno scoppio toglie le auto lì attorno', was > 0 && inside() === 0, `${was} → ${inside()}`);
+frames(60); check('e le strade restano chiuse', inside() === 0 && sky.shut.some(q => q === 1), `${inside()}`);
+bad2.x = bad2.cx = bx + 2000; bad2.z = bad2.cz = bz; frames(1); check('lasciata la zona si riaprono', !sky.shut.some(q => q === 1));
+
 // ---- changing hands with the real traffic: the real graph, the real code of lib/vehicles-ai.js and lib/car-lamps.js
 const at = f => new URL('../' + f, import.meta.url).href;
 registerHooks({ resolve: (name, context, next) => name === 'three' ? { url: at('vendor/three.module.js'), shortCircuit: true } : next(name, context) });
@@ -87,7 +106,7 @@ const hand = new FarTraffic(D, null, random); let tried = 0, made = 0, worst = 0
 hand.adopt = c => {
   if (frame - last < 11) soon++; last = frame; tried++;
   const x = hand.x[c], z = hand.z[c], v = T.adopt(D.id[hand.edge[c]], x, z, hand.dir[c], hand.lane[c], 14, hand.type[c], hand.seed[c], null); if (!v) return false;
-  made++; worst = Math.max(worst, Math.hypot(v.x - x, v.z - z)); if (v.seed !== hand.seed[c] || Math.sin(v.yaw) * -hand.hx[c] + Math.cos(v.yaw) * -hand.hz[c] < .7) looks++; T.cars.length = 0; return true;
+  made++; worst = Math.max(worst, Math.hypot(v.x - x, v.z - z)); if (v.seed !== hand.seed[c] || Math.sin(v.yaw) * -hand.place(c) + Math.cos(v.yaw) * -hand.dirZ(c) < .7) looks++; T.cars.length = 0; return true;
 };
 const walker = { x: -272, z: 831, cx: -272, cz: 831, night: 1, quality: 2, hour: 18.5, density: 2, radius: 290, open: false, mode: 'walk', beyond: 0 };
 for (frame = 0; frame < 60 * 240; frame++) { walker.x = walker.cx = -272 + 600 * Math.sin(frame / 60 * 14 / 600); hand.update(1 / 60, walker, { push() {} }); }
