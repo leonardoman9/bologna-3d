@@ -398,7 +398,7 @@ export async function add(ctx) {
   function knock(p, vx, vz, spin = 0, hit) { if (p.immortal) return; if (p.age === 0) { dodge(p, vx, vz, p.x - vx, p.z - vz); return; }
     if (p.state === 'fall' && !(p.up && p.pose[K.drop] < .5) && !(p.dead && !p.rag && !p.held)) return; p.alight = null; p.up = null; p.still = false; p.freeze = p.hideIn = 0; reactions.stop(p); disturb(p); solo(p); const s = Math.hypot(vx, vz), m = Math.min(1, (hit?.max || VMAX) / (s || 1)); p.vx = vx * m; p.vz = vz * m; p.state = 'fall'; p.t = 0; p.spin = spin; p.gest = 0; p.force = s; stats.knocked++; spillFrom(p, vx, vz); p.lie = .35 + R() * .6 + Math.min(.8, s * .05);
     // a ragdoll while there is room for one and near enough to tell; past that the plain posed fall
-    if (Math.hypot(p.x - cam.x, p.z - cam.z) < 45 && dolls.start(p, p.vx, p.vz, hit || { h: 1.1, spread: .6, base: .45, up: .6 })) { p.thud = true; p.spin = 0; p.roll = 0; p.fy = undefined; p.walkA = 0; p.y = 0; }
+    if ((p.rag || Math.hypot(p.x - cam.x, p.z - cam.z) < 45) && dolls.start(p, p.vx, p.vz, hit || { h: 1.1, spread: .6, base: .45, up: .6 })) { p.thud = true; p.spin = 0; p.roll = 0; p.fy = undefined; p.walkA = 0; p.y = 0; }
     if (s > 3 && !p.dead) bus.emit('pedhit', { x: p.x, z: p.z, vx, vz, woman: p.woman, age: p.age });
     if (s > .5) { const y0 = p.yaw, c = (-Math.sin(y0) * vx - Math.cos(y0) * vz) / s; p.onBack = c < -.15 || c < .3 && R() < .5; p.fallYaw = yawTo(p.onBack ? -vx : vx, p.onBack ? -vz : vz); if (spin) p.fallYaw = yawTo(vx, vz) + (Math.cos(yawTo(vx, vz) + Math.PI / 2 - y0) > 0 ? 1 : -1) * Math.PI / 2; } else p.fallYaw = undefined; }      // the body turns as it goes down, it does not snap round
   function hitByVehicle(p, vx, vz) {
