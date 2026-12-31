@@ -6,6 +6,8 @@ import { patchWeather } from '../lib/weather-surface.js';
 import { nearShadow } from '../lib/near-shadow.js';
 import { updateRooms } from '../lib/rooms.js';
 import { installGfx } from '../lib/gfx-settings.js';
+import * as D from '../lib/sky-dusk.js';
+import { saveKey } from '../lib/game-mode.js';
 // Sky, sun, moon and the clock. setTime is called on every frame, so it only does arithmetic on objects made once.
 const ramp = l => l.map(([x, c]) => [x, new THREE.Color(c)]);           // colour by height of the sun (sine of its elevation)
 const mix = (stops, x, out) => { let i = 0; while (i < stops.length - 2 && x > stops[i + 1][0]) i++; const a = stops[i], b = stops[i + 1]; return out.copy(a[1]).lerp(b[1], THREE.MathUtils.clamp((x - a[0]) / (b[0] - a[0]), 0, 1)); };
@@ -76,20 +78,22 @@ void main(){ vec3 r=normalize(d); float y=max(r.y,0.); vec2 az=normalize(sun.xz+
   const aim = (H, dec, out) => out.set(-Math.cos(dec) * Math.sin(H), Math.sin(LAT) * Math.sin(dec) + Math.cos(LAT) * Math.cos(dec) * Math.cos(H), Math.sin(LAT) * Math.cos(dec) * Math.cos(H) - Math.cos(LAT) * Math.sin(dec)).normalize();
   const MOON = new THREE.Color('#9db4ee'), NIGHT_UP = new THREE.Color('#a3abc8'), DUSK_UP = new THREE.Color('#c3b4cc'), DAY_UP = new THREE.Color('#e9eef4'), NIGHT_LO = new THREE.Color('#a08474'), DAY_LO = new THREE.Color('#c6b9aa');
   ctx.lightDir = new THREE.Vector3(0, 1, 0); ctx.sunDir = dir;
-  // Day and night each last ten real minutes. The sun still follows real solar geometry, so dawn and dusk keep their gradual light changes.
-  const NOON = 13.2, H0 = Math.acos(-Math.tan(LAT) * Math.tan(DEC)), halfDay = H0 * 12 / Math.PI, dayLen = 2 * halfDay, nightLen = 24 - dayLen;
-  const DAY_SECONDS = 600, NIGHT_SECONDS = 600, dayRate = dayLen / DAY_SECONDS, nightRate = nightLen / NIGHT_SECONDS;
-  ctx.clock = { playing: true, daySeconds: DAY_SECONDS, nightSeconds: NIGHT_SECONDS, minutesPerSecond: 1 };
+  // Day and night each last ten real minutes, and the low sun of dawn and dusk twice as long as it would (lib/sky-dusk.js).
+  const { NOON, DAY_SECONDS, NIGHT_SECONDS } = D;
+  ctx.clock = { playing: true, daySeconds: DAY_SECONDS, nightSeconds: NIGHT_SECONDS, minutesPerSecond: 1,
+    // the hour it will be `seconds` real seconds from hour `from` (now), at the pace the clock will really keep
+    after: (seconds, from = ctx.time) => D.after(from, seconds) };
+  // The days are counted so that each has its own dawn and dusk: one more each time the running clock passes 13:12, when
+  // nothing of either is on show. The count is kept in the browser; without it (refused storage) the game starts at day 0.
+  const DAY_KEY = saveKey('bologna-giorno');
+  let dayNumber = 0; try { dayNumber = Math.max(0, parseInt(localStorage.getItem(DAY_KEY), 10) || 0); } catch {}
+  const look = D.dayLook(dayNumber);
+  ctx.sky = { look, get day() { return dayNumber; }, set day(n) { dayNumber = Math.max(0, n | 0); D.dayLook(dayNumber, look); ctx.setTime(ctx.time); } };
+  const newDay = () => { dayNumber++; D.dayLook(dayNumber, look); try { localStorage.setItem(DAY_KEY, String(dayNumber)); } catch {} };
   const advanceClock = dt => {
-    let left = dt, t = ctx.time;
-    for (let n = 0; n < 4 && left > 1e-9; n++) {
-      const day = ((t - (NOON - halfDay)) % 24 + 24) % 24 < dayLen;
-      const boundary = day ? NOON + halfDay : NOON + 24 - halfDay;
-      const dist = ((boundary - t) % 24 + 24) % 24, rate = day ? dayRate : nightRate, cost = dist / rate;
-      if (left <= cost) { t += left * rate; left = 0; } else { t = boundary; left -= cost; }
-    }
-    const day = ((t - (NOON - halfDay)) % 24 + 24) % 24 < dayLen;
-    ctx.clock.minutesPerSecond = (day ? dayRate : nightRate) * 60;     // hours/s -> minutes/s, for any layer that still reads it
+    const was = ctx.time, t = D.after(was, dt), gone = (t - was + 24) % 24;
+    ctx.clock.minutesPerSecond = D.rateAt(t) * 60;     // hours/s -> minutes/s, for any layer that still reads it
+    if (gone > 0 && gone < 1 && (NOON - was + 24) % 24 > 0 && (NOON - was + 24) % 24 <= gone && !ctx.photo?.open) newDay();
     ctx.setTime(t);
   };
   ctx.setTime = t => {
