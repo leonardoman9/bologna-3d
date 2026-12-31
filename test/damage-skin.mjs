@@ -96,3 +96,20 @@ assert.ok(sootAt(0, 0, 0, 3, 0, 0) > .8); assert.equal(sootAt(4.5, 0, 0, 3, 1, 1
 const source = readFileSync(new URL('lib/damage-skin.js', root), 'utf8');
 assert.ok(!/\bdiscard\b\s*;/.test(source), 'no discard');
 console.log('ok   soot longer upwards; no discard');
+
+// the broken rim: plaster of the colour of the house, and the same soot as round it after a blast
+{
+  const R = await import('../lib/breach-rim.js');
+  const surf = { id: 'w', ox: -4, oz: 0, tx: 1, tz: 0, L: 8, nx: 0, nz: 1, y0: 0, y1: 4, thickness: .42 }, vol = { lo: -.42, hi: 0, front: 0, back: -.42, thickness: .42 };
+  const ring = [...Array(20).keys()].map(i => [4 + Math.cos(i / 20 * 6.283), 2 + Math.sin(i / 20 * 6.283) * .8]);
+  const openings = [{ id: 'o', polygon: ring, frontPolygon: ring, backPolygon: ring, through: true }];
+  const reddish = g => { let n = 0; const C = g.colors; for (let i = 0; i < C.length; i += 3) if (C[i] > .25 && C[i + 1] < C[i] * .2) n++; return n; };
+  const red = [.5, .05, .04], plain = R.buildRim(surf, openings, false, vol), painted = R.buildRim(surf, openings, false, vol, { wall: red });
+  assert.equal(plain.triangles, painted.triangles); assert.ok(reddish(painted) > reddish(plain) + 30, `the plaster takes the colour of the house ${reddish(plain)} -> ${reddish(painted)}`);
+  const lum = g => g.colors.reduce((s, c) => s + c, 0) / g.colors.length;
+  const nc = 20, nr = 10, grid = { nc, nr, du: .4, dy: .4, lo: 0, Y0: 0, dmg: new Float32Array(nc * nr), gone: new Uint8Array(nc * nr), glass: new Uint8Array(nc * nr) };
+  const blasted = R.buildRim(surf, openings, false, vol, { wall: red, damage: { grid, events: [{ blast: true, x: 0, y: 2, z: .1, dir: { x: 0, y: 0, z: -1 } }] } });
+  assert.ok(blasted.stats.scorchTris > 100 && lum(blasted) < lum(painted) * .8, `sooted ${lum(painted).toFixed(3)} -> ${lum(blasted).toFixed(3)}`);
+  assert.ok(lum(blasted) > .02, 'darker, not black');
+  console.log('ok   the rim has the colour of the house and the soot of the blast: luminance', lum(painted).toFixed(3), '->', lum(blasted).toFixed(3));
+}
