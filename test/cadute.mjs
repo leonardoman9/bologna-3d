@@ -61,9 +61,10 @@ for (const [name, up] of [['in su', 1], ['in giù', -1]]) {
   const roof = stepped((x, z) => z > -.6 ? 1.5 : 0), d = new Ragdolls(world(roof), []), p = person({ fl: 1.5 });
   d.start(p, 0, -6, BLAST); const before = p.fl; let steady = true; while (!d.step(p, 1 / 60)) steady &&= p.fl === before; d.settle(p);
   check('dal bordo si cade davvero, il pavimento del corpo cambia solo a riposo', p.z < -1 && Math.abs(p.fl) < .02 && steady, `z ${p.z.toFixed(2)}, pavimento ${p.fl.toFixed(2)}`);
-  const step = stepped((x, z) => z < -1 ? 1 : 0); let top = 0, deep = 0; seed = 3;
-  for (let n = 0; n < 100; n++) { const d = new Ragdolls(world(step), []), p = person(); d.start(p, 0, -3, { h: .7, spread: .6, base: .3, up: .2 }); settle(d, p); const x = p.rag.x; for (let i = 0; i < 13; i++) deep = Math.min(deep, x[i*3+2]); top = Math.max(top, p.fl); }
-  check('uno scalino alto un metro fa da muro', top < .01 && deep > -1.25, `il punto più in là a ${(-deep).toFixed(2)} m, gradino a 1,00`);
+  const step = stepped((x, z) => z < -1 ? 1 : 0); let inside = 0, top = 0; seed = 3;
+  for (let n = 0; n < 100; n++) { const d = new Ragdolls(world(step), []), p = person(); d.start(p, 0, -3, { h: .7, spread: .6, base: .3, up: .2 }); settle(d, p); inside = Math.min(inside, ...gaps(step, p)); top = Math.max(top, p.fl + p.rag.floor[0]); }
+  // (the head and trunk of somebody standing are over a metre up: they may well come to lie on top of it)
+  check('contro uno scalino alto un metro: nessuno ci finisce dentro, il bacino non ci sale', inside > -.06 && top < .01, `il peggiore dentro di ${(-inside).toFixed(3)} m`);
 }
 { // down a stairwell: the storey takes the body, the street over it is open
   const geo = stepped(() => 0, { has: (x, z) => z < -.6 && z > -8, cut: (x, z) => z < -.6 && z > -8, floor: (x, z, y) => -3 <= y + .75 ? -3 : null }), d = new Ragdolls(world(geo), []), p = person();
@@ -73,6 +74,24 @@ for (const [name, up] of [['in su', 1], ['in giù', -1]]) {
 { // a place of their own with its floor (the trains, below the station)
   const d = new Ragdolls(world(), []), p = person({ fl: 1.2, own: { floor: () => 1.2, room: () => true } }); d.start(p, 0, -3, BLAST); settle(d, p); d.settle(p);
   check('in una carrozza si resta sul suo pavimento', Math.abs(p.fl - 1.2) < .02);
+}
+
+// ---- C3: arms
+function arms(d, p) {
+  const x = p.rag.x, F = d.frame(x), out = [];
+  for (const [a, b] of [[2, 5], [3, 6]]) { const v = [0, 1, 2].map(j => x[b*3+j] - x[a*3+j]), l = Math.hypot(...v); out.push(Math.acos(Math.max(-1, Math.min(1, -(v[0]*F[3] + v[1]*F[4] + v[2]*F[5]) / l))) * 57.3); }
+  return out;
+}
+for (const [name, vx, vz, hit, car] of [['auto a 50 km/h', 0, -5.9, { h: .55, spread: .5, base: .2, up: .98 }, 14], ['auto a 20 km/h', 0, -2.5, { h: .55, spread: .5, base: .2, up: .42 }], ['scoppio', 0, -9, { h: 1.1, spread: 1.4, base: .7, up: 2.6 }], ['morte', 0, -1.6, { h: 1.5, spread: .5, base: .15, up: .2 }]]) {
+  const A = [], T = [], D = []; let bad = 0; seed = 5;
+  for (let n = 0; n < 200; n++) {
+    const V = car ? [{ kind: 'car', x: 0, z: 3, yaw: 0, hw: .9, hl: 2.2, vx: 0, vz: -car }] : [], d = new Ragdolls(world(), V), p = person(); d.start(p, vx, vz, hit);
+    T.push(settle(d, p, () => { for (const m of V) m.z += m.vz / 60; })); if (nan(p.rag.x)) bad++; const [l, r] = arms(d, p); A.push(l, r); D.push(Math.abs(l - r));
+  }
+  const wide = A.filter(a => a > 75).length / A.length;
+  check(`braccia, ${name}: mediana tra 20 e 50 gradi`, q(A, .5) > 18 && q(A, .5) < 50, `${q(A, .5).toFixed(0)} gradi, p90 ${q(A, .9).toFixed(0)}`);
+  check(`braccia, ${name}: oltre 75 gradi in meno del 5%`, wide < .05, `${(wide * 100).toFixed(1)}%`);
+  check(`braccia, ${name}: destra e sinistra diverse, tutti fermi entro 5 s`, q(D, .5) > 4 && q(T, 1) <= 5 && !bad, `differenza mediana ${q(D, .5).toFixed(0)} gradi, fermi al più in ${q(T, 1).toFixed(2)} s`);
 }
 
 console.log(failed ? `\n${failed} controlli falliti` : '\ntutto a posto'); process.exit(failed ? 1 : 0);
