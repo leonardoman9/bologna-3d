@@ -93,6 +93,15 @@ export async function add(ctx) {
     fall.shared.uVeh.value.set(best.x, best.z, Math.cos(best.yaw), Math.sin(best.yaw)); s.set(best.hw + .1, best.hl + .1, best.kind === 'car' ? 2.1 : 3.4, 0); return best;
   }
 
+  // inside a bus or a tram (aboard, or at its wheel seen from the seat) its floor, seats and people stay dry
+  let boxed = false;
+  function saloon() {
+    const T = ctx.transit, v = T?.riding || (T?.driving?.first ? T.driving : null);
+    if (!v && !boxed) return; surf.boxL.fill(0); boxed = !!v; if (!v) return;
+    for (let i = 0; i < v.sec.length && i < 6; i++) { const e = v.sec[i];      // a metre longer: the bellows between two sections
+      surf.box[i * 4] = e.x; surf.box[i * 4 + 1] = e.z; surf.box[i * 4 + 2] = Math.cos(e.yaw); surf.box[i * 4 + 3] = Math.sin(e.yaw); surf.boxL[i * 2] = e.m.hw + .05; surf.boxL[i * 2 + 1] = e.m.hl + 1; }
+  }
+
   const off = new THREE.Vector3(), soff = new THREE.Vector3(), fwd = new THREE.Vector3(), Wx = .72, Wz = .69;   // the wind blows towards the south-east
   return (dt, now) => {
     time += dt; cycle(dt); const moving = approach(dt);
@@ -139,7 +148,7 @@ export async function add(ctx) {
     // reflections in the puddles: the sky as it looks now
     if (sky) { hor.copy(sky.hor.value).lerp(sky.wxHor.value, gloom); zen.copy(sky.zen.value).lerp(sky.wxZen.value, gloom); hor.toArray(surf.hor); zen.toArray(surf.zen); }
     const s = ctx.sunDir; if (s) { surf.sun[0] = s.x; surf.sun[1] = s.y; surf.sun[2] = s.z; surf.sun[3] = Math.max(0, 1 - gloom * 1.2) * (1 - night); }
-    surf.a[3] = time % 1000; surf.b[0] = indoor ? 0 : wet; surf.b[1] = puddle; surf.b[2] = indoor ? 0 : snowCover; surf.b[3] = rain; surf.c[3] = ctx.gfx?.values.wet ?? 2;
+    surf.a[3] = time % 1000; surf.b[0] = indoor ? 0 : wet; surf.b[1] = puddle; surf.b[2] = indoor ? 0 : snowCover; surf.b[3] = rain; surf.c[3] = ctx.gfx?.values.wet ?? 2; saloon();
     // with the clock stopped nobody else refreshes the lights
     const key = moving || flash > 0 || lit !== 'done';
     if ((ctx.clock && (!ctx.clock.playing || ctx.clock.held)) && key) ctx.setTime(ctx.time);
