@@ -23,7 +23,9 @@ export async function talk(sock, { url, page } = {}) {
   const send = (method, params = {}, sessionId = sid) => new Promise((res, rej) => { wait.set(++id, m => m.error ? rej(new Error(method + ': ' + m.error.message)) : res(m.result)); sock.send(JSON.stringify({ id, method, params, sessionId })); });
   const targetId = page || (await send('Target.createTarget', { url: 'about:blank' })).targetId;
   sid = (await send('Target.attachToTarget', { targetId, flatten: true })).sessionId;
-  await send('Runtime.enable'); await send('Page.enable'); if (url) await send('Page.navigate', { url });
+  await send('Runtime.enable'); await send('Page.enable');
+  await send('Emulation.setFocusEmulationEnabled', { enabled: true });      // when the Mac's screen goes dark Chrome hides the page and draws no more frames: the test would wait for ever
+  if (url) await send('Page.navigate', { url });
   const evaluate = async expr => { const r = await send('Runtime.evaluate', { expression: expr, awaitPromise: true, returnByValue: true }); if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text); return r.result.value; };
   const until = async (expr, ms = 90000) => { const end = Date.now() + ms; while (Date.now() < end) { if (await evaluate(expr).catch(() => false)) return true; await new Promise(r => setTimeout(r, 300)); } throw new Error('timeout: ' + expr); };
   return { send, evaluate, until, errors };
