@@ -76,6 +76,7 @@ export async function add(ctx) {
   for (let k = 0; k <= 6; k++) for (const s of [-1, 1]) { post(M + s * NAVE, pierD(k) + (k ? 0 : .1), 1.85); post(M + s * (LINE - .1), pierD(k), 1.25); if (k < 6) post(M + s * (LINE - .05), pierD(k) + 9.2, .65); }
   // people on foot may walk inside the church, where the ground is normally blocked by the building outline
   geo.walkIn.push((x, z) => { const [u, d] = local(x, z); return u > 1 && u < W - 1 && d > -.3 && d < D - 1; });
+  (ctx.ownShell ||= []).push((x, z) => { const [u, d] = local(x, z); return u > 0 && u < W && d > 0 && d < D; });
 
   // the noon sun on Cassini's line: a small ellipse that crosses it, far from the hole in winter
   const spot = new THREE.Mesh(new THREE.CircleGeometry(1, 20).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#fff0c4', transparent: true, opacity: .7, depthWrite: false, toneMapped: false }));
