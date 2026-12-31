@@ -1,7 +1,7 @@
 // TEMPORARY (0.5.0 fps work, to be removed with the ctx.diag switches): old against new in the same session, in a real
-// window. One load; for each scene the five configurations (all old, only occlusion, only scans, only crowd, all new)
+// window. One load; for each scene the four configurations (all old, only occlusion, only scans, all new)
 // are measured in turn, four rounds, the order rotated each round. Then, with the game paused, the picture of all old
-// and all new is compared pixel by pixel (with a second «all old» as the noise floor). About 13 minutes.
+// and all new is compared pixel by pixel (with a second «all old» as the noise floor). About 11 minutes.
 //
 //   UNCAPPED=1 node tools/ab-fps050.mjs [out.json]          (Mac idle, nothing else heavy; the window stays in front)
 //   SCENE=maggiore ROUNDS=2 node tools/ab-fps050.mjs        (a shorter go)
@@ -16,7 +16,7 @@ import { talk } from '../test/chrome.mjs';
 const root = fileURLToPath(new URL('..', import.meta.url));
 const out = resolve(process.argv[2] || join(root, 'piani/perf/ab-fps050.json'));
 const ROUNDS = +(process.env.ROUNDS || 4), SETTLE = 2000, MEASURE = 6000, WARM = 8000;
-const CONFIGS = { vecchio: [false, false, false], occlusione: [true, false, false], scansioni: [false, true, false], folla: [false, false, true], nuovo: [true, true, true] };
+const CONFIGS = { vecchio: [false, false], occlusione: [true, false], scansioni: [false, true], nuovo: [true, true] };
 // [name, where (x, z, yaw), hour, walk towards (x, z) at m/s]
 const SCENES = [['maggiore', [10, 40, 0], 11], ['guida', [-300, -250, -1.57], 17, [420, -300], 14], ['guidanotte', [-37, -120, -.21], 22, [139, -950], 12], ['stazione', [-12, -1364, 0], 8]]
   .filter(s => !process.env.SCENE || process.env.SCENE.split(',').includes(s[0]));
@@ -34,7 +34,7 @@ process.on('SIGINT', () => { stop(); setTimeout(() => process.exit(130), 1200); 
 // runs in the page: one window of measuring, along the way of the scene if it has one
 const inPage = `window.__ab = async (scene, on, settle, measure) => {
   const b = window.bologna, [, at, , to, speed] = scene, d = (b.diag ||= {});
-  [d.occlusion, d.scans, d.crowd] = on;
+  [d.occlusion, d.scans] = on;
   let gone = 0, going = true, queries = 0, skipped = 0, n = 0, record = false, last = performance.now();
   const L = to ? Math.hypot(to[0] - at[0], to[1] - at[1]) : 0, yaw = to ? Math.atan2(-(to[0] - at[0]), -(to[1] - at[1])) : at[2];
   b.placePlayer(at[0], at[1], yaw);
@@ -88,7 +88,7 @@ try {
     await page.evaluate(`(() => { const b = bologna; b.placePlayer(${at.join()}); b.setTime(${hour}); })()`); await sleep(2000);
     await page.evaluate('bologna.paused = true');
     const take = async on => {
-      await page.evaluate(`(() => { const d = bologna.diag; [d.occlusion, d.scans, d.crowd] = ${JSON.stringify(on)}; })()`); await sleep(2000);
+      await page.evaluate(`(() => { const d = bologna.diag; [d.occlusion, d.scans] = ${JSON.stringify(on)}; })()`); await sleep(2000);
       const picture = (await page.send('Page.captureScreenshot', { format: 'png' })).data;
       const sets = await page.evaluate(`(() => { const off = []; bologna.scene.traverse(o => { if (o.userData.farOff) off.push(o.id); }); return { farOff: off.sort((a, b) => a - b).join(), skipped: bologna.occlusion.stats.skipped }; })()`);
       return { picture, sets };
