@@ -1471,7 +1471,8 @@ Piano approvato in `piani/stazione-centrale.md`: blocchi pubblicabili, ognuno co
 ### Cappottamenti con la fisica vera (richieste del 27/12 e del 30/12, per la 0.5.0)
 
 - [~] I ribaltamenti delle auto più realistici e fisici, non cartoneschi e ridicoli: peso e inerzia veri, meno rimbalzi e giravolte, strisciate, lamiere che si ammaccano, vetri, suoni. Restano una conseguenza della fisica, rari e naturali.
-  - **Fatto il 31/12, provato dall'autore («sembra ok»):** un corpo rigido per auto guidate e colpite (`lib/vehicle-world.js`, `lib/vehicle-spec.js`); prove `test/rollover.mjs`, `test/vehicle-handling.mjs`. Resta l'uscita dall'auto ribaltata.
+  - **Fatto il 31/12, provato dall'autore («sembra ok»):** un corpo rigido per auto guidate e colpite (`lib/vehicle-world.js`, `lib/vehicle-spec.js`); prove `test/rollover.mjs`, `test/vehicle-handling.mjs`. 
+  - [~] **Uscita dall'auto ribaltata** (31/12, «falle tu»): animazioni fatte nel gioco, senza file scaricati. Tetto in giù: striscia sui gomiti fuori dal finestrino, ginocchio, in piedi. Su un fianco: si tira su dalla portiera, si siede sul bordo, salta e si accuccia. File: `lib/boarding-wreck.js`, `lib/boarding.js`. In stage, da pubblicare.
   - **Richiesta del 30/12:** il ribaltamento non deve essere scriptato ma risultare dalla fisica: urto, punto d'impatto, velocità, aderenza, peso e baricentro. Va fatto insieme a «Chi è a bordo segue l'inclinazione del mezzo».
   - **Oggi (`lib/rollover.js`):** il corpo rigido c'è (cannon-es), ma il colpo che lo fa girare è una formula (`strike`: una quota fissa `GRIP` dell'urto diventa rotazione, più una spinta verso l'alto), e la strisciata è uno smorzamento fisso. Vanno sostituiti da impulsi nel punto d'urto e da attrito vero.
   - **In prima persona** la visuale resta dentro l'auto anche quando si ribalta: non passa da sola alla terza.
