@@ -1004,6 +1004,7 @@ Scelte del proprietario (27/12):
 
 ### 0.5.0, punto 12: ombre dei lampioni
 - [~] `lib/lamp-shadows.js` (una mesh a istanze, al massimo 160, spenta in Bassa), `ctx.lampsNear` in `layers/effects.js`, ombra di luna attenuata sotto i lampioni (`lib/people-view.js`). Foto del confronto da rivedere.
+- [~] **Sagome più belle** (31/12, ramo `fix-prove-050`): persone (testa, spalle, braccia, gambe col passo), auto con abitacolo, finestrini e pancia scura, furgoni col cassone, bici e moto sottili, colore caldo, passaggio morbido fra lampioni (`lib/lamp-shadows.js`, `lib/vehicles.js`). Provate senza browser (`node test/lamp-shadows.mjs`) e su tavola disegnata (`tools/ombre-tavola.mjs`, `tools/ombre-eval.mjs`). Da vedere nel gioco: copione `prove050/citta/s12h.js`.
 
 - [~] **Pavimento di Piazza Maggiore sfocato e con righe fuori posto** (31/12, ramo `luci-dinamiche`): lastra per lastra in `lib/places-maggiore.js` (`paving`), grana del granito in `lib/places-kit.js` (`grit`, solo con `w: 9`), seconda grana da vicino per pietra e asfalto in `lib/surfaces.js`. Da misurare con le altre luci prima di pubblicare.
 

@@ -9,16 +9,12 @@ import { writeFileSync } from 'node:fs';
 registerHooks({ resolve: (s, c, next) => next(s === 'three' ? new URL('../vendor/three.module.js', import.meta.url).href : s, c) });
 const THREE = await import('three');
 const NEW = await import('../lib/lamp-shadows.js');
+const { evaluator } = await import('./ombre-eval.mjs');
 const OLD = process.argv[3] ? await import(pathToFileURL(process.argv[3]).href) : null;
 
-// ---- the outline of the shader, as JavaScript
+const outlineAt = evaluator(NEW.CORE);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), mix = (a, b, t) => a + (b - a) * t;
 const smoothstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
-const js = NEW.CORE.replace(/^float gT0, gT1;$/m, 'let gT0, gT1;').replace(/^(?:float|void) (\w+)\(([^)]*)\)\{/gm, (m, name, args) => `function ${name}(${args.replace(/float /g, '')}){`).replace(/\bfloat /g, 'let ');
-const v4 = () => ({ x: 0, y: 0, z: 0, w: 0 });
-const outline = new Function('abs', 'min', 'max', 'sqrt', 'sin', 'cos', 'floor', 'fract', 'clamp', 'mix', 'smoothstep', 'vP', 'vL', 'vQ', 'vT', 'vS', 'vY0', 'vY1', js + '\nreturn shadowAt;');
-const G = { vP: v4(), vL: v4(), vQ: v4(), vT: v4(), vS: v4(), vY0: v4(), vY1: v4() };
-const shadowAt = outline(Math.abs, Math.min, Math.max, Math.sqrt, Math.sin, Math.cos, Math.floor, x => x - Math.floor(x), clamp, mix, smoothstep, G.vP, G.vL, G.vQ, G.vT, G.vS, G.vY0, G.vY1);
 const TAKE = [.80, .87, .94];
 
 // the shader of before (its own instance matrix and one strength)
@@ -53,11 +49,7 @@ function sample(mesh, x, z, old, col) {
       for (let c = 0; c < 3; c++) col[c] = col[c] * (1 - a) + ink[c] * a;
       continue;
     }
-    const e = i * 4, E = at.iE.array, px = dx * ax + dz * az, pz = dx * bx + dz * bz;
-    if (Math.abs(px - E[e+2]) > E[e] || Math.abs(pz - E[e+3]) > E[e+1]) continue;
-    G.vP.x = px; G.vP.y = pz;
-    for (const [name, key] of [['iL', 'vL'], ['iQ', 'vQ'], ['iT', 'vT'], ['iS', 'vS'], ['iY0', 'vY0'], ['iY1', 'vY1']]) { const a = at[name].array, g = G[key]; g.x = a[e]; g.y = a[e+1]; g.z = a[e+2]; g.w = a[e+3]; }
-    const a = shadowAt(); if (a < .004) continue;
+    const a = outlineAt(mesh, i, x, z); if (a < .004) continue;
     for (let c = 0; c < 3; c++) col[c] *= 1 - TAKE[c] * a;
   }
 }
