@@ -22,7 +22,8 @@ export async function add(ctx) {
   patch(); patchWeather(); nearLights(ctx); lightList(ctx);                     // lamp light and wet ground go into the shared shaders before anything is drawn
   const { scene, camera, renderer, uniforms } = ctx, v3 = () => ({ value: new THREE.Vector3() }), col = () => ({ value: new THREE.Color() });
   const u = { haze: col(), zen: col(), hor: col(), opp: col(), sunC: col(), sun: v3(), moon: v3(), night: uniforms.uNight, low: { value: 0 }, time: { value: 0 },
-    wxCover: { value: -.14 }, wxOver: { value: 0 }, wxFog: { value: 0 }, wxFlash: { value: 0 }, wxHor: col(), wxZen: col() };   // written by layers/weather.js
+    wxCover: { value: -.14 }, wxOver: { value: 0 }, wxFog: { value: 0 }, wxFlash: { value: 0 }, wxHor: col(), wxZen: col(),   // written by layers/weather.js
+    uDusk: { value: 0 }, uLit: col(), uBelly: col(), uVeilC: col() };
   ctx.skyU = u;
   // Clouds are soft, so they are computed in a small map of the whole sky a few times per second instead of for every pixel.
   // Two maps: the one on screen, and the next one, filled a strip at a time and swapped in when whole (all at once it was a hitch 8 times a second).
@@ -32,20 +33,21 @@ export async function add(ctx) {
 float n(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }`;
   const STRIPS = 8, cloudSize = () => ctx.gfx?.cloudSize() ?? (ctx.touch || (ctx.quality ?? 2) < 2 ? 512 : 1024), cloudEvery = () => ctx.gfx?.cloudEvery() ?? (ctx.touch || (ctx.quality ?? 2) < 2 ? 3 : 2), cloudTargets = s => [new THREE.WebGLRenderTarget(s, s, { depthBuffer: false }), new THREE.WebGLRenderTarget(s, s, { depthBuffer: false })];
   let SIZE = cloudSize(), cloudMaps = cloudTargets(SIZE), strip = 0, next = 1, first = true, cloudSkip = 0;
-  const cloudTime = { value: 0 };
+  const cloudTime = { value: 0 }, veil = { value: 0 }, cloudAdd = { value: 0 };      // the day's high thin cloud, and more or less of the low
   u.clouds = { value: cloudMaps[0].texture };
-  const cloudScene = new THREE.Scene(), cloudCam = new THREE.Camera(), cloudQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, toneMapped: false, uniforms: { sun: u.sun, time: cloudTime, wxCover: u.wxCover },
+  const cloudScene = new THREE.Scene(), cloudCam = new THREE.Camera(), cloudQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, toneMapped: false, uniforms: { sun: u.sun, time: cloudTime, wxCover: u.wxCover, veil, cloudAdd },
     vertexShader: 'varying vec2 v; void main(){ v = position.xy; gl_Position = vec4(position.xy,0.,1.); }',
-    fragmentShader: `uniform vec3 sun; uniform float time, wxCover; varying vec2 v; ${NOISE}
+    fragmentShader: `uniform vec3 sun; uniform float time, wxCover, veil, cloudAdd; varying vec2 v; ${NOISE}
 const mat2 R=mat2(.8,.6,-.6,.8);
 float fbm(vec2 p){ float a=n(p)*.5; p=R*p*2.07+3.; a+=n(p)*.25; p=R*p*2.1+9.; a+=n(p)*.14; p=R*p*2.2; return a+n(p)*.075; }
 void main(){ float k=dot(v,v), y=(1.-k)/(1.+k); if(y<=0.){ gl_FragColor=vec4(0.); return; } vec2 q=2.*v/(1.+k)/(y+.16)*1.35+vec2(time*.004,time*.0017); q+=.35*n(q*.7);
  float a=fbm(q), b=fbm(q+normalize(sun.xz+1e-4)*.16);                                     // compare with the density towards the sun: which side is lit
- gl_FragColor=vec4(smoothstep(.44-wxCover,.74-wxCover,a), clamp(.55+(a-b)*4.,0.,1.), 0., 1.); }` }));
+ float high=0.; if(veil>0.) high=smoothstep(.42,.8, n(q*vec2(.45,2.6)+vec2(31.,7.))*.65+n(q*vec2(1.3,6.5))*.35)*veil;      // drawn out in long streaks
+ gl_FragColor=vec4(smoothstep(.44-wxCover-cloudAdd,.74-wxCover-cloudAdd,a), clamp(.55+(a-b)*4.,0.,1.), high, 1.); }` }));
   cloudQuad.material.userData.noTerrain = true; cloudQuad.frustumCulled = false; cloudScene.add(cloudQuad);
   const dome = new THREE.Mesh(new THREE.SphereGeometry(4500, 32, 20), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, depthTest: false, uniforms: u,
     vertexShader: 'varying vec3 d; void main(){ d = position; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-    fragmentShader: `uniform vec3 haze,zen,hor,opp,sunC,sun,moon; uniform sampler2D clouds; uniform float night,time,low,wxOver,wxFog,wxFlash; uniform vec3 wxHor,wxZen; varying vec3 d;
+    fragmentShader: `uniform vec3 haze,zen,hor,opp,sunC,sun,moon; uniform sampler2D clouds; uniform float night,time,low,wxOver,wxFog,wxFlash; uniform vec3 wxHor,wxZen,uLit,uBelly,uVeilC; uniform float uDusk; varying vec3 d;
 ${NOISE}
 void main(){ vec3 r=normalize(d); float y=max(r.y,0.); vec2 az=normalize(sun.xz+1e-4), rz=normalize(r.xz+1e-4);
  float toSun=.5+.5*dot(az,rz); vec3 ho=mix(opp,hor,smoothstep(.25,1.,toSun)), c=mix(ho,zen,1.-pow(1.-min(y*1.15,1.),3.2));
@@ -54,9 +56,12 @@ void main(){ vec3 r=normalize(d); float y=max(r.y,0.); vec2 az=normalize(sun.xz+
  float disc=smoothstep(.99965,.9998,s)*day, cl=0.;
  float mo=dot(r,moon); if(mo>.9&&night>0.){ vec3 e=normalize(cross(moon,vec3(0,1,0))),f=cross(e,moon); vec2 q=vec2(dot(r,e),dot(r,f))/.017; float k=dot(q,q);
   c+=vec3(.30,.36,.5)*night*(.5*exp(-k*.03)+.16*smoothstep(.9,1.,mo)); if(k<1.2) c=mix(c,vec3(.93,.93,.86)*(.72+.28*smoothstep(.3,.62,n(q*1.7+4.)*.7+n(q*4.)*.3))*sqrt(max(1.-k*.45,0.)),smoothstep(1.,.9,k)*night); }
- if(y>.015){ vec2 k=textureLod(clouds, r.xz/(1.+r.y)*.5+.5, 0.).rg; cl=k.x*smoothstep(.015,.2,y); float lit=k.y;
+ if(y>.015){ vec3 k=textureLod(clouds, r.xz/(1.+r.y)*.5+.5, 0.).rgb; cl=k.x*smoothstep(.015,.2,y); float lit=k.y;
   vec3 dark=mix(mix(ho,zen,.45)*.82,ho,.35*day), bright=mix(vec3(.97,.97,.95),ho*.75+sunC*.38,low); bright=mix(bright,zen*1.5+vec3(.05,.045,.05),night); dark=mix(dark,zen*.9+vec3(.03,.022,.02),night);
-  bright+=sunC*pow(s,12.)*.35*day; c+=sunC*disc*3.*(1.-cl); c=mix(c,mix(dark,bright,lit),cl*.8);
+  bright+=sunC*pow(s,12.)*.35*day; c+=sunC*disc*3.*(1.-cl);
+  if(uDusk>0.){ dark=mix(dark,uBelly,uDusk); bright=mix(bright,uLit+uLit*pow(toSun,6.)*exp(-y*4.)*.3,uDusk);      // lit from below towards the sun
+   c=mix(c,uVeilC,k.z*uDusk*.6*smoothstep(.04,.28,y)*(1.-cl)); }      // the high veil stays alight last
+  c=mix(c,mix(dark,bright,lit),cl*.8);
   if(night>.3){ vec2 g=r.xz/(y+.35)*95., o=fract(g)-.5; float st=h(floor(g)); c+=smoothstep(.3,1.,night)*step(.982,st)*smoothstep(.2,.0,length(o))*(st-.978)*42.*(.75+.25*sin(time*2.+st*9e3))*smoothstep(.05,.35,y)*(1.-cl); }
  } else c+=sunC*disc*3.;
  if(wxOver>0.){ vec2 k=textureLod(clouds, r.xz/(1.+r.y)*.5+.5, 0.).rg; float m=mix(.5,k.x*.6+k.y*.4,smoothstep(.0,.25,y));
@@ -109,6 +114,8 @@ void main(){ vec3 r=normalize(d); float y=max(r.y,0.); vec2 az=normalize(sun.xz+
     uniforms.uNight.value = night; if (uniforms.uHour) uniforms.uHour.value = t; u.low.value = low; mix(ZEN, e, u.zen.value); mix(HOR, e, u.hor.value); mix(OPP, e, u.opp.value); mix(SUN, e, u.sunC.value);
     const am = t < NOON, half = am ? 'am' : 'pm', w = D.windowAt(e) * clearness();
     ctx.sky.am = am; ctx.sky.strength = w; ctx.sky.q = look[half].q;
+    u.uDusk.value = w; veil.value = look[half].veil * D.windowAt(e); cloudAdd.value = look[half].cloud * D.windowAt(e);
+    if (w > 0) { u.uLit.value.copy(duskColor(half, 'lit', e)); u.uBelly.value.copy(duskColor(half, 'dark', e)); u.uVeilC.value.copy(duskColor(half, 'lit', e + .06)); }
     if (w > 0) { u.zen.value.lerp(duskColor(half, 'zen', e), w); u.hor.value.lerp(duskColor(half, 'hor', e), w); u.opp.value.lerp(duskColor(half, 'opp', e), w); u.sunC.value.lerp(duskColor(half, 'sun', e), w); }
     const moonlit = e < -.03; if (moonlit) sun.color.copy(MOON); else sun.color.copy(u.sunC.value);
     sun.intensity = moonlit ? .62 * smoothstep(-e, .03, .2) * smoothstep(moon.y, .06, .3) : 3.7 * smoothstep(e, -.02, .2);
