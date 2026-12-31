@@ -1058,6 +1058,8 @@ Scelte del proprietario (27/12):
 
 ### Illuminazione dinamica completa (richiesta del 29/12)
 
+- **Regola dell'autore (31/12):** l'illuminazione è una **tecnica**, non luci nuove sparse per la città. Usa solo ciò che esiste: lampioni nei dati, fari e freni dei mezzi, incendi, esplosioni, semafori. Le luci mancanti di una via si aggiungono dopo, con la skill `decora-via` (sezione «Luci della via»).
+- [~] **Primo pezzo, sul ramo `luci-dinamiche`:** `lib/near-lights.js` sceglie le luci vicine e le dipinge nella mappa dei lampioni (`lib/lights.js`), con le ombre dei fari; opzione «Luci dinamiche» nelle impostazioni. Provata e scartata la luce calcolata punto per punto: da 40 a 24 fps in Piazza Maggiore.
 - [ ] **Completare l’illuminazione dinamica della città**: oggi `lib/lights.js` dipinge i lampioni in una light field letta da tutti i materiali, `layers/sky.js` gestisce sole/luna/emisfero/ombre, `lib/near-shadow.js` la mappa d’ombra vicina, `lib/rooms.js` la luce degli interni e `lib/vehicles.js` disegna solo via shader le pozze dei fari; mancano luci dinamiche reali e coerenti per fari, lampioni, insegne, semafori, sirene, esplosioni, incendi, vetrine e interni, che reagiscano a ora, meteo e distruzione. Obiettivo: la notte e la pioggia devono avere la stessa profondità di GTA IV, non solo un velo di luce dipinta.
 
   - **Obiettivi:**

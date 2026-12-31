@@ -44,6 +44,7 @@ codice finché l'utente non lo approva.
    **quali vanno fatti nuovi**, quali sono fisici e si rompono.
 6. Materiali: texture, pavimentazioni (cubetti, lastre, trottatoio, asfalto, pavimento dei portici), intonaci, soffitti a
    volta, serrande, insegne: cosa c'è già e cosa va creato.
+   Per le luci vale la sezione «Luci della via»: prima i lampioni già nei dati, poi solo ciò che una foto mostra.
 7. Vita: traffico, gente, ciclisti, suoni, differenze tra giorno, notte e fine settimana.
 8. **Distruttibilità**, voce per voce, per tutto ciò che si aggiunge: cosa si rompe, con che cosa (pugni e calci, anche
    caricati, auto, bazooka, fuoco, una torre che crolla), come si rompe (in pezzi fisici, non sparendo), cosa resta solido,
@@ -101,6 +102,23 @@ Ogni cosa che l'utente chiede **dopo** il piano o durante i lavori è una cosa c
 prima di farla, la si annota qui sotto, in «Lezioni», con la data, la via e la domanda che l'analisi avrebbe dovuto farsi.
 Se è generale (vale per altre vie), la si porta anche nel passo giusto qui sopra o nella lista dei rischi, così la volta
 dopo è nel piano. Non si cancellano lezioni: si accorpano le doppie. Prima di scrivere un piano nuovo, rileggerle tutte.
+
+## Luci della via (regola dell'autore, 31/12/2026)
+
+La tecnica della luce è già nel gioco e vale per tutta la città: una via non ne inventa una sua. Qui si decide solo **quali**
+luci ci sono davvero.
+
+- **Prima i dati che esistono:** i lampioni di `data/lamps.json` (generati da `tools/build-lamps.mjs`: quelli veri dove sono
+  mappati, plausibili altrove), i semafori, le fermate. Si guarda la via di notte com'è oggi, prima di aggiungere.
+- **Mai luci a caso.** Nel piano una tabella: ogni luce nuova o da correggere con il punto, il tipo (lanterna a muro, sospesa,
+  palo, vetrina, insegna accesa), il colore, la foto che la prova. Senza prova non si mette. La approva l'autore.
+- Un lampione sbagliato si corregge nei dati (posizione, altezza, tipo), non se ne mette un altro sopra.
+- **Luci ferme** (vetrina, insegna, lanterna di un locale): `ctx.lights.add({ x, y, z, color, intensity, radius, night, glow })`.
+  Dopo un secondo ferme vengono dipinte una volta sola insieme ai lampioni e non costano niente. Chi lampeggia o si muove costa.
+- **Luci che si muovono o durano poco** (fari, fuochi, lampeggianti): `ctx.near.light(...)` e `ctx.near.show(...)`
+  (`lib/near-lights.js`). Non servono per arredare una via.
+- Mai `PointLight` o `SpotLight` di Three.js: pesano su ogni punto dello schermo.
+- Prova: stessa inquadratura di notte accanto alla foto, all'asciutto e con la pioggia.
 
 ## Insegne e cartelli (regola fissa, 2026-12-26, Quadrilatero)
 - **Mai una scritta piatta su fondo piatto.** Ogni insegna, targa, lavagna e menu ha: un **carattere diverso** (serif, sans, corsivo, a mano, stretto, largo, maiuscolo, maiuscoletto), **colori diversi**, **fondi diversi** (legno, righe, piastrelle, marmo, metallo, assi, losanghe, intonaco scrostato), **cornici diverse**, **disegni** coerenti con ciò che si vende (pane, pesce, formaggio, bottiglia, forchetta, libro, gioiello, fiore…), scritte in rilievo con ombra, usura e colature.
