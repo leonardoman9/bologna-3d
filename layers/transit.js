@@ -13,6 +13,7 @@ import { top as stepTop, stepped } from '../lib/treads.js';
 import { crackMaterial, dentMaterial, dentTransit, fill, fine, slots } from '../lib/bus-damage.js';
 import { realSections } from '../lib/transit-real.js';
 import { derailer } from '../lib/derail.js';
+import { DERAIL_OVER, rubbleAhead } from '../lib/train-impact.js';
 import { deferBoot } from '../lib/prewarm.js';
 import { F, figure, seated, standing } from '../lib/riders.js';
 const NAMES = ['mini', 'bus', 'artF', 'artR', 'cab', 'cabR', 'mid', 'pan'], FLOOR = .36, EYE = 1.62;
@@ -215,6 +216,13 @@ export async function add(ctx) {
   const T2 = v => v.r.type.w / 2 + .35;
   const queue = []; const setTimeoutish = (s, f) => queue.push([s, f]);      // follows the simulation clock, so a paused tab stays consistent
 
+  // the heap of a fallen building across its rails: it brakes for it; one that comes down right under it throws it off
+  const onWay = {};
+  function rubble(v, t) {
+    const r = v.r, D = rubbleAhead(ctx, d => r.point(v.s + d, onWay), v.v * v.v / 5 + 8); if (D === Infinity) return t;
+    if (D < 1.6 && v.v > DERAIL_OVER.rubble) { const e = v.sec[0]; derail(v, e.x + e.dx * e.m.hl, e.z + e.dz * e.m.hl, -e.dx, -e.dz, v.v); }
+    v.v = Math.min(v.v, Math.sqrt(9 * Math.max(0, D - 1.5))); return Math.min(t, v.v);
+  }
   function drive(v, dt) {
     if (v.blend) { v.v = 0; if ((v.blend.k += dt / 2) >= 1) v.blend = null; return pose(v); }
     if (v.dead) return coast(v, dt); if (v.tick + dt * 60 > 12 && lost(v.r, v.s)) lose(v);
@@ -234,6 +242,7 @@ export async function add(ctx) {
     if (v.gap < 1e8) v.gap = Math.max(0, v.gap - (v.v - v.gv) * dt); if (v.red < 1e8) v.red -= v.v * dt;
     // Two vehicles that block each other would wait forever: after a while the obstacle is ignored for a few seconds, unless it is a person
     if (v.v < .2 && v.gap < 4) { if (v.red > 1e8) v.stuck += dt; if (v.stuck % 6 > 2.5 && (v.stuck - dt) % 6 <= 2.5 && (v.player || v.ped?.on || v.by && v.watched)) { ctx.bus?.emit('horn', { x: v.sec[0].x, z: v.sec[0].z, by: v.sec[0].m }); if (v.ped?.on && !v.player) ctx.traffic?.nudge?.(v.ped, 0, T2(v), v.sec[0].dx, v.sec[0].dz); } if (v.stuck > v.patience && !v.player) { if (!v.watched) { v.force = 8; v.stuck = 0; } else if (v.by) ctx.traffic?.makeWay?.(v.by, v); } } else if (v.v > 1) v.stuck = 0; if (v.force > 0) { v.force = v.watched ? 0 : v.force - dt; t = Math.min(t, 4); }
+    if (r.type.tram && ctx.towers?.fall?.heap.h.size) { t = rubble(v, t); if (v.off) return pose(v); }
     const a = t - v.v; v.v = Math.max(0, v.v + clamp(a, -(v.gap < 5 || towards ? 4.5 : 2.2) * dt, r.rate * (scared ? 1.8 : 1) * dt)); v.s = Math.min(st.s, v.s + v.v * dt);
     if (st.s - v.s < .12) { v.s = st.s; if (scared && !last) { v.next++; v.exchanged = false; } else { v.v = 0; v.wait = st.wait; v.exchanged = false; } }
     pose(v);      // (in a fright the stop is driven past)

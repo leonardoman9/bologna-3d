@@ -11,7 +11,8 @@
     "Navigatore con la mappa sullo schermo al centro del cruscotto, nelle auto che ce l’hanno",
     "Ad alta velocità in auto la visuale si allarga e si curva ai bordi, dentro e fuori dall’abitacolo",
     "Due bici elettriche e un triciclo per le consegne, robot e carrelli dei corrieri in strada",
-    "Alla guida si possono accendere e spegnere i fari (tasto L, o Y tenuto sul controller)"
+    "Alla guida si possono accendere e spegnere i fari (tasto L, o Y tenuto sul controller)",
+    "I treni sentono il peso di ciò che urtano: un’auto la scansano appena, camion e autobus li rallentano, e un altro treno fermo si spinge e si va avanti insieme"
   ],
   "fixes": [
     "Il pavimento di Piazza Maggiore è di granito anche da vicino: lastre ognuna di una tinta, senza righe fuori posto",
@@ -60,6 +61,7 @@
     "Guidando in San Petronio (e su ogni pavimento rialzato) l’auto non dondola e non si ribalta più in curva",
     "Mani e braccia in prima persona più naturali: niente contorno chiaro né grana forte, e di notte non sembrano più accese",
     "Il tram guidato non si ferma più contro bici, moto, auto e pali: li sposta o li abbatte, e riparte anche se qualcosa gli sta davanti",
-    "La telecamera di tram, autobus e treni segue la carrozza in cui sei e non entra più nei muri"
+    "La telecamera di tram, autobus e treni segue la carrozza in cui sei e non entra più nei muri",
+    "Il tram non passa più attraverso le macerie di un edificio crollato sui binari: frena, si ferma e, se gli crollano davanti, deraglia"
   ]
 }
