@@ -204,7 +204,7 @@ cars/woodside-estate.glb: "Fairheaven SW '80 - Low poly model" by Daniel Zhaboti
 cars/kei-truck.glb: "Kei Truck" by grs (sgrosjean), https://sketchfab.com/3d-models/kei-truck-13dc5e2aad2e4d00af57e8d99d7095e9 (also: the door left open is shut, the doors, the back of the bed and the steering wheel made separate parts, the painted plate replaced)
 
 models/materiali/<name>.bin: per-vertex colour factors worked out by tools/bake-materials.mjs (occlusion, edges, a
-painted-in sky, truer base colours) from the model of the same name: retro-city-car, everyday-hatchback,
-compact-crossover, tiny-two-seater, hot-hatchback, nineties-estate, compact-sedan, city-taxi, boxy-off-roader,
-forest-shooting-brake, sport-motorcycle, magnum. Same authors and licences as those models, listed above. Changed in the
+painted-in sky, truer base colours) from the model of the same name: every car, van and lorry in cars/ and every scooter
+and motorbike in bikes/ (the list is in lib/material-list.js; no bicycles, cargo bikes or push scooters), and the Magnum.
+Gzipped, in steps of 6. Same authors and licences as those models, listed above. Changed in the
 game: these colours, road dust, panel gaps and gloss are added when drawn; the model files themselves are not changed.

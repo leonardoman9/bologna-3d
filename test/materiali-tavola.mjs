@@ -37,7 +37,7 @@ function finish(c0, fin, car, w, seen) {
   let c = c0, gloss = 0, mirror = .05; const R = w[2], tall = car[3]; if (kind === 13) c = c.map(v => v * mix(.42, 1, smooth(4, 10, seen))); const mul = k => c = c.map(v => v * k);
   if (kind === 1) { const bumper = step(w[3] - .27, Math.abs(p[2])) * step(p[1], .6 * tall), hood = step(p[2], w[0] + .42) * step(.6 * tall, p[1]), door = step(w[0] + .42, p[2]) * step(p[2], w[1] - .42) * step(p[1], 1.05 * tall);
     mul((1 - .24 * bumper) * (1 + .09 * door - .08 * hood) * (1 + (at(2.6) - .5) * .1 + (n3 - .5) * .05)); gloss = 1 - .7 * bumper; }
-  else if (kind === 2) { mul(.72 + .56 * n3 + (n2 - .5) * .3); gloss = .06; }
+  else if (kind === 2) { mul(1 + (.56 * n3 - .28 + (n2 - .5) * .3) * (1 - .85 * smooth(.04, .2, (c[0] + c[1] + c[2]) / 3))); gloss = .06; }
   else if (kind === 3) { const turn = Math.atan2(p[1], p[2]) * R * 17, groove = smooth(.3, .42, Math.abs(fract(turn + .35 * sin(R * 40)) - .5)); mul((1 - .75 * groove) * (.75 + .5 * n2)); c = mix3(c, road.map(v => v * .8), .3 * dirt * n1); }
   else if (kind === 4) { const r = Math.hypot(p[1], p[2]) / R; mul(1 + 2.2 * (1 - smooth(.012, .03, Math.abs(r - .82)))); c = mix3(c, road.map(v => v * .55), clamp(dirt * .55 * smooth(.55, .8, n1) * smooth(.72, .95, r))); gloss = .08; }
   else if (kind === 12) { mul(.8 + .4 * n3); c = mix3(c, road.map(v => v * .55), clamp(dirt * .55 * smooth(.55, .8, n1) * smooth(.6, .95, Math.hypot(p[1], p[2]) / R))); gloss = .08; }
