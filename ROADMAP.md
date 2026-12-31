@@ -162,6 +162,9 @@ Rilasciata il 2026-12-30.
 - [ ] **Ribaltamenti decisi dalla fisica, non da una formula** (`rollover-physics`) — veicoli · fix · bloccante · todo
   - TODO: Cappottamenti con la fisica vera (richieste del 27/12 e del 30/12, per la 0.5.0)
   - Changelog: Le auto si ribaltano solo per effetto dell'urto, del peso e della velocità
+- [ ] **Develop e staging su Archleo** (`ambienti-archleo`) — infrastruttura · feature · bloccante · todo
+  - TODO: Develop e staging su Archleo
+  - Changelog: Copie di prova del gioco per lo sviluppo, separate da quella pubblica
 
 ## 0.5.1 — Meno scatti `planned`
 
