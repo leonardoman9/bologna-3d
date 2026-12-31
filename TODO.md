@@ -1642,6 +1642,12 @@ Piano approvato in `piani/stazione-centrale.md`: blocchi pubblicabili, ognuno co
 
 - [~] Guidando su un pavimento rialzato (chiesa, Crescentone, portici) la telecamera esterna e l’ombra restavano a quota piazza. Ora chi disegna, illumina o guarda un veicolo prende la quota del suolo da un punto solo (`groundOf`, `lib/treads.js`); il corpo rigido nasce e si spegne alla quota giusta, e la memoria dei gradini si rifà quando un luogo dichiara un pavimento. Prova senza browser: `node test/veicoli-pavimenti.mjs`. File: `lib/{treads,places,vehicle-world,driving,vehicles,riders,held-consumable}.js`, `layers/traffic.js`.
 
+### 0.5.0, collaudo 2: tram guidati e telecamera dei mezzi lunghi (punti 1–4 e 6)
+
+- [~] **Il tram si fermava al primo ostacolo e non ripartiva dietro una bici:** ora vale la massa (37 t): auto, moto, bici e camion vengono spinti fuori dai binari e il tram perde solo ciò che pesano (auto 3,4%, camion 24%), pali e lampioni si abbattono; lo fermano solo un altro tram o un autobus. File: `lib/transit-driving.js`, `test/tram.mjs`. Un muro sui binari non è controllato (i binari non attraversano muri).
+- [~] **Telecamera di tram, snodati, autobus e treni:** una funzione sola (`lib/follow-cam.js`): centrata sul vagone o sulla carrozza in cui si è, a un vagone di distanza, mai dentro case, muri, altri treni e la pensilina del primo binario; si avvicina con dolcezza e si alza. Tolto il minimo fisso di 4,8 m dei treni. File: `lib/follow-cam.js`, `lib/transit-driving.js`, `lib/train-drive.js`. Da provare nel gioco (`prove050/citta/t1.js`); le pensiline degli altri binari non sono controllate.
+- [ ] Punto 5, deragliamento dei treni: prima il piano in `prove050/piani/M-treni.md`, approvato prima del codice.
+
 ## Personaggi e animali
 
 ### Animazioni dei clienti seduti nei locali
