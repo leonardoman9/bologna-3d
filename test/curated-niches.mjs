@@ -50,4 +50,8 @@ assert.ok(curated.niches.length >= 39 && curated.niches.length <= 40);
 assert.ok(curated.niches.every(n => n.added.every(m => m.parent)), 'no niche left without what it drew');
 curated.mend();
 assert.equal(scene.children.length, 1);
+// the new hole falls on what the one being mended had left
+for (let i = 0; i < 40; i++) assert.ok(strike(2 + i * 4));
+assert.ok(strike(3.8)); assert.ok(curated.niches.every(n => n.added.every(m => m.parent)));
+curated.mend(); assert.equal(scene.children.length, 1);
 console.log('ok   holes carved from one another mended together; all mended');

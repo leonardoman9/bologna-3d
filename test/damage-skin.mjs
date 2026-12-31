@@ -156,7 +156,7 @@ console.log('ok   soot longer upwards; no discard');
   ctx.geo.walls = { near: () => new Set(walls) };
   ctx.craters = { list: [], broken: (x, z, m = 0) => pits.some(q => Math.hypot(x - q[0], z - q[1]) < q[2] + m) };
   const dust = r => { const P = skin.mesh.geometry.attributes.position, F = skin.mesh.geometry.attributes.aFace, out = [];
-    for (let i = r.carpetFrom; i < r.carpetTo; i++) { const k = r.slot * TRIS * 3 + i; assert.equal(F.getW(k), -2); out.push(new THREE.Vector3().fromBufferAttribute(P, k)); } return out; };
+    for (let i = r.carpetFrom; i < r.carpetTo; i++) { const k = r.slot * TRIS * 3 + i; assert.equal(F.getW(k), -512); out.push(new THREE.Vector3().fromBufferAttribute(P, k)); } return out; };
   const onFloor = (r, what) => { const v = dust(r); for (let i = 0; i < v.length; i += 6) { const mx = (v[i].x + v[i + 2].x) / 2, mz = (v[i].z + v[i + 2].z) / 2; for (let j = i; j < i + 6; j++) assert.ok(Math.abs(v[j].y - .03 - shape(v[j].x, v[j].z, v[i].y)) < .12, `${what}: nothing hangs at ${v[j].x.toFixed(2)},${v[j].z.toFixed(2)}: ${v[j].y}`); assert.ok(Math.abs(v[i].y - .03 - shape(mx, mz, v[i].y)) < .13, what + ': cell on its floor'); } return v; };
   const lay = (p = { x: 0, y: .5, z: 0, r: 3 }) => { skin.clear(); const r = skin.add(p); settle(); return r; };
 
