@@ -335,7 +335,7 @@ export async function add(ctx) {
       if (B1) lean(putSign(el.x - el.dx*B1.z, B1.y, el.z - el.dz*B1.z, el.yaw + Math.PI, .52, B1.h, r.id, true), -el.dx, -el.dz, B1.k, B1.h);
       else { const g = (ql.b - ql.a)/2 + (T.tram ? -.72 : T.name === 'mini' && model(v, 0).real ? -.085 : .035); putSign(el.x - el.dx*g, T.tram ? 2.92 : T.name === 'mini' && model(v, 0).real ? 2.32 : 2.62, el.z - el.dz*g, el.yaw + Math.PI, T.tram ? 1.3 : .52, T.tram ? .2 : T.name === 'mini' && model(v, 0).real ? .2 : .28, r.id, !T.tram); } }
     if (T.trolley && v.near && v.poles) drawPoles(v); else if (T.trolley && v.near) { const e = v.sec[1], c = 12.4 - T.sec[1].p, x = e.ax - e.dx*c, z = e.az - e.dz*c, y = r.yaw(v.s - 18.2), cy = Math.cos(y), sy = Math.sin(y), c1 = Math.cos(e.yaw), s1 = Math.sin(e.yaw); r.point(v.s - 18.2, B); const top = WIRE[0] - wires.net.dip(B.x, B.z); for (const k of [-.3, .3]) rod.span(x + c1*k, 3.2, z - s1*k, B.x + cy*k, top, B.z - sy*k, .055); }
-    if (night > .05 && D3 < 260) { beam.put(e0.x + e0.dx * 10.5, .03, e0.z + e0.dz * 10.5, e0.yaw, 5, 1, 13); for (const e of v.sec) beam.put(e.x, .025, e.z, e.yaw, T.w * 2.5, 1, e.m.hl * 2.5); }
+    if (night > .05 && D3 < 260 && !(v.manual && v.lamps === 2)) { beam.put(e0.x + e0.dx * 10.5, .03, e0.z + e0.dz * 10.5, e0.yaw, 5, 1, 13); for (const e of v.sec) beam.put(e.x, .025, e.z, e.yaw, T.w * 2.5, 1, e.m.hl * 2.5); }
     raise = 0;
   }
   // Inside the one the player is in: its own shell seen from within (lib/fp-lining.js), so that one looks out only

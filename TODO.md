@@ -1469,6 +1469,10 @@ Piano approvato in `piani/stazione-centrale.md`: blocchi pubblicabili, ognuno co
 
 ## Veicoli e traffico
 
+### 0.5.0, collaudo dell’autore: punti 5 e 7
+- [~] Cartelli di linea appoggiati alla carrozzeria dei bus modellati (`lib/transit-real.js`, `layers/transit.js`). Non seguono le ammaccature.
+- [~] Fari automatici / accesi / spenti: L, Y tenuto, pulsante «Fari» sul tocco in auto e moto (`lib/lamps-switch.js`). Sul tocco i bus non hanno il pulsante.
+
 ### 0.5.0, punto 6 e prove 1–9: autobus colpiti e bloccati
 - [~] Il colpo al bus gommato si risolve per massa (`lib/vehicle-hit.js`, `lib/driving.js`), soffietto solido (`lib/transit-driving.js`), ritorno sulla linea, precedenza dopo 12 s e spostamento dopo 20 s (`layers/transit.js`). Da provare ancora: filobus, camion, precedenza fra due bus, stanze accucciate sotto la pioggia (cerchio asciutto fra le ginocchia, `lib/weather-surface.js`).
 
