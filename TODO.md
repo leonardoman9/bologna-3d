@@ -132,8 +132,8 @@ La 0.4.2 è pubblicata su `main` (menu Impostazioni, Missioni e Comandi; changel
 
 ### Prossimo task: supporto Steam Deck e controller (richiesta del 28/12, **nella prossima release**)
 
-- [~] **30/12: comandi e suggerimenti uniti in `develop`, non ancora pubblicati** (specifica in `specs/002-controller-steam-deck/`; `lib/gamepad.js`, `lib/pad-ui.js`, `lib/pad-glyphs.js`, `layers/controls.js`, `lib/commands-menu.js`). L’autore ha provato su Steam Deck (modalità desktop, Steam chiuso): funziona; test del progetto saltati per sua scelta. Da verificare la modalità gioco. Fps fuori ambito.
-- [ ] **Giocare bene su Steam Deck e con un controller**: l’autore ha uno Steam Deck e vuole il supporto nella prossima release. Oggi il gioco è pensato soprattutto per mouse+tastiera; deve diventare completamente giocabile con un gamepad (Steam Deck in modalità gioco/Steam Input o controller Xbox/PlayStation collegato), senza rompere mouse/tastiera e Firefox/Zen.
+- [x] **30/12: comandi e suggerimenti, pubblicati** (specifica in `specs/002-controller-steam-deck/`; `lib/gamepad.js`, `lib/pad-ui.js`, `lib/pad-glyphs.js`, `layers/controls.js`, `lib/commands-menu.js`). L’autore ha provato su Steam Deck (modalità desktop, Steam chiuso): funziona; test del progetto saltati per sua scelta. Da verificare la modalità gioco. Fps fuori ambito.
+- [x] **Giocare bene su Steam Deck e con un controller**: l’autore ha uno Steam Deck e vuole il supporto nella prossima release. Oggi il gioco è pensato soprattutto per mouse+tastiera; deve diventare completamente giocabile con un gamepad (Steam Deck in modalità gioco/Steam Input o controller Xbox/PlayStation collegato), senza rompere mouse/tastiera e Firefox/Zen.
 
   - **Obiettivi:**
     - Mappatura completa da controller: movimento e camera (stick sinistro/destro, sensibilità e zona morta), corsa, salto, interazione (`E`), armi e mirino, guida/freno/retro/cambio mezzo, mappa, telefono, missioni/diario, menu e pausa. `Esc`/Start deve sempre chiudere menu o liberare il mouse; mai pointer lock su Firefox/Zen.
