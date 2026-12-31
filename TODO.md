@@ -1487,6 +1487,9 @@ Piano approvato in `piani/stazione-centrale.md`: blocchi pubblicabili, ognuno co
 
 ## Veicoli e traffico
 
+- [~] **Parti allentate mosse dal vento (collaudo 31/12, punto 3):** cerniere vere in `lib/loose-parts.js` (aria, frenate, curve, peso, attrito, fermi, strappo oltre una forza), usate da `lib/model-cars.js`; prova `test/cerniere.mjs`. Da provare nel gioco.
+- [~] **Strada davanti in anticipo (collaudo 31/12, punto 2):** niente più taglio secco a 9 m/s (`lib/driving.js`, `lib/tiles.js`, `test/strada.mjs`). Tram e bus hanno ancora il loro taglio.
+
 ### 0.5.0, collaudo dell’autore: punti 5 e 7
 - [~] Cartelli di linea appoggiati alla carrozzeria dei bus modellati (`lib/transit-real.js`, `layers/transit.js`). Non seguono le ammaccature.
 - [~] Fari automatici / accesi / spenti: L, Y tenuto, pulsante «Fari» sul tocco in auto e moto (`lib/lamps-switch.js`). Sul tocco i bus non hanno il pulsante.
