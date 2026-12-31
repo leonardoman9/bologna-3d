@@ -7,6 +7,7 @@ import { nearShadow } from '../lib/near-shadow.js';
 import { updateRooms } from '../lib/rooms.js';
 import { installGfx } from '../lib/gfx-settings.js';
 import * as D from '../lib/sky-dusk.js';
+import { skyColor } from '../lib/sky-palette.js';
 import { saveKey } from '../lib/game-mode.js';
 // Sky, sun, moon and the clock. setTime is called on every frame, so it only does arithmetic on objects made once.
 const ramp = l => l.map(([x, c]) => [x, new THREE.Color(c)]);           // colour by height of the sun (sine of its elevation)
@@ -78,6 +79,11 @@ void main(){ vec3 r=normalize(d); float y=max(r.y,0.); vec2 az=normalize(sun.xz+
   const aim = (H, dec, out) => out.set(-Math.cos(dec) * Math.sin(H), Math.sin(LAT) * Math.sin(dec) + Math.cos(LAT) * Math.cos(dec) * Math.cos(H), Math.sin(LAT) * Math.cos(dec) * Math.cos(H) - Math.cos(LAT) * Math.sin(dec)).normalize();
   const MOON = new THREE.Color('#9db4ee'), NIGHT_UP = new THREE.Color('#a3abc8'), DUSK_UP = new THREE.Color('#c3b4cc'), DAY_UP = new THREE.Color('#e9eef4'), NIGHT_LO = new THREE.Color('#a08474'), DAY_LO = new THREE.Color('#c6b9aa');
   ctx.lightDir = new THREE.Vector3(0, 1, 0); ctx.sunDir = dir;
+  // dawn and dusk (lib/sky-palette.js): the day's colours, laid over the ones above only while the sun is low and the sky clear
+  const DUSK_UP_AM = new THREE.Color('#bcc6de'), BLUE_UP = new THREE.Color('#9db2e0'), dusk = new THREE.Color(), rgb = [0, 0, 0];
+  const duskColor = (half, what, e) => { skyColor(half, what, e, look[half], rgb); return dusk.setRGB(rgb[0], rgb[1], rgb[2], THREE.SRGBColorSpace); };
+  // how clear the sky is: cloud deck, fog and snow put dawn and dusk out by degrees
+  const clearness = () => { const n = ctx.weather?.now; return n ? clamp((1 - n.over) * (1 - n.fog) * (1 - (n.snow || 0)), 0, 1) : 1; };
   // Day and night each last ten real minutes, and the low sun of dawn and dusk twice as long as it would (lib/sky-dusk.js).
   const { NOON, DAY_SECONDS, NIGHT_SECONDS } = D;
   ctx.clock = { playing: true, daySeconds: DAY_SECONDS, nightSeconds: NIGHT_SECONDS, minutesPerSecond: 1,
@@ -101,10 +107,14 @@ void main(){ vec3 r=normalize(d); float y=max(r.y,0.); vec2 az=normalize(sun.xz+
     aim(H + Math.PI - .35, .12, moon);                          // almost full: rises around sunset, high in the small hours
     const e = dir.y, day = smoothstep(e, -.06, .25), night = 1 - smoothstep(e, -.16, .06), low = smoothstep(e, -.16, .02) * (1 - smoothstep(e, .1, .32));
     uniforms.uNight.value = night; if (uniforms.uHour) uniforms.uHour.value = t; u.low.value = low; mix(ZEN, e, u.zen.value); mix(HOR, e, u.hor.value); mix(OPP, e, u.opp.value); mix(SUN, e, u.sunC.value);
+    const am = t < NOON, half = am ? 'am' : 'pm', w = D.windowAt(e) * clearness();
+    ctx.sky.am = am; ctx.sky.strength = w; ctx.sky.q = look[half].q;
+    if (w > 0) { u.zen.value.lerp(duskColor(half, 'zen', e), w); u.hor.value.lerp(duskColor(half, 'hor', e), w); u.opp.value.lerp(duskColor(half, 'opp', e), w); u.sunC.value.lerp(duskColor(half, 'sun', e), w); }
     const moonlit = e < -.03; if (moonlit) sun.color.copy(MOON); else sun.color.copy(u.sunC.value);
     sun.intensity = moonlit ? .62 * smoothstep(-e, .03, .2) * smoothstep(moon.y, .06, .3) : 3.7 * smoothstep(e, -.02, .2);
     ctx.lightDir.copy(moonlit ? moon : dir); ctx.lightDir.y = Math.max(ctx.lightDir.y, .05); ctx.lightDir.normalize();
-    hemi.color.copy(NIGHT_UP).lerp(DUSK_UP, low * .8).lerp(DAY_UP, day); hemi.groundColor.copy(NIGHT_LO).lerp(DAY_LO, day); hemi.intensity = 1.3 + .95 * day + .95 * low * (1 - day);
+    hemi.color.copy(NIGHT_UP).lerp(dusk.copy(DUSK_UP).lerp(DUSK_UP_AM, am ? clearness() : 0), low * .8).lerp(DAY_UP, day);
+    if (w > 0) hemi.color.lerp(BLUE_UP, .45 * low * w * look[half].q);      // warm sun, bluish shadows hemi.groundColor.copy(NIGHT_LO).lerp(DAY_LO, day); hemi.intensity = 1.3 + .95 * day + .95 * low * (1 - day);
     if (ctx.fine) { sun.intensity *= 1.18; hemi.intensity *= 1 - .24 * day; }      // post pass (Alta/Elevata): less flat, the sun models the walls
     renderer.toneMappingExposure = (1.05 + .12 * night) * (ctx.fine && ctx.cinematic && ctx.gradeExposure || 1);
     ctx.weatherLight?.(sun, hemi);
@@ -131,6 +141,7 @@ void main(){ vec3 r=normalize(d); float y=max(r.y,0.); vec2 az=normalize(sun.xz+
     const high = ctx.mode === 'walk' ? ctx.viewHigh || 0 : camera.position.y, dusk = u.low.value;
     const fog = ctx.gfx?.fogRange(dusk) ?? { near: 200 + high * 1.5, far: (5000 - 1500 * dusk) + high * 5 };
     scene.fog.near = fog.near; scene.fog.far = fog.far;
+    if (ctx.sky.am && ctx.sky.strength > 0) scene.fog.far *= 1 - .2 * look.am.mist * ctx.sky.strength;      // a little low haze at dawn
     dome.position.copy(camera.position); u.time.value = now % 5000; env.update(dt);
     drawClouds();
     camera.getWorldDirection(f);
