@@ -58,7 +58,7 @@ Una copia va online solo dopo essersi caricata fino in fondo in un browser, senz
 | Azione | Tasto / comando |
 | --- | --- |
 | Camminare | `W` `A` `S` `D` (o stick sinistro su touch) |
-| Correre / andare piano | `Shift` (o `Caps Lock` come interruttore) / `Ctrl` o `⌘` |
+| Correre / andare piano | `Shift` (o `Caps Lock` come interruttore) / `Y` (un tocco accende, un altro spegne) |
 | Saltare | `Space` |
 | Pugno e calcio | `Q` o clic (pulsante Punch su touch). Premuto di seguito fa la combinazione: diretto sinistro, diretto destro, gancio, montante, calcio. Guardando in basso si colpisce chi è a terra. Il suono cambia con ciò che si colpisce; i veicoli si ammaccano, vetri e fari si crepano e poi si rompono, moto e bici cadono, le auto suonano l’allarme o il conducente reagisce |
 | Interagire (negozi, portali, mezzi, oggetti) | `E` (o tap sul pulsante azione) |
@@ -254,9 +254,10 @@ node tools/patch-portici.mjs          # portici delle quattro vie dalla mappa de
 node tools/patch-portici.mjs "Via delle Moline"   # il portico di via delle Moline
 node tools/patch-moline.mjs           # colori, portico e arredi di via delle Moline (dopo patch-portici)
 node tools/patch-vie.mjs data          # Zamboni, Pratello, San Vitale, Petroni: traffico e carreggiate libere (dopo build-props e build-roadgraph)
+node tools/build-far-traffic.mjs data # per ultimo, senza rete: le strade grandi del traffico lontano (data/traffic-far.bin), da data/graph
 ```
 
-Dopo ogni ricostruzione di `build-city`, ripetere `build-props`, `build-transit`, `build-roadgraph` e le patch. Dettagli in `NOTES.md`.
+Dopo ogni ricostruzione di `build-city`, ripetere `build-props`, `build-transit`, `build-roadgraph`, le patch e infine `build-far-traffic`. Dettagli in `NOTES.md`.
 
 Le texture PBR compresse (`textures/pbr/surfaces_a.ktx2`, `surfaces_b.ktx2` e `means.json`) si rigenerano dalle WebP con `node tools/build-textures-ktx2.mjs` (servono `ffmpeg` e `basisu` di Basis Universal; non servono al gioco).
 

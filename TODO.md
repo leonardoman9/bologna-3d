@@ -1668,6 +1668,9 @@ Piano approvato in `piani/stazione-centrale.md`: blocchi pubblicabili, ognuno co
   - **Criteri di accettazione:** di notte da una torre e da un viale dritto si vedono i fari muoversi oltre il traffico vero; nessuna auto finta compare o sparisce davanti agli occhi; in guida e in Piazza Maggiore gli fps calano al massimo del 2–3%; console pulita.
   - **Ordine (deciso il 30/12):** prima i fari di notte (tanto effetto, poco lavoro), poi le sagome di giorno. Finestre e lampioni lontani ci sono già (`layers/buildings.js`, `layers/effects.js`): si controllano dall’alto e si ritoccano solo se serve.
   - **Decisioni aperte:** quanto lontano arrivare.
+  - **[~] Passo 1 del piano (31/12, ramo `luci-050`): fari e stop delle auto vere a ogni distanza.** Anche i modelli scaricati hanno gli aloni; da 220 a 300 m l’alone passa per gradi a un punto luce, che arriva fin dove vive il traffico (un disegno in più, di notte). Gli aloni si attenuano nella nebbia come i lampioni. File: `lib/car-lamps.js`, `layers/{traffic,effects}.js`, `lib/vehicles.js`, `test/car-lamps.mjs`. Non visto nel browser.
+  - **[~] Ritocchi al passo 1 (31/12):** gli aloni dei modelli scaricati stanno sui loro fari veri, letti una volta al caricamento (`lib/lamp-spots.js`: 82 modelli su 97 completi, 12 solo davanti o solo dietro, 3 senza; il resto resta stimato). Nella nebbia fitta una luce che ha già l’alone largo (`lib/mist-halos.js`) non riceve anche quello dell’auto.
+  - **[~] Passi 2–5 (31/12): traffico lontano finto.** `tools/build-far-traffic.mjs` → `data/traffic-far.bin` (475 km di strade dalla classe tertiary in su, 251 KB); `lib/far-traffic.js` muove i fari fino a 1,2 km (2,5 dall’alto), passa le auto a quelle vere verso 420 m e le riprende quando vengono tolte; la nebbia le spegne, temporale e neve ne accorciano il raggio, uno scoppio svuota e chiude le strade attorno. Prova `test/far-traffic.mjs`. Non visto nel browser, fps non misurati. Resta il passo 6 (sagome di giorno).
 
 ### Prima persona in ogni veicolo, con uno standard (richiesta del 30/12, nella 0.5.0)
 
@@ -1929,13 +1932,14 @@ Segnata fatta dall’autore il 30/12: la prova col controller vero si fa sulla v
 
 ### Camminare senza chiudere la finestra (richiesta del 30/12, nella 0.5.0)
 
-- [ ] **Cambiare il tasto per camminare piano**: oggi si cammina tenendo Ctrl, Cmd o Alt (`SLOW` in `layers/controls.js`), e su Mac Cmd + W chiude la finestra (su Windows e Linux lo fa Ctrl + W). Il gioco non può impedirlo: il tasto va cambiato.
+- [~] **Cambiare il tasto per camminare piano**: oggi si cammina tenendo Ctrl, Cmd o Alt (`SLOW` in `layers/controls.js`), e su Mac Cmd + W chiude la finestra (su Windows e Linux lo fa Ctrl + W). Il gioco non può impedirlo: il tasto va cambiato.
 
   - **Obiettivi:** si cammina senza nessuna combinazione che chiuda o ricarichi la pagina, premendo i tasti in qualsiasi ordine.
   - **Cosa fare:** togliere Cmd e Ctrl; proposta: **Alt/Opzione** tenuto (accettando i tasti di movimento mentre è premuto, cosa che oggi il gioco scarta) oppure un tasto lettera libero come interruttore. Aggiornare menu Comandi, guida e legenda rapida.
   - **Criticità:** Maiusc per correre e Blocco Maiuscole restano come sono; controller e touch invariati; su Windows Alt può aprire il menu del browser.
   - **Criteri di accettazione:** su Mac con Chrome, Safari e Zen si cammina in tutte le direzioni senza chiudere niente; il menu mostra il tasto nuovo; console pulita.
   - **Decisioni aperte:** quale tasto.
+  - **Fatto (31/12, ramo `luci-050`):** **Y** è un interruttore del passo lento (avviso «Passo lento» / «Passo normale»); Maiusc corre e lo spegne; salire su un veicolo o sedersi lo spegne; Ctrl, Cmd e Alt non fanno più niente a piedi; al rilascio di Cmd si svuotano i tasti. Tasto in un posto solo: `lib/walk-pace.js`. File: `layers/controls.js`, `lib/{walk-pace,commands-menu,notify}.js`, `README.md`, `test/passo-lento.mjs`. Da provare a mano nel browser (Chrome, Safari, Zen).
 
 ## Prestazioni e motore
 

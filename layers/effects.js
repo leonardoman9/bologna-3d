@@ -35,6 +35,8 @@ export async function add(ctx) {
 
   const mist = { value: 0 }, grow = { value: 1.6 }, cap = { value: 260 };      // the haloes spread in fog and rain (less and smaller on the lowest quality)
   const MAX = ctx.touch ? 256 : 1024, moving = new Splats(MAX), resting = new Splats(MAX), movingGlow = glowPoints(MAX, uniforms.uNight, mist, grow, cap); scene.add(movingGlow.mesh);
+  // the lamps of the cars far off, real (lib/car-lamps.js) and pretend (lib/far-traffic.js), filled by layers/traffic.js; one draw call
+  const carPoints = ctx.carPoints = Object.assign(glowPoints(2048, uniforms.uNight, mist, grow, cap), { mist }); carPoints.mesh.visible = false; scene.add(carPoints.mesh);
 
   // ---- street lamps
   let lamps = [], n = 0, still = null, glow = null, models = null; const cells = new Map(), hx = [], hy = [], hz = [], hk = [], fallen = new Map(), gone = new Set(), fallers = new Fallers(ctx, 20);
@@ -129,7 +131,7 @@ export async function add(ctx) {
     if (models && (Math.hypot(p.x - mx, p.z - mz) > 15 || (scan += dt) > 1)) { if (Math.hypot(p.x - mx, p.z - mz) > 15) { mx = p.x; mz = p.z; stand(); } scan = 0; }
     if (spills.size < ctx.tiles.subs.size) for (const [k, t] of ctx.tiles.subs) if (!spills.has(k)) { porticoes(k, t); spillStale = true; break; }       // one tile per frame (porticoes records every tile it sees)
     const drawn = renderer.getPixelRatio() * (ctx.fine && ctx.upscale || 1), pr = drawn * innerHeight / 2 / Math.tan(camera.fov * Math.PI / 360);
-    if (glow) { glow.mesh.visible = night > .2; glow.scale(pr, drawn); } movingGlow.scale(pr, drawn);
+    if (glow) { glow.mesh.visible = night > .2; glow.scale(pr, drawn); } movingGlow.scale(pr, drawn); carPoints.scale(pr, drawn);
     const W = ctx.weather; mist.value = !W || ctx.indoor || ctx.deep || ctx.mode !== 'walk' || geo.indoors(p.x, p.z) ? 0 : Math.max(W.now.fog > .45 ? W.now.fog : 0, Math.min(.35, W.rain));
     const low = ctx.quality === 0; grow.value = low ? .5 : 1.6; cap.value = low ? 110 : 260;
     if (Math.hypot(camera.position.x - fx, camera.position.z - fz) > 60) { fx = camera.position.x; fz = camera.position.z; floods(); }
