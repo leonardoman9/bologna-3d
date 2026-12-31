@@ -479,7 +479,7 @@ export async function add(ctx) {
     if (!photo) return '';
     const gl = renderer.domElement, w = gl.width, h = gl.height, out = document.createElement('canvas'); out.width = w; out.height = h; const g = out.getContext('2d');
     ctx.terrain?.before(ctx);
-    try { ctx.render ? ctx.render() : renderer.render(ctx.scene, camera); } finally { ctx.terrain?.after(ctx); }
+    try { ctx.render ? ctx.render() : ctx.drawScene ? ctx.drawScene() : renderer.render(ctx.scene, camera); } finally { ctx.terrain?.after(ctx); }      // drawScene: the post pass, depth of field included
     if (photoFilter !== 'none') { try { g.filter = photoFilter; } catch {} } g.drawImage(gl, 0, 0, w, h);
     let url = ''; try { url = out.toDataURL('image/png'); } catch {}
     flash.style.opacity = '.7'; requestAnimationFrame(() => { flash.style.opacity = '0'; });
