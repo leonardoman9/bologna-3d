@@ -318,7 +318,7 @@ export async function add(ctx) {
 { wl = 0.; if (abs(vN.y) < .3) { vec2 p = vec2(dot(vW.xz, vec2(-vN.z, vN.x))/3.1, vW.y/3.4), f = fract(p), a = fwidth(p)+.001; float far = clamp(1.3-max(a.x,a.y)*1.2, 0., 1.);
   float w = smoothstep(.30-a.x,.30+a.x,f.x)*smoothstep(.70+a.x,.70-a.x,f.x)*smoothstep(.22-a.y,.22+a.y,f.y)*smoothstep(.75+a.y,.75-a.y,f.y);
   w = mix(.19, w, far); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.09,.1,.11), w*.85); wl = w*mix(.3, step(.66, h21(floor(p)+floor(vN.xz*7.))), far);
-  wl *= 1.+clamp(1.3-24.*max(a.x,a.y), 0., 1.)*.55*(abs(f.x-.5)-.10); } }      // up close the middle of the pane is a little darker than its sides, on the whole as bright`)
+  wl *= (1.+clamp(1.3-24.*max(a.x,a.y), 0., 1.)*.55*(abs(f.x-.5)-.10))*mix(1., .35+1.3*h21(floor(p)*1.7+3.), far); } }      // up close the middle of the pane is a little darker than its sides, on the whole as bright`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(1.,.6,.28)*wl*uNight*.9*${WINDOW_LIGHT};`)
       .replace('#include <opaque_fragment>', '#include <opaque_fragment>\nif (!gl_FrontFacing) gl_FragColor.rgb = vec3(.16,.12,.09);');
   };
