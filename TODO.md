@@ -1082,6 +1082,7 @@ Scelte del proprietario (27/12):
   - [~] (31/12, piano B 16.1) Mani, armi, cibo, sigaretta e abitacoli non si bagnano e non si innevano (`NO_WX` in `lib/terrain.js`, `lib/fp-lining.js`, `lib/weather-surface.js`); `userData.wx` per chi invece deve. In `grafica-050`, da provare.
   - [~] (31/12, piano B 16.2) Rumore di pozzanghere e neve da una texture 256×256 ripetibile con mipmap (`surf.noise`, `wxT` in `lib/weather-surface.js`) invece degli hash per pixel: campionatori al massimo 14 su 16 in Elevata.
   - [~] (31/12, piano B 16.3) Asfalto bagnato rifatto: alone liscio dei lampioni senza rumore, pozzanghere dal bordo netto che specchiano cielo, profili delle case e finestre accese, anelli solo nelle pozzanghere vicine, bordo dei portici sfumato (mappa dei tetti filtrata), bagnatura a zone, asciugatura più lenta.
+  - [~] (31/12, piano B 16.4) Scie di lampioni, fari, freni, fuochi e insegne accese sulla strada bagnata (`lib/wet-streaks.js`, agganciato a `layers/effects.js`): un solo disegno, fino a 96, spente dietro un palazzo (due controlli di visibilità per fotogramma), sotto i portici, di giorno e a secco; seguono il ponte.
 
   - **Obiettivi:**
     - Asfalto e selciato bagnati che riflettono cielo, lampioni, fari, freni, insegne e facciate, con pozzanghere speculari e scie di luce; bagnato che si asciuga lentamente e resta asciutto sotto portici/interni.
