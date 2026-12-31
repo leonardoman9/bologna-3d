@@ -34,6 +34,14 @@ const bottom = p => p.at.y + extent(p).lo;
   for (let t = 0; t < 5; t += DT) indoor.update(DT);
   check('sedia sdraiata: dopo 5 s il fondo è sul pavimento', Math.abs(bottom(p) - FL) < .03, `${bottom(p).toFixed(3)} m`); }
 
+// ---- a punch and a blast among them: down on the floor, none through it
+for (const [name, hit] of [['pugni', (indoor, l) => { for (const p of l.slice(0, 3)) indoor.punch({ x: p.at.x, y: p.at.y, z: p.at.z }, 2); }], ['scoppio', indoor => indoor.impact({ x: 0, z: 1.5, r: 3, mass: 400, vx: 8, vz: 0 })]]) {
+  const { indoor, ctx } = await world(), chairs = []; for (let r = 0; r < 4; r++) for (let k = 0; k < 6; k++) chairs.push(chair(ctx, -1.65 + k * .66, r * 1.08));
+  for (const p of chairs) p.floor = FL; for (let i = 0; i < 30; i++) indoor.update(DT); hit(indoor, chairs); for (let t = 0; t < 10; t += DT) indoor.update(DT);
+  const moved = chairs.filter(p => p.moved), low = moved.filter(p => !chairs.some(o => o !== p && Math.hypot(o.at.x - p.at.x, o.at.z - p.at.z) < .8 && bottom(o) < bottom(p) - .1)).map(p => bottom(p) - FL);
+  check(`${name}: le sedie restano sul pavimento`, moved.length > 0 && low.every(g => g > -.03 && g < .05) && moved.every(p => p.at.y > FL), `${moved.length} mosse, scarto ${Math.min(0, ...low).toFixed(2)}/${Math.max(0, ...low).toFixed(2)} m`);
+}
+
 // ---- vehicles through the rows: 6 rows of 6, 1.08 m apart and .66 m from each other
 for (const [kind, hw, hl, h] of [['car', .87, 2, 1.45], ['bike', .36, .95, 1.1]]) for (const speed of [5, 10, 18]) {
   const car = { x: .1, z: -5, yaw: Math.PI, hw, hl, vx: 0, vz: 0, kind, ref: { t: { h, n: kind }, stepY: FL } }, cars = [car], { indoor, ctx } = await world(cars);
