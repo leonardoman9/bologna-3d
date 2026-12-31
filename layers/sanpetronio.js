@@ -11,7 +11,7 @@ import { Mesher, makeMaterial, finish, M, D0, NAVE, LINE, pierD } from '../lib/s
 import { textures, paintAtlas, glassAtlas, zodiac } from '../lib/sanpetronio-art.js';
 import { naveAndAisles, frontWall, apse } from '../lib/sanpetronio-arch.js';
 import { chapels } from '../lib/sanpetronio-chapels.js';
-import { choir, deck, MERIDIAN } from '../lib/sanpetronio-choir.js';
+import { choir, deck, MERIDIAN, STEPS, TREAD, RISE, DECK, EDGE } from '../lib/sanpetronio-choir.js';
 import { props } from '../lib/sanpetronio-props.js';
 import { people } from '../lib/sanpetronio-people.js';
 
@@ -71,6 +71,9 @@ export async function add(ctx) {
 
   // ---- floor heights and collisions
   geo.addFloor?.(PL, PR, 1, W - 1, -D + 1, 0, (w, u) => FLOOR + deck(u, -w));
+  // the steps up to the presbytery, solid for chairs and whatever else ends on them
+  { const N = Math.round(DECK / RISE), far = 112, boxes = []; for (let i = 0; i < N; i++) { const d = STEPS + i * TREAD, e = i < N - 1 ? d + TREAD : far, [x, z] = at(M, (d + e) / 2); boxes.push([x, FLOOR + (i + 1) * RISE, z, EDGE, (e - d) / 2, Math.atan2(-CC[1], CC[0])]); }
+    indoor.indoorProps(ctx).addStairs({ base: FLOOR, ref: BASE, has: (x, z) => { const [u, d] = local(x, z); return deck(u, d) > 0; }, boxes }); }
   wall([M - 29.7, 1.2], [dL, D0]); wall([dR, D0], [M + 29.7, D0]); wall([dL, 0], [dL, 1.8]); wall([dR, 0], [dR, 1.8]);
   wall([M - 29.6, D0], [M - 29.6, D - 1]); wall([M + 29.6, D0], [M + 29.6, D - 1]); wall([M - LINE, pierD(6)], [M - NAVE, pierD(6)]); wall([M + NAVE, pierD(6)], [M + LINE, pierD(6)]);
   for (let k = 0; k <= 6; k++) for (const s of [-1, 1]) { post(M + s * NAVE, pierD(k) + (k ? 0 : .1), 1.85); post(M + s * (LINE - .1), pierD(k), 1.25); if (k < 6) post(M + s * (LINE - .05), pierD(k) + 9.2, .65); }

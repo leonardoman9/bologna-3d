@@ -69,6 +69,7 @@ for (const [kind, hw, hl, h] of [['car', .87, 2, 1.45], ['bike', .36, .95, 1.1]]
 for (const speed of [5, 10, 18]) {
   const car = { x: .1, z: -5, yaw: Math.PI, hw: .87, hl: 2, vx: 0, vz: 0, kind: 'car', ref: { t: { h: 1.45 }, stepY: FL } }, { indoor, ctx } = await world([car]);
   const deck = z => FL + .3 * Math.max(0, Math.min(3, Math.floor((z - 4) / .6) + 1)); ctx.geo.floor = (x, z, y) => deck(z) <= (y ?? 0) + .75 ? deck(z) : FL;
+indoor.addStairs({ base: FL, has: (x, z) => z > 4, boxes: [0, 1, 2].map(i => [0, FL + .3 * (i + 1), 4 + .6 * i + 10, 20, 10, 0]) });
   const chairs = []; for (let r = 0; r < 4; r++) for (let k = 0; k < 6; k++) chairs.push(chair(ctx, -1.65 + k * .66, r * 1.08));
   for (let t = 0; t < 12; t += DT) { const going = car.z < 3; car.vz = going ? speed : 0; if (going) car.z += speed * DT; ctx.camera.position.z = ctx.player.z = Math.min(car.z, 3); indoor.update(DT); }
   const moved = chairs.filter(p => p.moved), onOther = p => chairs.some(o => o !== p && Math.hypot(o.at.x - p.at.x, o.at.z - p.at.z) < .8 && bottom(o) < bottom(p) - .1);
@@ -80,12 +81,17 @@ for (const speed of [5, 10, 18]) {
   for (const speed of [3, 5, 10, 18]) {
     const car = { x: .1, z: -5, yaw: Math.PI, hw: .87, hl: 2, vx: 0, vz: 0, kind: 'car', ref: { t: { h: 1.45 }, stepY: FL } }, { indoor, ctx } = await world([car]);
     const deck = (x, z) => FL + alt(M + x, STEPS + z - 4); ctx.geo.floor = (x, z, y) => deck(x, z) <= (y ?? 0) + .75 ? deck(x, z) : FL;
+    if (!process.env.SENZA_GRADINI) indoor.addStairs({ base: FL, has: (x, z) => alt(M + x, STEPS + z - 4) > 0, boxes: [0, 1, 2, 3, 4].map(i => i < 4 ? [0, FL + .22 * (i + 1), 4 + .4 * i + .2, 8.7, .2, 0] : [0, FL + 1.1, 15.6, 8.7, 10, 0]) });
     const chairs = []; for (let r = 0; r < 4; r++) for (let k = 0; k < 6; k++) chairs.push(chair(ctx, -1.65 + k * .66, r * 1.08));
     // the car leaves once through: what is checked is where the chairs lie, not what rests on its bonnet
     for (let t = 0; t < 14; t += DT) { const going = car.z < 4.5; car.vz = going ? speed : 0; if (going) car.z += speed * DT; else car.hw = car.hl = 0; ctx.camera.position.z = ctx.player.z = Math.min(car.z, 3); indoor.update(DT); }
+    const awake = chairs.filter(p => p.rb && !p.rb.isFixed() && !p.rb.isSleeping()).length, was = chairs.map(p => p.at.clone()); let dance = 0;
+    for (let t = 0; t < 3; t += DT) { indoor.update(DT); chairs.forEach((p, i) => { dance = Math.max(dance, p.at.distanceTo(was[i])); }); }
+    check(`gradini veri dell'altare, auto a ${speed} m/s: dopo 14 s tutte ferme`, !awake && dance < .01, `${awake} sveglie, spostamento ${dance.toFixed(3)} m`);
     const moved = chairs.filter(p => p.moved), onOther = p => chairs.some(o => o !== p && Math.hypot(o.at.x - p.at.x, o.at.z - p.at.z) < .8 && bottom(o) < bottom(p) - .1);
-    const gap = p => bottom(p) - deck(p.at.x, p.at.z), air = moved.filter(p => gap(p) > .12 && !onOther(p)), sunk = moved.filter(p => gap(p) < -.12);
-    check(`gradini veri dell'altare, auto a ${speed} m/s: nessuna sedia dentro gli scalini o a mezz'aria`, moved.length > 2 && !air.length && !sunk.length, `${moved.length} mosse, ${moved.filter(p => p.at.z > 4).length} sui gradini, ${sunk.length} dentro, ${air.length} in aria`);
+    const gap = p => bottom(p) - deck(p.at.x, p.at.z), air = moved.filter(p => gap(p) > .12 && bottom(p) > deck(p.at.x, p.at.z + .46) + .04 && !onOther(p)), sunk = moved.filter(p => { let deep = 0; const c = new THREE.Vector3();      // (corners inside the stone: a chair may lean on a step with its feet on the one below)
+      for (const [cx, cy, cz, x, y, z] of p.boxes) for (let k = 0; k < 8; k++) { c.set(cx + (k & 1 ? x : -x), cy + (k & 2 ? y : -y), cz + (k & 4 ? z : -z)).applyQuaternion(p.q).add(p.at); const d = STEPS + c.z - 4, into = alt(M + c.x, d) ? Math.min(FL + alt(M + c.x, d) - c.y, d > STEPS + 1.6 ? d - STEPS - 1.6 : (d - STEPS) % .4) : 0; deep = Math.max(deep, into); } p.deepIn = deep; return deep > .08; });
+    check(`gradini veri dell'altare, auto a ${speed} m/s: nessuna sedia dentro gli scalini o a mezz'aria`, moved.length > 2 && !air.length && !sunk.length, `${moved.length} mosse, ${moved.filter(p => p.at.z > 4).length} sui gradini, ${sunk.length} dentro, ${air.length} in aria, al peggio ${Math.max(0, ...moved.map(p => p.deepIn || 0)).toFixed(2)} m`);
   }
 }
 say(failed ? `${failed} prove non passate` : 'tutto a posto'); process.exit(failed ? 1 : 0);
