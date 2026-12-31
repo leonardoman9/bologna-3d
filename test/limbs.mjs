@@ -59,6 +59,14 @@ const bloodied = () => blood.count + blood.live + blood.spurting;
   setGore('light'); step(.1); check('abbassato a «Leggero», tornano interi', !p.cut); setGore('full'); people.drop(p);
   const q = spawn(-40, 28); check('chi riusa il posto torna intero', !q.cut); people.drop(q);
 }
+{ // spatter round a hard blow
+  blood.clear(); const spots = []; ctx.vehiclePunch = { splash: (...a) => spots.push(a) };
+  const p = spawn(0, -14), grown = [.8, 1.0, 1.2, 1.3].map((d, i) => spawn(d, -14 + (i - 1.5) * .25)), kid = spawn(.7, -14, 0), back = spawn(-1, -14);
+  p.hurtAt = -9; people.hurt(p, 80, 1, 0);
+  const red = grown.filter(q => Math.abs(q.row[ROW.blood] - .15) < 1e-6).length;
+  check('schizzi: al più tre adulti davanti, mai un bambino né chi sta dietro', red === 3 && kid.row[ROW.blood] === 0 && back.row[ROW.blood] === 0 && spots.length === 1, `${red} macchiati`);
+  for (const q of [p, ...grown, kid, back]) people.drop(q); ctx.vehiclePunch = undefined; blood.clear();
+}
 // ---- the pieces
 const limbs = people.limbs, on = () => limbs.list.filter(q => q.on);
 const gap = q => Math.max(q.x[1] - q.r - q.floor[0], q.x[4] - q.r - q.floor[1]), sunk = q => Math.min(q.x[1] - q.r - q.floor[0], q.x[4] - q.r - q.floor[1]);
