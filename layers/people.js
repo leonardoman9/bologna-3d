@@ -986,6 +986,7 @@ export async function add(ctx) {
   // ---- drawing: pose blending for everybody, then level of detail by distance
   const camF = ctx.camera.position.clone(), dogOwners = [], lodSel = new PeopleLod(MAX), lodRef = new Array(MAX);
   const nearestDog = (a, b) => a.dogDistance - b.dogDistance;
+  const diag = ctx.diag ||= {}; diag.crowd ??= true;      // temporary: false works out distance and view twice, as before
   function show(dt, now) {
     ctx.camera.getWorldDirection(camF); const c = ctx.camera, h = Math.hypot(camF.x, camF.z) || 1e-6, tanV = Math.tan(c.fov * Math.PI / 360), halfDiag = Math.atan(tanV * Math.hypot(1, c.aspect)), cosD = Math.cos(Math.min(1.5, halfDiag + .06)); fwdX = camF.x / h; fwdZ = camF.z / h; cosFov = Math.cos(Math.min(1.5, Math.atan(tanV * c.aspect) + .16)); high = ctx.mode === 'fly';
     ox = Math.round(ctx.focus.x / 64) * 64; oz = Math.round(ctx.focus.z / 64) * 64; view.begin(ox, oz); under.begin(ox, oz); props.begin(ox, oz); dogOwners.length = 0;
@@ -997,7 +998,9 @@ export async function add(ctx) {
     for (let i = 0, n = act.length; i < n; i++) {
       const p = act[i]; if (!(p.fade > 0 || p.fadeTo > 0)) continue;
       const dx = p.x - cam.x, dy = .9 + p.y - cam.y, dz = p.z - cam.z, d = Math.sqrt(dx*dx + dy*dy + dz*dz);
-      if (d > FAR + 25 || !(d < 3 || (dx*camF.x + dy*camF.y + dz*camF.z) / d > cosD - 1.4 / d)) continue;
+      const see = d < 3 || (dx*camF.x + dy*camF.y + dz*camF.z) / d > cosD - 1.4 / d;
+      p.camD = d; p.camSee = see; p.camAt = frame;      // the same two are wanted again below, the same frame
+      if (d > FAR + 25 || !see) continue;
       const k = lodSel.add(p.bid, d, p.lodT, !!p.actor); if (k < 0) continue;
       lodRef[k] = p; p.visT = clock;
     }
@@ -1005,7 +1008,10 @@ export async function add(ctx) {
     for (let k = 0, n = lodSel.count; k < n; k++) lodRef[k].lodT = lodSel.tier(k);
     for (let i = act.length - 1; i >= 0; i--) {
       const p = act[i], r = p.row; if (p.fade !== p.fadeTo) p.fade = p.fadeTo > p.fade ? Math.min(p.fadeTo, p.fade + dt * p.fadeV) : Math.max(p.fadeTo, p.fade - dt * p.fadeV); if (p.fade <= 0 && p.fadeTo === 0 && !p.hidden) { drop(p); continue; } if (p.fade <= 0) continue;
-      const dx = p.x - cam.x, dy = .9 + p.y - cam.y, dz = p.z - cam.z, d = Math.sqrt(dx*dx + dy*dy + dz*dz), see = d < 3 || (dx*camF.x + dy*camF.y + dz*camF.z) / d > cosD - 1.4 / d; const rare = d > 45 || !see && d > 6, settle = rare && ((frame + p.id) & 3) !== 0;      // far off or out of view: posed one frame in four
+      const dx = p.x - cam.x, dz = p.z - cam.z; let d, see;
+      if (diag.crowd !== false && p.camAt === frame) { d = p.camD; see = p.camSee; }
+      else { const dy = .9 + p.y - cam.y; d = Math.sqrt(dx*dx + dy*dy + dz*dz); see = d < 3 || (dx*camF.x + dy*camF.y + dz*camF.z) / d > cosD - 1.4 / d; }
+      const rare = d > 45 || !see && d > 6, settle = rare && ((frame + p.id) & 3) !== 0;      // far off or out of view: posed one frame in four
       if (see) { if (d < 35) mNear++; if (d < 90 && dx * fwdX + dz * fwdZ > .35 * d) mAhead++; }
       if (!p.rag && !p.up && !p.alight && !p.still && (r[56] || r[57])) { r[56] = Math.abs(r[56]) < .02 ? 0 : r[56] * .8; r[57] = Math.abs(r[57]) < .02 ? 0 : r[57] * .8; }
       if (!settle && !p.rag && !p.up && !p.alight?.pts && !p.still && !p.posed && !p.react) { tgt.set(p.poseMix && p.state === 'sit' ? mixSit(p) : p.base); if (p.state === 'wall') wallStep(Math.min(1, p.t/p.wallDuration), tgt, p.wallDistance); if (p.brolly) { tgt[K.aRp] = .5; tgt[K.aRo] = .04; tgt[K.aRt] = .3; tgt[K.aRe] = 1.9; tgt[K.swR] = 0; } if (d < 45 || p.gest === 3) gesture(tgt, p.gest, now, p.seed, 1); if (p.lookT > 0 && p.look) { p.lookT -= dt * (d > 45 ? 4 : 1); const a = wrap(yawTo(p.look[0] - p.x, p.look[1] - p.z) - p.yaw); tgt[K.turn] = clamp(a, -1.15, 1.15); tgt[K.twist] += clamp(a, -1.6, 1.6) * .22; tgt[K.nod] *= .3; } if (p.jolt > 0) { p.jolt -= dt; tgt.set(POSE.startle); } else if (p.actor) p.actor(tgt, p);
