@@ -1561,13 +1561,6 @@ Piano approvato in `piani/stazione-centrale.md`: blocchi pubblicabili, ognuno co
 
 - [~] **Sedie dentro gli scalini e pile a mezz'aria:** il pavimento dichiarato coincide con quello disegnato (cinque gradini da 22 cm); era la fisica degli oggetti a tenere come pavimento la quota della navata. Corretto in `lib/indoor.js` (commit a2f22ee); ora provato sui gradini veri (`test/sedie.mjs`): prima 9–15 sedie dentro gli scalini fino a 1,11 m, dopo nessuna e nessuna in aria, a 3, 5, 10, 18 m/s. Da provare nel gioco.
 
-### Cortile dietro il Palazzo dei Banchi: muro visibile da un lato solo (trovato il 31/12)
-
-- [ ] **Dal cortile non si deve vedere la piazza attraverso il palazzo**: nel punto (69,55; 32) il muro interno del portico è disegnato solo dal lato della piazza, quindi da dietro è trasparente; dopo il primo foro di una partita le facciate diventano a due facce (`lib/breach-switch.js`) e lo stesso muro appare marrone liscio fino al cielo. C'era già nella 0.4.5 (stessa foto su 59f403f).
-  - **Criteri:** dal cortile si vede un muro finito, prima e dopo uno scoppio; dalla piazza non cambia niente.
-  - **File da guardare:** `lib/places-maggiore.js` (`banchi`, `carcass`), `layers/buildings.js`, `lib/breach-switch.js`.
-  - **Da verificare:** se al cortile si arriva a piedi.
-
 ## Veicoli e traffico
 
 - [~] **Parti allentate mosse dal vento (collaudo 31/12, punto 3):** cerniere vere in `lib/loose-parts.js` (aria, frenate, curve, peso, attrito, fermi, strappo oltre una forza), usate da `lib/model-cars.js`; prova `test/cerniere.mjs`. Da provare nel gioco.
