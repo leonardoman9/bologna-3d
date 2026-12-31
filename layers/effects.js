@@ -20,6 +20,7 @@ const FLOODS = [[299, -51, 19, 75], [16, 70, 44, 42], [-27, -52, 9, 8], [42, -60
 // Big squares have projectors on the roofs around them: x, height, z, reach, brightness
 const AREAS = [[-8, 15, 6, 62, .38], [-22, 14, -45, 40, .32], [-1, 12, 45, 45, .3], [262, 14, -55, 40, .3]];
 
+const STREET = 1.7;      // how strong the street lamps are at night: pools of light with dark between them, and room above them for headlamps and fires
 export async function add(ctx) {
   const { scene, camera, renderer, geo, uniforms } = ctx;
   clockUI(ctx);
@@ -102,7 +103,7 @@ export async function add(ctx) {
   ctx.near.update = dt => {
     const N = ctx.near, on = sharp; N.choose(dt); const day = !(on > 0) && N.day;
     if (day !== flash) { flash = day; field.b[0] = day ? 1e7 : farX; if (day) { const q = 40; X = Math.round(ctx.focus.x / q) * q; Z = Math.round(ctx.focus.z / q) * q; paintStill(renderer, [], X, Z, 640); S = 0; } else field.a[3] = 0; }
-    if (day) field.a[3] = 4;
+    if (day) field.a[3] = 5;
     const reach = (S || 640) / 2;
     moving.n = 0; movingGlow.n = 0; const c = camera.position; N.paint(moving, on);
     for (let i = 0; i < list.length; i++) { const h = list[i]; if (!h.on) continue; const k = h.night ? on : 1; if (k <= 0) continue;
@@ -114,7 +115,7 @@ export async function add(ctx) {
   return dt => {
     if (fallers.live.length) { fallers.step(Math.min(dt, .05)); if (!fallers.live.length) ctx.shadowsDirty = true; }
     const night = uniforms.uNight.value, on = THREE.MathUtils.smoothstep(night, .3, .75), p = ctx.focus;
-    const up = ctx.mode === 'walk' ? 0 : camera.position.y; field.a[3] = on * 4 * (1 + Math.min(1.6, up / 700)); field.b[3] = on * 1;   // seen from high up the pools shrink to nothing, so they get brighter
+    const up = ctx.mode === 'walk' ? 0 : camera.position.y; field.a[3] = on * STREET * (1 + Math.min(1.6, up / 700)); field.b[3] = on * 1;   // seen from high up the pools shrink to nothing, so they get brighter
     if (models && (Math.hypot(p.x - mx, p.z - mz) > 15 || (scan += dt) > 1)) { if (Math.hypot(p.x - mx, p.z - mz) > 15) { mx = p.x; mz = p.z; stand(); } scan = 0; }
     if (spills.size < ctx.tiles.subs.size) for (const [k, t] of ctx.tiles.subs) if (!spills.has(k)) { porticoes(k, t); spillStale = true; break; }       // one tile per frame (porticoes records every tile it sees)
     const drawn = renderer.getPixelRatio() * (ctx.fine && ctx.upscale || 1), pr = drawn * innerHeight / 2 / Math.tan(camera.fov * Math.PI / 360);
