@@ -76,7 +76,8 @@ function mass(mesh, cx = 0, cz = 0, half = 7, step = .08) {
 }
 // ---- kerbs, steps, walls, portico, day, quality
 {
-  const floor = (x, z) => z < -.8 ? .15 : 0;      // a kerb 0.8 m north of the person
+  // a kerb 0.8 m north of the person
+  const floor = (x, z) => z < -.8 ? .15 : 0;
   const w = world([[0, 7, 6]], [person()], { floor }); w.run();
   const m = w.mesh, a = m.geometry.attributes, offs = [...a.iY0.array.slice(0, 4), ...a.iY1.array.slice(0, 4)];
   const E = a.iE.array, z0 = E[3] - E[1], step = E[1] * 2 / 8;
