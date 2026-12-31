@@ -113,3 +113,36 @@ console.log('ok   soot longer upwards; no discard');
   assert.ok(lum(blasted) > .02, 'darker, not black');
   console.log('ok   the rim has the colour of the house and the soot of the blast: luminance', lum(painted).toFixed(3), '->', lum(blasted).toFixed(3));
 }
+
+// the plaster round a hole: the glass it keeps off is the one of lib/breach-wall.js (the shader's copy, run as script)
+{
+  const wall = readFileSync(new URL('lib/breach-wall.js', root), 'utf8');
+  const glassAt = new Function(wall.slice(wall.indexOf('function glassAt('), wall.indexOf('// ---- materials')) + 'return glassAt;')();
+  const glsl = source.slice(source.indexOf('bool skinGlass('), source.indexOf('}`;', source.indexOf('bool skinGlass(')) + 1);
+  const js = glsl.replace('bool skinGlass(float s, float y, float H, float kind, float seed, float w)', 'function skinGlass(s, y, H, kind, seed, w)')
+    .replace(/\b(float|int)\(/g, (_, t) => t === 'int' ? 'Math.trunc(' : '(').replace(/\b(float|int) /g, 'let ').replace(/\b(floor|min|max|abs)\(/g, 'Math.$1(');
+  const skinGlass = new Function(js + 'return skinGlass;')();
+  let s = 7; const R = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  let glass = 0, differ = 0;
+  for (let i = 0; i < 200000; i++) {
+    const kind = [1, 2, 3, 9, 12, 1.55, 2.62, 12][i % 8], a = [R() * 8, R() * 16, 5 + R() * 14, kind, R(), 3 + R() * 2.5], b = glassAt(...a);
+    if (b) glass++; if (!!skinGlass(...a) !== !!b) differ++;
+  }
+  assert.ok(glass > 5000, 'samples on glass: ' + glass);
+  assert.ok(differ < 200000 * .001, `the two disagree on ${differ} samples`);      // (the script divides where the shader's integers truncate)
+  console.log('ok   plaster round a hole keeps off painted glass:', glass, 'samples on glass,', differ, 'differ');
+}
+
+// a hole opened by the registry is found and handed to the shader
+{
+  const listeners = [], restore = [], S = { a: [-4, -2], b: [4, -2] };
+  ctx.breach = { store: { onChange: f => (listeners.push(f), () => {}), onRestore: f => (restore.push(f), () => {}), get: id => id === 'w1' ? S : null,
+    openings: () => [{ polygon: [[3, .5], [5, .5], [5, 2.5], [3, 2.5]] }] } };
+  skin.clear();
+  const r = skin.add({ x: 0, y: 1.5, z: -1, r: 3 }); settle();
+  for (const f of listeners) f({ type: 'commit', ids: ['w1'] }); settle();
+  const H = skin.uniforms.uHole.value[r.slot];
+  assert.deepEqual([H.x, H.y, H.z, H.w].map(v => +v.toFixed(2)), [0, 1.5, -2, 1]);
+  for (const f of restore) f(['w1']); assert.equal(skin.records.length, 0, 'a house put back is clean');
+  console.log('ok   holes of the registry: the plaster comes off round them, and a restored house is clean');
+}
