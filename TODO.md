@@ -1470,6 +1470,12 @@ Piano approvato in `piani/stazione-centrale.md`: blocchi pubblicabili, ognuno co
 ### San Petronio: soffitto marrone dopo un danno in città; uscita dall'auto ribaltata fuori dalla chiesa (31/12)
 - [~] Dopo un danno qualsiasi le facciate diventavano a due facce e da dentro si vedeva il tetto del guscio cittadino (19,8 m) sotto le volte: ora in un salone con guscio proprio (`ctx.ownShell`) restano a una faccia. L'uscita strisciando cercava il posto libero «in strada» e finiva a 30 m, fuori: ora usa l'interno. File: `lib/breach-switch.js`, `layers/sanpetronio.js`, `lib/boarding.js`. Da guardare: gli altri saloni curati con volte più alte del guscio.
 
+### 0.5.0, collaudo dell'autore: volte e piccioni di San Petronio (punti 3 e 4)
+
+- [~] **Razzi e volte:** il «muro invisibile» era il blocco piatto della mappa (22 m) sotto la chiesa, che ha volte a 42 m: i colpi partiti da dentro si fermavano lì (e sul tetto esterno, disegnato a 19,8 m, attraverso il controllo delle facce). Ora la basilica si dichiara come sala (`geo.addHall`): da dentro non contano i blocchi della mappa né la pelle esterna girata dall'altra parte. File: `lib/geo.js`, `lib/breach-hit.js`, `lib/breach-curated.js`, `layers/sanpetronio.js`, `test/volte.mjs`.
+- [~] **Piccioni nel tetto:** volano sopra il tetto disegnato (fino a 45 m, 65 m al campanile) e si posano su quello, non sul blocco della mappa. File: `layers/pigeons.js`, stessa dichiarazione.
+- [ ] Da provare nel gioco: `prove050/citta/h3.js` (sonda e razzo), `h4.js` (piccioni). Non controllati gli altri edifici curati disegnati più alti della mappa (torre dell'Arengo, torre dell'orologio): si dichiarano allo stesso modo se si vede lo stesso difetto.
+
 ## Veicoli e traffico
 
 ### 0.5.0, collaudo dell’autore: punti 5 e 7

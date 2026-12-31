@@ -77,6 +77,12 @@ export async function add(ctx) {
   // people on foot may walk inside the church, where the ground is normally blocked by the building outline
   geo.walkIn.push((x, z) => { const [u, d] = local(x, z); return u > 1 && u < W - 1 && d > -.3 && d < D - 1; });
   (ctx.ownShell ||= []).push((x, z) => { const [u, d] = local(x, z); return u > 0 && u < W && d > 0 && d < D; });
+  // the basilica is a hall: the map has a flat block 22 m high there, the vaults reach 42 and the roof 45. The roof
+  // heights are those of the outside (lib/places-maggiore.js): nave gable, aisle roofs, chapel roofs, bell tower.
+  const hallTop = (x, z) => { const [u, d] = local(x, z), a = Math.abs(u - M); if (u <= -.5 || u >= W + .5 || d <= -.5 || d >= D + .5) return -Infinity;
+    if (u > 51 && u < 61 && d > 99 && d < 110) return 65;
+    return a <= 10 ? 44.9 - a * .43 : a <= 20.1 ? 34.5 - (a - 9.9) * .454 : 24.3 - (a - 19.5) * .402; };
+  geo.addHall({ has: (x, z, y) => y < hallTop(x, z), top: hallTop });
 
   // the noon sun on Cassini's line: a small ellipse that crosses it, far from the hole in winter
   const spot = new THREE.Mesh(new THREE.CircleGeometry(1, 20).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#fff0c4', transparent: true, opacity: .7, depthWrite: false, toneMapped: false }));
