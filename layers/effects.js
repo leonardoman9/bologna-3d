@@ -4,6 +4,7 @@ import { field, Splats, paintFar, paintStill, paintNear, lightList } from '../li
 import { lampModels, glowPoints } from '../lib/lights-models.js';
 import { Fallers, part } from '../lib/fallers.js';
 import { wetStreaks } from '../lib/wet-streaks.js';
+import { mistHalos } from '../lib/mist-halos.js';
 // Night in the city: street lamps (posts, lit streets, glitter from afar), the shared lights of other layers, the clock.
 const WARM = [1, .73, .44], SODIUM = [1, .44, .12], STRIDE = 7, CELL = 250;
 // per lamp type: head distance from the post along the arm, brightness, reach
@@ -29,6 +30,7 @@ export async function add(ctx) {
   // handle.x/y/z. Optional: yaw + spread (radians) make a beam such as a headlight, glow = size of the halo in metres (default 0: ask for one only where a lamp is modelled), on = false switches off.
   const list = lightList(ctx).list;
   const streaks = ctx.streaks = wetStreaks(ctx);      // lamps and headlights drawn out on the wet road
+  const halos = ctx.halos = mistHalos(ctx);      // and their wide glow in a foggy night
 
   const mist = { value: 0 }, grow = { value: 1.6 }, cap = { value: 260 };      // the haloes spread in fog and rain (less and smaller on the lowest quality)
   const MAX = ctx.touch ? 256 : 1024, moving = new Splats(MAX), resting = new Splats(MAX), movingGlow = glowPoints(MAX, uniforms.uNight, mist, grow, cap); scene.add(movingGlow.mesh);
@@ -61,9 +63,9 @@ export async function add(ctx) {
   const near = FLOODS.map(q => ({ q, d: 0 }));
   function floods() { for (const o of near) o.d = Math.hypot(o.q[0] - camera.position.x, o.q[1] - camera.position.z) - o.q[3] * 8; near.sort((a, b) => a.d - b.d); for (let i = 0; i < 8; i++) { const q = near[i].q, o = (i >> 2) * 16 + (i & 3); field.flood[o] = q[0]; field.flood[o+4] = q[1]; field.flood[o+8] = 1 / (q[2] * q[2]); field.flood[o+12] = 2.2 / q[3]; } }
   function stand() {                             // posts and lanterns around the player
-    const p = ctx.focus, high = ctx.mode === 'fly' && camera.position.y > 260, base = [90, 160, 260][ctx.quality] ?? 260, R = ctx.gfx ? Math.max(base * .35, Math.min(base * 1.4, base * ctx.gfx.rangeFactor())) : base; models.begin(); streaks.begin(); for (const q of fallen.values()) q.slot = -1;
+    const p = ctx.focus, high = ctx.mode === 'fly' && camera.position.y > 260, base = [90, 160, 260][ctx.quality] ?? 260, R = ctx.gfx ? Math.max(base * .35, Math.min(base * 1.4, base * ctx.gfx.rangeFactor())) : base; models.begin(); streaks.begin(); halos.begin(); for (const q of fallen.values()) q.slot = -1;
     if (!high) for (let i = Math.floor((p.x-R)/CELL); i <= Math.floor((p.x+R)/CELL); i++) for (let j = Math.floor((p.z-R)/CELL); j <= Math.floor((p.z+R)/CELL); j++) { const q = cells.get(`${i},${j}`); if (!q) continue;
-      for (let s = q[0]; s < q[1]; s++) { if (gone.has(s)) continue; const o = s*STRIDE, x = lamps[o+1]/10, z = lamps[o+2]/10; if ((x-p.x)**2 + (z-p.z)**2 >= R*R) continue; const q = fallen.get(s); if (!q) streaks.add(s, hx[s], hy[s], hz[s], hk[s*4] * .8, hk[s*4+1] / hk[s*4], hk[s*4+2] / hk[s*4], hk[s*4+3] / hk[s*4], geo.roadFloor?.(x, z) || 0, (x-p.x)**2 + (z-p.z)**2); if (q) q.slot = models.fall(lamps[o] & 7, q.rec, lamps[o+4]/10); else models.put(lamps[o] & 7, x, z, lamps[o+3]/64*Math.PI*2, lamps[o+4]/10, lamps[o+5]/10, lamps[o+6]/10, geo.roadFloor?.(x, z) || 0); } }
+      for (let s = q[0]; s < q[1]; s++) { if (gone.has(s)) continue; const o = s*STRIDE, x = lamps[o+1]/10, z = lamps[o+2]/10; if ((x-p.x)**2 + (z-p.z)**2 >= R*R) continue; const q = fallen.get(s); if (!q) streaks.add(s, hx[s], hy[s], hz[s], hk[s*4] * .8, hk[s*4+1] / hk[s*4], hk[s*4+2] / hk[s*4], hk[s*4+3] / hk[s*4], geo.roadFloor?.(x, z) || 0, (x-p.x)**2 + (z-p.z)**2); if (!q) halos.add(s, hx[s], hy[s], hz[s], hk[s*4+1] / hk[s*4], hk[s*4+2] / hk[s*4], hk[s*4+3] / hk[s*4], geo.roadFloor?.(x, z) || 0, (x-p.x)**2 + (z-p.z)**2); if (q) q.slot = models.fall(lamps[o] & 7, q.rec, lamps[o+4]/10); else models.put(lamps[o] & 7, x, z, lamps[o+3]/64*Math.PI*2, lamps[o+4]/10, lamps[o+5]/10, lamps[o+6]/10, geo.roadFloor?.(x, z) || 0); } }
     models.end();
   }
   ctx.bus.on('crash', e => {
@@ -139,6 +141,7 @@ export async function add(ctx) {
       }
     }
     streaks.update(dt, on);
+    halos.update(dt, mist.value * THREE.MathUtils.smoothstep(night, .3, .6));
     sharp = on;
   };
 }

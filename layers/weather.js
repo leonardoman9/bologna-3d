@@ -21,8 +21,7 @@ export async function add(ctx) {
   let wet = 0, puddle = 0, snowCover = 0, flash = 0, nextStrike = 6, strikeT = -1, time = 0, slow = 0, covered = false, lit = '';
   const near = [], grey = new THREE.Color(), DAY = new THREE.Color('#aeb6c0'), DAYZ = new THREE.Color('#77838f'), NIGHT = new THREE.Color('#2c2a31'), NIGHTZ = new THREE.Color('#14161f'),
     STORM = new THREE.Color('#4c5561'), WHITE = new THREE.Color('#cfd4da'), tmp = new THREE.Color(),
-    FOG_DAY = new THREE.Color('#bdbbb6'), FOG_NIGHT = NIGHT.clone(), mist = new THREE.Color();
-  FOG_NIGHT.r += .03; FOG_NIGHT.g += .018; FOG_NIGHT.b += .006;      // the lamps of the city stain a night fog amber
+    FOG_DAY = new THREE.Color('#bdbbb6'), FOG_NIGHT = new THREE.Color('#121824'), mist = new THREE.Color();
   let inside = 0;      // 0..1: in a room, a hall, a shop or under ground, where the weather's fog does not reach
   const zen = new THREE.Color(), hor = new THREE.Color();
 
@@ -138,9 +137,11 @@ export async function add(ctx) {
       sky.wxCover.value = cur.cover; sky.wxOver.value = gloom; sky.wxFog.value = cur.fog; sky.wxFlash.value = flash;
       grey.copy(DAY).lerp(STORM, cur.dark).lerp(WHITE, snow * .5); sky.wxHor.value.copy(grey).lerp(NIGHT, night);
       sky.wxZen.value.copy(DAYZ).lerp(STORM, cur.dark).multiplyScalar(1 - .25 * cur.dark).lerp(NIGHTZ, night);
+      const shut = smoothstep(cur.fog, .45, .95) * night; sky.wxHor.value.lerp(FOG_NIGHT, shut); sky.wxZen.value.lerp(FOG_NIGHT, shut * .7);
       if (scene.fog) {
         const k = Math.max(gloom * .9, cur.fog);
-        // a thick fog has its own colour: a light warm grey by day, taking some of the sunrise or sunset, amber at night
+        // a thick fog has its own colour: a light warm grey by day, taking some of the sunrise or sunset,
+        // and a dark cold blue at night, when the only warmth is round the lamps (lib/mist-halos.js)
         tmp.copy(sky.wxHor.value); if (cur.fog > .45) tmp.lerp(mist.copy(FOG_DAY).lerp(sky.hor.value, .35 * (sky.low.value || 0)).lerp(FOG_NIGHT, night), smoothstep(cur.fog, .45, .95));
         scene.fog.color.lerp(tmp, k); scene.fog.color.r += flash * .25; scene.fog.color.g += flash * .27; scene.fog.color.b += flash * .34; sky.haze.value.copy(scene.fog.color);
         // the haze of a clear day is left as sky.js made it (view distance fog); weather only closes in when it is thicker

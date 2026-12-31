@@ -20,5 +20,5 @@ console.log(Object.keys(time).map(k => `${k} ${share(k).toFixed(1)}%`).join('  '
 assert.ok(share('fog') >= 15 && share('fog') <= 20, 'fog between 15% and 20%');
 assert.equal(share('snow'), 0, 'snow only from the menu');
 for (const k in NEXT) for (const to in NEXT[k]) assert.ok(PRESETS[to], `unknown weather ${to}`);
-assert.ok(PRESETS.fog.far <= 110, 'fog closes at about 105 m');
+assert.ok(PRESETS.fog.far <= 75, 'fog closes at about 70 m');
 console.log('weather: ok');
