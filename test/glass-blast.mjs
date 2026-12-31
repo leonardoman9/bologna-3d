@@ -21,7 +21,7 @@ const ring = [];
 for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2; ring.push(quad(Math.cos(a) * 4, Math.sin(a) * 4, Math.PI / 2 - a, 1.2, 1.6, 1.3, glass)); }
 const hidden = quad(30, 0, Math.PI / 2, 2, 2, 1.3, glass), wall = quad(28, 0, Math.PI / 2, 8, 8, 2, stone);
 const below = quad(-30, 0, Math.PI / 2, 2, 2, 1.3, glass);      // where the floor is eight metres down
-const dead = m => { const P = m.geometry.attributes.position; for (let i = 1; i < P.count; i++) if (P.getX(i) !== P.getX(0) || P.getY(i) !== P.getY(0)) return false; return true; };
+const dead = m => { const I = m.geometry.index.array; for (let t = 0; t < I.length; t += 3) if (I[t] !== I[t + 1] || I[t] !== I[t + 2]) return false; return true; };
 
 const P = panes(ctx), whole = ring.map(m => m.geometry);
 function run(seconds) { let most = 0, worst = 0; for (let i = 0; i < seconds * 60; i++) { const n = P.count, t = performance.now(); P.update(1 / 60); worst = Math.max(worst, performance.now() - t); most = Math.max(most, P.count - n); } return { most, worst }; }
@@ -54,6 +54,13 @@ assert.equal(P.count, 0);
 assert.equal(ring.filter(dead).length, 0, 'mended');
 assert.ok(ring.every((m, i) => m.geometry === whole[i]), 'the first geometry is back');
 console.log('ok   mending puts every pane back');
+
+// a bullet or a thrown thing: the glass it meets first, and not what is behind a wall
+assert.equal(P.along(0, 1.3, 0, 1, 0, 0, 20), true); assert.equal(ring.filter(dead).length, 1);
+assert.ok(ring.every((m, i) => !dead(m) || m.geometry.attributes.position === whole[i].attributes.position), 'the vertices are shared, not copied');
+assert.equal(P.along(24, 1.3, 0, 1, 0, 0, 20), false, 'the wall comes first');
+mend(() => true); assert.equal(ring.filter(dead).length, 0);
+console.log('ok   along a line: the first pane, sharing its vertices');
 
 // a painted shop window under a portico: a black hole laid over it, facing the blast
 {

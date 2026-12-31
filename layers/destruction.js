@@ -66,7 +66,8 @@ export async function add(ctx){
     const height=Math.min(1.05,.42+e.speed*.042,w.building.h*.6);Object.assign(p,{on:true,x:x+e.nx*.024,z:z+e.nz*.024,y:Math.max(height*.5,.62),nx:e.nx,nz:e.nz,w:Math.min(L*.9,Math.max(repeated?p.w:0,wide)),h:Math.max(repeated?p.h:0,height),age:++stamp});dirty=true;return true;
   }
   // a thing thrown by hand against a shop window (layers/carry.js): a crack where it struck
-  ctx.destruction.glassHit=e=>{const ok=scar({...e,light:true,speed:Math.min(e.speed,6)});if(ok)ctx.audio?.play?.('glass',.5,{x:e.x,z:e.z});return ok;};
+  ctx.destruction.glassHit=e=>{if(ctx.panes?.along(e.x+e.nx*.4,e.y,e.z+e.nz*.4,-e.nx,0,-e.nz,.9))return true;      // the pane itself, painted or real
+    const ok=scar({...e,light:true,speed:Math.min(e.speed,6)});if(ok)ctx.audio?.play?.('glass',.5,{x:e.x,z:e.z});return ok;};
   // Driving sends actual contacts; anticipatory bumper 'impact' events still serve props and pedestrians, but never scar a nearby untouched wall.
   let lastX=Infinity,lastZ=Infinity,lastAt=-1;
   ctx.bus.on('crash',e=>{if(e.speed<3.5)return;const d=Math.hypot(e.x-lastX,e.z-lastZ);if(clock-lastAt<.13&&d<.5)return;lastAt=clock;lastX=e.x;lastZ=e.z;stats.crashes++;const hit=scar(e);burst(e,hit);});
