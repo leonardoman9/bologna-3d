@@ -11,7 +11,7 @@ globalThis.addEventListener = () => {}; globalThis.removeEventListener = () => {
 globalThis.document = any(); globalThis.window = globalThis; globalThis.fetch = async () => ({ ok: false, arrayBuffer: async () => new ArrayBuffer(0), json: async () => null });
 globalThis.Image = class { }; globalThis.localStorage = { getItem: () => null, setItem() {} };
 const THREE = await import(new URL('vendor/three.module.js', root).href);
-const { LIVERY } = await import('../lib/trains.js'), { TRAINS } = await import('../layers/treni.js'), { at, ROT } = await import('../lib/station-plan.js');
+const { LIVERY } = await import('../lib/trains.js'), { TRAINS } = await import('../layers/treni.js'), { at, local, ROT } = await import('../lib/station-plan.js');
 const { trainBodies } = await import('../lib/train-body.js'), { trainRun } = await import('../lib/train-run.js'), { trainDrive } = await import('../lib/train-drive.js');
 
 export async function scene({ rubble } = {}) {
@@ -20,7 +20,7 @@ export async function scene({ rubble } = {}) {
   const geo = { walls: { near: () => [], add() {}, remove() {} }, posts: { near: () => [] }, addWall: () => ({ a: [0, 0], b: [0, 0] }), moveWall() {}, removeWall() {}, addPost: () => ({}), addSurface() {}, height: () => 0, floor: () => 0, free: () => true, nearestFree: (x, z) => [x, z], inBuilding: () => null, roadFloor: () => 0, addStorey() {} };
   const movers = { list: [], near(x, z, r, out = []) { out.length = 0; for (const m of this.list) if (Math.abs(m.x - x) < r && Math.abs(m.z - z) < r) out.push(m); return out; }, add() {}, update() {}, remove() {} };
   const ctx = {
-    geo, movers, mode: 'walk', quality: 1, time: 12, actions: [], player: { x: 0, z: 0, yaw: 0, floor: 0 }, scene: new THREE.Scene(), camera: new THREE.PerspectiveCamera(), uniforms: { uNight: { value: 0 } },
+    geo, movers, station: { local, at }, mode: 'walk', quality: 1, time: 12, actions: [], player: { x: 0, z: 0, yaw: 0, floor: 0 }, scene: new THREE.Scene(), camera: new THREE.PerspectiveCamera(), uniforms: { uNight: { value: 0 } },
     json: async n => n === 'rail' ? rail : null, placePlayer() {}, look() {}, renderer: any(), audio: { play: (n) => events.push(['audio', n]) }, fx: { sparks() {}, smoke() {} },
     bus: { emit: (n, e) => { events.push([n, e]); for (const f of listeners[n] || []) f(e); }, on: (n, f) => (listeners[n] ||= []).push(f) },
     traffic: { driving: {}, knock: (o, vx, vz) => events.push(['knock', o]), wake: o => o }, transit: { derail: (...a) => events.push(['derail-tram', a]) },
