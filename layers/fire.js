@@ -520,7 +520,8 @@ export async function add(ctx) {
     // night: the nearest fires light the street
     if (ctx.lights) {
       drawn.sort(byDist); boom.fires(drawn); const n = Math.min(drawn.length, [2, 3, 4][q()]);
-      for (let i = 0; i < 4; i++) { if (i >= n) { if (glows[i]) glows[i].on = false; continue; } const f = drawn[i], l = glows[i] ||= ctx.lights.add({ x: f.x, y: 1.6, z: f.z, color: '#ff8a2e', intensity: 1, radius: 12, night: true }); l.on = true; l.x = f.x; l.z = f.z; l.radius = 7 + f.r * 4; l.intensity = f.I * (1 + .25 * Math.sin(clock * 17 + f.phase) + .15 * Math.sin(clock * 41 + f.phase * 3)); }
+      for (let i = 0; i < 4; i++) { if (i >= n) { if (glows[i]) glows[i].on = false; continue; } const f = drawn[i], l = glows[i] ||= ctx.lights.add({ x: f.x, y: 1.6, z: f.z, color: '#ff8a2e', intensity: 1, radius: 12, night: true }); l.on = !ctx.near?.on; l.x = f.x; l.z = f.z; l.radius = 7 + f.r * 4; l.intensity = f.I * (1 + .25 * Math.sin(clock * 17 + f.phase) + .15 * Math.sin(clock * 41 + f.phase * 3));
+        if (ctx.near?.on) { const h = l.near ||= ctx.near.light({ color: '#ff8a2e', reach: 12, soft: 3, power: 26 }); h.x = f.x + Math.sin(clock * 9 + f.phase) * .15; h.y = 1.3 + (f.y || 0) + (geo.roadFloor?.(f.x, f.z) || 0); h.z = f.z + Math.cos(clock * 7 + f.phase) * .15; h.reach = 9 + f.r * 4; ctx.near.show(h, l.intensity); } }
     }
     // people keep away; the player who stands in it gets burnt and pushed out
     if ((panicT += dt) > .7) { panicT = 0; for (const f of fires) if (f.I > .3) ctx.people?.panic?.(f.x, f.z, f.r + 6, 3); for (const v of fx.burning) ctx.people?.panic?.(v.x, v.z, 8, 3); }

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
-import { patch } from '../lib/lights.js';
+import { patch, lightList } from '../lib/lights.js';
 import { envLight } from '../lib/env-light.js';
+import { patchNear, nearLights } from '../lib/near-lights.js';
 import { patchWeather } from '../lib/weather-surface.js';
 import { nearShadow } from '../lib/near-shadow.js';
 import { updateRooms } from '../lib/rooms.js';
@@ -15,7 +16,7 @@ const SUN = ramp([[0, '#ff7f45'], [.07, '#ffa266'], [.16, '#ffc48c'], [.35, '#ff
 const { clamp, smoothstep } = THREE.MathUtils;
 export async function add(ctx) {
   installGfx(ctx);                             // presets, manual options and adaptive view distance before any layer reads ctx.quality
-  patch(); patchWeather();                     // lamp light and wet ground go into the shared shaders before anything is drawn
+  patch(); patchNear(); patchWeather(); nearLights(ctx); lightList(ctx);                     // lamp light and wet ground go into the shared shaders before anything is drawn
   const { scene, camera, renderer, uniforms } = ctx, v3 = () => ({ value: new THREE.Vector3() }), col = () => ({ value: new THREE.Color() });
   const u = { haze: col(), zen: col(), hor: col(), opp: col(), sunC: col(), sun: v3(), moon: v3(), night: uniforms.uNight, low: { value: 0 }, time: { value: 0 },
     wxCover: { value: -.14 }, wxOver: { value: 0 }, wxFog: { value: 0 }, wxFlash: { value: 0 }, wxHor: col(), wxZen: col() };   // written by layers/weather.js

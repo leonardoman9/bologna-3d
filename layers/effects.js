@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { at, local } from '../lib/bridge-plan.js';
-import { field, Splats, paintFar, paintStill, paintNear } from '../lib/lights.js';
+import { field, Splats, paintFar, paintStill, paintNear, lightList } from '../lib/lights.js';
 import { lampModels, glowPoints } from '../lib/lights-models.js';
 import { Fallers, part } from '../lib/fallers.js';
 // Night in the city: street lamps (posts, lit streets, glitter from afar), the shared lights of other layers, the clock.
@@ -25,14 +25,9 @@ export async function add(ctx) {
   clockUI(ctx);
   // ---- shared lights: ctx.lights.add({x, y, z, color, intensity, radius, night}) -> handle. Move a light by writing
   // handle.x/y/z. Optional: yaw + spread (radians) make a beam such as a headlight, glow = size of the halo in metres (default 0: ask for one only where a lamp is modelled), on = false switches off.
-  const list = [], tint = new THREE.Color();
-  ctx.lights = { add(o) {
-    tint.set(o.color ?? '#ffc48a'); const h = { x: o.x, y: o.y ?? 1, z: o.z, intensity: o.intensity ?? 1, radius: o.radius ?? 10, night: o.night ?? true, yaw: o.yaw ?? 0, spread: o.spread ?? 0, glow: o.glow ?? 0, on: o.on ?? true, r: tint.r, g: tint.g, b: tint.b, i: list.length,
-      setColor(c) { tint.set(c); h.r = tint.r; h.g = tint.g; h.b = tint.b; },
-      remove() { if (h.i < 0) return; const last = list.pop(); if (last !== h) { list[h.i] = last; last.i = h.i; } h.i = -1; } };
-    list.push(h); return h; }, list };
+  const list = lightList(ctx).list;
 
-  const MAX = ctx.touch ? 256 : 1024, moving = new Splats(MAX), movingGlow = glowPoints(MAX, uniforms.uNight); scene.add(movingGlow.mesh);
+  const MAX = ctx.touch ? 256 : 1024, moving = new Splats(MAX), resting = new Splats(MAX), movingGlow = glowPoints(MAX, uniforms.uNight); scene.add(movingGlow.mesh);
 
   // ---- street lamps
   let lamps = [], n = 0, still = null, glow = null, models = null; const cells = new Map(), hx = [], hy = [], hz = [], fallen = new Map(), gone = new Set(), fallers = new Fallers(ctx, 20);
@@ -90,6 +85,17 @@ export async function add(ctx) {
       } }
     if (any) { S = 0; farDone = false; mx = 1e9; ctx.shadowsDirty = true; stand(); ctx.audio?.play?.('snap', .9, { x: bx, z: bz }); }
   };
+  // Most lights of the layers never move: those that have not changed for a second are painted once with the street lamps,
+  // at most once a second, instead of on every frame
+  let restale = false, restWait = 0;
+  const same = h => { const k = h.on && h.night && !h.spread ? h.x + h.z * 1.37 + h.y * 7.3 + h.radius * 3.1 + h.intensity * 11.7 + h.r * 2.3 + h.g * 5.9 + h.b * 13.1 : NaN; const ok = k === h.sum; h.sum = k; return ok; };
+  function settle(dt) {
+    restale = false; restWait -= dt; let fresh = false;
+    for (let i = 0; i < list.length; i++) { const h = list[i]; if (!same(h)) { h.quiet = 0; if (h.painted) { h.painted = false; restale = true; } continue; } if (!h.painted && (h.quiet += dt) > 1) fresh = true; }
+    if (lightList(ctx).left) { lightList(ctx).left = false; restale = true; }      // a painted one was removed
+    if (fresh && restWait <= 0) restale = true; if (restale) restWait = 1;
+  }
+  function rest() { resting.n = 0; for (let i = 0; i < list.length; i++) { const h = list[i]; if (!(h.quiet > 1) || !h.on) continue; h.painted = true; if (Math.abs(h.x - X) < S/2 + h.radius && Math.abs(h.z - Z) < S/2 + h.radius) resting.push(h.x, h.y, h.z, h.radius, h.r * h.intensity, h.g * h.intensity, h.b * h.intensity); } resting.upload(); }
   return dt => {
     if (fallers.live.length) { fallers.step(Math.min(dt, .05)); if (!fallers.live.length) ctx.shadowsDirty = true; }
     const night = uniforms.uNight.value, on = THREE.MathUtils.smoothstep(night, .3, .75), p = ctx.focus;
@@ -104,16 +110,17 @@ export async function add(ctx) {
       if (!farDone) { farDone = true; paintFar(renderer, [still]); }
       const h = ctx.mode === 'walk' ? 0 : camera.position.y, size = h < 140 ? 640 : h < 320 ? 1280 : 2560, q = size / 16; camera.getWorldDirection(f).setY(0).normalize();
       const cx = (ctx.mode === 'walk' ? camera.position.x : p.x) + f.x * size * .2, cz = (ctx.mode === 'walk' ? camera.position.z : p.z) + f.z * size * .2;
-      if (size !== S || Math.hypot(cx - X, cz - Z) > size * .1 || (spillStale && scan === 0)) {
+      settle(dt);
+      if (size !== S || Math.hypot(cx - X, cz - Z) > size * .1 || (spillStale && scan === 0) || restale) {
         X = Math.round(cx / q) * q; Z = Math.round(cz / q) * q; S = size; spillStale = false; had = true;
         spill.n = 0; for (const [k, a] of spills) { const c = k.indexOf(','), i = +k.slice(0, c) * 500, j = +k.slice(c + 1) * 500; if (i > X + S/2 || i + 500 < X - S/2 || j > Z + S/2 || j + 500 < Z - S/2) continue; for (let s = 0; s < a.length; s += 2) spill.push(a[s], 3, a[s+1], 7, .22, .13, .06); }
-        spill.upload(); paintStill(renderer, [still, spill], X, Z, S);
+        rest(); spill.upload(); paintStill(renderer, [still, spill, resting], X, Z, S);
       }
     }
     // Lights of the other layers, painted on top on every frame because they move
     moving.n = 0; movingGlow.n = 0; const c = camera.position, reach = S / 2;
     for (let i = 0; i < list.length; i++) { const h = list[i]; if (!h.on) continue; const k = h.night ? on : 1; if (k <= 0) continue;
-      if (on > 0 && Math.abs(h.x - X) < reach + h.radius && Math.abs(h.z - Z) < reach + h.radius) moving.push(h.x, h.y, h.z, h.radius, h.r * h.intensity, h.g * h.intensity, h.b * h.intensity, h.spread ? Math.cos(h.spread) : 0, -Math.sin(h.yaw), -Math.cos(h.yaw));
+      if (on > 0 && !h.painted && Math.abs(h.x - X) < reach + h.radius && Math.abs(h.z - Z) < reach + h.radius) moving.push(h.x, h.y, h.z, h.radius, h.r * h.intensity, h.g * h.intensity, h.b * h.intensity, h.spread ? Math.cos(h.spread) : 0, -Math.sin(h.yaw), -Math.cos(h.yaw));
       if (h.glow > 0 && Math.abs(h.x - c.x) + Math.abs(h.z - c.z) < 2500) movingGlow.push(h.x, h.y, h.z, h.glow * k, h.r, h.g, h.b, 2); }
     movingGlow.upload(); movingGlow.mesh.visible = movingGlow.n > 0;
     if (on > 0 && (had || moving.n)) { had = moving.n > 0; moving.upload(); paintNear(renderer, moving); }
