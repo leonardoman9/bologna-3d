@@ -1,5 +1,5 @@
 import { MODELS, parkedModel, paintOf } from '../lib/model-cars.js';
-import { pose as treads } from '../lib/treads.js';
+import { pose as treads, groundOf } from '../lib/treads.js';
 import * as THREE from 'three';
 import { Graph, HIDDEN, CAR, OLD } from '../lib/roadgraph.js';
 import { Density } from '../lib/crowd-density.js';
@@ -181,7 +181,8 @@ export async function add(ctx) {
       }
     }
     if (lifted) { v.y = y0; v.pitch = p0; v.rollS = r0; }
-    fleet.quad(fleet.sh, x, .025 + fl + (v.stepY || 0), z, yaw, v.t.hw + .32, v.t.hl + .28, shade * (v.air ? Math.max(.35, 1 - v.air) : 1)); if (night > .05 && v.flags) glow(v, x, z, yaw, d, (v.y || 0) + fl + (v.stepY || 0));
+    const gr = groundOf(ctx.geo, v);
+    fleet.quad(fleet.sh, x, .025 + fl + gr, z, yaw, v.t.hw + .32, v.t.hl + .28, shade * (v.air ? Math.max(.35, 1 - v.air) : 1)); if (night > .05 && v.flags) glow(v, x, z, yaw, d, (v.y || 0) + fl + gr);
   };
   const at = [0, 0, 0];
   // Real light from the lamps (lib/near-lights.js): two headlamps for the player's vehicle, one in the middle for the others, and what brakes ahead reddens the car behind
@@ -203,7 +204,7 @@ export async function add(ctx) {
     if (f & ON.LIGHTS && d < 130 && t.kind !== 'bike' && Math.abs(v.rollS || 0) < .6) {
       const l = !one && frontLights(v, -1), r = !one && frontLights(v, 1), half = one ? frontLights(v) : l !== r;
       if (l || r || half) { const nose = -t.head[0][2], len = 6.5, side = one || !half ? 0 : (r ? 1 : -1) * t.head[1][0], ahead = nose + len - .2;
-        fleet.quad(fleet.beam, x - s * ahead + c * side, .04 + ctx.geo.vfloor(v,x,z), z - c * ahead - s * side, yaw, t.two ? 1.5 : half ? 2 : 3, len, (1 - real) * night * (t.two ? .26 : .3)); }
+        fleet.quad(fleet.beam, x - s * ahead + c * side, .04 + ctx.geo.vfloor(v,x,z) + groundOf(ctx.geo, v), z - c * ahead - s * side, yaw, t.two ? 1.5 : half ? 2 : 3, len, (1 - real) * night * (t.two ? .26 : .3)); }
     }
     const p = cam.position, toward = ((p.x - x) * -s + (p.z - z) * -c) / (d || 1), size = Math.min(1, .3 + d * .008); if (d > 260) return;
     if (f & ON.LIGHTS && toward > -.1) for (let i = 0; i < t.head.length; i++) { const q = t.head[i]; if (frontLights(v, Math.sign(q[0]))) { fleet.lamp(q, -.03, at); fleet.halo(at[0], at[1], at[2], size * (t.two ? .5 : .85), 1, .9, .7, night * Math.min(1, toward * 1.4 + .15) * .8); } }
@@ -216,7 +217,7 @@ export async function add(ctx) {
     if (!on) { if (own) { own.remove(); own = null; } return; }
     own ||= ctx.lights.add({ x: v.x, y: .7, z: v.z, color: '#ffe2b0', radius: t.kind === 'bike' ? 9 : 20, spread: .45, night: true });
     const q = t.head[0], s = Math.sin(v.yaw), c = Math.cos(v.yaw), ahead = -q[2] - .2;
-    own.x = v.x - s * ahead; own.z = v.z - c * ahead; own.y = q[1] + ctx.geo.vfloor(v,v.x,v.z); own.yaw = v.yaw;
+    own.x = v.x - s * ahead; own.z = v.z - c * ahead; own.y = q[1] + ctx.geo.vfloor(v,v.x,v.z) + groundOf(ctx.geo, v); own.yaw = v.yaw;
     own.intensity = t.kind === 'bike' ? .7 : t.two || frontLights(v, -1) && frontLights(v, 1) ? 1.6 : .8;
   };
 

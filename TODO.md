@@ -1600,6 +1600,10 @@ Piano approvato in `piani/stazione-centrale.md`: blocchi pubblicabili, ognuno co
   - **Decisioni aperte:** quante auto si vogliono vedere passare in centro e sui viali.
   - Vedi anche «Bus che trapassano» e «Densità e varietà urbana».
 
+### Auto in San Petronio: telecamera e ombra sotto il pavimento (collaudo di 52a018b, 31/12)
+
+- [~] Guidando su un pavimento rialzato (chiesa, Crescentone, portici) la telecamera esterna e l’ombra restavano a quota piazza. Ora chi disegna, illumina o guarda un veicolo prende la quota del suolo da un punto solo (`groundOf`, `lib/treads.js`); il corpo rigido nasce e si spegne alla quota giusta, e la memoria dei gradini si rifà quando un luogo dichiara un pavimento. Prova senza browser: `node test/veicoli-pavimenti.mjs`. File: `lib/{treads,places,vehicle-world,driving,vehicles,riders,held-consumable}.js`, `layers/traffic.js`.
+
 ## Personaggi e animali
 
 ### Animazioni dei clienti seduti nei locali
