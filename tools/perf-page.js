@@ -151,6 +151,10 @@ const SCENARIOS = {
   // the places of the author's own session of 30/12: the corner of Ugo Bassi on foot, the drive up via Indipendenza, the station
   indipendenza: { at: [-52, -143, -1.57], hour: 11 },
   indiguida: { at: [-37, -120, -.21], hour: 11, ...drive(-37, -120, 139, -950, 12) },
+  // the same drive at night, dry and in the rain, and explosions at night: what the moving lights cost
+  guidanotte: { at: [-37, -120, -.21], hour: 22, ...drive(-37, -120, 139, -950, 12) },
+  guidapioggia: { at: [-37, -120, -.21], hour: 22, weather: 'rain', ...drive(-37, -120, 139, -950, 12) },
+  scoppinotte: {at:[10,40,0],hour:22,each:()=>{let t=0,k=0;return dt=>{if((t+=dt)>1.3){t=0;const z=-40-(k++%3)*8;b.fire?.blast(10,z,{power:1.3});}};}},
   stazione: { at: [-12, -1364, 0], hour: 11 },
   traffico: { at: [-300, -250, 0], hour: 17.5, before: async () => { const P = b.player, v = [...b.traffic.cars].sort((a, c) => Math.hypot(a.x - P.x, a.z - P.z) - Math.hypot(c.x - P.x, c.z - P.z))[0]; if (v) b.placePlayer(v.x + Math.sin(v.yaw + .5) * 5.5, v.z + Math.cos(v.yaw + .5) * 5.5, v.yaw + .5); await sleep(2500); } },
   pioggia: { at: [314, -510.5, -2.186], hour: 21.5, weather: 'rain' },
