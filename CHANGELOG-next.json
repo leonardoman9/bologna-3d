@@ -9,7 +9,8 @@
     "Sei auto comuni in più nel traffico: due posti, berlina, SUV compatto e tre familiari",
     "Navigatore con la mappa sullo schermo al centro del cruscotto, nelle auto che ce l’hanno",
     "Ad alta velocità in auto la visuale si allarga e si curva ai bordi, dentro e fuori dall’abitacolo",
-    "Due bici elettriche e un triciclo per le consegne, robot e carrelli dei corrieri in strada"
+    "Due bici elettriche e un triciclo per le consegne, robot e carrelli dei corrieri in strada",
+    "Nuova voce grafica «Superfici bagnate» per scegliere quanto è ricco l’asfalto con la pioggia"
   ],
   "fixes": [
     "Il pavimento di Piazza Maggiore è di granito anche da vicino: lastre ognuna di una tinta, senza righe fuori posto",
@@ -43,6 +44,12 @@
     "I musicisti di strada non danno più errori di notte e la moneta si lascia solo se c’è qualcuno a suonare",
     "Con l’auto su un pavimento rialzato, come in San Petronio, la visuale e l’ombra non finiscono più sotto il pavimento",
     "Le sedie rovesciate di San Petronio restano sul pavimento, e auto e scooter le travolgono invece di passarci attraverso",
-    "Pugni e calci tornano a colpire sedie e arredi negli interni"
+    "Pugni e calci tornano a colpire sedie e arredi negli interni",
+    "Con pioggia e neve le mani, le armi e gli oggetti che tieni in mano non si chiazzano più",
+    "Pioggia e neve a terra pesano meno sulla scheda grafica e da lontano non sfarfallano",
+    "Con la pioggia la strada non si copre più di chiazze chiare: asfalto scuro e lucido, pozzanghere che specchiano cielo e finestre, portici asciutti dal bordo sfumato",
+    "Pioggia più fine e senza i grandi cerchi sui marciapiedi",
+    "Un po’ meno lavoro per la scheda grafica nelle viste lunghe",
+    "Vicino ai monumenti illuminati di notte mani, armi, persone e veicoli non sono più tagliati in due colori"
   ]
 }

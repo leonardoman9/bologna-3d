@@ -3,6 +3,7 @@ import { at, local } from '../lib/bridge-plan.js';
 import { field, Splats, paintFar, paintStill, paintNear, lightList } from '../lib/lights.js';
 import { lampModels, glowPoints } from '../lib/lights-models.js';
 import { Fallers, part } from '../lib/fallers.js';
+import { wetStreaks } from '../lib/wet-streaks.js';
 // Night in the city: street lamps (posts, lit streets, glitter from afar), the shared lights of other layers, the clock.
 const WARM = [1, .73, .44], SODIUM = [1, .44, .12], STRIDE = 7, CELL = 250;
 // per lamp type: head distance from the post along the arm, brightness, reach
@@ -27,11 +28,12 @@ export async function add(ctx) {
   // ---- shared lights: ctx.lights.add({x, y, z, color, intensity, radius, night}) -> handle. Move a light by writing
   // handle.x/y/z. Optional: yaw + spread (radians) make a beam such as a headlight, glow = size of the halo in metres (default 0: ask for one only where a lamp is modelled), on = false switches off.
   const list = lightList(ctx).list;
+  const streaks = ctx.streaks = wetStreaks(ctx);      // lamps and headlights drawn out on the wet road
 
   const MAX = ctx.touch ? 256 : 1024, moving = new Splats(MAX), resting = new Splats(MAX), movingGlow = glowPoints(MAX, uniforms.uNight); scene.add(movingGlow.mesh);
 
   // ---- street lamps
-  let lamps = [], n = 0, still = null, glow = null, models = null; const cells = new Map(), hx = [], hy = [], hz = [], fallen = new Map(), gone = new Set(), fallers = new Fallers(ctx, 20);
+  let lamps = [], n = 0, still = null, glow = null, models = null; const cells = new Map(), hx = [], hy = [], hz = [], hk = [], fallen = new Map(), gone = new Set(), fallers = new Fallers(ctx, 20);
   // On the Matteotti bridge the lamps stand between roadway and cycle path
   try { lamps = (await ctx.json('lamps')).lamps; n = lamps.length / STRIDE; for (let j = 0; j < lamps.length; j += STRIDE) { const [u, w] = local(lamps[j+1]/10, lamps[j+2]/10); if (u > 5 && u < 210 && w < -10 && w > -15) { const q = at(u, -10.58); lamps[j+1] = q[0]*10; lamps[j+2] = q[1]*10; } } } catch (e) { console.warn('street lamps', e.message); }
   if (n) {
@@ -39,7 +41,7 @@ export async function add(ctx) {
     for (let i = 0; i < n; i++) {
       const j = i * STRIDE, T = TYPE[lamps[j] & 7], orange = lamps[j] > 7, x = lamps[j+1] / 10, z = lamps[j+2] / 10, yaw = lamps[j+3] / 64 * Math.PI * 2, y = lamps[j+4] / 10 + (geo.roadFloor?.(x, z) || 0), c = orange ? SODIUM : WARM;
       const v = Math.abs(Math.sin(i * 12.9898) * 43758.5) % 1, k = T.k * (.85 + .3 * v), g = c[1] * (.92 + .16 * v), b = c[2] * (.8 + .5 * v);   // no two lamps are quite the same
-      hx[i] = x - Math.sin(yaw) * T.arm; hz[i] = z - Math.cos(yaw) * T.arm; hy[i] = y;
+      hx[i] = x - Math.sin(yaw) * T.arm; hz[i] = z - Math.cos(yaw) * T.arm; hy[i] = y; hk[i*4] = k; hk[i*4+1] = c[0] * k; hk[i*4+2] = g * k; hk[i*4+3] = b * k;
       still.push(hx[i], y, hz[i], T.R, c[0] * k, g * k, b * k); glow.push(hx[i], y - .1, hz[i], T.k, c[0], g, b, v);
       const key = `${Math.floor(x / CELL)},${Math.floor(z / CELL)}`, q = cells.get(key); q ? q[1] = i + 1 : cells.set(key, [i, i + 1]);
     }
@@ -58,9 +60,9 @@ export async function add(ctx) {
   const near = FLOODS.map(q => ({ q, d: 0 }));
   function floods() { for (const o of near) o.d = Math.hypot(o.q[0] - camera.position.x, o.q[1] - camera.position.z) - o.q[3] * 8; near.sort((a, b) => a.d - b.d); for (let i = 0; i < 8; i++) { const q = near[i].q, o = (i >> 2) * 16 + (i & 3); field.flood[o] = q[0]; field.flood[o+4] = q[1]; field.flood[o+8] = 1 / (q[2] * q[2]); field.flood[o+12] = 2.2 / q[3]; } }
   function stand() {                             // posts and lanterns around the player
-    const p = ctx.focus, high = ctx.mode === 'fly' && camera.position.y > 260, base = [90, 160, 260][ctx.quality] ?? 260, R = ctx.gfx ? Math.max(base * .35, Math.min(base * 1.4, base * ctx.gfx.rangeFactor())) : base; models.begin(); for (const q of fallen.values()) q.slot = -1;
+    const p = ctx.focus, high = ctx.mode === 'fly' && camera.position.y > 260, base = [90, 160, 260][ctx.quality] ?? 260, R = ctx.gfx ? Math.max(base * .35, Math.min(base * 1.4, base * ctx.gfx.rangeFactor())) : base; models.begin(); streaks.begin(); for (const q of fallen.values()) q.slot = -1;
     if (!high) for (let i = Math.floor((p.x-R)/CELL); i <= Math.floor((p.x+R)/CELL); i++) for (let j = Math.floor((p.z-R)/CELL); j <= Math.floor((p.z+R)/CELL); j++) { const q = cells.get(`${i},${j}`); if (!q) continue;
-      for (let s = q[0]; s < q[1]; s++) { if (gone.has(s)) continue; const o = s*STRIDE, x = lamps[o+1]/10, z = lamps[o+2]/10; if ((x-p.x)**2 + (z-p.z)**2 >= R*R) continue; const q = fallen.get(s); if (q) q.slot = models.fall(lamps[o] & 7, q.rec, lamps[o+4]/10); else models.put(lamps[o] & 7, x, z, lamps[o+3]/64*Math.PI*2, lamps[o+4]/10, lamps[o+5]/10, lamps[o+6]/10, geo.roadFloor?.(x, z) || 0); } }
+      for (let s = q[0]; s < q[1]; s++) { if (gone.has(s)) continue; const o = s*STRIDE, x = lamps[o+1]/10, z = lamps[o+2]/10; if ((x-p.x)**2 + (z-p.z)**2 >= R*R) continue; const q = fallen.get(s); if (!q) streaks.add(s, hx[s], hy[s], hz[s], hk[s*4] * .8, hk[s*4+1] / hk[s*4], hk[s*4+2] / hk[s*4], hk[s*4+3] / hk[s*4], geo.roadFloor?.(x, z) || 0, (x-p.x)**2 + (z-p.z)**2); if (q) q.slot = models.fall(lamps[o] & 7, q.rec, lamps[o+4]/10); else models.put(lamps[o] & 7, x, z, lamps[o+3]/64*Math.PI*2, lamps[o+4]/10, lamps[o+5]/10, lamps[o+6]/10, geo.roadFloor?.(x, z) || 0); } }
     models.end();
   }
   ctx.bus.on('crash', e => {
@@ -133,6 +135,7 @@ export async function add(ctx) {
         rest(); spill.upload(); paintStill(renderer, [still, spill, resting], X, Z, S);
       }
     }
+    streaks.update(dt, on);
     sharp = on;
   };
 }
