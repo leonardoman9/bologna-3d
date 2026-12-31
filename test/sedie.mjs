@@ -5,7 +5,7 @@ const root = new URL('..', import.meta.url);
 registerHooks({ resolve: (spec, ctx, next) => spec === 'three' ? next(new URL('vendor/three.module.js', root).href, ctx) : next(spec, ctx) });
 console.warn = () => {};
 const THREE = await import('three'), { startPhysics } = await import('../lib/physics.js'), { indoorProps, registerProp, extent } = await import('../lib/indoor.js'), { floors } = await import('../lib/places.js');
-const say = console.log, FL = 1.2, DT = 1 / 60; let failed = 0;
+const say = console.log, FL = 1.2, DT = +process.env.DT || 1 / 60; let failed = 0;
 const check = (name, ok, more = '') => { if (!ok) failed++; say(`${ok ? 'ok  ' : 'NO  '} ${name}${more ? ` (${more})` : ''}`); };
 
 // ---- how high it reaches
