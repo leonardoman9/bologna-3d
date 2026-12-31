@@ -1932,6 +1932,10 @@ Segnata fatta dall’autore il 30/12: la prova col controller vero si fa sulla v
 
 ## Prestazioni e motore
 
+### [~] 0.5.0: meno domande per l'occlusione, meno scansioni (punti B e C di G-fps)
+
+Nel ramo `fps-050`, un commit per intervento, con interruttori temporanei `ctx.diag.occlusion / scans` (da togliere dopo la misura). File: `lib/occlusion-query.js`, `lib/scene-changes.js`, `lib/far-cull.js`, `lib/breach-switch.js`; prove `test/occlusion-perf.mjs`, `test/scene-scans.mjs`; copione di misura temporaneo `tools/ab-fps050.mjs`. Il punto E (folla) è stato annullato: guadagno di circa 1 µs. Manca la misura dal vivo (Mac fermo, col consenso dell'autore): sotto le soglie del piano l'intervento si annulla.
+
 ### 60 fps sul MacBook Air M4 (richiesta del 30/12)
 
 Le voci di ottimizzazione ancora aperte (`perf-draw`, `perf-far-detail`, `perf-memory`, `perf-sim-lod`, `perf-workers`) e gli scatti negli interni sono nella **0.5.1**, dopo la grafica (deciso il 30/12).
