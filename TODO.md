@@ -991,6 +991,8 @@ Scelte del proprietario (27/12):
 
 ## Grafica
 
+- [~] **Pavimento di Piazza Maggiore sfocato e con righe fuori posto** (31/12, ramo `luci-dinamiche`): lastra per lastra in `lib/places-maggiore.js` (`paving`), grana del granito in `lib/places-kit.js` (`grit`, solo con `w: 9`), seconda grana da vicino per pietra e asfalto in `lib/surfaces.js`. Da misurare con le altre luci prima di pubblicare.
+
 ### Strada e marciapiedi (richiesta del 27/12)
 
 - [ ] Dividere meglio la strada dai marciapiedi: marciapiede leggermente rialzato in tutta la mappa dove c’è davvero. I pedoni non vanno in mezzo alla strada se non costretti o sulle strisce. Attenzione alle altezze: dopo non ci devono essere pedoni, props, veicoli, portici o altro compenetrati nel marciapiede o nella strada. Più bello, e con una fisica di veicoli e passi che renda bene salire e scendere, senza rompere nulla. Prima un piano, con una via campione.
