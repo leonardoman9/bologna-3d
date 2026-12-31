@@ -80,3 +80,12 @@ for (const [kind, w, h] of [['tempered', .9, 2.2], ['laminated', 2.4, 2], ['comm
   assert.ok(heard.some(h => h.startsWith('hitGlass:1.')), 'glass crunches underfoot');
   console.log('ok   dice on the ground, a crunch underfoot, a fright nearby');
 }
+
+// ---- the windscreen cracks and hangs on; its material is one for all cars and throws no pixel away
+{
+  const car = read('lib/model-cars.js');
+  assert.ok(car.includes("this.crackPart(s, 'screen', p[0] > .12); this.burstPart(s, v, 'screen', p[0] > .75, over)"));
+  const web = car.slice(car.indexOf('export function crackedGlass'), car.indexOf("m.customProgramCacheKey = () => 'car-crack'"));
+  assert.ok(web.length > 100 && !web.includes('discard'));
+  console.log('ok   windscreen cracked before it goes, no discard');
+}
