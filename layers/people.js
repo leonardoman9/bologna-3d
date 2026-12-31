@@ -32,6 +32,7 @@ import { Health } from '../lib/people-health.js';
 import { onGore } from '../lib/gore.js';
 import { spared, isChild } from '../lib/protection.js';
 import { SEVERED } from '../lib/ragdoll.js';
+import { Limbs, PIECES } from '../lib/limbs.js';
 const MAX = 900, RANGE = 150, FAR = 172, HG = 4096, HC = 3;       // rows, crowd radius, removal distance, neighbour hash (walkers per quality and density live in lib/density.js)
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, smooth = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 const wrap = a => { while (a > Math.PI) a -= 6.283185307; while (a < -Math.PI) a += 6.283185307; return a; };
@@ -44,7 +45,7 @@ const SIGHTS = [[15, 58, 52, 14], [-27, -52, 26, 3], [299, -55, 62, 5], [330, 12
 export async function add(ctx) {
   const lightTarget = Math.round(Math.max(0, Math.min(400, Number(new URLSearchParams(location.search).get('crowdlod') ?? 300)))) || 0;
   const capacity = MAX + lightTarget;
-  const { geo, movers, bus } = ctx, info = await ctx.json('crowd'), places = await ctx.json('daily-places').catch(() => []), rhythm = new DailyRhythm(places), nav = new Nav(ctx, info.cross), dens = new Density(info, rhythm), view = new PeopleView(ctx, capacity + lightTarget), under = view.twin(2, 815), props = new Props(ctx, view.group), tracks = await getTracks(ctx);
+  const { geo, movers, bus } = ctx, info = await ctx.json('crowd'), places = await ctx.json('daily-places').catch(() => []), rhythm = new DailyRhythm(places), nav = new Nav(ctx, info.cross), dens = new Density(info, rhythm), view = new PeopleView(ctx, capacity + lightTarget + PIECES[2]), under = view.twin(2, 815), props = new Props(ctx, view.group), tracks = await getTracks(ctx);
   ctx.dailyRhythm = rhythm;
   const data = view.data, STR = view.stride, R = Math.random, ring = ctx.city.ring;
   const shops = new Map(); for (let i = 0; i < info.shops.length; i += 3) { const x = info.shops[i] / 10, z = info.shops[i+1] / 10, k = Math.floor(x / 12) * 8192 + Math.floor(z / 12); shops.set(k, info.shops[i+2]); }
@@ -247,6 +248,7 @@ export async function add(ctx) {
   const chunkCount = new Map(), chunkKey = (x, z) => Math.floor(x / 100) * 4096 + Math.floor(z / 100);
   const reactions = new HitReactions(ctx, dolls);
   const blood = new Blood(ctx);
+  const limbs = new Limbs(ctx, dolls, view.data, view.stride, capacity + lightTarget);      // severed pieces, on rows of their own
   // Fear is not automatic: people only panic for a while after real violence, reckless driving or vandalism by the player.
   let dangerT = 0; const scare = (t = 8) => { dangerT = Math.max(dangerT, t); };
   const playerVehicle = v => { if (v.ref === 'player') return true; const sec = ctx.transit?.driving?.sec; if (!sec) return false; for (let i = 0; i < sec.length; i++) if (sec[i].m === v) return true; return false; };
@@ -1043,6 +1045,7 @@ export async function add(ctx) {
     props.dogHits();
     spill.update(dt); for (const it of spill.items) if (it.age > 90) { spill.remove(it); break; }
     if (lightTarget) drawLight();
+    limbs.draw(dt, view, under, ox, oz, cam, camF);
     view.end(true); under.end(false); props.end();
     let ready = 0; for (let ci = 0; ci < nav.list.length; ci++) if (nav.list[ci].state === 2) ready++;
     metrics.count = act.length; metrics.want = Math.round(want); metrics.drawn = drawn; metrics.ahead = mAhead; metrics.near = mNear; metrics.speed = speed; metrics.moving = moving; metrics.chunks = nav.list.length; metrics.ready = ready; metrics.spawned = stats.spawned;
@@ -1076,7 +1079,7 @@ export async function add(ctx) {
     if (dangerT > 0) { dangerT -= dt; if ((frame & 3) === 0) { const P = ctx.player; for (let k = act.length - 1; k >= 0; k--) { const p = act[k]; if (p.fleeT > 0 || p.state === 'fall' || p.state === 'dodge' || p.state === 'wall' || (p.script && !p.reactive) || p.y > .6) continue; const d = Math.hypot(p.x - P.x, p.z - P.z); if (d < 11) watch(p, P.x, P.z, 2); if (d < 6 && R() < .24) flee(p, P.x, P.z, 2.5 + R() * 3.5, 3.6); } } }
     // Whoever is far off or out of view lives at a lower rate, with the time they missed handed to them in one go
     for (let i = act.length - 1; i >= 0; i--) { const p = act[i]; if (!p) continue; const k = p.own ? 1 : pace(p, dt); if (k > 1 && (frame + p.id) % k) { p.owed += dt; continue; } const owed = dt + p.owed; p.owed = 0; step(p, owed < .12 ? owed : .12); }
-    health.update(dt); blood.update(dt); letBack();
+    health.update(dt); limbs.update(dt); blood.update(dt); letBack();
     for (let i = groups.length - 1; i >= 0; i--) { const g = groups[i]; if (g.n < 1) { groups.splice(i, 1); continue; } if ((g.t -= dt) <= 0) { g.t = 2.5 + R() * 6; let k = Math.floor(R() * g.n); g.talker = null; for (const p of act) if (p.group === g && k-- === 0) g.talker = p; for (const p of act) if (p.group === g && p.state === 'sit') p.gest = p === g.talker ? 1 : 2; } if ((g.life -= dt) <= 0) { let L = null; for (const p of act) if (p.group === g && p.state === 'chat') { p.group = null; g.n--; flag(p, PART.drink, 0); rejoin(p); L = p; } if (!L) g.life = 5; } }
     const total = refresh(); if (off) { for (const p of act) if (p.crowd) p.fadeTo = 0; }
     else { const before = stats.spawned; let tries = fresh > 0 ? 60 : 5 + Math.round(Math.min(12, speed * .55)); const until = performance.now() + (fresh > 0 ? 2.5 : 1); while (tries-- > 0 && crowd < want) { arrive(total); if (performance.now() > until) break; }      // newcomers in small doses, whatever is missing comes next frame
@@ -1275,7 +1278,8 @@ export async function add(ctx) {
   const health = new Health({ ctx, blood, act, dolls, stats, K, POSE, R, hiddenAt, knock, resume, drop, rejoin, movers, scare, panic, flee, flag, PART, nocrowd: p => { if (p.crowd) { p.crowd = false; crowd--; } } });
   // «Sangue: No» washes everybody; the blood on the ground goes by itself (lib/blood.js)
   onGore(level => { if (level === 'off') for (const p of act) p.row[ROW.blood] = 0; });
-  ctx.people = { lightStats, wakeLight, demoteLight, lightActors: light.actors, lightRaycast: (x,y,z,dx,dy,dz,r) => light.count ? light.raycast(x,y,z,dx,dy,dz,r) : null, promoteLight, around, wake, adopt: promote, boot, blow, spawn, spawnGroup, drop, aimPunch, aimZone, dropkick, hurt: (p, amount, dx, dz, h, how) => health.hurt(p, amount, dx, dz, h, how), blood, whereRoad, punch, hitByVehicle, nudge, panic, hold: takeUp, carriedTo, stay, joints: placeJoints, posed, figure, letGo, motion: (p, out) => dolls.motion(p, out), slow: (p, k) => { if (p.rag) dolls.slow(p, k); }, metrics, get count() { return act.length; }, get drawn() { return drawn; }, get want() { return want; }, list: act, nav, view, stats, POSE, flag, PART, knock, update, take, place, pool,
+  health.severed = (p, bits, dx, dz, how) => limbs.spawn(p, bits, dx, dz, how);
+  ctx.people = { limbs, lightStats, wakeLight, demoteLight, lightActors: light.actors, lightRaycast: (x,y,z,dx,dy,dz,r) => light.count ? light.raycast(x,y,z,dx,dy,dz,r) : null, promoteLight, around, wake, adopt: promote, boot, blow, spawn, spawnGroup, drop, aimPunch, aimZone, dropkick, hurt: (p, amount, dx, dz, h, how) => health.hurt(p, amount, dx, dz, h, how), blood, whereRoad, punch, hitByVehicle, nudge, panic, hold: takeUp, carriedTo, stay, joints: placeJoints, posed, figure, letGo, motion: (p, out) => dolls.motion(p, out), slow: (p, k) => { if (p.rag) dolls.slow(p, k); }, metrics, get count() { return act.length; }, get drawn() { return drawn; }, get want() { return want; }, list: act, nav, view, stats, POSE, flag, PART, knock, update, take, place, pool,
     dogsNear: () => props.near(), shotDog: (q, dx, dz) => { if (props.strike(q.g, q.p, dx * 2, dz * 2, 1.6)) { q.g.hits = 3; return true; } return false; },
     audit(opts) { const only = !!opts?.crowdOnly; let walls = 0, posts = 0, road = 0, edge = 0, crossing = 0, stuck = 0, n = 0; for (const p of act) { if (only && !p.crowd) continue; n++; if (geo.inBuilding(p.x, p.z)) walls++; if (!p.seat && nav.post(p.x, p.z, 1) < .05) posts++; const w = whereRoad(p); if (w === 1) crossing++; else if (w === 2) edge++; else if (w === 3) road++; if (p.stuckN > 2) stuck++; } return { n, walls, posts, road, edge, crossing, stuck, want: Math.round(want), tris: Math.round(view.tris), calls: view.calls + props.calls, nodes: nav.nodes }; } };
   // Wake people up behind the loading screen

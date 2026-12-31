@@ -59,6 +59,36 @@ const bloodied = () => blood.count + blood.live + blood.spurting;
   setGore('light'); step(.1); check('abbassato a «Leggero», tornano interi', !p.cut); setGore('full'); people.drop(p);
   const q = spawn(-40, 28); check('chi riusa il posto torna intero', !q.cut); people.drop(q);
 }
+// ---- the pieces
+const limbs = people.limbs, on = () => limbs.list.filter(q => q.on);
+const gap = q => Math.max(q.x[1] - q.r - q.floor[0], q.x[4] - q.r - q.floor[1]), sunk = q => Math.min(q.x[1] - q.r - q.floor[0], q.x[4] - q.r - q.floor[1]);
+const tear = (x, z) => { const p = spawn(x, z); p.hurtAt = -9; people.hurt(p, 170, .3, -1, 1, 'explosion'); return p; };
+for (const [name, x, z, floor] of [['in piano', 0, -12, () => 0], ['su una scala', 11, -11.5, null], ['sotto terra', -11, -12, () => -3]]) {
+  if (name === 'su una scala') geo.addSurface((x, z) => x > 8 && x < 14 ? Math.max(0, Math.min(12, Math.ceil((-10 - z) / .3))) * .16 : 0);
+  if (name === 'sotto terra') geo.addStorey({ id: 'giu', has: (x, z) => x > -16 && x < -6 && z < -7 && z > -18, cut: () => false, floor: (x, z, y) => -3 <= y + .75 ? -3 : null });
+  limbs.clear(); let worst = 0, hang = 0, awake = 0, other = 0;
+  for (let n = 0; n < 5; n++) {
+    const h = people.spawn({ x, z, age: 1 }); h.release(); const p = h.person; if (name === 'sotto terra') { p.own = { floor: () => -3 }; p.deep = true; p.fl = -3; } step(.05); p.hurtAt = -9; people.hurt(p, 170, .3, -1, 1, 'explosion');
+    step(4.2); for (const q of on()) { if (!q.asleep) awake++; worst = Math.min(worst, sunk(q)); hang = Math.max(hang, Math.min(q.x[1] - q.r - q.floor[0], q.x[4] - q.r - q.floor[1])); if (name === 'sotto terra' && q.x[1] > -2) other++; }
+    p.own = null; people.drop(p);
+  }
+  check(`pezzi ${name}: fermi entro 4 s, sul pavimento, al loro piano`, on().length > 0 && !awake && !other && worst > -.03 && hang < .03, `${on().length} pezzi, ${awake} svegli, dentro ${(worst * -100).toFixed(1)} cm, sospesi ${(hang * 100).toFixed(1)} cm`);
+}
+{
+  limbs.clear(); let low = 0; geo.addSurface((x, z) => Math.hypot(x - 30, z + 30) < 6 ? low : 0); low = 1; const p = tear(30, -30); step(4.2);
+  const q = on()[0], before = q.x[1]; low = 0; step(2);
+  check('tolto il pavimento, il pezzo cade', before > .9 && q.x[1] < .2, `da ${before.toFixed(2)} a ${q.x[1].toFixed(2)} m`);
+  const car = { kind: 'car', x: q.x[0], z: q.x[2] + 3, yaw: 0, hw: .9, hl: 2.1, vx: 0, vz: -6, ref: {} }; ctx.movers.add(car); const x0 = q.x[2];
+  for (let t = 0; t < .6; t += 1 / 60) { car.z -= 6 / 60; step(1 / 60); } ctx.movers.remove(car);
+  check('un\'auto che passa lo sveglia e lo sposta', Math.abs(q.x[2] - x0) > .5, `${Math.abs(q.x[2] - x0).toFixed(1)} m`); people.drop(p);
+}
+for (const [quality, cap] of [[0, 4], [1, 8], [2, 12]]) { limbs.clear(); ctx.quality = quality; for (let i = 0; i < 9; i++) people.drop(tear(i * 2 - 9, -8)); check(`qualità ${quality}: al più ${cap} pezzi`, on().length === cap && limbs.n === cap); }
+{
+  setGore('off'); step(.1); check('«No» li toglie tutti', limbs.n === 0 && !on().length); setGore('full');
+  const m = () => { globalThis.gc?.(); return process.memoryUsage().heapUsed; }; const m0 = m();
+  for (let i = 0; i < 300; i++) { const p = tear(i % 9 - 4, -9); step(1 / 30); people.drop(p); } step(5); const grown = (m() - m0) / 1e6;
+  check('trecento mutilati: pezzi nel tetto, memoria stabile', limbs.n <= 12 && grown < 12, `${grown.toFixed(1)} MB`); limbs.clear();
+}
 // ---- children: ten thousand blows of every kind, at every level
 {
   blood.clear(); let blows = 0, bad = 0;
