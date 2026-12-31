@@ -117,7 +117,7 @@ float crack(vec2 p){ vec2 q=p*.55+vec2(n2(p*1.3)+n2(p*6.)*.25,n2(p*1.3+7.)+n2(p*
   else if(k>21.5) c=vec3(.62,.60,.56);
   else if(k>20.5) { float x=abs(vU.y), wx=fwidth(vU.y), wy=fwidth(vU.x); float st=px<.05?h2(floor(vP*19.)):.5, near=clamp(1.3-wy*2.2,0.,1.); c=vec3(.235,.21,.19)*(.62+.55*st*clamp(1.3-px*18.,0.,1.)+.27*(1.-clamp(1.3-px*18.,0.,1.))+.25*sm); c=mix(c,c*vec3(.92,.72,.58),smoothstep(1.1,.6,x)*.6);      // ballast, brown with rust along the rails
     float t=abs(fract(vU.x/.6)-.5)*.6, tie=smoothstep(.13+wy,.13-wy,t)*step(x,1.25)*near; c=mix(c,vec3(.40,.385,.355)*(.8+.3*h2(floor(vec2(vU.x/.6,3.)))),tie); float fast=smoothstep(.16+wx,.16-wx,abs(x-.7525))*tie; c=mix(c,vec3(.12,.10,.09),fast*.8);
-    float r2=smoothstep(.075+wx,.075-wx,abs(x-.7525)), r1=smoothstep(.034+wx,.034-wx,abs(x-.7525)); c=mix(c,vec3(.16,.095,.06),r2*min(1.,.15/wx)); c=mix(c,vec3(.60,.61,.63),r1*min(1.,.07/wx+.12)); if (vU.z<.0) discard; }
+    float r2=smoothstep(.075+wx,.075-wx,abs(x-.7525)), r1=smoothstep(.034+wx,.034-wx,abs(x-.7525)); c=mix(c,vec3(.16,.095,.06),r2*min(1.,.15/wx)); c=mix(c,vec3(.60,.61,.63),r1*min(1.,.07/wx+.12));  }
   else { vec2 a=abs(vU.xy)-vec2(30.,21.); float e=-max(a.x,a.y); vec2 g=abs(mod(vU.xy+vec2(5.,5.25),vec2(10.,10.5))-vec2(5.,5.25)); float band=step(min(g.x,g.y),.55); c=slabs(mix(vec3(.46,.31,.265),vec3(.44,.425,.40),max(band,step(e,1.7))),vU.xy,vec2(1.05,.55),.2);
     float w=fwidth(e); c=mix(c,vec3(.52,.49,.45),smoothstep(.42+w,.42,e)); c*=mix(.35,1.,smoothstep(.05,.07+w,e)); }
   if(sfOn>.5) {      // the grain of the real material under the colour and the laying drawn above
