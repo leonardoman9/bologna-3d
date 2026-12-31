@@ -1214,6 +1214,40 @@ Scelte del proprietario (27/12):
     - **Path tracing:** in tempo reale su questa città, a 45 fps su un MacBook Air, non è realistico. Si può al più valutare per la sola modalità foto, ad immagine ferma, ed è un lavoro grosso (libreria o motore a parte). Serve la scelta dell'autore: foto, oppure si scarta.
     - L'autore decide l'ordine e la release. Per i sistemi nuovi (volumetrica, riflessi planari, path tracing) si parte da `/speckit-specify`.
 
+### Albe e tramonti (richiesta del 31/12)
+
+- [ ] **Rendere albe e tramonti particolarmente belli**: oggi il cielo (`layers/sky.js`) sfuma i colori in base alla sola altezza del sole, quindi l'alba è un tramonto al contrario, identica ogni giorno. Le nuvole sono un solo strato e prendono poco colore, non ci sono raggi né velature alte, e la luce calda cambia poco facciate e strade. Devono diventare i momenti più belli della giornata, da fermarsi a guardare.
+
+  - **Obiettivi:**
+    - **Cielo:** passaggio ricco dall'arancio all'orizzonte al rosa, al viola e al blu; dalla parte opposta al sole la fascia rosa con sotto l'ombra blu della terra; sole grande, basso e arrossato, senza bordo netto.
+    - **Nuvole accese:** illuminate da sotto, orlo dorato vicino al sole, rosa e poi viola quando è sceso; qualche velatura alta e sottile che resta accesa per ultima.
+    - **Alba diversa dal tramonto:** più fresca, rosa e limpida, con foschia bassa; il tramonto più caldo e polveroso.
+    - **Ogni giorno diverso:** intensità, tinte e nuvole variano da un giorno all'altro, con alcuni tramonti spettacolari e altri più quieti.
+    - **Città:** luce radente su mattoni, torri e colli, ombre lunghe e azzurrate, vetri che riflettono il cielo acceso; dopo il tramonto un'ora blu in cui si accendono finestre e lampioni.
+  - **Cosa fare:**
+    1. Foto di riferimento di tramonti e albe veri a Bologna (solo da guardare) e tavola di com'è oggi, stesse inquadrature.
+    2. Colori separati per mattina e sera e una variazione del giorno. Oggi l’orologio gira sulle 24 ore e non conta i giorni: serve un contatore, salvato con i progressi.
+    3. Nuvole: colore preso dal sole attraverso lo spessore già calcolato (canale `lit` della mappa), più lo strato alto nella stessa mappa.
+    4. Accordare luce del sole, luce diffusa, foschia lontana e il preset `sunset` di `lib/grade.js`, che oggi vale anche per l'alba.
+    5. Raggi del sole solo per ultimi, se il tempo di disegno lo permette.
+  - **Criticità e cose da non rompere:**
+    - Il cielo copre molto schermo: il lavoro va nella mappa delle nuvole, disegnata a strisce poche volte al secondo, non in ogni pixel. Nessun passaggio a schermo intero, luce, ombra o `discard` nuovi; nessuna allocazione per fotogramma (`setTime` gira a ogni frame).
+    - `u.low`, `u.hor`, `u.opp`, `uNight` e `ctx.lightDir` servono anche a foschia, riflessi (`lib/env-light.js`), meteo e colore finale: cielo, foschia lontana e riflessi devono restare dello stesso colore, senza riga all'orizzonte.
+    - Il sole che passa alla luna sotto l'orizzonte non deve dare scatti di luce o di ombre; le ombre lunghissime non devono tremare.
+    - Con coperto, pioggia, nebbia e neve l'effetto si spegne con gradualità. La pioggia che finisce al tramonto può lasciare uno spiraglio acceso, solo se viene bene.
+    - Deve essere bello anche in Bassa e Media, dove il colore finale non c'è; niente tinte da cartolina o viola fluorescenti.
+  - **File da guardare:** `layers/sky.js`, `lib/grade.js`, `lib/env-light.js`, `lib/fine-pass.js`, `layers/weather.js`, `lib/facade.js` (finestre che si accendono), `lib/gfx-settings.js`.
+  - **Criteri di accettazione:**
+    - Alla stessa inquadratura e alla stessa altezza del sole, alba e tramonto si distinguono a colpo d'occhio.
+    - Cinque giorni di fila danno cinque tramonti diversi; lo stesso giorno ricaricato dà lo stesso.
+    - Facendo scorrere l'ora dalle 19 alle 22 e dalle 5 alle 8 non si vedono scatti, strisce di colore, righe all'orizzonte o cambi improvvisi delle ombre.
+    - Mezzogiorno e notte fonda restano com'erano, confronto pixel per pixel a scena ferma.
+    - Tempo di disegno entro +0,2 ms in Elevata e invariato in Bassa, misurato con `tools/perf.mjs`.
+    - Console pulita; `node test/run.mjs`, `test/gfx.mjs` e `test/shaders.mjs` verdi.
+  - **Prove:** foto prima/dopo da San Luca, colle dell'Osservanza, cima della torre Asinelli, Piazza Maggiore, via Rizzoli verso il sole e un portico, a ore fisse (alba, sole basso, tramonto, ora blu) e con sereno, poche nuvole e coperto. Il giudizio finale è dell'autore.
+  - **Vedi anche:** «Tecniche di resa grafica: cielo, acqua, luce e colore» (raggi del sole), «Illuminazione dinamica completa», «Post-produzione cinematografica completa».
+  - **Decisioni aperte:** in quale release (è vicina al punto 19 della 0.5.0, immagine finale); se allungare questi momenti, che oggi durano circa due minuti e un quarto reali in tutto (dalle 18:37 alle 21:27 del gioco), ma con il sole basso sull’orizzonte solo una ventina di secondi.
+
 ## Luoghi ed edifici
 
 ### Via Calzolari
