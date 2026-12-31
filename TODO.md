@@ -1080,6 +1080,7 @@ Scelte del proprietario (27/12):
 
 - [~] **Riflessi, superfici bagnate e pioggia al livello di GTA IV**: oggi abbiamo già `lib/weather-state.js` (sereno/coperto/pioggia/temporale/nebbia/neve), `lib/weather-fall.js` (gocce, fiocchi, schizzi, fulmini, gocce sul vetro dell’auto), `lib/weather-surface.js` (bagnato, pozzanghere, neve, anelli di pioggia, asciutto sotto i tetti), `lib/weather-audio.js`, `lib/weather-umbrellas.js`, `lib/env-light.js` (riflessi del cielo su vetri/carrozzerie/metalli) e gli anelli in `layers/streets.js`; manca la qualità diffusa e dinamica dei riflessi su asfalto bagnato, auto, vetri, acqua e delle gocce sulle superfici.
   - [~] (31/12, piano B 16.1) Mani, armi, cibo, sigaretta e abitacoli non si bagnano e non si innevano (`NO_WX` in `lib/terrain.js`, `lib/fp-lining.js`, `lib/weather-surface.js`); `userData.wx` per chi invece deve. In `grafica-050`, da provare.
+  - [~] (31/12, piano B 16.2) Rumore di pozzanghere e neve da una texture 256×256 ripetibile con mipmap (`surf.noise`, `wxT` in `lib/weather-surface.js`) invece degli hash per pixel: campionatori al massimo 14 su 16 in Elevata.
 
   - **Obiettivi:**
     - Asfalto e selciato bagnati che riflettono cielo, lampioni, fari, freni, insegne e facciate, con pozzanghere speculari e scie di luce; bagnato che si asciuga lentamente e resta asciutto sotto portici/interni.
