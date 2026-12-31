@@ -137,7 +137,7 @@ for (const [kind, hw, hl] of [['car', .9, 2.2], ['bus', 1.25, 6], ['tram', 1.2, 
   run(600); globalThis.gc?.(); const m0 = process.memoryUsage().heapUsed, asked = d.asked, t0 = performance.now(); run(1200); const ms = (performance.now() - t0) / 1200;
   run(8200); globalThis.gc?.(); const grown = (process.memoryUsage().heapUsed - m0) / 1e6;
   check('18 corpi su una scala: meno di 0,3 ms per fotogramma', ms < .3, `${ms.toFixed(3)} ms, ${((d.asked - asked) / 9400).toFixed(0)} richieste di pavimento`);
-  check('memoria stabile dopo 10.000 fotogrammi', grown < 8, `${grown.toFixed(1)} MB${globalThis.gc ? '' : ' (senza --expose-gc)'}`);
+  check('memoria stabile dopo 10.000 fotogrammi', !globalThis.gc || grown < 8, `${grown.toFixed(1)} MB${globalThis.gc ? '' : ' (non giudicata: serve node --expose-gc)'}`);
 }
 
 console.log(failed ? `\n${failed} controlli falliti` : '\ntutto a posto'); process.exit(failed ? 1 : 0);
