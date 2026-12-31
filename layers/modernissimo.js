@@ -12,7 +12,7 @@ import { addLightRoom, bakedRoom } from '../lib/rooms.js';
 import { art } from '../lib/modernissimo-art.js';
 import { addPit } from '../lib/pits.js';
 import { Geo } from '../lib/geo.js';
-import { Bake, seatGeometry } from '../lib/modernissimo-kit.js';
+import { Bake, seatGeometry, HALL_LAMPS, HALL_GRID } from '../lib/modernissimo-kit.js';
 import { makeFilm } from '../lib/modernissimo-film.js';
 import { addGround, portalDepthReset } from '../lib/interior.js';
 import { closed } from '../lib/places-common.js';
@@ -66,7 +66,10 @@ for (let i = 0; i < 4; i++) for (let j = 0; j < 17; j++) SEATS.push([38 + i * .8
 for (let i = 0; i < 14; i++) for (const w of [-5.05, 9.05]) SEATS.push([43.2 + i * .8, MID, w]);
 
 export async function add(ctx) {
-  addLightRoom(world, -3.2, 56.5, -9.6, 11.6, -12, -.35, 'under', { floor: -6, day: [.60, .49, .39], night: [.60, .49, .39], lamp: [2.1, 2.1], gap: 4.4, glow: .5 });
+  const below = { floor: -6, day: [.60, .49, .39], night: [.60, .49, .39], lamp: [2.1, 2.1], gap: 4.4, glow: .5 };
+  addLightRoom(world, -3.2, 36, -9.6, 11.6, -12, -.35, 'under', below);
+  // past its back wall the hall, where the pools fall under the octagonal lamps
+  addLightRoom(world, 36, 56.5, -9.6, 11.6, -12, -.35, 'under', { ...below, lamp: [2.8, 2.8], grid: HALL_GRID });
   const { scene, geo, camera } = ctx, H0 = geo.height?.(...PLACE) ?? 0, T = art(), film = makeFilm();
   const root = new THREE.Group(); root.position.set(PLACE[0], 0, PLACE[1]); root.rotation.y = -PHI; root.name = 'modernissimo'; scene.add(root);
   const group = name => { const g = new THREE.Group(); g.name = name; root.add(g); return g; };
@@ -224,7 +227,7 @@ export async function add(ctx) {
 
   // ------------------------------------------------------------ the hall
   const hallG = group('hall');
-  const lampsAt = [43.2, 48.4, 53.6].flatMap(u => [-1.8, 5.8].map(w => [u, w]));
+  const lampsAt = HALL_LAMPS;
   const curtains = [];
   {
     const B = new Bake(T, [...lampsAt.map(([u, w]) => [u, -2.2, w, .42, 3.6]), [57, -3.6, 2, .55, 3.5], [38.5, -2.2, 2, .5, 3],

@@ -75,7 +75,7 @@ export async function add(ctx) {
     post(u, w, r, under); } }
   for (const [u0, u1] of [[6, 94]]) B.box('plain', u0, u1, 0, .12, -.9, .7, '#98938a');
   for (let u = 12; u < 92; u += 24) for (const w of [-12.5, 12.5]) { const [x, z] = at(u, w); ctx.lights?.add({ x, y: SOFFIT - .5, z, color: '#ffe3bc', intensity: .9, radius: 13, night: true }); }
-  addLightRoom(at, 1, 95, -17.4, 17.4, -.3, SOFFIT + .05, 'under');
+  addLightRoom(at, 1, 95, -17.4, 17.4, -.3, SOFFIT + .05, 'under', { grid: P.DECK_LAMPS, lampH: SOFFIT - .2, lamp: [2.6, 2.6] });
   await wait();
 
   // ================= the square: paving, parapets, the hanging gardens

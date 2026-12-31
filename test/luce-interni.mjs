@@ -76,4 +76,22 @@ const Rooms = await import('../lib/rooms.js');
   check('in «Bassa» niente', world(M, 75, 0).on === 0);
   check('in piazza, davanti alla facciata, niente', world(M, -20, 2).on === 0); }
 
+// ---- R1: the pools of light under the lamps as they are drawn
+{ const rigid = (u, v) => [100 + u * .6 + v * .8, 50 + u * .8 - v * .6], U = Rooms.contact;
+  // the node of the grid nearest a lamp, as the shader finds it, in a room of any frame (both handednesses)
+  const off = (room, at, u, v) => { const [x, z] = at(u, v), ox = x - room.x, oz = z - room.z, l = [ox * room.ax + oz * room.az, oz * room.ax - ox * room.az], g = room.grid;
+    return Math.hypot(...[0, 1].map(i => l[i] - (g[i + 2] + g[i] * Math.floor((l[i] - g[i + 2]) / g[i] + .5)))); };
+  for (const [name, at] of [['destra', rigid], ['sinistra', (u, v) => rigid(u, -v)]]) { const R = Rooms.addLightRoom(at, 0, 20, -3, 9, 0, 3, 'hall', { grid: [4, 3, 2.5, 1] });
+    check(`griglia allineata, stanza ${name}`, [[2.5, 1], [6.5, 4], [18.5, 7]].every(([u, v]) => off(R, at, u, v) < 1e-6) && off(R, at, 4.5, 1) > 1.9); }
+  const worst = (grid, lamps) => { const R = Rooms.addLightRoom(rigid, -5, 70, -20, 40, -12, 6, 'hall', { grid }); return Math.max(...lamps.map(([u, v]) => off(R, rigid, u, v))); };
+  const { HALL_LAMPS, HALL_GRID } = await import('../lib/modernissimo-kit.js');
+  check('Modernissimo: ogni lampada ottagonale entro 0,3 m da un nodo', worst(HALL_GRID, HALL_LAMPS) < .3);
+  const { interior } = await import('../lib/autostazione-model.js'), AP = await import('../lib/autostazione-plan.js'), tubes = [];
+  const kit = sink => ({ edge() {}, quad() {}, tri() {}, box: (...a) => sink?.push(a) }), K = new Proxy(kit(), { get: (t, k) => t[k] ?? (() => {}) });
+  interior(K, new Proxy(kit(tubes), { get: (t, k) => t[k] ?? (() => {}) }));
+  const middle = tubes.map(([u0, u1, , , d0, d1]) => [(u0 + u1) / 2, (d0 + d1) / 2]).filter(([u, d]) => u > 13 && u < 48 && d > 25 && d < 36);
+  check('Autostazione: i tubi del centro dell’atrio entro 0,3 m da un nodo', middle.length >= 21 && worst(AP.HALL_LAMPS, middle) < .3, `${middle.length} tubi`);
+  const { DECK_LAMPS } = await import('../lib/portaeuropa-plan.js'), strips = []; for (let u = 9; u < 92; u += 9) for (const w of [-7, 6.8]) strips.push([u + 4.5, w]);
+  check('Portaeuropa: le strisce sotto il ponte entro 0,3 m da un nodo', worst(DECK_LAMPS, strips) < .3); }
+
 process.exit(failed ? 1 : 0);
