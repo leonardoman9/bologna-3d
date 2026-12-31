@@ -81,7 +81,7 @@ vec3 pebbles(vec3 c, vec2 p, float sz){ vec2 q=p/sz, i=floor(q), f=fract(q); if(
   float w=max(fwidth(q.x),fwidth(q.y)), fade=clamp(1.4-w*1.8,0.,1.); sfBump=fade*sz*.16*smoothstep(.52,.08,d); return c*mix(.86,(.62+.5*smoothstep(.42,.05,d))*(.78+.44*id),fade); }
 float crack(vec2 p){ vec2 q=p*.55+vec2(n2(p*1.3)+n2(p*6.)*.25,n2(p*1.3+7.)+n2(p*6.+3.)*.25)*.8; float w=fwidth(p.x)+fwidth(p.y), v=n2(q)-.5, d=abs(v)/max(fwidth(v),1e-5)*w; return smoothstep(.016+w*.7,.004,d)*smoothstep(.55,.75,n2(p*.09+31.))*clamp(1.2-w*9.,0.,1.); }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
-{ float k=floor(vK+.5); vec2 r=mat2(.978,-.206,.206,.978)*vP; bool own=vU.z>.01; vec2 q=own?vU.xy:r; float big=n2(vP*.13), px=fwidth(vP.x)+fwidth(vP.y), sm=px<1.5?n2(vP*1.7):.5; vec3 c;   // px: metres of ground under one pixel; detail finer than that is not worth computing
+{ float k=floor(vK+.5); vec2 r=mat2(.978,-.206,.206,.978)*vP; bool own=vU.z>.01; vec2 q=own?vU.xy:r; float big=n2(vP*.13), px=fwidth(vP.x)+fwidth(vP.y), sm=px<1.5?n2(vP*1.7):.5; vec3 c; float cob=0.;      // cob: how much of this pixel is Pratello river cobbles   // px: metres of ground under one pixel; detail finer than that is not worth computing
 
   if(k<.5) c=slabs(vec3(.30,.265,.225),r,vec2(.22,.14),.35);
   else if(k<1.5) { float g=px<.017?(h2(floor(r*70.))*.5+h2(floor(r*31.))*.5)*clamp(1.2-px*70.,0.,1.):0.; c=vec3(.128,.126,.125)*(.84+.18*sm+.22*g); c*=.9+.25*n2(vP*.35+9.);
@@ -113,8 +113,8 @@ float crack(vec2 p){ vec2 q=p*.55+vec2(n2(p*1.3)+n2(p*6.)*.25,n2(p*1.3+7.)+n2(p*
     if(own){ float sb=sfBump, mk=smoothstep(1.0+w,1.0-w,e); c=mix(c,slabs(vec3(.34,.17,.12),q,vec2(.34,.22),.35),mk); sfBump=mix(sb,sfBump,mk); } }
   else if(k>23.5) { c=slabs(vec3(.285,.262,.245),q,vec2(.14,.115),.55); }
   else if(k>22.5) { float x=abs(vU.y), w=fwidth(vU.y), edge=own?vU.z-x:9.;      // Via del Pratello: river cobbles with two granite wheel strips and stone sides
-    c=pebbles(vec3(.335,.300,.262),r,.14); float strip=smoothstep(.30+w,.30-w,abs(x-.78)), side=smoothstep(.85+w,.85-w,edge);
-    float pb=sfBump, mk=own?max(strip,side):0.; c=mix(c,slabs(vec3(.40,.375,.345),q,vec2(.95,.6),.18),mk); sfBump=mix(pb,sfBump,mk); c*=1.-.25*smoothstep(.03+w,.0,abs(abs(x-.78)-.30))*(own?1.:0.); }
+    if(sfOn>.5) c=vec3(.335,.300,.262)*.86; else c=pebbles(vec3(.335,.300,.262),r,.14); float strip=smoothstep(.30+w,.30-w,abs(x-.78)), side=smoothstep(.85+w,.85-w,edge);
+    float pb=sfBump, mk=own?max(strip,side):0.; c=mix(c,slabs(vec3(.40,.375,.345),q,vec2(.95,.6),.18),mk); sfBump=mix(pb,sfBump,mk); cob=1.-mk; c*=1.-.25*smoothstep(.03+w,.0,abs(abs(x-.78)-.30))*(own?1.:0.); }
   else if(k>21.5) c=vec3(.62,.60,.56);
   else if(k>20.5) { float x=abs(vU.y), wx=fwidth(vU.y), wy=fwidth(vU.x); float st=px<.05?h2(floor(vP*19.)):.5, near=clamp(1.3-wy*2.2,0.,1.); c=vec3(.235,.21,.19)*(.62+.55*st*clamp(1.3-px*18.,0.,1.)+.27*(1.-clamp(1.3-px*18.,0.,1.))+.25*sm); c=mix(c,c*vec3(.92,.72,.58),smoothstep(1.1,.6,x)*.6);      // ballast, brown with rust along the rails
     float t=abs(fract(vU.x/.6)-.5)*.6, tie=smoothstep(.13+wy,.13-wy,t)*step(x,1.25)*near; c=mix(c,vec3(.40,.385,.355)*(.8+.3*h2(floor(vec2(vU.x/.6,3.)))),tie); float fast=smoothstep(.16+wx,.16-wx,abs(x-.7525))*tie; c=mix(c,vec3(.12,.10,.09),fast*.8);
@@ -127,7 +127,10 @@ float crack(vec2 p){ vec2 q=p*.55+vec2(n2(p*1.3)+n2(p*6.)*.25,n2(p*1.3+7.)+n2(p*
     else if((k>2.5&&k<3.5)||(k>5.5&&k<8.5)){ layer=${SF.GRASS}.; m=1.8; amount=.85; relief=1.; }
     else if(k>9.5&&k<11.5){ layer=${SF.GRAVEL}.; m=1.6; amount=.8; relief=1.; }
     else if(k>8.5&&k<9.5) layer=-1.;
-    if(layer>=0.) c*=sfPut(layer,vP/m,dFdx(vP)/m,dFdy(vP)/m,amount,relief,0.);
+    vec2 gx=dFdx(vP), gy=dFdy(vP);
+    if(cob>.5){ layer=${SF.PEBBLES}.; m=1.7; amount=.65; relief=.85; }      // the photographed cobbles, read once like any other stone
+    if(cob>0.&&cob<1.) relief*=abs(cob*2.-1.);      // no hard step of the relief where cobbles meet granite
+    if(layer>=0.) c*=sfPut(layer,vP/m,gx/m,gy/m,amount,relief,0.);
   }
   diffuseColor.rgb=c*(.85+.3*big); }`);
     surfaced(s);
