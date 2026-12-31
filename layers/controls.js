@@ -183,14 +183,14 @@ export async function add(ctx) {
   // ---- photo mode: free camera around the player, filters, time of day and a clean PNG
   const photoUI = document.createElement('div'); photoUI.id = 'photo-ui'; photoUI.hidden = true;
   photoUI.innerHTML = `<div class="ph-row"><b>Foto</b><div class="ph-modes" role="group" aria-label="Vista"><button type="button" data-pmode="fp" aria-pressed="true">Prima persona</button><button type="button" data-pmode="ext" aria-pressed="false">Estesa</button></div><button id="photo-exit" type="button">Esci (K)</button></div>
-    <div class="ph-row"><label>FOV <input id="photo-fov" type="range" min="25" max="95" step="1" value="62"><output id="photo-fovv">62</output></label><label>Ora <input id="photo-time" type="range" min="0" max="24" step="0.05"><output id="photo-timev"></output></label></div>
+    <div class="ph-row"><label>FOV <input id="photo-fov" type="range" min="25" max="95" step="1" value="62"><output id="photo-fovv">62</output></label><label>Ora <input id="photo-time" type="range" min="0" max="24" step="0.05"><output id="photo-timev"></output></label><label>Sfocatura <input id="photo-dof" type="range" min="0" max="1" step="0.05" value="0"><output id="photo-dofv">0</output></label></div>
     <div class="ph-filters" id="photo-filters" role="group" aria-label="Filtro"></div>
     <div class="ph-row"><span class="ph-help" id="photo-help">Trascina per guardare · rotella per FOV · K/Esc per uscire</span><span id="photo-msg" class="ph-msg" aria-live="polite"></span><button id="photo-save" type="button">Salva sul telefono</button></div>`;
   document.body.append(photoUI);
   if (!MODE.tools) photoUI.querySelector('#photo-time').closest('label').style.display = 'none';
   { const st = document.createElement('style'); st.textContent = `body.photo-mode #quickhelp, body.photo-mode #street-now, body.photo-mode #tobacco-hud, body.photo-mode #poi-menu, body.photo-mode #minimap, body.photo-mode #minimap-info, body.photo-mode #act, body.photo-mode #punch, body.photo-mode #hint, body.photo-mode #dot, body.photo-mode #pin, body.photo-mode #transit-hud, body.photo-mode #rb-status, body.photo-mode #menu, body.photo-mode #phone, body.photo-mode #eat-bar, body.photo-mode #verdi-hud { display: none !important; }
     #photo-ui { position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 8; display: flex; flex-direction: column; gap: 8px; width: min(540px, calc(calc(100vw / var(--ui, 1)) - 24px)); padding: 10px 12px; background: #1c1714e6; color: #fff8ee; border-radius: 12px; box-shadow: 0 8px 34px #0008; font-size: 13px; }
-    #photo-ui[hidden] { display: none; } #photo-ui .ph-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    #photo-ui[hidden] { display: none; } #photo-ui label[hidden] { display: none; } #photo-ui .ph-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
     #photo-ui .ph-row b { margin-right: auto; font-size: 14px; letter-spacing: .02em; } #photo-ui label { display: flex; align-items: center; gap: 6px; flex: 1 1 150px; min-width: 0; color: #f1e6d8; }
     #photo-ui input[type=range] { flex: 1 1 auto; min-width: 0; accent-color: #e07b4f; height: 24px; } #photo-ui output { width: 2.8em; text-align: right; font-variant-numeric: tabular-nums; color: #ffd9b8; }
     #photo-ui .ph-filters { display: flex; flex-wrap: wrap; gap: 6px; } #photo-ui .ph-filters button, #photo-ui #photo-exit, #photo-ui #photo-save { min-height: 32px; padding: 0 10px; border-radius: 7px; background: #3a2f28; color: #fff8ee; font-size: 12.5px; font-weight: 600; }
@@ -422,6 +422,8 @@ export async function add(ctx) {
   for (const [name, css] of PHOTO_FILTERS) { const b = document.createElement('button'); b.type = 'button'; b.textContent = name; b.dataset.f = css; b.setAttribute('aria-pressed', String(css === 'none')); b.addEventListener('click', () => setPhotoFilter(css)); pFilterBox.append(b); }
   const syncPhotoTime = () => { const t = ((ctx.time % 24) + 24) % 24; pTime.value = t; const h = Math.floor(t + 1e-6), m = Math.floor((t - h) * 60 / 5 + 1e-6) * 5; pTimeV.textContent = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`; };
   function setPhotoFilter(css) { photoFilter = css; cv.style.filter = css === 'none' ? '' : css; pFilterBox.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.f === css))); }
+  const pDof = photoUI.querySelector('#photo-dof'), setDof = v => { pDof.value = v; ctx.photoDof = +pDof.value; photoUI.querySelector('#photo-dofv').textContent = Math.round(ctx.photoDof * 100); };      // depth of field (lib/fine-pass.js)
+  pDof.addEventListener('input', () => setDof(pDof.value));
   pFov.addEventListener('input', () => { pFovV.textContent = pFov.value; if (photo) { photo.fov = +pFov.value; } });
   pTime.addEventListener('input', () => { ctx.setTime(+pTime.value); syncPhotoTime(); });
   photoUI.querySelector('#photo-exit').addEventListener('click', () => leavePhoto());
@@ -454,9 +456,10 @@ export async function add(ctx) {
     photoUI.querySelectorAll('.ph-modes [data-pmode]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.pmode === 'fp')));
     const help = photoUI.querySelector('#photo-help'); if (help) help.textContent = 'Trascina per guardare · rotella per FOV · K/Esc per uscire';
     pFov.value = Math.round(camera.fov); pFovV.textContent = pFov.value; syncPhotoTime();
+    setDof(0); pDof.closest('label').hidden = !ctx.fine;      // it needs the depth of the post pass
   }
   function leavePhoto() {
-    if (!photo) return; photo = null; pdrag.clear();
+    if (!photo) return; photo = null; pdrag.clear(); ctx.photoDof = 0;
     if (standIn) { standIn.remove?.(); standIn = null; }
     inHand.hide();
     document.body.classList.remove('photo-mode'); photoUI.hidden = true; cv.style.filter = ''; photoFilter = 'none'; pFilterBox.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.f === 'none')));
@@ -476,7 +479,7 @@ export async function add(ctx) {
     if (!photo) return '';
     const gl = renderer.domElement, w = gl.width, h = gl.height, out = document.createElement('canvas'); out.width = w; out.height = h; const g = out.getContext('2d');
     ctx.terrain?.before(ctx);
-    try { ctx.render ? ctx.render() : renderer.render(ctx.scene, camera); } finally { ctx.terrain?.after(ctx); }
+    try { ctx.render ? ctx.render() : ctx.drawScene ? ctx.drawScene() : renderer.render(ctx.scene, camera); } finally { ctx.terrain?.after(ctx); }      // drawScene: the post pass, depth of field included
     if (photoFilter !== 'none') { try { g.filter = photoFilter; } catch {} } g.drawImage(gl, 0, 0, w, h);
     let url = ''; try { url = out.toDataURL('image/png'); } catch {}
     flash.style.opacity = '.7'; requestAnimationFrame(() => { flash.style.opacity = '0'; });

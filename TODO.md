@@ -172,8 +172,14 @@ La 0.4.2 è pubblicata su `main` (menu Impostazioni, Missioni e Comandi; changel
   - **Criteri di accettazione:** foto prima/dopo di giorno e di notte approvate dall'autore; aloni visibili attorno alle luci; nuove percentuali del meteo approvate; fps non peggiori nella stessa scena; console pulita.
   - **Indicazione dell'autore (30/12):** a Bologna c'è molta più nebbia, quindi deve capitare molto più spesso.
   - **Decisioni aperte:** quanto fitta; le percentuali esatte (proposta: nebbia 15–20%, soprattutto mattina, sera e notte); neve anche nel ciclo automatico o solo dal menu.
+  - [~] (31/12, piano B 17.1) Meteo automatico: nebbia 16,5% del tempo (simulata, `test/weather.mjs`), soprattutto prima delle 9:30 e dopo le 19, e dura di più; la neve resta solo dal menu (`lib/weather-state.js`).
+  - [~] (31/12, piano B 17.2) Nebbia più fitta (chiude a circa 105 m, quasi niente entro 15 m), grigio caldo di giorno e ambrato di notte, selciato umido senza pozzanghere; non entra in stanze, negozi, chiese e sotterranei, né dentro autobus e tram (`layers/weather.js`, `layers/sky.js`).
+  - [~] (31/12, piano B 17.3) Aloni attorno ai lampioni e alle luci che già ci sono, con nebbia e un po' con la pioggia; più piccoli in qualità bassa (`lib/lights-models.js`, `layers/effects.js`). I coni (17.4) non sono fatti.
+  - [~] (31/12, piano B 17.5) Con nebbia fitta o temporale ciò che sta oltre il muro di nebbia non si disegna (`lib/far-cull.js`). Da misurare.
 - [ ] **Rifare l'aspetto della neve** (30/12: non c'è un difetto singolo, va rivista e in parte rifatta): fiocchi che cadono, manto a terra, sui tetti e sugli oggetti, bordi, luce e colore.
   - **File da guardare:** `lib/weather-fall.js`, `lib/weather-surface.js`, `lib/weather-state.js`.
+  - [~] (31/12, piano B 18.1) Manto in tre tempi (spolverata, macchie che si uniscono, coltre), fughe coperte, ombre azzurrine; prende tetti e piani, sui muri solo un velo in basso; due tracce di ruote per corsia sull'asfalto; sulle persone solo una spolverata; niente nei sotterranei (`lib/weather-surface.js`, `layers/streets.js`, `lib/people-shader.js`, `layers/weather.js`). Il brillio non è stato fatto. La neve resta solo dal menu.
+  - [~] (31/12, piano B 18.2) Fiocchi in tre taglie (tanti piccoli lontani, alcuni medi, pochi grandi e sfocati vicino), più leggeri e illuminati sotto i lampioni (`lib/weather-fall.js`).
   - **Criteri di accettazione:** foto prima/dopo di giorno e di notte approvate dall'autore; niente neve negli interni o sotto i portici; fps non peggiori; console pulita.
   - **Deciso il 30/12:** la nebbia passa al 15–20% del tempo (oggi 4%).
 
@@ -1124,6 +1130,8 @@ Scelte del proprietario (27/12):
 ### Post-produzione cinematografica completa (richiesta del 29/12)
 
 - [ ] **Post-produzione cinematografica completa**: oggi `lib/fine-pass.js` fa già AO a metà risoluzione, glow e contrasto, `lib/grade.js` applica ACES e i preset giorno/tramonto/notte/nuvoloso/pioggia con vignetta e grana, `lib/upscale.js` gestisce «Nitida veloce»; mancano un vero pacchetto HDR/bloom, profondità di campo, motion blur, lens flare/ghost, aberrazione, auto-esposizione e trattamenti dedicati a cutscene/foto/azioni.
+  - [~] (31/12, piano B 19.2) In Elevata (colore «Bologna Cinematic») preset per nebbia e neve; con pioggia, nebbia e neve l'alone parte morbido e i bianchi pieni tengono un po' di forma; di notte con pioggia o nebbia le luci sbavano di più; a sereno invariato (`lib/grade.js`, `lib/fine-pass.js`).
+  - [~] (31/12, piano B 19.4) Cursore «Sfocatura» in modalità Foto: profondità di campo con fuoco al centro dell'inquadratura, solo con il passaggio di post-produzione (Alta/Elevata); lo shader si crea solo la prima volta che si usa. Bassa e Media (19.3), motion blur ed effetti dell'obiettivo non fatti (`lib/fine-pass.js`, `layers/controls.js`).
 
   - **Obiettivi:**
     - Bloom/HDR selettivo su lampioni, insegne, fari, fuochi, esplosioni e vetri, senza alone su UI né su superfici opache.

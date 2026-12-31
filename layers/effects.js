@@ -31,14 +31,15 @@ export async function add(ctx) {
   const list = lightList(ctx).list;
   const streaks = ctx.streaks = wetStreaks(ctx);      // lamps and headlights drawn out on the wet road
 
-  const MAX = ctx.touch ? 256 : 1024, moving = new Splats(MAX), resting = new Splats(MAX), movingGlow = glowPoints(MAX, uniforms.uNight); scene.add(movingGlow.mesh);
+  const mist = { value: 0 }, grow = { value: 1.6 }, cap = { value: 260 };      // the haloes spread in fog and rain (less and smaller on the lowest quality)
+  const MAX = ctx.touch ? 256 : 1024, moving = new Splats(MAX), resting = new Splats(MAX), movingGlow = glowPoints(MAX, uniforms.uNight, mist, grow, cap); scene.add(movingGlow.mesh);
 
   // ---- street lamps
   let lamps = [], n = 0, still = null, glow = null, models = null; const cells = new Map(), hx = [], hy = [], hz = [], hk = [], fallen = new Map(), gone = new Set(), fallers = new Fallers(ctx, 20);
   // On the Matteotti bridge the lamps stand between roadway and cycle path
   try { lamps = (await ctx.json('lamps')).lamps; n = lamps.length / STRIDE; for (let j = 0; j < lamps.length; j += STRIDE) { const [u, w] = local(lamps[j+1]/10, lamps[j+2]/10); if (u > 5 && u < 210 && w < -10 && w > -15) { const q = at(u, -10.58); lamps[j+1] = q[0]*10; lamps[j+2] = q[1]*10; } } } catch (e) { console.warn('street lamps', e.message); }
   if (n) {
-    still = new Splats(n + AREAS.length); glow = glowPoints(n, uniforms.uNight);
+    still = new Splats(n + AREAS.length); glow = glowPoints(n, uniforms.uNight, mist, grow, cap);
     for (let i = 0; i < n; i++) {
       const j = i * STRIDE, T = TYPE[lamps[j] & 7], orange = lamps[j] > 7, x = lamps[j+1] / 10, z = lamps[j+2] / 10, yaw = lamps[j+3] / 64 * Math.PI * 2, y = lamps[j+4] / 10 + (geo.roadFloor?.(x, z) || 0), c = orange ? SODIUM : WARM;
       const v = Math.abs(Math.sin(i * 12.9898) * 43758.5) % 1, k = T.k * (.85 + .3 * v), g = c[1] * (.92 + .16 * v), b = c[2] * (.8 + .5 * v);   // no two lamps are quite the same
@@ -127,6 +128,8 @@ export async function add(ctx) {
     if (spills.size < ctx.tiles.subs.size) for (const [k, t] of ctx.tiles.subs) if (!spills.has(k)) { porticoes(k, t); spillStale = true; break; }       // one tile per frame (porticoes records every tile it sees)
     const drawn = renderer.getPixelRatio() * (ctx.fine && ctx.upscale || 1), pr = drawn * innerHeight / 2 / Math.tan(camera.fov * Math.PI / 360);
     if (glow) { glow.mesh.visible = night > .2; glow.scale(pr, drawn); } movingGlow.scale(pr, drawn);
+    const W = ctx.weather; mist.value = !W || ctx.indoor || ctx.deep || ctx.mode !== 'walk' || geo.indoors(p.x, p.z) ? 0 : Math.max(W.now.fog > .45 ? W.now.fog : 0, Math.min(.35, W.rain));
+    const low = ctx.quality === 0; grow.value = low ? .5 : 1.6; cap.value = low ? 110 : 260;
     if (Math.hypot(camera.position.x - fx, camera.position.z - fz) > 60) { fx = camera.position.x; fz = camera.position.z; floods(); }
     // The sharp light map covers what the camera looks at and is repainted only when that moves away
     if (on > 0 && still) {
