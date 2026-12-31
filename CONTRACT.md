@@ -346,3 +346,10 @@ The root of the site is the landing page (`index.html`); the game is `play/index
 mission time and audio and clear held input; OK resumes them. Optional stable `id` means once per mode, saved only
 when acknowledged. A second prompt waits for the current one. Use this for automatic gameplay explanations and
 `notify.js` for ordinary messages and status notifications.
+
+## Moving lights (`lib/near-lights.js`)
+
+- Still lamps: `ctx.lights.add({...})`. Lights that move or flash (headlamps, brakes, blasts, fires): `h = ctx.near.light({ color, reach, power, kind: 'point' | 'beam', wide, first, day })` once, then every frame it should shine set `h.x/y/z/yaw` and call `ctx.near.show(h, strength)`. Without `show` it fades out. Never `PointLight` or `SpotLight`.
+- They are painted from above into the lamp map of `lib/lights.js`, so surfaces do no more work. A beam gets a plan of the walls, posts, people and cars in front of it (shadows). How many: `LEVELS`, by the «Luci dinamiche» setting.
+- Lights come from existing data (street lamps, vehicles, fires); new still lights of a street go through the skill `decora-via`.
+- `STREET` in `layers/effects.js` is the strength of the street lamps at night; wet ground mirrors the same map (`lib/weather-surface.js`).

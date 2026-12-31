@@ -1456,6 +1456,8 @@ Piano approvato in `piani/stazione-centrale.md`: blocchi pubblicabili, ognuno co
 
 ## Veicoli e traffico
 
+- [~] **Autobus, mezzi piccoli e controllo di tutti i mezzi** (31/12, ramo `luci-dinamiche`): autobus veri (`lib/transit-real.js`), due e-bike e triciclo (`lib/model-cars.js`), robot e carrelli (`layers/streetlife.js`), forme leggere saldate (`body` in `lib/model-cars.js`), bici lontane dai muri (`clear` in `lib/roadgraph.js`). Foto di ogni mezzo: `node test/veicoli-foto.mjs`. Restano otto autobus rari.
+
 ### Evento speciale: treno ghepardo
 
 - [ ] Implementare un evento speciale con il «treno ghepardo», ispirato all’immagine fornita dall’autore: un treno con livrea maculata e una grande testa di felino sulla parte anteriore. Il treno corre sulle zampe e può muoversi anche fuori dai binari.
