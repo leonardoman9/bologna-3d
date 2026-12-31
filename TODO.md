@@ -1246,7 +1246,7 @@ Scelte del proprietario (27/12):
     - Console pulita; `node test/run.mjs`, `test/gfx.mjs` e `test/shaders.mjs` verdi.
   - **Prove:** foto prima/dopo da San Luca, colle dell'Osservanza, cima della torre Asinelli, Piazza Maggiore, via Rizzoli verso il sole e un portico, a ore fisse (alba, sole basso, tramonto, ora blu) e con sereno, poche nuvole e coperto. Il giudizio finale è dell'autore.
   - **Vedi anche:** «Tecniche di resa grafica: cielo, acqua, luce e colore» (raggi del sole), «Illuminazione dinamica completa», «Post-produzione cinematografica completa».
-  - **Decisioni aperte:** in quale release (è vicina al punto 19 della 0.5.0, immagine finale); se allungare questi momenti, che oggi durano circa due minuti e un quarto reali in tutto (dalle 18:37 alle 21:27 del gioco), ma con il sole basso sull’orizzonte solo una ventina di secondi.
+  - **Deciso dall'autore il 31/12:** nella 0.5.0, da fare subito; questi momenti durano il **doppio** (la luce calda passa da circa 2 minuti e un quarto a 4 e mezzo reali, il sole basso sull'orizzonte da 20 a 40 secondi). L'orologio rallenta con gradualità quando il sole è basso; il resto del giorno e della notte tiene la velocità di oggi, quindi il ciclo si allunga di circa 5 minuti. Chi usa `ctx.clock.minutesPerSecond` (treni, orari) deve seguire il rallentamento.
 
 ## Luoghi ed edifici
 

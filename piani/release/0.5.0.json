@@ -224,6 +224,17 @@
       "todo": "Develop e staging su Archleo",
       "changelog": "Copie di prova del gioco per lo sviluppo, separate da quella pubblica",
       "movedFrom": null
+    },
+    {
+      "id": "albe-tramonti",
+      "title": "Albe e tramonti belli",
+      "area": "grafica",
+      "kind": "feature",
+      "blocking": true,
+      "status": "todo",
+      "todo": "Albe e tramonti (richiesta del 31/12)",
+      "changelog": "Albe e tramonti nuovi: colori più ricchi, nuvole accese, ogni giorno diverso, e durano di più",
+      "movedFrom": null
     }
   ]
 }

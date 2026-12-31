@@ -165,6 +165,9 @@ Rilasciata il 2026-12-30.
 - [ ] **Develop e staging su Archleo** (`ambienti-archleo`) — infrastruttura · feature · bloccante · todo
   - TODO: Develop e staging su Archleo
   - Changelog: Copie di prova del gioco per lo sviluppo, separate da quella pubblica
+- [ ] **Albe e tramonti belli** (`albe-tramonti`) — grafica · feature · bloccante · todo
+  - TODO: Albe e tramonti (richiesta del 31/12)
+  - Changelog: Albe e tramonti nuovi: colori più ricchi, nuvole accese, ogni giorno diverso, e durano di più
 
 ## 0.5.1 — Meno scatti `planned`
 
