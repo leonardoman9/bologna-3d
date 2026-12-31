@@ -56,7 +56,7 @@ for (const name of ['retro-city-car', 'sport-motorcycle']) await check(`${name}:
   if (!a.f.two) {
     const cut = f => [...f.body, ...Object.values(f.movable).flatMap(m => m.parts)];
     const C = cut(a.f), D = cut(b.f); assert.equal(C.length, D.length);
-    D.forEach((p, i) => { assert.equal(p.key, C[i].key); assert.ok(p.key === 'body' ? p.g.index.count >= C[i].g.index.count : p.g.index.count === C[i].g.index.count, `${i} ${p.key} ${C[i].g.index.count} -> ${p.g.index.count}`); if (p.key === 'body' || p.key === 'paint') assert.equal(p.g.attributes.color.count, p.g.attributes.position.count); });
+    D.forEach((p, i) => { assert.equal(p.key, C[i].key); assert.ok(p.key === 'paint' ? p.g.index.count >= C[i].g.index.count : p.g.index.count === C[i].g.index.count, `${i} ${p.key} ${C[i].g.index.count} -> ${p.g.index.count}`); if (p.key === 'body' || p.key === 'paint') assert.equal(p.g.attributes.color.count, p.g.attributes.position.count); });
     assert.ok(b.f.movable.doorL.parts.length && b.f.movable.doorR.parts.length);
   }
   const faces = mc => Object.values(mc.far[name]).concat(mc.distant[name]).reduce((s, x) => s + x.b.mesh.getGeometryRangeAt(x.id).count / 3, 0), x = faces(a.mc), y = faces(b.mc);
