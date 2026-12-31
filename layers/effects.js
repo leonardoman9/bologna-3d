@@ -69,7 +69,7 @@ export async function add(ctx) {
   function stand() {                             // posts and lanterns around the player
     const p = ctx.focus, high = ctx.mode === 'fly' && camera.position.y > 260, base = [90, 160, 260][ctx.quality] ?? 260, R = ctx.gfx ? Math.max(base * .35, Math.min(base * 1.4, base * ctx.gfx.rangeFactor())) : base; models.begin(); streaks.begin(); halos.begin(); for (const q of fallen.values()) q.slot = -1;
     if (!high) for (let i = Math.floor((p.x-R)/CELL); i <= Math.floor((p.x+R)/CELL); i++) for (let j = Math.floor((p.z-R)/CELL); j <= Math.floor((p.z+R)/CELL); j++) { const q = cells.get(`${i},${j}`); if (!q) continue;
-      for (let s = q[0]; s < q[1]; s++) { if (gone.has(s)) continue; const o = s*STRIDE, x = lamps[o+1]/10, z = lamps[o+2]/10; if ((x-p.x)**2 + (z-p.z)**2 >= R*R) continue; const q = fallen.get(s); if (!q) streaks.add(s, hx[s], hy[s], hz[s], hk[s*4] * .8, hk[s*4+1] / hk[s*4], hk[s*4+2] / hk[s*4], hk[s*4+3] / hk[s*4], geo.roadFloor?.(x, z) || 0, (x-p.x)**2 + (z-p.z)**2); if (!q) halos.add(s, hx[s], hy[s], hz[s], hk[s*4+1] / hk[s*4], hk[s*4+2] / hk[s*4], hk[s*4+3] / hk[s*4], geo.roadFloor?.(x, z) || 0, (x-p.x)**2 + (z-p.z)**2); if (q) q.slot = models.fall(lamps[o] & 7, q.rec, lamps[o+4]/10); else models.put(lamps[o] & 7, x, z, lamps[o+3]/64*Math.PI*2, lamps[o+4]/10, lamps[o+5]/10, lamps[o+6]/10, geo.roadFloor?.(x, z) || 0); } }
+      for (let s = q[0]; s < q[1]; s++) { if (gone.has(s)) continue; const o = s*STRIDE, x = lamps[o+1]/10, z = lamps[o+2]/10; if ((x-p.x)**2 + (z-p.z)**2 >= R*R) continue; const q = fallen.get(s); if (!q) streaks.add(s, hx[s], hy[s], hz[s], hk[s*4] * .8, hk[s*4+1] / hk[s*4], hk[s*4+2] / hk[s*4], hk[s*4+3] / hk[s*4], geo.roadFloor?.(x, z) || 0, (x-p.x)**2 + (z-p.z)**2); if (!q) halos.add(s, hx[s], hy[s], hz[s], hk[s*4+1] / hk[s*4], hk[s*4+2] / hk[s*4], hk[s*4+3] / hk[s*4], geo.roadFloor?.(x, z) || 0, (x-p.x)**2 + (z-p.z)**2, (lamps[o] & 7) === 1); if (q) q.slot = models.fall(lamps[o] & 7, q.rec, lamps[o+4]/10); else models.put(lamps[o] & 7, x, z, lamps[o+3]/64*Math.PI*2, lamps[o+4]/10, lamps[o+5]/10, lamps[o+6]/10, geo.roadFloor?.(x, z) || 0); } }
     models.end();
   }
   ctx.bus.on('crash', e => {
@@ -146,7 +146,8 @@ export async function add(ctx) {
       }
     }
     streaks.update(dt, on);
-    halos.update(dt, mist.value * THREE.MathUtils.smoothstep(night, .3, .6));
+    ctx.mistNight = mist.value * THREE.MathUtils.smoothstep(night, .3, .6);      // thick air after dark (lib/near-lights.js)
+    halos.update(dt, ctx.mistNight);
     sharp = on;
   };
 }
