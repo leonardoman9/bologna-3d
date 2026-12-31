@@ -33,9 +33,13 @@ Un pezzo staccato cade, rimbalza e resta a terra per un po'. Riparare l'auto rim
   copia leggera disegnata tutta insieme (BatchedMesh). Nodi riconosciuti: `Wheel_*`, `Steering_Wheel`, `Door_FL/FR/RL/RR`
   o `Door_L/R`, `Bonnet`, `Boot`, e sul retro di furgoni e camion `Rear_Door_L/R`, `Door_Left/Right`, `Sliding_Door`,
   `Roller_Door`, `Tail_Lift`, `Tailgate`; dove mancano, portiere e cofani vengono ritagliati. Poi una riga in `MODELS`.
-- **Prima persona, criterio**: visuale di default, metà centrale dello schermo, ciò che non è auto (vetri esclusi)
-  almeno al 55% fra il 40 e il 60% dell'altezza (strada) e fra il 15 e il 37% (orizzonte). Si misura dipingendo di un
-  colore pieno auto e braccia; va provato su **ogni** modello, non a campione, e anche nella metà della città con z > 0 (es. il Crescentone).
+- **Prima persona, criterio**: l'abitacolo ha le sue forme vere, mai deformate; la telecamera sta ferma rispetto
+  all'abitacolo (`seated` in `lib/driving.js`), con gli occhi calcolati in `prepare()` e ritoccati con `eye` in `MODELS`
+  solo dove serve. Si vedono la strada, il cofano dove esiste, volante, mani e gambe sul sedile. Tachimetro sul cruscotto
+  del modello se si vede sopra la corona, altrimenti appoggiato al bordo: mai dentro il volante. Si guarda una foto di
+  **ogni** modello, da fermo e in corsa, anche nella metà della città con z > 0.
+- **Specchietti**: riflesso finto (`looking` in `lib/model-cars.js`), mai una seconda ripresa della scena. Il vetro è il
+  materiale `Mirror`; se manca lo trova `findMirrors`.
 - **Due ruote** (`two(...)` in `MODELS`, file in `models/bikes/`, rapporto `0.4,0.25`): nodi `Fork`/`Stem`/`Handlebar`
   (sterzano sul loro asse, con la ruota figlia), `*Wheel*`, `Crank` con `Pedal_L/R`. La posa di chi guida viene dai
   materiali `Saddle`/`Seat` (sella) e `Grip`/`Tape` (manopole) e dall'asse dei pedali; senza pedali la dà `foot`.

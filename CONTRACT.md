@@ -88,6 +88,7 @@ Heights here are metres over the local ground (0: the street), the layers' flat 
   breakable (`post.snap = { need }`, or a wall with `canopy`/`need` as in `lib/canopy-break.js`; set `wall.off` when it goes).
   A wall that is removed must take its drawing with it; a drawing that is removed must take its wall with it.  A room vehicles may be inside is listed in `geo.walkIn`.
 - `post.snap` is shared: a layer that listens to `crash` must check that the object is its own.
+- Under wheels a flight of steps is one even slope (`ramp` in `lib/treads.js`): use it, not `geo.floor`, for whatever rolls.
 - Check a new place with `tools/check-steps.js` (from the browser console): it lists drawn steps `geo.floor` does not know.
 
 # Trains

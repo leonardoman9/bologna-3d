@@ -1,12 +1,19 @@
 {
   "features": [
     "Venti nuovi furgoni e camion in città: traslochi, frigo, rifiuti, autocisterna, carro attrezzi, gru, camper e un camioncino giapponese",
+    "Le auto si ribaltano, scivolano e si schiantano con una fisica vera: contano peso, velocità e punto dell’urto",
     "Due nuove auto di tutti i giorni in strada: un’utilitaria e una familiare anni ’90",
     "Sei auto comuni in più nel traffico: due posti, berlina, SUV compatto e tre familiari",
     "Navigatore con la mappa sullo schermo al centro del cruscotto, nelle auto che ce l’hanno",
     "Ad alta velocità in auto la visuale si allarga e si curva ai bordi, dentro e fuori dall’abitacolo"
   ],
   "fixes": [
+    "In prima persona la visuale resta fissa all’abitacolo, con il cofano in vista, sedili all’altezza giusta e gambe visibili",
+    "Pali, vasi, fermate, panchine e giochi del parco si abbattono senza fermare l’auto",
+    "Auto, moto e bici salgono e scendono le scale di San Petronio senza impazzire",
+    "Furgoni e camion non si ribaltano più per una sterzata",
+    "Specchietti esterni e interni con un riflesso, non più lastre bianche",
+    "Tachimetro e navigatore al posto giusto nei furgoni, nella limousine e nella gran turismo",
     "Guidatori e passeggeri restano seduti al loro posto anche quando l’auto si inclina, si ribalta o perde una ruota",
     "Con l’auto si passa sopra chi è a terra, con un sobbalzo, invece di trascinarlo o farlo volare",
     "La retromarcia parte anche con una persona dietro: la si spinge, e se si insiste cade",

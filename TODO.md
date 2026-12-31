@@ -1464,7 +1464,8 @@ Piano approvato in `piani/stazione-centrale.md`: blocchi pubblicabili, ognuno co
 
 ### Cappottamenti con la fisica vera (richieste del 27/12 e del 30/12, per la 0.5.0)
 
-- [ ] I ribaltamenti delle auto più realistici e fisici, non cartoneschi e ridicoli: peso e inerzia veri, meno rimbalzi e giravolte, strisciate, lamiere che si ammaccano, vetri, suoni. Restano una conseguenza della fisica, rari e naturali.
+- [~] I ribaltamenti delle auto più realistici e fisici, non cartoneschi e ridicoli: peso e inerzia veri, meno rimbalzi e giravolte, strisciate, lamiere che si ammaccano, vetri, suoni. Restano una conseguenza della fisica, rari e naturali.
+  - **Fatto il 31/12, provato dall'autore («sembra ok»):** un corpo rigido per auto guidate e colpite (`lib/vehicle-world.js`, `lib/vehicle-spec.js`); prove `test/rollover.mjs`, `test/vehicle-handling.mjs`. Resta l'uscita dall'auto ribaltata.
   - **Richiesta del 30/12:** il ribaltamento non deve essere scriptato ma risultare dalla fisica: urto, punto d'impatto, velocità, aderenza, peso e baricentro. Va fatto insieme a «Chi è a bordo segue l'inclinazione del mezzo».
   - **Oggi (`lib/rollover.js`):** il corpo rigido c'è (cannon-es), ma il colpo che lo fa girare è una formula (`strike`: una quota fissa `GRIP` dell'urto diventa rotazione, più una spinta verso l'alto), e la strisciata è uno smorzamento fisso. Vanno sostituiti da impulsi nel punto d'urto e da attrito vero.
   - **In prima persona** la visuale resta dentro l'auto anche quando si ribalta: non passa da sola alla terza.
@@ -1516,7 +1517,8 @@ Piano approvato in `piani/stazione-centrale.md`: blocchi pubblicabili, ognuno co
 
 ### [~] Contro oggetti e scale l'auto non deve impazzire (31/12)
 - Pali, vasi, panchine, cestini e simili si abbattono e l'auto prosegue quasi indisturbata, anche se la fisica direbbe altro (scelta dell'autore). `lib/impact.js`, `lib/vehicle-hit.js`, `layers/streetlife.js`.
-- Scale (sagrato di San Petronio): gradini come ostacoli veri per ruote e carrozzeria, `lib/vehicle-world.js`. Prova: `test/rollover.mjs`.
+- Scale (sagrato di San Petronio): per le ruote una gradinata è un piano inclinato continuo (`ramp` in `lib/treads.js`, usata da `lib/vehicle-world.js` e `lib/stunts.js`), anche per moto e bici. Prova: `test/rollover.mjs`.
+- Restano fermi: alberi, colonne, muri, fontane e altri mezzi pesanti.
 
 ### Controllo di tutti i veicoli, uno per uno (richiesta del 30/12, nella 0.5.0)
 
@@ -1528,6 +1530,7 @@ Piano approvato in `piani/stazione-centrale.md`: blocchi pubblicabili, ognuno co
   - specchietti, sia i retrovisori esterni (le «orecchie» ai lati) sia quello interno sul parabrezza (per l'autore «fanno tutti schifo», 30/12): forma, posizione, attacco alla portiera, vetro che sembri uno specchio e non una lastra grigia o nera; da fuori e dal posto di guida; seguono la portiera che si apre, si staccano e tornano con la riparazione;
   - **dal posto di guida niente storto, e si vede il cofano** (autore, 30/12, due U nella Coupé bianca a strisce, 145 km/h): oggi `seenFromInside` (`lib/model-cars.js`) deforma apposta l'abitacolo: alza il tetto e schiaccia tutto ciò che sta tra 17° sotto e 16° sopra gli occhi, cofano, cruscotto e montanti compresi. Va tolta o ridotta al minimo: abitacolo con le sue forme vere, occhi alla quota giusta, cofano visibile in basso, cruscotto e montanti dritti, specchietto interno attaccato; si nasconde solo ciò che copre davvero la strada. Tachimetro e navigatore (`dashPanels`) usano la stessa deformazione e vanno rifatti insieme.
     - Come si controlla: per ogni mezzo una foto dal posto di guida da fermo e una a 140 km/h; misura automatica di quanta strada è libera, se il cofano è nell'immagine e di quanto ogni punto dell'abitacolo si sposta rispetto al modello vero (deve essere quasi zero).
+  - **Fatto il 31/12:** abitacolo non più deformato, telecamera fissa all'abitacolo (`seated` in `lib/driving.js`), sedili abbassati (`lowerSeats`), strumenti sul cruscotto vero (`dashPanels`), specchietti con riflesso finto (`findMirrors`, `looking` in `lib/model-cars.js`). Da rivedere uno per uno.
   - **Difetti già visti dall'autore:** Camioncino: i piedi escono dal muso (`within` in `lib/riders.js` li porta avanti senza guardare dove finisce la cabina); Furgone a tetto alto e Furgone dei traslochi: tachimetro in mezzo al volante (`dashPanels` in `lib/model-cars.js`; probabile in tutti i furgoni con la stessa cabina); Camper d'epoca: «tutto sballato», da rifare per intero (visuale, cruscotto, corpo).
   - **Va bene per l'autore:** Pulmino; Furgone a tetto alto, tachimetro a parte.
   - **Criteri di accettazione:** una tabella con l'esito di ogni voce per ogni veicolo; difetti corretti nella regola comune quando valgono per più mezzi; prove complete verdi.
