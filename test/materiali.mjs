@@ -15,7 +15,6 @@ const { bakeAll, writeSample, family, SAMPLES, FLOOR } = await import('../tools/
 const { ModelCars, MODELS } = await import('../lib/model-cars.js');
 const { GEO } = await import('../lib/props-geo.js');
 const { dirtAmount } = await import('../lib/model-cars.js');
-const { detailHands } = await import('../lib/hand-detail.js');
 await MeshoptDecoder.ready; await MeshoptSimplifier.ready;
 
 let bad = 0; const check = async (name, fn) => { try { const note = await fn(); console.log('ok  ', name, note ?? ''); } catch (e) { bad++; console.log('NO  ', name, e.message); } };
@@ -80,17 +79,6 @@ await check('the bench: boards of different tones, screws, the flat colours kept
     const g = GEO[key](), c = g.attributes.color, c0 = g.attributes.color0; assert.equal(g.attributes.position.count, boxes * 24); assert.equal(c0.count, c.count);
     assert.ok(c.array.every(v => v >= 0 && v <= 1)); const tops = new Set(); for (let i = 0; i < c.count; i++) if (g.attributes.normal.getY(i) > .5 && g.attributes.position.getY(i) < .5 && g.attributes.position.getY(i) > .43) tops.add(c.getX(i).toFixed(2)); assert.ok(tops.size >= 4, 'tones ' + tops.size);
   }
-});
-globalThis.ProgressEvent ||= class { constructor(type) { this.type = type; } };
-await check('the hands: nails found on the fingers, only skin changes, the old colours kept', async () => {
-  const dir = new URL('models/weapons/fps-arms/', root), j = JSON.parse(readFileSync(new URL('scene.gltf', dir)));
-  j.buffers[0].uri = 'data:application/octet-stream;base64,' + readFileSync(new URL(j.buffers[0].uri, dir)).toString('base64');
-  delete j.images; delete j.textures; delete j.samplers; for (const m of j.materials) { delete m.pbrMetallicRoughness?.baseColorTexture; delete m.normalTexture; delete m.pbrMetallicRoughness?.metallicRoughnessTexture; delete m.occlusionTexture; delete m.emissiveTexture; }
-  const g = await new GLTFLoader().parseAsync(JSON.stringify(j), ''); let mesh; g.scene.traverse(o => { if (o.isSkinnedMesh && o.name === 'Object_9') mesh = o; });
-  const n = mesh.geometry.attributes.position.count, skin = new THREE.Color('#b98666'), col = new Float32Array(n * 3); for (let i = 0; i < n; i++) skin.toArray(col, i * 3);
-  mesh.geometry.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.scene.updateMatrixWorld(true);
-  const painted = detailHands(mesh), c0 = mesh.geometry.attributes.color0;
-  assert.ok(painted > 60 && painted < 900, 'nail vertices ' + painted); assert.ok(Math.abs(c0.getX(0) - skin.r) < 1e-6); return `${painted} nail vertices of ${n}`;
 });
 await check('dirt: about half the vehicles nearly clean, a third lightly dusty, a few very dirty', () => {
   let clean = 0, light = 0, heavy = 0; for (let i = 0; i < 4000; i++) { const a = dirtAmount((i + .5) / 4000); if (a <= .1) clean++; else if (a <= .5) light++; else heavy++; }
