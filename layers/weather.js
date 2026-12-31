@@ -99,8 +99,8 @@ export async function add(ctx) {
     const P = camera.position, walk = ctx.mode === 'walk', high = walk ? Math.max(0, ctx.player.lift || 0) : P.y;
     const indoor = !!ctx.indoor, rain = indoor ? 0 : api.rain, snow = indoor ? 0 : api.snow;      // inside a hall nothing falls or lies
     // ---- the ground gets wet quickly and dries slowly; snow lies and melts
-    wet = clamp(wet + (rain > .02 ? dt * (.012 + rain * .05) : -dt / 130 * (1 - cur.over * .5)), 0, 1);
-    puddle = clamp(puddle + (rain > .02 ? dt * rain * .022 : -dt / 220), 0, 1);
+    wet = clamp(wet + (rain > .02 ? dt * (.012 + rain * .05) : -dt / 170 * (1 - cur.over * .5)), 0, 1);
+    puddle = clamp(puddle + (rain > .02 ? dt * rain * .022 : -dt / 300), 0, 1);
     snowCover = clamp(snowCover + (snow > .05 ? dt * snow / 70 : -dt / 90 * (1 + rain * 3)), 0, 1);
     if (snow <= .05 && snowCover > .05) wet = Math.max(wet, Math.min(.8, snowCover * 1.5));      // meltwater
     api.grip = 1 - .14 * wet - .16 * snowCover;
