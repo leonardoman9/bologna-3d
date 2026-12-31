@@ -49,7 +49,7 @@ export async function add(ctx) {
   }
   // the shadows the lamps that are standing throw under people and vehicles (lib/lamp-shadows.js)
   const reachOf = Float32Array.from({ length: n }, (_, i) => TYPE[lamps[i * STRIDE] & 7].R);
-  const shadows = n ? lampShadows(ctx, { n, x: hx, y: hy, z: hz, R: reachOf, alive: i => !gone.has(i) && !fallen.has(i) }) : null; ctx.lampsNear = shadows?.near;
+  const shadows = n ? lampShadows(ctx, { n, x: hx, y: hy, z: hz, R: reachOf, alive: i => !gone.has(i) && !fallen.has(i) }) : null; ctx.lampsNear = shadows?.near; ctx.lampShadows = shadows;
   // Light spilling out of the lit porticoes onto the pavement, one soft patch every second arch, computed as tiles load
   const spill = new Splats(6000), spills = new Map(), posts = new Set(); let spillStale = false;
   function porticoes(k, t) {
