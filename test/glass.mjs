@@ -89,3 +89,17 @@ for (const [kind, w, h] of [['tempered', .9, 2.2], ['laminated', 2.4, 2], ['comm
   assert.ok(web.length > 100 && !web.includes('discard'));
   console.log('ok   windscreen cracked before it goes, no discard');
 }
+
+// ---- how real panes look: dressed once, found by their material, not on the lowest quality
+{
+  const { dresser, isClearGlass } = await import('../lib/glass.js');
+  const clear = new THREE.MeshLambertMaterial({ transparent: true, opacity: .18 }), solid = new THREE.MeshLambertMaterial(), car = new THREE.MeshLambertMaterial({ transparent: true, opacity: .2, vertexColors: true });
+  assert.ok(isClearGlass(clear) && !isClearGlass(solid) && !isClearGlass(car));
+  const scene = new THREE.Scene(); for (const m of [clear, clear, solid, car]) scene.add(new THREE.Mesh(new THREE.PlaneGeometry(1, 1), m));
+  let shone = 0; const low = dresser({ scene, quality: 0, reflect: () => shone++ }); for (let i = 0; i < 600; i++) low.update(1 / 60); assert.equal(low.count, 0);
+  const D = dresser({ scene, quality: 2, reflect: () => shone++ }); for (let i = 0; i < 900; i++) D.update(1 / 60);
+  assert.equal(D.count, 1); assert.equal(shone, 1);
+  const s = { vertexShader: '#include <common>\n#include <begin_vertex>', fragmentShader: '#include <common>\n#include <opaque_fragment>' }; clear.onBeforeCompile(s);
+  assert.ok(s.fragmentShader.includes('aslant') && !s.fragmentShader.includes('discard') && clear.customProgramCacheKey().endsWith('|pane'));
+  console.log('ok   real panes dressed once: reflection, denser aslant, grime');
+}
