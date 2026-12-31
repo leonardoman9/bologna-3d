@@ -12,6 +12,8 @@ import { ManualTransit, bellowsBox } from '../lib/transit-driving.js';
 import { top as stepTop, stepped } from '../lib/treads.js';
 import { crackMaterial, dentMaterial, dentTransit, fill, fine, slots } from '../lib/bus-damage.js';
 import { realSections } from '../lib/transit-real.js';
+import { derailer } from '../lib/derail.js';
+import { DERAIL_OVER, rubbleAhead } from '../lib/train-impact.js';
 import { deferBoot } from '../lib/prewarm.js';
 import { F, figure, seated, standing } from '../lib/riders.js';
 const NAMES = ['mini', 'bus', 'artF', 'artR', 'cab', 'cabR', 'mid', 'pan'], FLOOR = .36, EYE = 1.62;
@@ -101,93 +103,15 @@ export async function add(ctx) {
   // A blow on a tram at (x, z), pushing along (nx, nz), worth `dv` m/s to the wagon it lands on. Hard enough and the tram
   // leaves its rails: from then on every wagon slides and spins under its own weight, coupled to its neighbours.
   const lengthOf = (v, i) => v.r.type.sec[i].b - v.r.type.sec[i].a;
+  const rails_off = derailer({ ctx, geo, now: () => clock, lengthOf, widthOf: v => v.r.type.w, gapOf: (v, i) => Math.max(0, v.r.type.sec[i + 1].a - v.r.type.sec[i].b), dent: (v, x, z, speed, y) => dentTransit(v, x, z, speed, y) }), simulate = rails_off.simulate;
   function derail(v, x, z, nx, nz, dv) {
     if (!v?.r || v === manual.v || !(dv > 1.2)) return false;
     if (v.struck === clock) return true; v.struck = clock;      // each wagon is in the list of movers: one blow counts once
     alarm(v, x, z); v.dead = true; v.abandoned = v.pushed = false; v.manualPose = v.slid = v.blend = null;      // one left in the street goes the same way
     if (v.r.type.trolley && !v.dewired && !v.off) lose(v);      // a trolleybus thrown about loses its poles
     if (!v.off) { v.off = v.sec.map(e => ({ x: e.x, z: e.z, yaw: e.yaw, vx: e.dx * v.v, vz: e.dz * v.v, w: 0 })); ctx.audio?.play?.('rubble', 1, { x, z }); }
-    // where on the tram it landed: the nearest point of the nearest wagon
-    let hit = 0, px = 0, pz = 0, best = 1e9;
-    v.off.forEach((o, i) => { const dx = -Math.sin(o.yaw), dz = -Math.cos(o.yaw), h = lengthOf(v, i) / 2, along = clamp((x - o.x) * dx + (z - o.z) * dz, -h, h), X = o.x + dx * along, Z = o.z + dz * along, d = Math.hypot(x - X, z - Z); if (d < best) { best = d; hit = i; px = X; pz = Z; } });
-    const o = v.off[hit], L = lengthOf(v, hit), torque = nx * (pz - o.z) - nz * (px - o.x), J = Math.min(11, dv);
-    o.vx += nx * J; o.vz += nz * J; o.w += clamp(J * torque * 12 / (L * L), -2.5, 2.5);
+    rails_off.blow(v, x, z, nx, nz, dv);
     return true;
-  }
-  const corners = (v, i, o) => { const dx = -Math.sin(o.yaw), dz = -Math.cos(o.yaw), h = lengthOf(v, i) / 2 - .2, w = v.r.type.w / 2; return [[1, 1], [1, -1], [-1, 1], [-1, -1]].some(([a, b]) => geo.inBuilding(o.x + dx * h * a - dz * w * b, o.z + dz * h * a + dx * w * b)); };
-  // A wagon off the rails is many tonnes going where it likes: it snaps the poles and trees in its way, throws cars and people,
-  // goes into house walls, and every such blow dents it.
-  const hitPosts = [], hitCars = [];
-  function crash(v, i, o) {
-    const speed = Math.hypot(o.vx, o.vz) + Math.abs(o.w) * lengthOf(v, i) / 3; if (speed < 2) return;
-    const dx = -Math.sin(o.yaw), dz = -Math.cos(o.yaw), h = lengthOf(v, i) / 2, w = v.r.type.w / 2, mass = 14000, hurt = (x, z, hard) => { dentTransit(v, x, z, hard, .9 + Math.random() * .8); ctx.fx?.sparks?.(x, .7, z, o.vx / speed, o.vz / speed, 8, 4); };
-    const inside = (x, z, grow) => Math.abs((x - o.x) * dx + (z - o.z) * dz) < h + grow && Math.abs((x - o.x) * -dz + (z - o.z) * dx) < w + grow;
-    hitPosts.length = 0; for (const p of geo.posts.near(o.x, o.z, h + 2)) hitPosts.push(p);
-    for (const p of hitPosts) {
-      if (p.off || !(p.r > 0) || p.owner || !inside(p.x, p.z, p.r + .15)) continue;
-      const ux = o.vx / speed, uz = o.vz / speed;
-      if (p.tree || p.col) { if (ctx.breakables?.hit(p, null, Math.max(8, speed), -ux, -uz, p.x, p.z, mass)) { hurt(p.x, p.z, speed); o.vx *= .82; o.vz *= .82; } continue; }
-      const need = p.pole ? p.need : p.lamp !== undefined ? 4200 : p.stopHit?.need || p.wireHit?.need || p.signHit?.need || p.snap?.need || 0; if (!need || mass * speed < need) continue;
-      ctx.bus.emit('crash', { x: p.x, z: p.z, nx: ux, nz: uz, speed, kind: 'post', wall: null, post: p, vehicle: null, mass, need, taken: false }); p.r = Math.min(p.r, -99); hurt(p.x, p.z, speed * .7);
-    }
-    // cars, scooters, bikes
-    hitCars.length = 0; ctx.movers?.near(o.x, o.z, h + 3, hitCars);
-    for (const m of hitCars) {
-      if (m.hidden || !m.t || !inside(m.x, m.z, (m.hw || .8) * .8)) continue;
-      const mx = m.x - o.x, mz = m.z - o.z, d = Math.hypot(mx, mz) || 1, push = speed * 1.15;
-      if (m.wagonAt && clock - m.wagonAt < .6) continue; m.wagonAt = clock;
-      const X = o.vx * 1.15 + mx / d * push * .5, Z = o.vz * 1.15 + mz / d * push * .5; ctx.traffic?.knock?.(m, X, Z, (Math.random() - .5) * speed * .5); damageVehicle(m, speed * 1.4, m.x - mx / d, m.z - mz / d);
-      hurt((o.x + m.x) / 2, (o.z + m.z) / 2, speed); o.vx *= .9; o.vz *= .9; ctx.audio?.play?.('crash', Math.min(1, speed / 9), m);
-    }
-    // people, chairs, tables, bins at its front and sides
-    if ((v.rammed || 0) + .12 < clock) { v.rammed = clock; for (const k of [-1, 0, 1]) ctx.bus.emit('impact', { x: o.x + dx * h * k, z: o.z + dz * h * k, r: w + .6, vx: o.vx * 1.2, vz: o.vz * 1.2, mass, by: 'wagon' }); }
-  }
-  // walls the wagon runs into, end on or sideways, under a portico too: every one its footprint reaches gives way as to a
-  // rocket (a tram is as heavy as they come), and takes some of its way off it. True: one was struck just now
-  function intoWall(v, i, o) {
-    const speed = Math.hypot(o.vx, o.vz); if (speed < 2 || (o.walled || 0) + .25 > clock) return (o.walled || 0) + .25 > clock && speed >= 2;
-    const dx = -Math.sin(o.yaw), dz = -Math.cos(o.yaw), h = lengthOf(v, i) / 2 + .5, w = v.r.type.w / 2 + .5, ux = o.vx / speed, uz = o.vz / speed, struck = [];
-    for (const q of geo.walls.near(o.x, o.z, h + 1)) {
-      if (q.off || !q.building || struck.length >= 3) continue;
-      // the point of the wall nearest the leading side of the wagon, if it lies within its footprint
-      const ex = q.b[0] - q.a[0], ez = q.b[1] - q.a[1], L2 = ex * ex + ez * ez || 1;
-      const t = clamp(((o.x + ux * w - q.a[0]) * ex + (o.z + uz * w - q.a[1]) * ez) / L2, 0, 1);
-      let x = q.a[0] + ex * t, z = q.a[1] + ez * t;
-      if (Math.abs((x - o.x) * dx + (z - o.z) * dz) > h || Math.abs((x - o.x) * -dz + (z - o.z) * dx) > w) continue;
-      let nx = -ez / Math.sqrt(L2), nz = ex / Math.sqrt(L2); if (nx * ux + nz * uz > 0) { nx = -nx; nz = -nz; }
-      if (-(nx * ux + nz * uz) < .15 || struck.some(p => Math.hypot(p.x - x, p.z - z) < 3)) continue;
-      struck.push({ q, x, z, nx, nz });
-    }
-    if (!struck.length) return false; o.walled = clock;
-    for (const p of struck) {
-      ctx.bus.emit('crash', { x: p.x, z: p.z, nx: p.nx, nz: p.nz, speed: Math.max(12, speed * 2.5), mass: 14000, kind: 'wall', wall: p.q, post: null, vehicle: null, blast: true, taken: false });
-      dentTransit(v, p.x, p.z, speed * 1.4, 1.2); ctx.fx?.sparks?.(p.x, 1, p.z, p.nx, p.nz, 14, 5);
-    }
-    o.vx *= .75; o.vz *= .75; ctx.audio?.play?.('rubble', Math.min(1, speed / 8), struck[0]);
-    return true;
-  }
-  function simulate(v, dt) {
-    const S = v.off, n = S.length, was = S.map(o => [o.x, o.z, o.yaw]);
-    for (const o of S) { o.x += o.vx * dt; o.z += o.vz * dt; o.yaw += o.w * dt; }
-    // the couplings: the tail of each wagon stays with the head of the next
-    for (let it = 0; it < 6; it++) for (let i = 0; i + 1 < n; i++) {
-      const a = S[i], b = S[i+1], qa = v.r.type.sec[i], qb = v.r.type.sec[i+1], ha = lengthOf(v, i) / 2, hb = lengthOf(v, i+1) / 2;
-      const ax = Math.sin(a.yaw) * ha, az = Math.cos(a.yaw) * ha, bx = -Math.sin(b.yaw) * hb, bz = -Math.cos(b.yaw) * hb;      // coupling points from each centre
-      const gap = Math.max(0, qb.a - qa.b), cx = a.x + ax - (b.x + bx) - Math.sin(a.yaw) * -gap, cz = a.z + az - (b.z + bz) - Math.cos(a.yaw) * -gap, c = Math.hypot(cx, cz); if (c < .005) continue;
-      const nx = cx / c, nz = cz / c, ta = nx * az - nz * ax, tb = nx * bz - nz * bx, Ia = 3 / (ha * ha), Ib = 3 / (hb * hb), l = c / (2 + ta * ta * Ia + tb * tb * Ib);
-      a.x -= nx * l; a.z -= nz * l; a.yaw -= l * ta * Ia; b.x += nx * l; b.z += nz * l; b.yaw += l * tb * Ib;
-      const bend = wrap(b.yaw - a.yaw); if (Math.abs(bend) > .8) { const over = (Math.abs(bend) - .8) / 2 * Math.sign(bend); a.yaw += over; b.yaw -= over; }
-    }
-    let fastest = 0;
-    S.forEach((o, i) => {
-      o.vx = (o.x - was[i][0]) / dt; o.vz = (o.z - was[i][1]) / dt; o.w = wrap(o.yaw - was[i][2]) / dt;
-      crash(v, i, o); const struck = intoWall(v, i, o);
-      // inside a house: it waits for the wall it has just struck to open; with nothing to give way, it is stopped
-      if (corners(v, i, o)) { [o.x, o.z, o.yaw] = was[i]; const k = struck ? .9 : -.2; o.vx *= k; o.vz *= k; o.w *= k; return; }
-      // steel on asphalt
-      const s = Math.hypot(o.vx, o.vz), k = s > 0 ? Math.max(0, s - 3.5 * dt) / s : 0; o.vx *= k; o.vz *= k; o.w = Math.sign(o.w) * Math.max(0, Math.abs(o.w) - 1.6 * dt); fastest = Math.max(fastest, s * k);
-    });
-    v.v = fastest;
   }
   // Shots: a bus or tram keeps to its route (it cannot leave the rails, and a bus full of people goes where it knows),
   // but shuts the doors, skips the stops, runs the reds and goes as fast as it can. It still stops for what is in front.
@@ -292,6 +216,13 @@ export async function add(ctx) {
   const T2 = v => v.r.type.w / 2 + .35;
   const queue = []; const setTimeoutish = (s, f) => queue.push([s, f]);      // follows the simulation clock, so a paused tab stays consistent
 
+  // the heap of a fallen building across its rails: it brakes for it; one that comes down right under it throws it off
+  const onWay = {};
+  function rubble(v, t) {
+    const r = v.r, D = rubbleAhead(ctx, d => r.point(v.s + d, onWay), v.v * v.v / 5 + 8); if (D === Infinity) return t;
+    if (D < 1.6 && v.v > DERAIL_OVER.rubble) { const e = v.sec[0]; derail(v, e.x + e.dx * e.m.hl, e.z + e.dz * e.m.hl, -e.dx, -e.dz, v.v); }
+    v.v = Math.min(v.v, Math.sqrt(9 * Math.max(0, D - 1.5))); return Math.min(t, v.v);
+  }
   function drive(v, dt) {
     if (v.blend) { v.v = 0; if ((v.blend.k += dt / 2) >= 1) v.blend = null; return pose(v); }
     if (v.dead) return coast(v, dt); if (v.tick + dt * 60 > 12 && lost(v.r, v.s)) lose(v);
@@ -311,6 +242,7 @@ export async function add(ctx) {
     if (v.gap < 1e8) v.gap = Math.max(0, v.gap - (v.v - v.gv) * dt); if (v.red < 1e8) v.red -= v.v * dt;
     // Two vehicles that block each other would wait forever: after a while the obstacle is ignored for a few seconds, unless it is a person
     if (v.v < .2 && v.gap < 4) { if (v.red > 1e8) v.stuck += dt; if (v.stuck % 6 > 2.5 && (v.stuck - dt) % 6 <= 2.5 && (v.player || v.ped?.on || v.by && v.watched)) { ctx.bus?.emit('horn', { x: v.sec[0].x, z: v.sec[0].z, by: v.sec[0].m }); if (v.ped?.on && !v.player) ctx.traffic?.nudge?.(v.ped, 0, T2(v), v.sec[0].dx, v.sec[0].dz); } if (v.stuck > v.patience && !v.player) { if (!v.watched) { v.force = 8; v.stuck = 0; } else if (v.by) ctx.traffic?.makeWay?.(v.by, v); } } else if (v.v > 1) v.stuck = 0; if (v.force > 0) { v.force = v.watched ? 0 : v.force - dt; t = Math.min(t, 4); }
+    if (r.type.tram && ctx.towers?.fall?.heap.h.size) { t = rubble(v, t); if (v.off) return pose(v); }
     const a = t - v.v; v.v = Math.max(0, v.v + clamp(a, -(v.gap < 5 || towards ? 4.5 : 2.2) * dt, r.rate * (scared ? 1.8 : 1) * dt)); v.s = Math.min(st.s, v.s + v.v * dt);
     if (st.s - v.s < .12) { v.s = st.s; if (scared && !last) { v.next++; v.exchanged = false; } else { v.v = 0; v.wait = st.wait; v.exchanged = false; } }
     pose(v);      // (in a fright the stop is driven past)
@@ -467,7 +399,7 @@ export async function add(ctx) {
   // For the other layers: is this spot on the path of a bus or tram? (parked cars, props and bins should stay clear)
   const lane = new Set(), LC = 1.5, lk = (x, z) => Math.floor(x / LC) * 20000 + Math.floor(z / LC); for (const r of R) for (let s = 0; s < r.len; s += LC) { r.point(s, A, A.i); lane.add(lk(A.x, A.z)); } A.i = 0;
   const onRoute = (x, z, r = 2) => { for (let a = -r; a <= r + .01; a += LC) for (let b = -r; b <= r + .01; b += LC) if (a*a + b*b <= r*r + 1 && lane.has(lk(x + a, z + b))) return true; return false; };
-  ctx.transit = { alarm, derail, onRoute, meshes, net, list, wires, arrivals, manual, get riding() { return ride?.v || null; }, get driving() { return manual.v; }, get clock() { return clock; }, set clock(t) { clock = t; }, getOn, ask, body: (v, m) => manual.body(v, m), dent: dentTransit };
+  ctx.transit = { alarm, derail, people, onRoute, meshes, net, list, wires, arrivals, manual, get riding() { return ride?.v || null; }, get driving() { return manual.v; }, get clock() { return clock; }, set clock(t) { clock = t; }, getOn, ask, body: (v, m) => manual.body(v, m), dent: dentTransit };
   function text() {
     if (ride) { const v = ride.v, r = v.r, st = r.stops[v.next], n = net.stops[st.id], stopped = v.wait >= 0, t = stopped ? 0 : r.time(st.s) - r.time(v.s + 2); return setHud(`${chip(r.line)} <b>${r.to}</b><br>${stopped ? 'This stop' : 'Next stop'}: <b>${n.name}</b>${stopped ? '' : ` (${t < 50 ? Math.max(5, Math.round(t / 5) * 5) + ' s' : mins(t)})`}${delay(v) > LATE ? `<br>In ritardo di ${Math.round(delay(v) / 60)} min` : ''}<br>${ride.want ? 'You will get off at the next stop' : stopped ? '<b>E</b> get off' : '<b>E</b> request the stop'} · <b>C</b> ${ride.sit ? 'stand up' : 'sit down'}${v.dead ? '<br><b>Linea aerea interrotta:</b> il mezzo è fermo, scendi' : ''}${r.type.tram ? '<br><small>Real service is due in spring 2027</small>' : ''}`); }
     if (manual.v) { const v = manual.v, r = v.r, kmh = Math.round(Math.abs(manual.speed) * 3.6); return setHud(`${chip(r.line)} <b>${r.to}</b><br>${kmh} km/h${v.dewired ? '<br><b>Aste staccate:</b> vai piano, a batteria. <b>R</b> le rimette sul filo' : ''}<br><b>W</b> vai · <b>S</b> frena · <b>Spazio</b> freno a mano<br><b>V</b> visuale · <b>H</b> clacson${r.type.tram ? '' : ' · <b>R</b> torna sulla linea'} · <b>E</b> scendi`); }

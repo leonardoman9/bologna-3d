@@ -70,6 +70,7 @@ La 0.4.2 è pubblicata su `main` (menu Impostazioni, Missioni e Comandi; changel
 
 ### Correzioni rapide prima della release (richiesta del 27/12, pubblicate nella 0.4.2)
 
+- [~] **Mani e corpo del giocatore in ogni scena** (0.5.0, punto 27, richiesta del 31/12: «nelle foto della pioggia son bruttine»): un materiale comune per pelle e maniche (`lib/fp-material.js`) in tutte le prime persone (a piedi, mezzi, pugni, armi, carichi, telefono, cibo, sigaretta, seduti): solo luce della scena (via le emissive), bordo chiaro .32 → .035, grana delle braccia armate 6,5 → 5,2 (limiti .78–1.35), lucido morbido, lampioni e stanze misurati dal suolo locale; sigaretta con test di profondità; jeans dei passanti meno rumorosi (`lib/people-shader.js`). **Da fare:** foto prima/dopo (`prove050/citta/m27-foto.mjs`), poi forma e posa (dita, polsi, bordi) viste nelle foto; approvazione dell'autore.
 - [ ] **Mani quando fuma e modelli del personaggio principale** (richiesta del 27/12): sistemare le mani mentre si fuma (sigaretta, canna) e rivedere in generale tutti i modelli del personaggio principale, in prima e terza persona (braccia, mani, corpo, oggetti in mano). File principali: `lib/fp-kit.js`, `lib/fp-fight.js`, `lib/fp-rig.js`, `lib/held-consumable.js`, `layers/firstperson.js`, `layers/tobacco.js`.
   - **Ampliata il 30/12 (nella 0.7.0): rifare tutte le mani in prima persona, in ogni caso:** a mani vuote, pugni, ogni arma e ricarica, sigaretta e canna, cibo e bevande, telefono, oggetti e persone presi, volante, manubrio e comandi dei mezzi, appigli. Si parte da un elenco dei casi con una foto ciascuno; una sola mano (modello, pelle, maniche) per tutti; niente dita che attraversano gli oggetti; il modello si cerca prima tra quelli pubblici con licenza adatta, mai generato da IA. Accettazione: foto prima e dopo di tutti i casi approvate dall’autore, `node test/run.mjs` verde, console pulita. Vedi anche «Prima persona in ogni veicolo, con uno standard».
 - [x] Nei titoli delle missioni di film compare l’anno: «Il posto (1961)» (diario, avvisi, mappa, HUD, pannello debug). `lib/missions.js` (`titleOf`), `lib/story/studenti.js` (`filmYear`), `layers/missions.js`, `lib/debug-panel.js`. Pubblicato nella 0.4.2.
@@ -1530,6 +1531,9 @@ Piano approvato in `piani/stazione-centrale.md`: blocchi pubblicabili, ognuno co
 
 ## Veicoli e traffico
 
+- [~] **Parti allentate mosse dal vento (collaudo 31/12, punto 3):** cerniere vere in `lib/loose-parts.js` (aria, frenate, curve, peso, attrito, fermi, strappo oltre una forza), usate da `lib/model-cars.js`; prova `test/cerniere.mjs`. Da provare nel gioco.
+- [~] **Strada davanti in anticipo (collaudo 31/12, punto 2):** niente più taglio secco a 9 m/s (`lib/driving.js`, `lib/tiles.js`, `test/strada.mjs`). Tram e bus hanno ancora il loro taglio.
+
 ### 0.5.0, collaudo dell’autore: punti 5 e 7
 - [~] Cartelli di linea appoggiati alla carrozzeria dei bus modellati (`lib/transit-real.js`, `layers/transit.js`). Non seguono le ammaccature.
 - [~] Fari automatici / accesi / spenti: L, Y tenuto, pulsante «Fari» sul tocco in auto e moto (`lib/lamps-switch.js`). Sul tocco i bus non hanno il pulsante.
@@ -1684,6 +1688,13 @@ Piano approvato in `piani/stazione-centrale.md`: blocchi pubblicabili, ognuno co
 ### Auto in San Petronio: telecamera e ombra sotto il pavimento (collaudo di 52a018b, 31/12)
 
 - [~] Guidando su un pavimento rialzato (chiesa, Crescentone, portici) la telecamera esterna e l’ombra restavano a quota piazza. Ora chi disegna, illumina o guarda un veicolo prende la quota del suolo da un punto solo (`groundOf`, `lib/treads.js`); il corpo rigido nasce e si spegne alla quota giusta, e la memoria dei gradini si rifà quando un luogo dichiara un pavimento. Prova senza browser: `node test/veicoli-pavimenti.mjs`. File: `lib/{treads,places,vehicle-world,driving,vehicles,riders,held-consumable}.js`, `layers/traffic.js`.
+
+### 0.5.0, collaudo 2: tram guidati e telecamera dei mezzi lunghi (punti 1–4 e 6)
+
+- [~] **Il tram si fermava al primo ostacolo e non ripartiva dietro una bici:** ora vale la massa (37 t): auto, moto, bici e camion vengono spinti fuori dai binari e il tram perde solo ciò che pesano (auto 3,4%, camion 24%), pali e lampioni si abbattono; lo fermano solo un altro tram o un autobus. File: `lib/transit-driving.js`, `test/tram.mjs`. Un muro sui binari non è controllato (i binari non attraversano muri).
+- [~] **Telecamera di tram, snodati, autobus e treni:** una funzione sola (`lib/follow-cam.js`): centrata sul vagone o sulla carrozza in cui si è, a un vagone di distanza, mai dentro case, muri, altri treni e le pensiline dei binari; si avvicina con dolcezza e si alza. Tolto il minimo fisso di 4,8 m dei treni. File: `lib/follow-cam.js`, `lib/transit-driving.js`, `lib/train-drive.js`. Da provare nel gioco (`prove050/citta/t1.js`, `t2.js`).
+- [~] **Fisica e deragliamento dei treni** (piano approvato `prove050/piani/M-treni.md`, fatto a→e): `lib/derail.js` (stessa fisica dei tram, `test/derail.mjs`), soglie e urti per massa in `lib/train-impact.js` (`test/treni-urti.mjs`), deragliamento carrozza per carrozza, rollio, passeggeri, ferite e ripristino oltre 300 m in `lib/train-wreck.js` (`test/treni-deraglio.mjs`), binari rotti in `lib/train-marks.js` e curve guidate (`test/treni-binari.mjs`). Da provare nel gioco e nelle foto (`prove050/citta/t2.js`, `t3.js`). Limiti: il tram guidato non deraglia; carrozze, pensiline e colonne non si rompono nel deragliamento; chi cammina dentro non vede l'inclinazione (è messo fuori quando il treno si ferma); un camion contro un treno fermo non lo fa deragliare.
+- [ ] Punto 5, deragliamento dei treni: prima il piano in `prove050/piani/M-treni.md`, approvato prima del codice.
 
 ## Personaggi e animali
 
