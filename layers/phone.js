@@ -158,7 +158,7 @@ body.phone-open #quickhelp { opacity: 0; pointer-events: none; }
     app.innerHTML = `<div class="p-head"><button class="p-back" data-act="stops">‹</button><div><h2>${esc(st.name)}</h2><small>Fermata ${st.tram ? 'tram' : 'bus'} · ${km(d)} da te</small></div></div>
       ${mapHtml('p-stop-map')}<div class="p-card"><button class="p-big blue" data-stop-nav="${st.id}">Vai alla fermata</button><div class="p-mapline">${lines.map(l => `<button class="p-chiplink" data-line="${net.lines.indexOf(l)}" style="background:none;padding:0;min-height:0">${chip(l)}</button>`).join(' ')}</div><p>Tocca una linea per vederne il percorso e le fermate.</p></div>
       <div class="p-sec">Prossimi passaggi</div>
-      <div class="p-list">${arr.map(([eta, r]) => `<div class="p-row" style="cursor:default"><span class="p-col"><b>${chip(r.line)} ${esc(r.to)}</b></span><span class="p-end"><em>${etaText(eta)}</em></span></div>`).join('') || '<div class="p-empty">Nessun passaggio imminente.</div>'}</div>`;
+      <div class="p-list">${arr.map(([eta, r, late]) => `<div class="p-row" style="cursor:default"><span class="p-col"><b>${chip(r.line)} ${esc(r.to)}</b></span><span class="p-end"><em>${etaText(eta)}</em>${late > 90 ? `in ritardo di ${Math.round(late / 60)} min` : ''}</span></div>`).join('') || '<div class="p-empty">Nessun passaggio imminente.</div>'}</div>`;
     bind();
     if (stopMapId !== st.id) { stopMapId = st.id; stopView = {}; }
     mapHandle = mountPhoneMap(ctx, app.querySelector('#p-stop-map'), stopView, {
@@ -185,7 +185,7 @@ body.phone-open #quickhelp { opacity: 0; pointer-events: none; }
       <div class="p-sec">Percorso</div>
       <div class="p-stoplist">${stops.map((s, i) => `<button class="p-stopline" data-route-stop="${i}" aria-pressed="${i === routeStop}"><i>${i + 1}</i><span>${esc(s.name)}</span></button>`).join('')}</div>
       <div class="p-sec">Prossime partenze da ${esc(first.name)}</div>
-      <div class="p-list">${arr.map(([eta, rr]) => `<div class="p-row" style="cursor:default"><span class="p-col"><b>${esc(rr.to)}</b></span><span class="p-end"><em>${etaText(eta)}</em></span></div>`).join('') || '<div class="p-empty">Nessuna corsa imminente in questo senso.</div>'}</div>`;
+      <div class="p-list">${arr.map(([eta, rr, late]) => `<div class="p-row" style="cursor:default"><span class="p-col"><b>${esc(rr.to)}</b></span><span class="p-end"><em>${etaText(eta)}</em>${late > 90 ? `in ritardo di ${Math.round(late / 60)} min` : ''}</span></div>`).join('') || '<div class="p-empty">Nessuna corsa imminente in questo senso.</div>'}</div>`;
     bind();
     const path = Array.from(r.X, (x, i) => ({ x, z: r.Z[i] }));
     mapHandle = mountPhoneMap(ctx, app.querySelector('#p-route-map'), routeView, {

@@ -334,7 +334,7 @@ export async function add(ctx) {
   function stopTwo(v) { v.two?.stop(); v.two = null; }
   // The electric bicycle: a recording of one under way (hub motor, chain, tyres), looped; faster and louder with speed,
   // silent standing still or with a flat battery
-  const electric = m => (m.ref === 'player' ? m.veh : m.ref)?.t?.n === 'ebike' && (m.ref === 'player' ? m.veh : m.ref).battery !== 0;
+  const electric = m => { const v = m.ref === 'player' ? m.veh : m.ref; return !!v?.t && (v.t.n === 'ebike' || !!v.t.electric) && v.battery !== 0; };
   function motor(v, q) { const sp = q ? q.speed : 0; v.motor.set(q ? .8 * clamp((sp - .4) / 2.5, 0, 1) / (1 + (q.distance / 8) ** 2) : 0, clamp(.7 + sp * .07, .7, 1.45)); }
   // A voice freed or given to another vehicle: silence it, and forget which takes it was using
   function release(v) { v.mover = null; for (const k in v.keys) delete v.keys[k]; stopTwo(v); setEngineBuffer(v, null); v.road.stop(); v.roll.stop(); v.motor.stop(); }

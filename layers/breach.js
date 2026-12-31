@@ -1143,7 +1143,8 @@ export async function add(ctx) {
       lo = Math.max(lo, -3.6); hi = Math.min(hi, 3.6);
       for (const o of list) { if (Math.abs(o.nx * nx + o.nz * nz) < .97 || Math.abs(o.w(q[0], q[1])) > .1) continue;      // beside an earlier breach, never over it
         const a = (o.px(o.lo, 0) - q[0]) * nz - (o.pz(o.lo, 0) - q[1]) * nx, b = (o.px(o.hi, 0) - q[0]) * nz - (o.pz(o.hi, 0) - q[1]) * nx; if (Math.min(a, b) >= 0) hi = Math.min(hi, Math.min(a, b)); else if (Math.max(a, b) <= 0) lo = Math.max(lo, Math.max(a, b)); }
-      const top = Math.min(e.blast ? 24 : 7, w.building.h - .3);      // a rocket opens any floor if (hi - lo < .55 || top < 2) return;
+      const top = Math.min(e.blast ? 24 : 7, w.building.h - .3);      // a rocket opens any floor
+      if (hi - lo < .55 || top < 2) return;
       r = new Wall({ x: q[0], z: q[1], nx, nz, lo, hi, top, building: w.building, kind: w.kind }, materials);
       cut(r); if (!r.src.length) return;                                                                        // nothing drawn there to take out
       r.room = null; r.virtual = !!w.virtual; r.gaps = []; r.walls = []; r.at = -1; r.last = 0; r.groundAt = u => r.ground(u, height); r.height = height;

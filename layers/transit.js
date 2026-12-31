@@ -68,6 +68,8 @@ export async function add(ctx) {
   const frustum = new THREE.Frustum(), pm = new THREE.Matrix4(), ball = new THREE.Sphere(); let camH = 0;
   const inView = (x, z, r) => { ball.center.set(x, 1.6 + height(x, z) - camH, z); ball.radius = r; return frustum.intersectsSphere(ball); };
   const seen = (x, z) => Math.hypot(x - camera.position.x, z - camera.position.z) < 120 && inView(x, z, 1.5);
+  // could the player notice this one come, go or pass through something? Any of its sections counts
+  const watched = v => { for (const e of v.sec) if (Math.hypot(e.x - camera.position.x, e.z - camera.position.z) < 260 && inView(e.x, e.z, e.m.hl + 2)) return true; return ride?.v === v; };
   const departure = (r, k) => k * r.head + r.phase;
 
   function pose(v) {                         // put every section on the path; the rear part of a bus hangs on its joint
@@ -222,17 +224,17 @@ export async function add(ctx) {
     v.v = Math.max(0, v.v - (near ? 4.5 : 1.1) * dt); if (v.alarm && !v.alarm.out && v.v < .3 && v.open > .6) escape(v); v.s = Math.min(v.r.end, v.s + v.v * dt);
     v.wait = v.v < .05 ? 30 : -1; v.open = clamp(v.open + (v.wait > 0 ? dt : -dt) / 1.1, 0, 1); pose(v);   // once stopped the doors open and stay open
   }
-  function remove(v) { const t = clock - departure(v.r, v.k); late.set(v.key, clamp(t - v.r.time(v.s) - (v.wait > 0 ? v.r.stops[v.next].wait - v.wait : 0), 0, 900)); if (late.size > 300) late.delete(late.keys().next().value); for (const e of v.sec) ctx.movers?.remove(e.m); live.delete(v.key); const i = list.indexOf(v); list[i] = list[list.length-1]; list.pop(); }
-  function scan(r, range) {                  // which trips of this route are near enough to exist?
-    const f = ctx.focus, k0 = Math.floor((clock - r.dur - r.phase - 900) / r.head), k1 = Math.floor((clock + 50 - r.phase) / r.head);
-    for (let k = k0; k <= k1; k++) { if (!runs(k, ctx.time, r.id)) continue; const key = r.id * 1000000 + (k % 1000000), t = clock - departure(r, k); if (t - (late.get(key) || 0) >= r.dur || live.has(key)) continue; r.place(t - (late.get(key) || 0), O); r.point(O.s, A); const d = Math.hypot(A.x - f.x, A.z - f.z); if (d < range && !(t < 0 && seen(A.x, A.z)) && list.length < (low ? 24 : 64)) spawn(r, k, key, t); }
+  function remove(v) { const t = clock - departure(v.r, v.k); late.set(v.key, clamp(t - v.r.time(v.s) - (v.wait > 0 ? v.r.stops[v.next].wait - v.wait : 0), 0, 3000)); if (late.size > 300) late.delete(late.keys().next().value); for (const e of v.sec) ctx.movers?.remove(e.m); live.delete(v.key); const i = list.indexOf(v); list[i] = list[list.length-1]; list.pop(); }
+  function scan(r, range, fresh) {                  // which trips of this route are near enough to exist?
+    const f = ctx.focus, k0 = Math.floor((clock - r.dur - r.phase - 3000) / r.head), k1 = Math.floor((clock + 50 - r.phase) / r.head);
+    for (let k = k0; k <= k1; k++) { if (!runs(k, ctx.time, r.id)) continue; const key = r.id * 1000000 + (k % 1000000), t = clock - departure(r, k); if (t - (late.get(key) || 0) >= r.dur || live.has(key)) continue; r.place(t - (late.get(key) || 0), O); r.point(O.s, A); const d = Math.hypot(A.x - f.x, A.z - f.z); if (d < range && (fresh || d > 330 || !inView(A.x, A.z, r.type.len)) && list.length < (low ? 24 : 64)) spawn(r, k, key, t); }
   }
   // Look along the path for whatever is in the way (5 times a second is enough)
   function look(v) {
-    const r = v.r, reach = 14 + v.v * v.v / 1.6, w = r.type.w / 2 + .3; v.gap = 1e9; v.gv = 0; v.red = 1e9; r.point(v.s + reach / 2, A); ctx.movers?.near(A.x, A.z, reach / 2 + 16, near); const p = ctx.player, walk = ctx.mode === 'walk' && !ctx.driver;
+    v.watched = watched(v); const r = v.r, reach = 14 + v.v * v.v / 1.6, w = r.type.w / 2 + .3; v.gap = 1e9; v.gv = 0; v.red = 1e9; r.point(v.s + reach / 2, A); ctx.movers?.near(A.x, A.z, reach / 2 + 16, near); const p = ctx.player, walk = ctx.mode === 'walk' && !ctx.driver;
     for (let d = .6; d < reach && v.gap > 1e8; d += 1.6) { r.point(v.s + d, A, v.sec[0].i); if (walk && Math.hypot(p.x - A.x, p.z - A.z) < w + .08) { v.gap = d - .6; v.gv = 0; v.player = true; break; }
-      for (const o of near) { if (o.ref === v) continue; const dx = A.x - o.x, dz = A.z - o.z, c = Math.cos(o.yaw), s = Math.sin(o.yaw), lx = Math.abs(dx*c - dz*s), lz = Math.abs(dx*s + dz*c); if (lx > o.hw + w * .82 || lz > o.hl + .5) continue; if ((o.kind === 'ped' && lx > o.hw + w * .7) || (o.kind === 'car' && lx > o.hw + w * .55 && o.vx*o.vx + o.vz*o.vz < .1)) continue;   // squeeze past what is badly parked
-        const e = v.sec[0]; v.gap = Math.max(0, d - .8); v.gv = Math.max(0, o.vx * e.dx + o.vz * e.dz); v.ped = o.kind === 'ped' ? o : null; v.patience = o.ref?.r && o.ref.dead ? 1e9 : o.kind === 'ped' ? 25 : o.ref?.r && Math.cos(o.yaw - e.yaw) > .6 ? 70 : 7; v.player = false; break; } }
+      for (const o of near) { if (o.ref === v) continue; const dx = A.x - o.x, dz = A.z - o.z, c = Math.cos(o.yaw), s = Math.sin(o.yaw), lx = Math.abs(dx*c - dz*s), lz = Math.abs(dx*s + dz*c); if (lx > o.hw + w * .82 || lz > o.hl + .5) continue; if ((o.kind === 'ped' && lx > o.hw + w * .7) || (o.kind === 'car' && lx > o.hw + w * (v.watched ? .81 : .55) && o.vx*o.vx + o.vz*o.vz < .1)) continue;   // squeeze past what is badly parked
+        const e = v.sec[0]; v.gap = Math.max(0, d - .8); v.gv = Math.max(0, o.vx * e.dx + o.vz * e.dz); v.ped = o.kind === 'ped' ? o : null; v.by = o.kind === 'ped' || o.ref?.r ? null : o.ref; v.patience = o.ref?.r && o.ref.dead ? 1e9 : o.kind === 'ped' ? 25 : o.ref?.r && Math.cos(o.yaw - e.yaw) > .6 ? 70 : 7; v.player = false; break; } }
     if (ctx.signals?.state && v.d < 320) {  // state() tells the next light within some distance; the stop line is where it stops answering
       const e = v.sec[0]; r.point(v.s, A); const st = ctx.signals.state(A.x, A.z, e.yaw); if (st === 'red' || (st === 'amber' && v.v < 6)) { let d = 0; while (d < 54) { d += 3; r.point(v.s + d, A, e.i); if (!ctx.signals.state(A.x, A.z, r.yaw(v.s + d))) break; } if (d > 4) v.red = d - 4; } }
   }
@@ -253,15 +255,16 @@ export async function add(ctx) {
     if (v.wait >= 0) {                       // at a stop
       if (scared && !last) { if (towards) v.wait = Math.max(v.wait, 1.7); else if (v.wait > .1) v.wait = .1; }
       v.v = 0; v.wait -= dt; const mine = ride && ride.v === v; if (!v.exchanged && v.open > .8) { v.near ? exchange(v) : (v.exchanged = true); }
-      v.open = clamp(v.open + (v.wait > 1.6 || last ? dt : -dt) / 1.1, 0, 1); if (v.wait <= 0) { if (last) { v.over += dt; if (mine) getOff('Terminus'); if (v.over > 60 || !inView(v.sec[0].x, v.sec[0].z, 20) || v.d > 200) return remove(v); v.wait = 0; } else if (v.open <= 0) { v.wait = -1; v.next++; v.exchanged = false; } else v.wait = 0; } return pose(v);
+      v.open = clamp(v.open + (v.wait > 1.6 || last ? dt : -dt) / 1.1, 0, 1); if (v.wait <= 0) { if (last) { v.over += dt; if (mine) getOff('Terminus'); if (!watched(v)) return remove(v); v.wait = 0; } else if (v.open <= 0) { v.wait = -1; v.next++; v.exchanged = false; } else v.wait = 0; } return pose(v);
     }
     if ((v.tick += dt * 60) > 12) { v.tick = 0; look(v); } v.open = 0;
     let t = r.limit(v.s); const D = st.s - v.s; if (!scared || last) t = Math.min(t, Math.sqrt(2 * BRAKE * Math.max(0, D)) + .05); if (scared) t = towards ? 0 : Math.min(t * 1.4, t + 6); if (v.gap < 1e8 && v.force <= 0) t = Math.min(t, v.gv * .9 + Math.sqrt(2 * .95 * Math.max(0, v.gap - 1.9))); if (v.red < 1e8 && !scared) t = Math.min(t, Math.sqrt(2 * BRAKE * Math.max(0, v.red - 1.5)));
     if (v.gap < 1e8) v.gap = Math.max(0, v.gap - (v.v - v.gv) * dt); if (v.red < 1e8) v.red -= v.v * dt;
     // Two vehicles that block each other would wait forever: after a while the obstacle is ignored for a few seconds, unless it is a person
-    if (v.v < .2 && v.gap < 4) { if (v.red > 1e8) v.stuck += dt; if (v.stuck % 6 > 2.5 && (v.stuck - dt) % 6 <= 2.5 && (v.player || v.ped?.on)) { ctx.bus?.emit('horn', { x: v.sec[0].x, z: v.sec[0].z, by: v.sec[0].m }); if (!v.player) ctx.traffic?.nudge?.(v.ped, 0, T2(v), v.sec[0].dx, v.sec[0].dz); } if (v.stuck > v.patience && !v.player) { v.force = 8; v.stuck = 0; } } else if (v.v > 1) v.stuck = 0; if (v.force > 0) { v.force -= dt; t = Math.min(t, 4); }
+    if (v.v < .2 && v.gap < 4) { if (v.red > 1e8) v.stuck += dt; if (v.stuck % 6 > 2.5 && (v.stuck - dt) % 6 <= 2.5 && (v.player || v.ped?.on || v.by && v.watched)) { ctx.bus?.emit('horn', { x: v.sec[0].x, z: v.sec[0].z, by: v.sec[0].m }); if (v.ped?.on && !v.player) ctx.traffic?.nudge?.(v.ped, 0, T2(v), v.sec[0].dx, v.sec[0].dz); } if (v.stuck > v.patience && !v.player) { if (!v.watched) { v.force = 8; v.stuck = 0; } else if (v.by) ctx.traffic?.makeWay?.(v.by, v); } } else if (v.v > 1) v.stuck = 0; if (v.force > 0) { v.force = v.watched ? 0 : v.force - dt; t = Math.min(t, 4); }
     const a = t - v.v; v.v = Math.max(0, v.v + clamp(a, -(v.gap < 5 || towards ? 4.5 : 2.2) * dt, r.rate * (scared ? 1.8 : 1) * dt)); v.s = Math.min(st.s, v.s + v.v * dt);
-    if (st.s - v.s < .12) { v.s = st.s; if (scared && !last) { v.next++; v.exchanged = false; } else { v.v = 0; v.wait = st.wait; v.exchanged = false; } }      // (in a fright the stop is driven past) pose(v);
+    if (st.s - v.s < .12) { v.s = st.s; if (scared && !last) { v.next++; v.exchanged = false; } else { v.v = 0; v.wait = st.wait; v.exchanged = false; } }
+    pose(v);      // (in a fright the stop is driven past)
   }
 
   // ---- drawing
@@ -334,9 +337,23 @@ export async function add(ctx) {
   let shown = ''; const setHud = h => { if (h === shown) return; shown = h; hud.innerHTML = h; hud.hidden = !h; };
   const chip = l => `<b style="display:inline-block;min-width:26px;text-align:center;padding:1px 6px;border-radius:5px;color:#fff;background:${l.ref === 'Verde' ? '#2f8f46' : l.ref === 'Rossa' ? '#c8202a' : '#a8432a'}">${l.ref === 'Rossa' ? 'Red' : l.ref === 'Verde' ? 'Green' : l.ref}</b>`;
   const mins = t => t < 45 ? 'now' : `${Math.round(t / 60) || 1} min`;
+  const LATE = 90;      // from here on it counts as late, on the boards too
   const DOCK = { side: 1, x: 0, z: 0 };
   function nearestDoor(v, x, z) { const T = v.r.type, side = T.tram ? net.stops[v.r.stops[v.next].id].side : 1; let bd = 1e9; DOCK.d = 1e9; for (let i = 0; i < T.sec.length; i++) for (const d of model(v, i).doors) { doorAt(v, i, d, .1); if (D.side !== side) continue; const e = Math.hypot(D.x - x, D.z - z); if (e < bd) { bd = e; DOCK.d = e; DOCK.x = D.x; DOCK.z = D.z; DOCK.along = D.along; const c = Math.cos(D.yaw), s = Math.sin(D.yaw); DOCK.ox = c * side; DOCK.oz = -s * side; } } return DOCK; }
-  function toggleSit() { if (!ride) return; ride.sit = !ride.sit; ride.from = 0; ride.x0 = camera.position.x; ride.z0 = camera.position.z; ride.y0 = camera.position.y; ctx.audio?.play?.('door', .25, { x: ride.v.sec[0].x, z: ride.v.sec[0].z }); }
+  // Which seat would one sit down on: a free one within reach, the one looked at first. Passengers sit on the others (passengers)
+  const SEAT = { i: -1, n: -1, x: 0, z: 0, y: 0 };
+  function pickSeat() {
+    const { v } = ride, cam = camera.position, f = v.load / v.r.type.cap, lx0 = -Math.sin(camera.rotation.y), lz0 = -Math.cos(camera.rotation.y); let best = 1e9; SEAT.i = -1;
+    for (let i = 0; i < v.sec.length; i++) { const e = v.sec[i], m = model(v, i), c = Math.cos(e.yaw), s = Math.sin(e.yaw), g = v.r.type.sec[i].flip ? -1 : 1; if (!m.seats) continue;
+      for (let n = 0; n < m.seats.length; n++) { const q = m.seats[n]; if (taken(v, i, n, f)) continue; const x = e.x + (c*q[0] + s*q[1]) * g, z = e.z + (-s*q[0] + c*q[1]) * g, dx = x - cam.x, dz = z - cam.z, d = Math.hypot(dx, dz); if (d > 1.9) continue;
+        const k = d + 1.1 * (1 - (dx*lx0 + dz*lz0) / (d || 1)); if (k < best) { best = k; SEAT.i = i; SEAT.n = n; SEAT.x = x; SEAT.z = z; SEAT.y = q[2] ?? FLOOR + .48; SEAT.yaw = e.yaw; } } }
+    return SEAT.i >= 0;
+  }
+  const taken = (v, i, n, f) => rnd(v.seed + i * 61 + (n + 1) * 2.7) <= f * 1.05 && !v.shotKilled?.has(`${i}:${n + 1}`);
+  const cushion = new THREE.Mesh(new THREE.BoxGeometry(.44, .03, .42), new THREE.MeshBasicMaterial({ color: '#ffe08a', transparent: true, opacity: .45, depthWrite: false })); cushion.visible = false; cushion.layers.enableAll(); scene.add(cushion);
+  function toggleSit() { if (!ride) return; if (!ride.sit) { if (!pickSeat()) return; ride.at = { i: SEAT.i, n: SEAT.n }; }
+    else { const q = ride.v.r.type.sec[ride.at.i], lz = model(ride.v, ride.at.i).seats[ride.at.n][1] * (q.flip ? -1 : 1); ride.c = (q.a + q.b) / 2 + lz; ride.lx = 0; }      // up again beside that very seat
+    ride.sit = !ride.sit; ride.from = 0; ride.x0 = camera.position.x; ride.z0 = camera.position.z; ride.y0 = camera.position.y; ctx.audio?.play?.('door', .25, { x: ride.v.sec[0].x, z: ride.v.sec[0].z }); }
   function getOn(v) {
     const W = ctx.player, d = nearestDoor(v, W.x, W.z); ride = { v, c: d.along + (v.r.type.tram ? 1.6 : 1), lx: 0, want: false, yaw: v.sec[0].yaw, from: 0, x0: camera.position.x, z0: camera.position.z, y0: camera.position.y, sit: false }; v.wait = Math.max(v.wait, 3);
     ctx.look?.(v.sec[0].yaw, -.04); ctx.driver = { update: riding, leave: () => getOff(), key: c => { if (c === 'KeyE') ask(); else if (c === 'KeyC') toggleSit(); }, kind: v.r.type.tram ? 'tram' : 'bus', vehicle: v, get sitting() { return !!ride?.sit; } };
@@ -351,8 +368,8 @@ export async function add(ctx) {
     if (ctx.mode !== 'walk') return;                 // map open: remain on board, camera belongs to the map
     const { v } = ride, T = v.r.type, W = ctx.player; if (doorsOpen(v) && ride.want) return getOff();
     if (ride.sit) {
-      // sit on a seat in the middle section: no walking inside, only looking around
-      const i = T.sec.length >> 1, e = v.sec[i], m = model(v, i), seats = m.seats || [[-.5, 0]], seat = seats[Math.min(seats.length - 1, Math.floor(seats.length * .62))], lx = seat[0], lz = seat[1], c = Math.cos(e.yaw), s = Math.sin(e.yaw);
+      // on the seat chosen (pickSeat): no walking inside, only looking around
+      const { i, n } = ride.at, e = v.sec[i], g = T.sec[i].flip ? -1 : 1, seat = model(v, i).seats[n] || model(v, i).seats[0], lx = seat[0] * g, lz = seat[1] * g, c = Math.cos(e.yaw), s = Math.sin(e.yaw);
       const x = e.x + c * lx + s * lz, z = e.z - s * lx + c * lz; W.x = x; W.z = z; W.speed = v.v; W.lift = 0; W.yaw = e.yaw;
       const turn = wrap(e.yaw - ride.yaw); ride.yaw = e.yaw; const yaw = input.yaw + turn; if (turn) ctx.look?.(yaw);
       ride.from = Math.min(1, ride.from + dt / .5); const f = ride.from * ride.from * (3 - 2 * ride.from), h0 = height(x + e.dx * 4, z + e.dz * 4), h1 = height(x - e.dx * 4, z - e.dz * 4), sl = Math.atan((h0 - h1) / 8), a = wrap(yaw - e.yaw);
@@ -376,7 +393,7 @@ export async function add(ctx) {
   // Sit / stand button for touch and mouse while riding as a passenger (C works too)
   ctx.actions.push(() => {
     if (!ride || !ctx.driver) return null; ride.sitAct ||= { key: 'c', dist: .5, label: '', run: toggleSit };
-    ride.sitAct.label = ride.sit ? 'Alzati' : 'Siediti'; return ride.sitAct;
+    ride.sitAct.label = ride.sit ? 'Alzati' : 'Siediti qui'; return ride.sit || pickSeat() ? ride.sitAct : null;
   });
   // T takes the wheel of any bus or tram near the player, at a stop or anywhere else. E only boards as a passenger at a stop.
   ctx.actions.push(() => {
@@ -387,8 +404,10 @@ export async function add(ctx) {
     if (driveAct?.v !== best) driveAct = { v: best, key: 'T', label: `Drive ${lineName(best.r.line)}`, dist: 0, run: () => { const v = driveAct?.v; if (v && !ctx.driver) manual.enter(v); } };
     driveAct.dist = bd; return driveAct;
   });
+  // seconds behind the timetable: a trip held up in the traffic stays behind, it never jumps ahead
+  const delay = v => Math.max(0, clock - departure(v.r, v.k) - v.r.time(v.s) - (v.wait > 0 ? v.r.stops[v.next].wait - v.wait : 0));
   function arrivals(st) {                    // next departures of a stop, worked out from the timetable plus the real delay
-    const out = []; for (const { r, k, s } of st.calls) { if (k === r.stops.length - 1) continue; const T = r.time(s); let n = 0; for (let i = Math.floor((clock - T - r.phase - 900) / r.head); n < 1 && i < 1e7; i++) { if (!runs(i, ctx.time, r.id)) continue; const key = r.id * 1000000 + (i % 1000000), v = live.get(key); let eta = departure(r, i) + T - clock; if (v) { if (v.next > k || v.dead) continue; eta = v.next === k && v.wait >= 0 ? 0 : T - r.time(v.s); } else eta += late.get(key) || 0; if (eta < -1) continue; out.push([eta, r]); n++; } }
+    const out = []; for (const { r, k, s } of st.calls) { if (k === r.stops.length - 1) continue; const T = r.time(s); let n = 0; for (let i = Math.floor((clock - T - r.phase - 3000) / r.head); n < 1 && i < 1e7; i++) { if (!runs(i, ctx.time, r.id)) continue; const key = r.id * 1000000 + (i % 1000000), v = live.get(key); let eta = departure(r, i) + T - clock; if (v) { if (v.next > k || v.dead) continue; eta = v.next === k && v.wait >= 0 ? 0 : T - r.time(v.s); } else eta += late.get(key) || 0; if (eta < -1) continue; out.push([eta, r, v ? delay(v) : late.get(key) || 0]); n++; } }
     out.sort((a, b) => a[0] - b[0]); return out;
   }
   stops.arrivals = st => arrivals(st);
@@ -397,9 +416,9 @@ export async function add(ctx) {
   // For the other layers: is this spot on the path of a bus or tram? (parked cars, props and bins should stay clear)
   const lane = new Set(), LC = 1.5, lk = (x, z) => Math.floor(x / LC) * 20000 + Math.floor(z / LC); for (const r of R) for (let s = 0; s < r.len; s += LC) { r.point(s, A, A.i); lane.add(lk(A.x, A.z)); } A.i = 0;
   const onRoute = (x, z, r = 2) => { for (let a = -r; a <= r + .01; a += LC) for (let b = -r; b <= r + .01; b += LC) if (a*a + b*b <= r*r + 1 && lane.has(lk(x + a, z + b))) return true; return false; };
-  ctx.transit = { alarm, derail, onRoute, meshes, net, list, wires, arrivals, manual, get riding() { return ride?.v || null; }, get driving() { return manual.v; }, get clock() { return clock; }, set clock(t) { clock = t; }, getOn, ask, body: v => manual.body(v), dent: dentTransit };
+  ctx.transit = { alarm, derail, onRoute, meshes, net, list, wires, arrivals, manual, get riding() { return ride?.v || null; }, get driving() { return manual.v; }, get clock() { return clock; }, set clock(t) { clock = t; }, getOn, ask, body: (v, m) => manual.body(v, m), dent: dentTransit };
   function text() {
-    if (ride) { const v = ride.v, r = v.r, st = r.stops[v.next], n = net.stops[st.id], stopped = v.wait >= 0, t = stopped ? 0 : r.time(st.s) - r.time(v.s + 2); return setHud(`${chip(r.line)} <b>${r.to}</b><br>${stopped ? 'This stop' : 'Next stop'}: <b>${n.name}</b>${stopped ? '' : ` (${t < 50 ? Math.max(5, Math.round(t / 5) * 5) + ' s' : mins(t)})`}<br>${ride.want ? 'You will get off at the next stop' : stopped ? '<b>E</b> get off' : '<b>E</b> request the stop'} · <b>C</b> ${ride.sit ? 'stand up' : 'sit down'}${v.dead ? '<br><b>Linea aerea interrotta:</b> il mezzo è fermo, scendi' : ''}${r.type.tram ? '<br><small>Real service is due in spring 2027</small>' : ''}`); }
+    if (ride) { const v = ride.v, r = v.r, st = r.stops[v.next], n = net.stops[st.id], stopped = v.wait >= 0, t = stopped ? 0 : r.time(st.s) - r.time(v.s + 2); return setHud(`${chip(r.line)} <b>${r.to}</b><br>${stopped ? 'This stop' : 'Next stop'}: <b>${n.name}</b>${stopped ? '' : ` (${t < 50 ? Math.max(5, Math.round(t / 5) * 5) + ' s' : mins(t)})`}${delay(v) > LATE ? `<br>In ritardo di ${Math.round(delay(v) / 60)} min` : ''}<br>${ride.want ? 'You will get off at the next stop' : stopped ? '<b>E</b> get off' : '<b>E</b> request the stop'} · <b>C</b> ${ride.sit ? 'stand up' : 'sit down'}${v.dead ? '<br><b>Linea aerea interrotta:</b> il mezzo è fermo, scendi' : ''}${r.type.tram ? '<br><small>Real service is due in spring 2027</small>' : ''}`); }
     if (manual.v) { const v = manual.v, r = v.r, kmh = Math.round(Math.abs(manual.speed) * 3.6); return setHud(`${chip(r.line)} <b>${r.to}</b><br>${kmh} km/h${v.dewired ? '<br><b>Aste staccate:</b> vai piano, a batteria. <b>R</b> le rimette sul filo' : ''}<br><b>W</b> vai · <b>S</b> frena · <b>Spazio</b> freno a mano<br><b>V</b> visuale · <b>H</b> clacson${r.type.tram ? '' : ' · <b>R</b> torna sulla linea'} · <b>E</b> scendi`); }
     return setHud('');
   }
@@ -420,13 +439,14 @@ export async function add(ctx) {
     clock += dt; const f = ctx.focus, high = ctx.mode === 'fly' && camera.position.y > 420, range = high ? 1100 : 700, night = ctx.uniforms.uNight.value; camH = height(camera.position.x, camera.position.z);
     camera.updateMatrixWorld(); frustum.setFromProjectionMatrix(pm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
     for (let i = queue.length - 1; i >= 0; i--) if ((queue[i][0] -= dt) <= 0) { const q = queue[i][1]; queue[i] = queue[queue.length-1]; queue.pop(); q(); }
-    const jump = Math.hypot(f.x - tick.x, f.z - tick.z) > 60 || !tick; if (jump) for (const r of R) scan(r, range); else for (let i = 0; i < 2; i++) scan(R[scanAt = (scanAt + 1) % R.length], range); tick = tick || { x: 0, z: 0 }; tick.x = f.x; tick.z = f.z;
+    const jump = Math.hypot(f.x - tick.x, f.z - tick.z) > 60 || !tick; if (jump) for (const r of R) scan(r, range, true); else for (let i = 0; i < 2; i++) scan(R[scanAt = (scanAt + 1) % R.length], range); tick = tick || { x: 0, z: 0 }; tick.x = f.x; tick.z = f.z;
     for (let i = list.length - 1; i >= 0; i--) { const v = list[i]; if (Math.hypot(v.sec[0].x - f.x, v.sec[0].z - f.z) > range + 80 && ride?.v !== v && manual.v !== v) remove(v); else { v.wheel = ((v.wheel || 0) + v.v * dt / .48) % 6.28318; if (v.roller) { const r = v.roller, e = v.sec[0], m = v.slid, fx = -Math.sin(e.yaw), fz = -Math.cos(e.yaw); r.x = e.x; r.z = e.z; r.yaw = e.yaw; r.vx = m ? fx * m.u - fz * m.w : 0; r.vz = m ? fz * m.u + fx * m.w : 0; tumble(r, dt, ctx); v.roller = r.tip || m ? r : null; } if (v === manual.v || v.abandoned) { if (v.slid && v !== manual.v) manual.coast(v, dt); if (v.abandoned && v.poles) manual.poles(v, dt); continue; } drive(v, dt); if (v.dead && v.poles) manual.poles(v, dt); } }
     wires.tick(dt); stops.tick(dt);
     push(); for (const p of all) p.begin(); for (const l of linings) l.userData.used = l.visible = false; people.stand.begin(); people.sit.begin(); aboard = 0; for (const v of list) { const r = v.roller?.tip; if (!r) { draw(v); continue; } for (const p of all) p.from = p.n; draw(v); leanOver(v, r); } ctx.riders?.end();
     if (!high) { people.update(dt, camera.position, seen, ctx.quality); for (const p of people.list) if (!p.h && Math.hypot(p.x - camera.position.x, p.z - camera.position.z) < 60) shade.put(p.x, p.y + .016, p.z, 0, .75, 1, .75); }
     for (const p of all) p.end(); people.stand.end(); people.sit.end(); if (sign.n) { signUv.clearUpdateRanges(); signUv.addUpdateRange(0, sign.n * 4); signUv.needsUpdate = true; } shade.m.material.opacity = .62 - night * .3; beam.m.material.opacity = night * .3;
     if ((peopleT += dt) > .3) { peopleT = 0; people.tend(f.x, f.z, camera.position.y < 130, crowd(ctx.time), seen); wires.update(f.x, f.z, camera.position.y > 260); stops.update(f.x, f.z, camera.position.y > 60, night, dt); }
+    if (cushion.visible = !!ride && !ride.sit && ctx.mode === 'walk' && ride.from >= 1 && pickSeat()) { cushion.position.set(SEAT.x, SEAT.y + .03 + bridgeHeight(SEAT.x, SEAT.z), SEAT.z); cushion.rotation.y = SEAT.yaw; }
     if ((hudT += dt) > .4) { hudT = 0; text(); }
   };
 }
