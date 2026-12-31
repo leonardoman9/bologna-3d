@@ -23,7 +23,12 @@
     "Alla guida si possono accendere e spegnere i fari (tasto L, o Y tenuto sul controller)",
     "Luce nuova in San Petronio e in alcuni interni: il sole entra dalle finestre con i colori delle vetrate, angoli e cappelle in ombra, di sera aloni su candele e lampade",
     "Di notte, in fondo ai viali e dalle torri, si vedono i fari di un traffico lontano che scorre sulle strade grandi di tutta la città",
-    "Le auto più comuni, la moto sportiva, la Magnum e le panchine hanno materiali più veri: polvere diversa su ogni veicolo, gomme, cromature, riflessi sulla vernice, acciaio brunito e legno tutto diverso"
+    "Le auto più comuni, la moto sportiva, la Magnum e le panchine hanno materiali più veri: polvere diversa su ogni veicolo, gomme, cromature, riflessi sulla vernice, acciaio brunito e legno tutto diverso",
+    "Dove scoppia qualcosa i muri si anneriscono con la fuliggine, che sfuma e sale verso l’alto, e intorno ai fori nell’intonaco viene fuori il mattone",
+    "Nelle Impostazioni c’è «Sangue»: completo, leggero o no",
+    "Scoppi vicini, colpi di Magnum e urti violentissimi possono mutilare chi ne muore (si spegne da «Sangue»)",
+    "I pezzi staccati volano, cadono su scale e pavimenti e si urtano coi piedi",
+    "Un colpo forte schizza chi sta subito oltre e la fiancata delle auto"
   ],
   "fixes": [
     "Il pavimento di Piazza Maggiore è di granito anche da vicino: lastre ognuna di una tinta, senza righe fuori posto",
@@ -94,6 +99,16 @@
     "Meno scansioni ripetute della città a ogni fotogramma",
     "Camminare piano non chiude più la finestra: ora si accende e si spegne con il tasto Y, non più tenendo Ctrl o Cmd",
     "Di notte fari e stop delle auto si vedono anche da vicino e da lontano, modelli dettagliati compresi, fino in fondo ai viali",
-    "Di notte i fari e gli stop delle auto lontane stanno nel punto giusto di ogni modello, senza doppio alone nella nebbia"
+    "Di notte i fari e gli stop delle auto lontane stanno nel punto giusto di ogni modello, senza doppio alone nella nebbia",
+    "Chi viene sbattuto a terra non si ferma più contro muri invisibili di un altro piano",
+    "Chi cade su scale e gradini ci si appoggia davvero, dai bordi si cade di sotto, e ci si rialza sul gradino sotto i piedi",
+    "Chi viene travolto non cade più a braccia spalancate come un manichino: ognuno atterra a modo suo",
+    "Anche tram, moto e bici passano sopra chi è a terra invece di trascinarlo e lanciarlo",
+    "Quando cadono in tanti si vedono cadute diverse, senza braccia da manichino",
+    "Le esplosioni ora rompono i vetri e le vetrine che hanno intorno",
+    "Le bruciature non restano più sospese dove il muro si è aperto, e quando i danni si riparano da lontano spariscono anche loro",
+    "Il bordo dei fori ha il colore della casa colpita e la fuliggine sfuma, senza più strisce nere nette",
+    "Intorno ai fori l’intonaco si scrosta a chiazze irregolari, con il bordo in ombra, senza coprire le finestre",
+    "Sangue più sobrio, e le macchie spariscono con il muro o il terreno che si rompe"
   ]
 }

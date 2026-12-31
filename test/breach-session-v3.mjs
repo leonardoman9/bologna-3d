@@ -645,11 +645,11 @@ await check('C2 fire blast smudge path resolves store endpoints (array and {x,z}
   // low power: radial probe stays below 4200, so the black smudge branch (p2) runs for each surface
   assert.equal(ctx.fire.blast(0, 0, { power: .02, height: 0, id: 'smudge-reg-a', bang: false, panicR: 2, panicT: 1 }), true);
   assert.equal(ctx.fire.blast(0, 0, { power: .02, height: 0, id: 'smudge-reg-b', bang: false, panicR: 2, panicT: 1 }), true);
-  let smudgeCount = 0;
-  h.scene.traverse(o => { if (o.isInstancedMesh && o.count > 0 && o.material?.alphaMap) smudgeCount = Math.max(smudgeCount, o.count); });
-  assert.ok(smudgeCount >= 2, 'smudge decals placed for both endpoint forms: ' + smudgeCount);
+  // the wall branch asks the damage skin for a wider mark than the blast's own (2.4 m at this power)
+  const widest = Math.max(...ctx.damageSkin.records.map(r => r.r));
+  assert.ok(widest > 2.45, 'the black wound of a wall that does not open reached the skin: ' + widest.toFixed(2));
   update(1 / 60);
-  return `smudges=${smudgeCount}`;
+  return `mark radius=${widest.toFixed(2)}`;
 });
 
 await check('D1 heavy wall rebuild is sliced, coalesces obsolete requests and profiles prepare/clip/publish/sync', async () => {

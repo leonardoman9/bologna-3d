@@ -449,6 +449,9 @@ Collaudo di Leonardo sulla 8151 (`fix/distr-v3-final`). Parte di `verify-destruc
   - **File da guardare:** `lib/breach-geometry.js` (ritaglio e UV), `lib/breach-rim.js`, `layers/buildings.js` (vicino/lontano).
   - **Criteri di accettazione:** tiri a 0°, 45° e 70° sulla stessa facciata, camera in movimento: nessuna superficie che sfarfalla e texture, colore e scala invariati attorno al foro.
   - **Prove:** scenari `muro-0` e `muro-60` di `test/destr-scenarios.js`, poi a mano.
+- [~] **Pelle dei danni** (31/12, passo 1 del piano dei fori, e il difetto delle bruciature mai pulite): la fuliggine non è più fatta di 24 rettangoli (restavano in aria quando il muro si apriva e non tornavano mai puliti) ma di copie dei triangoli disegnati intorno allo scoppio (`lib/damage-skin.js`), con 6/14/24 scoppi da 1.000 triangoli, intorno ai fori mattone a vista, rifatta quando lì cambia qualcosa e tolta col ripristino; anche le bruciature a terra tornano pulite da lontano (`layers/fire.js`). Prova `node test/damage-skin.mjs`; foto da guardare.
+- [~] **Bordo dei fori del colore della casa** (31/12, passo 2 del piano dei fori): l’intonaco del bordo prende il colore della facciata, la fuliggine usa la stessa funzione della pelle (via la striscia e le chiazze a contorno netto), tetto del bordo per parete 8.000/16.000/24.000 triangoli secondo la qualità (`lib/breach-rim.js`, `lib/breach-geometry.js`); foto da guardare.
+- [~] **Intonaco scrostato intorno ai fori** (31/12, passo 3 del piano dei fori): tra il foro e 1,4 volte il raggio, chiazze di mattone a vista con il filo scuro, solo sulle facciate dipinte della mappa e mai sui vetri; pietra e luoghi a mano solo scheggiati; niente mattone a qualità Bassa (`lib/damage-skin.js`, prova in `test/damage-skin.mjs`); foto da guardare.
 - [ ] **Estetica dei danni**: migliorare l'aspetto di fori, bordi, segni e crateri. Da definire insieme a Leonardo con immagini di riferimento.
 - [ ] **Luoghi distrutti più sporchi e realistici** (richiesta del 29/12, con la grafica della 0.5.0): oggi intorno a un foro muri, strada e stanze restano quasi puliti, con un po' di fuliggine e mattoncini. Devono sembrare davvero colpiti.
   - **Obiettivi:** fuliggine e annerimento intorno allo scoppio e sopra le aperture; intonaco scrostato con mattone a vista oltre il bordo del foro; polvere che resta su strada e pavimenti; cumuli di macerie alla base; interni in disordine (polvere, calcinacci, arredi rotti e bruciacchiati); polvere in aria per qualche secondo.
@@ -1039,6 +1042,7 @@ Scelte del proprietario (27/12):
 
 ### Vetro e rotture (richiesta del 27/12)
 
+- [~] **Gli scoppi rompono i vetri veri** (31/12, passo 1 del piano dei vetri, solo lo scoppio): `layers/fire.js` chiamava `ctx.panes.blast`, che non esisteva. Ora esiste (`lib/panes.js`, raggi in `lib/punch-hit.js`): stessa rottura del pugno, un vetro una volta, solo ciò che lo scoppio raggiunge sul suo piano, al massimo 12 per scoppio e 2 per fotogramma; i fori adesivi spariscono se il muro si apre. Restano fuori finestre alte dipinte, mezzi, magnum e oggetti lanciati. Prova `node test/glass-blast.mjs`; da vedere nel gioco.
 - [ ] **Rifare tutti i vetri, da come si vedono a come si rompono** (dettagliata il 30/12; **ultimo lavoro della 0.5.0**, deciso dall’autore): finestre, vetrine, porte a vetri, pensiline, lucernari, finestrini e parabrezza di auto, bus e treni. Oggi le vetrine dipinte sui muri ricevono solo un adesivo di buco nero, i vetri veri (`lib/panes.js`) spariscono interi con poche schegge, e riflessi e trasparenza sono poveri.
 
   - **Aspetto:** riflessi di cielo e strada, trasparenza che cambia con l’angolo, un po’ di sporco e cornici; di notte la luce da dentro.
@@ -1780,7 +1784,13 @@ Piano approvato in `piani/stazione-centrale.md`: blocchi pubblicabili, ognuno co
 
 ### Arti dei personaggi che si staccano e sangue splatter (richiesta del 29/12)
 
-- [ ] **Arti dei personaggi che si staccano e sangue splatter**: oggi i personaggi sono un corpo unico a 15 ossa disegnato in `lib/people-shader.js` con un ragdoll a 13 punti (`lib/ragdoll.js`); il sangue è già liquido con fiotti, schizzi, colature e pozze (`lib/blood.js`), ma i colpi non staccano nulla e non c’è un effetto splatter esplicito. Deve diventare un sistema unico di mutilazione e sangue: i colpi più forti (bazooka, Magnum, esplosioni, urti violenti) possono staccare braccia, gambe o testa a seconda della zona e dell’energia del colpo; il pezzo staccato vola, cade con la fisica e resta a terra, mentre sul corpo resta il moncone insanguinato. Lo splatter deve essere più ricco: fiotti e spruzzi più forti, sangue su muri, veicoli, pavimento e persone vicine, e in casi estremi (esplosione o colpo ravvicinato) anche sulla visuale del giocatore per qualche secondo, che poi si pulisce da sola.
+- [~] **Arti dei personaggi che si staccano e sangue splatter**: oggi i personaggi sono un corpo unico a 15 ossa disegnato in `lib/people-shader.js` con un ragdoll a 13 punti (`lib/ragdoll.js`); il sangue è già liquido con fiotti, schizzi, colature e pozze (`lib/blood.js`), ma i colpi non staccano nulla e non c’è un effetto splatter esplicito. Deve diventare un sistema unico di mutilazione e sangue: i colpi più forti (bazooka, Magnum, esplosioni, urti violenti) possono staccare braccia, gambe o testa a seconda della zona e dell’energia del colpo; il pezzo staccato vola, cade con la fisica e resta a terra, mentre sul corpo resta il moncone insanguinato. Lo splatter deve essere più ricco: fiotti e spruzzi più forti, sangue su muri, veicoli, pavimento e persone vicine, e in casi estremi (esplosione o colpo ravvicinato) anche sulla visuale del giocatore per qualche secondo, che poi si pulisce da sola.
+  - **Fatto in `cadute-050`, piano `prove050/piani/23-sangue-arti.md`** (`lib/{gore,protection,limbs,blood,people-health,people-shader,ragdoll,vehicle-punch}.js`, `layers/{people,controls}.js`; prove `test/limbs.mjs`):
+    - [~] S1: «Sangue: Completo / Leggero / No» (`lib/gore.js`) e protezione in un file (`lib/protection.js`), senza interruttore per i bambini.
+    - [~] S2: circa un terzo più sobrio (valori in `LOOK`), alla scheda va solo ciò che cambia, le macchie spariscono con muri, solai e crateri.
+    - [~] S3–S4: testa, braccio o gamba si staccano da adulti che muoiono in quel colpo (o già morti); il pezzo vola, cade al suo piano, si urta coi piedi.
+    - [~] S5: schizzi su al più tre adulti vicini e su una fiancata.
+    - Non fatto, per decisione: sangue sulla telecamera, pezzi da raccogliere. Da fare: foto (`prove050/citta/sangue1.js`), prova nel gioco, misura, revisione.
 
   - **Obiettivi:**
     - Colpo forte nella zona giusta → l’arto o la testa si staccano: il corpo resta mutilato (moncone chiuso e insanguinato) e il pezzo parte nella direzione del colpo, rimbalza e si ferma come oggetto solido, raccoglibile e lanciabile come gli altri.
@@ -1841,6 +1851,14 @@ Piano approvato in `piani/stazione-centrale.md`: blocchi pubblicabili, ognuno co
   - **File da guardare:** `lib/ragdoll.js`, `lib/people-phys.js`, `lib/hit-react.js`, `layers/people.js`, `lib/physics.js`.
   - **Criteri di accettazione:** elenco approvato dall'autore; ogni problema riprodotto nel gioco o segnato come non confermato.
   - **Quando:** prima dei lavori su arti staccati e comportamento degli NPC, che si appoggiano ai ragdoll.
+  - **Cadute, piano approvato (`prove050/piani/24-cadute.md`), ramo `cadute-050`:**
+    - [~] C1, ognuno sul suo piano: muri, pali, arredi e mezzi di un altro livello non fermano più chi cade (`lib/ragdoll.js`, `lib/people-phys.js`, `layers/people.js`; prova `node test/cadute.mjs`).
+    - [~] C2, il pavimento sotto ogni punto del corpo, all'altezza del punto (cache per corpo: si richiede solo se il punto si è mosso): scale, parapetti, aperture; a riposo il pavimento del corpo è quello sotto il bacino; chi cade sotto la strada resta a quel piano.
+    - [~] C3, braccia credibili: spalla al massimo a 80° dal busto e richiamo leggero (mezzo secondo, metà per chi muore di colpo) verso un angolo di riposo personale di 15–55°, diverso a destra e a sinistra.
+    - [~] C4, anche tram, moto e bici passano sopra chi è a terra (tram: 35 cm di spazio; due ruote: fascia di ±12 cm), un sobbalzo per asse, e nessun mezzo dà più di 3 m/s verso l'alto. Chiude quel che restava di «Andare sopra le persone con l'auto».
+    - [~] C5, quando cadono in tanti: 10/14/18 corpi per qualità, il posto si prende dal più quieto a terra, oltre 45 m basta la posa fissa; pose fisse con le braccia raccolte e quattro varianti.
+    - Prove: `test/cadute.mjs` (ragdoll), `test/cadute-gioco.mjs` (il layer delle persone vero, con `test/folla-scene.mjs`: cadute, scale, spalla, dislivelli, retromarcia) e `test/riders.mjs` (chi è a bordo di un'auto inclinata).
+    - Da fare: guardare le foto (`prove050/citta/cadute1.js`), provare nel gioco, revisione separata di GPT Astra.
 
 ### Errore dei musicisti di strada di notte (collaudo di 52a018b, 31/12)
 
