@@ -177,7 +177,7 @@ export async function add(ctx) {
     off.x = (off.x + Wx * wind * 7 * dt) % 36; off.y = (off.y - 9.5 * dt) % 22; off.z = (off.z + Wz * wind * 7 * dt) % 36;
     let u = show(fall.rain, fall.CAP.rain, rain ? .25 + .75 * rain : 0); u.uOff.value.copy(off); u.uWind.value.set(Wx * wind * 7, 0, Wz * wind * 7); u.uA.value = (.42 + .22 * rain) * smoothstep(rain, 0, .12) * (1 - .35 * night);
     soff.x += Wx * wind * 2.4 * dt; soff.y -= 1.15 * dt; soff.z += Wz * wind * 2.4 * dt;
-    u = show(fall.snow, fall.CAP.snow, snow); u.uOff.value.copy(soff); u.uT.value = time; u.uA.value = .95;
+    u = show(fall.snow, fall.CAP.snow, snow); u.uOff.value.copy(soff); u.uT.value = time; u.uA.value = .8;
     u = show(fall.splash, fall.CAP.splash, high < 25 ? rain : 0); u.uT.value = time % 600; u.uA.value = .38;
 
     // ---- the windscreen, from the driver's seat

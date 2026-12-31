@@ -177,6 +177,8 @@ La 0.4.2 è pubblicata su `main` (menu Impostazioni, Missioni e Comandi; changel
   - [~] (31/12, piano B 17.5) Con nebbia fitta o temporale ciò che sta oltre il muro di nebbia non si disegna (`lib/far-cull.js`). Da misurare.
 - [ ] **Rifare l'aspetto della neve** (30/12: non c'è un difetto singolo, va rivista e in parte rifatta): fiocchi che cadono, manto a terra, sui tetti e sugli oggetti, bordi, luce e colore.
   - **File da guardare:** `lib/weather-fall.js`, `lib/weather-surface.js`, `lib/weather-state.js`.
+  - [~] (31/12, piano B 18.1) Manto in tre tempi (spolverata, macchie che si uniscono, coltre), fughe coperte, ombre azzurrine; prende tetti e piani, sui muri solo un velo in basso; due tracce di ruote per corsia sull'asfalto; sulle persone solo una spolverata; niente nei sotterranei (`lib/weather-surface.js`, `layers/streets.js`, `lib/people-shader.js`, `layers/weather.js`). Il brillio non è stato fatto. La neve resta solo dal menu.
+  - [~] (31/12, piano B 18.2) Fiocchi in tre taglie (tanti piccoli lontani, alcuni medi, pochi grandi e sfocati vicino), più leggeri e illuminati sotto i lampioni (`lib/weather-fall.js`).
   - **Criteri di accettazione:** foto prima/dopo di giorno e di notte approvate dall'autore; niente neve negli interni o sotto i portici; fps non peggiori; console pulita.
   - **Deciso il 30/12:** la nebbia passa al 15–20% del tempo (oggi 4%).
 

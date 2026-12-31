@@ -131,6 +131,8 @@ float crack(vec2 p){ vec2 q=p*.55+vec2(n2(p*1.3)+n2(p*6.)*.25,n2(p*1.3+7.)+n2(p*
     if(cob>0.&&cob<1.) relief*=abs(cob*2.-1.);      // no hard step of the relief where cobbles meet granite
     if(layer>=0.) c*=sfPut(layer,vP/m,gx/m,gy/m,amount,relief,0.);
   }
+  // lying snow on the carriageway: two tracks per lane where the wheels have pressed it to slush (lib/weather-surface.js)
+  if(wxB.z>.004&&own&&k>.5&&k<1.5){ float a=vU.z>2.4?abs(abs(vU.y)-vU.z*.5):abs(vU.y); wxKeep=1.-.55*smoothstep(.36,.12,abs(a-.75+(n2(vP*.6)-.5)*.2)); }
   diffuseColor.rgb=c*(.85+.3*big); }`);
     surfaced(s);
     // the surface of the canals: two sets of ripples carried north by the current, the sky and the house fronts mirrored
