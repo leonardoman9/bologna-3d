@@ -1719,6 +1719,10 @@ Piano approvato in `piani/stazione-centrale.md`: blocchi pubblicabili, ognuno co
   - **Criteri di accettazione:** elenco approvato dall'autore; ogni problema riprodotto nel gioco o segnato come non confermato.
   - **Quando:** prima dei lavori su arti staccati e comportamento degli NPC, che si appoggiano ai ragdoll.
 
+### Errore dei musicisti di strada di notte (collaudo di 52a018b, 31/12)
+
+- [~] Prima delle 9:18 e dopo le 23:30 `layers/buskers.js` dava un `TypeError` ogni 0,3 s (la lista dei nomi dei suonatori di `lib/busker-spots.js` restava al posto dei suonatori), gli altri punti non si aggiornavano più e compariva «Lascia una moneta» senza nessuno. Corretto. File: `layers/buskers.js`.
+
 ## Interfaccia e telefono
 
 ### Rinnovamento dei menu
