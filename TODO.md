@@ -1840,6 +1840,8 @@ Piano approvato in `piani/stazione-centrale.md`: blocchi pubblicabili, ognuno co
   - **File da guardare:** `lib/ragdoll.js`, `lib/people-phys.js`, `lib/hit-react.js`, `layers/people.js`, `lib/physics.js`.
   - **Criteri di accettazione:** elenco approvato dall'autore; ogni problema riprodotto nel gioco o segnato come non confermato.
   - **Quando:** prima dei lavori su arti staccati e comportamento degli NPC, che si appoggiano ai ragdoll.
+  - **Cadute, piano approvato (`prove050/piani/24-cadute.md`), ramo `cadute-050`:**
+    - [~] C1, ognuno sul suo piano: muri, pali, arredi e mezzi di un altro livello non fermano più chi cade (`lib/ragdoll.js`, `lib/people-phys.js`, `layers/people.js`; prova `node test/cadute.mjs`).
 
 ### Errore dei musicisti di strada di notte (collaudo di 52a018b, 31/12)
 

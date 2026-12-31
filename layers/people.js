@@ -836,7 +836,7 @@ export async function add(ctx) {
   const risingWrite = pts => {
     const p = risingP, move = risingMove, x = p.x, z = p.z;
     dolls.write(p, pts); p.vx = p.vz = 0;
-    if (!geo.free(p.x, p.z, .15) && geo.free(x, z, .15)) { move.shift[0] += x - p.x; move.shift[1] += z - p.z; p.x = x; p.z = z; }
+    const y = (p.fl || 0) + .5; if (!geo.free(p.x, p.z, .15, false, y) && geo.free(x, z, .15, false, y)) { move.shift[0] += x - p.x; move.shift[1] += z - p.z; p.x = x; p.z = z; }
   };
   function rising(p, dt) {
     const u = p.up, low = p.pose[K.drop] > .5; p.sp = 0; p.walkA = 0; p.vx = p.vz = 0;
