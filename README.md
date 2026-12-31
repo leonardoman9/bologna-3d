@@ -254,9 +254,10 @@ node tools/patch-portici.mjs          # portici delle quattro vie dalla mappa de
 node tools/patch-portici.mjs "Via delle Moline"   # il portico di via delle Moline
 node tools/patch-moline.mjs           # colori, portico e arredi di via delle Moline (dopo patch-portici)
 node tools/patch-vie.mjs data          # Zamboni, Pratello, San Vitale, Petroni: traffico e carreggiate libere (dopo build-props e build-roadgraph)
+node tools/build-far-traffic.mjs data # per ultimo, senza rete: le strade grandi del traffico lontano (data/traffic-far.bin), da data/graph
 ```
 
-Dopo ogni ricostruzione di `build-city`, ripetere `build-props`, `build-transit`, `build-roadgraph` e le patch. Dettagli in `NOTES.md`.
+Dopo ogni ricostruzione di `build-city`, ripetere `build-props`, `build-transit`, `build-roadgraph`, le patch e infine `build-far-traffic`. Dettagli in `NOTES.md`.
 
 Le texture PBR compresse (`textures/pbr/surfaces_a.ktx2`, `surfaces_b.ktx2` e `means.json`) si rigenerano dalle WebP con `node tools/build-textures-ktx2.mjs` (servono `ffmpeg` e `basisu` di Basis Universal; non servono al gioco).
 
