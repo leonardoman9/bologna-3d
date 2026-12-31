@@ -23,7 +23,7 @@ export async function add(ctx) {
   const { scene, camera, renderer, uniforms } = ctx, v3 = () => ({ value: new THREE.Vector3() }), col = () => ({ value: new THREE.Color() });
   const u = { haze: col(), zen: col(), hor: col(), opp: col(), sunC: col(), sun: v3(), moon: v3(), night: uniforms.uNight, low: { value: 0 }, time: { value: 0 },
     wxCover: { value: -.14 }, wxOver: { value: 0 }, wxFog: { value: 0 }, wxFlash: { value: 0 }, wxHor: col(), wxZen: col(),   // written by layers/weather.js
-    uDusk: { value: 0 }, uLit: col(), uBelly: col(), uVeilC: col() };
+    uDusk: { value: 0 }, uLit: col(), uBelly: col(), uVeilC: col(), uBelt: { value: new THREE.Vector2() }, uDisc: { value: new THREE.Vector2(.99965, .9998) } };
   ctx.skyU = u;
   // Clouds are soft, so they are computed in a small map of the whole sky a few times per second instead of for every pixel.
   // Two maps: the one on screen, and the next one, filled a strip at a time and swapped in when whole (all at once it was a hitch 8 times a second).
@@ -47,13 +47,16 @@ void main(){ float k=dot(v,v), y=(1.-k)/(1.+k); if(y<=0.){ gl_FragColor=vec4(0.)
   cloudQuad.material.userData.noTerrain = true; cloudQuad.frustumCulled = false; cloudScene.add(cloudQuad);
   const dome = new THREE.Mesh(new THREE.SphereGeometry(4500, 32, 20), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, depthTest: false, uniforms: u,
     vertexShader: 'varying vec3 d; void main(){ d = position; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-    fragmentShader: `uniform vec3 haze,zen,hor,opp,sunC,sun,moon; uniform sampler2D clouds; uniform float night,time,low,wxOver,wxFog,wxFlash; uniform vec3 wxHor,wxZen,uLit,uBelly,uVeilC; uniform float uDusk; varying vec3 d;
+    fragmentShader: `uniform vec3 haze,zen,hor,opp,sunC,sun,moon; uniform sampler2D clouds; uniform float night,time,low,wxOver,wxFog,wxFlash; uniform vec3 wxHor,wxZen,uLit,uBelly,uVeilC; uniform float uDusk; uniform vec2 uBelt, uDisc; varying vec3 d;
 ${NOISE}
 void main(){ vec3 r=normalize(d); float y=max(r.y,0.); vec2 az=normalize(sun.xz+1e-4), rz=normalize(r.xz+1e-4);
  float toSun=.5+.5*dot(az,rz); vec3 ho=mix(opp,hor,smoothstep(.25,1.,toSun)), c=mix(ho,zen,1.-pow(1.-min(y*1.15,1.),3.2));
  float s=max(dot(r,sun),0.), day=1.-night; c+=sunC*(pow(s,60.)*.2+pow(s,7.)*.13+low*pow(toSun,6.)*exp(-y*7.)*.22)*day;   // glare, and a warm band above a low sun
  c+=vec3(.085,.05,.026)*exp(-y*7.)*night;                       // the city lights the haze from below
  float disc=smoothstep(.99965,.9998,s)*day, cl=0.;
+ if(uDusk>0.){ disc=mix(disc, smoothstep(uDisc.x,uDisc.y,s)*day, uDusk);      // the low sun is larger and soft at the rim
+  if(uBelt.x>0.){ float a=uBelt.x*smoothstep(.55,.05,toSun), k=(y-uBelt.y)*14.;      // opposite the sun: the rose belt, and under it the shadow of the earth
+   c=mix(c, vec3(.60,.30,.34), a*.55*exp(-k*k*.5)); c=mix(c, vec3(.075,.11,.21), a*.6*smoothstep(uBelt.y*.95,uBelt.y*.25,y)); } }
  float mo=dot(r,moon); if(mo>.9&&night>0.){ vec3 e=normalize(cross(moon,vec3(0,1,0))),f=cross(e,moon); vec2 q=vec2(dot(r,e),dot(r,f))/.017; float k=dot(q,q);
   c+=vec3(.30,.36,.5)*night*(.5*exp(-k*.03)+.16*smoothstep(.9,1.,mo)); if(k<1.2) c=mix(c,vec3(.93,.93,.86)*(.72+.28*smoothstep(.3,.62,n(q*1.7+4.)*.7+n(q*4.)*.3))*sqrt(max(1.-k*.45,0.)),smoothstep(1.,.9,k)*night); }
  if(y>.015){ vec3 k=textureLod(clouds, r.xz/(1.+r.y)*.5+.5, 0.).rgb; cl=k.x*smoothstep(.015,.2,y); float lit=k.y;
@@ -114,6 +117,9 @@ void main(){ vec3 r=normalize(d); float y=max(r.y,0.); vec2 az=normalize(sun.xz+
     uniforms.uNight.value = night; if (uniforms.uHour) uniforms.uHour.value = t; u.low.value = low; mix(ZEN, e, u.zen.value); mix(HOR, e, u.hor.value); mix(OPP, e, u.opp.value); mix(SUN, e, u.sunC.value);
     const am = t < NOON, half = am ? 'am' : 'pm', w = D.windowAt(e) * clearness();
     ctx.sky.am = am; ctx.sky.strength = w; ctx.sky.q = look[half].q;
+    const low0 = 1 - smoothstep(e, .04, .2); u.uDisc.value.set(.99965 - .0004 * low0, .9998 - .00012 * low0);
+    // (skipped on the lowest quality)
+    u.uBelt.value.set((ctx.quality ?? 2) > 0 ? smoothstep(e, -.12, -.05) * (1 - smoothstep(e, .02, .09)) * (.55 + .45 * look[half].q) : 0, Math.max(.035, .055 - 1.1 * e));
     u.uDusk.value = w; veil.value = look[half].veil * D.windowAt(e); cloudAdd.value = look[half].cloud * D.windowAt(e);
     if (w > 0) { u.uLit.value.copy(duskColor(half, 'lit', e)); u.uBelly.value.copy(duskColor(half, 'dark', e)); u.uVeilC.value.copy(duskColor(half, 'lit', e + .06)); }
     if (w > 0) { u.zen.value.lerp(duskColor(half, 'zen', e), w); u.hor.value.lerp(duskColor(half, 'hor', e), w); u.opp.value.lerp(duskColor(half, 'opp', e), w); u.sunC.value.lerp(duskColor(half, 'sun', e), w); }
