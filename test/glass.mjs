@@ -68,3 +68,15 @@ for (const [kind, w, h] of [['tempered', .9, 2.2], ['laminated', 2.4, 2], ['comm
   go(3, 60); assert.equal(W.P.count, 0, 'walking into it does nothing'); P.z = 1.6; W.P.update(1 / 60); go(7, 30); assert.equal(W.P.count, 1); assert.equal(walls[0].off, true);
   console.log('ok   at a run the glass gives way');
 }
+
+// ---- what is left on the ground, and what one hears
+{
+  const W = world(), heard = [], scared = []; W.ctx.quality = 2; W.ctx.mode = 'walk';
+  W.ctx.audio = { play: (n) => heard.push(n), prop: (g, x, z, o) => heard.push(g + ':' + o.rate) }; W.ctx.people = { panic: (x, z, r) => scared.push(r) };
+  W.pane(0, .9, 2.2); W.P.along(0, 1, 2, 0, 0, -1, 4); assert.ok(heard.at(-1).startsWith('hitGlass') && !scared.length, 'a crack only ticks');
+  W.P.along(0, 1, 2, 0, 0, -1, 4); assert.ok(heard.includes('glass') && scared[0] === 8);
+  const chips = W.scene.children.find(o => o.isInstancedMesh && o.instanceMatrix.count === 300); assert.ok(chips, 'one set of small pieces');
+  heard.length = 0; const P = W.ctx.player = { x: 0, z: 3, floor: 0, lift: 0, speed: 1 }; for (let i = 0; i < 180; i++) { P.z = Math.max(-.5, P.z - 1 / 60); W.P.update(1 / 60); }
+  assert.ok(heard.some(h => h.startsWith('hitGlass:1.')), 'glass crunches underfoot');
+  console.log('ok   dice on the ground, a crunch underfoot, a fright nearby');
+}
