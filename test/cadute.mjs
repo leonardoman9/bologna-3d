@@ -3,7 +3,7 @@
 import { registerHooks } from 'node:module';
 const root = new URL('../', import.meta.url), at = f => new URL(f, root).href;
 registerHooks({ resolve: (name, context, next) => name === 'three' ? { url: at('vendor/three.module.js'), shortCircuit: true } : next(name, context) });
-const { Ragdolls } = await import(at('lib/ragdoll.js')), { POSE } = await import(at('lib/people-pose.js')), { Geo } = await import(at('lib/geo.js')), { Solids } = await import(at('lib/people-phys.js'));
+const { Ragdolls } = await import(at('lib/ragdoll.js')), { POSE } = await import(at('lib/people-pose.js')), { Geo } = await import(at('lib/geo.js')), { Solids } = await import(at('lib/people-phys.js')), { K } = await import(at('lib/people-pose.js')), { floors } = await import(at('lib/places.js'));
 let failed = 0; const check = (name, ok, note = '') => { if (!ok) failed++; console.log(`${ok ? 'ok  ' : 'NO  '} ${name}${note ? ` (${note})` : ''}`); };
 let seed = 1; Math.random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
 
@@ -18,7 +18,7 @@ const BLAST = { h: 1.1, spread: 1.4, base: .7, up: 1 };
 // ---- C1: each on its own level
 {
   const fall = (y0, y1, fl = 0, far = 1) => {
-    const geo = new Geo(); if (y0 !== null) geo.addWall([-30, -.8 * far], [30, -.8 * far], 0, null, y0, y1);
+    const geo = new Geo(); if (fl < 0) { floors(geo); geo.addStorey({ has: () => true, floor: (x, z, y) => fl <= y + .75 ? fl : null }); } if (y0 !== null) geo.addWall([-30, -.8 * far], [30, -.8 * far], 0, null, y0, y1);
     const D = []; let bad = 0; seed = 7;
     for (let n = 0; n < 200; n++) { const d = new Ragdolls(world(geo), []), p = person({ fl }); d.start(p, 0, -5, BLAST); settle(d, p); const x = p.rag.x; if (nan(x)) bad++; let far = 0; for (let i = 2; i < 39; i += 3) far = Math.min(far, x[i]); D.push({ mid: -p.z, far: -far }); }
     return { mid: q(D.map(v => v.mid), .5), far: q(D.map(v => v.far), .99), bad };
@@ -37,6 +37,42 @@ const BLAST = { h: 1.1, spread: 1.4, base: .7, up: 1 };
   const p = person(); p.vx = 0; p.vz = -4; S.move(p, 0, -2);
   const u = person({ fl: -8 }); u.vx = 0; u.vz = -4; S.move(u, 0, -2);
   check('chi è in posa fissa trova solo i muri del suo piano', Math.abs(p.z + 2) < .01 && u.z > -.75, `in strada ${p.z.toFixed(2)}, sotto ${u.z.toFixed(2)}`);
+}
+
+// ---- C2: the floor under every point
+const RAD = [.11, .11, .09, .09, .11, .06, .06, .05, .05, .07, .07, .06, .06];
+const stepped = (h, storey) => { const geo = new Geo(); floors(geo); geo.addSurface(h); if (storey) geo.addStorey(storey); return geo; };
+// how far each point of a body at rest is over (+) or inside (-) the floor under it
+function gaps(geo, p) { const x = p.rag.x, out = []; for (let i = 0; i < 13; i++) { const y = p.fl + x[i*3+1]; out.push(y - RAD[i] * p.scale - geo.floor(x[i*3], x[i*3+2], y)); } return out; }
+for (const [name, up] of [['in su', 1], ['in giù', -1]]) {
+  const h = (x, z) => Math.max(0, Math.min(40, Math.floor((6 - up * z) / .3) * (up > 0 ? 1 : 1))) * .16, geo = stepped(h);
+  const sunk = [], high = []; let bad = 0, asked = 0, frames = 0; seed = 11;
+  for (let n = 0; n < 200; n++) {
+    const d = new Ragdolls(world(geo), []), p = person(); p.fl = geo.floor(0, 0); d.start(p, 0, n % 2 ? -2.5 : 2.5, { h: 1.5, spread: .5, base: .15, up: .4 });
+    let t = 0; while (t < 25) { t += 1 / 60; frames++; const done = d.step(p, 1 / 60); if (done) break; }
+    asked += d.asked; if (nan(p.rag.x)) bad++;
+    const g = gaps(geo, p); sunk.push(Math.min(...g)); high.push(Math.max(g[0], g[1], g[4], g[11], g[12]));
+  }
+  check(`scala ${name}: nessun punto più di 6 cm dentro il gradino`, q(sunk, .02) > -.06, `peggiore ${q(sunk, 0).toFixed(3)} m, 2° percentile ${q(sunk, .02).toFixed(3)}`);
+  check(`scala ${name}: testa, bacino e piedi non oltre 20 cm sopra`, q(high, .9) < .2, `mediana ${q(high, .5).toFixed(2)} m, p90 ${q(high, .9).toFixed(2)}`);
+  check(`scala ${name}: nessun NaN, richieste di pavimento contate`, !bad, `${(asked / frames).toFixed(1)} per corpo per fotogramma`);
+}
+{ // over a parapet: 1.5 m down to the street; against a step 1 m high: stopped like a wall
+  const roof = stepped((x, z) => z > -.6 ? 1.5 : 0), d = new Ragdolls(world(roof), []), p = person({ fl: 1.5 });
+  d.start(p, 0, -6, BLAST); const before = p.fl; let steady = true; while (!d.step(p, 1 / 60)) steady &&= p.fl === before; d.settle(p);
+  check('dal bordo si cade davvero, il pavimento del corpo cambia solo a riposo', p.z < -1 && Math.abs(p.fl) < .02 && steady, `z ${p.z.toFixed(2)}, pavimento ${p.fl.toFixed(2)}`);
+  const step = stepped((x, z) => z < -1 ? 1 : 0); let top = 0, deep = 0; seed = 3;
+  for (let n = 0; n < 100; n++) { const d = new Ragdolls(world(step), []), p = person(); d.start(p, 0, -3, { h: .7, spread: .6, base: .3, up: .2 }); settle(d, p); const x = p.rag.x; for (let i = 0; i < 13; i++) deep = Math.min(deep, x[i*3+2]); top = Math.max(top, p.fl); }
+  check('uno scalino alto un metro fa da muro', top < .01 && deep > -1.25, `il punto più in là a ${(-deep).toFixed(2)} m, gradino a 1,00`);
+}
+{ // down a stairwell: the storey takes the body, the street over it is open
+  const geo = stepped(() => 0, { has: (x, z) => z < -.6 && z > -8, cut: (x, z) => z < -.6 && z > -8, floor: (x, z, y) => -3 <= y + .75 ? -3 : null }), d = new Ragdolls(world(geo), []), p = person();
+  d.start(p, 0, -4, BLAST); settle(d, p); const g = p.rag.x[1] + p.fl; d.settle(p);
+  check('dentro un\'apertura si cade al piano di sotto, e la figura non salta', Math.abs(p.fl + 3) < .05 && Math.abs((.95 - p.pose[K.drop]) + p.fl - g) < .25, `pavimento ${p.fl.toFixed(2)}, bacino a ${g.toFixed(2)}`);
+}
+{ // a place of their own with its floor (the trains, below the station)
+  const d = new Ragdolls(world(), []), p = person({ fl: 1.2, own: { floor: () => 1.2, room: () => true } }); d.start(p, 0, -3, BLAST); settle(d, p); d.settle(p);
+  check('in una carrozza si resta sul suo pavimento', Math.abs(p.fl - 1.2) < .02);
 }
 
 console.log(failed ? `\n${failed} controlli falliti` : '\ntutto a posto'); process.exit(failed ? 1 : 0);

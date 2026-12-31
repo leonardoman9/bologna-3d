@@ -1842,6 +1842,7 @@ Piano approvato in `piani/stazione-centrale.md`: blocchi pubblicabili, ognuno co
   - **Quando:** prima dei lavori su arti staccati e comportamento degli NPC, che si appoggiano ai ragdoll.
   - **Cadute, piano approvato (`prove050/piani/24-cadute.md`), ramo `cadute-050`:**
     - [~] C1, ognuno sul suo piano: muri, pali, arredi e mezzi di un altro livello non fermano più chi cade (`lib/ragdoll.js`, `lib/people-phys.js`, `layers/people.js`; prova `node test/cadute.mjs`).
+    - [~] C2, il pavimento sotto ogni punto del corpo, all'altezza del punto (cache per corpo: si richiede solo se il punto si è mosso): scale, parapetti, aperture; a riposo il pavimento del corpo è quello sotto il bacino; chi cade sotto la strada resta a quel piano.
 
 ### Errore dei musicisti di strada di notte (collaudo di 52a018b, 31/12)
 

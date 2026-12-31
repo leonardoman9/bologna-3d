@@ -261,10 +261,11 @@ export async function add(ctx) {
   }
   function place(p, x, z, yaw) { p.x = x; p.z = z; p.yaw = yaw; p.fl = undefined; moveChunk(p, x, z, true); movers.add(p); if (geo.height) ground(p); }
   // the ground under somebody: the city's, or their own for those below the street or aboard a train
-  const floorOf = (p, x, z) => p.own?.floor ? p.own.floor(x, z, p) : geo.floorFor ? geo.floorFor(p, x, z) : geo.floor?.(x, z) || 0;
+  const floorOf = (p, x, z) => p.own?.floor ? p.own.floor(x, z, p) : p.state === 'fall' && p.fl !== undefined ? dolls.floorAt(p, x, z, p.fl + .1, !!geo.floorFor) : geo.floorFor ? geo.floorFor(p, x, z) : geo.floor?.(x, z) || 0;
   function ground(p) { const x = p.x, z = p.z, g = geo.height(x, z), h = g + (floorOf(p, x, z) || 0), flat = h - g; p.row[ROW.ground] = h; p.row[ROW.slopeX] = (flat ? geo.height(x + 1, z) - g : (geo.height(x + 1, z) + (floorOf(p, x + 1, z) || 0)) - h); p.row[ROW.slopeZ] = (flat ? geo.height(x, z + 1) - g : (geo.height(x, z + 1) + (floorOf(p, x, z + 1) || 0)) - h); }
-  // Steps and raised floors: feet stand on the highest tread under them, never inside it; going up or down is smoothed
-  function rise(p, dt) { const s = -Math.sin(p.yaw) * .2, c = -Math.cos(p.yaw) * .2, f = Math.max(floorOf(p, p.x, p.z), floorOf(p, p.x + s, p.z + c), floorOf(p, p.x - s, p.z - c)); p.fl = p.fl === undefined || Math.abs(f - p.fl) > .9 ? f : p.fl + (f - p.fl) * Math.min(1, dt * 11); if (Math.abs(f - p.fl) < .002) p.fl = f; }
+  // Steps and raised floors: feet stand on the highest tread under them, never inside it; going up or down is smoothed (who lies
+  // down rests on what is under their hips)
+  function rise(p, dt) { const s = -Math.sin(p.yaw) * .2, c = -Math.cos(p.yaw) * .2, f = p.state === 'fall' ? floorOf(p, p.x, p.z) : Math.max(floorOf(p, p.x, p.z), floorOf(p, p.x + s, p.z + c), floorOf(p, p.x - s, p.z - c)); p.fl = p.fl === undefined || Math.abs(f - p.fl) > .9 ? f : p.fl + (f - p.fl) * Math.min(1, dt * 11); if (Math.abs(f - p.fl) < .002) p.fl = f; }
   const leaveSeat = p => { if (p.seat) { p.seat.sitters &= ~p.seatSide; p.seat = null; } };
   function drop(p) {
     dolls?.stop(p); p.held = false; health.forget(p); if (p.own) { const f = p.own; p.own = null; p.deep = false; f.out?.(false); } if (p.gone) { p.gone(false); p.gone = null; } for (const l of p.lost || []) if (l.part || l.it) l.it.age = Math.max(l.it.age, 1); p.lost = null; p.noBrolly = false;
@@ -777,8 +778,8 @@ export async function add(ctx) {
     if (p.held) { p.t = 0; p.sp = 0; p.walkA = 0; return; }      // on somebody's shoulder
     // whoever goes down lets go of the bicycle they were pushing: it falls beside them, a thing of its own (layers/traffic.js)
     if (p.prop === 'bike') { p.prop = null; bus.emit('bikedrop', { x: p.x, z: p.z, yaw: p.yaw, vx: p.vx, vz: p.vz }); }
-    if (p.rag && p.thud && p.rag.t > .2 && Math.max(p.rag.x[1], p.rag.x[4], p.rag.x[7], p.rag.x[10]) < .5 * p.scale) { p.thud = false; ctx.audio?.play?.('bodyFall', 1, p); }
-    if (p.rag) { p.t = 0; p.sp = 0; health.landing(p); if (dolls.step(p, dt)) { p.body = p.rag.x.slice(); dolls.settle(p); p.vx = p.vz = 0; p.ghost = null; if (p.dead) { p.still = true; p.up = null; } else p.up = { wait: p.quick ? .15 : p.lie, body: p.body, move: null }; } return; }
+    if (p.rag && p.thud && p.rag.t > .2 && Math.max(p.rag.x[1], p.rag.x[4], p.rag.x[7], p.rag.x[10]) - p.rag.floor[0] < .5 * p.scale) { p.thud = false; ctx.audio?.play?.('bodyFall', 1, p); }
+    if (p.rag) { p.t = 0; p.sp = 0; health.landing(p); if (dolls.step(p, dt)) landed(p); return; }
     if (p.dead) return lieDead(p, dt);
     if (p.up) return rising(p, dt);
     p.t += dt * (p.quick && p.t > .7 ? 1.5 : 1);
@@ -792,6 +793,18 @@ export async function add(ctx) {
     if (p.spin && s > .7 && p.t > .25) { p.roll = (p.roll || 0) + s * dt / .24; } else if (p.roll) { const e = Math.ceil(p.roll / 6.2832 - .08) * 6.2832; p.roll += (e - p.roll) * Math.min(1, dt*6); if (Math.abs(e - p.roll) < .02) p.roll = 0; }
     p.base = p.t < (p.y > .05 ? .5 : .16) ? POSE.flail : p.spin && p.roll && s > .7 ? POSE.rolling : p.t < .7 + p.lie ? (p.onBack ? POSE.back : POSE.front) : p.t < 1.7 + p.lie ? POSE.ground : p.t < 2.6 + p.lie ? POSE.crouch : POSE.stand; if (p.t > .35 + p.lie * .5) p.spin = 0;
     if (p.t > 3.5 + p.lie || p.quick && p.t > 2.75 + p.lie) recovered(p);
+  }
+  // the ragdoll has come to rest: the body is handed over to the lying pose, on the floor it ended up on
+  function landed(p) {
+    const x = p.rag.x; dolls.settle(p); p.body = x.slice(); p.vx = p.vz = 0; p.ghost = null;
+    if (!p.own && geo.floor && p.fl < (geo.floor(p.x, p.z) || 0) - .6) below(p);
+    if (p.dead) { p.still = true; p.up = null; } else p.up = { wait: p.quick ? .15 : p.lie, body: p.body, move: null };
+  }
+  // Fallen down an opening to a floor under the street: the walking network is not down there, so they stay on the floors
+  // of that level (as whoever is set down there by the player does, carriedTo).
+  const fallen = { floor: (x, z, who) => geo.floor(x, z, (who?.fl || 0) + .1), kept: true };
+  function below(p) {
+    p.own = fallen; p.place = 'fell'; p.deep = true; p.was = null; p.touched = clock; if (p.crowd) { p.crowd = false; crowd--; } if (!owned.includes(p)) owned.push(p);
   }
   // The dead do not get up: they come to rest and stay, and are still pushed about by whatever runs into them.
   function lieDead(p, dt) {
@@ -848,6 +861,7 @@ export async function add(ctx) {
     if (u.wait > 0) { u.wait -= dt; p.pose[K.nod] += Math.sin(u.wait * 5 + p.seed * 9) * dt * .25; return; }
     u.move ||= standUp.start(u.body, p.scale, p.seed, p.force || 0, p.quick);
     risingP = p; risingMove = u.move; const done = standUp.step(p, u.move, dt, risingWrite);
+    if (geo.floor) p.fl += (floorOf(p, p.x, p.z) - p.fl) * Math.min(1, dt * 3);      // onto the step under their feet
     if (done) { p.up = null; p.pose.set(POSE.stand); recovered(p); }
   }
   // ---- back to their place, for people with a part to play
@@ -1017,7 +1031,7 @@ export async function add(ctx) {
       if (p.prop === 'dog' && d < 90) props.release(p, dt);
       if (p.prop === 'dog' && d < 90) { p.dogDistance = d; p.dogVisible = see; dogOwners.push(p); }
       if (!see || d > FAR + 25) continue; drawn++;
-      if (geo.floor && !p.held && (d < 40 || p.fl === undefined || ((frame + p.id) & 7) === 0)) rise(p, d < 40 ? dt : dt * 8); r[ROW.floor] = p.fl || 0; r[0] = p.x - ox; r[1] = p.y + (p.fl || 0); r[2] = p.z - oz; r[3] = p.yaw; r[4] = p.phase; r[5] = p.walkA; r[6] = p.C || .6; r[10] = p.run || 0; r[11] = Math.min(p.fade, high ? 1 : smooth(FAR + 6, FAR - 14, d)); if (geo.height && (p.held || ((frame + p.id) & 7) === 0)) ground(p);
+      if (geo.floor && !p.held && !p.rag && !p.up && (d < 40 || p.fl === undefined || ((frame + p.id) & 7) === 0)) rise(p, d < 40 ? dt : dt * 8); r[ROW.floor] = p.fl || 0; r[0] = p.x - ox; r[1] = p.y + (p.fl || 0); r[2] = p.z - oz; r[3] = p.yaw; r[4] = p.phase; r[5] = p.walkA; r[6] = p.C || .6; r[10] = p.run || 0; r[11] = Math.min(p.fade, high ? 1 : smooth(FAR + 6, FAR - 14, d)); if (geo.height && (p.held || ((frame + p.id) & 7) === 0)) ground(p);
       if (d < 55 && (p.hall === undefined || ((frame + p.id) & 7) === 0)) p.hall = !!geo.hallAt?.(p.x, p.z, p.y + (p.fl || 0));      // under a roof (San Petronio) the sun throws no shadow
       const lod = p.actor ? 0 : p.lodT; (p.deep ? under : view).draw(p.id, p.outfit, lod, !p.deep && sun && d < 55 && !p.hall); if (p.prop && p.prop !== 'dog') props.put(p, d, dt); }
     props.flee(dt); dogOwners.sort(nearestDog); for (const p of dogOwners) props.put(p, p.dogDistance, dt, p.dogVisible);
