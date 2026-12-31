@@ -147,7 +147,6 @@ float crack(vec2 p){ vec2 q=p*.55+vec2(n2(p*1.3)+n2(p*6.)*.25,n2(p*1.3+7.)+n2(p*
   vec3 refl = mix(fronts, sky, smoothstep(.1, .5, R.y + (n2(vP * .7) - .5) * .12));
   float sunSeen = clamp(dot(reflectedLight.directDiffuse, vec3(.333)) / max(.02, dot(diffuseColor.rgb, vec3(.333))), 0., 1.);
   if (lampA.w > 0.) { vec2 q = vP + R.xz * min(3. / max(R.y, .08), 18.), l = (q - lampA.xy) * lampA.z; if (max(abs(l.x), abs(l.y)) < .5) refl += textureLod(lampNear, l + .5, 0.).rgb * lampA.w * .3; }
-  if (nlA.w > 0.) refl += nlAt(vec3(vP.x, cameraPosition.y - vViewPosition.y, vP.y) + R * 5., vLampY) * .12;
   outgoingLight = outgoingLight * (1. - F) + refl * F * 1.25 + refl * .05 + vec3(1., .92, .75) * pow(max(dot(R, wxSun.xyz), 0.), 260.) * wxSun.w * sunSeen * 3.;
   outgoingLight = mix(outgoingLight, wxHor * .9 + .08, clamp(froth, 0., .8));
 }

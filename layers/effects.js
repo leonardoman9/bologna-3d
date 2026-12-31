@@ -96,6 +96,21 @@ export async function add(ctx) {
     if (fresh && restWait <= 0) restale = true; if (restale) restWait = 1;
   }
   function rest() { resting.n = 0; for (let i = 0; i < list.length; i++) { const h = list[i]; if (!(h.quiet > 1) || !h.on) continue; h.painted = true; if (Math.abs(h.x - X) < S/2 + h.radius && Math.abs(h.z - Z) < S/2 + h.radius) resting.push(h.x, h.y, h.z, h.radius, h.r * h.intensity, h.g * h.intensity, h.b * h.intensity); } resting.upload(); }
+  // Called by main.js once everything has moved: the lights of the other layers and those that move with things (lib/near-lights.js)
+  // are painted on top of the still lamps. By day the map is empty and read by nobody, but for the second an explosion lasts.
+  let sharp = 0, flash = false; const farX = field.b[0];
+  ctx.near.update = dt => {
+    const N = ctx.near, on = sharp; N.choose(dt); const day = !(on > 0) && N.day;
+    if (day !== flash) { flash = day; field.b[0] = day ? 1e7 : farX; if (day) { const q = 40; X = Math.round(ctx.focus.x / q) * q; Z = Math.round(ctx.focus.z / q) * q; paintStill(renderer, [], X, Z, 640); S = 0; } else field.a[3] = 0; }
+    if (day) field.a[3] = 4;
+    const reach = (S || 640) / 2;
+    moving.n = 0; movingGlow.n = 0; const c = camera.position; N.paint(moving, on);
+    for (let i = 0; i < list.length; i++) { const h = list[i]; if (!h.on) continue; const k = h.night ? on : 1; if (k <= 0) continue;
+      if (on > 0 && !h.painted && Math.abs(h.x - X) < reach + h.radius && Math.abs(h.z - Z) < reach + h.radius) moving.push(h.x, h.y, h.z, h.radius, h.r * h.intensity, h.g * h.intensity, h.b * h.intensity, h.spread ? Math.cos(h.spread) : 0, -Math.sin(h.yaw), -Math.cos(h.yaw));
+      if (h.glow > 0 && Math.abs(h.x - c.x) + Math.abs(h.z - c.z) < 2500) movingGlow.push(h.x, h.y, h.z, h.glow * k, h.r, h.g, h.b, 2); }
+    movingGlow.upload(); movingGlow.mesh.visible = movingGlow.n > 0;
+    if ((on > 0 || day) && (had || moving.n)) { had = moving.n > 0; moving.upload(); paintNear(renderer, moving); }
+  };
   return dt => {
     if (fallers.live.length) { fallers.step(Math.min(dt, .05)); if (!fallers.live.length) ctx.shadowsDirty = true; }
     const night = uniforms.uNight.value, on = THREE.MathUtils.smoothstep(night, .3, .75), p = ctx.focus;
@@ -117,13 +132,7 @@ export async function add(ctx) {
         rest(); spill.upload(); paintStill(renderer, [still, spill, resting], X, Z, S);
       }
     }
-    // Lights of the other layers, painted on top on every frame because they move
-    moving.n = 0; movingGlow.n = 0; const c = camera.position, reach = S / 2;
-    for (let i = 0; i < list.length; i++) { const h = list[i]; if (!h.on) continue; const k = h.night ? on : 1; if (k <= 0) continue;
-      if (on > 0 && !h.painted && Math.abs(h.x - X) < reach + h.radius && Math.abs(h.z - Z) < reach + h.radius) moving.push(h.x, h.y, h.z, h.radius, h.r * h.intensity, h.g * h.intensity, h.b * h.intensity, h.spread ? Math.cos(h.spread) : 0, -Math.sin(h.yaw), -Math.cos(h.yaw));
-      if (h.glow > 0 && Math.abs(h.x - c.x) + Math.abs(h.z - c.z) < 2500) movingGlow.push(h.x, h.y, h.z, h.glow * k, h.r, h.g, h.b, 2); }
-    movingGlow.upload(); movingGlow.mesh.visible = movingGlow.n > 0;
-    if (on > 0 && (had || moving.n)) { had = moving.n > 0; moving.upload(); paintNear(renderer, moving); }
+    sharp = on;
   };
 }
 

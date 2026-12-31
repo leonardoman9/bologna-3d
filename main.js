@@ -246,7 +246,7 @@ async function start() {
         u(dt, now / 1000);
         if (ctx.paused) break;      // a tutorial can open from inside a layer update
       }
-      ctx.near?.update(dt);      // the moving lights, once everything has moved
+      ctx.near?.update?.(dt);      // the moving lights, once everything has moved
     } else if (ctx.paused) sky?.(0, now / 1000);
     if (ctx.mode === 'fly') { for (const o of live) if (o.visible) { o.visible = false; hidden.add(o); } }
     // Layers think in flat coordinates; only while drawing are the camera and the sun raised to the real ground

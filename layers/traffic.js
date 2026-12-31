@@ -189,11 +189,11 @@ export async function add(ctx) {
     if (f & ON.LIGHTS && tilt < 1.2) { const L = v.near ||= {}, two = t.two || t.head.length < 2, xenon = (v.seed0 ?? (v.seed0 = Math.random())) > .7, model = !!v.model, h0 = model ? Math.min(.95, .42 * (v.t.h || 1.5)) : t.head[0][1], nose = model ? v.hl : -t.head[0][2];
       for (let i = mine && !two ? -1 : 0; i <= (mine && !two ? 1 : 0); i += 2) {
         const l = two || i ? frontLights(v, i) : frontLights(v, -1) || frontLights(v, 1); if (!l) { if (!i) break; continue; } const half = !i && !two && frontLights(v, -1) !== frontLights(v, 1);
-        const h = L[i] ||= N.light({ kind: 'head', color: t.kind === 'bike' ? '#fff0d8' : xenon ? '#e2ebff' : '#ffe0b4', reach: t.kind === 'bike' ? 14 : two ? 26 : 38, soft: two ? 4.5 : 7, power: t.kind === 'bike' ? 9 : two ? 30 : mine ? 34 : 55, wide: two ? .7 : .85, first: mine ? 3 : 0, owner: v });
-        const side = i * v.hw * .72; h.x = x - s * (nose + .05) + c * side; h.z = z - c * (nose + .05) - s * side; h.y = y + h0 + (v.pitch || 0) * nose; h.yaw = yaw; h.pitch = (v.pitch || 0) - (v.nod || 0) - (v.tip?.p || 0) - .02;
+        const h = L[i] ||= N.light({ kind: 'beam', color: t.kind === 'bike' ? '#fff0d8' : xenon ? '#e2ebff' : '#ffe0b4', reach: t.kind === 'bike' ? 14 : two ? 26 : 38, power: t.kind === 'bike' ? 2.5 : two ? 8 : mine ? 9 : 11, wide: two ? .55 : .66, first: mine ? 3 : 0, owner: v });
+        const side = i * v.hw * .72; h.x = x - s * (nose + .05) + c * side; h.z = z - c * (nose + .05) - s * side; h.y = y + h0 + (v.pitch || 0) * nose; h.yaw = yaw;
         N.show(h, night * (half ? .5 : 1)); k = Math.max(k, h.k); if (!i) break; } }
     if (f & (ON.LIGHTS | ON.BRAKE) && d < 45 && t.kind !== 'bike' && tilt < 1.2 && (rearLights(v, -1) || rearLights(v, 1)) && f & ON.BRAKE) {
-      const h = v.nearBrake ||= N.light({ kind: 'beam', color: '#ff1c0c', reach: 10, soft: 2, power: 26, wide: 1.6 }); h.x = x + s * (v.hl + .08); h.z = z + c * (v.hl + .08); h.y = y + .8; h.yaw = yaw + Math.PI; N.show(h, night); }
+      const h = v.nearBrake ||= N.light({ kind: 'beam', color: '#ff1c0c', reach: 8, power: 3, wide: 1.3 }); h.x = x + s * (v.hl + .08); h.z = z + c * (v.hl + .08); h.y = y + .8; h.yaw = yaw + Math.PI; N.show(h, night); }
     return k;
   };
   const glow = (v, x, z, yaw, d, y) => {        // lamps at night: halos on the lenses, a pool of light on the road ahead of the closer ones
