@@ -75,4 +75,17 @@ for (const speed of [5, 10, 18]) {
   const gap = moved.map(p => bottom(p) - deck(p.at.z)), sunk = Math.min(0, ...gap), up = moved.filter(p => p.at.z > 4).length, over = moved.filter(p => new THREE.Vector3(0, 1, 0).applyQuaternion(p.q).y < .5).length;
   check(`gradini, auto a ${speed} m/s: nessuna sedia sotto il piano`, sunk > -.32, `${moved.length} mosse, ${up} sui gradini, ${over} rovesciate, scarto peggiore ${sunk.toFixed(2)} m`);
 }
+// ---- the real steps of San Petronio's presbytery (five of .22 m, lib/sanpetronio-choir.js): chairs driven up them
+{ const { deck: alt, STEPS } = await import('../lib/sanpetronio-choir.js'), M = 31.93;
+  for (const speed of [3, 5, 10, 18]) {
+    const car = { x: .1, z: -5, yaw: Math.PI, hw: .87, hl: 2, vx: 0, vz: 0, kind: 'car', ref: { t: { h: 1.45 }, stepY: FL } }, { indoor, ctx } = await world([car]);
+    const deck = (x, z) => FL + alt(M + x, STEPS + z - 4); ctx.geo.floor = (x, z, y) => deck(x, z) <= (y ?? 0) + .75 ? deck(x, z) : FL;
+    const chairs = []; for (let r = 0; r < 4; r++) for (let k = 0; k < 6; k++) chairs.push(chair(ctx, -1.65 + k * .66, r * 1.08));
+    // the car leaves once through: what is checked is where the chairs lie, not what rests on its bonnet
+    for (let t = 0; t < 14; t += DT) { const going = car.z < 4.5; car.vz = going ? speed : 0; if (going) car.z += speed * DT; else car.hw = car.hl = 0; ctx.camera.position.z = ctx.player.z = Math.min(car.z, 3); indoor.update(DT); }
+    const moved = chairs.filter(p => p.moved), onOther = p => chairs.some(o => o !== p && Math.hypot(o.at.x - p.at.x, o.at.z - p.at.z) < .8 && bottom(o) < bottom(p) - .1);
+    const gap = p => bottom(p) - deck(p.at.x, p.at.z), air = moved.filter(p => gap(p) > .12 && !onOther(p)), sunk = moved.filter(p => gap(p) < -.12);
+    check(`gradini veri dell'altare, auto a ${speed} m/s: nessuna sedia dentro gli scalini o a mezz'aria`, moved.length > 2 && !air.length && !sunk.length, `${moved.length} mosse, ${moved.filter(p => p.at.z > 4).length} sui gradini, ${sunk.length} dentro, ${air.length} in aria`);
+  }
+}
 say(failed ? `${failed} prove non passate` : 'tutto a posto'); process.exit(failed ? 1 : 0);

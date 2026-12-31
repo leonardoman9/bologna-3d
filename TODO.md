@@ -1480,6 +1480,10 @@ Piano approvato in `piani/stazione-centrale.md`: blocchi pubblicabili, ognuno co
 
 - [~] **«Dondola subito quando curvi dentro la chiesa»:** su un pavimento rialzato la spinta delle gomme veniva data all'altezza della strada (1,2 m più in basso: leva tre volte più lunga, a 10 m/s l'utilitaria si ribaltava: 76° contro 5,6°), e pendenze di arrotondamento accendevano lo stabilizzatore dei gradini anche sul piano. Ora la leva parte da dove stanno le ruote e lo stabilizzatore solo su pendenze vere. Vale per ogni pavimento rialzato. File: `lib/vehicle-world.js`, `test/veicoli-pavimenti.mjs` (angolo e velocità di rollio identici a 3, 6, 10 m/s). Da provare nel gioco.
 
+### 0.5.0, collaudo dell'autore: sedie sugli scalini dell'altare (punto 2)
+
+- [~] **Sedie dentro gli scalini e pile a mezz'aria:** il pavimento dichiarato coincide con quello disegnato (cinque gradini da 22 cm); era la fisica degli oggetti a tenere come pavimento la quota della navata. Corretto in `lib/indoor.js` (commit a2f22ee); ora provato sui gradini veri (`test/sedie.mjs`): prima 9–15 sedie dentro gli scalini fino a 1,11 m, dopo nessuna e nessuna in aria, a 3, 5, 10, 18 m/s. Da provare nel gioco.
+
 ## Veicoli e traffico
 
 ### 0.5.0, collaudo dell’autore: punti 5 e 7
