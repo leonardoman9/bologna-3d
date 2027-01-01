@@ -26,8 +26,10 @@ try {
   await run('passanti e traffico', `return { ok: b.people.list.length > 20 && b.traffic.cars.length > 5, note: b.people.list.length + ' persone, ' + b.traffic.cars.length + ' veicoli' };`);
   await run('si cammina', `b.placePlayer(20, 20, 0); await sleep(1500); const x = b.player.x, z = b.player.z; dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyW', key: 'w' })); await sleep(900); dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyW', key: 'w' }));
     const d = Math.hypot(b.player.x - x, b.player.z - z); return { ok: d > .5, note: d.toFixed(1) + ' m' };`);
-  await run('il calcio fa volare un paletto', `const p = b.indoorProps.props.filter(p => p.mass === 35).sort((a, c) => Math.hypot(a.at.x - 325, a.at.z + 494) - Math.hypot(c.at.x - 325, c.at.z + 494))[0];
-    b.placePlayer(p.at.x, p.at.z + 1.1, 0); await sleep(1500); const x = p.at.x, z = p.at.z; b.carry.boot(0, 2.6); await sleep(1500); const d = Math.hypot(p.at.x - x, p.at.z - z); return { ok: d > 1, note: d.toFixed(1) + ' m' };`);
+  // (on four of them: one that flies into a wall or its neighbour stops there, and that is right)
+  await run('il calcio fa volare un paletto', `const list = b.indoorProps.props.filter(p => p.mass === 35).sort((a, c) => Math.hypot(a.at.x - 325, a.at.z + 494) - Math.hypot(c.at.x - 325, c.at.z + 494)).slice(0, 4), far = []; let hit = 0;
+    for (const p of list) { b.placePlayer(p.at.x, p.at.z + 1.1, 0); await sleep(1500); const x = p.at.x, z = p.at.z; hit += b.carry.boot(0, 2.6) > 0; await sleep(1500); far.push(Math.hypot(p.at.x - x, p.at.z - z)); if (far.at(-1) > 1) break; }
+    return { ok: hit === far.length && Math.max(...far) > 1, note: far.map(d => d.toFixed(1) + ' m').join(', ') };`);
   await run('chi è a terra vola con un calcio', `const h = b.people.spawn({ x: b.player.x, z: b.player.z - 3, yaw: 0, age: 1 }); if (!h) return { ok: false, note: 'nessun posto libero' };
     await sleep(300); b.people.knock(h.person, .1, -.1); await sleep(2500); const p = h.person, x = p.x, z = p.z; b.placePlayer(x, z + 1, 0); const n = b.people.boot(x, z + 1, 0, -1, 8, 4, 2); await sleep(1500); const d = Math.hypot(p.x - x, p.z - z); return { ok: n > 0 && d > 1, note: d.toFixed(1) + ' m' };`);
   await run('bus e tram si ammaccano', `const v = b.transit.list[0]; if (!v) return { ok: false, note: 'nessun mezzo' }; const s = v.sec[0]; return { ok: b.transit.dent(v, s.x + 1.3, s.z, 9, 1.2) };`);
