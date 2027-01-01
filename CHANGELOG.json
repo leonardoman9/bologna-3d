@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.4.6",
+    "title": "Avvio ripristinato",
+    "date": "2027-01-01",
+    "features": [],
+    "fixes": [
+      "Segnati parkour e dislivelli nelle prossime versioni",
+      "Il gioco tornava a non caricarsi dopo la 0.4.5: corretto"
+    ]
+  },
+  {
     "version": "0.4.5",
     "title": "Prestazioni a confronto",
     "date": "2026-12-30",

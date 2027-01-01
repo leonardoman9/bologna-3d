@@ -1922,6 +1922,10 @@ Quando farlo: a nessun agente al lavoro sugli stessi file; un passo alla volta, 
 
 ## Infrastruttura e pubblicazione
 
+### Riallineamento della release pubblicata (richiesta del 01/01)
+
+- [~] Allineare il tag, il changelog, la versione del sito e la misura delle prestazioni al codice pubblicato dopo la PR #162. La patch 0.4.6 include il fix di avvio già su main. Verificare i controlli changelog, release-plan e prestazioni, GitHub Pages e il riallineamento di develop, preservando il lavoro della 0.5.0.
+
 ### Launcher Electron e compatibilità browser — prima release pubblica
 
 - [ ] **Prima release pubblica:** realizzare un launcher desktop con Electron per il gioco.
