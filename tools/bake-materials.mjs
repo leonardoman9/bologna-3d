@@ -170,7 +170,8 @@ export async function bake(model, parts) {
       let f = fam;
       // the grip: below the frame and behind the trigger guard
       if (!car && p.chain.includes('body') && y < -.012 - Math.max(0, .02 - z) * .8 && z > -.012) f = 'grip';
-      const open = mix(1, smooth(.08, .9, ao), AO[f]) * (1 - .16 * hollow);
+      const board = f === 'paint' && !/^Paint_/.test(p.material);      // a big flat panel has corners only at its posts: their shade would cover it all
+      const open = mix(1, smooth(.08, .9, ao), board ? .16 : AO[f]) * (1 - .16 * hollow);
       let c = [open, open, open];
       const tint = (r, g, b) => { c = [c[0] * r, c[1] * g, c[2] * b]; }, light = v => tint(v, v, v);
       const hub = p.wheel && hubs.get(p.group);
@@ -182,7 +183,7 @@ export async function bake(model, parts) {
         light(1 + .3 * edge);
       } else if (car) {
         const sky = SKY[f === 'paint' || f === 'chrome' || f === 'metal' || f === 'gloss' ? f : ''];
-        if (sky) { light(curve(sky, ny)); if (f !== 'paint') { const up = smooth(-.1, .4, ny); tint(mix(1.06, .95, up), 1, mix(.92, 1.07, up)); } }
+        if (sky) { light(board ? mix(1, curve(sky, ny), .3) : curve(sky, ny)); if (f !== 'paint') { const up = smooth(-.1, .4, ny); tint(mix(1.06, .95, up), 1, mix(.92, 1.07, up)); } }
         else light(mix(.82, 1.14, smooth(-.6, .8, ny)));      // matte things still get more light from above
         light(1 + (f === 'paint' ? .1 : .28) * edge);
         const grain = blotch(x, y, z);
@@ -190,7 +191,7 @@ export async function bake(model, parts) {
           light(1 + .04 * grain);
           // the flat sides face neither up nor down: there the horizon is a matter of height
           const side = 1 - smooth(.15, .5, Math.abs(ny));
-          if (world) light(mix(1, curve([[0, .6], [.42, .7], [.62, .82], [.8, 1.3], [.98, 1.02], [1.6, 1]], y / tall), side));
+          if (world && !board) light(mix(1, curve([[0, .6], [.42, .7], [.62, .82], [.8, 1.3], [.98, 1.02], [1.6, 1]], y / tall), side));
         }
         // the shade of the wheel arches
         if (world && f !== 'tyre') for (const h of hubs.values()) if (Math.abs(x - h.c.x) < .3) { const r = Math.hypot(y - h.c.y, z - h.c.z) / h.r; light(mix(.55, 1, smooth(1.08, 1.55, r))); }
