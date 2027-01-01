@@ -28,7 +28,7 @@ const tests = [
   'breach-portanova', 'breach-shock', 'breach-shared', 'breach-curated',
   'glass', 'glass-blast', 'rollover', 'vehicle-handling', 'traffic-lod',
   'far-traffic', 'crowd-lod', 'density', 'matrix-sleep', 'gfx', 'dynres',
-  'weather', 'perf-recorder', 'passo-lento', 'missioni', 'release-plan',
+  'weather', 'perf-recorder', 'passo-lento', 'missioni', 'release-plan', 'release-perf',
 ];
 for (const name of tests) {
   console.log(`\n--- ${name} ---`);
