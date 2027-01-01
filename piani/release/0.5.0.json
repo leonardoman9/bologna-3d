@@ -220,9 +220,9 @@
       "area": "infrastruttura",
       "kind": "feature",
       "blocking": true,
-      "status": "todo",
+      "status": "done",
       "todo": "Develop e staging su Archleo",
-      "changelog": "Copie di prova del gioco per lo sviluppo, separate da quella pubblica",
+      "changelog": "Disponibili le copie di prova develop e staging su Archleo, per i collaudi via VPN",
       "movedFrom": null
     },
     {

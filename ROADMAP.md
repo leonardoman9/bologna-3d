@@ -172,9 +172,9 @@ Rilasciata il 2027-01-01.
 - [ ] **Ribaltamenti decisi dalla fisica, non da una formula** (`rollover-physics`) — veicoli · fix · bloccante · todo
   - TODO: Cappottamenti con la fisica vera (richieste del 27/12 e del 30/12, per la 0.5.0)
   - Changelog: Le auto si ribaltano solo per effetto dell'urto, del peso e della velocità
-- [ ] **Develop e staging su Archleo** (`ambienti-archleo`) — infrastruttura · feature · bloccante · todo
+- [x] **Develop e staging su Archleo** (`ambienti-archleo`) — infrastruttura · feature · bloccante · done
   - TODO: Develop e staging su Archleo
-  - Changelog: Copie di prova del gioco per lo sviluppo, separate da quella pubblica
+  - Changelog: Disponibili le copie di prova develop e staging su Archleo, per i collaudi via VPN
 - [ ] **Albe e tramonti belli** (`albe-tramonti`) — grafica · feature · bloccante · todo
   - TODO: Albe e tramonti (richiesta del 31/12)
   - Changelog: Albe e tramonti nuovi: colori più ricchi, nuvole accese, ogni giorno diverso, e durano di più

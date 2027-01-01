@@ -2159,7 +2159,7 @@ Quando farlo: a nessun agente al lavoro sugli stessi file; un passo alla volta, 
 
 ### Develop e staging su Archleo (richiesta del 31/12, per la 0.5.0)
 
-**Fatto il 31/12, funzionamento confermato dall'autore il 01/01:** `bologna.archleo.net` (develop, si aggiorna da solo) e `bologna-staging.archleo.net` (candidata). File: `tools/prove/`, `tools/pubblica-prova.mjs`, `README.md`. Provati: gioco giocabile dal Mac via VPN, copia rotta rifiutata, ritorno alla copia prima, rifiuto dal lato pubblico, altri servizi intatti. **Restano:** HTTPS (Chrome avvisa sui siti `http`), prova da un secondo computer, prova dopo un riavvio di Archleo, un vero push su `develop`, tasto **U** e altre funzioni del server locale sulle copie di prova.
+**Fatto il 31/12, funzionamento confermato dall'autore il 01/01:** `bologna.archleo.net` (develop, si aggiorna da solo) e `bologna-staging.archleo.net` (candidata). File: `tools/prove/`, `tools/pubblica-prova.mjs`, `README.md`. Provati: gioco giocabile dal Mac via VPN, copia rotta rifiutata, ritorno alla copia prima, rifiuto dal lato pubblico, altri servizi intatti. **Verifica del 01/01:** rispondono entrambi gli indirizzi dalla VPN, develop ha ricevuto automaticamente il merge della 0.4.6 in 6096f5c, confermato dall'autore. Restano come verifiche successive HTTPS (Chrome avvisa sui siti `http`), secondo computer, riavvio di Archleo e prova del tasto **U** sulle copie di prova.
 
 - [~] **Due copie di prova del gioco sul server Archleo, raggiungibili solo dalla VPN**: oggi per provare una versione non pubblicata bisogna stare sul Mac dove gira `tools/serve.py`. Con due indirizzi fissi l'autore prova da ogni suo computer collegato a Tailscale, mentre GitHub Pages resta la produzione di `main`.
 
