@@ -187,9 +187,9 @@
       "area": "interfaccia",
       "kind": "fix",
       "blocking": true,
-      "status": "todo",
+      "status": "done",
       "todo": "Camminare senza chiudere la finestra (richiesta del 30/12, nella 0.5.0)",
-      "changelog": "Camminando piano su Mac non si chiude più la finestra per sbaglio",
+      "changelog": "Camminare piano non chiude più la finestra: ora si accende e si spegne con il tasto Y, non più tenendo Ctrl o Cmd",
       "movedFrom": null
     },
     {

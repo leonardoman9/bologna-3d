@@ -163,9 +163,9 @@ Rilasciata il 2027-01-01.
 - [x] **La retromarcia parte anche con una persona dietro** (`la-retromarcia-parte-anche-con-una-persona-dietr`) — veicoli · fix · bloccante · done
   - TODO: La retromarcia non parte con una persona dietro (bug, richiesta del 30/12, nella 0.5.0)
   - Changelog: La retromarcia parte anche con una persona dietro: la si spinge, e se si insiste cade
-- [ ] **Camminare senza chiudere la finestra** (`camminare-senza-chiudere-la-finestra`) — interfaccia · fix · bloccante · todo
+- [x] **Camminare senza chiudere la finestra** (`camminare-senza-chiudere-la-finestra`) — interfaccia · fix · bloccante · done
   - TODO: Camminare senza chiudere la finestra (richiesta del 30/12, nella 0.5.0)
-  - Changelog: Camminando piano su Mac non si chiude più la finestra per sbaglio
+  - Changelog: Camminare piano non chiude più la finestra: ora si accende e si spegne con il tasto Y, non più tenendo Ctrl o Cmd
 - [ ] **Vetri rifatti: aspetto e rotture** (`vetri-rifatti`) — grafica · feature · bloccante · todo
   - TODO: Vetro e rotture (richiesta del 27/12)
   - Changelog: Finestre, vetrine e finestrini che riflettono, si crepano e vanno davvero in pezzi
