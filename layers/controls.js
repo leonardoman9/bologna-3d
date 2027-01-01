@@ -20,7 +20,6 @@ import { installGfx, OPTIONS, encodeGfxValue, parseGfxValue } from '../lib/gfx-s
 import { destructionOn, setDestruction } from '../lib/damage-switch.js';
 import { goreLevel, setGore } from '../lib/gore.js';
 import { SLOW_KEY, riding, slowAfterKey, walkSpeed } from '../lib/walk-pace.js';
-import { notify } from '../lib/notify.js';
 const EYE = 1.7, R = .4, PRESET_Q = { bassa: 0, media: 1, alta: 2, elevata: 3 }, Q_PRESET = { 0: 'bassa', 1: 'media', 2: 'alta', 3: 'elevata' };
 // walk: stand at [x, z] looking at [x, y, z]; fly: camera and target
 const PLACES = [

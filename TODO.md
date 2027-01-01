@@ -1967,7 +1967,7 @@ Segnata fatta dall’autore il 30/12: la prova col controller vero si fa sulla v
   - **Criticità:** Maiusc per correre e Blocco Maiuscole restano come sono; controller e touch invariati; su Windows Alt può aprire il menu del browser.
   - **Criteri di accettazione:** su Mac con Chrome, Safari e Zen si cammina in tutte le direzioni senza chiudere niente; il menu mostra il tasto nuovo; console pulita.
   - **Decisioni aperte:** quale tasto.
-  - **Fatto (31/12, ramo `luci-050`):** **Y** è un interruttore del passo lento; Maiusc corre e lo spegne; salire su un veicolo o sedersi lo spegne; Ctrl, Cmd e Alt non fanno più niente a piedi; al rilascio di Cmd si svuotano i tasti. Tasto in un posto solo: `lib/walk-pace.js`. File: `layers/controls.js`, `lib/{walk-pace,commands-menu,notify}.js`, `README.md`, `test/passo-lento.mjs`. Da provare a mano nel browser (Chrome, Safari, Zen). **Collaudo del 01/01:** funziona; l'autore chiede di togliere la notifica all'attivazione e alla disattivazione.
+  - **Fatto (31/12, ramo `luci-050`):** **Y** è un interruttore del passo lento; Maiusc corre e lo spegne; salire su un veicolo o sedersi lo spegne; Ctrl, Cmd e Alt non fanno più niente a piedi; al rilascio di Cmd si svuotano i tasti. Tasto in un posto solo: `lib/walk-pace.js`. File: `layers/controls.js`, `lib/{walk-pace,commands-menu,notify}.js`, `README.md`, `test/passo-lento.mjs`. Da provare a mano nel browser (Chrome, Safari, Zen). **Collaudo del 01/01:** funziona; l'autore chiede di togliere la notifica all'attivazione e alla disattivazione. Rimossa in `layers/controls.js`, verificata da `test/passo-lento.mjs`.
 
 ## Prestazioni e motore
 

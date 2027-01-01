@@ -88,9 +88,9 @@
       "area": "grafica",
       "kind": "feature",
       "blocking": true,
-      "status": "todo",
+      "status": "done",
       "todo": "Distensione del FOV ad alta velocità in auto (richiesta del 30/12)",
-      "changelog": "In auto ad alta velocità il campo visivo si allarga e dà più senso di velocità",
+      "changelog": "Ad alta velocità in auto la visuale si allarga e si curva ai bordi, dentro e fuori dall’abitacolo",
       "movedFrom": null
     },
     {
@@ -176,9 +176,9 @@
       "area": "veicoli",
       "kind": "fix",
       "blocking": true,
-      "status": "todo",
+      "status": "done",
       "todo": "La retromarcia non parte con una persona dietro (bug, richiesta del 30/12, nella 0.5.0)",
-      "changelog": "L'auto non resta più bloccata da una persona appoggiata al paraurti",
+      "changelog": "La retromarcia parte anche con una persona dietro: la si spinge, e se si insiste cade",
       "movedFrom": null
     },
     {
