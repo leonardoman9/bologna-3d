@@ -10,6 +10,7 @@ globalThis.document = { createElement: () => ({ width: 0, height: 0, getContext:
 const THREE = await import('three');
 const { panes } = await import('../lib/panes.js');
 const { glassRays } = await import('../lib/punch-hit.js');
+const { shopWindow } = await import('../lib/facade-panes.js');
 
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(); camera.position.set(0, 1.7, 0);
 const events = [];
@@ -84,3 +85,13 @@ const times = [];
 for (let i = 0; i < 40; i++) { const t = performance.now(); for (const _ of glassRays(ctx, 0, 1, 0, 8, () => {})); times.push(performance.now() - t); }
 times.sort((a, b) => a - b);
 console.log('     a scan of this small place:', times[20].toFixed(1), 'ms in all, spread over frames of 1.5 ms');
+
+// a hand-made palace wears the city's shader under a material of its own: its painted shop windows crack all the same
+{
+  const shop = new THREE.Mesh(new THREE.PlaneGeometry(2.9, 3.4), new THREE.MeshLambertMaterial({ side: THREE.DoubleSide })); shop.position.set(60, 1.7, 0); shop.rotation.y = -Math.PI / 2;
+  const four = (n, v) => new THREE.BufferAttribute(new Float32Array(Array(4).fill(v).flat()), n);
+  let seed = 0; while (!shopWindow(1, seed, 2.9, 0)) seed += .05;
+  shop.geometry.setAttribute('aInfo', four(4, [14, 1, seed, 2.9])); shop.geometry.setAttribute('aUv', new THREE.BufferAttribute(new Float32Array([0, 3.4, 1, 3.4, 0, 0, 1, 0]), 2)); scene.add(shop); shop.updateMatrixWorld(true);
+  const n = P.count; assert.equal(P.along(58, 1.5, 0, 1, 0, 0, 5, 3), true, 'the painted window of a palace'); assert.equal(P.count, n + 1);
+  console.log('ok   painted windows of the hand-made palaces break');
+}
