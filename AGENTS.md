@@ -82,7 +82,7 @@ Il menu del gioco mostra `CHANGELOG.json`.
 
 ### Misura delle prestazioni (obbligatoria verso `main`, dalla 0.4.4)
 
-Dopo `--release` e il commit, **prima della PR verso `main`**: `node tools/release-perf.mjs measure <versione>` sul Mac dell'autore (circa 13 minuti, Mac fermo: avvisarlo), poi commit di `PRESTAZIONI.md` e `piani/perf/release/`. La PR non passa se manca la misura, se è di un codice diverso da quello pubblicato o se una scena è più lenta di oltre il 10% della versione prima. L'eccezione la decide solo l'autore: `node tools/release-perf.mjs accept <versione> "motivo"`.
+Dopo `--release` e il commit, **prima della PR verso `main`**: `node tools/release-perf.mjs measure <versione>` sul Mac dell'autore (circa 13 minuti, Mac fermo: avvisarlo), poi commit di `PRESTAZIONI.md` e `piani/perf/release/`. La PR non passa se manca la misura, se codice, dati, texture, suoni, modelli o script delle scene sono diversi da quelli misurati o se una scena è più lenta di oltre il 10% della versione prima. Documentazione, crediti e testi dei dialoghi sono esclusi dall'impronta; le misure 0.4.4–0.4.6 sono verificate anche tramite il commit originale. L'eccezione la decide solo l'autore: `node tools/release-perf.mjs accept <versione> "motivo"`.
 
 ### Piano delle release future (release-plan)
 

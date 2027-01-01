@@ -1999,6 +1999,7 @@ Le voci di ottimizzazione ancora aperte (`perf-draw`, `perf-far-detail`, `perf-m
   - **Ordine:** 1) picchi; 2) shader, scatti dopo i razzi, audio; 3) prova piccola e misurata di occlusion culling e isolati lontani, poi specifica in `specs/004-60fps/` approvata dall'autore; 4) alleggerire il disegno, simulazione lontana, caricamento; 5) prova vera, memoria e misura per release; 6) distanza e dettaglio lontano, con foto.
   - **Occlusion culling, da non rompere:** un muro sfondato o un palazzo crollato apre nuove viste.
   - **Regola per la 0.5.0:** ogni novità grafica deve stare nel tempo per fotogramma, misurato.
+  - [~] **Impronta delle misure di release** (richiesta del 02/01): il controllo deve invalidare le misure anche quando cambiano dati della città, texture, suoni o gli script della prova, non solo il codice e i modelli. Escludere documentazione, crediti e testi dei dialoghi. Conservare le misure storiche verificando il commit realmente misurato e l'identità delle risorse rispetto alla release, senza modificare i numeri o ripetere misure valide. File: `tools/release-perf.mjs`, `tools/release-perf-fingerprint.mjs`, `test/release-perf.mjs` (incluso nella suite offline). Verificati cambi di asset, codice, documentazione e formato storico (0.4.4 e 0.4.6 corrispondono alle rispettive release; 0.4.5 mantiene la nota del benchmark precedente al tag).
 
 ### Ottimizzazione di base prima della 0.5.0 (richiesta del 30/12)
 
