@@ -1787,7 +1787,7 @@ Segnata fatta dall’autore il 30/12: la prova col controller vero si fa sulla v
 ### Ottimizzazione di base prima della 0.5.0 (richiesta del 30/12)
 
 - [~] **Primo giro di ottimizzazione** (spec e registro in `specs/003-ottimizzazione-base/`): blocchi in guida introdotti dalla 0.4.3 (fino a 1,4 s), allocazioni per fotogramma, pezzi di città che restavano in memoria. File: `layers/buildings.js`, `lib/breach-geometry.js`, `lib/breach-store.js`, `lib/breach-curated.js`, `lib/places.js`, `layers/stream.js`, `layers/transit.js`, `test/stream-memory.mjs`. Contro la 0.4.2 (M4, Elevata): Maggiore 35→37 fps, Verdi notte 37→41, guida 45→44, razzi 22→33.
-- [ ] **Persona in spalla sulle scale sotto terra** (segnalato il 30/12, lo corregge l'autore più avanti): nella prova intera `test/run.mjs` il controllo «su ogni scala, con una persona in spalla» fallisce a volte (due giri su tre: «non si prende», «fermi», «non si libera»), da solo passa. Non è accertato se dipenda dalle modifiche del 30/12 (matrici nascoste, `lib/matrix-sleep.js`).
+- [ ] **Persona in spalla sulle scale sotto terra** (segnalato il 30/12, lo corregge l'autore più avanti): nella prova intera `test/run.mjs` il controllo «su ogni scala, con una persona in spalla» fallisce a volte (due giri su tre: «non si prende», «fermi», «non si libera»), da solo passa. Non è accertato se dipenda dalle modifiche del 30/12 (matrici nascoste, `lib/matrix-sleep.js`). Riprodotto il 01/01 sul codice pubblicato già presente prima della 0.4.6: primo giro scale 4 e 5, secondo giro 19 e 20 (indici del test); tutte le altre prove di `test/run.mjs`, la console e `test/piani.mjs` sono verdi. Il comportamento intermittente va corretto e provato nel collaudo completo.
 - [~] **Calcio volante che non ricadeva** (`layers/controls.js`, segnalato con U il 30/12): la gravità era saltata durante il volo.
 - [~] **Sala Borsa: blocchi di 1 s dopo ogni danno** (`layers/salaborsa.js`): telai ricontrollati solo per danni vicini e un raggio per passo.
 - [ ] **Dalla telemetria del 30/12 (analisi di GPT Astra)**: compilazione tardiva di shader (fino a 1,4 s), ricostruzione dopo i razzi (fino a 400 ms), `mend`, popolazione del traffico, loop audio dei motori.
@@ -1921,6 +1921,10 @@ Quando farlo: a nessun agente al lavoro sugli stessi file; un passo alla volta, 
   - **Dipendenze / decisioni aperte:** decidere quali idee 1–6 meritano una voce (e in quale release/`post-1.0`) e se il prototipo WebGPU si fa dopo la 0.5.0 o più tardi; il confronto con Helsinki Online va aggiornato se loro pubblicano dettagli tecnici o se Steam cambia versione; per il multiplayer resta la decisione di «Open source, singleplayer gratis, crowdfunding e multiplayer a pagamento»; non collegata a una release del piano (`ROADMAP.md`).
 
 ## Infrastruttura e pubblicazione
+
+### Riallineamento della release pubblicata (richiesta del 01/01)
+
+- [~] Allineare il tag, il changelog, la versione del sito e la misura delle prestazioni al codice pubblicato dopo la PR #162. La patch 0.4.6 include il fix di avvio già su main. Verificare i controlli changelog, release-plan e prestazioni, GitHub Pages e il riallineamento di develop, preservando il lavoro della 0.5.0.
 
 ### Launcher Electron e compatibilità browser — prima release pubblica
 

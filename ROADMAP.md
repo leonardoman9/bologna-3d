@@ -103,6 +103,16 @@ Rilasciata il 2026-12-30.
   - TODO: 60 fps sul MacBook Air M4 (richiesta del 30/12)
   - Changelog: Pubblicato il confronto delle prestazioni prima e dopo la 0.4.4
 
+## 0.4.6 — Avvio ripristinato `released`
+
+Patch per registrare il fix di avvio pubblicato dopo la 0.4.5.
+
+Rilasciata il 2027-01-01.
+
+- [x] **Ripristino dell’avvio del gioco** (`release-reconcile-046`) — rilascio · fix · bloccante · done
+  - TODO: Riallineamento della release pubblicata (richiesta del 01/01)
+  - Changelog: Il gioco tornava a non caricarsi dopo la 0.4.5: corretto
+
 ## 0.5.0 — Fondamenta visive `planned`
 
 - [ ] **Più veicoli e LOD compressi dai modelli veri** (`vehicles-models-lod`) — veicoli · feature · bloccante · todo
