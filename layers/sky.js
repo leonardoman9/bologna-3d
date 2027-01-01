@@ -50,8 +50,9 @@ void main(){ float k=dot(v,v), y=(1.-k)/(1.+k); if(y<=0.){ gl_FragColor=vec4(0.)
     fragmentShader: `uniform vec3 haze,zen,hor,opp,sunC,sun,moon; uniform sampler2D clouds; uniform float night,time,low,wxOver,wxFog,wxFlash; uniform vec3 wxHor,wxZen,uLit,uBelly,uVeilC; uniform float uDusk; uniform vec2 uBelt, uDisc; varying vec3 d;
 ${NOISE}
 void main(){ vec3 r=normalize(d); float y=max(r.y,0.); vec2 az=normalize(sun.xz+1e-4), rz=normalize(r.xz+1e-4);
- float toSun=.5+.5*dot(az,rz); vec3 ho=mix(opp,hor,smoothstep(.25,1.,toSun)), c=mix(ho,zen,1.-pow(1.-min(y*1.15,1.),3.2));
- float s=max(dot(r,sun),0.), day=1.-night; c+=sunC*(pow(s,60.)*.2+pow(s,7.)*.13+low*pow(toSun,6.)*exp(-y*7.)*.22)*day;   // glare, and a warm band above a low sun
+ float toSun=clamp(.5+.5*dot(az,rz),0.,1.);      // (straight opposite the sun it came out a hair below 0, and pow() of that is no number: one such pixel blackens all that mirrors the sky)
+  vec3 ho=mix(opp,hor,smoothstep(.25,1.,toSun)), c=mix(ho,zen,1.-pow(1.-min(y*1.15,1.),3.2));
+ float s=clamp(dot(r,sun),0.,1.), day=1.-night; c+=sunC*(pow(s,60.)*.2+pow(s,7.)*.13+low*pow(toSun,6.)*exp(-y*7.)*.22)*day;   // glare, and a warm band above a low sun
  c+=vec3(.085,.05,.026)*exp(-y*7.)*night;                       // the city lights the haze from below
  float disc=smoothstep(.99965,.9998,s)*day, cl=0.;
  if(uDusk>0.){ disc=mix(disc, smoothstep(uDisc.x,uDisc.y,s)*day, uDusk);      // the low sun is larger and soft at the rim
@@ -72,7 +73,7 @@ void main(){ vec3 r=normalize(d); float y=max(r.y,0.); vec2 az=normalize(sun.xz+
  c=mix(haze,c,smoothstep(0.,.075,y));                          // meets the haze over the far city without a seam
  c=mix(c,haze,wxFog*(1.-.35*smoothstep(.35,.95,y)));      // the towers melt into the same grey as the sky behind them
  if(wxFlash>0.) c+=vec3(.55,.6,.8)*wxFlash*(.35+.65*textureLod(clouds, r.xz/(1.+r.y)*.5+.5, 0.).r);
- gl_FragColor=vec4(c,1.);
+ gl_FragColor=vec4(min(max(c,0.),vec3(64.)),1.);
  #include <colorspace_fragment>
  gl_FragColor.rgb+=(h(gl_FragCoord.xy*.013)-.5)/255.;            // hides the steps in slow gradients
  }` }));
