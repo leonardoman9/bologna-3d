@@ -1,7 +1,9 @@
 // Offline checks for the unified breach store registry: repeated registration, opposite faces of one wall,
 // independent adjacent sections, dedup/peak rules, structural blast boost, native Slabs and bounded maps.
 import assert from 'node:assert/strict';
-import { damageStore } from '../lib/breach-store.js';
+import { registerHooks } from 'node:module';
+registerHooks({ resolve: (spec, ctx, next) => next(spec === 'three' ? new URL('../vendor/three.module.js', import.meta.url).href : spec, ctx) });
+const { damageStore } = await import('../lib/breach-store.js');
 
 const results = [];
 const check = (name, fn) => { try { const r = fn(); results.push(true); console.log('ok  ', name, r ?? ''); } catch (e) { results.push(false); console.log('NO  ', name, e.stack.split('\n').slice(0, 2).join(' | ')); } };

@@ -114,7 +114,7 @@ assert.equal(ed.layerErrors.length, 64, 'error ring bounded at 64 distinct entri
 assert.equal(ed.layerErrors[63].message, 'fault-79', 'newest error kept');
 assert.equal(ed.events.length, 5000, 'normal event ring still capped at 5000');
 assert(ed.events.every(e => e.type === 'traffic'), 'error reports never entered the normal event ring');
-assert(ed.frames.length === 0 && ed.columns.length === 32, 'existing export shape unchanged');
+assert(ed.frames.length === 0 && ed.columns.length === 33 && ed.columns.at(-1) === 'gpu', 'existing export shape, plus the GPU timing column');
 assert.ok(ed.seconds.length >= 0 && Array.isArray(ed.spikes));
 errRec.stop();
 errRec.clear();

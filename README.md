@@ -188,6 +188,8 @@ rsync -a /tmp/bologna-stage/ ~/bologna-3d/
 node test/run.mjs
 ```
 
+La suite offline (`node tools/test-offline.mjs`) controlla la sintassi dei moduli del gioco e i test deterministici del motore, inclusa la parte senza browser di `test/missioni.mjs`. GitHub Actions la esegue con Node 24 su ogni pull request e push verso `develop` e `main`. Il collaudo nel browser e le misure GPU di rilascio restano prove separate.
+
 Serve Node 22 o più recente, Python 3 e Google Chrome (altro percorso: variabile `CHROME`); niente pacchetti da installare. Avvia un server suo su una porta libera, carica il gioco in Chrome senza finestra e controlla: caricamento, layer presenti, console senza errori né avvisi e le funzioni principali (camminare, calci, mezzi, mappa, armi). Stampa `ok` / `NO` per ogni voce ed esce con 1 se qualcosa non va. Con `URL=http://127.0.0.1:8017/ node test/run.mjs` usa un server già acceso. `test/chrome.mjs` è il piccolo pilota di Chrome, riusabile per prove mirate (`open`, `evaluate`, `until`).
 
 `node test/prestazioni.mjs` è il controllo delle prestazioni in Chrome senza finestra: carica il gioco in prova, ferma il giocatore in Piazza Maggiore alle 11, lascia assestare la scena e misura per circa 7 secondi draw call e triangoli per frame, heap JS, allocazioni e GC, fps e console. Stampa `ok` / `NO` con limiti larghi anti-regressione (non obiettivi) ed esce con 1 se qualcosa non va; accetta `URL=` come `run.mjs` e `SECS=` / `WARM=` per i secondi di misura e di assestamento.
