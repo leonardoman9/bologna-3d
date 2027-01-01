@@ -19,8 +19,7 @@ import { createDynRes } from '../lib/dynamic-res.js';
 import { installGfx, OPTIONS, encodeGfxValue, parseGfxValue } from '../lib/gfx-settings.js';
 import { destructionOn, setDestruction } from '../lib/damage-switch.js';
 import { goreLevel, setGore } from '../lib/gore.js';
-import { SLOW_KEY, SLOW_LABEL, riding, slowAfterKey, walkSpeed } from '../lib/walk-pace.js';
-import { notify } from '../lib/notify.js';
+import { SLOW_KEY, riding, slowAfterKey, walkSpeed } from '../lib/walk-pace.js';
 const EYE = 1.7, R = .4, PRESET_Q = { bassa: 0, media: 1, alta: 2, elevata: 3 }, Q_PRESET = { 0: 'bassa', 1: 'media', 2: 'alta', 3: 'elevata' };
 // walk: stand at [x, z] looking at [x, y, z]; fly: camera and target
 const PLACES = [
@@ -841,8 +840,7 @@ export async function add(ctx) {
   const slowKeyDown = e => {
     const next = slowAfterKey(slowWalk, e.code, { mode: ctx.mode, driver: ctx.driver, repeat: e.repeat, typing: isTyping(e.target), menu: menuOpen, photo: !!photo, paused: !!ctx.paused,
       wheel: !!ctx.wheels?.some(w => w.open), panel: PANELS.some(id => document.getElementById(id)?.hidden === false) });
-    if (next === slowWalk) return;
-    slowWalk = next; notify({ key: 'pace', stay: 1800, icon: SLOW_LABEL, color: '#a8432a', title: next ? 'Passo lento' : 'Passo normale' });
+    slowWalk = next;
   };
   addEventListener('keydown', e => {
     if (e.code !== 'Escape') return;

@@ -136,9 +136,9 @@ Rilasciata il 2027-01-01.
 - [ ] **Arti dei personaggi che si staccano e sangue splatter** (`limbs-splatter`) — personaggi · feature · bloccante · todo
   - TODO: Arti dei personaggi che si staccano e sangue splatter (richiesta del 29/12)
   - Changelog: Arti dei personaggi che si staccano e sangue splatter con i colpi più forti
-- [ ] **Distensione del FOV ad alta velocità in auto** (`gfx-speed-fov`) — grafica · feature · bloccante · todo
+- [x] **Distensione del FOV ad alta velocità in auto** (`gfx-speed-fov`) — grafica · feature · bloccante · done
   - TODO: Distensione del FOV ad alta velocità in auto (richiesta del 30/12)
-  - Changelog: In auto ad alta velocità il campo visivo si allarga e dà più senso di velocità
+  - Changelog: Ad alta velocità in auto la visuale si allarga e si curva ai bordi, dentro e fuori dall’abitacolo
 - [ ] **Nebbia atmosferica con aloni delle luci e nuove frequenze del meteo** (`gfx-fog-weather`) — grafica · feature · bloccante · todo
   - TODO: Nebbia, frequenze del meteo e neve (richiesta del 30/12)
   - Changelog: Nebbia più fitta e atmosferica, con le luci che si diffondono, e meteo più vario
@@ -160,9 +160,9 @@ Rilasciata il 2027-01-01.
 - [ ] **Prima persona migliore in ogni veicolo, con uno standard comune** (`prima-persona-migliore-in-ogni-veicolo-con-uno-s`) — veicoli · feature · bloccante · todo
   - TODO: Prima persona in ogni veicolo, con uno standard (richiesta del 30/12, nella 0.5.0)
   - Changelog: Visuale in prima persona rivista e uniforme in tutti i veicoli
-- [ ] **La retromarcia parte anche con una persona dietro** (`la-retromarcia-parte-anche-con-una-persona-dietr`) — veicoli · fix · bloccante · todo
+- [x] **La retromarcia parte anche con una persona dietro** (`la-retromarcia-parte-anche-con-una-persona-dietr`) — veicoli · fix · bloccante · done
   - TODO: La retromarcia non parte con una persona dietro (bug, richiesta del 30/12, nella 0.5.0)
-  - Changelog: L'auto non resta più bloccata da una persona appoggiata al paraurti
+  - Changelog: La retromarcia parte anche con una persona dietro: la si spinge, e se si insiste cade
 - [ ] **Camminare senza chiudere la finestra** (`camminare-senza-chiudere-la-finestra`) — interfaccia · fix · bloccante · todo
   - TODO: Camminare senza chiudere la finestra (richiesta del 30/12, nella 0.5.0)
   - Changelog: Camminando piano su Mac non si chiude più la finestra per sbaglio
@@ -172,9 +172,9 @@ Rilasciata il 2027-01-01.
 - [ ] **Ribaltamenti decisi dalla fisica, non da una formula** (`rollover-physics`) — veicoli · fix · bloccante · todo
   - TODO: Cappottamenti con la fisica vera (richieste del 27/12 e del 30/12, per la 0.5.0)
   - Changelog: Le auto si ribaltano solo per effetto dell'urto, del peso e della velocità
-- [ ] **Develop e staging su Archleo** (`ambienti-archleo`) — infrastruttura · feature · bloccante · todo
+- [x] **Develop e staging su Archleo** (`ambienti-archleo`) — infrastruttura · feature · bloccante · done
   - TODO: Develop e staging su Archleo
-  - Changelog: Copie di prova del gioco per lo sviluppo, separate da quella pubblica
+  - Changelog: Disponibili le copie di prova develop e staging su Archleo, per i collaudi via VPN
 - [ ] **Albe e tramonti belli** (`albe-tramonti`) — grafica · feature · bloccante · todo
   - TODO: Albe e tramonti (richiesta del 31/12)
   - Changelog: Albe e tramonti nuovi: colori più ricchi, nuvole accese, ogni giorno diverso, e durano di più

@@ -115,7 +115,7 @@ Tre fonti diverse; si sceglie in base al bug:
 
 #### 1. Scatola nera (`lib/blackbox.js`)
 
-Attiva da sola sul server locale (`127.0.0.1` o `localhost`). L’autore è sul posto del bug e preme **U**; compare un avviso con dove è finito il rapporto e il numero di discordanze. Con il server avviato con `-v` va in `reports/<data-ora>/` (`report.json` e `shot.jpg`, ignorati da git); altrimenti viene scaricato come `bug-bologna-<n>.json` (di solito in `~/Downloads`, foto dentro il JSON). Per leggere l’ultimo: `ls -t reports | head -1`.
+Attiva da sola sul server locale (`127.0.0.1` o `localhost`) e sulle copie di prova online (lì il rapporto viene sempre scaricato); mai nel gioco pubblicato. L’autore è sul posto del bug e preme **U**; compare un avviso con dove è finito il rapporto e il numero di discordanze. Con il server avviato con `-v` va in `reports/<data-ora>/` (`report.json` e `shot.jpg`, ignorati da git); altrimenti viene scaricato come `bug-bologna-<n>.json` (di solito in `~/Downloads`, foto dentro il JSON). Per leggere l’ultimo: `ls -t reports | head -1`.
 
 Campi di `report.json`:
 

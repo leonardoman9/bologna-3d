@@ -23,6 +23,7 @@ check('nessun Ctrl, Cmd o Alt legato alla velocità', !/ControlLeft|ControlRight
 check('Cmd compare solo al rilascio, per svuotare i tasti', src.split('\n').filter(l => l.includes('MetaLeft')).length === 1 && /keyup.*MetaLeft.*keys\.clear\(\)/.test(src));
 check('perdere il fuoco non tocca il passo', !/blur[^\n]*slowWalk/.test(src));
 check('salire o sedersi spegne', /if \(slowWalk && riding\(ctx\.driver\)\) slowWalk = false/.test(src));
+check('cambiare passo non mostra avvisi', !/key: ['"]pace['"]|Passo lento|Passo normale/.test(src));
 check('il tasto è scritto in un posto solo', !src.includes(`'${SLOW_KEY}'`) && readFileSync(new URL('../lib/commands-menu.js', import.meta.url), 'utf8').includes(`['Vai piano', SLOW_LABEL,`));
 
 console.log(failed ? `${failed} falliti` : 'tutto a posto');
