@@ -1199,7 +1199,7 @@ Scelte del proprietario (27/12):
 ### Distensione del FOV ad alta velocità in auto (richiesta del 30/12)
 
 - [~] **Far «distendere» il campo visivo (FOV) quando si guida molto veloce in auto**: oggi `lib/driving.js` (`camera()`) ha già un accenno di effetto velocità: il FOV parte da 62° (75° in portrait) e somma `+6°` in prima persona, `+min(13, sp * 0.34)` con la velocità avanti e un ulteriore termine se si è sotto sostanze; è lineare, arriva al massimo a circa 137 km/h e si nota poco. Deve diventare un effetto visivo riconoscibile di «distensione» ad alta velocità, legato alla velocità dell'auto e non a un semplice zoom, senza dare nausea né rompere la camera in curva. Voce del piano **0.5.0 «Fondamenta visive»**, area grafica / effetti visivi, in coordinamento con «Post-produzione cinematografica completa».
-  - **In develop, provato dall'autore il 30/12:** `lib/speed-view.js` (quanto si apre, curvatura, distanza della telecamera), `lib/driving.js`, `lib/fine-pass.js` (`lens`: la curvatura c'è solo con «Occlusione ambientale e glow»). Moto, furgoni e camion come prima.
+  - **In develop, provato dall'autore il 30/12:** `lib/speed-view.js` (quanto si apre, curvatura, distanza della telecamera), `lib/driving.js`, `lib/fine-pass.js` (`lens`: la curvatura c'è solo con «Occlusione ambientale e glow»). Moto, furgoni e camion come prima. Il 01/01 l'autore accetta l'intensità attuale, anche se la trova un po' attenuata.
 
   - **Obiettivi:**
     - In auto, accelerando da fermo il FOV si allarga in modo progressivo e percepibile solo sopra una soglia di velocità (es. autostrada, tangenziale, lunghi rettilinei), con un massimo contenuto; in città a velocità normale resta quasi invariato.
@@ -1701,7 +1701,7 @@ Piano approvato in `piani/stazione-centrale.md`: blocchi pubblicabili, ognuno co
 ### La retromarcia non parte con una persona dietro (bug, richiesta del 30/12, nella 0.5.0)
 
 - [~] **Una persona appoggiata al paraurti non deve bloccare l'auto come un muro**: con qualcuno esattamente dietro, premendo la retromarcia l'auto resta ferma. Causa letta nel codice (`lib/driving.js`, riga dei pedoni nelle collisioni): sotto i 2,2 m/s il contatto con una persona riporta indietro l'auto e azzera la velocità, a ogni fotogramma, quindi da fermi non si arriva mai alla velocità che la investe. Vale anche in avanti.
-  - **In develop, provato dall'autore il 30/12:** `nudge` in `layers/people.js`, usata da `lib/driving.js` e `lib/vehicle-hit.js`.
+  - **In develop, provato dall'autore il 30/12:** `nudge` in `layers/people.js`, usata da `lib/driving.js` e `lib/vehicle-hit.js`. L'autore conferma il 01/01 che funziona.
 
   - **Obiettivi:** l'auto parte; la persona viene spinta, si sposta o cade, secondo il peso del veicolo (con bici e monopattino può ancora fermare).
   - **Cosa fare:** dare alla persona un peso nel contatto lento (spinta e passo di lato o caduta, riusando `dodge` e `hitByVehicle` di `layers/people.js`) invece di correggere solo l'auto.
@@ -1967,7 +1967,7 @@ Segnata fatta dall’autore il 30/12: la prova col controller vero si fa sulla v
   - **Criticità:** Maiusc per correre e Blocco Maiuscole restano come sono; controller e touch invariati; su Windows Alt può aprire il menu del browser.
   - **Criteri di accettazione:** su Mac con Chrome, Safari e Zen si cammina in tutte le direzioni senza chiudere niente; il menu mostra il tasto nuovo; console pulita.
   - **Decisioni aperte:** quale tasto.
-  - **Fatto (31/12, ramo `luci-050`):** **Y** è un interruttore del passo lento (avviso «Passo lento» / «Passo normale»); Maiusc corre e lo spegne; salire su un veicolo o sedersi lo spegne; Ctrl, Cmd e Alt non fanno più niente a piedi; al rilascio di Cmd si svuotano i tasti. Tasto in un posto solo: `lib/walk-pace.js`. File: `layers/controls.js`, `lib/{walk-pace,commands-menu,notify}.js`, `README.md`, `test/passo-lento.mjs`. Da provare a mano nel browser (Chrome, Safari, Zen).
+  - **Fatto (31/12, ramo `luci-050`):** **Y** è un interruttore del passo lento; Maiusc corre e lo spegne; salire su un veicolo o sedersi lo spegne; Ctrl, Cmd e Alt non fanno più niente a piedi; al rilascio di Cmd si svuotano i tasti. Tasto in un posto solo: `lib/walk-pace.js`. File: `layers/controls.js`, `lib/{walk-pace,commands-menu,notify}.js`, `README.md`, `test/passo-lento.mjs`. Da provare a mano nel browser (Chrome, Safari, Zen). **Collaudo del 01/01:** funziona; l'autore chiede di togliere la notifica all'attivazione e alla disattivazione.
 
 ## Prestazioni e motore
 
@@ -2159,7 +2159,7 @@ Quando farlo: a nessun agente al lavoro sugli stessi file; un passo alla volta, 
 
 ### Develop e staging su Archleo (richiesta del 31/12, per la 0.5.0)
 
-**Fatto il 31/12, da provare dall'autore:** `bologna.archleo.net` (develop, si aggiorna da solo) e `bologna-staging.archleo.net` (candidata). File: `tools/prove/`, `tools/pubblica-prova.mjs`, `README.md`. Provati: gioco giocabile dal Mac via VPN, copia rotta rifiutata, ritorno alla copia prima, rifiuto dal lato pubblico, altri servizi intatti. **Restano:** HTTPS (Chrome avvisa sui siti `http`), prova da un secondo computer, prova dopo un riavvio di Archleo, un vero push su `develop`, tasto **U** e altre funzioni del server locale sulle copie di prova.
+**Fatto il 31/12, funzionamento confermato dall'autore il 01/01:** `bologna.archleo.net` (develop, si aggiorna da solo) e `bologna-staging.archleo.net` (candidata). File: `tools/prove/`, `tools/pubblica-prova.mjs`, `README.md`. Provati: gioco giocabile dal Mac via VPN, copia rotta rifiutata, ritorno alla copia prima, rifiuto dal lato pubblico, altri servizi intatti. **Restano:** HTTPS (Chrome avvisa sui siti `http`), prova da un secondo computer, prova dopo un riavvio di Archleo, un vero push su `develop`, tasto **U** e altre funzioni del server locale sulle copie di prova.
 
 - [~] **Due copie di prova del gioco sul server Archleo, raggiungibili solo dalla VPN**: oggi per provare una versione non pubblicata bisogna stare sul Mac dove gira `tools/serve.py`. Con due indirizzi fissi l'autore prova da ogni suo computer collegato a Tailscale, mentre GitHub Pages resta la produzione di `main`.
 
