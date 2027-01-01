@@ -196,6 +196,12 @@ let failed = 0; const check = (name, ok, note = '') => { if (!ok) failed++; cons
   }
 }
 
+// Run the mission and save rules in CI without starting a browser.
+if (process.env.UNIT_ONLY === '1') {
+  console.log(failed ? `${failed} prove fallite` : 'tutto bene');
+  process.exit(failed ? 1 : 0);
+}
+
 // ---------------------------------------------------------------- in the game
 const root = fileURLToPath(new URL('..', import.meta.url));
 let server = null, url = process.env.URL;

@@ -25,6 +25,7 @@ const { damageStore } = await import('../lib/breach-store.js');
 const { createSpaces, buildingId, pointInRings, polygonArea } = await import('../lib/breach-spaces.js');
 const { add: addBuildings } = await import('../layers/buildings.js');
 const { add: addBreach } = await import('../layers/breach.js');
+const { OUTER } = await import('../lib/breach-room.js');
 
 const results = [];
 const check = async (name, fn) => {
@@ -169,6 +170,17 @@ function slabMeshes(w, slabId) {
   const set = w.geometry.derived.get(slabId); if (set) for (const m of set) out.push(m);
   return out;
 }
+// A plan includes the thickness of the walls; a ray must start on the room side of that thickness.
+function clearOfWalls(space, x, z) {
+  if (!pointInRings(x, z, space.polygon)) return false;
+  const margin = OUTER + .025;
+  for (const ring of ringsOf(space.polygon)) for (let i = 0; i < ring.length; i++) {
+    const a = ring[i], b = ring[(i + 1) % ring.length], dx = b[0] - a[0], dz = b[1] - a[1], length2 = dx * dx + dz * dz;
+    const t = length2 ? Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / length2)) : 0;
+    if (Math.hypot(x - a[0] - t * dx, z - a[1] - t * dz) < margin) return false;
+  }
+  return true;
+}
 function roomAt(w, b, floor, x, z) {
   return roomsOf(w, b).find(r => r.space.floor === floor && pointInRings(x, z, r.space.polygon));
 }
@@ -248,7 +260,7 @@ await run('P1 oblique slab hole crossing several rooms builds and cuts every roo
   for (let x = .25; x < 9.75 && !probe; x += .1) for (let z = .25; z < 7.75 && !probe; z += .1) {
     if (!insideWithMargin(x, z, .085)) continue;
     const low = roomAt(w, A, 0, x, z), up = roomAt(w, A, 1, x, z);
-    if (low && up) probe = { x, z, low, up };
+    if (low && up && clearOfWalls(low.space, x, z) && clearOfWalls(up.space, x, z)) probe = { x, z, low, up };
   }
   assert.ok(probe, 'a point of the hole lies in rooms on both floors');
   const meshes = roomMeshes(w, A);
@@ -276,7 +288,7 @@ await run('P1 oblique slab hole crossing several rooms builds and cuts every roo
   for (const da of [0, .45, -.45, .9, -.9, 1.4, -1.4]) for (const dist of [.3, .45, .6]) {
     const ang = baseAng + da;
     const start = [probe.x + Math.cos(ang) * dist, lowRoom.floorY + .95, probe.z + Math.sin(ang) * dist];
-    if (!pointInRings(start[0], start[2], lowRoom.space.polygon)) continue;
+    if (!clearOfWalls(lowRoom.space, start[0], start[2])) continue;
     const dir = new THREE.Vector3(probe.x - start[0], slab1.y1 + .12 - start[1], probe.z - start[2]).normalize();
     const far = [start[0] + dir.x * 9, start[1] + dir.y * 9, start[2] + dir.z * 9];
     const tHit = (slab1.y1 + .05 - start[1]) / dir.y;
@@ -290,7 +302,7 @@ await run('P1 oblique slab hole crossing several rooms builds and cuts every roo
     if (!obliqueRay) obliqueRay = { start, far };
     oblique++;
   }
-  assert.ok(oblique >= 1, 'at least one oblique ray passed through the opened hole');
+  assert.ok(oblique >= 3, 'several oblique rays passed through the opened hole');
 
   // second blow / rebuild on the same slab: previous rooms stay, new crossed rooms appear, faces are not duplicated
   const beforeRooms = w.ctx.breach.spaceRooms.rooms.size;
@@ -318,11 +330,13 @@ await run('P1 oblique slab hole crossing several rooms builds and cuts every roo
   assert.ok(obliqueAfter.length > 0 && obliqueAfter[0].point.y > upNow.floorY, 'oblique ray through the hole still stops upstairs after rebuild');
 
   // restore clears rooms/meshes; damaging again rebuilds them (no stale state)
-  const ids = [S.id, slab1.id, ...w.store.all().filter(s => (w.store.damage(s.id)?.hits || 0) > 0 || (s.faces || []).some(f => f.mesh && f.mesh.userData?.breachRoom)).map(s => s.id)];
-  const restored = w.store.restore([...new Set(ids)]);
+  // The initial burst also damaged other surfaces through its shock wave. Restore all damaged ids, including those
+  // with openings only (no direct hits), just as a complete mend does.
+  const restored = w.store.restore();
   assert.ok(restored.length > 0, 'restore executed');
   drain(w);
   assert.equal(roomsOf(w, A).length, 0, 'rooms removed after complete restore');
+  assert.equal(w.store.anyDamage(), false, 'no shock or direct damage remains after complete restore');
   const r2 = w.store.commit({ id: 'pt-facade-2', source: 'bazooka', power: 156000, radius: 1.5, blast: false, time: 10,
     hit: { id: S.id, kind: 'wall', t: .5, x: 5, y: 1.2, z: 0, nx: 0, ny: 0, nz: 1, owner: S.id } });
   assert.equal(r2.applied, true);
@@ -353,6 +367,7 @@ await run('P2 roof slab hole only builds the top storey room (no phantom middle 
 await run('P3 long facade opening crossing several rooms: rooms built, edgeHoles cut only that wall, grazing rays respect jambs', async () => {
   const b = { k: 'house', h: 6.7, st: 0, r: .33, w: ['0000'], p: [[[60, 0], [70, 0], [70, 8], [60, 8]]] };
   const w = await makeWorld([b]);
+  w.ctx.noShock = true; // isolate direct wall cuts, not the blast propagation tested in breach-shock.mjs
   const S = findSurface(w, s => Math.abs(s.a[1]) < .02 && Math.abs(s.b[1]) < .02 && Math.abs(s.a[0] - 60) < .02 && Math.abs(s.b[0] - 70) < .02);
   assert.ok(S, 'facade surface registered');
   w.spaces.ensureFloor(b, 0);
@@ -414,16 +429,21 @@ await run('P3 long facade opening crossing several rooms: rooms built, edgeHoles
     assert.ok(wallX !== null, 'a solid stretch of the north wall exists');
     const northHits = raycastMeshes([walls], [wallX, y, zN - .25], [wallX, y, zN + 1.5]);
     assert.ok(northHits.length > 0, 'north wall is intact');
-    const grazeHits = raycastMeshes([walls], [wallX, y, zN - .35], [wallX + .9, y, zN + 1.5]);
+    const midX = (Math.min(...s.polygon[0].map(p => p[0])) + Math.max(...s.polygon[0].map(p => p[0]))) / 2;
+    const grazeHits = raycastMeshes([walls], [wallX, y, zN - .35], [wallX + Math.sign(midX - wallX) * .9, y, zN + 1.5]);
     assert.ok(grazeHits.length > 0, 'grazing ray on intact wall is blocked');
     // solid stretches of this room's south wall beside the opening jamb stay solid
     if (a - su0 > .25) {
-      const jambX = 60 + (su0 + a) / 2;
+      const left = Math.max(su0, OUTER);
+      assert.ok(a > left + .02, 'solid left jamb extends beyond the facade wall thickness');
+      const jambX = 60 + (left + a) / 2;
       const jambHits = raycastMeshes([walls], [jambX, y, 1.2], [jambX, y, -1.5]);
       assert.ok(jambHits.length > 0, 'wall beside the left opening jamb stays solid');
     }
     if (su1 - c > .25) {
-      const jambX = 60 + (c + su1) / 2;
+      const right = Math.min(su1, 10 - OUTER);
+      assert.ok(right > c + .02, 'solid right jamb extends beyond the facade wall thickness');
+      const jambX = 60 + (c + right) / 2;
       const jambHits = raycastMeshes([walls], [jambX, y, 1.2], [jambX, y, -1.5]);
       assert.ok(jambHits.length > 0, 'wall beside the right opening jamb stays solid');
     }
