@@ -451,3 +451,6 @@ Da fare con calma, quando ci sarà la community: non bloccano le release precede
   - TODO: 60 fps sul MacBook Air M4 (richiesta del 30/12)
   - Changelog: La città lontana è disegnata in modo più leggero
   - Nota: Scartata dalla 0.4.4: il disegno nascosto è già tolto, gli isolati fusi non servono ora (autore, 30/12)
+- [ ] **Refactoring dei moduli di distruttibilità** (`post-destruction-refactor`) — motore · fix · non bloccante · todo
+  - TODO: Refactoring dei moduli di distruttibilità (richiesta del 01/01)
+  - Changelog: Semplificata l’architettura interna della distruttibilità
