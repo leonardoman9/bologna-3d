@@ -1,6 +1,7 @@
 // The frame rate of every release, measured and written down. GitHub has no Mac GPU: the measure is taken on the
 // author's Mac (about 13 minutes, the computer left alone) and GitHub only checks that it is there and of this code.
 //   node tools/release-perf.mjs measure <version>     fixed scenes at 1080 rows, a warm-up and 3 rounds; writes piani/perf/release/
+//   node tools/release-perf.mjs render              regenerates the report from saved measurements
 //   node tools/release-perf.mjs check                 the version on top of CHANGELOG.json is measured, not much slower
 //   node tools/release-perf.mjs accept <version> "why"   the author lets a slower release through, with the reason
 import { execFileSync, spawnSync } from 'node:child_process';
@@ -27,14 +28,14 @@ function render() {
   const rows = measured().reverse().map(m => `| ${m.version} | ${m.date} | ${Object.keys(SCENES).map(k => {
     const s = m.scenes[k], p = before(m.version)?.scenes[k]; if (!s) return '—';
     return `${s.fps}${p ? ` (${s.fps >= p.fps ? '+' : ''}${Math.round((s.fps / p.fps - 1) * 100)}%)` : ''} · ${s.long}% · ${Math.round(s.max)} ms`;
-  }).join(' | ')} | ${m.scenes.maggiore?.heapMB ?? '—'} MB | ${m.exception || ''} |`);
+  }).join(' | ')} | ${m.scenes.maggiore?.heapMB ?? '—'} MB | ${[m.exception, m.note].filter(Boolean).join(' · ')} |`);
   writeFileSync(join(root, 'PRESTAZIONI.md'), `# Prestazioni per versione
 
 Generato da \`tools/release-perf.mjs\`, non si modifica a mano. Sul Mac dell'autore, a 1080 righe, qualità «Elevata»,
 senza il limite dello schermo, mediana di ${ROUNDS} giri dopo uno di riscaldamento. In ogni casella: **fotogrammi al secondo** (e differenza dalla
 versione prima) · fotogrammi oltre 33 ms · blocco peggiore. Una versione più lenta di oltre il ${DROP * 100}% non va in \`main\`.
 
-| Versione | Data | ${Object.values(SCENES).join(' | ')} | Memoria | Eccezione |
+| Versione | Data | ${Object.values(SCENES).join(' | ')} | Memoria | Eccezione / nota |
 |---|---|${Object.keys(SCENES).map(() => '---|').join('')}---|---|
 ${rows.join('\n')}
 `);
@@ -67,6 +68,8 @@ if (cmd === 'measure') {
 } else if (cmd === 'accept') {
   const f = join(dir, `${version}.json`); if (!why || !existsSync(f)) fail('serve una versione già misurata e il motivo');
   writeFileSync(f, JSON.stringify({ ...read(f), exception: why }, null, 1) + '\n'); render();
+} else if (cmd === 'render') {
+  render();
 } else if (cmd === 'check') {
   const top = read(join(root, 'CHANGELOG.json'))[0].version;
   if (order(top) < order(FIRST)) process.exit(0);
@@ -76,4 +79,4 @@ if (cmd === 'measure') {
   const down = slower(m, before(top));
   if (down.length && !m.exception) fail(`${top} è più lenta di oltre il ${DROP * 100}% in: ${down.map(k => SCENES[k]).join(', ')}`);
   console.log('prestazioni: ok');
-} else fail('uso: measure <versione> | check | accept <versione> "motivo"');
+} else fail('uso: measure <versione> | render | check | accept <versione> "motivo"');

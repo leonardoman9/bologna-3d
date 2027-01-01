@@ -235,6 +235,17 @@
       "todo": "Albe e tramonti (richiesta del 31/12)",
       "changelog": "Albe e tramonti nuovi: colori più ricchi, nuvole accese, ogni giorno diverso, e durano di più",
       "movedFrom": null
+    },
+    {
+      "id": "carry-stairs-stability",
+      "title": "Persona in spalla sulle scale sotto terra",
+      "area": "meccaniche",
+      "kind": "fix",
+      "blocking": true,
+      "status": "todo",
+      "todo": "Persona in spalla sulle scale sotto terra",
+      "changelog": "",
+      "movedFrom": null
     }
   ]
 }

@@ -34,5 +34,6 @@
    "max": 34.8,
    "heapMB": 2054
   }
- }
+ },
+ "note": "Misura del commit 9b77653, precedente al tag v0.4.5: il tag contiene un errore di sintassi che impedisce il caricamento. Avvio ripristinato nella 0.4.6."
 }
