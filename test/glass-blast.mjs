@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
 const root = new URL('..', import.meta.url);
 registerHooks({ resolve: (spec, ctx, next) => spec === 'three' ? next(new URL('vendor/three.module.js', root).href, ctx) : next(spec, ctx) });
-const brush = new Proxy({}, { get: (t, k) => k in t ? t[k] : () => {}, set: (t, k, v) => (t[k] = v, true) });
+const brush = new Proxy({ createLinearGradient: () => ({ addColorStop() {} }) }, { get: (t, k) => k in t ? t[k] : () => {}, set: (t, k, v) => (t[k] = v, true) });
 globalThis.document = { createElement: () => ({ width: 0, height: 0, getContext: () => brush }) };
 const THREE = await import('three');
 const { panes } = await import('../lib/panes.js');

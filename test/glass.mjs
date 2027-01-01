@@ -6,7 +6,7 @@ import { registerHooks } from 'node:module';
 import { shopWindow, shopPick, BAY, SHOP } from '../lib/facade-panes.js';
 const root = new URL('..', import.meta.url);
 registerHooks({ resolve: (spec, ctx, next) => spec === 'three' ? next(new URL('vendor/three.module.js', root).href, ctx) : next(spec, ctx) });
-const brush = new Proxy({}, { get: (t, k) => k in t ? t[k] : () => {}, set: (t, k, v) => (t[k] = v, true) });
+const brush = new Proxy({ createLinearGradient: () => ({ addColorStop() {} }) }, { get: (t, k) => k in t ? t[k] : () => {}, set: (t, k, v) => (t[k] = v, true) });
 globalThis.document = { createElement: () => ({ width: 0, height: 0, getContext: () => brush }) };
 const THREE = await import('three'), { panes } = await import('../lib/panes.js'), { KINDS, kindOf, triangles } = await import('../lib/glass.js');
 const read = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8'), glsl = read('lib/facade.js');
