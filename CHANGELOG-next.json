@@ -126,6 +126,7 @@
     "Nelle copie di prova online il tasto U permette di scaricare i rapporti dei difetti",
     "Aggiornato il piano della 0.5.0 con i collaudi completati",
     "Aggiornato il piano della revisione dell’interfaccia",
-    "Riallineati i test dei fori nei palazzi, del registro dei danni e della telemetria"
+    "Riallineati i test dei fori nei palazzi, del registro dei danni e della telemetria",
+    "Resi obbligatori i controlli automatici del motore"
   ]
 }
