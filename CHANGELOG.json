@@ -6,7 +6,8 @@
     "features": [],
     "fixes": [
       "Segnati parkour e dislivelli nelle prossime versioni",
-      "Il gioco tornava a non caricarsi dopo la 0.4.5: corretto"
+      "Il gioco tornava a non caricarsi dopo la 0.4.5: corretto",
+      "Chiarita la misura delle prestazioni della 0.4.5 e misurata la versione corretta"
     ]
   },
   {
