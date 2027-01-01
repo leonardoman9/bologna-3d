@@ -48,8 +48,6 @@
     "Con l’auto si passa sopra chi è a terra, con un sobbalzo, invece di trascinarlo o farlo volare",
     "La retromarcia parte anche con una persona dietro: la si spinge, e se si insiste cade",
     "Ribaltandosi in auto si resta in prima persona",
-    "Segnati parkour e dislivelli nelle prossime versioni",
-    "Il gioco tornava a non caricarsi dopo la 0.4.5: corretto",
     "Preparato il piano delle nuove auto",
     "Riordinato il piano delle prossime versioni",
     "Corretto il controllo che rifiutava ogni invio delle novità",
@@ -119,6 +117,7 @@
     "Corretto un caso in cui il browser poteva svuotare insegne, quadri e manifesti dopo qualche minuto di gioco",
     "I vetri rotti si vedono anche quando se ne rompono altri lontano dai primi",
     "Si rompono anche le vetrine dipinte dei palazzi fatti a mano",
-    "Di sera e all’alba palazzi, autobus e auto non diventano più neri per qualche minuto"
+    "Di sera e all’alba palazzi, autobus e auto non diventano più neri per qualche minuto",
+    "Aggiornato il piano delle release"
   ]
 }
