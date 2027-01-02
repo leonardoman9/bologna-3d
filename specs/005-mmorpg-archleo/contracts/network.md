@@ -35,8 +35,13 @@ Ogni messaggio è un oggetto JSON con `type`, `v` (protocollo), `payload`; i mes
 | C→S | `action` | actionId, tipo consentito, eventuale target/aim; server ricostruisce hit/energia/possesso |
 | S→C | `action.result` | actionId, accepted, code, revisione o esito confermato |
 | S→C | `progress` | revisione, saldo, delta inventario confermato |
+| C→S | `action` con tipo `attack` (P3) | actionId, input mira/arma o gesto; bersaglio, energia, munizioni, cooldown e quote validati sul server |
+| S→C | `combat.state` (P3) | characterId, revision, health 0–100, lifeState `alive`/`dead`, deathId se morto, tick ed esito del colpo |
+| C→S | `action` con tipo `respawn` (P3) | actionId, deathId corrente, senza posizione o salute fornite dal client |
 | S→C | `error` | codice e contesto |
 
 Previsione locale input; interpolazione remota da buffer di snapshot iniziale 100 ms da misurare. Il server ack l'ultima sequenza elaborata. Delta di una zona si applica solo se `fromRevision` coincide; altrimenti resync. Un cambio epoch invalida snapshot vecchi. Azioni persistenti vengono ritentate con lo stesso actionId fino a esito, senza doppio commit; azioni di movimento scadono e non alterano il passato.
 
 Limiti iniziali: input 30/s per connessione, chat 2/s con breve burst, azioni discrezionali 10/s, limiti di dimensione e coda per socket. Taratura dopo misure. Rifiuto e metriche su superamento, chiusura per abuso continuato. Heartbeat e scadenza occupazione a timeout configurato (proposta 10 s); riconnessione con snapshot completo e nessuna nuova autenticazione finché la sessione è valida. Backpressure: saltare snapshot sostituibili, mai scartare silenziosamente eventi duraturi; resync/chiusura se coda supera il limite.
+
+In P3 lo stato `combat.state` è incluso anche negli snapshot e nella riconnessione. Il server convalida l’esecuzione di colpi tra giocatori, dispone la morte una sola volta e respinge un respawn per un deathId non corrente. L’operazione respawn confermata sceglie un punto sicuro non occupato, riporta salute a 100 e non cambia saldo/inventario. I menu e il telefono restano locali: l’input può essere inattivo, ma rete, tick e aggiornamenti ricevuti continuano e il personaggio vive nello stato autorevole. Il client non può dichiararsi invulnerabile.
