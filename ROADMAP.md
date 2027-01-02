@@ -286,8 +286,9 @@ Rilasciata il 2027-01-01.
   - TODO: Mani quando fuma e modelli del personaggio principale (richiesta del 27/12)
   - Changelog: Mani e modello del protagonista più curati in prima e terza persona
 - [ ] **Onboarding e primo avvio** (`onboarding`) — interfaccia · feature · bloccante · todo
-  - TODO: Schermata di caricamento / Identità visiva dell'interfaccia / Tutorial di guida dello scooter in Storia / Avviso all'avvio del Gioco Libero
+  - TODO: Schermata di caricamento / Identità visiva dell’interfaccia / Avviso all’avvio del Gioco Libero
   - Changelog: Primo avvio e tutorial più chiari per chi gioca la prima volta
+  - Nota: Tutorial specifico della modalità Storia rinviato a post-1.0.
 - [ ] **Revisione completa di grafica e interfaccia secondo DESIGN.md** (`ui-review`) — grafica · fix · bloccante · todo
   - TODO: Identità visiva dell’interfaccia (richiesta del 27/12)
   - Changelog: Interfaccia rivista e resa più coerente in tutto il gioco
@@ -303,26 +304,10 @@ Rilasciata il 2027-01-01.
   - TODO: Scheda del luogo e «Vai» sulla mappa (richiesta del 30/12, nella 0.7.0)
   - Changelog: Sulla mappa, fermandosi su un luogo si legge cos’è e con «Vai» parte il navigatore
 
-## 0.8.0 — Preparazione storia `planned`
+## 0.8.0 — Meccaniche e personaggi `planned`
 
-- [ ] **Viale Angelo Masini prima del Prologo** (`story-viale-masini`) — storia · feature · bloccante · todo
-  - TODO: Viale Angelo Masini (richiesta del 27/12, prima del prologo)
-  - Changelog: Sistemato viale Angelo Masini per l'arrivo della storia
-- [ ] **Cartelli del sottopasso della stazione** (`story-station-signs`) — luoghi · fix · bloccante · todo
-  - TODO: Cartelli del sottopasso della stazione (richiesta del 27/12, importantissimo, prima del prologo)
-  - Changelog: Corretti i cartelli del sottopasso della stazione
-- [ ] **Percorsi delle missioni a piedi e con i mezzi pubblici** (`story-mission-transit-routes`) — missioni · feature · bloccante · todo
-  - TODO: Percorsi delle missioni: a piedi e con i mezzi pubblici (richiesta del 27/12)
-  - Changelog: Le missioni mostrano anche il percorso con i mezzi pubblici
-- [ ] **Personaggi, uffici e oggetti della storia** (`story-cast-props`) — storia · feature · bloccante · todo
-  - TODO: Questline Pizza Mafia: cosa manca (richiesta del 27/12)
-  - Changelog: Aggiunti personaggi, ambienti e oggetti per la prima storia
-- [ ] **Dialoghi e testi delle missioni (autore)** (`story-dialogues-author`) — storia · feature · bloccante · todo
-  - TODO: Dialoghi della missione 1 / Prologo / Questline Pizza Mafia
-  - Changelog: Dialoghi e testi della storia scritti dall'autore
-- [ ] **Dormire a casa in via Belmeloro** (`story-home-sleep`) — storia · feature · bloccante · todo
-  - TODO: Dormire a casa (richiesta del 27/12)
-  - Changelog: Si può dormire a casa per far passare il tempo
+Modalità Storia rinviata oltre la 1.0.0 (autore, 02/01). Restano le meccaniche riutilizzabili.
+
 - [ ] **Varie droghe: ketamina, cocaina e LSD** (`varie-droghe-ketamina-cocaina-e-lsd`) — meccaniche · feature · bloccante · todo
   - TODO: Varie droghe e collasso (richiesta del 30/12, nella 0.8.0)
   - Changelog: Nuove sostanze, ognuna con i suoi effetti e le sue conseguenze
@@ -332,9 +317,6 @@ Rilasciata il 2027-01-01.
 - [ ] **Prova: cambiare i vestiti del protagonista** (`prova-cambiare-i-vestiti-del-protagonista`) — personaggi · feature · bloccante · todo
   - TODO: Casa tua: stanze, letto e guardaroba (richiesta del 30/12, nella 0.8.0)
   - Changelog: Il protagonista può cambiare vestiti
-- [ ] **Casa tua in via Belmeloro** (`casa-tua-in-via-belmeloro`) — storia · feature · bloccante · todo
-  - TODO: Casa tua: stanze, letto e guardaroba (richiesta del 30/12, nella 0.8.0)
-  - Changelog: La casa del protagonista, con la sua stanza, la zona comune e le stanze dei coinquilini
 - [ ] **Guardaroba con i vestiti comprati** (`guardaroba-con-i-vestiti-comprati`) — meccaniche · feature · bloccante · todo
   - TODO: Casa tua: stanze, letto e guardaroba (richiesta del 30/12, nella 0.8.0)
   - Changelog: Nel guardaroba di casa si indossano i vestiti comprati
@@ -365,39 +347,11 @@ Rilasciata il 2027-01-01.
 
 ## 1.0.0 — Traguardo 1.0 `planned`
 
-La questline Pizza Mafia in 1.0.0 include le missioni 1–6 e la secondaria di Silvia; la missione 7 (La polizia ringrazia) e il finale restano in post-1.0 insieme a polizia e questura, per scelta dell'autore.
+Modalità Storia rinviata oltre la 1.0.0 (autore, 02/01). Le milestone MMORPG saranno definite con Spec Kit.
 
 - [ ] **Verifica e rifinitura finale per la 1.0.0** (`release-1-0-gate`) — rilascio · fix · bloccante · todo
   - TODO: Prossima versione 0.4.3 / verifica finale 1.0.0
   - Changelog: Versione 1.0.0: prestazioni, stabilità e rifiniture finali
-- [ ] **Prologo: arrivo alla stazione, casa in via Belmeloro e coinquilini** (`story-prologue`) — storia · feature · bloccante · todo
-  - TODO: Prologo: arrivo alla stazione, casa in via Belmeloro e coinquilini (richiesta del 27/12, prima missione)
-  - Changelog: Aggiunta la missione Prologo
-- [ ] **Pizza Mafia 1 — Il posto** (`story-pizza-mafia`) — storia · feature · bloccante · todo
-  - TODO: Questline Pizza Mafia: cosa manca (richiesta del 27/12) / quest/pizza-mafia/01-gli-studenti
-  - Changelog: Aggiunta missione Il posto
-- [ ] **Seconda missione: prima lezione in università** (`post-second-mission`) — storia · feature · bloccante · todo · spostata da post-1.0
-  - TODO: Seconda missione: prima lezione in università (richiesta del 27/12, da scrivere)
-  - Changelog: Seconda missione: prima lezione in università
-  - Nota: Serve tra Prologo e Pizza Mafia per l'ordine della storia
-- [ ] **Pizza Mafia 2 — Il capitale umano** (`story-pizza-mafia-2`) — storia · feature · bloccante · todo
-  - TODO: Questline Pizza Mafia: cosa manca (richiesta del 27/12) / quest/pizza-mafia/02-la-famiglia-di-san-felice
-  - Changelog: Aggiunta missione Il capitale umano
-- [ ] **Pizza Mafia 3 — Per qualche euro in più** (`story-pizza-mafia-3`) — storia · feature · bloccante · todo
-  - TODO: Questline Pizza Mafia: cosa manca (richiesta del 27/12) / quest/pizza-mafia/03-il-resto
-  - Changelog: Aggiunta missione Per qualche euro in più
-- [ ] **Pizza Mafia 4 — I soliti ignoti** (`story-pizza-mafia-4`) — storia · feature · bloccante · todo
-  - TODO: Questline Pizza Mafia: cosa manca (richiesta del 27/12) / quest/pizza-mafia/04-attrezzature-del-fornitore
-  - Changelog: Aggiunta missione I soliti ignoti
-- [ ] **Pizza Mafia 5 — Il portaborse** (`story-pizza-mafia-5`) — storia · feature · bloccante · todo
-  - TODO: Questline Pizza Mafia: cosa manca (richiesta del 27/12) / quest/pizza-mafia/05-volantini-e-buoni
-  - Changelog: Aggiunta missione Il portaborse
-- [ ] **Pizza Mafia 6 — Concorrenza sleale** (`story-pizza-mafia-6`) — storia · feature · bloccante · todo
-  - TODO: Questline Pizza Mafia: cosa manca (richiesta del 27/12) / quest/pizza-mafia/06-di-notte
-  - Changelog: Aggiunta missione Concorrenza sleale
-- [ ] **Pizza Mafia — secondaria: Tutta la vita davanti** (`story-pizza-mafia-silvia`) — storia · feature · bloccante · todo
-  - TODO: Questline Pizza Mafia: cosa manca (richiesta del 27/12) / quest/pizza-mafia/secondaria-silvia-cerca-lavoro
-  - Changelog: Aggiunta missione Tutta la vita davanti
 - [ ] **Nome del gioco e identità definitiva** (`nome-del-gioco-e-identita-definitiva`) — rilascio · feature · bloccante · todo
   - TODO: Nuovo nome del gioco e aggiornamento della presentazione
   - Changelog: Il gioco ha il suo nome definitivo
@@ -454,3 +408,67 @@ Da fare con calma, quando ci sarà la community: non bloccano le release precede
 - [ ] **Refactoring dei moduli di distruttibilità** (`post-destruction-refactor`) — motore · fix · non bloccante · todo
   - TODO: Refactoring dei moduli di distruttibilità (richiesta del 01/01)
   - Changelog: Semplificata l’architettura interna della distruttibilità
+- [ ] **Viale Angelo Masini prima del Prologo** (`story-viale-masini`) — storia · feature · non bloccante · todo · spostata da 0.8.0
+  - TODO: Viale Angelo Masini (richiesta del 27/12, prima del prologo)
+  - Changelog: Sistemato viale Angelo Masini per l'arrivo della storia
+  - Nota: Decisione autore 02/01: modalità Storia rinviata oltre 1.0.0, da ripensare dopo il MMORPG.
+- [ ] **Cartelli del sottopasso della stazione** (`story-station-signs`) — luoghi · fix · non bloccante · todo · spostata da 0.8.0
+  - TODO: Cartelli del sottopasso della stazione (richiesta del 27/12, importantissimo, prima del prologo)
+  - Changelog: Corretti i cartelli del sottopasso della stazione
+  - Nota: Decisione autore 02/01: modalità Storia rinviata oltre 1.0.0, da ripensare dopo il MMORPG.
+- [ ] **Percorsi delle missioni a piedi e con i mezzi pubblici** (`story-mission-transit-routes`) — missioni · feature · non bloccante · todo · spostata da 0.8.0
+  - TODO: Percorsi delle missioni: a piedi e con i mezzi pubblici (richiesta del 27/12)
+  - Changelog: Le missioni mostrano anche il percorso con i mezzi pubblici
+  - Nota: Decisione autore 02/01: modalità Storia rinviata oltre 1.0.0, da ripensare dopo il MMORPG.
+- [ ] **Personaggi, uffici e oggetti della storia** (`story-cast-props`) — storia · feature · non bloccante · todo · spostata da 0.8.0
+  - TODO: Questline Pizza Mafia: cosa manca (richiesta del 27/12)
+  - Changelog: Aggiunti personaggi, ambienti e oggetti per la prima storia
+  - Nota: Decisione autore 02/01: modalità Storia rinviata oltre 1.0.0, da ripensare dopo il MMORPG.
+- [ ] **Dialoghi e testi delle missioni (autore)** (`story-dialogues-author`) — storia · feature · non bloccante · todo · spostata da 0.8.0
+  - TODO: Dialoghi della missione 1 / Prologo / Questline Pizza Mafia
+  - Changelog: Dialoghi e testi della storia scritti dall'autore
+  - Nota: Decisione autore 02/01: modalità Storia rinviata oltre 1.0.0, da ripensare dopo il MMORPG.
+- [ ] **Dormire a casa in via Belmeloro** (`story-home-sleep`) — storia · feature · non bloccante · todo · spostata da 0.8.0
+  - TODO: Dormire a casa (richiesta del 27/12)
+  - Changelog: Si può dormire a casa per far passare il tempo
+  - Nota: Decisione autore 02/01: modalità Storia rinviata oltre 1.0.0, da ripensare dopo il MMORPG.
+- [ ] **Casa tua in via Belmeloro** (`casa-tua-in-via-belmeloro`) — storia · feature · non bloccante · todo · spostata da 0.8.0
+  - TODO: Casa tua: stanze, letto e guardaroba (richiesta del 30/12, nella 0.8.0)
+  - Changelog: La casa del protagonista, con la sua stanza, la zona comune e le stanze dei coinquilini
+  - Nota: Decisione autore 02/01: modalità Storia rinviata oltre 1.0.0, da ripensare dopo il MMORPG.
+- [ ] **Prologo: arrivo alla stazione, casa in via Belmeloro e coinquilini** (`story-prologue`) — storia · feature · non bloccante · todo · spostata da 1.0.0
+  - TODO: Prologo: arrivo alla stazione, casa in via Belmeloro e coinquilini (richiesta del 27/12, prima missione)
+  - Changelog: Aggiunta la missione Prologo
+  - Nota: Decisione autore 02/01: modalità Storia rinviata oltre 1.0.0, da ripensare dopo il MMORPG.
+- [ ] **Pizza Mafia 1 — Il posto** (`story-pizza-mafia`) — storia · feature · non bloccante · todo · spostata da 1.0.0
+  - TODO: Questline Pizza Mafia: cosa manca (richiesta del 27/12) / quest/pizza-mafia/01-gli-studenti
+  - Changelog: Aggiunta missione Il posto
+  - Nota: Decisione autore 02/01: modalità Storia rinviata oltre 1.0.0, da ripensare dopo il MMORPG.
+- [ ] **Seconda missione: prima lezione in università** (`post-second-mission`) — storia · feature · non bloccante · todo · spostata da 1.0.0
+  - TODO: Seconda missione: prima lezione in università (richiesta del 27/12, da scrivere)
+  - Changelog: Seconda missione: prima lezione in università
+  - Nota: Decisione autore 02/01: modalità Storia rinviata oltre 1.0.0, da ripensare dopo il MMORPG.
+- [ ] **Pizza Mafia 2 — Il capitale umano** (`story-pizza-mafia-2`) — storia · feature · non bloccante · todo · spostata da 1.0.0
+  - TODO: Questline Pizza Mafia: cosa manca (richiesta del 27/12) / quest/pizza-mafia/02-la-famiglia-di-san-felice
+  - Changelog: Aggiunta missione Il capitale umano
+  - Nota: Decisione autore 02/01: modalità Storia rinviata oltre 1.0.0, da ripensare dopo il MMORPG.
+- [ ] **Pizza Mafia 3 — Per qualche euro in più** (`story-pizza-mafia-3`) — storia · feature · non bloccante · todo · spostata da 1.0.0
+  - TODO: Questline Pizza Mafia: cosa manca (richiesta del 27/12) / quest/pizza-mafia/03-il-resto
+  - Changelog: Aggiunta missione Per qualche euro in più
+  - Nota: Decisione autore 02/01: modalità Storia rinviata oltre 1.0.0, da ripensare dopo il MMORPG.
+- [ ] **Pizza Mafia 4 — I soliti ignoti** (`story-pizza-mafia-4`) — storia · feature · non bloccante · todo · spostata da 1.0.0
+  - TODO: Questline Pizza Mafia: cosa manca (richiesta del 27/12) / quest/pizza-mafia/04-attrezzature-del-fornitore
+  - Changelog: Aggiunta missione I soliti ignoti
+  - Nota: Decisione autore 02/01: modalità Storia rinviata oltre 1.0.0, da ripensare dopo il MMORPG.
+- [ ] **Pizza Mafia 5 — Il portaborse** (`story-pizza-mafia-5`) — storia · feature · non bloccante · todo · spostata da 1.0.0
+  - TODO: Questline Pizza Mafia: cosa manca (richiesta del 27/12) / quest/pizza-mafia/05-volantini-e-buoni
+  - Changelog: Aggiunta missione Il portaborse
+  - Nota: Decisione autore 02/01: modalità Storia rinviata oltre 1.0.0, da ripensare dopo il MMORPG.
+- [ ] **Pizza Mafia 6 — Concorrenza sleale** (`story-pizza-mafia-6`) — storia · feature · non bloccante · todo · spostata da 1.0.0
+  - TODO: Questline Pizza Mafia: cosa manca (richiesta del 27/12) / quest/pizza-mafia/06-di-notte
+  - Changelog: Aggiunta missione Concorrenza sleale
+  - Nota: Decisione autore 02/01: modalità Storia rinviata oltre 1.0.0, da ripensare dopo il MMORPG.
+- [ ] **Pizza Mafia — secondaria: Tutta la vita davanti** (`story-pizza-mafia-silvia`) — storia · feature · non bloccante · todo · spostata da 1.0.0
+  - TODO: Questline Pizza Mafia: cosa manca (richiesta del 27/12) / quest/pizza-mafia/secondaria-silvia-cerca-lavoro
+  - Changelog: Aggiunta missione Tutta la vita davanti
+  - Nota: Decisione autore 02/01: modalità Storia rinviata oltre 1.0.0, da ripensare dopo il MMORPG.

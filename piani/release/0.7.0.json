@@ -79,9 +79,10 @@
       "kind": "feature",
       "blocking": true,
       "status": "todo",
-      "todo": "Schermata di caricamento / Identità visiva dell'interfaccia / Tutorial di guida dello scooter in Storia / Avviso all'avvio del Gioco Libero",
+      "todo": "Schermata di caricamento / Identità visiva dell’interfaccia / Avviso all’avvio del Gioco Libero",
       "changelog": "Primo avvio e tutorial più chiari per chi gioca la prima volta",
-      "movedFrom": null
+      "movedFrom": null,
+      "note": "Tutorial specifico della modalità Storia rinviato a post-1.0."
     },
     {
       "id": "ui-review",
