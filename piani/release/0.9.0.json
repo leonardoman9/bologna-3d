@@ -25,18 +25,8 @@
       "status": "todo",
       "todo": "Prossima versione 0.4.3 / verifica finale 1.0.0",
       "changelog": "Aperta la beta pubblica per provare il gioco e raccogliere segnalazioni",
-      "movedFrom": null
-    },
-    {
-      "id": "changelog-spoiler-check",
-      "title": "Controllo automatico changelog senza spoiler",
-      "area": "rilascio",
-      "kind": "fix",
-      "blocking": true,
-      "status": "todo",
-      "todo": "Changelog senza spoiler delle missioni (richiesta del 27/12)",
-      "changelog": "Controllo automatico per evitare spoiler delle missioni nel changelog",
-      "movedFrom": null
+      "movedFrom": null,
+      "note": "La beta pubblica è quella del gioco libero già distribuibile. Per aprire il multiplayer a Internet occorre una decisione separata dell’autore."
     },
     {
       "id": "tests-ci-release",
@@ -81,6 +71,30 @@
       "todo": "Prestazioni: 45–60 fps / Circa 6.400 materiali in scena / Caricamento",
       "changelog": "Audit finale di fps, memoria, materiali condivisi e caricamento",
       "movedFrom": null
+    },
+    {
+      "id": "mmorpg-load-16",
+      "title": "MMORPG: misure di capacità per 2, 8 e 16 giocatori",
+      "area": "prestazioni",
+      "kind": "feature",
+      "blocking": false,
+      "status": "todo",
+      "todo": "Passaggio a MMORPG — infrastruttura privata su Archleo (richiesta del 02/01)",
+      "changelog": "Misurata la capacità del multiplayer di prova con sessioni di carico da 2, 8 e 16 giocatori",
+      "movedFrom": null,
+      "note": "T051–T055 (US4). Gate: prove comparative 2/8/16, capacità effettiva e limiti misurati; decisione di scala, senza garantire 16 se l’host non ha risorse sufficienti. Milestone privata non bloccante. Se resta aperta alla preparazione della release, spostarla prima con `move`."
+    },
+    {
+      "id": "mmorpg-private-validation",
+      "title": "MMORPG: collaudo del prototipo privato",
+      "area": "multiplayer",
+      "kind": "feature",
+      "blocking": false,
+      "status": "todo",
+      "todo": "Passaggio a MMORPG — infrastruttura privata su Archleo (richiesta del 02/01)",
+      "changelog": "Collaudato il prototipo multiplayer privato e le regressioni del gioco libero",
+      "movedFrom": null,
+      "note": "T059–T061. Gate: documentazione eseguibile, test completi client/server, restore e regressioni. Proposte successive per città originale e sistemi MMORPG. Milestone privata non bloccante. Se resta aperta alla preparazione della release, spostarla prima con `move`."
     }
   ]
 }

@@ -39,6 +39,18 @@
       "movedFrom": null
     },
     {
+      "id": "post-story-review",
+      "title": "Ripensare la modalità Storia",
+      "area": "storia",
+      "kind": "feature",
+      "blocking": false,
+      "status": "todo",
+      "todo": "Ripensare la modalità Storia dopo la 1.0.0 (richiesta del 02/01)",
+      "changelog": "Definito il nuovo percorso della modalità Storia",
+      "movedFrom": null,
+      "note": "Revisione da approvare dopo la 1.0.0 e prima di riattivare qualsiasi sviluppo narrativo, comprese missioni, questline, tutorial dedicati e lavori esclusivi della Storia."
+    },
+    {
       "id": "post-police-questura",
       "title": "Polizia, questura, missione 7 (La polizia ringrazia) e finale di Pizza Mafia",
       "area": "storia",
@@ -364,6 +376,19 @@
       "changelog": "Aggiunta missione Tutta la vita davanti",
       "movedFrom": "1.0.0",
       "note": "Decisione autore 02/01: modalità Storia rinviata oltre 1.0.0, da ripensare dopo il MMORPG."
+    },
+    {
+      "id": "changelog-spoiler-check",
+      "title": "Controllo automatico changelog senza spoiler",
+      "area": "rilascio",
+      "kind": "fix",
+      "blocking": false,
+      "status": "todo",
+      "todo": "Changelog senza spoiler delle missioni (richiesta del 27/12)",
+      "changelog": "Controllo automatico per evitare spoiler delle missioni nel changelog",
+      "movedFrom": "0.9.0",
+      "note": "Decisione autore 02/01: automazione specifica degli spoiler rinviata con la Storia. La regola attuale del changelog continua a valere."
     }
-  ]
+  ],
+  "note": "Decisione 02/01: le voci narrative, inclusi Prologo, questline, dialoghi e luoghi o tutorial specifici della Storia, sono congelate fino alla nuova approvazione dell’autore dopo la 1.0.0."
 }

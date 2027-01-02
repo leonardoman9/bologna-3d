@@ -26,7 +26,31 @@
       "todo": "Nuovo nome del gioco e aggiornamento della presentazione",
       "changelog": "Il gioco ha il suo nome definitivo",
       "movedFrom": null
+    },
+    {
+      "id": "mmorpg-portable-deploy",
+      "title": "MMORPG: portabilità e prova di migrazione",
+      "area": "infrastruttura",
+      "kind": "feature",
+      "blocking": false,
+      "status": "todo",
+      "todo": "Passaggio a MMORPG — infrastruttura privata su Archleo (richiesta del 02/01)",
+      "changelog": "Predisposta e verificata la portabilità del server multiplayer di prova su un altro ambiente",
+      "movedFrom": null,
+      "note": "T057–T058, con T057 anticipabile dopo T018. Verifica prima in ambiente isolato; prova di migrazione su host esterno solo se autorizzato dall’autore. Milestone privata non bloccante. Se resta aperta alla preparazione della release, spostarla prima con `move`."
+    },
+    {
+      "id": "mmorpg-load-100",
+      "title": "MMORPG: prove di carico verso 100 giocatori",
+      "area": "prestazioni",
+      "kind": "feature",
+      "blocking": false,
+      "status": "todo",
+      "todo": "Passaggio a MMORPG — infrastruttura privata su Archleo (richiesta del 02/01)",
+      "changelog": "Eseguite prove di scalabilità del multiplayer con capacità misurata e documentata",
+      "movedFrom": null,
+      "note": "T056. Prove 32/64/100 distribuite e concentrate, condizionate a T055 e T058 se occorre un host esterno autorizzato. Cento contemporanei sono il target di capacità da convalidare, non una promessa o un gate della 1.0.0. Milestone privata non bloccante. Se resta aperta alla preparazione della release, spostarla prima con `move`."
     }
   ],
-  "note": "Modalità Storia rinviata oltre la 1.0.0 (autore, 02/01). Le milestone MMORPG saranno definite con Spec Kit."
+  "note": "Storia rinviata a post-1.0, da ripensare prima di riprendere i lavori narrativi. Obiettivi privati condizionati di portabilità e scalabilità fino a 100 contemporanei, subordinati alle misure e alle autorizzazioni per eventuali host esterni. Apertura pubblica del MMORPG ancora da decidere."
 }

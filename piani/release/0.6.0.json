@@ -173,6 +173,18 @@
       "changelog": "Scavalcare, saltare e passare fra piani diversi funziona meglio",
       "movedFrom": "0.5.0",
       "note": "Scelta dell'autore del 30/12: prima la grafica"
+    },
+    {
+      "id": "mmorpg-persistence",
+      "title": "MMORPG: account e progressi persistenti",
+      "area": "multiplayer",
+      "kind": "feature",
+      "blocking": false,
+      "status": "todo",
+      "todo": "Passaggio a MMORPG — infrastruttura privata su Archleo (richiesta del 02/01)",
+      "changelog": "Account, personaggi, inventario e progressi persistenti nell’ambiente multiplayer di prova",
+      "movedFrom": null,
+      "note": "T029–T035 (US2). Gate: tre riconnessioni, riavvio e restore conservano tutti i progressi confermati; nessuna duplicazione. Milestone privata non bloccante. Se resta aperta alla preparazione della release, spostarla prima con `move`."
     }
   ]
 }

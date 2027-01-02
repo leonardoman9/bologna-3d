@@ -115,6 +115,8 @@ Rilasciata il 2027-01-01.
 
 ## 0.5.0 — Fondamenta visive `planned`
 
+Dal 02/01 lo sviluppo MMORPG su Archleo avanza in milestone private parallele alle release. Le voci MMORPG non bloccano automaticamente il gioco libero; se ancora aperte alla preparazione di una release, si spostano prima alla successiva. Specifica e task in specs/005-mmorpg-archleo/.
+
 - [ ] **Più veicoli e LOD compressi dai modelli veri** (`vehicles-models-lod`) — veicoli · feature · bloccante · todo
   - TODO: Parco veicoli e LOD compressi dai modelli veri (richiesta del 29/12)
   - Changelog: Più veicoli in strada e LOD più semplici ricavati dai modelli veri
@@ -180,6 +182,10 @@ Rilasciata il 2027-01-01.
   - Changelog: Albe e tramonti nuovi: colori più ricchi, nuvole accese, ogni giorno diverso, e durano di più
 - [ ] **Persona in spalla sulle scale sotto terra** (`carry-stairs-stability`) — meccaniche · fix · bloccante · todo
   - TODO: Persona in spalla sulle scale sotto terra
+- [ ] **MMORPG: infrastruttura privata su Archleo** (`mmorpg-infra-archleo`) — infrastruttura · feature · non bloccante · todo
+  - TODO: Passaggio a MMORPG — infrastruttura privata su Archleo (richiesta del 02/01)
+  - Changelog: Predisposta l’infrastruttura multiplayer privata di prova con database e backup
+  - Nota: T001–T018 (fase 0). Gate: Mac/Archleo isolati, CI, backup e ripristino, accesso VPN, rollback e servizi esistenti verificati. Milestone privata non bloccante. Se resta aperta alla preparazione della release, spostarla prima con `move`.
 
 ## 0.5.1 — Meno scatti `planned`
 
@@ -211,6 +217,10 @@ Rilasciata il 2027-01-01.
   - TODO: 60 fps sul MacBook Air M4 (richiesta del 30/12)
   - Changelog: Caricamento della città più fluido
   - Nota: Scelta dell'autore del 30/12: dopo la grafica della 0.5.0
+- [ ] **MMORPG: primo mondo con due giocatori** (`mmorpg-two-players`) — multiplayer · feature · non bloccante · todo
+  - TODO: Passaggio a MMORPG — infrastruttura privata su Archleo (richiesta del 02/01)
+  - Changelog: Prima prova multiplayer privata con due giocatori, movimento sincronizzato e chat
+  - Nota: T019–T028 (US1). Gate: due dispositivi nella VPN, 15 minuti di movimento e chat, p95 propagazione 250 ms e regressioni. Milestone privata non bloccante. Se resta aperta alla preparazione della release, spostarla prima con `move`.
 
 ## 0.6.0 — Città più ricca `planned`
 
@@ -263,6 +273,10 @@ Rilasciata il 2027-01-01.
   - TODO: Parkour, salti e dislivelli (richiesta del 30/12)
   - Changelog: Scavalcare, saltare e passare fra piani diversi funziona meglio
   - Nota: Scelta dell'autore del 30/12: prima la grafica
+- [ ] **MMORPG: account e progressi persistenti** (`mmorpg-persistence`) — multiplayer · feature · non bloccante · todo
+  - TODO: Passaggio a MMORPG — infrastruttura privata su Archleo (richiesta del 02/01)
+  - Changelog: Account, personaggi, inventario e progressi persistenti nell’ambiente multiplayer di prova
+  - Nota: T029–T035 (US2). Gate: tre riconnessioni, riavvio e restore conservano tutti i progressi confermati; nessuna duplicazione. Milestone privata non bloccante. Se resta aperta alla preparazione della release, spostarla prima con `move`.
 
 ## 0.7.0 — Esperienza condivisibile `planned`
 
@@ -303,10 +317,14 @@ Rilasciata il 2027-01-01.
 - [ ] **Scheda del luogo e Vai sulla mappa** (`scheda-del-luogo-e-vai-sulla-mappa`) — interfaccia · feature · bloccante · todo
   - TODO: Scheda del luogo e «Vai» sulla mappa (richiesta del 30/12, nella 0.7.0)
   - Changelog: Sulla mappa, fermandosi su un luogo si legge cos’è e con «Vai» parte il navigatore
+- [ ] **MMORPG: veicoli, oggetti e distruttibilità condivisi** (`mmorpg-world-physics`) — multiplayer · feature · non bloccante · todo
+  - TODO: Passaggio a MMORPG — infrastruttura privata su Archleo (richiesta del 02/01)
+  - Changelog: Veicoli, collisioni, oggetti e distruzione sincronizzati nell’ambiente multiplayer di prova
+  - Nota: T036–T044 (prima parte US3). Completare l’integrazione tecnica di guida, oggetti, danni, zone e parità delle collisioni. Il collaudo complessivo US3 segue in 0.8.0. Milestone privata non bloccante. Se resta aperta alla preparazione della release, spostarla prima con `move`.
 
 ## 0.8.0 — Meccaniche e personaggi `planned`
 
-Modalità Storia rinviata oltre la 1.0.0 (autore, 02/01). Restano le meccaniche riutilizzabili.
+Modalità Storia rinviata oltre la 1.0.0 (autore, 02/01). Meccaniche riutilizzabili e completamento del PvP privato.
 
 - [ ] **Varie droghe: ketamina, cocaina e LSD** (`varie-droghe-ketamina-cocaina-e-lsd`) — meccaniche · feature · bloccante · todo
   - TODO: Varie droghe e collasso (richiesta del 30/12, nella 0.8.0)
@@ -314,12 +332,18 @@ Modalità Storia rinviata oltre la 1.0.0 (autore, 02/01). Restano le meccaniche 
 - [ ] **Collasso se si esagera** (`collasso-se-si-esagera`) — meccaniche · feature · bloccante · todo
   - TODO: Varie droghe e collasso (richiesta del 30/12, nella 0.8.0)
   - Changelog: Chi esagera crolla e si risveglia più povero
-- [ ] **Prova: cambiare i vestiti del protagonista** (`prova-cambiare-i-vestiti-del-protagonista`) — personaggi · feature · bloccante · todo
+- [ ] **Prova: cambiare i vestiti del personaggio** (`prova-cambiare-i-vestiti-del-protagonista`) — personaggi · feature · bloccante · todo
   - TODO: Casa tua: stanze, letto e guardaroba (richiesta del 30/12, nella 0.8.0)
-  - Changelog: Il protagonista può cambiare vestiti
+  - Changelog: Il personaggio può cambiare vestiti
+  - Nota: Meccanica generica riutilizzabile per il MMORPG. L’abitazione narrativa in via Belmeloro resta post-1.0.
 - [ ] **Guardaroba con i vestiti comprati** (`guardaroba-con-i-vestiti-comprati`) — meccaniche · feature · bloccante · todo
   - TODO: Casa tua: stanze, letto e guardaroba (richiesta del 30/12, nella 0.8.0)
-  - Changelog: Nel guardaroba di casa si indossano i vestiti comprati
+  - Changelog: Nel guardaroba si possono indossare i vestiti comprati
+  - Nota: Guardaroba generico indipendente dalla casa di via Belmeloro e dai coinquilini. Per le abitazioni online servirà una specifica dedicata.
+- [ ] **MMORPG: combattimento tra giocatori e respawn** (`mmorpg-pvp`) — multiplayer · feature · non bloccante · todo
+  - TODO: Passaggio a MMORPG — infrastruttura privata su Archleo (richiesta del 02/01)
+  - Changelog: Combattimento tra giocatori, salute, morte e respawn sincronizzati nell’ambiente multiplayer di prova
+  - Nota: T045–T050 (fine US3). Gate: PvP sempre attivo, colpi e morte autorevoli, respawn sicuro senza perdita di beni, menu senza immunità; collaudo fisico condiviso. Milestone privata non bloccante. Se resta aperta alla preparazione della release, spostarla prima con `move`.
 
 ## 0.9.0 — Release candidate `planned`
 
@@ -329,9 +353,7 @@ Modalità Storia rinviata oltre la 1.0.0 (autore, 02/01). Restano le meccaniche 
 - [ ] **Beta pubblica per raccogliere segnalazioni** (`public-beta-playtest`) — rilascio · feature · bloccante · todo
   - TODO: Prossima versione 0.4.3 / verifica finale 1.0.0
   - Changelog: Aperta la beta pubblica per provare il gioco e raccogliere segnalazioni
-- [ ] **Controllo automatico changelog senza spoiler** (`changelog-spoiler-check`) — rilascio · fix · bloccante · todo
-  - TODO: Changelog senza spoiler delle missioni (richiesta del 27/12)
-  - Changelog: Controllo automatico per evitare spoiler delle missioni nel changelog
+  - Nota: La beta pubblica è quella del gioco libero già distribuibile. Per aprire il multiplayer a Internet occorre una decisione separata dell’autore.
 - [ ] **Test completi e CI prima della release** (`tests-ci-release`) — infrastruttura · fix · bloccante · todo
   - TODO: Test automatici / Test automatici dei salvataggi nelle pull request (richiesta del 27/12)
   - Changelog: Test automatici completi in CI prima di ogni release
@@ -344,10 +366,18 @@ Modalità Storia rinviata oltre la 1.0.0 (autore, 02/01). Restano le meccaniche 
 - [ ] **Audit finale di prestazioni e memoria** (`perf-final-audit`) — prestazioni · fix · bloccante · todo
   - TODO: Prestazioni: 45–60 fps / Circa 6.400 materiali in scena / Caricamento
   - Changelog: Audit finale di fps, memoria, materiali condivisi e caricamento
+- [ ] **MMORPG: misure di capacità per 2, 8 e 16 giocatori** (`mmorpg-load-16`) — prestazioni · feature · non bloccante · todo
+  - TODO: Passaggio a MMORPG — infrastruttura privata su Archleo (richiesta del 02/01)
+  - Changelog: Misurata la capacità del multiplayer di prova con sessioni di carico da 2, 8 e 16 giocatori
+  - Nota: T051–T055 (US4). Gate: prove comparative 2/8/16, capacità effettiva e limiti misurati; decisione di scala, senza garantire 16 se l’host non ha risorse sufficienti. Milestone privata non bloccante. Se resta aperta alla preparazione della release, spostarla prima con `move`.
+- [ ] **MMORPG: collaudo del prototipo privato** (`mmorpg-private-validation`) — multiplayer · feature · non bloccante · todo
+  - TODO: Passaggio a MMORPG — infrastruttura privata su Archleo (richiesta del 02/01)
+  - Changelog: Collaudato il prototipo multiplayer privato e le regressioni del gioco libero
+  - Nota: T059–T061. Gate: documentazione eseguibile, test completi client/server, restore e regressioni. Proposte successive per città originale e sistemi MMORPG. Milestone privata non bloccante. Se resta aperta alla preparazione della release, spostarla prima con `move`.
 
 ## 1.0.0 — Traguardo 1.0 `planned`
 
-Modalità Storia rinviata oltre la 1.0.0 (autore, 02/01). Le milestone MMORPG saranno definite con Spec Kit.
+Storia rinviata a post-1.0, da ripensare prima di riprendere i lavori narrativi. Obiettivi privati condizionati di portabilità e scalabilità fino a 100 contemporanei, subordinati alle misure e alle autorizzazioni per eventuali host esterni. Apertura pubblica del MMORPG ancora da decidere.
 
 - [ ] **Verifica e rifinitura finale per la 1.0.0** (`release-1-0-gate`) — rilascio · fix · bloccante · todo
   - TODO: Prossima versione 0.4.3 / verifica finale 1.0.0
@@ -355,10 +385,20 @@ Modalità Storia rinviata oltre la 1.0.0 (autore, 02/01). Le milestone MMORPG sa
 - [ ] **Nome del gioco e identità definitiva** (`nome-del-gioco-e-identita-definitiva`) — rilascio · feature · bloccante · todo
   - TODO: Nuovo nome del gioco e aggiornamento della presentazione
   - Changelog: Il gioco ha il suo nome definitivo
+- [ ] **MMORPG: portabilità e prova di migrazione** (`mmorpg-portable-deploy`) — infrastruttura · feature · non bloccante · todo
+  - TODO: Passaggio a MMORPG — infrastruttura privata su Archleo (richiesta del 02/01)
+  - Changelog: Predisposta e verificata la portabilità del server multiplayer di prova su un altro ambiente
+  - Nota: T057–T058, con T057 anticipabile dopo T018. Verifica prima in ambiente isolato; prova di migrazione su host esterno solo se autorizzato dall’autore. Milestone privata non bloccante. Se resta aperta alla preparazione della release, spostarla prima con `move`.
+- [ ] **MMORPG: prove di carico verso 100 giocatori** (`mmorpg-load-100`) — prestazioni · feature · non bloccante · todo
+  - TODO: Passaggio a MMORPG — infrastruttura privata su Archleo (richiesta del 02/01)
+  - Changelog: Eseguite prove di scalabilità del multiplayer con capacità misurata e documentata
+  - Nota: T056. Prove 32/64/100 distribuite e concentrate, condizionate a T055 e T058 se occorre un host esterno autorizzato. Cento contemporanei sono il target di capacità da convalidare, non una promessa o un gate della 1.0.0. Milestone privata non bloccante. Se resta aperta alla preparazione della release, spostarla prima con `move`.
 
 ## post-1.0 — Dopo la 1.0: con la community `planned`
 
 Da fare con calma, quando ci sarà la community: non bloccano le release precedenti.
+
+Decisione 02/01: le voci narrative, inclusi Prologo, questline, dialoghi e luoghi o tutorial specifici della Storia, sono congelate fino alla nuova approvazione dell’autore dopo la 1.0.0.
 
 - [ ] **Personaggi e animazioni da asset online + procedurali** (`community-characters-animations`) — personaggi · feature · non bloccante · todo
   - TODO: Personaggi e animazioni da asset online + procedurali (richiesta del 29/12)
@@ -369,6 +409,10 @@ Da fare con calma, quando ci sarà la community: non bloccano le release precede
 - [ ] **Contributi della comunità open source** (`community-contributions`) — comunità · feature · non bloccante · todo
   - TODO: Contributi della comunità open source (richiesta del 29/12)
   - Changelog: Aperti i contributi della comunità per asset, animazioni e interni
+- [ ] **Ripensare la modalità Storia** (`post-story-review`) — storia · feature · non bloccante · todo
+  - TODO: Ripensare la modalità Storia dopo la 1.0.0 (richiesta del 02/01)
+  - Changelog: Definito il nuovo percorso della modalità Storia
+  - Nota: Revisione da approvare dopo la 1.0.0 e prima di riattivare qualsiasi sviluppo narrativo, comprese missioni, questline, tutorial dedicati e lavori esclusivi della Storia.
 - [ ] **Polizia, questura, missione 7 (La polizia ringrazia) e finale di Pizza Mafia** (`post-police-questura`) — storia · feature · non bloccante · todo
   - TODO: Polizia (richiesta del 27/12)
   - Changelog: Polizia, questura e missione 7 di Pizza Mafia
@@ -472,3 +516,7 @@ Da fare con calma, quando ci sarà la community: non bloccano le release precede
   - TODO: Questline Pizza Mafia: cosa manca (richiesta del 27/12) / quest/pizza-mafia/secondaria-silvia-cerca-lavoro
   - Changelog: Aggiunta missione Tutta la vita davanti
   - Nota: Decisione autore 02/01: modalità Storia rinviata oltre 1.0.0, da ripensare dopo il MMORPG.
+- [ ] **Controllo automatico changelog senza spoiler** (`changelog-spoiler-check`) — rilascio · fix · non bloccante · todo · spostata da 0.9.0
+  - TODO: Changelog senza spoiler delle missioni (richiesta del 27/12)
+  - Changelog: Controllo automatico per evitare spoiler delle missioni nel changelog
+  - Nota: Decisione autore 02/01: automazione specifica degli spoiler rinviata con la Storia. La regola attuale del changelog continua a valere.

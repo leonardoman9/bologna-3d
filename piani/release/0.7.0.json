@@ -129,6 +129,18 @@
       "todo": "Scheda del luogo e «Vai» sulla mappa (richiesta del 30/12, nella 0.7.0)",
       "changelog": "Sulla mappa, fermandosi su un luogo si legge cos’è e con «Vai» parte il navigatore",
       "movedFrom": null
+    },
+    {
+      "id": "mmorpg-world-physics",
+      "title": "MMORPG: veicoli, oggetti e distruttibilità condivisi",
+      "area": "multiplayer",
+      "kind": "feature",
+      "blocking": false,
+      "status": "todo",
+      "todo": "Passaggio a MMORPG — infrastruttura privata su Archleo (richiesta del 02/01)",
+      "changelog": "Veicoli, collisioni, oggetti e distruzione sincronizzati nell’ambiente multiplayer di prova",
+      "movedFrom": null,
+      "note": "T036–T044 (prima parte US3). Completare l’integrazione tecnica di guida, oggetti, danni, zone e parità delle collisioni. Il collaudo complessivo US3 segue in 0.8.0. Milestone privata non bloccante. Se resta aperta alla preparazione della release, spostarla prima con `move`."
     }
   ]
 }
