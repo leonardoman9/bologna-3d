@@ -2300,7 +2300,7 @@ Quando farlo: a nessun agente al lavoro sugli stessi file; un passo alla volta, 
 ### Passaggio a MMORPG — infrastruttura privata su Archleo (richiesta del 02/01)
 
 - [ ] **Sviluppare il gioco come MMORPG urbano**: iniziare dal multiplayer privato su Archleo, con sviluppo locale sul Mac. Prima due giocatori reali nello stesso mondo, poi personaggi persistenti, interazioni condivise e prove di carico. La città attuale serve da banco di prova; l’ambientazione definitiva resta da progettare.
-  - **Spec Kit:** `specs/005-mmorpg-archleo/spec.md` approvata dall’autore il 02/01; piano tecnico `specs/005-mmorpg-archleo/plan.md` da approvare prima dei task e dell’implementazione.
+  - **Spec Kit:** `specs/005-mmorpg-archleo/spec.md` approvata dall’autore il 02/01; piano tecnico `specs/005-mmorpg-archleo/plan.md` approvato il 02/01. `specs/005-mmorpg-archleo/tasks.md` contiene 56 task con dipendenze, prove e agenti consigliati. Prima milestone: T001–T028 (fondamenta e due giocatori reali); poi persistenza, fisica condivisa, carico 2/8/16 e percorso fino a 100 contemporanei.
   - **Criteri:** accesso solo via VPN, servizi e dati isolati, ripristino verificato, due giocatori sincronizzati, progressi persistenti, veicoli e distruttibilità coerenti, test di carico e regressioni del gioco libero.
   - **Priorità (02/01):** la modalità Storia viene accantonata fino a dopo la 1.0.0 inclusa; missioni, dialoghi e contenuti specifici restano conservati per ripensarli in seguito. Le meccaniche generiche restano disponibili per il MMORPG. La produzione pubblica e il calendario delle milestone multiplayer si decidono dopo la pianificazione tecnica.
 

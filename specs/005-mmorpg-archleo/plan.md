@@ -2,7 +2,7 @@
 
 **Ramo** `docs/mmorpg-technical-plan` | **Data** 2027-01-02 | **Specifica** [spec.md](spec.md), approvata dall'autore
 
-**Stato** Proposta tecnica da approvare prima dei task esecutivi.
+**Stato** Approvato dall’autore il 02/01/2027. [Task esecutivi](tasks.md).
 
 ## Architettura
 
@@ -82,7 +82,7 @@ Percorsi nuovi proposti. Riutilizzare i moduli esistenti quando compatibili, evi
 - I/II: stessa fonte collisione/visuale e registro danni; piani e quote nei test, nessuna eccezione permanente per luoghi curati.
 - III/IV: budget dichiarati, prove reali, telemetria e regressioni esistenti; nessuna variazione automatica delle impostazioni grafiche.
 - V: gate indipendenti e compatibilità di protocollo/schema; migrazioni additive e rollback.
-- VI/IX: specifica approvata, piano da approvare; suddivisione e ruoli definiti nei task successivi. Claude per estrazione simulazione e integrazione complessa, GPT/Codex per revisione e contratti, DeepSeek/OpenCode per task circoscritti con prove.
+- VI/IX: specifica e piano approvati; suddivisione e ruoli definiti in `tasks.md`. Claude per estrazione simulazione e integrazione complessa, GPT/Codex per revisione e contratti, DeepSeek/OpenCode per task circoscritti con prove.
 - VII/X/XIV: backend privato autorizzato; librerie incluse nell'immagine, fonti/licenze documentate, asset esistenti di autori umani, salvataggi offline leggibili.
 - XI–XIII: interpolazione avatar, interruzione rete con riconnessione, avvio offline indipendente e layer opzionale.
 
