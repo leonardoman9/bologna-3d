@@ -11,6 +11,15 @@ Trasformare il gioco in un mondo urbano condiviso e persistente, sfruttando rend
 
 La progressione verso un MMORPG comprende identità e personaggi persistenti, interazioni fisiche condivise, personalizzazione, attività ed economia. Le ultime tre richiedono specifiche successive per il game design. Il gioco libero esistente resta utilizzabile durante la transizione. La modalità Storia e i suoi contenuti specifici sono rinviati oltre la 1.0.0. Nome, mappa definitiva, produzione pubblica, monetizzazione e numero finale di giocatori sono decisioni successive.
 
+## Clarifications
+
+### Session 2027-01-02
+
+- Q: Nella prima versione con fisica condivisa, vuoi già consentire ai giocatori di ferirsi e uccidersi tra loro? → A: Sì, includiamo già combattimento e danni tra giocatori (PvP).
+- Q: Quando un giocatore muore nel combattimento online, come deve tornare in gioco? → A: Respawn in un punto sicuro, mantenendo inventario e soldi.
+- Q: Quando un giocatore apre il menu o il telefono mentre è online, deve poter continuare a essere colpito? → A: Sì, resta vulnerabile anche con i menu aperti. Il mondo condiviso continua.
+- Q: Nel prototipo privato, il combattimento tra giocatori deve essere sempre possibile o attivabile solo con il consenso reciproco? → A: PvP sempre attivo nel mondo di prova.
+
 ## Scenari utente e prove indipendenti
 
 ### P1 — Ambiente privato e due giocatori
@@ -33,12 +42,14 @@ Un tester entra con un account di prova individuale e ritrova il proprio persona
 
 ### P3 — Fisica e mondo condivisi
 
-Due tester interagiscono con lo stesso veicolo e danneggiano lo stesso edificio. Osservano gli stessi risultati anche dopo un allontanamento e un ritorno nella zona.
+Due tester interagiscono con lo stesso veicolo e danneggiano lo stesso edificio. Possono inoltre combattere tra loro, ferirsi e uccidersi nel mondo privato. Osservano gli stessi risultati anche dopo un allontanamento e un ritorno nella zona.
 
 - Due richieste simultanee di guida dello stesso veicolo assegnano un solo conducente.
 - Un urto o uno sfondamento valido viene applicato una sola volta; geometria, collisioni e stato condiviso convergono su entrambi i client.
 - Chi entra in una zona già danneggiata riceve lo stato attuale, inclusi i cambiamenti alle collisioni.
 - La perdita temporanea della connessione libera i controlli del giocatore e consente di riallinearsi al ritorno.
+- Un colpo PvP valido modifica una sola volta la salute del bersaglio, anche se il bersaglio usa il menu o il telefono. Il server determina l’esito e lo mostra a entrambi.
+- Esaurita la salute, il personaggio muore e può riapparire su un punto sicuro con inventario e saldo identici a quelli precedenti la morte.
 
 ### P4 — Capacità e stabilità
 
@@ -55,6 +66,7 @@ L'autore esegue sessioni misurate da 2, 8 e 16 giocatori di prova, con interazio
 - Riavvio inatteso, backup incompleto, aggiornamento incompatibile, rollback con dati persistenti.
 - Danni simultanei, collisioni su più livelli, veicolo disconnesso mentre è occupato, giocatore che rientra in una zona modificata.
 - Sessioni separate tra locale, develop e staging; indisponibilità del backend con gioco libero ancora avviabile.
+- Colpi PvP simultanei, morte e riconnessione, richiesta ripetuta di respawn, punto di respawn occupato/pericoloso, menu aperto durante il combattimento.
 
 ## Requisiti funzionali
 
@@ -71,11 +83,12 @@ L'autore esegue sessioni misurate da 2, 8 e 16 giocatori di prova, con interazio
 - **FR-011** Il sistema rileva versioni incompatibili del client e mostra lo stato della connessione; limita richieste abusive e registra errori, carico e azioni rilevanti.
 - **FR-012** Il mondo e le regole del motore restano separabili per supportare una futura città originale. La personalizzazione del personaggio dovrà essere rappresentabile nello stato persistente, con risorse compatibili con animazioni e licenze esistenti.
 - **FR-013** Le milestone fino alla 1.0.0 si concentrano sul mondo giocabile e sulle meccaniche comuni; Prologo, missioni narrative, dialoghi e ambienti specifici della Storia restano post-1.0.
+- **FR-014** Da P3 il PvP è sempre attivo nell’area online abilitata. Il server è autorevole per colpi, salute, morte e respawn. Aprire menu, telefono o altri pannelli non sospende la simulazione e non conferisce invulnerabilità. Dopo la morte il personaggio riappare su un punto sicuro con inventario e saldo conservati. Una richiesta ripetuta o una riconnessione durante morte/respawn non crea due personaggi né duplica o perde beni.
 
 ### Entità principali
 
 - **Account** — identità, autorizzazioni e sessioni.
-- **Personaggio** — identificatore, aspetto, posizione, inventario e saldo.
+- **Personaggio** — identificatore, aspetto, posizione, inventario, saldo, salute e stato vivo/morto/respawn.
 - **Sessione e zona** — versione del mondo, partecipanti, stato e aggiornamenti.
 - **Entità condivisa** — veicolo, oggetto o superficie danneggiabile, identità stabile, stato e proprietà rilevanti.
 - **Azione ed evento** — attore, identificatore, ordine, convalida ed esito.
@@ -90,6 +103,7 @@ L'autore esegue sessioni misurate da 2, 8 e 16 giocatori di prova, con interazio
 - **SC-005** Prove da 2, 8 e 16 giocatori documentate con capacità effettiva; obiettivo iniziale due giocatori, capacità superiore da convalidare. La prova comparabile del client locale non perde oltre il 10% degli fps rispetto al riferimento senza multiplayer.
 - **SC-006** Avvio, arresto e rollback della copia privata verificati senza interruzione dei servizi esistenti; accesso esterno alla VPN rifiutato.
 - **SC-007** Test di regressione esistenti del gioco libero superati, insieme alle nuove prove multiplayer su riconnessione, autorizzazione e stato condiviso.
+- **SC-008** In una partita PvP a due giocatori si verifica almeno un colpo valido anche con menu aperto, un colpo su piano diverso rifiutato, una morte, respawn sicuro, inventario/saldo identici, e un retry/riconnessione durante il respawn senza duplicazione. I due client convergono su salute e stato del personaggio.
 
 ## Assunzioni e decisioni rinviate
 

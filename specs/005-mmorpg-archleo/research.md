@@ -35,3 +35,9 @@
 ## Crescita e portabilità
 
 La motivazione di ogni scelta, il percorso da 2 a 100 giocatori, le stime di banda e i criteri per passare a host esterni sono in [scalability.md](scalability.md).
+
+## Combattimento tra giocatori (chiarimenti dell’autore)
+
+**Decisione** Il PvP è sempre attivo nella fase di fisica condivisa P3. Salute e stato vivo/morto sono autorevoli e persistenti; il respawn è validato e idempotente, conserva inventario e saldo. Il menu non sospende la sessione né protegge il giocatore.
+
+**Motivo** Il combattimento condiviso richiede gli stessi controlli di quota, traiettoria, energia e autorità delle altre interazioni. Il server ordina gli eventi, l’adapter online converte lo stato di salute nella presentazione esistente preservando le regole del gioco libero. La registrazione di un’operazione durevole impedisce che una riconnessione guarisca o duplichi un personaggio. Le soglie numeriche e il flusso di prova sono in `data-model.md`, `contracts/network.md` e `tasks.md`.

@@ -20,6 +20,6 @@ Questi comandi sono interfacce previste per l'implementazione, non ancora dispon
 
 - P1: input, animazione remota, chat, disconnessione e rifiuto protocollo incompatibile.
 - P2: progressi confermati, doppio invio, due account, salvataggio, ripristino e revoca sessione.
-- P3: conducente unico, urti simultanei, stesso stato di danno e collisioni su entrambi, uscita/rientro zona, scale e portici; riuso dei test del danno esistenti.
+- P3: conducente unico, urti simultanei, stesso stato di danno e collisioni su entrambi, uscita/rientro zona, scale e portici; riuso dei test del danno esistenti. PvP con colpo valido anche mentre il bersaglio usa il menu, colpo su piano diverso rifiutato, morte e respawn sicuro, tentativo ripetuto e riconnessione senza perdita/duplicazione di inventario o saldo.
 - P4: carico da 2, 8, 16 client (simulati per la maggior parte, almeno due browser reali), prove concentrate/distribuite, latenza p95, RTT, tick p95/p99, CPU, RSS, traffico, fps. Conservare risultati e confronto con la stessa scena offline.
 - Regressione su stage: `node test/piani.mjs`, `node test/run.mjs`, test specifici del sistema modificato e `node tools/release-plan.mjs check`. Verificare immagini e console. La prova completa sul Mac resta obbligatoria prima di consegnare codice.
