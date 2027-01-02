@@ -88,6 +88,18 @@
       "changelog": "Caricamento della città più fluido",
       "movedFrom": "0.5.0",
       "note": "Scelta dell'autore del 30/12: dopo la grafica della 0.5.0"
+    },
+    {
+      "id": "mmorpg-two-players",
+      "title": "MMORPG: primo mondo con due giocatori",
+      "area": "multiplayer",
+      "kind": "feature",
+      "blocking": false,
+      "status": "todo",
+      "todo": "Passaggio a MMORPG — infrastruttura privata su Archleo (richiesta del 02/01)",
+      "changelog": "Prima prova multiplayer privata con due giocatori, movimento sincronizzato e chat",
+      "movedFrom": null,
+      "note": "T019–T028 (US1). Gate: due dispositivi nella VPN, 15 minuti di movimento e chat, p95 propagazione 250 ms e regressioni. Milestone privata non bloccante. Se resta aperta alla preparazione della release, spostarla prima con `move`."
     }
   ]
 }

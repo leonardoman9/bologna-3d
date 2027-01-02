@@ -246,6 +246,19 @@
       "todo": "Persona in spalla sulle scale sotto terra",
       "changelog": "",
       "movedFrom": null
+    },
+    {
+      "id": "mmorpg-infra-archleo",
+      "title": "MMORPG: infrastruttura privata su Archleo",
+      "area": "infrastruttura",
+      "kind": "feature",
+      "blocking": false,
+      "status": "todo",
+      "todo": "Passaggio a MMORPG — infrastruttura privata su Archleo (richiesta del 02/01)",
+      "changelog": "Predisposta l’infrastruttura multiplayer privata di prova con database e backup",
+      "movedFrom": null,
+      "note": "T001–T018 (fase 0). Gate: Mac/Archleo isolati, CI, backup e ripristino, accesso VPN, rollback e servizi esistenti verificati. Milestone privata non bloccante. Se resta aperta alla preparazione della release, spostarla prima con `move`."
     }
-  ]
+  ],
+  "note": "Dal 02/01 lo sviluppo MMORPG su Archleo avanza in milestone private parallele alle release. Le voci MMORPG non bloccano automaticamente il gioco libero; se ancora aperte alla preparazione di una release, si spostano prima alla successiva. Specifica e task in specs/005-mmorpg-archleo/."
 }

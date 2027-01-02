@@ -149,4 +149,20 @@ Ogni gate corrisponde a un insieme di PR piccole da `origin/develop` e una candi
 
 ## Rapporto con le release esistenti
 
-La roadmap pubblica e le milestone private sono due calendari collegati. Proposta da valutare in base ai risultati: fase 0/US1 durante lo sviluppo della 0.5.0–0.5.1, US2 mentre si sviluppano le meccaniche comuni della 0.6.0, US3 come candidato al lavoro 0.7.0–0.8.0, US4 e stabilizzazione nella preparazione 0.9.0. Il contenuto esatto delle release pubbliche e l'eventuale promozione del multiplayer devono essere decisi dall'autore dopo i collaudi; questa proposta non aggiunge dipendenze ai piani machine-readable già esistenti. La 1.0.0 richiederà specifiche distinte di gameplay e pubblicazione. Le 16 attività della Storia restano in post-1.0. Il nome e la città definitiva restano aperti.
+Dal 02/01 le milestone private sono collegate al piano machine-readable `piani/release/` mediante le seguenti voci. Si rispettano i checkpoint e le dipendenze tecniche definiti sopra, anche se cambiano le date delle release del gioco libero.
+
+| Obiettivo release | ID voce release-plan | Task |
+|---|---|---|
+| 0.5.0 | `mmorpg-infra-archleo` | T001–T018 |
+| 0.5.1 | `mmorpg-two-players` | T019–T028 |
+| 0.6.0 | `mmorpg-persistence` | T029–T035 |
+| 0.7.0 | `mmorpg-world-physics` | T036–T044 |
+| 0.8.0 | `mmorpg-pvp` | T045–T050 |
+| 0.9.0 | `mmorpg-load-16` | T051–T055 |
+| 0.9.0 | `mmorpg-private-validation` | T059–T061 |
+| 1.0.0 | `mmorpg-portable-deploy` | T057–T058 (T057 anticipabile) |
+| 1.0.0 | `mmorpg-load-100` | T056 (dopo T055 e T058 se richiesto) |
+
+Le voci sono non bloccanti per la pubblicazione del gioco libero già esistente. Prima di `release-plan prepare <versione>` spostare ogni milestone privata ancora aperta con `release-plan move <id> <versione-successiva>` e il motivo. Per un obiettivo 1.0.0 che slitta, concordare la destinazione successiva e preservare la voce nel piano non ancora rilasciato; `post-1.0` è disponibile come destinazione non bloccante. Si segna `done` solo con tutti i task assegnati verificati nella candidata e integrati in develop. I task C/D e la migrazione esterna restano condizionati all’esito delle misure e all’autorizzazione dell’autore. La 1.0.0 non richiede una produzione multiplayer pubblica o 100 giocatori comprovati. Nome, mappa definitiva e game design richiedono decisioni separate.
+
+Le attività della modalità Storia, inclusi Prologo, missioni e questline, testi, luoghi specifici, tutorial narrativi e automazione degli spoiler, restano `post-1.0`. Prima di riprendere la Storia si completa la voce `post-story-review` con una nuova specifica approvata dall’autore; le meccaniche comuni e i controlli di regressione esistenti continuano durante lo sviluppo MMORPG.

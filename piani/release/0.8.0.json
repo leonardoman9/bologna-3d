@@ -29,14 +29,15 @@
     },
     {
       "id": "prova-cambiare-i-vestiti-del-protagonista",
-      "title": "Prova: cambiare i vestiti del protagonista",
+      "title": "Prova: cambiare i vestiti del personaggio",
       "area": "personaggi",
       "kind": "feature",
       "blocking": true,
       "status": "todo",
       "todo": "Casa tua: stanze, letto e guardaroba (richiesta del 30/12, nella 0.8.0)",
-      "changelog": "Il protagonista può cambiare vestiti",
-      "movedFrom": null
+      "changelog": "Il personaggio può cambiare vestiti",
+      "movedFrom": null,
+      "note": "Meccanica generica riutilizzabile per il MMORPG. L’abitazione narrativa in via Belmeloro resta post-1.0."
     },
     {
       "id": "guardaroba-con-i-vestiti-comprati",
@@ -46,9 +47,22 @@
       "blocking": true,
       "status": "todo",
       "todo": "Casa tua: stanze, letto e guardaroba (richiesta del 30/12, nella 0.8.0)",
-      "changelog": "Nel guardaroba di casa si indossano i vestiti comprati",
-      "movedFrom": null
+      "changelog": "Nel guardaroba si possono indossare i vestiti comprati",
+      "movedFrom": null,
+      "note": "Guardaroba generico indipendente dalla casa di via Belmeloro e dai coinquilini. Per le abitazioni online servirà una specifica dedicata."
+    },
+    {
+      "id": "mmorpg-pvp",
+      "title": "MMORPG: combattimento tra giocatori e respawn",
+      "area": "multiplayer",
+      "kind": "feature",
+      "blocking": false,
+      "status": "todo",
+      "todo": "Passaggio a MMORPG — infrastruttura privata su Archleo (richiesta del 02/01)",
+      "changelog": "Combattimento tra giocatori, salute, morte e respawn sincronizzati nell’ambiente multiplayer di prova",
+      "movedFrom": null,
+      "note": "T045–T050 (fine US3). Gate: PvP sempre attivo, colpi e morte autorevoli, respawn sicuro senza perdita di beni, menu senza immunità; collaudo fisico condiviso. Milestone privata non bloccante. Se resta aperta alla preparazione della release, spostarla prima con `move`."
     }
   ],
-  "note": "Modalità Storia rinviata oltre la 1.0.0 (autore, 02/01). Restano le meccaniche riutilizzabili."
+  "note": "Modalità Storia rinviata oltre la 1.0.0 (autore, 02/01). Meccaniche riutilizzabili e completamento del PvP privato."
 }
