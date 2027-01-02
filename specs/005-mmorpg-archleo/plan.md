@@ -28,7 +28,7 @@ Il server mantiene la verità su movimento, interazioni, possesso e progressi; a
 - **Storage** PostgreSQL per account, personaggi, inventario, operazioni idempotenti e backup. Stato fisico vivo in memoria, snapshot di zona per rientri durante la sessione. Persistenza cross-restart del danno rinviata.
 - **Ambiente** Linux Archleo, Docker Compose con servizi separati; macOS locale equivalente. Sito statico esistente e pubblicazione GitHub Pages disaccoppiati dal server di gioco.
 - **Prestazioni** simulazione iniziale a 20 Hz per locomozione/stato, snapshot 10–20 Hz configurabili; fisica rigida con sottopassi esistenti a 60/120 Hz quando integrata. Budget tick iniziale 50 ms, p95 propagazione 250 ms con RTT registrato; obiettivo client entro 10% del riferimento.
-- **Scala** un singolo processo mondo e un database per ambiente. Test a 2, 8, 16 utenti. Niente sharding fino a riscontro di saturazione.
+- **Scala** un singolo processo mondo e un database per ambiente. Test a 2, 8, 16 utenti, con percorso successivo verso 32, 64 e 100 contemporanei. Niente sharding fino a riscontro di saturazione. [Analisi di scalabilità e deploy esterno](scalability.md) contiene scelte, stime, soglie, percorso multi-processo e migrazione.
 - **Test** Node e browser Playwright, test di integrazione con PostgreSQL, suite attuale `node test/run.mjs`, `node test/piani.mjs`, test di danno specifici; prove da due dispositivi veri via VPN.
 
 ## Fasi tecniche e gate
@@ -41,7 +41,7 @@ Il server mantiene la verità su movimento, interazioni, possesso e progressi; a
 | 3 — Fisica condivisa | Veicoli: possesso e comando; danni: ID stabili, commit autorevole e snapshot; oggetti: fisica headless e collisioni per piano | SC-004; test simultanei, riconnessione, passaggio di zona, scala e portici. |
 | 4 — Scala e integrazione | Interesse spaziale, misura a 8 e 16, regressioni client, rifinitura del comportamento; valutazione estrazione del mondo e personalizzazione | SC-005/007, report capacità effettiva e prossima specifica. |
 
-Ogni fase ha una PR piccola verso develop e prova privata su staging. La distribuzione della 0.5.0 e delle release successive segue i gate correnti; nessuna milestone privata viene automaticamente promossa a produzione. Dopo approvazione del piano si propone l'assegnazione delle milestone alle release. La Storia è già rimandata oltre 1.0.0, mentre meccaniche riutilizzabili e gioco libero restano disponibili.
+Ogni fase ha una PR piccola verso develop e prova privata su staging. La distribuzione della 0.5.0 e delle release successive segue i gate correnti; nessuna milestone privata viene automaticamente promossa a produzione. Dopo approvazione del piano si propone l'assegnazione delle milestone alle release. La Storia è già rimandata oltre 1.0.0, mentre meccaniche riutilizzabili e gioco libero restano disponibili. La capacità futura di 100 contemporanei sarà validata con i gradini 32/64/100 definiti in `scalability.md`, su Archleo finché sicuro e poi su host esterno autorizzato: non è un gate della prima versione privata.
 
 ## Integrazione con il motore
 
@@ -72,7 +72,7 @@ shared/                    # protocollo, DTO, regole pure estratte dal motore
 lib/online/                # client rete, applicazione snapshot, riconciliazione
 layers/                    # integrazione avatar/controlli/entità esistenti
 tools/multiplayer/        # compose, comando deploy, backup e ripristino
-specs/005-mmorpg-archleo/ # spec, plan, research, data-model, contracts, quickstart
+specs/005-mmorpg-archleo/ # spec, plan, research, scalability, data-model, contracts, quickstart
 ```
 
 Percorsi nuovi proposti. Riutilizzare i moduli esistenti quando compatibili, evitando di spostare tutto il motore in una sola PR.

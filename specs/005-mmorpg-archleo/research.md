@@ -31,3 +31,7 @@
 **Motivo:** la copia statica non simula il mondo; aggiornamento del client senza compatibilità server può invalidare la partita. I container separati, il binding privato e i limiti risorse evitano conflitti con i servizi esistenti.
 
 **Alternative:** riusare container/proxy condivisi subito aumenta il raggio di guasto; cloud pubblico non richiesto; PC personale come host principale interromperebbe le sessioni allo spegnimento del Mac. Lo script `tools/prove/pubblica.sh` archivia tutto il commit, quindi introdurre una allowlist di contenuti statici prima di aggiungere il backend (mantenendo i test offline). Risorse reali di Archleo non ancora misurate: inventario read-only, carico di base e porte sono attività obbligatorie prima del deploy, con limiti iniziali basati sui dati rilevati. Nessuna capacità garantita oltre due utenti finché misurata.
+
+## Crescita e portabilità
+
+La motivazione di ogni scelta, il percorso da 2 a 100 giocatori, le stime di banda e i criteri per passare a host esterni sono in [scalability.md](scalability.md).
