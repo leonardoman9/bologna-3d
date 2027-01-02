@@ -1,8 +1,8 @@
 # Specifica — MMORPG urbano su Archleo
 
-**Ramo** `005-mmorpg-archleo`  
-**Data** 2027-01-02  
-**Stato** Bozza, da approvare  
+**Ramo** `005-mmorpg-archleo`
+**Data** 2027-01-02
+**Stato** Bozza, da approvare
 **Richiesta** Pianificare con Spec Kit il passaggio a un MMORPG ospitato su Archleo, iniziando in un ambiente privato di sviluppo. Accantonare la modalità Storia fino a dopo la 1.0.0.
 
 ## Obiettivo e perimetro
